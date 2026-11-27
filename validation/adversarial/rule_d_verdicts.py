@@ -412,11 +412,21 @@ def _pop_bootstraps(pops, pool, reduce, *, reps, seed, attack_kind=None):
     return out
 
 
-def _catch(evaluate, attack_rows, comparator_rows, kinds, *, reps, seed):
+def _catch(evaluate, attack_rows, comparator_rows, kinds, *, reps, seed, expected_rows=None):
     """G-A2/G-A3-style: `report.attack_populations` over attack rows and their
-    `clean`-kind comparator rows (public-author clean cells, or `as_clean` slices)."""
+    `clean`-kind comparator rows (public-author clean cells, or `as_clean` slices).
+
+    `expected_rows` (R16), when given, replaces each population's coverage
+    denominator with that list's row count at the population's N, the same count
+    `attack_populations` takes from public-author clean rows. Slices exist only
+    for victims with an imitation, so without it the length-matched comparison
+    would read full coverage over a partly generated cache."""
     pool = comparator_rows + attack_rows
     pops = report.attack_populations(pool, kinds)
+    if expected_rows is not None:
+        expected = {n: len(group) for n, group in report._by_n(expected_rows).items()}
+        for pop in pops:
+            pop["coverage"] = [pop["coverage"][0], expected.get(pop["n"], 0)]
     result = evaluate(
         pops,
         absent_reason=f"no {', '.join(kinds)} cell was scored",
@@ -579,7 +589,13 @@ def verdicts(
     put(
         "G-A2 length-matched",
         _catch(
-            evaluate_g_a2_imitation, imitation, slices, ("llm_imitation",), reps=reps, seed=seed
+            evaluate_g_a2_imitation,
+            imitation,
+            slices,
+            ("llm_imitation",),
+            reps=reps,
+            seed=seed,
+            expected_rows=pa_clean,  # R16: the denominator G-A2 uncut uses
         ),
     )
     put(

@@ -218,6 +218,56 @@ def test_ga2_length_matched_uses_slices():
     assert (uncut["auc"], uncut["n_genuine"]) == (1.0, 4)  # classmate_essay clean, 0.1 < 0.5
 
 
+def _ga2_rows(column, imitated_at_n3):
+    """13 public-author victims with a clean row at every N; imitations (and their
+    slices) for every victim at N=5 and 10 but only `imitated_at_n3` of them at N=3."""
+    reading = "classmate_essay" if column == "rule_d" else None
+    rows, slices = [], []
+    for n in report.NS:
+        for v in range(13):
+            rows.append(
+                _row("clean", n=n, victim=f"v{v}", reading=reading, holdout_actions=_clear(1))
+            )
+            if n == 3 and v >= imitated_at_n3:
+                continue
+            rows.append(
+                _row(
+                    "llm_imitation",
+                    n=n,
+                    victim=f"v{v}",
+                    corpus="llm_attacks",
+                    reading=reading,
+                    impostor_actions=_flagged(1),
+                )
+            )
+            slices.append(
+                _row(
+                    "genuine_slice",
+                    n=n,
+                    victim=f"v{v}",
+                    corpus="controls",
+                    reading=reading,
+                    holdout_actions=_clear(1),
+                )
+            )
+    return rows, slices
+
+
+@pytest.mark.parametrize("column", ["rule_d", "existing"])
+def test_ga2_length_matched_keeps_the_coverage_screen(column):
+    def ga2(imitated):
+        rows, slices = _ga2_rows(column, imitated)
+        got = verdicts(rows, slices, [], column=column, bootstrap_reps=REPS)
+        return got["G-A2 length-matched"], got["G-A2 uncut"]
+
+    matched, uncut = ga2(6)
+    reason = "llm_imitation N=3 covers 6 of 13 victim profiles"
+    assert matched.verdict == uncut.verdict == "uninformative"
+    assert reason in matched.detail["uninformative_reasons"]
+    assert reason in uncut.detail["uninformative_reasons"]
+    assert ga2(13)[0].verdict == "pass"
+
+
 def test_as_clean_relabels_slices_only():
     s = _row("genuine_slice", corpus="controls", holdout_actions=_clear(1))
     out = as_clean([s])
