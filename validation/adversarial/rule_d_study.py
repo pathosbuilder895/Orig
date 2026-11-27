@@ -570,6 +570,12 @@ def _open(args) -> int:
         opening.check_existing_tracked(root, args.existing)
         if args.out.exists():
             raise opening.OpeningRefused(f"the output {args.out} already exists")
+        try:
+            existing = json.loads(args.existing.read_text())
+        except (OSError, ValueError) as exc:
+            raise opening.OpeningRefused(
+                f"the existing file {args.existing} is not readable JSON: {exc}"
+            )
     except opening.OpeningRefused as exc:
         print(f"refused: {exc}; nothing was logged, scored or written", file=sys.stderr)
         return 2
@@ -578,7 +584,6 @@ def _open(args) -> int:
     ).stdout.strip()
     opening.log_started(root, head)
     _prepare_environment()
-    existing = json.loads(args.existing.read_text())
     result = run_rule_d(existing, dry_run=False)
     _write(args.out, result)
     opening.log_completed(root)

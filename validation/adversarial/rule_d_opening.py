@@ -48,15 +48,16 @@ def _log_lines(root: Path) -> list[list[str]]:
 
 
 def _dirty_paths(root: Path) -> list[str]:
-    out = _git(root, "status", "--porcelain", "--untracked-files=all")
+    out = _git(
+        root, "status", "--porcelain", "-z", "--no-renames", "--untracked-files=all"
+    )
     if out.returncode != 0:
         raise OpeningRefused(f"git status failed: {out.stderr.strip()}")
     paths = []
-    for line in out.stdout.splitlines():
-        path = line[3:]
-        if " -> " in path:
-            path = path.split(" -> ")[-1]
-        path = path.strip('"')
+    for entry in out.stdout.split("\0"):
+        if not entry:
+            continue
+        path = entry[3:]
         if path != OPENINGS_LOG.as_posix():
             paths.append(path)
     return paths
@@ -83,12 +84,12 @@ def check_can_open(root: Path, *, reopen_after_crash: bool) -> str:
     anc = _git(root, "merge-base", "--is-ancestor", commit, "HEAD")
     if anc.returncode != 0:
         raise OpeningRefused(f"the code commit {commit} is not an ancestor of HEAD")
-    diff = _git(root, "diff", "--name-only", commit, "HEAD")
+    diff = _git(root, "diff", "--name-only", "-z", "--no-renames", commit, "HEAD")
     if diff.returncode != 0:
         raise OpeningRefused(f"cannot diff {commit} against HEAD")
     allowed = {PREREG.as_posix(), OPENINGS_LOG.as_posix()}
-    for path in diff.stdout.splitlines():
-        if path not in allowed:
+    for path in diff.stdout.split("\0"):
+        if path and path not in allowed:
             raise OpeningRefused(
                 f"{path} changed between the code commit {commit} and HEAD; only "
                 f"{PREREG} and {OPENINGS_LOG} may"
@@ -114,8 +115,10 @@ def check_existing_tracked(root: Path, existing: Path) -> None:
         rel = path.relative_to(root.resolve()).as_posix()
     except ValueError:
         raise OpeningRefused(f"the existing file {existing} is outside the repository")
-    out = _git(root, "ls-files", "--error-unmatch", "--", rel)
-    if out.returncode != 0:
+    if not path.is_file():
+        raise OpeningRefused(f"the existing path {existing} is not a regular file")
+    kind = _git(root, "cat-file", "-t", f"HEAD:{rel}")
+    if kind.returncode != 0 or kind.stdout.strip() != "blob":
         raise OpeningRefused(f"the existing file {existing} is not tracked at HEAD")
 
 

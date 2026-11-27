@@ -30,8 +30,9 @@ def repo(tmp_path):
     git(work, "config", "user.name", "t")
     git(work, "config", "user.email", "t@example.org")
     git(work, "remote", "add", "origin", str(remote))
-    (work / "code.py").write_text("x = 1\n")
+    (work / "code.py").write_text("".join(f"x{i} = {i}\n" for i in range(30)))
     (work / "existing.json").write_text("{}\n")
+    (work / "bad.txt").write_text("not json")
     git(work, "add", ".")
     git(work, "commit", "-m", "code")
     c = git(work, "rev-parse", "HEAD")
@@ -124,6 +125,21 @@ def test_allows_only_prereg_and_log_after_c(repo):
     assert op.check_can_open(repo, reopen_after_crash=False) == code_c(repo)
     commit_file(repo, "docs/other.md")
     refused(repo, "other.md")
+
+
+def test_staged_rename_onto_the_log_names_the_source(repo):
+    (repo / op.OPENINGS_LOG).parent.mkdir(parents=True, exist_ok=True)
+    git(repo, "mv", "code.py", op.OPENINGS_LOG.as_posix())
+    refused(repo, "code.py")
+
+
+def test_committed_rename_onto_prereg_names_the_source(repo):
+    text = (repo / "code.py").read_text() + f"**Code commit:** `{code_c(repo)}`\n"
+    git(repo, "mv", "-f", "code.py", op.PREREG.as_posix())
+    (repo / op.PREREG).write_text(text)
+    git(repo, "commit", "-am", "rename onto prereg")
+    git(repo, "push")
+    refused(repo, "code.py")
 
 
 def test_refuses_a_second_open_after_completed(repo):
@@ -220,6 +236,24 @@ def test_open_refuses_an_untracked_existing_file(cli, capsys):
     assert rule_d_study.main([*argv, "--open"]) != 0
     assert "not tracked" in capsys.readouterr().err
     assert log_text(repo) == "" and calls == []
+
+
+def test_open_refuses_a_directory_as_existing(cli, capsys):
+    repo, out, argv, calls = cli
+    (repo / ".git" / "info" / "exclude").write_text("out.json\n")
+    (repo / "docs" / "research").mkdir(parents=True, exist_ok=True)
+    argv[2] = str(repo / "docs" / "research")
+    assert rule_d_study.main([*argv, "--open"]) != 0
+    assert log_text(repo) == "" and calls == [] and not out.exists()
+
+
+def test_open_refuses_a_non_json_existing_file(cli, capsys):
+    repo, out, argv, calls = cli
+    (repo / ".git" / "info" / "exclude").write_text("out.json\n")
+    argv[2] = str(repo / "bad.txt")
+    assert rule_d_study.main([*argv, "--open"]) != 0
+    assert "JSON" in capsys.readouterr().err
+    assert log_text(repo) == "" and calls == [] and not out.exists()
 
 
 def test_open_refuses_when_out_exists(cli, capsys):
