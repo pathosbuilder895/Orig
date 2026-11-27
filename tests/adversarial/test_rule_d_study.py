@@ -493,17 +493,13 @@ def test_dry_run_counts_inconclusive_documents_and_refusals(existing):
     assert classmate["class_size"] is None
 
 
-def test_open_is_refused_until_the_guard_is_wired(existing, tmp_path, monkeypatch, capsys):
-    def boom(*a, **k):
-        raise AssertionError("run_rule_d called")
-
-    monkeypatch.setattr(rule_d_study, "run_rule_d", boom)
+def test_reopen_flag_alone_is_refused(existing, tmp_path, capsys):
     out = tmp_path / "study.json"
-    for flags in (["--open"], ["--open", "--reopen-after-crash"], ["--reopen-after-crash"]):
-        code = rule_d_study.main(["run", "--existing", str(existing), "--out", str(out), *flags])
-        assert code != 0
-        assert not out.exists() and not rule_d_study.dry_path(out).exists()
-    assert "not wired" in capsys.readouterr().err
+    code = rule_d_study.main(
+        ["run", "--existing", str(existing), "--out", str(out), "--reopen-after-crash"]
+    )
+    assert code != 0
+    assert not out.exists() and not rule_d_study.dry_path(out).exists()
 
 
 def test_run_prepares_the_environment_before_anything_else(existing, tmp_path, monkeypatch):

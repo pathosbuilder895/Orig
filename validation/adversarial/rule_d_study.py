@@ -14,8 +14,8 @@ through `report.run_cells`, all written to one JSON.
 what the existing run admitted, then builds every class and paper profile.
 Without `--open` it is a dry run (section 7.2): it prints counts only and
 writes `<out>.dry.json`, never `<out>`, and neither holds any D value, flag,
-rate or AUROC. `--open` and `--reopen-after-crash` are refused until the
-opening guard (section 7.4) is wired.
+rate or AUROC. `--open` runs the single-opening guard (section 7.4,
+`rule_d_opening`) first; `--reopen-after-crash` is valid only with `--open`.
 """
 
 from __future__ import annotations
@@ -35,6 +35,7 @@ from original.rule_d import core, textprofile
 from validation import vector_cache
 from validation.adversarial import fetch_riddell_juola as rj
 from validation.adversarial import report
+from validation.adversarial import rule_d_opening as opening
 from validation.adversarial.imitation_controls import cut_words
 from validation.adversarial.poisoning import poison_profile
 from validation.adversarial.profiles import VictimProfile
@@ -553,6 +554,38 @@ def _prepare_environment() -> None:
     report._worker_init()
 
 
+def _repo_root() -> Path:
+    out = subprocess.run(
+        ["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True, check=True
+    )
+    return Path(out.stdout.strip())
+
+
+def _open(args) -> int:
+    """The single opening (section 7.4). Every check runs before anything is logged,
+    scored or written; a crash in scoring leaves the `started` line and no `<out>`."""
+    root = _repo_root()
+    try:
+        commit = opening.check_can_open(root, reopen_after_crash=args.reopen_after_crash)
+        opening.check_existing_tracked(root, args.existing)
+        if args.out.exists():
+            raise opening.OpeningRefused(f"the output {args.out} already exists")
+    except opening.OpeningRefused as exc:
+        print(f"refused: {exc}; nothing was logged, scored or written", file=sys.stderr)
+        return 2
+    head = subprocess.run(
+        ["git", "rev-parse", "HEAD"], cwd=root, capture_output=True, text=True, check=True
+    ).stdout.strip()
+    opening.log_started(root, head)
+    _prepare_environment()
+    existing = json.loads(args.existing.read_text())
+    result = run_rule_d(existing, dry_run=False)
+    _write(args.out, result)
+    opening.log_completed(root)
+    print(f"wrote {args.out} (code commit {commit})")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     sub = parser.add_subparsers(dest="command", required=True)
@@ -570,13 +603,11 @@ def main(argv: list[str] | None = None) -> int:
         run_existing(args.out, args.workers)
         print(f"wrote {args.out}")
         return 0
-    if args.open or args.reopen_after_crash:
-        print(
-            "error: opening is not wired yet (the guard in design section 7.4 lands "
-            "first); nothing was scored or written",
-            file=sys.stderr,
-        )
+    if args.reopen_after_crash and not args.open:
+        print("error: --reopen-after-crash needs --open; nothing was run", file=sys.stderr)
         return 2
+    if args.open:
+        return _open(args)
     _prepare_environment()
     existing = json.loads(args.existing.read_text())
     result = run_rule_d(existing, dry_run=True)
