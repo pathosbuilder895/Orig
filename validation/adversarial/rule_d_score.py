@@ -30,7 +30,10 @@ def floor_reason(new_text: str, claimed: list[dict], peers: dict[str, list[dict]
             f"(it has {len(peers)} and {n_papers})."
         )
     if words < core.MIN_NEW_WORDS:
-        return f"the new paper has {words} words, under the {core.MIN_NEW_WORDS} floor."
+        return (
+            f"the new paper has {words} words; rule D was only measured on papers of "
+            f"300 words or more."
+        )
     return None
 
 

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import numpy as np
+import pytest
 
 from original.rule_d import core
 from validation.adversarial import report, rule_d_score
@@ -169,17 +170,41 @@ def _fixture(n_peers, per, words):
     return " ".join(["w"] * words), claimed, peers
 
 
+def _text(words):
+    return " ".join(["w"] * words)
+
+
+def _peers(n_students, n_papers):
+    out = {f"p{i}": [] for i in range(n_students)}
+    for j in range(n_papers):
+        out[f"p{j % n_students}"].append({"words": 400})
+    return out
+
+
 def test_floor_reason_agrees_with_observe():
-    cases = [
-        ("none", (" ".join(["w"] * 400), [], {f"p{i}": [{"words": 1}] * 2 for i in range(5)})),
-        ("two", _fixture(2, 3, 400)),
-        ("four", _fixture(3, 1, 400)[0:3]),
-        ("short", _fixture(3, 3, 200)),
+    claimed = [{"words": 400}]
+    below = [
+        ("none", _text(400), [], _peers(5, 5)),
+        ("two students", _text(400), claimed, _peers(2, 6)),
+        ("four papers", _text(400), claimed, _peers(3, 4)),
+        ("short", _text(200), claimed, _peers(3, 5)),
+        ("249 words", _text(249), claimed, _peers(3, 5)),
     ]
-    for name, (text, claimed, peers) in cases:
-        obs = core.observe(text, np.zeros(3), claimed, peers)
-        assert (floor_reason(text, claimed, peers) is not None) == (obs.status == "inconclusive"), name
-        assert obs.status == "inconclusive"
+    for name, text, cl, peers in below:
+        obs = core.observe(text, np.zeros(3), cl, peers)
+        assert obs.status == "inconclusive", name
+        assert floor_reason(text, cl, peers) == obs.reason, name
+
+
+def test_floor_reason_boundary_clears_where_observe_gets_past_its_floors():
+    claimed = [{"words": 400}]
+    text, peers = _text(250), _peers(3, 5)
+    assert floor_reason(text, claimed, peers) is None
+    # Fake profiles carry no n-gram profiles, so getting past the floors raises
+    # rather than returning observe's own inconclusive result.
+    with pytest.raises(KeyError):
+        core.observe(text, np.zeros(3), claimed, peers)
+    assert floor_reason(text, [], peers) is not None
 
 
 def test_dry_run_never_calls_observe_and_writes_no_index(monkeypatch):
