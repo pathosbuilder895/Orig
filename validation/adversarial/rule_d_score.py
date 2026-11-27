@@ -8,6 +8,13 @@ from validation.adversarial.rule_d_inputs import scored_texts
 
 FLAG_ACTION = "monitor"
 CLEAR_ACTION = "no_action"
+# Design section 8: what each observation keeps. The prose (summary, explanation
+# lists, notes, labels) is left out: it was about six sevenths of each saved
+# observation, and the opening's JSON is meant to be committed.
+OBS_FIELDS = (
+    "status", "reason", "index", "threshold", "reads_less_like_student",
+    "configuration", "components", "classmates", "classmate_papers",
+)
 
 _COPIED = (
     "corpus", "kind", "n", "victim_id", "injected_indices", "held_baseline_indices",
@@ -35,6 +42,12 @@ def floor_reason(new_text: str, claimed: list[dict], peers: dict[str, list[dict]
             f"300 words or more."
         )
     return None
+
+
+def compact(obs) -> dict:
+    """An observation as the study saves it: `OBS_FIELDS` only."""
+    full = obs.as_dict()
+    return {k: full.get(k) for k in OBS_FIELDS}
 
 
 def _admit(admission, cls) -> dict[str, list[str]]:
@@ -69,7 +82,7 @@ def _score_plan(cell, existing, plan, cache, admission, dry_run) -> dict:
             impostor_in_baseline=sorted(existing_leaks),
             leaked_positions=sorted(existing_leaks), inconclusive_positions=[],
             n_inconclusive=0, n_leak_dropped=0, class_size=0, class_ids=[],
-            impostor_class_sizes=[0] * n_imp,
+            impostor_class_sizes=[0] * n_imp, claimed_in_class=0,
         )
         return row
 
@@ -98,7 +111,7 @@ def _score_plan(cell, existing, plan, cache, admission, dry_run) -> dict:
             cache.vector(text)
             return {"status": "dry_run", "reason": None}, None
         obs = core.observe(text, cache.vector(text), claimed, peers)
-        return obs.as_dict(), obs
+        return compact(obs), obs
 
     def action(obs):
         return FLAG_ACTION if obs.reads_less_like_student else CLEAR_ACTION
@@ -149,5 +162,8 @@ def _score_plan(cell, existing, plan, cache, admission, dry_run) -> dict:
         n_inconclusive=h_incon + len(inconclusive),
         n_leak_dropped=h_leaked + len(leaked),
         class_size=len(g_kept), class_ids=list(g_kept), impostor_class_sizes=sizes,
+        # R27: claimed papers a classmate of this reading's (admitted) genuine class
+        # also has approved; sigma inflation at N=5/10 injects such papers.
+        claimed_in_class=sum(sha(t) in g_shas for t in claimed_texts),
     )
     return row
