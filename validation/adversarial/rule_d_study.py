@@ -675,8 +675,9 @@ GZIP_SUFFIX = ".json.gz"
 
 def _write_opened(path: Path, result: dict) -> None:
     """The opened results (ruling R30). A path ending in `.json.gz` gets `dumps`'s
-    exact text gzip-compressed (mtime 0, no file name in the header, so the bytes
-    depend on the content only): the opening's JSON is over the repository's 700 KB
+    exact text gzip-compressed (mtime 0, no file name in the header, so the
+    decompressed text depends on the content only; the compressed bytes can differ
+    across zlib builds, so hash the decompressed text): the opening's JSON is over the repository's 700 KB
     limit for added files uncompressed. Any other path is written as `_write` does.
     The existing run and the dry run always use `_write`."""
     if not str(path).endswith(GZIP_SUFFIX):

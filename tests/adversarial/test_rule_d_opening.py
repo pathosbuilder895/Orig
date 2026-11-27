@@ -3,7 +3,13 @@ from pathlib import Path
 
 import pytest
 
+from tests.adversarial._git_isolation import isolate
 from validation.adversarial import rule_d_opening as op
+
+
+@pytest.fixture(autouse=True)
+def _isolated_git(monkeypatch):
+    isolate(monkeypatch)
 
 
 def git(cwd, *args):

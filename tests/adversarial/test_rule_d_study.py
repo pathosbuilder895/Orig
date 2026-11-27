@@ -17,6 +17,7 @@ import numpy as np
 import pytest
 
 from original.rule_d import core
+from tests.adversarial._git_isolation import isolate
 from validation import vector_cache
 from validation.adversarial import (
     fetch_riddell_juola,
@@ -35,6 +36,11 @@ from validation.adversarial.report import Cell
 from validation.adversarial.rule_d_score import OBS_FIELDS
 from validation.adversarial.rule_d_study import STUDY_KINDS, cut_cells, slice_cells
 from validation.adversarial.rule_d_verdicts import COUNTING
+
+@pytest.fixture(autouse=True)
+def _isolated_git(monkeypatch):
+    isolate(monkeypatch)
+
 
 OUTCOME_KEYS = {"index", "reads_less_like_student", "auc", "rate", "verdicts"}
 _REAL_PREPARE = rule_d_study._prepare_environment
