@@ -9,13 +9,18 @@
 then the length-matched genuine slices and the N=3 cut-to-2,500-words cells
 through `report.run_cells`, all written to one JSON.
 
-`run` rebuilds the same cells, joins each to its existing row on
-(corpus, kind, n, victim_id), checks that the live drift gate admits exactly
-what the existing run admitted, then builds every class and paper profile.
+`run` has two phases. `prepare` checks the existing JSON (its shape, corpus
+fingerprints, semantic backend, measurement and spaCy model, and under
+`--open` its provenance), rebuilds the same cells, joins each to its existing
+row on (corpus, kind, n, victim_id), builds every class plan and checks that
+the live drift gate admits exactly what the existing run admitted. `score`
+builds the paper profiles, scores, and (when opened) adds the verdicts.
 Without `--open` it is a dry run (section 7.2): it prints counts only and
 writes `<out>.dry.json`, never `<out>`, and neither holds any D value, flag,
 rate or AUROC. `--open` runs the single-opening guard (section 7.4,
-`rule_d_opening`) first; `--reopen-after-crash` is valid only with `--open`.
+`rule_d_opening`) and the whole prepare phase before it logs `started`, so a
+refused precondition logs nothing; `--reopen-after-crash` is valid only with
+`--open`.
 """
 
 from __future__ import annotations
@@ -27,10 +32,13 @@ import statistics
 import subprocess
 import sys
 import time
+import traceback
 from collections import Counter
-from dataclasses import asdict, replace
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
+from original.features import feature_flags
+from original.features.spacy_model import MODEL_NAME as SPACY_MODEL_NAME
 from original.rule_d import core, textprofile
 from validation import vector_cache
 from validation.adversarial import fetch_riddell_juola as rj
@@ -50,10 +58,12 @@ from validation.adversarial.rule_d_classes import (
 from validation.adversarial.rule_d_inputs import Admission, ProfileCache, scored_texts
 from validation.adversarial.rule_d_score import score_cell
 from validation.adversarial.rule_d_verdicts import (
+    COUNTING,
     CUT_SUFFIX,
     _inconclusive_counts,
     as_clean,
     downgrade_if_mostly_inconclusive,
+    machinery_error,
     verdicts,
 )
 from validation.calibration_gate import (
@@ -81,6 +91,9 @@ RJ_SELF_KINDS = ("rj_self_obfuscation", "rj_self_imitation")
 CLASSMATE_ONLY = ("sigma_inflation", "mechanical_obfuscation")
 HEADLINE = "classmate_essay"
 ROW_GROUPS = ("rows", "slice_rows", "cut_rows")
+# The continuity row: the unchanged gates G-A1 to G-A5. G-A6 is out (non-goals).
+OFFICIAL_LEGS = ("G-A1", "G-A2", "G-A3", "G-A4", "G-A5")
+MEASUREMENT = "v1"  # what the live baseline route stores
 # No key of these names may appear, at any depth, in what a dry run writes.
 OUTCOME_KEYS = frozenset({"index", "reads_less_like_student", "auc", "rate", "verdicts"})
 
@@ -191,12 +204,33 @@ def _git_commit() -> str | None:
     return out.stdout.strip() or None
 
 
+def _git_state() -> tuple[str | None, bool | None]:
+    """This checkout's HEAD and whether `git status --porcelain` lists anything."""
+    return opening.working_tree_state(report._REPO_ROOT)
+
+
+def _spacy_model() -> dict:
+    """Item 7: whether the feature pipeline's spaCy model loads here, the way the
+    pipeline loads it (`original.features.spacy_model.shared_nlp`). Without it the
+    tiers that use it fall back to regex rules and the measurements change."""
+    from original.features.spacy_model import shared_nlp
+
+    try:
+        nlp = shared_nlp()
+    except (ImportError, OSError):
+        return {"name": SPACY_MODEL_NAME, "available": False, "version": None}
+    return {"name": SPACY_MODEL_NAME, "available": True, "version": nlp.meta.get("version")}
+
+
 # ── The existing scorer's column ───────────────────────────────────────────
 
 
 def run_existing(out: Path, workers: int | None) -> dict:
     """Section 6. RULE_D_OBSERVATION is set before any work: spawned workers inherit
-    it and `lock_environment` does not reset it."""
+    it and `lock_environment` does not reset it. The commit and `dirty` (item 8) are
+    read first, before this run writes anything; the measurement and spaCy model
+    (items 6, 7) describe this process, whose environment the workers inherit."""
+    commit, dirty = _git_state()
     os.environ["RULE_D_OBSERVATION"] = "off"
     workers = report.default_workers() if workers is None else workers
     result = report.run_harness(kinds=STUDY_KINDS, path="api", workers=workers)
@@ -207,7 +241,10 @@ def run_existing(out: Path, workers: int | None) -> dict:
     result["slice_rows"], result["cut_rows"] = extra[: len(slices)], extra[len(slices) :]
     result["meta"].update(
         study_id=STUDY_ID,
-        commit=_git_commit(),
+        commit=commit,
+        dirty=dirty,
+        measurement=feature_flags.requested_measurement(),
+        spacy_model=_spacy_model(),
         rule_d_observation="off",
         n_slice_cells=len(slices),
         n_cut_cells=len(cuts),
@@ -302,6 +339,32 @@ def _join(cells: list[Cell], rows: list[dict], group: str) -> list[tuple[Cell, d
     return pairs
 
 
+def check_existing_shape(existing) -> None:
+    """Item 1: the existing JSON must be an object with a `meta` object and the three
+    row groups as lists of objects, before anything reads it."""
+    if not isinstance(existing, dict):
+        raise ValueError(
+            f"the existing report is not a JSON object (got {type(existing).__name__})"
+        )
+    if not isinstance(existing.get("meta"), dict):
+        raise ValueError("the existing report has no `meta` object")
+    for name in ROW_GROUPS:
+        rows = existing.get(name)
+        if not isinstance(rows, list) or not all(isinstance(r, dict) for r in rows):
+            raise ValueError(f"the existing report's `{name}` is not a list of row objects")
+
+
+def load_existing(path: Path) -> dict:
+    try:
+        existing = json.loads(path.read_text())
+    except (OSError, ValueError) as exc:
+        raise opening.OpeningRefused(
+            f"the existing file {path} is not readable JSON: {exc}"
+        ) from exc
+    check_existing_shape(existing)
+    return existing
+
+
 def _check_existing(meta: dict, cells, slices, cuts) -> None:
     if meta.get("study_id") != STUDY_ID:
         raise ValueError("the existing report was not written by `rule_d_study existing`")
@@ -313,6 +376,18 @@ def _check_existing(meta: dict, cells, slices, cuts) -> None:
         raise ValueError(
             f"semantic backend {backend!r} differs from the existing run's "
             f"{meta.get('semantic_backend')!r}"
+        )
+    measurement = feature_flags.requested_measurement()
+    if meta.get("measurement") != measurement:
+        raise ValueError(
+            f"measurement {measurement!r} differs from the existing run's "
+            f"{meta.get('measurement')!r}"
+        )
+    spacy_model = _spacy_model()
+    if meta.get("spacy_model") != spacy_model:
+        raise ValueError(
+            f"spaCy model {spacy_model!r} differs from the existing run's "
+            f"{meta.get('spacy_model')!r}"
         )
 
 
@@ -360,6 +435,8 @@ def _populations(rows: list[dict]) -> dict[str, dict]:
             "class_size": _spread([r["class_size"] for r in live]),
             "impostor_class_size": _spread([s for r in live for s in r["impostor_class_sizes"]]),
             "leak_dropped": sum(r["n_leak_dropped"] for r in group),
+            "claimed_in_class": sum(r["claimed_in_class"] for r in group),
+            "cells_with_claimed_in_class": sum(1 for r in group if r["claimed_in_class"]),
             "inconclusive": sum(reasons.values()),
             "inconclusive_reasons": dict(sorted(reasons.items())),
         }
@@ -411,55 +488,123 @@ def _slice_ga1(slice_rows: list[dict], column: str):
 
 
 def _verdicts(scored: dict, existing: dict) -> dict:
+    """Item 9: never raises. `verdicts` guards each key itself; a column whose call
+    still raises gets a machinery error under every counting key, and the slice and
+    official rows are guarded the same way, so the scored rows are always written."""
     out = {}
     for column, src in (("rule_d", scored), ("existing", existing)):
-        got = verdicts(src["rows"], src["slice_rows"], src["cut_rows"], column=column)
-        got["G-A1 genuine_slice"] = _slice_ga1(src["slice_rows"], column)
+        try:
+            got = verdicts(src["rows"], src["slice_rows"], src["cut_rows"], column=column)
+        except Exception as exc:  # noqa: BLE001
+            got = {name: machinery_error(name, exc) for name in COUNTING}
+        try:
+            got["G-A1 genuine_slice"] = _slice_ga1(src["slice_rows"], column)
+        except Exception as exc:  # noqa: BLE001
+            got["G-A1 genuine_slice"] = machinery_error("G-A1 genuine_slice", exc)
+        for result in got.values():
+            result.detail.setdefault("column", column)
         out[column] = {k: asdict(v) for k, v in got.items()}
-    official = adversarial_results_from_rows(existing["rows"], existing["meta"])
-    if len({g.name for g in official}) != len(official):
-        raise ValueError("the official gates returned two results under one name")
-    out["official"] = {g.name: asdict(g) for g in official}
+    try:
+        official = adversarial_results_from_rows(
+            existing["rows"], existing["meta"], legs=OFFICIAL_LEGS
+        )
+        if len({g.name for g in official}) != len(official):
+            raise ValueError("the official gates returned two results under one name")
+        out["official"] = {g.name: asdict(g) for g in official}
+    except Exception as exc:  # noqa: BLE001
+        out["official"] = {leg: asdict(machinery_error(leg, exc)) for leg in OFFICIAL_LEGS}
     return out
 
 
 # ── The run ────────────────────────────────────────────────────────────────
 
 
-def run_rule_d(existing: dict, *, dry_run: bool) -> dict:
-    """Rebuild the cells, join, check admission, build classes and profiles, score.
-    Returns {"meta", "rows", "slice_rows", "cut_rows"} plus "verdicts" when not a
-    dry run. A dry run's result is checked for outcome keys before it is returned."""
+@dataclass
+class Prepared:
+    """Everything the prepare phase checked and built, for `score`."""
+
+    existing: dict
+    code_commit: str | None
+    started: float
+    cells: list[Cell]
+    slices: list[Cell]
+    cuts: list[Cell]
+    groups: dict[str, list[tuple[Cell, dict]]]
+    plans: dict[tuple, list[ReadingPlan]]
+    admission: Admission
+    cache: ProfileCache
+    texts: dict[tuple, tuple]
+
+
+def prepare(existing, *, code_commit: str | None = None, root: Path | None = None) -> Prepared:
+    """The checks that can refuse (item 1): the existing JSON's shape, under `--open`
+    its provenance (`code_commit` is C; item 8), the fingerprints, semantic backend,
+    measurement and spaCy model, the joins, the class plans and the admission
+    reproduction check. Nothing here is logged or scored; the dry run runs it too."""
     started = time.monotonic()
+    check_existing_shape(existing)
+    if code_commit is not None:
+        opening.check_existing_provenance(
+            _repo_root() if root is None else root, existing["meta"], code_commit
+        )
     cells = report.build_cells(STUDY_KINDS)
     slices, cuts = slice_cells(cells), cut_cells(cells)
-    _check_existing(existing.get("meta") or {}, cells, slices, cuts)
+    _check_existing(existing["meta"], cells, slices, cuts)
     groups = {
-        name: _join(group, existing.get(name) or [], name)
+        name: _join(group, existing[name], name)
         for name, group in zip(ROW_GROUPS, (cells, slices, cuts), strict=True)
     }
     plans = build_plans(cells, slices, cuts)
-    admission, cache = Admission(), ProfileCache()
+    admission = Admission()
     texts = check_admission([p for pairs in groups.values() for p in pairs], admission)
+    return Prepared(
+        existing=existing,
+        code_commit=code_commit,
+        started=started,
+        cells=cells,
+        slices=slices,
+        cuts=cuts,
+        groups=groups,
+        plans=plans,
+        admission=admission,
+        cache=ProfileCache(),
+        texts=texts,
+    )
+
+
+def score(prep: Prepared, *, dry_run: bool) -> dict:
+    """Build the profiles and score every prepared cell. Returns {"meta", "rows",
+    "slice_rows", "cut_rows"} plus "verdicts" when not a dry run. A dry run's result
+    is checked for outcome keys before it is returned."""
+    cells, slices, cuts = prep.cells, prep.slices, prep.cuts
     scored = {
         name: [
             row
             for cell, ex_row in pairs
             for row in score_cell(
-                cell, ex_row, plans[_key(cell)], cache=cache, admission=admission, dry_run=dry_run
+                cell,
+                ex_row,
+                prep.plans[_key(cell)],
+                cache=prep.cache,
+                admission=prep.admission,
+                dry_run=dry_run,
             )
         ]
-        for name, pairs in groups.items()
+        for name, pairs in prep.groups.items()
     }
-    ex_meta = existing["meta"]
+    ex_meta = prep.existing["meta"]
     meta = {
         "study_id": STUDY_ID,
         "dry_run": dry_run,
         "commit": _git_commit(),
+        "code_commit": prep.code_commit,
         "existing_commit": ex_meta.get("commit"),
+        "existing_dirty": ex_meta.get("dirty"),
         "corpus_fingerprint": ex_meta.get("corpus_fingerprint"),
         "slice_cut_fingerprint": ex_meta.get("slice_cut_fingerprint"),
         "semantic_backend": ex_meta.get("semantic_backend"),
+        "measurement": feature_flags.requested_measurement(),
+        "spacy_model": _spacy_model(),
         "seed": report.HARNESS_SEED,
         "ns": list(report.NS),
         "kinds": list(STUDY_KINDS),
@@ -478,8 +623,8 @@ def run_rule_d(existing: dict, *, dry_run: bool) -> dict:
             sorted(Counter(_name(*_key(c)[:3]) for c in cells + slices + cuts).items())
         ),
         "populations": _populations([r for name in ROW_GROUPS for r in scored[name]]),
-        "word_counts": _word_counts(texts),
-        "runtime_seconds": round(time.monotonic() - started, 1),
+        "word_counts": _word_counts(prep.texts),
+        "runtime_seconds": round(time.monotonic() - prep.started, 1),
     }
     result = {"meta": meta, **scored}
     if dry_run:
@@ -487,8 +632,13 @@ def run_rule_d(existing: dict, *, dry_run: bool) -> dict:
         if found:
             raise RuntimeError(f"a dry run would write outcome keys: {found[:5]}")
     else:
-        result["verdicts"] = _verdicts(scored, existing)
+        result["verdicts"] = _verdicts(scored, prep.existing)
     return result
+
+
+def run_rule_d(existing: dict, *, dry_run: bool) -> dict:
+    """`prepare` then `score` (no provenance check: that is `--open`'s)."""
+    return score(prepare(existing), dry_run=dry_run)
 
 
 # ── Output ─────────────────────────────────────────────────────────────────
@@ -535,6 +685,8 @@ def _print_counts(meta: dict) -> None:
         print(
             f"  {name}: {pop['cells']} cells ({pop['refused']} refused), "
             f"{pop['documents']} documents, {sizes}, {pop['leak_dropped']} leaks dropped, "
+            f"{pop['claimed_in_class']} claimed papers also in the class "
+            f"({pop['cells_with_claimed_in_class']} cells), "
             f"{pop['inconclusive']} inconclusive"
         )
         for reason, k in pop["inconclusive_reasons"].items():
@@ -549,9 +701,19 @@ def _prepare_environment() -> None:
     """R19: the environment the existing scorer's workers had (`report._worker_init`:
     the env lock's pinned flags, a fresh ORIGINAL_DB, LIVE_SCORING_ENV), with
     RULE_D_OBSERVATION=off as `run_existing` set it for them. Runs before any
-    admission, app client or feature extraction."""
+    admission, app client or feature extraction.
+
+    Item 6: `ProfileCache` calls `feature_vector` bare, which follows FEATURE_SET,
+    MATTER_SPLITTER_ENABLED and PARAGRAPH_BREAKS_ENABLED, while the live baseline
+    route stores v1; any other measurement is refused."""
     os.environ["RULE_D_OBSERVATION"] = "off"
     report._worker_init()
+    measurement = feature_flags.requested_measurement()
+    if measurement != MEASUREMENT:
+        raise RuntimeError(
+            f"the environment asks for measurement {measurement!r}, not {MEASUREMENT!r}: "
+            "unset FEATURE_SET, MATTER_SPLITTER_ENABLED and PARAGRAPH_BREAKS_ENABLED"
+        )
 
 
 def _repo_root() -> Path:
@@ -561,30 +723,38 @@ def _repo_root() -> Path:
     return Path(out.stdout.strip())
 
 
+def _refuse(why: object) -> int:
+    print(f"refused: {why}; nothing was logged, scored or written", file=sys.stderr)
+    return 2
+
+
 def _open(args) -> int:
-    """The single opening (section 7.4). Every check runs before anything is logged,
-    scored or written; a crash in scoring leaves the `started` line and no `<out>`."""
+    """The single opening (section 7.4). In order: the git checks, R22/R23, the
+    existing JSON loaded and type-checked, `_prepare_environment`, the whole prepare
+    phase, and only then the `started` line, scoring, `<out>` and `completed`.
+    Any failure before `started` is a refusal that logs and writes nothing (item 1);
+    a crash in scoring leaves the `started` line and no `<out>`."""
     root = _repo_root()
     try:
         commit = opening.check_can_open(root, reopen_after_crash=args.reopen_after_crash)
         opening.check_existing_tracked(root, args.existing)
         if args.out.exists():
             raise opening.OpeningRefused(f"the output {args.out} already exists")
-        try:
-            existing = json.loads(args.existing.read_text())
-        except (OSError, ValueError) as exc:
-            raise opening.OpeningRefused(
-                f"the existing file {args.existing} is not readable JSON: {exc}"
-            )
-    except opening.OpeningRefused as exc:
-        print(f"refused: {exc}; nothing was logged, scored or written", file=sys.stderr)
-        return 2
-    head = subprocess.run(
-        ["git", "rev-parse", "HEAD"], cwd=root, capture_output=True, text=True, check=True
-    ).stdout.strip()
+        existing = load_existing(args.existing)
+        head = subprocess.run(
+            ["git", "rev-parse", "HEAD"], cwd=root, capture_output=True, text=True, check=True
+        ).stdout.strip()
+    except (opening.OpeningRefused, ValueError, subprocess.CalledProcessError) as exc:
+        return _refuse(exc)
+    try:
+        _prepare_environment()
+        prep = prepare(existing, code_commit=commit, root=root)
+    except Exception as exc:  # noqa: BLE001 (every failure here is a refused precondition)
+        if not isinstance(exc, opening.OpeningRefused):
+            traceback.print_exc(file=sys.stderr)
+        return _refuse(f"{type(exc).__name__}: {exc}")
     opening.log_started(root, head)
-    _prepare_environment()
-    result = run_rule_d(existing, dry_run=False)
+    result = score(prep, dry_run=False)
     _write(args.out, result)
     opening.log_completed(root)
     print(f"wrote {args.out} (code commit {commit})")
@@ -614,8 +784,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.open:
         return _open(args)
     _prepare_environment()
-    existing = json.loads(args.existing.read_text())
-    result = run_rule_d(existing, dry_run=True)
+    result = score(prepare(load_existing(args.existing)), dry_run=True)
     path = dry_path(args.out)
     _write(path, result)
     _print_counts(result["meta"])

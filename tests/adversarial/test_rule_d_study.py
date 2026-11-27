@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import json
 import os
+import subprocess
+import sys
 from dataclasses import replace
 
 import numpy as np
@@ -22,16 +24,24 @@ from validation.adversarial import (
     profiles,
     report,
     rule_d_inputs,
+    rule_d_opening,
     rule_d_score,
     rule_d_study,
     runner,
 )
 from validation.adversarial.profiles import VictimProfile
 from validation.adversarial.report import Cell
+from validation.adversarial.rule_d_score import OBS_FIELDS
 from validation.adversarial.rule_d_study import STUDY_KINDS, cut_cells, slice_cells
+from validation.adversarial.rule_d_verdicts import COUNTING
 
 OUTCOME_KEYS = {"index", "reads_less_like_student", "auc", "rate", "verdicts"}
 _REAL_PREPARE = rule_d_study._prepare_environment
+_REAL_SPACY = rule_d_study._spacy_model
+SPACY = {"name": "en_core_web_sm", "available": True, "version": "3.8.0"}
+FAKE_COMMIT = "c" * 40
+MEASUREMENT_VARS = ("FEATURE_SET", "MATTER_SPLITTER_ENABLED", "PARAGRAPH_BREAKS_ENABLED")
+OFFICIAL = ["G-A1", "G-A2", "G-A3", "G-A4", "G-A5"]
 PA = ("a", "b", "c", "d")
 IMITATION_WORDS = 650
 
@@ -163,6 +173,10 @@ def study(monkeypatch):
     monkeypatch.setattr(rule_d_study, "_prepare_environment", lambda: None)
     monkeypatch.setattr(runner, "run_attack", _fake_attack)
     monkeypatch.setattr(vector_cache, "semantic_backend", lambda: "tfidf")
+    monkeypatch.setattr(rule_d_study, "_spacy_model", lambda: dict(SPACY))
+    monkeypatch.setattr(rule_d_study, "_git_state", lambda: (FAKE_COMMIT, False))
+    for var in MEASUREMENT_VARS:
+        monkeypatch.delenv(var, raising=False)
     monkeypatch.setenv("RULE_D_OBSERVATION", "on")
     return cells
 
@@ -360,7 +374,25 @@ def test_run_existing_turns_rule_d_off_and_keeps_the_row_groups_apart(study, tmp
         slice_cells(cells) + cut_cells(cells)
     )
     assert meta["corpus_fingerprint"] == rule_d_study.fingerprint(cells)
-    assert meta["commit"]
+    assert meta["commit"] == FAKE_COMMIT and meta["dirty"] is False
+    assert meta["measurement"] == "v1"
+    assert meta["spacy_model"] == SPACY
+
+
+def test_run_existing_reads_the_tree_state_before_scoring(study, tmp_path, monkeypatch):
+    """Item 8: the commit and dirtiness describe the tree the run started from, before
+    its own output (or anything a long run writes) can make the tree dirty."""
+    events = []
+    monkeypatch.setattr(
+        rule_d_study, "_git_state", lambda: events.append("state") or (FAKE_COMMIT, True)
+    )
+    real = report.run_harness
+    monkeypatch.setattr(
+        report, "run_harness", lambda **kw: events.append("harness") or real(**kw)
+    )
+    result = rule_d_study.run_existing(tmp_path / "e.json", workers=1)
+    assert events == ["state", "harness"]
+    assert result["meta"]["dirty"] is True
 
 
 # ── Joins and the admission check ──────────────────────────────────────────
@@ -406,6 +438,42 @@ def test_a_changed_corpus_raises(existing, study):
     data["meta"]["corpus_fingerprint"] = "0" * 64
     with pytest.raises(ValueError, match="fingerprint"):
         rule_d_study.run_rule_d(data, dry_run=True)
+
+
+@pytest.mark.parametrize(
+    "field, value, match",
+    [
+        ("measurement", "fs2", "measurement"),
+        ("measurement", None, "measurement"),
+        ("spacy_model", {**SPACY, "available": False, "version": None}, "spaCy"),
+        ("spacy_model", {**SPACY, "version": "3.7.1"}, "spaCy"),
+        ("spacy_model", None, "spaCy"),
+        ("semantic_backend", "st", "semantic backend"),
+    ],
+)
+def test_a_changed_measurement_or_spacy_model_raises(existing, field, value, match):
+    data = json.loads(existing.read_text())
+    data["meta"][field] = value
+    with pytest.raises(ValueError, match=match):
+        rule_d_study.run_rule_d(data, dry_run=True)
+
+
+@pytest.mark.parametrize(
+    "mutate",
+    [
+        lambda d: [],
+        lambda d: "text",
+        lambda d: {k: v for k, v in d.items() if k != "meta"},
+        lambda d: {**d, "meta": []},
+        lambda d: {**d, "rows": {}},
+        lambda d: {**d, "cut_rows": [1]},
+        lambda d: {k: v for k, v in d.items() if k != "slice_rows"},
+    ],
+)
+def test_an_existing_report_of_the_wrong_shape_raises(existing, mutate):
+    """Item 1: a non-object existing JSON used to raise AttributeError deep inside."""
+    with pytest.raises(ValueError, match="existing report"):
+        rule_d_study.run_rule_d(mutate(json.loads(existing.read_text())), dry_run=True)
 
 
 def test_admission_mismatch_raises(existing, study):
@@ -461,6 +529,13 @@ def test_dry_run_output_has_no_outcomes(existing, tmp_path, capsys, monkeypatch)
     assert pops["public_authors/clean/N=3/classmate_essay"]["class_size"]["max"] == 3
     assert meta["cell_counts"]["public_authors/clean_cut2500/N=3"] == 4
     assert meta["runtime_seconds"] >= 0
+    assert meta["measurement"] == "v1" and meta["spacy_model"] == SPACY
+    assert meta["existing_commit"] == FAKE_COMMIT and meta["existing_dirty"] is False
+    assert meta["code_commit"] is None
+    for row in data["rows"] + data["slice_rows"] + data["cut_rows"]:
+        assert isinstance(row["claimed_in_class"], int)
+    assert sigma["claimed_in_class"] == 0  # the fixture injects a first paper, not a class one
+    assert "claimed papers also in the class" in printed
     # R20: the scored documents, slice and cut cells included, are extracted too.
     extracted = set(FakeCache.vectors)
     cells = report.build_cells()
@@ -491,6 +566,35 @@ def test_dry_run_counts_inconclusive_documents_and_refusals(existing):
     classmate = pops["riddell_juola/rj_clean/N=3/classmate_essay"]
     assert classmate["refused"] == 2 and classmate["inconclusive"] == 0
     assert classmate["class_size"] is None
+
+
+def _poison_class_paper(profile: VictimProfile, mode: str) -> VictimProfile:
+    """Like `_poison`, but the injected paper is the donor's SECOND paper, which the donor
+    also has approved in the class: the N=5/10 shape of the real poisoning (ruling R27)."""
+    assert mode == "sigma_inflation"
+    donor = next(p for p in _pa_profiles(3) if p.baselines[0] == profile.impostor_docs[0])
+    return replace(
+        profile, baselines=[profile.baselines[0], donor.baselines[1], *profile.baselines[2:]]
+    )
+
+
+def test_dry_run_counts_claimed_papers_the_class_also_has(existing, capsys, monkeypatch):
+    """Item 3: kept in the class (spec section 3), counted per row and per population."""
+    monkeypatch.setattr(rule_d_inputs, "poison_profile", _poison_class_paper)
+    result = rule_d_study.run_rule_d(json.loads(existing.read_text()), dry_run=True)
+    sigma_rows = [r for r in result["rows"] if r["kind"] == "sigma_inflation"]
+    assert [r["claimed_in_class"] for r in sigma_rows] == [1]
+    assert {r["claimed_in_class"] for r in result["rows"] if r["kind"] != "sigma_inflation"} == {0}
+    pops = result["meta"]["populations"]
+    sigma = pops["public_authors/sigma_inflation/N=3/classmate_essay"]
+    assert (sigma["claimed_in_class"], sigma["cells_with_claimed_in_class"]) == (1, 1)
+    assert pops["public_authors/clean/N=3/classmate_essay"]["claimed_in_class"] == 0
+    rule_d_study._print_counts(result["meta"])
+    line = next(
+        l for l in capsys.readouterr().out.splitlines()
+        if "public_authors/sigma_inflation/N=3/classmate_essay" in l
+    )
+    assert "1 claimed papers also in the class (1 cells)" in line
 
 
 def test_reopen_flag_alone_is_refused(existing, tmp_path, capsys):
@@ -524,22 +628,70 @@ def test_prepare_environment_matches_the_existing_scorers_workers(monkeypatch):
     calls = []
     monkeypatch.setattr(report, "_worker_init", lambda: calls.append("init"))
     monkeypatch.setenv("RULE_D_OBSERVATION", "on")
+    for var in MEASUREMENT_VARS:
+        monkeypatch.delenv(var, raising=False)
     _REAL_PREPARE()
     assert calls == ["init"]
     assert os.environ["RULE_D_OBSERVATION"] == "off"
 
 
+@pytest.mark.parametrize(
+    "var, value",
+    [("FEATURE_SET", "2"), ("MATTER_SPLITTER_ENABLED", "1"), ("PARAGRAPH_BREAKS_ENABLED", "1")],
+)
+def test_prepare_environment_refuses_a_measurement_other_than_v1(monkeypatch, var, value):
+    """Item 6: `ProfileCache` calls `feature_vector` bare, so a shell switch would
+    change rule D's measurement while the live baseline route stores v1."""
+    monkeypatch.setattr(report, "_worker_init", lambda: None)
+    monkeypatch.setenv("RULE_D_OBSERVATION", "on")
+    for v in MEASUREMENT_VARS:
+        monkeypatch.delenv(v, raising=False)
+    monkeypatch.setenv(var, value)
+    with pytest.raises(RuntimeError, match="measurement"):
+        _REAL_PREPARE()
+
+
+def test_spacy_model_reports_a_missing_model(monkeypatch):
+    """Item 7: a missing model makes the pipeline fall back to regex rules; record it."""
+
+    class Missing:
+        @staticmethod
+        def load(name):
+            raise OSError(f"[E050] Can't find model '{name}'")
+
+    monkeypatch.setitem(sys.modules, "spacy", Missing)
+    assert _REAL_SPACY() == {"name": "en_core_web_sm", "available": False, "version": None}
+
+
+def test_spacy_model_reports_the_installed_model():
+    got = _REAL_SPACY()
+    assert got["name"] == "en_core_web_sm" and isinstance(got["available"], bool)
+    assert (got["version"] is not None) == got["available"]
+
+
 # ── Opening (fixtures only; the CLI cannot open yet) ───────────────────────
 
 
-def test_run_rule_d_opened_on_fixtures(existing, monkeypatch):
-    def fake_observe(text, vec, claimed, peers):
-        return core.Observation(
-            status="observed",
-            index=float(len(text) % 7),
-            reads_less_like_student=len(text) % 2 == 0,
-        )
+def fake_observe(text, vec, claimed, peers):
+    """A full Observation, prose fields included, as `core.observe` returns one."""
+    return core.Observation(
+        status="observed",
+        index=float(len(text) % 7),
+        reads_less_like_student=len(text) % 2 == 0,
+        summary="prose " * 40,
+        configuration="matched_1200_1200",
+        configuration_note="note " * 20,
+        threshold=-1.244517,
+        components={"character_profile": 0.1, "word_shape_profile": 0.2, "original_features": 0.3},
+        reads_like=["a"] * 3,
+        reads_less_like=["b"] * 3,
+        confidence_note="conf " * 20,
+        classmates=len(peers),
+        classmate_papers=sum(len(v) for v in peers.values()),
+    )
 
+
+def test_run_rule_d_opened_on_fixtures(existing, monkeypatch):
     monkeypatch.setattr(rule_d_score.core, "observe", fake_observe)
     data = json.loads(existing.read_text())
     result = rule_d_study.run_rule_d(data, dry_run=False)
@@ -551,17 +703,56 @@ def test_run_rule_d_opened_on_fixtures(existing, monkeypatch):
         assert v[column]["G-A1 genuine_slice"]["name"] == "G-A1 genuine_slice"
         for name, res in v[column].items():
             assert res["verdict"] in ("pass", "fail", "uninformative"), name
-    official = {g.name for g in report_gates(data)}
-    assert set(v["official"]) == official
+    # Item 5: the continuity row is G-A1 to G-A5; G-A6 is out of the study (non-goals).
+    assert list(v["official"]) == OFFICIAL
     for row in result["rows"] + result["slice_rows"] + result["cut_rows"]:
         assert row["reading"]
+        # Item 10: an observation keeps the spec section 8 fields only.
+        for o in row["holdout_obs"] + row["impostor_obs"]:
+            if o["status"] == "observed":
+                assert set(o) == set(OBS_FIELDS)
     json.loads(rule_d_study.dumps(result))  # serialisable
 
 
-def report_gates(data):
-    from validation.calibration_gate import adversarial_results_from_rows
+def _boom(*a, **k):
+    raise RuntimeError("the verdict code broke")
 
-    return adversarial_results_from_rows(data["rows"], data["meta"])
+
+def test_a_verdict_crash_keeps_every_row(existing, monkeypatch):
+    """Item 9: an error in the verdict code after scoring becomes a machinery-error
+    result per key, never a lost run."""
+    monkeypatch.setattr(rule_d_score.core, "observe", fake_observe)
+    monkeypatch.setattr(rule_d_study, "verdicts", _boom)
+    monkeypatch.setattr(rule_d_study, "_slice_ga1", _boom)
+    monkeypatch.setattr(rule_d_study, "adversarial_results_from_rows", _boom)
+    data = json.loads(existing.read_text())
+    result = rule_d_study.run_rule_d(data, dry_run=False)
+    for group in ("rows", "slice_rows", "cut_rows"):
+        assert len(result[group]) >= len(data[group]) > 0
+    for column in ("rule_d", "existing"):
+        got = result["verdicts"][column]
+        assert set(got) == set(COUNTING) | {"G-A1 genuine_slice"}
+        for name, res in got.items():
+            assert res["name"] == name and res["verdict"] == "uninformative"
+            assert "the verdict code broke" in res["detail"]["machinery_error"]
+            assert res["detail"]["column"] == column
+    assert list(result["verdicts"]["official"]) == OFFICIAL
+    for res in result["verdicts"]["official"].values():
+        assert res["verdict"] == "uninformative" and "broke" in res["detail"]["machinery_error"]
+    json.loads(rule_d_study.dumps(result))
+
+
+def test_one_raising_gate_leaves_the_others(existing, monkeypatch):
+    monkeypatch.setattr(rule_d_score.core, "observe", fake_observe)
+    from validation.adversarial import rule_d_verdicts
+
+    monkeypatch.setattr(rule_d_verdicts, "evaluate_g_a2_imitation", _boom)
+    result = rule_d_study.run_rule_d(json.loads(existing.read_text()), dry_run=False)
+    for column in ("rule_d", "existing"):
+        got = result["verdicts"][column]
+        assert got["G-A2 length-matched"]["detail"]["machinery_error"]
+        assert got["G-A2 length-matched"]["verdict"] == "uninformative"
+        assert "machinery_error" not in got["G-A1 public_authors"]["detail"]
 
 
 def test_dumps_round_trips_and_keeps_rows_compact():
@@ -574,3 +765,129 @@ def test_dumps_round_trips_and_keeps_rows_compact():
     text = rule_d_study.dumps(result)
     assert json.loads(text) == result
     assert '    {"x":1}' in text and '    {"y":[1]}' in text
+
+
+# ── The opening through the CLI, on fixtures in a temp clone ───────────────
+
+
+def _g(cwd, *args):
+    return subprocess.run(
+        ["git", *args], cwd=cwd, check=True, capture_output=True, text=True
+    ).stdout.strip()
+
+
+@pytest.fixture
+def open_repo(existing, tmp_path, monkeypatch):
+    """A temp clone with a bare remote: a base commit B, the code commit C holding
+    the existing scorer's JSON (recorded as made at B from a clean tree), and P adding
+    the pre-registration that names C. `commit(meta_update)` builds C and P."""
+    remote, work = tmp_path / "remote.git", tmp_path / "work"
+    remote.mkdir()
+    work.mkdir()
+    _g(remote, "init", "--bare", "-b", "main")
+    _g(work, "init", "-b", "main")
+    _g(work, "config", "user.name", "t")
+    _g(work, "config", "user.email", "t@example.org")
+    _g(work, "remote", "add", "origin", str(remote))
+    (work / "code.py").write_text("x = 1\n")
+    _g(work, "add", ".")
+    _g(work, "commit", "-m", "base")
+    base = _g(work, "rev-parse", "HEAD")
+    monkeypatch.setattr(rule_d_study, "_repo_root", lambda: work)
+
+    def commit(meta_update=None):
+        data = json.loads(existing.read_text())
+        data["meta"].update({"commit": base, "dirty": False, **(meta_update or {})})
+        (work / "existing.json").write_text(json.dumps(data))
+        _g(work, "add", ".")
+        _g(work, "commit", "-m", "code")
+        c = _g(work, "rev-parse", "HEAD")
+        prereg = work / rule_d_opening.PREREG
+        prereg.parent.mkdir(parents=True, exist_ok=True)
+        prereg.write_text(f"# Prereg\n\n**Code commit:** `{c}`\n")
+        _g(work, "add", ".")
+        _g(work, "commit", "-m", "prereg")
+        _g(work, "push", "-u", "origin", "main")
+        return c
+
+    return work, base, commit
+
+
+def _open_argv(work, out):
+    return ["run", "--existing", str(work / "existing.json"), "--out", str(out), "--open"]
+
+
+def _nothing_logged(work):
+    return (
+        not (work / rule_d_opening.OPENINGS_LOG).exists()
+        and not rule_d_opening.shared_log_path(work).exists()
+    )
+
+
+def test_open_refuses_a_fingerprint_mismatch_and_logs_nothing(open_repo, tmp_path, capsys):
+    """Item 1: a refused precondition, not a scoring crash, so no `started` line."""
+    work, _, commit = open_repo
+    commit({"corpus_fingerprint": "0" * 64})
+    out = tmp_path / "study.json"
+    assert rule_d_study.main(_open_argv(work, out)) == 2
+    err = capsys.readouterr().err
+    assert "fingerprint" in err and "nothing was logged" in err
+    assert _nothing_logged(work) and not out.exists()
+
+
+def test_open_refuses_an_admission_mismatch_and_logs_nothing(open_repo, study, tmp_path, capsys):
+    work, _, commit = open_repo
+    commit()
+    a = next(c for c in study if c.kind == "clean" and c.profile.victim_id == "a")
+    FakeAdmission.held_map = {tuple(a.profile.baselines): [1]}
+    out = tmp_path / "study.json"
+    assert rule_d_study.main(_open_argv(work, out)) == 2
+    assert "admission" in capsys.readouterr().err
+    assert _nothing_logged(work) and not out.exists()
+
+
+@pytest.mark.parametrize(
+    "update, match",
+    [
+        ({"dirty": True}, "clean tree"),
+        ({"commit": "0" * 40}, "ancestor"),
+        ({"commit": None}, "no commit"),
+    ],
+)
+def test_open_refuses_an_unverifiable_existing_run(open_repo, tmp_path, capsys, update, match):
+    """Item 8: a dirty existing run, or one from a commit that is not C or before it."""
+    work, _, commit = open_repo
+    commit(update)
+    out = tmp_path / "study.json"
+    assert rule_d_study.main(_open_argv(work, out)) == 2
+    assert match in capsys.readouterr().err
+    assert _nothing_logged(work) and not out.exists()
+
+
+def test_open_end_to_end_on_fixtures(open_repo, tmp_path, monkeypatch):
+    work, base, commit = open_repo
+    c = commit()
+    monkeypatch.setattr(rule_d_score.core, "observe", fake_observe)
+    out = tmp_path / "study.json"
+    assert rule_d_study.main(_open_argv(work, out)) == 0
+    head = _g(work, "rev-parse", "HEAD")
+    tree = (work / rule_d_opening.OPENINGS_LOG).read_text()
+    assert tree == rule_d_opening.shared_log_path(work).read_text()
+    assert [line.split("\t")[2:] for line in tree.splitlines()] == [[head, "completed"]]
+    data = json.loads(out.read_text())
+    assert data["meta"]["code_commit"] == c and data["meta"]["dry_run"] is False
+    assert data["meta"]["existing_commit"] == base and data["meta"]["existing_dirty"] is False
+    assert list(data["verdicts"]["official"]) == OFFICIAL
+
+
+def test_open_writes_the_rows_when_the_verdict_code_raises(open_repo, tmp_path, monkeypatch):
+    work, _, commit = open_repo
+    commit()
+    monkeypatch.setattr(rule_d_score.core, "observe", fake_observe)
+    monkeypatch.setattr(rule_d_study, "verdicts", _boom)
+    out = tmp_path / "study.json"
+    assert rule_d_study.main(_open_argv(work, out)) == 0
+    data = json.loads(out.read_text())
+    assert data["rows"] and data["slice_rows"] and data["cut_rows"]
+    lines = (work / rule_d_opening.OPENINGS_LOG).read_text().splitlines()
+    assert [line.split("\t")[3] for line in lines] == ["completed"]

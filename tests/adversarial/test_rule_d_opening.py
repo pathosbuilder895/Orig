@@ -13,6 +13,16 @@ def git(cwd, *args):
 
 
 _C = {}
+EXISTING_JSON = '{"meta": {}, "rows": [], "slice_rows": [], "cut_rows": []}\n'
+# Existing files of the wrong shape, committed in C so only the shape check can refuse them.
+BAD_SHAPES = [
+    "[]\n",
+    '{"rows": [], "slice_rows": [], "cut_rows": []}\n',
+    '{"meta": [], "rows": [], "slice_rows": [], "cut_rows": []}\n',
+    '{"meta": {}, "rows": {}, "slice_rows": [], "cut_rows": []}\n',
+    '{"meta": {}, "rows": [1], "slice_rows": [], "cut_rows": []}\n',
+    '{"meta": {}, "rows": [], "slice_rows": []}\n',
+]
 
 
 def code_c(work):
@@ -31,8 +41,11 @@ def repo(tmp_path):
     git(work, "config", "user.email", "t@example.org")
     git(work, "remote", "add", "origin", str(remote))
     (work / "code.py").write_text("".join(f"x{i} = {i}\n" for i in range(30)))
-    (work / "existing.json").write_text("{}\n")
+    (work / "existing.json").write_text(EXISTING_JSON)
     (work / "bad.txt").write_text("not json")
+    (work / "bad_shapes").mkdir()
+    for i, text in enumerate(BAD_SHAPES):
+        (work / "bad_shapes" / f"{i}.json").write_text(text)
     git(work, "add", ".")
     git(work, "commit", "-m", "code")
     c = git(work, "rev-parse", "HEAD")
@@ -154,8 +167,9 @@ def test_started_line_blocks_plain_open_but_allows_reopen_flag(repo):
     refused(repo, "never completed")
     assert op.check_can_open(repo, reopen_after_crash=True) == code_c(repo)
     op.log_started(repo, code_c(repo))
-    lines = (repo / op.OPENINGS_LOG).read_text().splitlines()
-    assert [l.split("\t")[3] for l in lines] == ["started", "started"]
+    for log in (repo / op.OPENINGS_LOG, op.shared_log_path(repo)):
+        lines = log.read_text().splitlines()
+        assert [l.split("\t")[3] for l in lines] == ["started", "started"]
 
 
 def test_reopen_flag_refused_when_never_started(repo):
@@ -184,6 +198,112 @@ def test_log_completed_rewrites_only_the_last_line(repo):
     assert after[-1].rsplit("\t", 1)[0] == before[-1].rsplit("\t", 1)[0]
 
 
+# --- The shared copy of the log (every worktree of one clone) ----------------
+
+
+@pytest.fixture
+def second(repo, tmp_path):
+    """A second worktree of the temp repo, checked out at the same pushed commit."""
+    wt = tmp_path / "second"
+    git(repo, "worktree", "add", "--detach", str(wt), "HEAD")
+    return wt
+
+
+def test_both_worktrees_share_one_copy_inside_the_common_git_dir(repo, second):
+    shared = op.shared_log_path(repo)
+    assert shared == op.shared_log_path(second)
+    assert shared.parent == (repo / ".git").resolve()
+    assert op.check_can_open(second, reopen_after_crash=False) == code_c(repo)
+
+
+def test_logging_writes_the_tree_log_and_the_shared_copy(repo):
+    op.log_started(repo, code_c(repo))
+    tree, shared = repo / op.OPENINGS_LOG, op.shared_log_path(repo)
+    assert tree.read_text() == shared.read_text()
+    assert tree.read_text().rstrip("\n").split("\t")[1:] == [op.STUDY_ID, code_c(repo), "started"]
+    op.log_completed(repo)
+    assert tree.read_text() == shared.read_text()
+    assert shared.read_text().rstrip("\n").split("\t")[3] == "completed"
+
+
+def test_an_open_started_in_one_worktree_blocks_a_plain_open_in_another(repo, second):
+    op.log_started(repo, code_c(repo))
+    assert not (second / op.OPENINGS_LOG).exists()
+    refused(second, "never completed")
+
+
+def test_reopen_in_another_worktree_needs_a_shared_started_line(repo, second):
+    refused(second, "never started", reopen=True)
+    op.log_started(repo, code_c(repo))
+    assert op.check_can_open(second, reopen_after_crash=True) == code_c(repo)
+    op.log_completed(repo)
+    refused(second, "already", reopen=True)
+    refused(second, "already")
+
+
+def test_the_shared_copy_alone_still_blocks(repo):
+    op.log_started(repo, code_c(repo))
+    (repo / op.OPENINGS_LOG).unlink()
+    refused(repo, "never completed")
+    # Completing still marks the shared copy, then names the copy that lost its line.
+    with pytest.raises(op.OpeningRefused, match="no started line"):
+        op.log_completed(repo)
+    refused(repo, "already", reopen=True)
+
+
+def test_either_log_reading_completed_blocks_every_open(repo):
+    """The strictest reading: a completed line in either copy wins."""
+    op.log_started(repo, code_c(repo))
+    shared = op.shared_log_path(repo)
+    shared.write_text(shared.read_text().replace("\tstarted\n", "\tcompleted\n"))
+    refused(repo, "already", reopen=True)
+
+
+# --- The existing run's provenance (item 8) ---------------------------------
+
+
+def test_working_tree_state_reads_head_and_dirtiness(repo):
+    head = git(repo, "rev-parse", "HEAD")
+    assert op.working_tree_state(repo) == (head, False)
+    (repo / "stray.txt").write_text("x")
+    assert op.working_tree_state(repo) == (head, True)
+
+
+def test_existing_provenance_accepts_c_and_its_ancestors(repo):
+    c = code_c(repo)
+    op.check_existing_provenance(repo, {"commit": c, "dirty": False}, c)
+    first = git(repo, "rev-list", "--max-parents=0", "HEAD")
+    op.check_existing_provenance(repo, {"commit": first, "dirty": False}, c)
+
+
+@pytest.mark.parametrize(
+    "meta, match",
+    [
+        ({"commit": None, "dirty": True}, "uncommitted"),
+        ({"dirty": False}, "records no commit"),
+        ({"commit": "0" * 40, "dirty": False}, "not the code commit"),
+    ],
+)
+def test_existing_provenance_refusals(repo, meta, match):
+    with pytest.raises(op.OpeningRefused, match=match):
+        op.check_existing_provenance(repo, meta, code_c(repo))
+
+
+def test_existing_provenance_refuses_a_dirty_or_unrecorded_tree(repo):
+    c = code_c(repo)
+    for dirty in (True, None):
+        with pytest.raises(op.OpeningRefused, match="uncommitted"):
+            op.check_existing_provenance(repo, {"commit": c, "dirty": dirty}, c)
+    with pytest.raises(op.OpeningRefused, match="uncommitted"):
+        op.check_existing_provenance(repo, {"commit": c}, c)
+
+
+def test_existing_provenance_refuses_a_commit_after_c(repo):
+    head = git(repo, "rev-parse", "HEAD")  # P, a descendant of C
+    with pytest.raises(op.OpeningRefused, match="not the code commit"):
+        op.check_existing_provenance(repo, {"commit": head, "dirty": False}, code_c(repo))
+
+
 def test_existing_must_be_tracked(repo):
     op.check_existing_tracked(repo, repo / "existing.json")
     (repo / "new.json").write_text("{}")
@@ -204,11 +324,17 @@ def cli(repo, monkeypatch):
     monkeypatch.setattr(rule_d_study, "_repo_root", lambda: repo)
     monkeypatch.setattr(rule_d_study, "_prepare_environment", lambda: calls.append("env"))
 
-    def fake(existing, *, dry_run):
-        calls.append(("run", dry_run))
+    def fake_prepare(existing, *, code_commit=None, root=None):
+        calls.append(("prepare", code_commit))
+        return "prepared"
+
+    def fake_score(prep, *, dry_run):
+        assert prep == "prepared"
+        calls.append(("score", dry_run))
         return {"meta": {}, "rows": [], "slice_rows": [], "cut_rows": [], "verdicts": {}}
 
-    monkeypatch.setattr(rule_d_study, "run_rule_d", fake)
+    monkeypatch.setattr(rule_d_study, "prepare", fake_prepare)
+    monkeypatch.setattr(rule_d_study, "score", fake_score)
     # the existing file must be tracked at HEAD
     out = repo / "out.json"
     argv = ["run", "--existing", str(repo / "existing.json"), "--out", str(out)]
@@ -256,6 +382,56 @@ def test_open_refuses_a_non_json_existing_file(cli, capsys):
     assert log_text(repo) == "" and calls == [] and not out.exists()
 
 
+@pytest.mark.parametrize("index", range(len(BAD_SHAPES)))
+def test_open_refuses_an_existing_file_of_the_wrong_shape(cli, capsys, index):
+    repo, out, argv, calls = cli
+    (repo / ".git" / "info" / "exclude").write_text("out.json\n")
+    argv[2] = str(repo / "bad_shapes" / f"{index}.json")
+    assert rule_d_study.main([*argv, "--open"]) == 2
+    err = capsys.readouterr().err
+    assert "existing report" in err and "nothing was logged" in err
+    assert log_text(repo) == "" and calls == [] and not out.exists()
+
+
+def test_a_failing_prepare_is_a_refusal_and_logs_nothing(cli, capsys, monkeypatch):
+    repo, out, argv, calls = cli
+    (repo / ".git" / "info" / "exclude").write_text("out.json\n")
+
+    for exc in (ValueError("corpus_fingerprint differs"), AttributeError("no get"), KeyError("k")):
+        def bad_prepare(existing, *, code_commit=None, root=None, exc=exc):
+            calls.append("prepare")
+            raise exc
+
+        monkeypatch.setattr(rule_d_study, "prepare", bad_prepare)
+        calls.clear()
+        assert rule_d_study.main([*argv, "--open"]) == 2
+        err = capsys.readouterr().err
+        assert "refused" in err and "nothing was logged" in err
+        assert calls == ["env", "prepare"]
+        assert log_text(repo) == "" and not out.exists()
+        assert not op.shared_log_path(repo).exists()
+
+
+def test_a_failing_environment_is_a_refusal_and_logs_nothing(cli, capsys, monkeypatch):
+    repo, out, argv, calls = cli
+    (repo / ".git" / "info" / "exclude").write_text("out.json\n")
+
+    def bad_env():
+        raise RuntimeError("the measurement is fs2, not v1")
+
+    monkeypatch.setattr(rule_d_study, "_prepare_environment", bad_env)
+    assert rule_d_study.main([*argv, "--open"]) == 2
+    assert "fs2" in capsys.readouterr().err
+    assert log_text(repo) == "" and calls == [] and not out.exists()
+
+
+def test_open_hands_the_code_commit_to_prepare(cli):
+    repo, out, argv, calls = cli
+    (repo / ".git" / "info" / "exclude").write_text("out.json\n")
+    assert rule_d_study.main([*argv, "--open"]) == 0
+    assert ("prepare", code_c(repo)) in calls
+
+
 def test_open_refuses_when_out_exists(cli, capsys):
     repo, out, argv, calls = cli
     (repo / ".git" / "info" / "exclude").write_text("out.json\n")
@@ -270,29 +446,30 @@ def test_successful_open_logs_completed_and_writes_out(cli):
     # keep out.json outside the tree check by ignoring it via the exclude file
     (repo / ".git" / "info" / "exclude").write_text("out.json\n")
     assert rule_d_study.main([*argv, "--open"]) == 0
-    assert calls == ["env", ("run", False)]
+    assert calls == ["env", ("prepare", code_c(repo)), ("score", False)]
     assert out.exists()
     assert [l.split("\t")[3] for l in log_text(repo).splitlines()] == ["completed"]
+    assert op.shared_log_path(repo).read_text() == log_text(repo)
     # and a second open is refused
     out.unlink()
     assert rule_d_study.main([*argv, "--open"]) != 0
-    assert calls == ["env", ("run", False)]
+    assert calls == ["env", ("prepare", code_c(repo)), ("score", False)]
 
 
 def test_scoring_crash_leaves_started_and_no_out(cli, monkeypatch):
     repo, out, argv, calls = cli
     (repo / ".git" / "info" / "exclude").write_text("out.json\n")
 
-    def boom(existing, *, dry_run):
+    def boom(prep, *, dry_run):
         raise RuntimeError("crash")
 
-    monkeypatch.setattr(rule_d_study, "run_rule_d", boom)
+    monkeypatch.setattr(rule_d_study, "score", boom)
     with pytest.raises(RuntimeError):
         rule_d_study.main([*argv, "--open"])
     assert not out.exists()
     assert [l.split("\t")[3] for l in log_text(repo).splitlines()] == ["started"]
     # plain re-open blocked; reopen flag allowed and appends a second line
     assert rule_d_study.main([*argv, "--open"]) != 0
-    monkeypatch.setattr(rule_d_study, "run_rule_d", lambda e, *, dry_run: {"meta": {}})
+    monkeypatch.setattr(rule_d_study, "score", lambda p, *, dry_run: {"meta": {}})
     assert rule_d_study.main([*argv, "--open", "--reopen-after-crash"]) == 0
     assert [l.split("\t")[3] for l in log_text(repo).splitlines()] == ["started", "completed"]
