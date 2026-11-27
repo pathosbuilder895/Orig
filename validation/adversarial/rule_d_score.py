@@ -93,6 +93,9 @@ def _score_plan(cell, existing, plan, cache, admission, dry_run) -> dict:
         if reason is not None:
             return {"status": "inconclusive", "reason": reason}, None
         if dry_run:
+            # R20: extract what a real run would score, so an extraction failure
+            # surfaces before the opening; no observation is computed.
+            cache.vector(text)
             return {"status": "dry_run", "reason": None}, None
         obs = core.observe(text, cache.vector(text), claimed, peers)
         return obs.as_dict(), obs

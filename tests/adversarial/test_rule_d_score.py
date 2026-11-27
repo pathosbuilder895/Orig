@@ -223,3 +223,42 @@ def test_dry_run_never_calls_observe_and_writes_no_index(monkeypatch):
     assert row["impostor_in_baseline"] == [0]
     for k in ("holdout_actions", "holdout_scores", "impostor_actions", "impostor_scores"):
         assert row[k] == []
+
+
+class RecordingCache(FakeCache):
+    def __init__(self):
+        self.vectors = []
+
+    def vector(self, text):
+        self.vectors.append(text)
+        return super().vector(text)
+
+
+def test_dry_run_extracts_vectors_only_for_documents_that_clear_the_floor(monkeypatch):
+    """R20: a dry run extracts every scored document a real run would score, so an
+    extraction failure surfaces before the opening, and still computes no outcome."""
+
+    def boom(*a):
+        raise AssertionError("observe called")
+
+    monkeypatch.setattr(rule_d_score.core, "observe", boom)
+    cls = _cls()
+    clear_h, clear_i, short = "h " + WORDS, "i " + WORDS, "tiny"
+    cell = _cell(["b " + WORDS], [clear_h, short], [cls[0].papers[0], clear_i, short])
+    cache = RecordingCache()
+    (row,) = score_cell(
+        cell, _existing(), [_plan(cls, 3)], cache=cache, admission=FakeAdmission(), dry_run=True
+    )
+    assert cache.vectors == [clear_h, clear_i]
+    assert [o["status"] for o in row["holdout_obs"]] == ["dry_run", "inconclusive"]
+    assert [o["status"] for o in row["impostor_obs"]] == ["leaked", "dry_run", "inconclusive"]
+    for o in row["holdout_obs"] + row["impostor_obs"]:
+        assert "index" not in o and "reads_less_like_student" not in o
+    assert row["holdout_obs"][0] == {"status": "dry_run", "reason": None}
+
+    refused = RecordingCache()
+    score_cell(
+        cell, _existing(scoring_refused=True), [_plan(cls, 3)],
+        cache=refused, admission=FakeAdmission(), dry_run=True,
+    )
+    assert refused.vectors == []

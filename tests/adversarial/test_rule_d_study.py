@@ -107,7 +107,10 @@ def _fixture_cells() -> list[Cell]:
 
 
 class FakeCache:
+    vectors: list = []  # every text a vector was extracted for, across instances
+
     def vector(self, text):
+        type(self).vectors.append(text)
         return np.zeros(3)
 
     def profile(self, text, label):
@@ -143,6 +146,7 @@ def study(monkeypatch):
     cells = _fixture_cells()
     chunks, controls = _rj_data()
     FakeAdmission.held_map, FakeAdmission.created = {}, 0
+    FakeCache.vectors = []
     monkeypatch.setattr(report, "build_cells", lambda *a, **k: list(cells))
     monkeypatch.setattr(
         fetch_riddell_juola, "load_riddell_juola_baselines",
@@ -457,6 +461,13 @@ def test_dry_run_output_has_no_outcomes(existing, tmp_path, capsys, monkeypatch)
     assert pops["public_authors/clean/N=3/classmate_essay"]["class_size"]["max"] == 3
     assert meta["cell_counts"]["public_authors/clean_cut2500/N=3"] == 4
     assert meta["runtime_seconds"] >= 0
+    # R20: the scored documents, slice and cut cells included, are extracted too.
+    extracted = set(FakeCache.vectors)
+    cells = report.build_cells()
+    for cell in slice_cells(cells) + cut_cells(cells):
+        assert set(cell.profile.genuine_holdout) <= extracted, cell.kind
+    cut_clean = [c for c in cut_cells(cells) if c.kind == "clean_cut2500"]
+    assert set(cut_clean[0].profile.impostor_docs) <= extracted
 
 
 def test_dry_run_counts_inconclusive_documents_and_refusals(existing):
