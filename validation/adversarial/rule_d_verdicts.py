@@ -17,6 +17,11 @@ baseline-spread guard, which tests the existing scorer's own mechanism.
 
 Author-level intervals (`victim_bootstrap`) are attached to each counting
 result's `detail["victim_bootstrap"]`; they never decide a verdict.
+
+Each key is evaluated on its own: one that raises becomes a `machinery_error`
+result (verdict `uninformative`, the exception in `detail["machinery_error"]`)
+and the other keys are still computed, as `adversarial_results_from_rows`
+does for its legs.
 """
 
 from __future__ import annotations
@@ -166,9 +171,11 @@ def _inconclusive_counts(sides) -> dict[str, tuple[int, int]]:
 def downgrade_if_mostly_inconclusive(
     result: GateResult, counts: dict[str, tuple[int, int]]
 ) -> GateResult:
-    """A `pass` with any population more than half inconclusive becomes
-    `uninformative`, naming it. `fail` and `uninformative` are unchanged (a
-    measured failure is never softened). The counts go to
+    """Design section 2 (ruling R28): a result fed by any population more than half
+    inconclusive is `uninformative`, whatever it would have read. A would-be `pass`
+    or `fail` is kept in `detail["verdict_before_inconclusive_downgrade"]`; the
+    populations are named in `detail["uninformative_reasons"]`. An `uninformative`
+    result stays so (the reasons are added). The counts go to
     `detail["inconclusive_counts"]` whatever the verdict."""
     detail = dict(result.detail)
     detail["inconclusive_counts"] = {name: [inc, total] for name, (inc, total) in counts.items()}
@@ -177,16 +184,36 @@ def downgrade_if_mostly_inconclusive(
         for name, (inc, total) in counts.items()
         if total and 2 * inc > total
     ]
-    if result.verdict != "pass" or not mostly:
+    if not mostly:
         return replace(result, detail=detail)
     detail["uninformative_reasons"] = list(detail.get("uninformative_reasons") or []) + mostly
     detail["informativeness_caveats"] = list(detail.get("informativeness_caveats") or []) + mostly
+    if result.verdict == "uninformative":
+        return replace(result, detail=detail)
+    detail["verdict_before_inconclusive_downgrade"] = result.verdict
     return replace(
         result,
         passed=False,
         verdict="uninformative",
         current_value=f"{result.current_value} (UNINFORMATIVE: {'; '.join(mostly)})",
         detail=detail,
+    )
+
+
+def machinery_error(name: str, exc: BaseException) -> GateResult:
+    """A key whose verdict code raised: `uninformative`, never a pass or a fail,
+    with the exception kept in `detail["machinery_error"]`."""
+    text = f"{type(exc).__name__}: {exc}"
+    return GateResult(
+        name=name,
+        passed=False,
+        verdict="uninformative",
+        criterion="not evaluated: the verdict code raised",
+        current_value=f"ERROR (machinery): {text}",
+        detail={
+            "machinery_error": text,
+            "uninformative_reasons": [f"machinery error: {text}"],
+        },
     )
 
 
@@ -558,19 +585,25 @@ def verdicts(
 
     out: dict[str, GateResult] = {}
 
-    def put(key, built):
-        result, sides = built
-        result = replace(result, name=key)
-        result.detail["column"] = column
-        if rule_d:
-            result = downgrade_if_mostly_inconclusive(result, _inconclusive_counts(sides))
+    def put(key, build):
+        """`build()` returns (result, inconclusive sides); anything it, the renaming or
+        the downgrade raises makes this key a machinery error and leaves the others."""
+        try:
+            result, sides = build()
+            result = replace(result, name=key)
+            result.detail["column"] = column
+            if rule_d:
+                result = downgrade_if_mostly_inconclusive(result, _inconclusive_counts(sides))
+        except Exception as exc:  # noqa: BLE001 (one key's error must not lose the rest)
+            result = machinery_error(key, exc)
+            result.detail["column"] = column
         out[key] = result
 
     head = rd(HEADLINE_READING)
     pa_clean = _pick(rows, ("clean",), corpus="public_authors", reading=head)
 
     # G-A1
-    put("G-A1 public_authors", _ga1(pa_clean, reps=reps, seed=seed))
+    put("G-A1 public_authors", lambda: _ga1(pa_clean, reps=reps, seed=seed))
     rj_readings = BOTH_READINGS if rule_d else (None,)
     for gate, build in (
         ("G-A1 riddell_juola", lambda rs: _ga1(rs, reps=reps, seed=seed)),
@@ -578,20 +611,25 @@ def verdicts(
     ):
         for reading in rj_readings:
             rj_rows = _pick(rows, ("rj_clean",), corpus="riddell_juola", reading=reading)
-            put(gate if reading is None else f"{gate} {reading}", build(rj_rows))
+            put(
+                gate if reading is None else f"{gate} {reading}",
+                lambda build=build, rj_rows=rj_rows: build(rj_rows),
+            )
         if rule_d:
-            out[gate] = both_readings(gate, {r: out[f"{gate} {r}"] for r in BOTH_READINGS})
+            try:
+                out[gate] = both_readings(gate, {r: out[f"{gate} {r}"] for r in BOTH_READINGS})
+            except Exception as exc:  # noqa: BLE001
+                out[gate] = machinery_error(gate, exc)
             out[gate].detail["column"] = column
 
     # G-A2: the length-matched comparison counts, the uncut one is for continuity.
     imitation = _pick(rows, ("llm_imitation",), corpus="llm_attacks", reading=head)
-    slices = as_clean(_pick(slice_rows, ("genuine_slice",), reading=head))
     put(
         "G-A2 length-matched",
-        _catch(
+        lambda: _catch(
             evaluate_g_a2_imitation,
             imitation,
-            slices,
+            as_clean(_pick(slice_rows, ("genuine_slice",), reading=head)),
             ("llm_imitation",),
             reps=reps,
             seed=seed,
@@ -600,32 +638,36 @@ def verdicts(
     )
     put(
         "G-A2 uncut",
-        _catch(evaluate_g_a2_imitation, imitation, pa_clean, ("llm_imitation",), reps=0, seed=seed),
+        lambda: _catch(
+            evaluate_g_a2_imitation, imitation, pa_clean, ("llm_imitation",), reps=0, seed=seed
+        ),
     )
 
     # G-A3
     laundered = _pick(rows, GA3_KINDS, corpus="llm_attacks", reading=head)
     put(
         "G-A3",
-        _catch(evaluate_g_a3_paraphrase, laundered, pa_clean, GA3_KINDS, reps=reps, seed=seed),
+        lambda: _catch(
+            evaluate_g_a3_paraphrase, laundered, pa_clean, GA3_KINDS, reps=reps, seed=seed
+        ),
     )
 
     # G-A4 public authors (report-only, cross-era peers)
     for reading in BOTH_READINGS if rule_d else (None,):
         pa = _pick(rows, ("clean",), corpus="public_authors", reading=reading)
         key = "G-A4 public_authors" if reading is None else f"G-A4 public_authors {reading}"
-        put(key, _peer(pa, PA_FAMILY, reps=0, seed=seed))
+        put(key, lambda pa=pa: _peer(pa, PA_FAMILY, reps=0, seed=seed))
 
     # G-A5
     pairs = _pick(rows, ("clean", "sigma_inflation"), corpus="public_authors", reading=head)
     evaluate_ga5 = ga5_rule_d if rule_d else evaluate_g_a5_sigma_inflation
-    put("G-A5", _ga5(pairs, evaluate_ga5, reps=reps, seed=seed))
+    put("G-A5", lambda: _ga5(pairs, evaluate_ga5, reps=reps, seed=seed))
 
     # Report-only attacks
     mechanical = _pick(rows, ("mechanical_obfuscation",), corpus="public_authors", reading=head)
     put(
         "mechanical_obfuscation",
-        _catch(
+        lambda: _catch(
             evaluate_g_a3_paraphrase,
             mechanical,
             pa_clean,
@@ -638,23 +680,23 @@ def verdicts(
     rj_self_clean = _pick(rows, ("rj_clean",), corpus="riddell_juola", reading=self_reading)
     for kind in SELF_KINDS:
         self_rows = _pick(rows, (kind,), corpus="riddell_juola", reading=self_reading)
-        put(kind, _self_attack(kind, self_rows, rj_self_clean))
+        put(kind, lambda k=kind, rs=self_rows: _self_attack(k, rs, rj_self_clean))
 
     # The smallest class rule D accepts (rule D only).
     if rule_d:
         floor = _pick(rows, ("rj_clean",), corpus="riddell_juola", reading=FLOOR_READING)
-        put("floor G-A1", _ga1(floor, reps=0, seed=seed))
-        put("floor G-A4", _peer(floor, RJ_FAMILY, reps=0, seed=seed))
+        put("floor G-A1", lambda: _ga1(floor, reps=0, seed=seed))
+        put("floor G-A4", lambda: _peer(floor, RJ_FAMILY, reps=0, seed=seed))
 
     # N=3 with every public-author document cut to its first 2,500 words (R7).
     cut = _strip_cut(cut_rows)
     put(
         "N3 cut 2500 G-A1",
-        _ga1(_pick(cut, ("clean",), reading=head), reps=0, seed=seed, required_ns=(3,)),
+        lambda: _ga1(_pick(cut, ("clean",), reading=head), reps=0, seed=seed, required_ns=(3,)),
     )
     put(
         "N3 cut 2500 G-A5",
-        _ga5(
+        lambda: _ga5(
             _pick(cut, ("clean", "sigma_inflation"), reading=head),
             evaluate_ga5,
             reps=0,

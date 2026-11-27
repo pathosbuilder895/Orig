@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from validation.adversarial import report
+from validation.adversarial import report, rule_d_verdicts
 from validation.adversarial.rule_d_classes import READINGS
 from validation.adversarial.rule_d_verdicts import (
     COUNTING,
@@ -399,14 +399,31 @@ def _result(passing):
     return _ga_result("G-A1", "c", [leg])
 
 
-def test_mostly_inconclusive_downgrades_pass_only():
+def test_mostly_inconclusive_downgrades_any_verdict_to_uninformative():
+    """Ruling R28 (design section 2): a population more than half inconclusive gets
+    `uninformative`, whether the would-be verdict was pass or fail."""
     passing, failing = _result(True), _result(False)
     assert (passing.verdict, failing.verdict) == ("pass", "fail")
-    down = downgrade_if_mostly_inconclusive(passing, {"genuine N=3": (6, 10)})
-    assert down.verdict == "uninformative" and not down.passed
-    assert any("genuine N=3" in r for r in down.detail["uninformative_reasons"])
-    assert downgrade_if_mostly_inconclusive(failing, {"genuine N=3": (6, 10)}).verdict == "fail"
-    assert downgrade_if_mostly_inconclusive(passing, {"genuine N=3": (5, 10)}).verdict == "pass"
+    for result in (passing, failing):
+        down = downgrade_if_mostly_inconclusive(result, {"genuine N=3": (6, 10)})
+        assert down.verdict == "uninformative" and not down.passed
+        assert down.detail["verdict_before_inconclusive_downgrade"] == result.verdict
+        assert any("genuine N=3" in r for r in down.detail["uninformative_reasons"])
+        assert "UNINFORMATIVE" in down.current_value
+        same = downgrade_if_mostly_inconclusive(result, {"genuine N=3": (5, 10)})
+        assert same.verdict == result.verdict
+        assert "verdict_before_inconclusive_downgrade" not in same.detail
+
+
+def test_uninformative_stays_uninformative():
+    unin = _ga_result("G-A1", "c", [])
+    assert unin.verdict == "uninformative"
+    for counts in ({"genuine N=3": (6, 10)}, {"genuine N=3": (0, 10)}, {}):
+        got = downgrade_if_mostly_inconclusive(unin, counts)
+        assert got.verdict == "uninformative" and not got.passed
+        assert "verdict_before_inconclusive_downgrade" not in got.detail
+    got = downgrade_if_mostly_inconclusive(unin, {"genuine N=3": (6, 10)})
+    assert any("genuine N=3" in r for r in got.detail["uninformative_reasons"])
 
 
 def test_verdicts_downgrade_a_mostly_inconclusive_population():
@@ -417,6 +434,16 @@ def test_verdicts_downgrade_a_mostly_inconclusive_population():
     got = _rd(rows)["G-A1 riddell_juola classmate_essay"]
     assert got.verdict == "uninformative"
     assert got.detail["inconclusive_counts"]["genuine N=3"] == [81, 161]
+
+
+def test_verdicts_downgrade_a_mostly_inconclusive_failure():
+    rows = [
+        _rj("classmate_essay", _flagged(80), n, holdout_inconclusive=81 if n == 3 else 0)
+        for n in report.NS
+    ]
+    got = _rd(rows)["G-A1 riddell_juola classmate_essay"]
+    assert got.verdict == "uninformative"
+    assert got.detail["verdict_before_inconclusive_downgrade"] == "fail"
 
 
 def test_inconsistent_inconclusive_count_raises():
@@ -528,3 +555,49 @@ def test_counting_results_carry_bootstrap_intervals():
     got = _ex(rows)["G-A1 riddell_juola"]
     assert set(got.detail["victim_bootstrap"]) == {"FPR@N=3", "FPR@N=5", "FPR@N=10"}
     assert got.detail["victim_bootstrap"]["FPR@N=3"]["rate"] == [0.0, 0.0]
+
+
+# ── Machinery errors (item 9) ──────────────────────────────────────────────
+
+
+def _raise(*a, **k):
+    raise RuntimeError("evaluator broke")
+
+
+@pytest.mark.parametrize("column", ["rule_d", "existing"])
+def test_a_raising_evaluator_is_a_machinery_error_for_its_keys_only(monkeypatch, column):
+    monkeypatch.setattr(rule_d_verdicts, "evaluate_g_a2_imitation", _raise)
+    reading = "classmate_essay" if column == "rule_d" else None
+    rows = [_row("clean", n=n, reading=reading, holdout_actions=_clear(80)) for n in report.NS]
+    got = verdicts(rows, [], [], column=column, bootstrap_reps=REPS)
+    for key in ("G-A2 length-matched", "G-A2 uncut"):
+        assert got[key].name == key and got[key].verdict == "uninformative"
+        assert not got[key].passed
+        assert "evaluator broke" in got[key].detail["machinery_error"]
+        assert got[key].detail["column"] == column
+        assert "ERROR (machinery)" in got[key].current_value
+    assert "machinery_error" not in got["G-A1 public_authors"].detail
+    assert got["G-A1 public_authors"].verdict == "pass"
+
+
+def test_a_raising_reading_leaves_the_combined_result_uninformative(monkeypatch):
+    real = rule_d_verdicts._ga1
+
+    def flaky(rows, **kw):
+        if rows and rows[0].get("reading") == "outside_writer":
+            raise RuntimeError("reading broke")
+        return real(rows, **kw)
+
+    monkeypatch.setattr(rule_d_verdicts, "_ga1", flaky)
+    rows = [_rj(r, _clear(80), n) for r in ("classmate_essay", "outside_writer") for n in report.NS]
+    got = _rd(rows)
+    assert got["G-A1 riddell_juola outside_writer"].detail["machinery_error"]
+    assert got["G-A1 riddell_juola classmate_essay"].verdict == "pass"
+    assert got["G-A1 riddell_juola"].verdict == "uninformative"
+
+
+def test_machinery_error_result():
+    res = rule_d_verdicts.machinery_error("G-A3", ValueError("bad"))
+    assert (res.name, res.verdict, res.passed) == ("G-A3", "uninformative", False)
+    assert res.detail["machinery_error"] == "ValueError: bad"
+    assert res.detail["uninformative_reasons"]
