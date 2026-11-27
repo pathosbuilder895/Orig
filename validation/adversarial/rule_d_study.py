@@ -17,8 +17,10 @@ the live drift gate admits exactly what the existing run admitted. `score`
 builds the paper profiles, scores, and (when opened) adds the verdicts.
 Without `--open` it is a dry run (section 7.2): it prints counts only and
 writes `<out>.dry.json`, never `<out>`, and neither holds any D value, flag,
-rate or AUROC. `--open` runs the single-opening guard (section 7.4,
-`rule_d_opening`) and the whole prepare phase before it logs `started`, so a
+rate or AUROC. Under `--open`, an `<out>` ending in `.json.gz` is written
+gzip-compressed (ruling R30); the existing run and the dry run stay plain JSON.
+`--open` runs the single-opening guard (section 7.4, `rule_d_opening`) and
+the whole prepare phase before it logs `started`, so a
 refused precondition logs nothing; `--reopen-after-crash` is valid only with
 `--open`.
 """
@@ -26,6 +28,7 @@ refused precondition logs nothing; `--reopen-after-crash` is valid only with
 from __future__ import annotations
 
 import argparse
+import gzip
 import json
 import os
 import statistics
@@ -667,6 +670,22 @@ def _write(path: Path, result: dict) -> None:
     path.write_text(dumps(result))
 
 
+GZIP_SUFFIX = ".json.gz"
+
+
+def _write_opened(path: Path, result: dict) -> None:
+    """The opened results (ruling R30). A path ending in `.json.gz` gets `dumps`'s
+    exact text gzip-compressed (mtime 0, no file name in the header, so the bytes
+    depend on the content only): the opening's JSON is over the repository's 700 KB
+    limit for added files uncompressed. Any other path is written as `_write` does.
+    The existing run and the dry run always use `_write`."""
+    if not str(path).endswith(GZIP_SUFFIX):
+        _write(path, result)
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(gzip.compress(dumps(result).encode("utf-8"), compresslevel=9, mtime=0))
+
+
 def dry_path(out: Path) -> Path:
     return Path(f"{out}.dry.json")
 
@@ -755,7 +774,7 @@ def _open(args) -> int:
         return _refuse(f"{type(exc).__name__}: {exc}")
     opening.log_started(root, head)
     result = score(prep, dry_run=False)
-    _write(args.out, result)
+    _write_opened(args.out, result)
     opening.log_completed(root)
     print(f"wrote {args.out} (code commit {commit})")
     return 0
@@ -769,7 +788,12 @@ def main(argv: list[str] | None = None) -> int:
     ex.add_argument("--workers", type=int, default=None)
     run = sub.add_parser("run", help="rule D: a dry run unless --open")
     run.add_argument("--existing", type=Path, required=True, help="the `existing` JSON")
-    run.add_argument("--out", type=Path, required=True, help="a dry run writes <out>.dry.json")
+    run.add_argument(
+        "--out",
+        type=Path,
+        required=True,
+        help="a dry run writes <out>.dry.json; --open gzips <out> when it ends in .json.gz",
+    )
     run.add_argument("--open", action="store_true")
     run.add_argument("--reopen-after-crash", action="store_true")
     args = parser.parse_args(argv)

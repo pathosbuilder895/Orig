@@ -6,6 +6,7 @@ corpora or scores a real document.
 """
 from __future__ import annotations
 
+import gzip
 import json
 import os
 import subprocess
@@ -878,6 +879,63 @@ def test_open_end_to_end_on_fixtures(open_repo, tmp_path, monkeypatch):
     assert data["meta"]["code_commit"] == c and data["meta"]["dry_run"] is False
     assert data["meta"]["existing_commit"] == base and data["meta"]["existing_dirty"] is False
     assert list(data["verdicts"]["official"]) == OFFICIAL
+
+
+def _capture_score(monkeypatch):
+    """Record what `score` returned, i.e. what the writer was handed."""
+    seen = []
+    real = rule_d_study.score
+
+    def spy(prep, *, dry_run):
+        seen.append(real(prep, dry_run=dry_run))
+        return seen[-1]
+
+    monkeypatch.setattr(rule_d_study, "score", spy)
+    return seen
+
+
+@pytest.mark.parametrize("name", ["study.json.gz", "study.json"])
+def test_open_writes_gzip_only_for_a_json_gz_out(open_repo, tmp_path, monkeypatch, name):
+    """Ruling R30: an out path ending in `.json.gz` holds the plain writer's exact text,
+    gzip-compressed; a plain `.json` out is today's text, uncompressed."""
+    work, _, commit = open_repo
+    commit()
+    monkeypatch.setattr(rule_d_score.core, "observe", fake_observe)
+    seen = _capture_score(monkeypatch)
+    out = tmp_path / name
+    assert rule_d_study.main(_open_argv(work, out)) == 0
+    (result,) = seen
+    plain = rule_d_study.dumps(result)
+    raw = out.read_bytes()
+    if name.endswith(".gz"):
+        assert raw[:2] == b"\x1f\x8b"
+        assert gzip.decompress(raw).decode() == plain
+        with gzip.open(out, "rt") as f:
+            assert json.load(f) == json.loads(plain)
+        assert not (tmp_path / "study.json").exists()
+    else:
+        assert raw.decode() == plain
+    lines = (work / rule_d_opening.OPENINGS_LOG).read_text().splitlines()
+    assert [line.split("\t")[3] for line in lines] == ["completed"]
+
+
+def test_gzip_output_is_byte_stable(tmp_path):
+    result = {"meta": {"a": 1}, "rows": [{"x": 1}], "slice_rows": [], "cut_rows": []}
+    a, b = tmp_path / "a.json.gz", tmp_path / "b.json.gz"
+    rule_d_study._write_opened(a, result)
+    rule_d_study._write_opened(b, result)
+    assert a.read_bytes() == b.read_bytes()
+    assert gzip.decompress(a.read_bytes()).decode() == rule_d_study.dumps(result)
+
+
+def test_the_existing_run_and_the_dry_run_stay_plain_json(existing, tmp_path):
+    json.loads(existing.read_text())  # the existing run's writer is untouched
+    out = tmp_path / "study.json.gz"
+    assert rule_d_study.main(["run", "--existing", str(existing), "--out", str(out)]) == 0
+    dry = rule_d_study.dry_path(out)
+    assert dry.name == "study.json.gz.dry.json"
+    json.loads(dry.read_text())
+    assert not out.exists()
 
 
 def test_open_writes_the_rows_when_the_verdict_code_raises(open_repo, tmp_path, monkeypatch):

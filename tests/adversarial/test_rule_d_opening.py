@@ -441,6 +441,18 @@ def test_open_refuses_when_out_exists(cli, capsys):
     assert out.read_text() == "old" and log_text(repo) == "" and calls == []
 
 
+def test_open_refuses_when_a_json_gz_out_exists(cli, capsys):
+    """R23 applies to the given path as is (ruling R30)."""
+    repo, out, argv, calls = cli
+    (repo / ".git" / "info" / "exclude").write_text("out.json.gz\n")
+    gz = repo / "out.json.gz"
+    gz.write_bytes(b"old")
+    argv[-1] = str(gz)
+    assert rule_d_study.main([*argv, "--open"]) != 0
+    assert "already exists" in capsys.readouterr().err
+    assert gz.read_bytes() == b"old" and log_text(repo) == "" and calls == []
+
+
 def test_successful_open_logs_completed_and_writes_out(cli):
     repo, out, argv, calls = cli
     # keep out.json outside the tree check by ignoring it via the exclude file
