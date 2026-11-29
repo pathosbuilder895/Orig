@@ -785,6 +785,29 @@ In the pre-registration's terms only:
 * The pre-registration requires the `validation-gatekeeper` agent to review these results before
   they are quoted; that review is not recorded in this file.
 
+## After the opening: G-A2's new inputs
+
+PR #386 (gap register T-71, merged after the opening) changed how gate G-A2 reads its genuine
+side. The gate now reads only a length-matched comparator, which `report.attack_populations`
+builds from `genuine_slice` rows, and it withholds a pass unless both sides carry word counts
+that show the cut. This study had built its length-matched comparison by relabelling its slices
+as clean rows, which the changed gate no longer reads. In the same PR, `rule_d_verdicts.py` was
+changed to hand the gate the slices as `genuine_slice` rows, with the victim bootstrap reading
+the same side. `G-A2 uncut` now calls the gate's shared catch body with the full-length side, so
+it keeps the meaning it had at the opening.
+
+Recomputing every verdict from the committed rows with the changed code gives the recorded
+results:
+* 37 of the 40 are identical in verdict, legs, reasons and bootstrap intervals;
+* the two `G-A2 length-matched` results are identical apart from a new informational
+  `comparators` field;
+* the battery's official G-A2 is still `uninformative`, but its separation leg is now
+  unmeasured, because the existing run's rows carry no length-matched cells. The table above
+  shows it as the gate read it at the opening.
+
+The study's rows carry no word counts, so on the changed gate its `G-A2 length-matched` could
+not pass whatever the scores. Both columns fail on their legs, so this changes no verdict.
+
 ## Files
 
 * `docs/research/2026-11-27-rule-d-adversarial-preregistration.md`

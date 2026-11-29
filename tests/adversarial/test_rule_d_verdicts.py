@@ -218,10 +218,14 @@ def test_ga2_length_matched_uses_slices():
     assert (uncut["auc"], uncut["n_genuine"]) == (1.0, 4)  # classmate_essay clean, 0.1 < 0.5
 
 
-def _ga2_rows(column, imitated_at_n3):
+def _ga2_rows(column, imitated_at_n3, words=650):
     """13 public-author victims with a clean row at every N; imitations (and their
-    slices) for every victim at N=5 and 10 but only `imitated_at_n3` of them at N=3."""
+    slices) for every victim at N=5 and 10 but only `imitated_at_n3` of them at N=3.
+    Imitations and slices carry `words` as their word counts (None: no counts, as
+    in rows scored before 2026-11-20), which G-A2 needs to verify the match."""
     reading = "classmate_essay" if column == "rule_d" else None
+    imitation_words = {} if words is None else {"impostor_words": [words]}
+    slice_words = {} if words is None else {"holdout_words": [words]}
     rows, slices = [], []
     for n in report.NS:
         for v in range(13):
@@ -238,6 +242,7 @@ def _ga2_rows(column, imitated_at_n3):
                     corpus="llm_attacks",
                     reading=reading,
                     impostor_actions=_flagged(1),
+                    **imitation_words,
                 )
             )
             slices.append(
@@ -248,6 +253,7 @@ def _ga2_rows(column, imitated_at_n3):
                     corpus="controls",
                     reading=reading,
                     holdout_actions=_clear(1),
+                    **slice_words,
                 )
             )
     return rows, slices
@@ -266,6 +272,50 @@ def test_ga2_length_matched_keeps_the_coverage_screen(column):
     assert reason in matched.detail["uninformative_reasons"]
     assert reason in uncut.detail["uninformative_reasons"]
     assert ga2(13)[0].verdict == "pass"
+
+
+@pytest.mark.parametrize("column", ["rule_d", "existing"])
+def test_ga2_length_matched_withholds_a_pass_without_word_counts(column):
+    """The study's rows were scored before rows carried word counts, so the gate
+    cannot verify the cut: a would-be pass is withheld, a failing leg still fails.
+    "G-A2 uncut" reads the full-length side and needs no counts."""
+    rows, slices = _ga2_rows(column, 13, words=None)
+    got = verdicts(rows, slices, [], column=column, bootstrap_reps=REPS)
+    matched = got["G-A2 length-matched"]
+    assert matched.verdict == "uninformative"
+    assert any(
+        "not cut to the imitation's word count" in r
+        for r in matched.detail["uninformative_reasons"]
+    )
+    assert got["G-A2 uncut"].verdict == "pass"
+
+    # Imitations flagged as rarely as honest work: the catch legs fail, so the
+    # verdict is fail whatever the length match.
+    for r in rows:
+        if r["kind"] == "llm_imitation":
+            r["impostor_actions"] = _clear(1)
+    caught_none = verdicts(rows, slices, [], column=column, bootstrap_reps=REPS)
+    assert caught_none["G-A2 length-matched"].verdict == "fail"
+
+
+@pytest.mark.parametrize("column", ["rule_d", "existing"])
+def test_ga2_length_matched_bootstrap_reads_the_slices(column):
+    """The victim bootstrap resamples the imitations with their slices, so its
+    AUROC interval is the length-matched leg's, not the full-length one."""
+    rows, slices = _ga2_rows(column, 13)
+    for r in rows:
+        if r["kind"] == "clean":
+            r["holdout_scores"] = [0.99]  # full-length side: imitations look genuine
+    got = verdicts(rows, slices, [], column=column, bootstrap_reps=REPS)
+    matched = got["G-A2 length-matched"]
+    leg = next(x for x in matched.detail["legs"] if x["label"] == "llm_imitation N=5 AUROC")
+    boot = matched.detail["victim_bootstrap"]["llm_imitation N=5"]["auroc"]
+    assert leg["auc"] == 1.0  # imitations 0.9 vs slices 0.1
+    assert boot == [1.0, 1.0]  # every resample: 0.9 vs 0.1 (full-length would give 0.0)
+    uncut = next(
+        x for x in got["G-A2 uncut"].detail["legs"] if x["label"] == "llm_imitation N=5 AUROC"
+    )
+    assert uncut["auc"] == 0.0  # imitations 0.9 vs full-length 0.99
 
 
 def test_as_clean_relabels_slices_only():
@@ -567,6 +617,7 @@ def _raise(*a, **k):
 @pytest.mark.parametrize("column", ["rule_d", "existing"])
 def test_a_raising_evaluator_is_a_machinery_error_for_its_keys_only(monkeypatch, column):
     monkeypatch.setattr(rule_d_verdicts, "evaluate_g_a2_imitation", _raise)
+    monkeypatch.setattr(rule_d_verdicts, "_evaluate_ga_catch", _raise)  # G-A2 uncut's path
     reading = "classmate_essay" if column == "rule_d" else None
     rows = [_row("clean", n=n, reading=reading, holdout_actions=_clear(80)) for n in report.NS]
     got = verdicts(rows, [], [], column=column, bootstrap_reps=REPS)
