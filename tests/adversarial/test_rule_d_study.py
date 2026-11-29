@@ -955,3 +955,41 @@ def test_open_writes_the_rows_when_the_verdict_code_raises(open_repo, tmp_path, 
     assert data["rows"] and data["slice_rows"] and data["cut_rows"]
     lines = (work / rule_d_opening.OPENINGS_LOG).read_text().splitlines()
     assert [line.split("\t")[3] for line in lines] == ["completed"]
+
+
+# ── The committed record ───────────────────────────────────────────────────
+
+_REPORTS = os.path.join(
+    os.path.dirname(__file__), "..", "..", "validation", "adversarial", "reports"
+)
+# Results a later gate change is known to move (results doc, "After the opening:
+# G-A2's new inputs"): their verdicts must still match; every other one in full.
+_MOVED_SINCE_OPENING = {
+    ("rule_d", "G-A2 length-matched"),
+    ("existing", "G-A2 length-matched"),
+    ("official", "G-A2"),
+}
+
+
+def test_the_committed_rows_reproduce_the_recorded_verdicts():
+    """The study was opened once; its verdicts are a function of its committed rows.
+    A change to a reducer or gate that silently moves one of them fails here."""
+    with gzip.open(os.path.join(_REPORTS, "2026-11-27_rule_d_study.json.gz"), "rt") as f:
+        scored = json.load(f)
+    with open(os.path.join(_REPORTS, "2026-11-27_rule_d_study_existing_scorer.json")) as f:
+        existing = json.load(f)
+    got = json.loads(json.dumps(rule_d_study._verdicts(scored, existing), default=str))
+    recorded = scored["verdicts"]
+    assert set(got) == set(recorded)
+    for column, results in recorded.items():
+        assert set(got[column]) == set(results), column
+        for key, want in results.items():
+            have = got[column][key]
+            assert have["verdict"] == want["verdict"], (column, key)
+            if (column, key) not in _MOVED_SINCE_OPENING:
+                assert have == want, (column, key)
+    for column in ("rule_d", "existing"):  # same comparison, new gate wording
+        have = got[column]["G-A2 length-matched"]["detail"]
+        want = recorded[column]["G-A2 length-matched"]["detail"]
+        for field in ("legs", "uninformative_reasons", "victim_bootstrap"):
+            assert have.get(field) == want.get(field), (column, field)

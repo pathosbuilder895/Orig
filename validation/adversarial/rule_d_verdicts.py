@@ -34,9 +34,12 @@ from validation.adversarial import report
 from validation.adversarial.rule_d_classes import READINGS
 from validation.calibration_gate import (
     _GA_AUC_BAR,
+    _GA_CATCH_BAR,
+    _GA_CATCH_CRITERION,
     _GA_NS,
     _GA_SIGMA_DROP_BAR,
     GateResult,
+    _evaluate_ga_catch,
     _ga_auc_leg,
     _ga_auroc,
     _ga_flagged,
@@ -92,7 +95,9 @@ def _pick(rows, kinds, *, corpus=None, reading=None) -> list[dict]:
 
 def as_clean(slice_rows: list[dict]) -> list[dict]:
     """`genuine_slice` rows relabelled `kind="clean"` (copies), so
-    `report.attack_populations` reads their holdout scores as G-A2's comparator."""
+    `report.ga1_inputs` reads their holdouts as genuine documents (the
+    report-only "G-A1 genuine_slice", R17). G-A2 reads slices as
+    `genuine_slice` rows, not through this (see `_catch`)."""
     out = []
     for r in slice_rows:
         if r["kind"] != "genuine_slice":
@@ -373,14 +378,14 @@ def _holdout_rate(rows) -> float | None:
     return _rate([a for r in rows for a in r["holdout_actions"]])
 
 
-def _pop_stat(reduce, name, metric):
+def _pop_stat(reduce, name, metric, genuine_key="genuine_scores"):
     def stat(rows):
         pop = next((p for p in reduce(rows) if p["name"] == name), None)
         if pop is None:
             return None
         if metric == "rate":
             return _rate(pop["attack_actions"])
-        return _ga_auroc(pop["attack_scores"], pop["genuine_scores"])
+        return _ga_auroc(pop["attack_scores"], pop.get(genuine_key) or [])
 
     return stat
 
@@ -423,37 +428,58 @@ def _ga1(rows, *, reps, seed, required_ns=_GA_NS):
     return result, [("genuine", rows, "holdout_obs")]
 
 
-def _pop_bootstraps(pops, pool, reduce, *, reps, seed, attack_kind=None):
+def _pop_bootstraps(
+    pops,
+    pool,
+    reduce,
+    *,
+    reps,
+    seed,
+    attack_kind=None,
+    comparator_kind="clean",
+    genuine_key="genuine_scores",
+):
     out = {}
     for pop in pops:
         at_n = [r for r in pool if r["n"] == pop["n"]]
         if attack_kind is not None:
             attack = [r for r in at_n if r["kind"] == attack_kind]
-            at_n = attack + _same_victims([r for r in at_n if r["kind"] == "clean"], attack)
+            at_n = attack + _same_victims([r for r in at_n if r["kind"] == comparator_kind], attack)
         out[pop["name"]] = {
             metric: victim_bootstrap(
-                at_n, _pop_stat(reduce, pop["name"], metric), reps=reps, seed=seed
+                at_n, _pop_stat(reduce, pop["name"], metric, genuine_key), reps=reps, seed=seed
             )
             for metric in ("rate", "auroc")
         }
     return out
 
 
-def _catch(evaluate, attack_rows, comparator_rows, kinds, *, reps, seed, expected_rows=None):
-    """G-A2/G-A3-style: `report.attack_populations` over attack rows and their
-    `clean`-kind comparator rows (public-author clean cells, or `as_clean` slices).
+def _catch(
+    evaluate,
+    attack_rows,
+    comparator_rows,
+    kinds,
+    *,
+    reps,
+    seed,
+    context_rows=(),
+    comparator_kind="clean",
+    genuine_key="genuine_scores",
+):
+    """G-A2/G-A3-style: `report.attack_populations` over attack rows and the
+    genuine rows their separation leg reads: `clean` public-author cells (the
+    default), or G-A2's `genuine_slice` rows, which `attack_populations` turns
+    into `length_matched_genuine_*` (pass `comparator_kind="genuine_slice"`,
+    `genuine_key="length_matched_genuine_scores"`).
 
-    `expected_rows` (R16), when given, replaces each population's coverage
-    denominator with that list's row count at the population's N, the same count
-    `attack_populations` takes from public-author clean rows. Slices exist only
-    for victims with an imitation, so without it the length-matched comparison
-    would read full coverage over a partly generated cache."""
+    `context_rows` (public-author clean rows) enter the populations only: they
+    give each population its coverage denominator and its full-length record.
+    Slices exist only for victims with an imitation, so without them the
+    length-matched comparison would read full coverage over a partly
+    generated cache (R16). The bootstrap and the inconclusive sides use the
+    attack rows and `comparator_rows` alone."""
     pool = comparator_rows + attack_rows
-    pops = report.attack_populations(pool, kinds)
-    if expected_rows is not None:
-        expected = {n: len(group) for n, group in report._by_n(expected_rows).items()}
-        for pop in pops:
-            pop["coverage"] = [pop["coverage"][0], expected.get(pop["n"], 0)]
+    pops = report.attack_populations(list(context_rows) + pool, kinds)
     result = evaluate(
         pops,
         absent_reason=f"no {', '.join(kinds)} cell was scored",
@@ -471,11 +497,35 @@ def _catch(evaluate, attack_rows, comparator_rows, kinds, *, reps, seed, expecte
                     reps=reps,
                     seed=seed,
                     attack_kind=kind,
+                    comparator_kind=comparator_kind,
+                    genuine_key=genuine_key,
                 )
             )
     sides = [(f"{k} attack", _pick(attack_rows, (k,)), "impostor_obs") for k in kinds]
     sides.append(("genuine", _same_victims(comparator_rows, attack_rows), "holdout_obs"))
     return result, sides
+
+
+def _ga2_full_length(populations, *, absent_reason, required) -> GateResult:
+    """G-A2 as the gate read it when the study was opened (2026-11-28): the
+    separation leg against the victims' FULL-LENGTH genuine holdouts
+    (`genuine_scores`), through the gate's own shared body. The gate itself
+    now reads only the length-matched side (2026-11-20 change, gap register
+    T-71), so "G-A2 uncut" calls this instead, to keep meaning what it meant
+    then: a report-only continuity reading, length-confounded, never counted."""
+    return _evaluate_ga_catch(
+        "G-A2",
+        _GA_CATCH_CRITERION.format(
+            what="LLM imitations of the student's own baselines",
+            catch=_GA_CATCH_BAR,
+            auc=_GA_AUC_BAR,
+        ),
+        populations,
+        absent_reason,
+        required,
+        _GA_NS,
+        None,
+    )
 
 
 def _peer(rows, family, *, reps, seed):
@@ -623,23 +673,28 @@ def verdicts(
             out[gate].detail["column"] = column
 
     # G-A2: the length-matched comparison counts, the uncut one is for continuity.
+    # The gate reads the slices as `length_matched_genuine_scores`, which
+    # `attack_populations` builds from `genuine_slice` rows; pa_clean gives the
+    # coverage denominator G-A2 uncut uses (R16).
     imitation = _pick(rows, ("llm_imitation",), corpus="llm_attacks", reading=head)
     put(
         "G-A2 length-matched",
         lambda: _catch(
             evaluate_g_a2_imitation,
             imitation,
-            as_clean(_pick(slice_rows, ("genuine_slice",), reading=head)),
+            _pick(slice_rows, ("genuine_slice",), reading=head),
             ("llm_imitation",),
             reps=reps,
             seed=seed,
-            expected_rows=pa_clean,  # R16: the denominator G-A2 uncut uses
+            context_rows=pa_clean,
+            comparator_kind="genuine_slice",
+            genuine_key="length_matched_genuine_scores",
         ),
     )
     put(
         "G-A2 uncut",
         lambda: _catch(
-            evaluate_g_a2_imitation, imitation, pa_clean, ("llm_imitation",), reps=0, seed=seed
+            _ga2_full_length, imitation, pa_clean, ("llm_imitation",), reps=0, seed=seed
         ),
     )
 

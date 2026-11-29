@@ -160,6 +160,32 @@ def test_existing_leaks_are_kept_and_claimed_sha_leaks(monkeypatch):
     assert row["impostor_in_baseline"] == [0, 1]
 
 
+def test_word_counts_follow_the_documents_rule_d_scored(monkeypatch):
+    """G-A2 checks its length match from word counts, so rule D's rows carry the
+    existing row's: holdout counts for the observed holdouts only (aligned with the
+    holdout scores), impostor counts at every position (aligned with the impostor
+    lists, which `kept_impostors` filters)."""
+    monkeypatch.setattr(
+        rule_d_score, "floor_reason",
+        lambda text, c, p: "too short" if text == "short text" else None,
+    )
+    monkeypatch.setattr(rule_d_score.core, "observe", lambda *a: _obs(1.0))
+    cell = _cell(["b " + WORDS], ["h " + WORDS, "short text"], ["i " + WORDS, "short text"])
+    counted = _existing(holdout_words=[301, 2], impostor_words=[301, 2])
+    row = _go(cell, counted, _plan(_cls(), 2))
+    assert row["holdout_scores"] == [1.0] and row["holdout_words"] == [301]
+    assert row["impostor_words"] == [301, 2]
+    assert report.kept_impostors(row, "impostor_words") == [301]
+
+    assert {"holdout_words", "impostor_words"}.isdisjoint(_go(cell, _existing(), _plan(_cls(), 2)))
+    dry = _go(cell, counted, _plan(_cls(), 2), dry=True)
+    assert dry["holdout_words"] == [] and dry["impostor_words"] == []
+    refused = _go(cell, {**counted, "scoring_refused": True}, _plan(_cls(), 2))
+    assert refused["holdout_words"] == [] and refused["impostor_words"] == []
+    with pytest.raises(ValueError, match="holdout_words has 1 counts for 2 documents"):
+        _go(cell, _existing(holdout_words=[301]), _plan(_cls(), 2))
+
+
 def test_flag_maps_to_monitor(monkeypatch):
     seq = iter([_obs(3.0, True), _obs(-1.0, False)])
     _patch(monkeypatch, lambda *a: next(seq))
