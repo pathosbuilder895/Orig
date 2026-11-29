@@ -74,19 +74,39 @@ def _sign(payload: str) -> str:
     return _b64(hmac.new(_secret(), payload.encode(), hashlib.sha256).digest())
 
 
+def password_tag(password_hash: str) -> str:
+    """A short keyed fingerprint of an account's stored password hash.
+
+    A sign-in token carries the tag that was current when it was minted, so
+    setting a new password (a change, a reset, an invite redeemed) ends every
+    session issued before it (T-79). Keyed with the signing secret, so the
+    token carries nothing computed from the hash alone."""
+    return hmac.new(_secret(), b"pw:" + (password_hash or "").encode(), hashlib.sha256).hexdigest()[
+        :16
+    ]
+
+
 def mint_session(
-    student_id: str, name: str = "", ttl_seconds: int = _DEFAULT_TTL, account: bool = False
+    student_id: str,
+    name: str = "",
+    ttl_seconds: int = _DEFAULT_TTL,
+    account: bool = False,
+    pw: str | None = None,
 ) -> str:
     """Mint a signed session token for a student.
 
     ``account`` marks a session minted from a password login or invite
     redemption, i.e. one backed by a ``users`` row. Such a session is
     revocable: ``principal.resolve_principal`` rejects it once that row is
-    gone (erasure). Launch-link, LTI, and demo sessions have no account row
-    by design, carry no claim, and are byte-identical to before."""
+    gone (erasure), or, when it carries ``pw`` (``password_tag``), once the
+    password has changed since. Launch-link, LTI, and demo sessions have no
+    account row by design, carry neither claim, and are byte-identical to
+    before."""
     body = {"sid": student_id, "name": name, "exp": int(time.time()) + ttl_seconds}
     if account:
         body["acct"] = 1
+        if pw:
+            body["pw"] = pw
     payload = _b64(json.dumps(body, separators=(",", ":")).encode())
     return f"{payload}.{_sign(payload)}"
 
@@ -254,16 +274,24 @@ _PROCTOR_TTL = 6 * 3600  # one exam-day window
 
 
 def mint_proctor_attestation(
-    student_id: str, exam: str = "", ttl_seconds: int = _PROCTOR_TTL
+    student_id: str, exam: str = "", ttl_seconds: int = _PROCTOR_TTL, sitting: str = ""
 ) -> str:
-    """Mint a signed proctor attestation authorizing one student's proctored
-    baseline writes for a bounded window (issued at exam launch)."""
+    """Mint a signed proctor attestation authorizing ONE proctored baseline
+    sample from one sitting, valid for a bounded window (issued at launch).
+
+    ``sitting`` names the sitting the token stands for (a launch link, an
+    LTI resource link). Every attestation minted for the same student and
+    sitting shares one single-use identity (``attestation_jti``), so
+    re-launching does not buy a second proctored sample. Omitted, each
+    token is its own sitting."""
     body = {
         "typ": "proctor",
         "sid": student_id,
         "exam": exam,
         "exp": int(time.time()) + ttl_seconds,
     }
+    if sitting:
+        body["sit"] = sitting
     payload = _b64(json.dumps(body, separators=(",", ":")).encode())
     return f"{payload}.{_sign(payload)}"
 
@@ -301,12 +329,17 @@ def verify_proctor_attestation(token: str, student_id: str, exam: str | None = N
 
 def attestation_jti(token: str) -> str:
     """Stable identity for a proctor attestation, for single-use tracking
-    (T-69). The signature already binds the payload to ``SECRET_KEY``, so
-    hashing just the payload half (not re-deriving or storing the signature)
-    is enough: a caller must already hold a validly-signed token to have a
-    jti worth consuming, and the raw bearer token itself never touches the
-    single-use ledger."""
+    (T-69). A token carrying a ``sit`` claim is identified by its student
+    and sitting, so re-minted tokens for one sitting collide; a token
+    without one by its payload hash. Either way the raw bearer token never
+    touches the single-use ledger. Callers verify the signature first."""
     payload = token.split(".", 1)[0] if "." in token else token
+    try:
+        body = json.loads(_unb64(payload))
+    except Exception:
+        body = None
+    if isinstance(body, dict) and body.get("sit"):
+        return hashlib.sha256(f"sit:{body.get('sid')}:{body['sit']}".encode()).hexdigest()
     return hashlib.sha256(payload.encode()).hexdigest()
 
 

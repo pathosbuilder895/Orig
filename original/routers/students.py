@@ -10,19 +10,31 @@ students_scoring.py — same route group, split only for file size.
 
 from __future__ import annotations
 
-import io
+import secrets
 
 from fastapi import APIRouter, File, HTTPException, Request, UploadFile
 
 from .. import principal as principal_mod
+from .. import student_auth
+from ..approved_papers import approved_submission_ids, count_approved, gate_sources, sample_sources
+from ..features.matter import without_page_breaks
 from ..repository import get_repository
 from ..schemas import (
     BaselineWordStats,
     ReadinessResponse,
     SampleSummary,
     StudentStateResponse,
+    WriterCreateRequest,
 )
-from ._shared import _repo, _require_guard, min_baseline_samples
+from ..upload_utils import ExtractorUnavailableError, extract_text_from_bytes
+from ._shared import (
+    _bluebook_tenant,
+    _repo,
+    _require_guard,
+    _require_staff,
+    drift_gate_advisory,
+    min_baseline_samples,
+)
 
 router = APIRouter()
 
@@ -57,11 +69,73 @@ def list_students(request: Request, tenant_id: str = ""):
     return {"students": ids, "roster": roster}
 
 
+@router.post("/students", status_code=201)
+def create_writer(body: WriterCreateRequest, request: Request):
+    """Add a writer by name: no course, email, invite or account.
+
+    For a writer who sends papers by email. The id is minted in the caller's
+    own tenant by the rule every student id follows
+    (``student_auth.derive_student_id``: ``"{tenant}:{16 hex}"``), keyed on
+    a random value instead of an email, so nothing in a request can choose or
+    widen the tenant. The writer is then what a roster add makes for a tenant
+    with Original (an empty profile plus a stored name), so every Original
+    page treats them as a student, and ``DELETE /students/{id}`` erases them.
+    Names are not deduplicated: two people can share one.
+
+    The open fictional demo (no sign-in, never a real deploy) may add a
+    writer anonymously, into the demo tenant, as it may use its other write
+    routes; on a real deploy only a signed-in staff account can.
+
+    ``set_display_name`` logs and swallows a write failure, so the name is
+    read back: a writer whose name did not save is erased again and the
+    caller gets a 503, never a 201 for a nameless writer.
+    """
+    staff = _require_staff(request)
+    tenant = _bluebook_tenant(request)
+    if "original" not in principal_mod.tenant_products(tenant):
+        raise HTTPException(
+            status_code=403, detail="This workspace's plan does not include Original."
+        )
+    # An empty tenant would slugify to "default"; a tenant that is not its
+    # own slug would mint an id outside the caller's tenant. Refuse both.
+    if not tenant or student_auth.slugify(tenant) != tenant:
+        raise HTTPException(
+            status_code=400, detail="Your account has no workspace to add a writer to."
+        )
+    repo = _repo()
+    actor = staff.user_id if not staff.is_demo else "demo"
+    sid = student_auth.derive_student_id(tenant, secrets.token_hex(16))
+    while repo.get(sid) is not None:
+        sid = student_auth.derive_student_id(tenant, secrets.token_hex(16))
+    repo.get_or_create(sid)
+    repo.set_display_name(sid, body.name)
+    if repo.get_display_name(sid) != body.name:
+        repo.delete_student(sid)
+        repo.log_audit(
+            action="writer_create", student_id=sid, tenant_id=tenant, actor=actor, result="failed"
+        )
+        raise HTTPException(
+            status_code=503,
+            detail="The writer could not be saved just now. Nothing was added. Try again.",
+        )
+    # The name lives in student_names only, never in the audit row.
+    repo.log_audit(
+        action="writer_create", student_id=sid, tenant_id=tenant, actor=actor, result="ok"
+    )
+    return {"student_id": sid, "name": body.name}
+
+
 # ── Student state ─────────────────────────────────────────────────────────────
+
+# How each sample got into the baseline, and so whether it is an approved
+# past paper (rule B), is defined once in original/approved_papers.py. The
+# old private names stay importable for callers that used them.
+_approved_submission_ids = approved_submission_ids
+_sample_sources = sample_sources
 
 
 @router.get("/students/{student_id}", response_model=StudentStateResponse)
-def get_student(student_id: str):
+def get_student(student_id: str, request: Request):
     state = _repo().get(student_id)
     if state is None:
         raise HTTPException(status_code=404, detail=f"Student '{student_id}' not found")
@@ -74,6 +148,14 @@ def get_student(student_id: str):
         )
     }
 
+    # The route's access rule lets a student read their own record; the
+    # derived source is staff wording, so a student gets "unknown" throughout
+    # and no lookup runs on their behalf.
+    principal = getattr(request.state, "principal", None)
+    if principal is not None and principal.role == "student":
+        sources = ["unknown"] * len(state.samples)
+    else:
+        sources = _sample_sources(student_id, state.samples)
     samples_out = [
         SampleSummary(
             index=i,
@@ -81,6 +163,7 @@ def get_student(student_id: str):
             provenance=s.provenance,
             submitted_at=s.submitted_at,
             auth_weight=s.auth_weight,
+            source=sources[i],
         )
         for i, s in enumerate(state.samples)
     ]
@@ -101,11 +184,13 @@ def get_student(student_id: str):
 
 # ── Baseline-readiness check (pilot onboarding surface) ──────────────────────
 # Answers "is this student's baseline good enough to score against yet?" in
-# one call, with plain-language recommendations. Verdict thresholds: 5
-# authenticated samples is where scoring confidence saturates
-# (quantum/scoring.py), 3 (MIN_BASELINE_SAMPLES) is the developing floor and
-# the minimum the score endpoint accepts, and 0 authenticated
-# cannot score at all (the score endpoint 422s).
+# one call, with plain-language recommendations. Verdict thresholds: ready at
+# MIN_BASELINE_SAMPLES approved papers (3 by default, rule B in
+# original/approved_papers.py), the minimum the score endpoint accepts;
+# building with something on file but fewer approved papers; needs more with
+# nothing on file (the score endpoint 422s below the floor). 5 is still where
+# scoring confidence saturates (quantum/scoring.py), and the recommendations
+# still suggest 5 to 8.
 
 
 @router.get("/students/{student_id}/readiness", response_model=ReadinessResponse)
@@ -131,18 +216,29 @@ def get_student_readiness(student_id: str):
 
     auth = state.authenticated_count
     eff = state.effective_sample_count
-    if auth >= 5 and eff >= 3:
+    # Approved papers (rule B, original/approved_papers.py): a trusted
+    # provenance, or a shared paper / take-home sitting a teacher approved.
+    # A student's own self-upload is on file and counted in
+    # authenticated_count, but it does not bring the student to the floor.
+    approved = count_approved(state.samples, gate_sources(student_id, state.samples))
+    floor = min_baseline_samples()
+    # Ready at the floor the score route enforces (3 approved papers by
+    # default, MIN_BASELINE_SAMPLES): the 2026-11 alpha builds every baseline
+    # from exactly three. It used to need 5 (and an effective count of 3), so
+    # every alpha reading said "inconclusive". Building: some papers on file,
+    # not yet enough approved ones to compare. Needs more: none.
+    if approved >= floor:
         verdict = "ready"
-    elif auth >= max(2, min_baseline_samples()):
+    elif auth >= 1:
         verdict = "developing"
     else:
         verdict = "insufficient"
 
     recs: list[str] = []
-    if 0 < auth < max(2, min_baseline_samples()):
+    if auth > 0 and approved < floor:
         recs.append(
             f"Original will not compare new writing until this student has at least "
-            f"{min_baseline_samples()} approved baseline papers."
+            f"{floor} approved baseline papers; this student has {approved}."
         )
     if auth == 0:
         recs.append(
@@ -172,12 +268,14 @@ def get_student_readiness(student_id: str):
         student_id=student_id,
         sample_count=state.sample_count,
         authenticated_count=auth,
+        approved_count=approved,
         effective_sample_count=eff,
         purity=state.purity,
         provenance_mix=provenance_mix,
         word_stats=word_stats,
         verdict=verdict,
         recommendations=recs,
+        drift_gate="advisory" if drift_gate_advisory() else "hold",
     )
 
 
@@ -217,7 +315,7 @@ def get_sample_text(student_id: str, index: int):
         "submitted_at": s.submitted_at,
         "auth_weight": s.auth_weight,
         "word_count": len((s.text or "").split()),
-        "char_count": len(s.text or ""),
+        "char_count": len(without_page_breaks(s.text or "")),  # page markers do not count
         "text": s.text or "",
     }
 
@@ -370,35 +468,34 @@ def upload_file(student_id: str, file: UploadFile = File(...)):
     change — same fix already applied to the sibling upload routes,
     ``import_turnitin_csv`` and ``upload_baseline_batch``. ``file.file`` is
     UploadFile's underlying sync SpooledTemporaryFile, same as those two.
+
+    The text goes into a box the teacher sees and edits. A PDF's comes back
+    without its page markers and tag (``matter.without_page_breaks``):
+    exactly the text this route returned before markers were kept, so the
+    tag does not show in the box or count as a word there. A PDF analysed
+    from the box is therefore measured like a paste, with no page-based
+    rules; the stored-paper upload routes keep the markers. A .docx keeps
+    its page markers (one alone on its line, which the box's word count
+    skips): the parts list reads a title page from the break after it.
     """
     filename = file.filename or "unknown"
     ext = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
 
     raw = file.file.read()
 
-    if ext == "txt":
-        text = raw.decode("utf-8", errors="replace")
-    elif ext == "docx":
-        try:
-            from docx import Document
-
-            doc = Document(io.BytesIO(raw))
-            text = "\n\n".join(p.text for p in doc.paragraphs if p.text.strip())
-        except ImportError as exc:
-            raise HTTPException(status_code=500, detail="python-docx not installed") from exc
-    elif ext == "pdf":
-        try:
-            from pypdf import PdfReader
-
-            reader = PdfReader(io.BytesIO(raw))
-            text = "\n\n".join(page.extract_text() or "" for page in reader.pages)
-        except ImportError as exc:
-            raise HTTPException(status_code=500, detail="pypdf not installed") from exc
-    else:
+    if ext not in ("txt", "docx", "pdf"):
         raise HTTPException(
             status_code=422,
             detail=f"Unsupported file type '.{ext}'. Use .txt, .docx, or .pdf.",
         )
+    try:
+        text = extract_text_from_bytes(raw, f"upload.{ext}")
+    except ExtractorUnavailableError as exc:
+        raise HTTPException(status_code=500, detail=f"{exc.package} not installed") from exc
+    except ValueError as exc:  # corrupt file: the caller's input
+        raise HTTPException(status_code=422, detail="This file could not be read.") from exc
 
+    if ext == "pdf":
+        text = without_page_breaks(text)
     word_count = len(text.split())
     return {"text": text, "filename": filename, "word_count": word_count}

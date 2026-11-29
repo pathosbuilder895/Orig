@@ -58,9 +58,9 @@ def _get_nlp():
     global _nlp, _spacy_ok
     if _spacy_ok is None:
         try:
-            import spacy
+            from .spacy_model import load_view
 
-            _nlp = spacy.load("en_core_web_sm", disable=["ner"])
+            _nlp = load_view(disable=("ner",))
             _spacy_ok = True
         except (ImportError, OSError):
             _nlp = None
@@ -420,6 +420,18 @@ def _pronoun_ambiguity_rate(doc: TextDoc) -> float:
     Counts antecedent nouns (title-cased words or words following 'the'/'a')
     in the window and flags ambiguity if count ≥ 2.
     """
+    ambiguous, total_pronouns = _pronoun_ambiguity_counts(doc)
+    if total_pronouns == 0:
+        return 0.5
+    return float(np.clip(ambiguous / total_pronouns, 0.0, 1.0))
+
+
+def _pronoun_ambiguity_counts(doc: TextDoc) -> tuple[int, int]:
+    """(flagged sentences, sentences with a third-person pronoun).
+
+    Shared with features/opportunity.py, which reports the second number as
+    the chances this text gave the rate to be measured.
+    """
     pronoun_sets = {
         "m": {"he", "him", "his", "himself"},
         "f": {"she", "her", "hers", "herself"},
@@ -431,29 +443,42 @@ def _pronoun_ambiguity_rate(doc: TextDoc) -> float:
         for w in words:
             pronoun_map[w] = g
 
-    total_pronouns = 0
-    ambiguous = 0
-    sents = doc.sentences
+    flags = _pronoun_ambiguity_flags(doc, pronoun_map)
+    return sum(1 for _, flagged in flags if flagged), len(flags)
 
+
+def _pronoun_ambiguity_flags(doc: TextDoc, pronoun_map: dict[str, str] | None = None):
+    """[(sentence index, flagged)] for each sentence holding a third-person
+    pronoun, in order. The rule behind _pronoun_ambiguity_counts; shared with
+    original/evidence.py, which quotes the flagged sentences."""
+    if pronoun_map is None:
+        pronoun_map = {
+            w: g
+            for g, words in {
+                "m": {"he", "him", "his", "himself"},
+                "f": {"she", "her", "hers", "herself"},
+                "pl": {"they", "them", "their", "theirs", "themselves"},
+                "n": {"it", "its", "itself"},
+            }.items()
+            for w in words
+        }
+    sents = doc.sentences
+    flags: list[tuple[int, bool]] = []
     for i, sent in enumerate(sents):
         tokens = [t.lower() for t in _tokenize(sent)]
         for tok in tokens:
             gender = pronoun_map.get(tok)
             if gender is None:
                 continue
-            total_pronouns += 1
             # Check window: previous 2 sentences
             window_text = " ".join(sents[max(0, i - 2) : i])
             # Count nouns (rough proxy: words that follow "the" or "a/an", or are title-cased)
             noun_candidates = len(re.findall(r"\b(?:the|a|an)\s+[A-Za-z]+", window_text))
             noun_candidates += len(re.findall(r"\b[A-Z][a-z]{2,}", window_text))
-            if noun_candidates >= 4:  # require 4+ candidates for conservative flagging
-                ambiguous += 1
+            # require 4+ candidates for conservative flagging
+            flags.append((i, noun_candidates >= 4))
             break  # count once per sentence
-
-    if total_pronouns == 0:
-        return 0.5
-    return float(np.clip(ambiguous / total_pronouns, 0.0, 1.0))
+    return flags
 
 
 def _comma_splice_rate(doc: TextDoc) -> float:
@@ -554,12 +579,16 @@ def _polysyndeton_ratio(doc: TextDoc) -> float:
 
     Returns 0 = pure asyndeton, 1 = pure polysyndeton, 0.5 = balanced/none.
     """
-    poly_count = len(_POLY_RE.findall(doc.clean))
-    asyn_count = len(_ASYN_RE.findall(doc.clean))
+    poly_count, asyn_count = _polysyndeton_counts(doc)
     total = poly_count + asyn_count
     if total == 0:
         return 0.5
     return float(np.clip(poly_count / total, 0.0, 1.0))
+
+
+def _polysyndeton_counts(doc: TextDoc) -> tuple[int, int]:
+    """(polysyndetic lists, asyndetic lists). Shared with features/opportunity.py."""
+    return len(_POLY_RE.findall(doc.clean)), len(_ASYN_RE.findall(doc.clean))
 
 
 def _chiasmus_rate(doc: TextDoc) -> float:

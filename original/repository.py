@@ -254,6 +254,7 @@ class Repository(Protocol):
     def count_bluebook_submissions_since(self, tenant_id: str, since_iso: str) -> int: ...
     def get_bluebook_submission(self, submission_id: str) -> dict | None: ...
     def list_bluebook_submissions_for_student(self, student_id: str) -> list[dict]: ...
+    def list_bluebook_submission_texts_for_student(self, student_id: str) -> list[dict]: ...
     def list_bluebook_submissions_for_exam(self, exam_id: str) -> list[dict]: ...
     def get_bluebook_course(self, course_id: str) -> dict | None: ...
     def delete_bluebook_course(self, course_id: str) -> bool: ...
@@ -266,8 +267,12 @@ class Repository(Protocol):
     def put_invite(self, rec: dict) -> None: ...
     def get_invite_by_hash(self, token_hash: str) -> dict | None: ...
     def latest_invite_for_user(self, user_id: str) -> dict | None: ...
-    def void_invites_for_user(self, user_id: str) -> int: ...
+    def void_invites_for_user(self, user_id: str, course_id: str | None = None) -> int: ...
     def redeem_invite(self, invite_id: str) -> bool: ...
+    def put_join_link(self, rec: dict) -> None: ...
+    def get_join_link_by_hash(self, token_hash: str) -> dict | None: ...
+    def active_join_link_for_course(self, course_id: str) -> dict | None: ...
+    def void_join_links_for_course(self, course_id: str) -> int: ...
     def set_bluebook_submission_feedback(
         self, submission_id: str, mark: str | None, feedback: str | None, graded_by: str
     ) -> bool: ...
@@ -297,12 +302,31 @@ class Repository(Protocol):
     def get_last_location(self, account_key: str) -> dict | None: ...
     def delete_last_location(self, account_key: str) -> None: ...
 
+    # ── Display preferences: text font and size (2026-11) ─────────────────
+    def put_display_prefs(self, account_key: str, prefs: dict) -> dict: ...
+    def get_display_prefs(self, account_key: str) -> dict | None: ...
+    def delete_display_prefs(self, account_key: str) -> None: ...
+
+    # ── Rule D profiles: one per approved past paper (2026-11) ────────────
+    def get_rule_d_profiles(self, student_id: str) -> dict: ...
+    def put_rule_d_profile(self, student_id: str, text_sha256: str, data: dict) -> None: ...
+    def delete_rule_d_profiles(self, student_id: str, keep: set | None = None) -> int: ...
+
     # ── A student's own parked phone, per collection (2026-10) ────────────
     def put_phone_park(
         self, exam_id: str, student_key: str, tenant_id: str, fields: dict
     ) -> dict: ...
     def get_phone_park(self, exam_id: str, student_key: str) -> dict | None: ...
     def list_phone_parks(self, exam_id: str) -> list[dict]: ...
+
+    # ── Course class codes (2026-10) ──────────────────────────────────────
+    def get_course_join(self, course_id: str) -> dict | None: ...
+    def get_course_join_by_code(self, code: str) -> dict | None: ...
+    def put_course_join(self, rec: dict) -> bool: ...
+    def put_join_request(self, course_id: str, student_id: str, tenant_id: str) -> None: ...
+    def delete_join_request(self, course_id: str, student_id: str) -> bool: ...
+    def list_join_requests_for_course(self, course_id: str) -> list[dict]: ...
+    def list_join_requests_for_student(self, student_id: str) -> list[dict]: ...
 
     # ── Audit log ─────────────────────────────────────────────────────────
     def log_audit(
@@ -314,6 +338,7 @@ class Repository(Protocol):
         result: str = "ok",
         details: dict | None = None,
     ) -> None: ...
+    def list_audit_actions_for_student(self, student_id: str, actions: list[str]) -> list[dict]: ...
     def list_audit(
         self,
         student_id: str | None = None,
@@ -337,6 +362,8 @@ class Repository(Protocol):
     def consume_proctor_attestation(
         self, jti: str, tenant_id: str | None, exam: str, student_id: str
     ) -> bool: ...
+
+    def release_proctor_attestation(self, jti: str) -> None: ...
 
     # ── Baseline requests ─────────────────────────────────────────────────
     def put_baseline_request(
@@ -773,6 +800,9 @@ class SqliteRepository:
     def list_bluebook_submissions_for_student(self, student_id: str) -> list[dict]:
         return store.list_bluebook_submissions_for_student(student_id)
 
+    def list_bluebook_submission_texts_for_student(self, student_id: str) -> list[dict]:
+        return store.list_bluebook_submission_texts_for_student(student_id)
+
     def list_bluebook_submissions_for_exam(self, exam_id: str) -> list[dict]:
         return store.list_bluebook_submissions_for_exam(exam_id)
 
@@ -809,11 +839,23 @@ class SqliteRepository:
     def latest_invite_for_user(self, user_id: str) -> dict | None:
         return store.latest_invite_for_user(user_id)
 
-    def void_invites_for_user(self, user_id: str) -> int:
-        return store.void_invites_for_user(user_id)
+    def void_invites_for_user(self, user_id: str, course_id: str | None = None) -> int:
+        return store.void_invites_for_user(user_id, course_id)
 
     def redeem_invite(self, invite_id: str) -> bool:
         return store.redeem_invite(invite_id)
+
+    def put_join_link(self, rec: dict) -> None:
+        store.put_join_link(rec)
+
+    def get_join_link_by_hash(self, token_hash: str) -> dict | None:
+        return store.get_join_link_by_hash(token_hash)
+
+    def active_join_link_for_course(self, course_id: str) -> dict | None:
+        return store.active_join_link_for_course(course_id)
+
+    def void_join_links_for_course(self, course_id: str) -> int:
+        return store.void_join_links_for_course(course_id)
 
     def set_bluebook_submission_feedback(
         self, submission_id: str, mark: str | None, feedback: str | None, graded_by: str
@@ -866,6 +908,24 @@ class SqliteRepository:
     def delete_last_location(self, account_key: str) -> None:
         store.delete_last_location(account_key)
 
+    def put_display_prefs(self, account_key: str, prefs: dict) -> dict:
+        return store.put_display_prefs(account_key, prefs)
+
+    def get_display_prefs(self, account_key: str) -> dict | None:
+        return store.get_display_prefs(account_key)
+
+    def delete_display_prefs(self, account_key: str) -> None:
+        store.delete_display_prefs(account_key)
+
+    def get_rule_d_profiles(self, student_id: str) -> dict:
+        return store.get_rule_d_profiles(student_id)
+
+    def put_rule_d_profile(self, student_id: str, text_sha256: str, data: dict) -> None:
+        store.put_rule_d_profile(student_id, text_sha256, data)
+
+    def delete_rule_d_profiles(self, student_id: str, keep: set | None = None) -> int:
+        return store.delete_rule_d_profiles(student_id, keep)
+
     # ── A student's own parked phone, per collection (2026-10) ────────────
     def put_phone_park(self, exam_id: str, student_key: str, tenant_id: str, fields: dict) -> dict:
         return store.put_phone_park(exam_id, student_key, tenant_id, fields)
@@ -875,6 +935,28 @@ class SqliteRepository:
 
     def list_phone_parks(self, exam_id: str) -> list[dict]:
         return store.list_phone_parks(exam_id)
+
+    # ── Course class codes (2026-10) ──────────────────────────────────────
+    def get_course_join(self, course_id: str) -> dict | None:
+        return store.get_course_join(course_id)
+
+    def get_course_join_by_code(self, code: str) -> dict | None:
+        return store.get_course_join_by_code(code)
+
+    def put_course_join(self, rec: dict) -> bool:
+        return store.put_course_join(rec)
+
+    def put_join_request(self, course_id: str, student_id: str, tenant_id: str) -> None:
+        store.put_join_request(course_id, student_id, tenant_id)
+
+    def delete_join_request(self, course_id: str, student_id: str) -> bool:
+        return store.delete_join_request(course_id, student_id)
+
+    def list_join_requests_for_course(self, course_id: str) -> list[dict]:
+        return store.list_join_requests_for_course(course_id)
+
+    def list_join_requests_for_student(self, student_id: str) -> list[dict]:
+        return store.list_join_requests_for_student(student_id)
 
     # ── Audit log ─────────────────────────────────────────────────────────
     def log_audit(
@@ -894,6 +976,9 @@ class SqliteRepository:
             result=result,
             details=details,
         )
+
+    def list_audit_actions_for_student(self, student_id: str, actions: list[str]) -> list[dict]:
+        return store.list_audit_actions_for_student(student_id, actions)
 
     def list_audit(
         self,
@@ -927,6 +1012,9 @@ class SqliteRepository:
         self, jti: str, tenant_id: str | None, exam: str, student_id: str
     ) -> bool:
         return store.consume_proctor_attestation(jti, tenant_id, exam, student_id)
+
+    def release_proctor_attestation(self, jti: str) -> None:
+        store.release_proctor_attestation(jti)
 
     # ── Baseline requests ─────────────────────────────────────────────────
     def put_baseline_request(
@@ -998,6 +1086,8 @@ _WRITE_METHODS = frozenset(
         "delete_exam_draft",
         "put_last_location",
         "delete_last_location",
+        "put_display_prefs",
+        "delete_display_prefs",
         "put_phone_park",
         "set_past_paper_status",
         "delete_tenant_students",
@@ -1020,6 +1110,7 @@ _WRITE_METHODS = frozenset(
         "put_bluebook_course",
         "log_audit",
         "consume_proctor_attestation",
+        "release_proctor_attestation",
         "open_formation_pathway",
         "advance_formation_pathway",
         "put_baseline_request",

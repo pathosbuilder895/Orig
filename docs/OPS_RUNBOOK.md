@@ -133,6 +133,11 @@ of it:
   bucket gains one object a day. The bucket's lifecycle rule (the launch
   checklist suggests deleting objects after 35 days) decides how far back you
   can go.
+- **A merge reaches this job before the database.** The job builds from `main`,
+  but migrations run only when `original-pilot` is deployed. Until then, a
+  table the pending migration creates is skipped with a "database is behind this
+  code" warning and the rest is backed up. A pending migration that adds a
+  column to an existing table still fails the run: deploy, then Trigger Run.
 - **The key.** `BACKUP_ENCRYPTION_KEY` is set only on `original-pg-backup`, with
   a copy in the owner's password manager. Without it no backup can be restored.
 
@@ -335,5 +340,4 @@ retrain/self-test discipline to `style_authorship_v1.joblib`.
 ## Known limits (don't get paged for these)
 
 - Render free tier (demo service) sleeps after idle — first demo hit takes ~30 s. Warm it before a sales call.
-- The login throttle (10 attempts / 5 min / IP) is in-memory: a restart clears it. That's acceptable for a pilot.
-- 5 `TestAuthEndpoints` tests are marked xfail for rate-limit exhaustion when the full suite runs — pre-existing, not a regression signal.
+- The login throttle (10 failed attempts per 5 min, counted per IP and per email; `original/routers/_shared.py`) is in-memory: a restart clears it. That's acceptable for a pilot.

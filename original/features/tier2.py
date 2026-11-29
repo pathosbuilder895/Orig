@@ -14,6 +14,7 @@ import re
 from collections import Counter
 
 from ..constants import DISCOURSE_MARKERS, FUNCTION_WORDS, STOP_WORDS, TRANSITION_PHRASES
+from . import feature_flags as _ff
 from .tier1 import TextDoc, _tokenize
 
 # ── Helpers ──────────────────────────────────────────────────────────────────
@@ -41,6 +42,10 @@ def _content_words(sentence: str) -> list[str]:
 
 def _find_discourse_markers(text: str):
     """Return list of (marker, category) found in text (lower-cased)."""
+    if _ff.lexicon_v2():
+        from .lexicon_v2 import discourse_markers
+
+        return discourse_markers(text)
     lower = text.lower()
     found = []
     for marker, cat in DISCOURSE_MARKERS.items():
@@ -210,23 +215,25 @@ def paragraph_topic_position(doc: TextDoc) -> float:
         # return an empty list, even for empty/whitespace-only text.
         return 0.5
 
-    fronted = 0
-    for para in paras:
-        if len(para) < 2:
-            fronted += 1  # single-sentence paragraph trivially fronted
-            continue
-        densities = []
-        for sent in para:
-            toks = _tokenize(sent)
-            if not toks:
-                densities.append(0.0)
-                continue
-            cw = [t for t in toks if t.lower() not in STOP_WORDS and t.isalpha()]
-            densities.append(len(cw) / len(toks))
-        if densities and densities[0] == max(densities):
-            fronted += 1
-
+    fronted = sum(1 for para in paras if _paragraph_fronted(para))
     return fronted / len(paras)
+
+
+def _paragraph_fronted(para: list[str]) -> bool:
+    """paragraph_topic_position's rule for one paragraph: its first sentence has
+    the highest share of content words (a one-sentence paragraph counts).
+    Shared with original/evidence.py, which quotes those first sentences."""
+    if len(para) < 2:
+        return True  # single-sentence paragraph trivially fronted
+    densities = []
+    for sent in para:
+        toks = _tokenize(sent)
+        if not toks:
+            densities.append(0.0)
+            continue
+        cw = [t for t in toks if t.lower() not in STOP_WORDS and t.isalpha()]
+        densities.append(len(cw) / len(toks))
+    return bool(densities) and densities[0] == max(densities)
 
 
 def avg_paragraph_length(doc: TextDoc) -> float:
@@ -377,6 +384,10 @@ def transition_density(doc: TextDoc) -> float:
     """Transition phrases per 100 words."""
     if not doc.word_count:
         return 0.0
+    if _ff.lexicon_v2():
+        from .lexicon_v2 import transition_spans
+
+        return len(transition_spans(doc)) / doc.word_count * 100
     lower = doc.clean.lower()
     count = 0
     for phrase in TRANSITION_PHRASES:

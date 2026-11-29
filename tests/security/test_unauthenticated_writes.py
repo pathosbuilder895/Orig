@@ -88,6 +88,17 @@ ANONYMOUS_ALLOWLIST: dict[tuple[str, str], str] = {
     ("POST", "/auth/invite/redeem"): (
         "authenticates via its own one-time invite token (sha256-matched, single use)"
     ),
+    # Forwardable course sign-up links (2026-10): both authenticate via the
+    # link's own token (sha256-matched against an active link), throttled
+    # per IP and per email, and never write an account that has a password
+    # (tests/test_bluebook_join_links.py).
+    ("POST", "/auth/join/info"): (
+        "read-only lookup of an active course sign-up link by its own token"
+    ),
+    ("POST", "/auth/join"): (
+        "authenticates via the course sign-up link's own token; creates or "
+        "activates only a password-less student account in that link's workspace"
+    ),
     ("POST", "/lti/launch"): (
         "LTI launch endpoint; authenticates via its own RSA-signed id_token/state "
         "verification (original/lti.py), not a principal header"
@@ -120,6 +131,14 @@ ANONYMOUS_ALLOWLIST: dict[tuple[str, str], str] = {
         "signed-grant authenticated (beat grant for one student and one "
         "collection); see original/routers/phone_park.py"
     ),
+    # Course class codes (2026-10): a student joins a course with the code its
+    # teacher turned on. Never writes an existing account without that
+    # account's own password; rate limited per client, and failures per email
+    # (tests/test_bluebook_course_join.py).
+    ("POST", "/auth/class-code/{code}"): (
+        "public course join by a teacher-enabled class code; an existing account "
+        "needs its own password; see original/routers/course_join.py"
+    ),
 }
 
 # ── Known holes with their own dedicated red test, below ─────────────────────
@@ -140,6 +159,7 @@ RED_ROUTES: set[tuple[str, str]] = {
 GENERIC_ROUTES: list[tuple[str, str]] = [
     ("DELETE", "/bluebook/courses/{course_id}"),
     ("DELETE", "/bluebook/courses/{course_id}/students/{student_id}"),
+    ("DELETE", "/bluebook/courses/{course_id}/join-requests/{student_id}"),
     ("DELETE", "/bluebook/exams/{exam_id}"),
     ("DELETE", "/bluebook/students/{student_id}"),
     ("DELETE", "/bluebook/submissions/{submission_id}/baseline"),
@@ -155,7 +175,13 @@ GENERIC_ROUTES: list[tuple[str, str]] = [
     ("POST", "/admin/users/{user_id}/reset-link"),
     ("POST", "/auth/password"),
     ("POST", "/bluebook/courses"),
+    ("POST", "/bluebook/courses/{course_id}/join-requests/approve-all"),
+    ("POST", "/bluebook/courses/{course_id}/join-requests/{student_id}/approve"),
+    ("POST", "/bluebook/courses/{course_id}/class-code/reset"),
     ("POST", "/bluebook/courses/{course_id}/invites/reissue-pending"),
+    ("POST", "/bluebook/courses/{course_id}/join-link"),
+    ("POST", "/bluebook/courses/{course_id}/join-link/regenerate"),
+    ("DELETE", "/bluebook/courses/{course_id}/join-link"),
     ("POST", "/bluebook/courses/{course_id}/students"),
     ("POST", "/bluebook/courses/{course_id}/students/{student_id}/invite"),
     ("POST", "/bluebook/exams"),
@@ -163,12 +189,16 @@ GENERIC_ROUTES: list[tuple[str, str]] = [
     ("POST", "/bluebook/exams/{exam_id}/release"),
     ("POST", "/bluebook/exams/{exam_id}/unrelease"),
     ("POST", "/bluebook/me/exams/{exam_id}/start"),
+    ("PUT", "/bluebook/courses/{course_id}/class-code"),
     ("PUT", "/bluebook/exams/{exam_id}/draft"),
     ("PUT", "/bluebook/me/location"),
+    ("PUT", "/bluebook/me/display"),
+    ("POST", "/bluebook/me/join"),
     ("POST", "/bluebook/exams/{exam_id}/phone-park/{student_id}/override"),
     ("POST", "/bluebook/me/papers"),
     ("POST", "/bluebook/past-papers/{paper_id}/approve"),
     ("POST", "/bluebook/past-papers/{paper_id}/decline"),
+    ("POST", "/bluebook/past-papers/{paper_id}/unapprove"),
     ("POST", "/bluebook/submissions/{submission_id}/baseline"),
     ("POST", "/canvas/baseline/{student_id}/fetch-submission-text"),
     ("POST", "/canvas/baseline/{student_id}/import-baseline"),
@@ -177,6 +207,7 @@ GENERIC_ROUTES: list[tuple[str, str]] = [
     ("POST", "/me/formation/advance"),
     ("POST", "/me/work"),
     ("POST", "/proctor/park/open"),
+    ("POST", "/students"),
     ("POST", "/students/{student_id}/baseline"),
     ("POST", "/students/{student_id}/baseline/upload-batch"),
     ("POST", "/students/{student_id}/formation"),
@@ -188,6 +219,8 @@ GENERIC_ROUTES: list[tuple[str, str]] = [
     ("POST", "/submissions/{submission_id}/correct"),
     ("POST", "/tenants"),
     ("POST", "/test/score"),
+    ("PUT", "/students/{student_id}/samples/{index}/parts"),
+    ("DELETE", "/students/{student_id}/samples/{index}/parts"),
 ]
 
 # Routes whose Pydantic body model has a required field, so an empty `{}`
@@ -207,6 +240,7 @@ JSON_BODIES: dict[str, dict] = {
     "/auth/password": {"current_password": "x" * 8, "new_password": "y" * 8},
     "/bluebook/courses/{course_id}/students": {"students": [{"email": "s@x.edu"}]},
     "/tenants/{tenant_id}": {"products": ["bluebook"]},
+    "/bluebook/me/join": {"token": "x"},
 }
 
 # UploadFile-based routes: (form field name, is-list).

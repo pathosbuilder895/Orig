@@ -1,12 +1,14 @@
 import React from 'react';
 import { createPortal, flushSync } from 'react-dom';
-import { BB_API } from './components.jsx';
+import { BB_API, ORIGINAL_TESTING_NOTICE } from './components.jsx';
 import {
   Badge, Btn, ErrorText, Field, LinkBtn, Notice, Page, Panel, Section, Select, Stat, Table, TextArea,
   absoluteLink, copyText, csvCell, downloadText, fromLocalInput, questionsOf, toLocalInput, when,
 } from './forms.jsx';
 import { ProctorScreen } from './ProctorTiles.jsx';
+import { MAX_QUESTIONS, sizeOf } from './collection-options.jsx';
 import { noteView, takeResumed } from './resume-location.jsx';
+import { buildPreview, detectColumns, readClassList, recordsFromText } from './class-list.jsx';
 
 // ════════════════════════════════════════════════════════════════
 //  BLUEBOOK — Teacher screens (inside TeacherFrame)
@@ -46,7 +48,7 @@ function submittedLine(sub) {
 // Only what the stored record holds and the reader shows: never a score.
 export function submissionAsText(sub) {
   const s = sub || {};
-  const lines = [s.exam || 'Examination', '', `Student: ${s.student || 'Student'}`];
+  const lines = [s.exam || 'Collection', '', `Student: ${s.student || 'Student'}`];
   if (s.course) lines.push(`Course: ${s.course}`);
   const submitted = submittedLine(s);
   if (submitted) lines.push(`Submitted: ${submitted}`);
@@ -94,7 +96,7 @@ function PrintSheet({ sub }) {
   return createPortal(
     <article className="bb-print-sheet">
       <p className="bb-print-kicker">Collections · sealed submission</p>
-      <h1>{sub.exam || 'Examination'}</h1>
+      <h1>{sub.exam || 'Collection'}</h1>
       <dl>
         <dt>Student</dt><dd>{sub.student || 'Student'}</dd>
         {sub.course && <><dt>Course</dt><dd>{sub.course}</dd></>}
@@ -165,7 +167,22 @@ export function baselineSummary(r) {
   let text = parts.join(' · ') + '.';
   if (held.length) text += ` Not added: ${held.join(', ')}.`;
   if (setAside.length) text += ` Set aside: ${setAside.join(', ')}.`;
+  // "Not added" is Original's comparison with earlier samples, so it carries
+  // the testing-phase label wherever a teacher sees it (NORTH_STAR rule 10).
+  if (r.held) text += ` ${ORIGINAL_TESTING_NOTICE}`;
   return text;
+}
+
+// The sealed exam opened in Original's Writing State against the student's
+// baseline (the teacher still presses Analyse there). Only for staff in a
+// workspace with Original, and only for a submission tied to a student.
+export function analyseInOriginalHref(sub, { hasOriginal, staff }) {
+  if (!hasOriginal || !staff || !sub || !sub.id || !sub.student_id) return null;
+  return `/original/writing-state.html?student=${encodeURIComponent(sub.student_id)}&submission=${encodeURIComponent(sub.id)}`;
+}
+
+function viewerIsStaff() {
+  return !BB_API.isStudentLaunch() && !BB_API.isStudentAccount() && BB_API.identity().role !== 'student';
 }
 
 function BaselineControl({ sub }) {
@@ -207,7 +224,7 @@ function BaselineControl({ sub }) {
     setBusy(true); setError(''); setMessage('');
     try {
       const r = await BB_API.addToBaseline(sub.id);
-      if (r.status === 'held') { setHeld(true); setMessage(r.detail); }
+      if (r.status === 'held') { setHeld(true); setMessage(`${r.detail} ${ORIGINAL_TESTING_NOTICE}`); }
       else {
         if (r.status === 'added' || r.status === 'already_in_baseline') setInBaseline(true);
         setMessage(baselineMessage(r.status, name));
@@ -217,7 +234,7 @@ function BaselineControl({ sub }) {
   }
 
   async function remove() {
-    if (!confirm(`Remove this exam from ${name}'s baseline? Their profile is recomputed from the remaining samples.`)) return;
+    if (!confirm(`Remove this booklet from ${name}'s baseline? Their profile is recomputed from the remaining samples.`)) return;
     setBusy(true); setError(''); setMessage('');
     try {
       const r = await BB_API.removeFromBaseline(sub.id);
@@ -235,7 +252,7 @@ function BaselineControl({ sub }) {
         {loadFailed ? 'unavailable' : inBaseline === null ? 'checking…' : inBaseline ? 'In baseline' : 'Not in baseline'}
       </p>
       <p className="bb-hint" style={{ margin: '0 0 .6rem' }}>
-        The baseline is {name}'s own reference writing. Sealed exams join it only when you add them.
+        The baseline is {name}'s own reference writing. Sealed booklets join it only when you add them.
       </p>
       {loadFailed && <Btn onClick={() => loadStatus()}>Try again</Btn>}
       {inBaseline === true && <Btn onClick={remove} disabled={busy}>Remove from baseline</Btn>}
@@ -298,7 +315,7 @@ export function SubmissionReader({ submissionId, onClose, onSaved }) {
     try {
       const s = await BB_API.saveFeedback(submissionId, { mark, feedback });
       setSub(prev => ({ ...prev, ...s }));
-      setSaved('Saved. Students see it once you release results for this exam.');
+      setSaved('Saved. Students see it once you release results for this collection.');
       onSaved && onSaved();
     } catch (err) { setError(err.message || 'Could not save.'); }
     setBusy(false);
@@ -306,6 +323,7 @@ export function SubmissionReader({ submissionId, onClose, onSaved }) {
 
   const answers = (sub && sub.answers && sub.answers.length) ? sub.answers : null;
   const questions = (sub && sub.questions) || [];
+  const analyseHref = analyseInOriginalHref(sub, { hasOriginal: BB_API.hasOriginal(), staff: viewerIsStaff() });
 
   return (
     <Panel className="bb-reader">
@@ -315,6 +333,7 @@ export function SubmissionReader({ submissionId, onClose, onSaved }) {
           {sub && <p className="bb-meta">{submittedLine(sub)}</p>}
         </div>
         <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'baseline' }}>
+          {analyseHref && <a className="bb-link" href={analyseHref}>Analyse in Original</a>}
           {sub && <LinkBtn onClick={print}>Print</LinkBtn>}
           {sub && <LinkBtn onClick={() => downloadText(submissionFilename(sub), submissionAsText(sub), 'text/plain')}>Download as text</LinkBtn>}
           <LinkBtn muted onClick={onClose}>Close</LinkBtn>
@@ -362,12 +381,12 @@ export function SubmissionReader({ submissionId, onClose, onSaved }) {
 }
 
 // ─── Submissions table (shared) ──────────────────────────────────────────────
-export function SubmissionsTable({ subs, showExam = false, empty = 'No sealed exams yet. They appear here as students submit them.', onChanged }) {
+export function SubmissionsTable({ subs, showExam = false, empty = 'No sealed booklets yet. They appear here as students submit them.', onChanged }) {
   const [open, setOpen] = useState('');
   const columns = [
     { key: 'student', label: 'Student', lead: true, render: s => <>{s.student}{s.late ? <> <Badge tone="bad">late</Badge></> : null}</> },
     showExam && { key: 'exam', label: 'Collection' },
-    { key: 'created_at', label: 'Submitted', render: s => when(s.created_at) },
+    { key: 'created_at', label: 'Submitted', className: 'bb-date', render: s => when(s.created_at) },
     { key: 'words', label: 'Words', num: true },
     { key: 'warnings', label: 'Notes', num: true, render: s => (s.warnings || []).length },
     { key: 'mark', label: 'Mark', render: s => s.mark || '—' },
@@ -447,44 +466,151 @@ export function AllSubmissionsScreen() {
   );
 }
 
-// "In class" / "Take-home", plus "Small" / "Great" when a size was chosen
-// (Smalls < 1,000 words, Greats >= 1,000). Old rows read as in class.
-export function collectionType(e) {
+// What a collection's card says, and what the filters read: its size
+// (Small / Great), timed or untimed, locked (paste blocked) or open, in class
+// or take-home, and its state. Old rows read as timed, open, in class.
+export function collectionFacts(e) {
   const c = (e && e.conditions) || {};
-  const where = c.setting === 'take_home' ? 'Take-home' : 'In class';
-  const size = c.size === 'small' ? 'Small' : c.size === 'great' ? 'Great' : '';
+  return {
+    size: sizeOf(e),
+    timed: c.timed !== false,
+    locked: !!c.blockCopy,
+    setting: c.setting === 'take_home' ? 'take_home' : 'in_class',
+    state: examState(e || {}),
+  };
+}
+
+// "In class" / "Take-home", plus "Small" / "Great" when it has a size.
+export function collectionType(e) {
+  const f = collectionFacts(e);
+  const where = f.setting === 'take_home' ? 'Take-home' : 'In class';
+  const size = f.size === 'small' ? 'Small' : f.size === 'great' ? 'Great' : '';
   return size ? `${where} · ${size}` : where;
 }
 
-// ─── Collections list (the one list of every assignment) ───────────────────────────────────────────────────────
+// The order cards are shown in: open first, then upcoming, drafts and
+// closed ones; the server's order (newest first) inside each.
+const STATE_ORDER = { open: 0, upcoming: 1, draft: 2, closed: 3 };
+export function orderCollections(exams) {
+  return (exams || []).map((e, i) => ({ e, i }))
+    .sort((a, b) => ((STATE_ORDER[examState(a.e)] ?? 4) - (STATE_ORDER[examState(b.e)] ?? 4)) || (a.i - b.i))
+    .map(x => x.e);
+}
+
+// The Collections list's filters. '' means any.
+export const NO_FILTERS = Object.freeze({ q: '', status: '', size: '', timing: '', paste: '', setting: '' });
+export function filterCollections(exams, filters = NO_FILTERS) {
+  const f0 = { ...NO_FILTERS, ...(filters || {}) };
+  const needle = String(f0.q || '').trim().toLowerCase();
+  return (exams || []).filter(e => {
+    const f = collectionFacts(e);
+    if (needle && !`${e.title || ''} ${e.course || ''}`.toLowerCase().includes(needle)) return false;
+    if (f0.status && f.state !== f0.status) return false;
+    if (f0.size && f.size !== f0.size) return false;
+    if (f0.timing && (f0.timing === 'timed') !== f.timed) return false;
+    if (f0.paste && (f0.paste === 'locked') !== f.locked) return false;
+    if (f0.setting && f.setting !== f0.setting) return false;
+    return true;
+  });
+}
+
+// One collection as a card. The title opens it; nothing else on the card does.
+function CollectionCard({ exam: e, onOpen }) {
+  const f = collectionFacts(e);
+  const headId = `coll-${e.id}`;
+  const n = Number(e.submissions) || 0;
+  return (
+    <article className="bb-card bb-coll" aria-labelledby={headId}>
+      <div className="bb-coll-head">
+        <h3 id={headId} className="bb-coll-title">
+          <LinkBtn onClick={onOpen}>{e.title}</LinkBtn>
+        </h3>
+        <Badge>{f.state}</Badge>
+      </div>
+      <p className="bb-meta bb-coll-course">{e.course || 'No course'}</p>
+      <ul className="bb-coll-tags" aria-label="Options">
+        {f.size && <li>{f.size === 'small' ? 'Small' : 'Great'}</li>}
+        <li>{f.timed ? `Timed · ${e.duration} min` : 'Untimed'}</li>
+        <li>{f.locked ? 'Locked · no paste' : 'Open · paste allowed'}</li>
+        <li>{f.setting === 'take_home' ? 'Take-home' : 'In class'}</li>
+      </ul>
+      <dl className="bb-coll-dates">
+        <div><dt>Opens</dt><dd>{e.opens_at ? when(e.opens_at) : (f.state === 'draft' ? 'When published' : 'Now')}</dd></div>
+        <div><dt>Closes</dt><dd>{e.closes_at ? when(e.closes_at) : 'No closing time'}</dd></div>
+      </dl>
+      <p className="bb-coll-foot">{n} submitted{e.results_released_at ? ' · results released' : ''}</p>
+    </article>
+  );
+}
+
+// ─── Collections list (the one list of every assignment) ──────────────────────
 export function ExamsListScreen({ onNavigate }) {
   const [exams, setExams] = useState(null);
   const [error, setError] = useState('');
+  const [filters, setFilters] = useState(NO_FILTERS);
   useEffect(() => {
     BB_API._json('GET', '/bluebook/exams').then(d => setExams(d.exams || []))
       .catch(err => { setError(err.message || 'Could not load your collections.'); });
   }, []);
-  const columns = [
-    { key: 'title', label: 'Collection', lead: true, render: e => (
-      <LinkBtn onClick={() => openManageExam(e.id, onNavigate)} style={{ textAlign: 'left', padding: 0 }}>{e.title}</LinkBtn>
-    ) },
-    { key: 'course', label: 'Course', render: e => e.course || '—' },
-    { key: 'state', label: 'Status', render: e => <Badge>{examState(e)}</Badge> },
-    { key: 'window', label: 'Closes', render: e => e.closes_at ? when(e.closes_at) : '—' },
-    { key: 'type', label: 'Type', render: e => collectionType(e) },
-    { key: 'duration', label: 'Minutes', num: true, render: e => (e.conditions && e.conditions.timed === false) ? 'untimed' : e.duration },
-    { key: 'submissions', label: 'Submitted', num: true },
-    { key: 'released', label: 'Results', render: e => e.results_released_at ? <Badge>released</Badge> : '—' },
-  ];
+  const set = key => value => setFilters(f => ({ ...f, [key]: value }));
+  const shown = filterCollections(orderCollections(exams), filters);
+  const filtering = Object.keys(NO_FILTERS).some(k => filters[k]);
+  const total = (exams || []).length;
   return (
     <Page eyebrow="Your workspace" title="Collections"
-      meta={error ? 'Collections unavailable' : exams === null ? 'Loading…' : `${exams.length} collection${exams.length === 1 ? '' : 's'}`}
+      meta={error ? 'Collections unavailable' : exams === null ? 'Loading…'
+        : filtering ? `${shown.length} of ${total} collection${total === 1 ? '' : 's'}` : `${total} collection${total === 1 ? '' : 's'}`}
       actions={<Btn primary onClick={() => onNavigate('new-exam')}>+ New collection</Btn>}>
       <ErrorText>{error}</ErrorText>
       {/* A failed load is an error, never "no collections" (alpha bug 2026-10-20). */}
       {error ? null : exams === null ? <p role="status">Loading collections…</p> : (
-      <Table columns={columns} rows={exams} rowKey={e => e.id} caption="Collections"
-        empty="No collections yet. Choose + New collection to set the first one." />)}
+        <>
+          {total > 0 && (
+            <div className="bb-coll-filters" role="search" aria-label="Find a collection">
+              <div className="bb-coll-search">
+                <Field id="collSearch" label="Search by title or course" type="search" value={filters.q} onChange={set('q')} required={false} />
+              </div>
+              <Select id="collStatus" label="Status" value={filters.status} onChange={set('status')}>
+                <option value="">Any</option>
+                <option value="open">Open</option>
+                <option value="upcoming">Upcoming</option>
+                <option value="draft">Draft</option>
+                <option value="closed">Closed</option>
+              </Select>
+              <Select id="collSize" label="Size" value={filters.size} onChange={set('size')}>
+                <option value="">Any</option>
+                <option value="small">Small (1,000 words or fewer)</option>
+                <option value="great">Great (over 1,000 words)</option>
+              </Select>
+              <Select id="collTiming" label="Timing" value={filters.timing} onChange={set('timing')}>
+                <option value="">Any</option>
+                <option value="timed">Timed</option>
+                <option value="untimed">Untimed</option>
+              </Select>
+              <Select id="collPaste" label="Paste" value={filters.paste} onChange={set('paste')}>
+                <option value="">Any</option>
+                <option value="locked">Locked (no paste)</option>
+                <option value="open">Open (paste allowed)</option>
+              </Select>
+              <Select id="collSetting" label="Where" value={filters.setting} onChange={set('setting')}>
+                <option value="">Any</option>
+                <option value="in_class">In class</option>
+                <option value="take_home">Take-home</option>
+              </Select>
+              {filtering && <LinkBtn onClick={() => setFilters(NO_FILTERS)}>Clear filters</LinkBtn>}
+            </div>
+          )}
+          {total === 0
+            ? <p className="bb-empty">No collections yet. Choose + New collection to set the first one.</p>
+            : shown.length === 0
+              ? <p role="status" className="bb-empty">No collections match these filters. <LinkBtn onClick={() => setFilters(NO_FILTERS)}>Clear filters</LinkBtn></p>
+              : (
+                <div className="bb-coll-grid">
+                  {shown.map(e => <CollectionCard key={e.id} exam={e} onOpen={() => openManageExam(e.id, onNavigate)} />)}
+                </div>
+              )}
+        </>
+      )}
     </Page>
   );
 }
@@ -526,7 +652,7 @@ export function PhoneParkPanel({ examId }) {
     <Panel style={{ marginBottom: '1.5rem' }}>
       <h2 style={{ marginBottom: '.2rem' }}>Phone parking</h2>
       <p className="bb-meta">
-        Each student scans their own code on the exam’s first page and parks their phone before beginning.
+        Each student scans their own code on the collection’s first page and parks their phone before beginning.
         This shows whether each phone page is open. It is a prompt to look up, never proof of anything.
       </p>
       <ErrorText>{error}</ErrorText>
@@ -573,7 +699,7 @@ export function ManageExamScreen({ onNavigate, onPreview }) {
         opens: toLocalInput(e.opens_at), closes: toLocalInput(e.closes_at),
         questions: questionsOf(e).length ? questionsOf(e) : [''],
       });
-    } catch (err) { setError(err.message || 'Could not load the exam.'); }
+    } catch (err) { setError(err.message || 'Could not load the collection.'); }
   }
   useEffect(() => { if (!examId) onNavigate('exams'); else load(); }, []);
 
@@ -664,7 +790,7 @@ export function ManageExamScreen({ onNavigate, onPreview }) {
       <Section title="Submissions">
         {subs === null && error
           ? <Btn onClick={load}>Try again</Btn>
-          : <SubmissionsTable subs={subs} onChanged={load} empty="Nobody has submitted yet. Sealed exams appear here as students submit them." />}
+          : <SubmissionsTable subs={subs} onChanged={load} empty="Nobody has submitted yet. Sealed booklets appear here as students submit them." />}
       </Section>
       {form && (
         <Section title="Settings">
@@ -694,7 +820,7 @@ export function ManageExamScreen({ onNavigate, onPreview }) {
                 )}
               </div>
             ))}
-            {form.questions.length < 20 && (
+            {form.questions.length < MAX_QUESTIONS && (
               <LinkBtn onClick={() => setForm(f => ({ ...f, questions: [...f.questions, ''] }))}>+ Add a question</LinkBtn>
             )}
             {subList.length > 0 && <p className="bb-hint">Students have already submitted. Changing questions now changes what later students see, not earlier answers.</p>}
@@ -720,8 +846,9 @@ export function CoursesListScreen({ onNavigate }) {
   const [term, setTerm] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  // A failed load stays null: it is an error, never "no courses yet".
   const load = () => BB_API._json('GET', '/bluebook/courses').then(d => setCourses(d.courses || []))
-    .catch(err => { setError(err.message || 'Could not load courses.'); setCourses([]); });
+    .catch(err => { setError(err.message || 'Could not load courses.'); });
   useEffect(() => { load(); }, []);
 
   async function create(e) {
@@ -731,7 +858,7 @@ export function CoursesListScreen({ onNavigate }) {
       const c = await BB_API.createCourse({ code: code.trim(), name: name.trim(), term: term.trim(), status: 'ACTIVE' });
       setCode(''); setName(''); setTerm(''); setShowNew(false);
       openRoster(c, onNavigate);
-    } catch (err) { setError(`The course was not created: ${err.message || 'unknown error'}.`); }
+    } catch (err) { setError(`The course was not created. ${err.message || 'Please try again.'}`); }
     setBusy(false);
   }
 
@@ -743,12 +870,12 @@ export function CoursesListScreen({ onNavigate }) {
     ) },
     { key: 'term', label: 'Term', render: c => c.term || '—' },
     { key: 'students', label: 'Students', num: true },
-    { key: 'exams', label: 'Exams', num: true },
+    { key: 'exams', label: 'Collections', num: true },
     { key: 'status', label: 'Status', render: c => <Badge>{c.active ? 'active' : 'closed'}</Badge> },
-    { key: 'open', label: 'Roster', actions: true, render: c => <LinkBtn onClick={() => openRoster(c, onNavigate)}>Students & invitations →</LinkBtn> },
+    { key: 'open', label: '', actions: true, render: c => <LinkBtn onClick={() => openRoster(c, onNavigate)}>Students & invitations →</LinkBtn> },
   ];
   return (
-    <Page eyebrow="Your workspace" title="Courses" meta={courses === null ? 'Loading…' : `${courses.length} course${courses.length === 1 ? '' : 's'}`}
+    <Page eyebrow="Your workspace" title="Courses" meta={courses === null ? (error ? 'Courses unavailable' : 'Loading…') : `${courses.length} course${courses.length === 1 ? '' : 's'}`}
       actions={<Btn primary onClick={() => setShowNew(v => !v)} aria-expanded={showNew}>+ New course</Btn>}>
       <ErrorText>{error}</ErrorText>
       {showNew && (
@@ -767,8 +894,9 @@ export function CoursesListScreen({ onNavigate }) {
           </form>
         </Panel>
       )}
-      <Table columns={columns} rows={courses || []} rowKey={c => c.id} caption="Courses"
-        empty="No courses yet. Create one, then add your students to it." />
+      {courses === null ? (error ? null : <p role="status">Loading courses…</p>) : (
+      <Table columns={columns} rows={courses} rowKey={c => c.id} caption="Courses"
+        empty="No courses yet. Create one, then add your students to it." />)}
     </Page>
   );
 }
@@ -829,6 +957,288 @@ function InviteLink({ path, expires, emailed }) {
   );
 }
 
+// The course's forwardable sign-up link. One link for the whole course:
+// anyone who opens it makes their own student account (with the student
+// notice) and joins. Off until the teacher turns it on; it stays on until
+// they turn it off or replace it.
+export function SignupLinkPanel({ courseId }) {
+  const [link, setLink] = useState(null);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    BB_API.joinLinkGet(courseId).then(setLink).catch(err => setError(err.message || 'Could not load the sign-up link.'));
+  }, [courseId]);
+
+  async function run(fn, ask) {
+    if (ask && !confirm(ask)) return;
+    setBusy(true); setError('');
+    try { setLink(await fn(courseId)); }
+    catch (err) { setError(err.message || 'Could not change the sign-up link.'); }
+    setBusy(false);
+  }
+
+  const url = link && (link.join_url || (link.join_path ? absoluteLink(link.join_path) : ''));
+  return (
+    <Panel className="bb-signup-link" style={{ marginBottom: '1.5rem' }}>
+      <h2>Sign-up link</h2>
+      <p className="bb-meta" style={{ marginBottom: '.8rem' }}>
+        One link for the whole course. Anyone who opens it can create their own student account and join this course,
+        so it can be forwarded. Each person reads the student notice and ticks the consent box before their account is made.
+      </p>
+      <ErrorText>{error}</ErrorText>
+      {link === null && !error && <p className="bb-hint">Loading…</p>}
+      {link && !link.enabled && (
+        <div className="bb-actions">
+          <Btn primary disabled={busy} onClick={() => run(id => BB_API.joinLinkEnable(id))}>{busy ? 'Turning on…' : 'Turn on sign-up link'}</Btn>
+        </div>
+      )}
+      {link && link.enabled && (
+        <>
+          {url ? (
+            <div className="bb-linkrow" style={{ marginBottom: '.6rem' }}>
+              <input readOnly value={url} onFocus={e => e.target.select()} aria-label="Sign-up link" className="bb-input" style={{ minHeight: 36, padding: '.35rem .6rem' }} />
+              <LinkBtn onClick={async () => { setCopied(await copyText(url)); setTimeout(() => setCopied(false), 1500); }}>{copied ? 'Copied' : 'Copy'}</LinkBtn>
+            </div>
+          ) : (
+            <p className="bb-error">This link can no longer be shown. Replace it to get a new one.</p>
+          )}
+          <div className="bb-actions">
+            <Btn disabled={busy} onClick={() => run(id => BB_API.joinLinkRegenerate(id), 'Replace the sign-up link? The current link stops working at once. Accounts already made with it are kept.')}>Replace link</Btn>
+            <LinkBtn muted disabled={busy} onClick={() => run(id => BB_API.joinLinkDisable(id), 'Turn off the sign-up link? Nobody new can join with it. Accounts already made with it are kept.')}>Turn off</LinkBtn>
+          </div>
+          <p className="bb-hint" style={{ marginTop: '.6rem' }}>On until you turn it off or replace it. Someone whose email already has an account is asked to sign in instead.</p>
+        </>
+      )}
+    </Panel>
+  );
+}
+
+// ─── Class code: a short code (and its link) for the whole class ───────────
+// A second way in beside the sign-up link above (SignupLinkPanel): a code
+// students can type, with an optional email domain limit and approval. Off
+// until the teacher turns it on. The link is the code, so resetting the code
+// kills every copy of the old link (original/routers/course_join.py).
+export const CLASS_CODE_PANEL_INTRO = 'A short code students can type on the sign-in page, or open as a link. '
+  + 'Use it instead of the sign-up link when you want to limit joining to your school’s email addresses, or approve each student first.';
+
+export function ClassCodePanel({ courseId, onError }) {
+  const [s, setS] = useState(null);   // the settings, from the server
+  const [domain, setDomain] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState('');
+  const [msg, setMsg] = useState('');
+
+  function take(r) { setS(r); setDomain(r.allowed_domain || ''); }
+  useEffect(() => {
+    BB_API.classCodeSettings(courseId).then(take).catch(err => onError(err.message || 'Could not load the class code.'));
+  }, []);
+
+  async function save(fields, note) {
+    setBusy(true); setMsg('');
+    try { take(await BB_API.updateClassCode(courseId, fields)); setMsg(note || ''); }
+    catch (err) { onError(err.message || 'Could not save the class code settings.'); }
+    setBusy(false);
+  }
+
+  async function reset() {
+    if (!confirm('Make a new code? The current link and code stop working straight away. Students already on the course stay on it.')) return;
+    setBusy(true); setMsg('');
+    try { take(await BB_API.resetClassCode(courseId)); setMsg('New code ready. The old code and its link no longer work.'); }
+    catch (err) { onError(err.message || 'Could not make a new code.'); }
+    setBusy(false);
+  }
+
+  async function copy(what, text) {
+    if (await copyText(text)) { setCopied(what); setTimeout(() => setCopied(''), 1500); }
+    else setMsg('Your browser did not allow copying. Select the text and copy it yourself.');
+  }
+
+  if (!s) {
+    return <Panel style={{ marginBottom: '1.5rem' }}><h2>Class code</h2><p role="status" className="bb-meta">Loading…</p></Panel>;
+  }
+  const link = s.join_path ? absoluteLink(s.join_path) : '';
+  const typed = domain.trim().toLowerCase().replace(/^@+/, '');
+  return (
+    <Panel className="bb-class-code" style={{ marginBottom: '1.5rem' }}>
+      <h2>Class code</h2>
+      <p className="bb-meta" style={{ marginBottom: '.8rem' }}>{CLASS_CODE_PANEL_INTRO}</p>
+      <label className="bb-check">
+        <input type="checkbox" data-testid="class-code-enabled" checked={s.enabled} disabled={busy}
+          onChange={e => save({ enabled: e.target.checked }, e.target.checked ? 'The class code is on. Share the code or its link.' : 'The class code is off.')} />
+        <span>Let students join this course with a class code</span>
+      </label>
+      {s.enabled && link && (
+        <>
+          <div className="bb-linkrow" style={{ marginTop: '.8rem' }}>
+            <input readOnly value={link} onFocus={e => e.target.select()} aria-label="Class code link" className="bb-input" style={{ minHeight: 36, padding: '.35rem .6rem' }} />
+            <LinkBtn onClick={() => copy('link', link)}>{copied === 'link' ? 'Copied' : 'Copy link'}</LinkBtn>
+          </div>
+          <p className="bb-meta" style={{ margin: '.6rem 0 0' }}>
+            Class code: <strong data-testid="class-code" style={{ fontFamily: 'monospace', fontSize: '1.15em', letterSpacing: '.12em' }}>{s.code}</strong>{' '}
+            <LinkBtn onClick={() => copy('code', s.code)}>{copied === 'code' ? 'Copied' : 'Copy code'}</LinkBtn>
+            <LinkBtn muted onClick={reset} disabled={busy}>Reset code</LinkBtn>
+          </p>
+        </>
+      )}
+      {!s.enabled && s.code && <p className="bb-hint">The class code is off, so the code and its link do nothing until you turn it back on.</p>}
+      <form style={{ marginTop: '1rem' }} onSubmit={e => {
+        e.preventDefault();
+        save({ allowed_domain: typed }, typed ? `Only @${typed} email addresses can join now.` : 'Any email address can join now.');
+      }}>
+        <div style={{ display: 'flex', gap: '.6rem', alignItems: 'flex-start', flexWrap: 'wrap' }}>
+          <div style={{ flex: '1 1 240px' }}>
+            <Field id="classCodeDomain" label="Only allow emails from (optional)" value={domain} onChange={setDomain} required={false}
+              placeholder="school.edu" hint="For example school.edu. Leave empty to allow any email address." />
+          </div>
+          <Btn type="submit" disabled={busy || typed === (s.allowed_domain || '')} style={{ marginTop: '1.7rem' }}>Save</Btn>
+        </div>
+      </form>
+      <label className="bb-check">
+        <input type="checkbox" data-testid="class-code-approval" checked={s.require_approval} disabled={busy}
+          onChange={e => save({ require_approval: e.target.checked }, e.target.checked ? 'New students now wait as Pending until you approve them.' : 'New students now join straight away.')} />
+        <span>Approve each student before they join (they show as Pending below)</span>
+      </label>
+      <Notice>{msg}</Notice>
+    </Panel>
+  );
+}
+
+// ─── Upload class list: a Canvas gradebook export or any CSV ─────────────────
+// The file is read in this browser only (class-list.jsx). What reaches the
+// server is each new student's name and email, through the same "Add
+// students" route as the paste box, so the links land in the Invite links
+// panel the same way.
+const columnLabel = (h, i) => (String(h || '').trim() || `Column ${i + 1}`);
+
+function ColumnSelect({ id, label, value, headers, onChange }) {
+  return (
+    <Select id={id} label={label} value={String(value)} onChange={v => onChange(Number(v))}>
+      <option value="-1">None</option>
+      {headers.map((h, i) => <option key={i} value={String(i)}>{columnLabel(h, i)}</option>)}
+    </Select>
+  );
+}
+
+function PreviewList({ title, rows, render, open = false }) {
+  if (!rows.length) return null;
+  return (
+    <details open={open} style={{ margin: '.4rem 0' }}>
+      <summary>{title} ({rows.length})</summary>
+      <ul style={{ margin: '.4rem 0 0', paddingLeft: '1.2rem' }}>{rows.map(r => <li key={r.row}>{render(r)}</li>)}</ul>
+    </details>
+  );
+}
+
+export function ClassListImport({ courseId, rosterEmails, sendEmail, onDone, onCancel }) {
+  const [records, setRecords] = useState(null);
+  const [fileName, setFileName] = useState('');
+  const [map, setMap] = useState(null);
+  const [mode, setMode] = useState('make');   // students with no email: 'make' one, or 'skip' them
+  const [domain, setDomain] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  function forget() { setRecords(null); setMap(null); setFileName(''); }
+
+  async function pick(e) {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = '';   // choosing the same file again reads it again
+    if (!file) return;
+    setError('');
+    try {
+      const recs = recordsFromText(await readClassList(file));
+      if (recs.length < 2) { forget(); setError('That file has no student rows under its header.'); return; }
+      setRecords(recs); setMap(detectColumns(recs[0], recs.slice(1))); setFileName(file.name);
+    } catch (err) { forget(); setError(err.message || 'We could not read that file.'); }
+  }
+
+  const preview = records && map ? buildPreview(records, map, { domain: mode === 'make' ? domain : '', rosterEmails }) : null;
+  const undecided = preview && mode === 'make' && preview.needsEmailFormat;
+
+  async function importNow() {
+    const students = preview.fresh.map(r => ({ email: r.email, name: r.name }));
+    setBusy(true); setError('');
+    const results = [];
+    let failed = '';
+    try {
+      for (let i = 0; i < students.length; i += 500) {
+        results.push(...await BB_API.rosterAdd(courseId, students.slice(i, i + 500), sendEmail));
+      }
+    } catch (err) { failed = err.message || 'Could not add every student.'; }
+    forget();   // the file's contents are not kept once it is imported
+    setBusy(false);
+    onDone(results, failed);
+  }
+
+  const headers = (preview && preview.headers) || [];
+  return (
+    <Panel className="bb-class-list" style={{ marginBottom: '1.5rem' }}>
+      <h2>Upload class list</h2>
+      <p className="bb-meta" style={{ marginBottom: '.8rem' }}>
+        A CSV exported from your Canvas gradebook, or any CSV with name and email columns.
+        The file stays on this computer: only each new student’s name and email are sent, and the file is not kept.
+      </p>
+      <div className="bb-actions" style={{ marginBottom: '.6rem' }}>
+        <label className="bb-btn" style={{ cursor: 'pointer' }}>
+          {fileName ? 'Choose another file' : 'Choose a CSV file'}
+          <input type="file" data-testid="class-list-file" accept=".csv,text/csv,.txt,text/plain" onChange={pick}
+            style={{ position: 'absolute', width: 1, height: 1, opacity: 0 }} />
+        </label>
+        <LinkBtn muted onClick={() => { forget(); onCancel(); }}>Cancel</LinkBtn>
+      </div>
+      {fileName && <p className="bb-hint">{fileName}{preview && preview.canvas ? ' · Canvas gradebook export' : ''}</p>}
+      <ErrorText>{error}</ErrorText>
+      {preview && (
+        <>
+          <h3>Columns</h3>
+          <p className="bb-hint">We matched these automatically. Change any that are wrong.</p>
+          <div className="bb-grid cols-2">
+            <ColumnSelect id="clName" label="Name" value={map.name} headers={headers} onChange={v => setMap({ ...map, name: v })} />
+            <ColumnSelect id="clLast" label="Last name (if it has its own column)" value={map.last} headers={headers} onChange={v => setMap({ ...map, last: v })} />
+            <ColumnSelect id="clEmail" label="Email" value={map.email} headers={headers} onChange={v => setMap({ ...map, email: v })} />
+            <ColumnSelect id="clId" label="Login or ID (for students with no email)" value={map.idCol} headers={headers} onChange={v => setMap({ ...map, idCol: v })} />
+          </div>
+          {(preview.needsEmailFormat || mode === 'skip' || domain) && (
+            <fieldset style={{ border: 0, padding: 0, margin: '.6rem 0' }}>
+              <legend className="bb-meta">Some students in this file have no email address. What should we do?</legend>
+              <label className="bb-check">
+                <input type="radio" name="clMode" checked={mode === 'make'} onChange={() => setMode('make')} />
+                <span>Make their email from their {map.idCol >= 0 ? columnLabel(headers[map.idCol], map.idCol) : 'login or ID'}, at this domain:</span>
+              </label>
+              <div style={{ maxWidth: 320, marginLeft: '1.6rem' }}>
+                <Field id="clDomain" label="Email domain" value={domain} onChange={setDomain} required={false}
+                  placeholder="school.edu" hint={`For example, login “jdoe” becomes jdoe@${domain.trim().replace(/^@+/, '') || 'school.edu'}.`} />
+              </div>
+              <label className="bb-check">
+                <input type="radio" name="clMode" checked={mode === 'skip'} onChange={() => setMode('skip')} />
+                <span>Skip students with no email address</span>
+              </label>
+            </fieldset>
+          )}
+          <h3>Before you import</h3>
+          <p className="bb-meta" data-testid="class-list-summary">
+            {preview.fresh.length} new · {preview.existing.length} already on the roster · {preview.problems.length} with problems
+            {preview.skipped.length ? ` · ${preview.skipped.length} skipped` : ''}
+          </p>
+          <PreviewList title="New students" rows={preview.fresh} open
+            render={r => <>{r.name || '(no name)'} · {r.email}{r.made ? ' (made from their login)' : ''}</>} />
+          <PreviewList title="Already on the roster" rows={preview.existing} render={r => <>{r.name || '(no name)'} · {r.email}</>} />
+          <PreviewList title="Rows with problems (not imported)" rows={preview.problems} open
+            render={r => <>Row {r.row}{r.name ? `, ${r.name}` : ''}: {r.reason}</>} />
+          <PreviewList title="Skipped" rows={preview.skipped} render={r => <>Row {r.row}: {r.reason}</>} />
+          <div className="bb-actions" style={{ marginTop: '.8rem' }}>
+            <Btn primary data-testid="class-list-import" onClick={importNow} disabled={busy || undecided || !preview.fresh.length}>
+              {busy ? 'Adding…' : `Invite ${preview.fresh.length} new student${preview.fresh.length === 1 ? '' : 's'}`}
+            </Btn>
+          </div>
+          {undecided && <p className="bb-hint">Enter an email domain, or choose to skip students with no email address.</p>}
+        </>
+      )}
+    </Panel>
+  );
+}
+
 export function RosterScreen({ onNavigate }) {
   const course = window.BB_ROSTER_COURSE;
   const [rows, setRows] = useState(null);
@@ -841,10 +1251,12 @@ export function RosterScreen({ onNavigate }) {
   const [mail, setMail] = useState(false);
   const [sendEmail, setSendEmail] = useState(false);
   const [copied, setCopied] = useState(0);   // how many links the last copy put on the clipboard
+  const [importing, setImporting] = useState(false);   // the Upload class list panel is open
 
   async function load() {
     try { setRows(await BB_API.rosterList(course.id)); }
-    catch (err) { setError(err.message || 'Could not load the roster.'); setRows([]); }
+    // A failed load stays null: it is an error, never "no students yet".
+    catch (err) { setError(err.message || 'Could not load the roster.'); }
   }
   useEffect(() => {
     if (!course) { onNavigate('courses'); return; }
@@ -876,6 +1288,43 @@ export function RosterScreen({ onNavigate }) {
     setBusy(false);
   }
 
+  // An uploaded class list was imported (ClassListImport): the same results
+  // the paste box gets, so the links land in the Invite links panel.
+  async function imported(res, failed) {
+    setImporting(false);
+    setErrors(res.filter(r => r.error));
+    setNotice('');
+    keepLinks(res);
+    // keepLinks announces new links; students who were already set up get none.
+    const added = res.filter(r => !r.error);
+    if (failed) setError(failed);
+    else if (added.length && !added.some(r => r.invite_path)) setNotice(`${added.length} student${added.length === 1 ? '' : 's'} added.`);
+    await load();
+  }
+
+  async function approve(sid) {
+    setError(''); setNotice('');
+    try { await BB_API.approveJoin(course.id, sid); await load(); }
+    catch (err) { setError(err.message || 'Could not approve.'); }
+  }
+
+  async function approveAll() {
+    setError(''); setNotice('');
+    try {
+      const r = await BB_API.approveAllJoins(course.id);
+      const n = (r.approved || []).length;
+      setNotice(`${n} student${n === 1 ? '' : 's'} approved.`);
+      await load();
+    } catch (err) { setError(err.message || 'Could not approve.'); }
+  }
+
+  async function decline(sid, who) {
+    if (!confirm(`Decline ${who}? They will not join this course. If they are on none of your other courses, their account is deleted.`)) return;
+    setError(''); setNotice('');
+    try { await BB_API.declineJoin(course.id, sid); await load(); }
+    catch (err) { setError(err.message || 'Could not decline.'); }
+  }
+
   async function reissueAll() {
     if (!confirm('Issue a fresh link to every student who has not set a password yet? Their earlier links stop working.')) return;
     setBusy(true); setError(''); setNotice('');
@@ -901,7 +1350,7 @@ export function RosterScreen({ onNavigate }) {
 
   async function erase(sid, who) {
     if (!confirm(`Permanently delete ${who} and all their work? This erases their account, `
-      + 'every exam they sat, and their place on every course. It cannot be undone.')) return;
+      + 'every collection they sat, and their place on every course. It cannot be undone.')) return;
     setError('');
     try { await BB_API.eraseStudent(sid); await load(); }
     catch (err) { setError(err.message || 'Could not delete the student.'); }
@@ -927,21 +1376,30 @@ export function RosterScreen({ onNavigate }) {
   if (!course) return null;
   const linkRows = Object.values(links);
   const invited = (rows || []).filter(r => r.state === 'invited').length;
+  // Joined by link, waiting for approval: listed after the roster.
+  const waiting = (rows || []).filter(r => r.state === 'pending');
+  const onRoster = (rows || []).length - waiting.length;
   const columns = [
     { key: 'name', label: 'Student', lead: true, render: r => <>{r.name || '—'}<span className="sub">{r.email || 'joined by launch link'}</span></> },
     { key: 'state', label: 'Status', render: r => <Badge>{r.state}</Badge> },
-    { key: 'link', label: 'Invite link', render: r => links[r.student_id]
-      ? <InviteLink path={links[r.student_id].invite_path} expires={links[r.student_id].invite_expires_at} emailed={links[r.student_id].emailed} />
-      : (r.email ? <LinkBtn onClick={() => reissue(r.student_id)}>{r.state === 'active' ? 'Password reset link' : 'New invite link'}</LinkBtn> : '—') },
+    { key: 'link', label: 'Invite link', render: r => (r.state === 'pending'
+      ? <span className="bb-hint">Asked to join by link{r.requested_at ? `, ${when(r.requested_at)}` : ''}</span>
+      : links[r.student_id]
+        ? <InviteLink path={links[r.student_id].invite_path} expires={links[r.student_id].invite_expires_at} emailed={links[r.student_id].emailed} />
+        : (r.email ? <LinkBtn onClick={() => reissue(r.student_id)}>{r.state === 'active' ? 'Password reset link' : 'New invite link'}</LinkBtn> : '—')) },
     { key: 'actions', label: 'Actions', actions: true, render: r => {
       const who = r.name || r.email || 'this student';
+      if (r.state === 'pending') {
+        return <><LinkBtn onClick={() => approve(r.student_id)}>Approve</LinkBtn><LinkBtn danger onClick={() => decline(r.student_id, who)}>Decline</LinkBtn></>;
+      }
       return <><LinkBtn muted onClick={() => remove(r.student_id, who)}>Remove</LinkBtn><LinkBtn danger onClick={() => erase(r.student_id, who)}>Delete student</LinkBtn></>;
     } },
   ];
 
   return (
     <Page eyebrow="Course roster" title={course.name}
-      meta={[course.code, rows ? `${rows.length} student${rows.length === 1 ? '' : 's'}` : 'Loading…', invited ? `${invited} waiting to set a password` : null].filter(Boolean).join(' · ')}
+      meta={[course.code, rows ? `${onRoster} student${onRoster === 1 ? '' : 's'}` : (error ? 'Roster unavailable' : 'Loading…'), invited ? `${invited} waiting to set a password` : null,
+        waiting.length ? `${waiting.length} waiting for approval` : null].filter(Boolean).join(' · ')}
       actions={<Btn onClick={() => onNavigate('courses')}>← Courses</Btn>}>
       <ErrorText>{error}</ErrorText>
       <Notice>{notice}</Notice>
@@ -955,11 +1413,24 @@ export function RosterScreen({ onNavigate }) {
               <input type="checkbox" checked={sendEmail} disabled={!mail} onChange={e => setSendEmail(e.target.checked)} />
               <span>{mail ? 'Email each student their invitation' : 'Email is not set up for this site yet, so copy or download the links instead'}</span>
             </label>
-            <Btn primary type="submit" disabled={busy}>{busy ? 'Adding…' : 'Add students'}</Btn>
+            <div className="bb-actions">
+              <Btn onClick={() => setImporting(true)} disabled={importing} data-testid="open-class-list">Upload class list</Btn>
+              <Btn primary type="submit" disabled={busy}>{busy ? 'Adding…' : 'Add students'}</Btn>
+            </div>
           </div>
         </form>
         {errors.map(r => <ErrorText key={r.email}>{r.email}: {r.error}</ErrorText>)}
       </Panel>
+
+      {importing && (
+        <ClassListImport courseId={course.id} sendEmail={sendEmail}
+          rosterEmails={(rows || []).filter(r => r.state !== 'pending').map(r => r.email).filter(Boolean)}
+          onDone={imported} onCancel={() => setImporting(false)} />
+      )}
+
+      <SignupLinkPanel courseId={course.id} />
+
+      <ClassCodePanel courseId={course.id} onError={setError} />
 
       {(linkRows.length > 0 || invited > 0) && (
         <Panel className="bb-invite-links" style={{ marginBottom: '1.5rem' }}>
@@ -991,8 +1462,9 @@ export function RosterScreen({ onNavigate }) {
         </Panel>
       )}
 
-      <Section title="Students">
-        <Table columns={columns} rows={rows || []} rowKey={r => r.student_id} caption="Course roster" empty="No students on this course yet." />
+      <Section title="Students" actions={waiting.length > 1 ? <Btn onClick={approveAll}>Approve all {waiting.length} waiting</Btn> : null}>
+        {rows === null ? (error ? null : <p role="status">Loading the roster…</p>) : (
+        <Table columns={columns} rows={rows} rowKey={r => r.student_id} caption="Course roster" empty="No students on this course yet." />)}
       </Section>
       <div style={{ textAlign: 'right' }}><LinkBtn danger onClick={deleteCourse}>Delete course</LinkBtn></div>
     </Page>
@@ -1019,7 +1491,7 @@ export function StudentsScreen({ onNavigate }) {
 
   async function erase(r) {
     const who = r.name || r.email || 'this student';
-    if (!confirm(`Permanently delete ${who} and all their work? This erases their account, every exam they sat, and their place on every course. It cannot be undone.`)) return;
+    if (!confirm(`Permanently delete ${who} and all their work? This erases their account, every collection they sat, and their place on every course. It cannot be undone.`)) return;
     try { await BB_API.eraseStudent(r.student_id); await load(); }
     catch (err) { setError(err.message || 'Could not delete the student.'); }
   }
@@ -1164,9 +1636,14 @@ export function ProctorLiveScreen() {
             <Stat value={counts.not_started ?? '—'} label="Not started" />
           </div>
           <Table columns={columns} rows={(live && live.students) || []} rowKey={r => r.student_id} caption="Live sitting"
-            empty={examId ? 'Nobody on the roster for this exam yet.' : 'Choose a collection above.'} />
-          <p className="bb-hint">Warnings arrive when a student seals their exam, so they show for submitted students only.</p>
+            empty={examId ? 'Nobody on the roster for this collection yet.' : 'Choose a collection above.'} />
+          <p className="bb-hint">Warnings arrive when a student seals their booklet, so they show for submitted students only.</p>
         </>
+      ) : exams === null ? (
+        // Not before the list: choosing a collection when it arrives changes
+        // the key below, which would remount the panel and refill its box
+        // over whatever the teacher had typed.
+        <p role="status" className="bb-meta" style={{ marginTop: '1rem' }}>Loading your collections…</p>
       ) : (
         <div key={examId} style={{ marginTop: '1rem' }}><ProctorScreen /></div>
       )}
