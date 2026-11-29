@@ -1,7 +1,8 @@
-# ADR-014: Aim verification at the classroom case, not at PAN and not at distance from self
+# ADR-016: Aim verification at the classroom case, not at PAN and not at distance from self
 
 **Status:** Proposed
 **Date:** 2026-10-22
+**Numbering:** written as ADR-014; renumbered ADR-016 on 2026-11-28 when it merged, because ADR-014 (versioned measurements) and ADR-015 (document parts) reached `main` first. The text is otherwise as written on 2026-10-22.
 **Deciders:** Andrew (owner). Any step that changes a score or an action also needs its validation gate and a human approval (NORTH_STAR rule 4).
 **Relates to:** ADR-001 (density-matrix scoring), ADR-007 (AI-likelihood gating), ADR-013 (located evidence and preliminary score), `docs/superpowers/specs/2026-09-20-adversarial-verification-threat-model-design.md`, PR 308 (official PAN scorecard), PR 311 (adversarial gates G-A1 to G-A6).
 

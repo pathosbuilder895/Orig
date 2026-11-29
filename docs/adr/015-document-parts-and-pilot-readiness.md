@@ -3,7 +3,7 @@
 **Status:** Proposed
 **Date:** 2026-11-18
 **Deciders:** Andrew
-**Numbering:** ADR-014 is taken by PR #312 (classroom verification target).
+**Numbering:** ADR-014 is versioned measurements (`ADR-014-measurement-versions.md`). PR #312's classroom verification target, written as ADR-014, was renumbered ADR-016 when it merged.
 **Relates to:** `docs/NORTH_STAR.md` rules 2, 3, 4 and 7; the approved measurement stack PR #353 → #352 → #354 → #355; ADR-012 (navy suite); ADR-013 (located evidence, preliminary score); PR #326 (Writing State essentials); PR #334 (length-matched baseline); PR #353 (memory); PR #325 (invite and reset fixes)
 **Evidence:** `validation/diagnostics/document_parts_2026-11-18/`; the visual audit page (annotated screenshots and the experiment chart), https://claude.ai/artifact/Usn2sFBH5J27fuPcD3fSPA (private to the owner; share it from its Share menu)
 
