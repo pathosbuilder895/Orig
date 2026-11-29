@@ -73,8 +73,30 @@ def _score_plan(cell, existing, plan, cache, admission, dry_run) -> dict:
     row["reading"] = plan.reading
     existing_leaks = set(existing.get("impostor_in_baseline") or [])
     n_imp = len(impostors)
+    # Word counts (report._row writes them since 2026-11-20) let G-A2 check its
+    # length match, so rule D's rows carry the same counts as the existing
+    # scorer's: holdout counts follow the observed holdouts, as the holdout
+    # actions and scores do; impostor counts keep every position, as the impostor
+    # lists do. Rows written before then carry none, and neither do these.
+    h_words_in = existing.get("holdout_words")
+    i_words_in = existing.get("impostor_words")
+    for name, counts, texts in (
+        ("holdout_words", h_words_in, holdouts),
+        ("impostor_words", i_words_in, impostors),
+    ):
+        if counts is not None and len(counts) != len(texts):
+            raise ValueError(f"{name} has {len(counts)} counts for {len(texts)} documents")
+
+    def words(holdout_counts):
+        out = {}
+        if h_words_in is not None:
+            out["holdout_words"] = [] if dry_run else holdout_counts
+        if i_words_in is not None:
+            out["impostor_words"] = [] if dry_run else list(i_words_in)
+        return out
 
     if existing.get("scoring_refused"):
+        row.update({k: [] for k in words([])})  # nothing scored, so nothing counted
         row.update(
             holdout_obs=[{"status": "refused"} for _ in holdouts],
             impostor_obs=[{"status": "refused"} for _ in impostors],
@@ -116,13 +138,15 @@ def _score_plan(cell, existing, plan, cache, admission, dry_run) -> dict:
     def action(obs):
         return FLAG_ACTION if obs.reads_less_like_student else CLEAR_ACTION
 
-    h_obs, h_actions, h_scores = [], [], []
-    for text in holdouts:
+    h_obs, h_actions, h_scores, h_words = [], [], [], []
+    for i, text in enumerate(holdouts):
         d, obs = judge(text, g_peers, g_shas)
         h_obs.append(d)
         if obs is not None and obs.status == "observed":
             h_actions.append(action(obs))
             h_scores.append(obs.index)
+            if h_words_in is not None:
+                h_words.append(h_words_in[i])
 
     i_obs, i_actions, i_scores = [], [], []
     leaked, inconclusive, sizes = set(), set(), []
@@ -165,5 +189,6 @@ def _score_plan(cell, existing, plan, cache, admission, dry_run) -> dict:
         # R27: claimed papers a classmate of this reading's (admitted) genuine class
         # also has approved; sigma inflation at N=5/10 injects such papers.
         claimed_in_class=sum(sha(t) in g_shas for t in claimed_texts),
+        **words(h_words),
     )
     return row

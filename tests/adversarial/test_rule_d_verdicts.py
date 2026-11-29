@@ -311,7 +311,7 @@ def test_ga2_length_matched_bootstrap_reads_the_slices(column):
     leg = next(x for x in matched.detail["legs"] if x["label"] == "llm_imitation N=5 AUROC")
     boot = matched.detail["victim_bootstrap"]["llm_imitation N=5"]["auroc"]
     assert leg["auc"] == 1.0  # imitations 0.9 vs slices 0.1
-    assert boot == [1.0, 1.0]  # every resample: 0.9 vs 0.1 (full-length would give 0.0)
+    assert boot == [1.0, 1.0]  # every resample: imitations 0.9 vs slices 0.1
     uncut = next(
         x for x in got["G-A2 uncut"].detail["legs"] if x["label"] == "llm_imitation N=5 AUROC"
     )

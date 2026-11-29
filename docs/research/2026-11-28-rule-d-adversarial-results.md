@@ -787,26 +787,32 @@ In the pre-registration's terms only:
 
 ## After the opening: G-A2's new inputs
 
-PR #386 (gap register T-71, merged after the opening) changed how gate G-A2 reads its genuine
-side. The gate now reads only a length-matched comparator, which `report.attack_populations`
-builds from `genuine_slice` rows, and it withholds a pass unless both sides carry word counts
-that show the cut. This study had built its length-matched comparison by relabelling its slices
-as clean rows, which the changed gate no longer reads. In the same PR, `rule_d_verdicts.py` was
-changed to hand the gate the slices as `genuine_slice` rows, with the victim bootstrap reading
-the same side. `G-A2 uncut` now calls the gate's shared catch body with the full-length side, so
-it keeps the meaning it had at the opening.
+PR #386 (gap register T-71), which came after the opening, changed how gate G-A2 reads its
+genuine side. The gate now reads only a length-matched comparator, which
+`report.attack_populations` builds from `genuine_slice` rows, and it withholds a pass unless both
+sides carry word counts that show the cut. This study had built its length-matched comparison by
+relabelling its slices as clean rows, which the changed gate no longer reads. In the same PR:
+* `rule_d_verdicts.py` hands the gate the slices as `genuine_slice` rows, with the victim
+  bootstrap reading the same side;
+* `G-A2 uncut` calls the gate's shared catch body with the full-length side, so it keeps the
+  meaning it had at the opening;
+* `rule_d_score.py` copies the word counts the existing scorer's rows now carry into rule D's
+  rows, so on a new run both columns could be checked the same way.
 
 Recomputing every verdict from the committed rows with the changed code gives the recorded
-results:
-* 37 of the 40 are identical in verdict, legs, reasons and bootstrap intervals;
-* the two `G-A2 length-matched` results are identical apart from a new informational
-  `comparators` field;
+verdicts (`tests/adversarial/test_rule_d_study.py` now checks this):
+* 37 of the 40 results are identical in every field;
+* the two `G-A2 length-matched` results have the same verdict, legs, reasons and bootstrap
+  intervals. They differ in the gate's new criterion wording, a new informational
+  `comparators` field, and three new caveats each saying the slices are "not cut to the
+  imitation's word count". That is how the gate reads rows with no word counts at all;
 * the battery's official G-A2 is still `uninformative`, but its separation leg is now
   unmeasured, because the existing run's rows carry no length-matched cells. The table above
   shows it as the gate read it at the opening.
 
-The study's rows carry no word counts, so on the changed gate its `G-A2 length-matched` could
-not pass whatever the scores. Both columns fail on their legs, so this changes no verdict.
+The study's rows were written before rows carried word counts, so on the changed gate its
+`G-A2 length-matched` could not pass whatever the scores. Both columns fail on their legs, so
+this changes no verdict.
 
 ## Files
 
