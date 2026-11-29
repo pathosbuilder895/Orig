@@ -267,7 +267,7 @@ class Repository(Protocol):
     def put_invite(self, rec: dict) -> None: ...
     def get_invite_by_hash(self, token_hash: str) -> dict | None: ...
     def latest_invite_for_user(self, user_id: str) -> dict | None: ...
-    def void_invites_for_user(self, user_id: str) -> int: ...
+    def void_invites_for_user(self, user_id: str, course_id: str | None = None) -> int: ...
     def redeem_invite(self, invite_id: str) -> bool: ...
     def put_join_link(self, rec: dict) -> None: ...
     def get_join_link_by_hash(self, token_hash: str) -> dict | None: ...
@@ -319,6 +319,15 @@ class Repository(Protocol):
     def get_phone_park(self, exam_id: str, student_key: str) -> dict | None: ...
     def list_phone_parks(self, exam_id: str) -> list[dict]: ...
 
+    # ── Course class codes (2026-10) ──────────────────────────────────────
+    def get_course_join(self, course_id: str) -> dict | None: ...
+    def get_course_join_by_code(self, code: str) -> dict | None: ...
+    def put_course_join(self, rec: dict) -> bool: ...
+    def put_join_request(self, course_id: str, student_id: str, tenant_id: str) -> None: ...
+    def delete_join_request(self, course_id: str, student_id: str) -> bool: ...
+    def list_join_requests_for_course(self, course_id: str) -> list[dict]: ...
+    def list_join_requests_for_student(self, student_id: str) -> list[dict]: ...
+
     # ── Audit log ─────────────────────────────────────────────────────────
     def log_audit(
         self,
@@ -353,6 +362,8 @@ class Repository(Protocol):
     def consume_proctor_attestation(
         self, jti: str, tenant_id: str | None, exam: str, student_id: str
     ) -> bool: ...
+
+    def release_proctor_attestation(self, jti: str) -> None: ...
 
     # ── Baseline requests ─────────────────────────────────────────────────
     def put_baseline_request(
@@ -828,8 +839,8 @@ class SqliteRepository:
     def latest_invite_for_user(self, user_id: str) -> dict | None:
         return store.latest_invite_for_user(user_id)
 
-    def void_invites_for_user(self, user_id: str) -> int:
-        return store.void_invites_for_user(user_id)
+    def void_invites_for_user(self, user_id: str, course_id: str | None = None) -> int:
+        return store.void_invites_for_user(user_id, course_id)
 
     def redeem_invite(self, invite_id: str) -> bool:
         return store.redeem_invite(invite_id)
@@ -925,6 +936,28 @@ class SqliteRepository:
     def list_phone_parks(self, exam_id: str) -> list[dict]:
         return store.list_phone_parks(exam_id)
 
+    # ── Course class codes (2026-10) ──────────────────────────────────────
+    def get_course_join(self, course_id: str) -> dict | None:
+        return store.get_course_join(course_id)
+
+    def get_course_join_by_code(self, code: str) -> dict | None:
+        return store.get_course_join_by_code(code)
+
+    def put_course_join(self, rec: dict) -> bool:
+        return store.put_course_join(rec)
+
+    def put_join_request(self, course_id: str, student_id: str, tenant_id: str) -> None:
+        store.put_join_request(course_id, student_id, tenant_id)
+
+    def delete_join_request(self, course_id: str, student_id: str) -> bool:
+        return store.delete_join_request(course_id, student_id)
+
+    def list_join_requests_for_course(self, course_id: str) -> list[dict]:
+        return store.list_join_requests_for_course(course_id)
+
+    def list_join_requests_for_student(self, student_id: str) -> list[dict]:
+        return store.list_join_requests_for_student(student_id)
+
     # ── Audit log ─────────────────────────────────────────────────────────
     def log_audit(
         self,
@@ -979,6 +1012,9 @@ class SqliteRepository:
         self, jti: str, tenant_id: str | None, exam: str, student_id: str
     ) -> bool:
         return store.consume_proctor_attestation(jti, tenant_id, exam, student_id)
+
+    def release_proctor_attestation(self, jti: str) -> None:
+        store.release_proctor_attestation(jti)
 
     # ── Baseline requests ─────────────────────────────────────────────────
     def put_baseline_request(
@@ -1074,6 +1110,7 @@ _WRITE_METHODS = frozenset(
         "put_bluebook_course",
         "log_audit",
         "consume_proctor_attestation",
+        "release_proctor_attestation",
         "open_formation_pathway",
         "advance_formation_pathway",
         "put_baseline_request",

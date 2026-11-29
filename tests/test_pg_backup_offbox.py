@@ -19,7 +19,12 @@ from decimal import Decimal
 
 import pytest
 from cryptography.fernet import Fernet
+from sqlalchemy import create_engine, text
+from sqlalchemy.exc import OperationalError
+from sqlalchemy.orm import Session
 
+from alembic.script import ScriptDirectory
+from original.db.models.live import LiveBase
 from scripts import pg_backup_offbox as pgb
 from scripts import restore_drill
 from scripts.migrate_sqlite_to_pg import MIGRATORS
@@ -638,3 +643,58 @@ def test_the_pilot_declares_the_backup_crypto_dependency_directly():
     assert re.search(rf"^cryptography=={re.escape(pinned.group(1))}\s*$", direct, re.MULTILINE)
     entry = lock.split(f"cryptography=={pinned.group(1)}\n", 1)[1].split("\n", 3)
     assert any("-r requirements-pilot.txt" in line for line in entry[:3]), entry[:3]
+
+
+# ── A database behind the code ────────────────────────────────────────────────
+# The cron job builds from every merge to main; the web service, whose deploy
+# runs the migrations, is deployed by hand.
+
+_BEFORE_COURSE_JOINS = "c3e7a9d1f5b8"
+_COURSE_JOIN_TABLES = ("bluebook_course_joins", "bluebook_join_requests")
+
+
+@pytest.fixture
+def schema_without_course_joins(tmp_path):
+    """A live schema (on SQLite) lacking the course-join tables. Yields a
+    function that stamps alembic_version and returns a session."""
+    engine = create_engine(f"sqlite:///{tmp_path / 'behind.db'}")
+    LiveBase.metadata.create_all(engine)
+    with engine.begin() as conn:
+        for name in _COURSE_JOIN_TABLES:
+            conn.execute(text(f"DROP TABLE {name}"))
+    sessions = []
+
+    def stamped(revision):
+        with engine.begin() as conn:
+            conn.execute(text("CREATE TABLE alembic_version (version_num VARCHAR(32))"))
+            conn.execute(text("INSERT INTO alembic_version VALUES (:r)"), {"r": revision})
+        sessions.append(Session(engine))
+        return sessions[-1]
+
+    yield stamped
+    for session in sessions:
+        session.close()
+    engine.dispose()
+
+
+def test_read_all_skips_tables_a_pending_migration_will_create(schema_without_course_joins, caplog):
+    rows = pgb.read_all(schema_without_course_joins(_BEFORE_COURSE_JOINS))
+    assert set(rows) == {m.name for m in MIGRATORS}
+    for name in _COURSE_JOIN_TABLES:
+        assert rows[name] == []
+        assert name in caplog.text
+
+
+def test_read_all_fails_on_a_missing_table_when_the_schema_is_current(
+    schema_without_course_joins,
+):
+    head = ScriptDirectory(str(pgb.MIGRATIONS_DIR)).get_current_head()
+    with pytest.raises(OperationalError, match="bluebook_course_joins"):
+        pgb.read_all(schema_without_course_joins(head))
+
+
+def test_read_all_fails_on_a_missing_table_at_a_revision_this_code_lacks(
+    schema_without_course_joins,
+):
+    with pytest.raises(OperationalError, match="bluebook_course_joins"):
+        pgb.read_all(schema_without_course_joins("ffffffffffff"))

@@ -28,7 +28,6 @@ Nothing else in the baseline, and no exam or submission, is touched.
 
 from __future__ import annotations
 
-import hashlib
 import sys
 import uuid
 from datetime import UTC, datetime, timedelta
@@ -37,10 +36,11 @@ from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from pydantic import ValidationError
 
 from .. import principal as principal_mod
+from ..features.matter import without_page_breaks
 from ..schemas import AddSampleRequest
-from ..upload_utils import extract_text_from_bytes
+from ..upload_utils import extract_text_from_bytes, strip_upload, text_digest
 from ._shared import _bluebook_tenant, _persist_or_503, _repo, _require_staff
-from .bluebook import _can_touch
+from .bluebook import _can_touch, only_waiting
 from .bluebook_accounts import _require_student
 from .students_baseline import _hashes_from_samples, add_baseline
 
@@ -69,7 +69,8 @@ def _has_original(tenant_id: str | None) -> bool:
 
 
 def _sha(text: str) -> str:
-    return hashlib.sha256(text.encode()).hexdigest()
+    """Duplicate-check hash: page markers dropped (``upload_utils``)."""
+    return text_digest(text)
 
 
 def _student_view(rec: dict) -> dict:
@@ -115,6 +116,12 @@ def share_past_paper(
     p = _require_student(request)
     if not _has_original(p.tenant_id):
         raise HTTPException(status_code=403, detail=NOT_AVAILABLE)
+    enrolled = {e["course_id"] for e in _repo().list_enrollments_for_student(p.user_id)}
+    if only_waiting(p.user_id, enrolled):
+        raise HTTPException(
+            status_code=403,
+            detail="You can share papers once your teacher has approved you for the course.",
+        )
 
     pasted = (text or "").strip()
     filename = None
@@ -132,12 +139,12 @@ def share_past_paper(
                 status_code=422,
                 detail="We could not read that file. Use a PDF, DOCX or TXT file, or paste the text.",
             ) from None
-        body = body.strip()
+        body = strip_upload(body)  # keeps a PDF's tag
     else:
         body = pasted
     if not body:
         raise HTTPException(status_code=422, detail="Add a file or paste the text of your paper.")
-    if len(body) > MAX_TEXT_CHARS:
+    if len(without_page_breaks(body)) > MAX_TEXT_CHARS:  # page markers do not count
         raise HTTPException(status_code=413, detail="This paper is too long to share here.")
     words = len(body.split())
     if words < MIN_WORDS:
@@ -275,8 +282,13 @@ def approve_shared_paper(paper_id: str, request: Request):
     except ValidationError:
         raise HTTPException(status_code=422, detail="This paper is too long to add.") from None
     status = "approved"
+    added = False
     try:
-        add_baseline(rec["student_id"], req, request)
+        out = add_baseline(rec["student_id"], req, request)
+        # Skipped when the text is already in the baseline (the replay guard):
+        # this approval wrote nothing, so it stands behind no sample
+        # (approved_papers.py counts only approvals that wrote one).
+        added = not (isinstance(out, dict) and out.get("skipped"))
     except HTTPException as exc:
         if exc.status_code not in (202, 409):  # drift gate: hold for review
             raise
@@ -288,7 +300,11 @@ def approve_shared_paper(paper_id: str, request: Request):
         tenant_id=rec["tenant_id"],
         actor=_actor(request),
         result=status,
-        details={"paper_id": paper_id, "baseline_source": rec.get("baseline_source")},
+        details={
+            "paper_id": paper_id,
+            "baseline_source": rec.get("baseline_source"),
+            "added": added,
+        },
     )
     return {"paper_id": paper_id, "status": status}
 
@@ -345,6 +361,14 @@ def unapprove_shared_paper(paper_id: str, request: Request):
         )
     state = _repo().get(rec["student_id"])
     indices = _approval_indices(state, rec) if state is not None else []
+    # Every text this undo takes out. _approval_indices matches by text, title
+    # and provenance, all of which another approval's sample can share (a
+    # take-home whose exam title equals this paper's title, another shared
+    # paper with the same title and text), so approved_papers undoes any
+    # approval whose sample went with it, as for DELETE .../baseline.
+    removed_hashes = (
+        sorted(_hashes_from_samples([state.samples[i] for i in indices])) if indices else []
+    )
     if indices:
         for index in indices:
             state.remove_sample(index)
@@ -365,6 +389,7 @@ def unapprove_shared_paper(paper_id: str, request: Request):
             "paper_id": paper_id,
             "samples_removed": len(indices),
             **({"sample_count_after": state.sample_count} if indices else {}),
+            "text_hashes": removed_hashes,
         },
     )
     return {"paper_id": paper_id, "status": "pending", "removed": len(indices)}

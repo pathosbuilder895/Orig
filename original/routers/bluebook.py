@@ -8,6 +8,7 @@ added here directly (exam-day robustness).
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import json
 import sqlite3
 import threading
@@ -181,9 +182,9 @@ def _with_names(recs: list[dict]) -> list[dict]:
 
 
 _LAUNCH_INVALID = (
-    "This exam link has expired or is not valid. Please ask your teacher for a new one."
+    "This collection link has expired or is not valid. Please ask your teacher for a new one."
 )
-_LAUNCH_INCOMPLETE = "This exam link is incomplete. Please ask your teacher for a new one."
+_LAUNCH_INCOMPLETE = "This collection link is incomplete. Please ask your teacher for a new one."
 
 
 def _refuse_launch(request: Request, message: str):
@@ -224,8 +225,11 @@ def bluebook_magic_launch(request: Request, t: str = ""):
         "bluebook_student_id": sid,
         "original_tenant": tenant,
         # Authorizes the `proctored` provenance (see _authorize_provenance) —
-        # without it the sitting would be downgraded to 'unverified'.
-        "bluebook_proctor_token": student_auth.mint_proctor_attestation(sid, exam),
+        # without it the sitting would be downgraded to 'unverified'. Bound to
+        # this link, so reopening it cannot buy a second proctored sample.
+        "bluebook_proctor_token": student_auth.mint_proctor_attestation(
+            sid, exam, sitting="launch:" + hashlib.sha256(t.encode()).hexdigest()
+        ),
         "original_products": _launch_products(tenant),
     }
     # A link bound to a stored exam on a course enrols the student on that
@@ -274,7 +278,7 @@ def bluebook_create_exam(body: BluebookCreateExamRequest, request: Request):
     if _self_serve(tenant) and len(_repo().list_bluebook_exams(tenant)) >= rules.MAX_EXAMS:
         raise HTTPException(
             status_code=403,
-            detail=f"Free workspaces can hold {rules.MAX_EXAMS} exams. Delete one to add another.",
+            detail=f"Free workspaces can hold {rules.MAX_EXAMS} collections. Delete one to add another.",
         )
     conditions, min_words, max_words = _options(
         body.conditions, _int_or(body.minWords, 0), _int_or(body.maxWords, 0)
@@ -345,7 +349,7 @@ def _student_key(body) -> str:
 # the same words (routers/bluebook_accounts.py my_exam_start). Only a
 # signed-in student and only a stored exam: staff recording a submission (a
 # teacher previewing their own exam) and sample ids behave as before.
-_ALREADY_SUBMITTED = "You have already submitted this exam."
+_ALREADY_SUBMITTED = "You have already submitted this collection."
 # The check and the write happen together, or two seals arriving at the same
 # moment could both pass the check. One lock is enough because the app runs
 # as a single worker process (render.yaml, T-18).
@@ -360,15 +364,23 @@ def _student_already_submitted(exam_id: str, student_id: str) -> bool:
 
 
 _NOT_OPEN = {
-    rules.UPCOMING: "This exam has not opened yet.",
-    rules.CLOSED: "This exam is closed.",
+    rules.UPCOMING: "This collection has not opened yet.",
+    rules.CLOSED: "This collection is closed.",
 }
+
+
+def only_waiting(student_id: str, enrolled: set[str]) -> bool:
+    """A student who joined by link and is still waiting for approval, and
+    is on no roster: they are not in the workspace yet, so they see none of
+    its collections, not even course-less ones (course_join.py)."""
+    return not enrolled and bool(_repo().list_join_requests_for_student(student_id))
 
 
 def _student_exam_state(exam: dict, sid: str) -> str:
     """The stored exam's state for a signed-in student, after the visibility
     rules /bluebook/me applies (routers/bluebook_accounts.py _visible_exam):
-    a draft, or an exam on a course the student is not enrolled in, is not
+    a draft, an exam on a course the student is not enrolled in, or a
+    course-less one while the student only waits for approval, is not
     found. The session and seal routes below used to check only the
     workspace, so a student could pin a sitting on an upcoming exam by hand
     (after which /bluebook/me/exams/{id} showed its prompt and the dashboard
@@ -378,9 +390,10 @@ def _student_exam_state(exam: dict, sid: str) -> str:
     if state == rules.DRAFT:
         raise HTTPException(status_code=404, detail="exam not found")
     course_id = exam.get("course_id")
-    if course_id and course_id not in {
-        e["course_id"] for e in _repo().list_enrollments_for_student(sid)
-    }:
+    enrolled = {e["course_id"] for e in _repo().list_enrollments_for_student(sid)}
+    if course_id and course_id not in enrolled:
+        raise HTTPException(status_code=404, detail="exam not found")
+    if not course_id and only_waiting(sid, enrolled):
         raise HTTPException(status_code=404, detail="exam not found")
     return state
 
@@ -897,7 +910,7 @@ def bluebook_delete_exam(exam_id: str, request: Request):
     if _repo().list_bluebook_submissions_for_exam(exam_id):
         raise HTTPException(
             status_code=409,
-            detail="This exam has submissions. Set its status to CLOSED instead.",
+            detail="This collection has submissions. Set its status to Closed instead.",
         )
     _repo().delete_bluebook_exam(exam_id)
     _repo().log_audit(
@@ -980,7 +993,7 @@ def bluebook_delete_course(course_id: str, request: Request):
     ):
         raise HTTPException(
             status_code=409,
-            detail="Exams still belong to this course. Move or delete them first.",
+            detail="Collections still belong to this course. Move or delete them first.",
         )
     _repo().delete_bluebook_course(course_id)
     _repo().log_audit(

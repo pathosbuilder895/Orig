@@ -24,6 +24,7 @@ from fastapi.responses import HTMLResponse
 
 from .. import principal as principal_mod
 from .. import student_auth
+from ..constants import TRUSTED_PROVENANCE as _TRUSTED_PROVENANCE
 from ..repository import get_repository
 from ..schemas import (
     AiIndicatorOut,
@@ -300,20 +301,24 @@ def _throttle_keys(request: Request, email: str, scope: str = "login") -> list[s
     return keys
 
 
-def _throttle_login(request: Request, email: str = "", scope: str = "login") -> None:
+def _throttle_login(
+    request: Request, email: str = "", scope: str = "login", limit: int | None = None
+) -> None:
     """Raise 429 when this IP, or this email, has too many recent failures.
 
     Only failures count (``_record_login_failure``): successful sign-ins no
     longer consume the budget, so a class of students signing in from one
-    school network is not throttled by its own successes.
+    school network is not throttled by its own successes. ``limit`` replaces
+    the attempt budget for a scope that needs a different one.
     """
     import time as _time
 
     now = _time.monotonic()
+    budget = _LOGIN_MAX_ATTEMPTS if limit is None else limit
     for key in _throttle_keys(request, email, scope):
         window = [t for t in _login_attempts.get(key, []) if now - t < _LOGIN_WINDOW_SEC]
         _login_attempts[key] = window
-        if len(window) >= _LOGIN_MAX_ATTEMPTS:
+        if len(window) >= budget:
             raise HTTPException(
                 status_code=429,
                 detail="Too many sign-in attempts. Try again in a few minutes.",
@@ -438,12 +443,21 @@ def _require_student_session(request: Request) -> dict:
     return session
 
 
-# Provenances that carry weight into the baseline_mean (auth_weight > 0). A
-# student must not be able to self-assert any of these — that would let them
-# inject ghostwritten/AI text as trusted "voice" and drag their own baseline
-# toward the very thing the system should flag. 'unverified' (weight 0.5) is
-# the only self-assertable provenance.
-_TRUSTED_PROVENANCE = frozenset({"proctored", "verified", "canvas"})
+def _caller_is_trusted(request: Request) -> bool:
+    """Whether the caller's own principal carries baseline-write trust:
+    an authenticated staff role, or the anonymous demo principal off a real
+    deploy (the zero-login sandbox). On a real deploy the anonymous
+    principal is not authenticated and gets no trust — the same posture as
+    ``_require_staff``. It carries a synthetic staff role ("operator" by
+    default, see principal.py), so it is settled before the role check;
+    otherwise dropping the Authorization header would buy *more* trust than
+    sending a real student session."""
+    p = getattr(request.state, "principal", None)
+    if p is None:
+        return False
+    if p.is_demo:
+        return not _api()._IS_REAL_DEPLOY
+    return p.role in _STAFF_ROLES
 
 
 def _authorize_provenance(
@@ -458,34 +472,26 @@ def _authorize_provenance(
       • unverified / unknown        → unchanged.
       • in-process server call (request is None, e.g. seed scripts) → unchanged
                                        (server authority, no HTTP principal).
-      • authenticated staff principal → unchanged (professor/admin/operator/super).
-      • anonymous demo principal    → unchanged OFF a real deploy (the zero-login
-                                       sandbox); on a real deploy it is not
-                                       authenticated, so it gets no trust and
-                                       falls through to the attestation rule —
-                                       same posture as ``_require_staff``.
-      • student with a valid proctor attestation (``X-Proctor-Attestation``,
-        minted server-side at exam launch) for THIS student → unchanged.
-      • otherwise (student, no attestation) → downgraded to 'unverified'.
+      • a trusted caller (``_caller_is_trusted``) → unchanged.
+      • 'proctored' from a student with a valid proctor attestation
+        (``X-Proctor-Attestation``, minted server-side at exam launch) for
+        THIS student → unchanged. An attestation vouches for a proctored
+        sitting only: it never buys 'verified' or 'canvas', which the
+        single-use ledger (T-69) does not track.
+      • otherwise → downgraded to 'unverified'.
 
     Returns ``(effective_provenance, was_downgraded)``.
     """
     if requested not in _TRUSTED_PROVENANCE or request is None:
         return requested, False
-    p = getattr(request.state, "principal", None)
-    if p is not None:
-        if p.is_demo:
-            # The anonymous principal carries a synthetic staff role
-            # ("operator" by default, see principal.py), so it must be settled
-            # here and never reach the _STAFF_ROLES rule below — otherwise
-            # dropping the Authorization header would buy *more* trust than
-            # sending a real student session.
-            if not _api()._IS_REAL_DEPLOY:
-                return requested, False
-        elif p.role in _STAFF_ROLES:
-            return requested, False
+    if _caller_is_trusted(request):
+        return requested, False
     attestation = request.headers.get("X-Proctor-Attestation", "")
-    if attestation and student_auth.verify_proctor_attestation(attestation, student_id):
+    if (
+        requested == "proctored"
+        and attestation
+        and student_auth.verify_proctor_attestation(attestation, student_id)
+    ):
         return requested, False
     return "unverified", True
 
@@ -493,8 +499,16 @@ def _authorize_provenance(
 # ── Serialisation helper ──────────────────────────────────────────────────────
 
 
-def _to_response(r, arc=None, report=None) -> Layer7OutputResponse:
-    """Convert internal dataclasses → Pydantic response model."""
+def _to_response(r, arc=None, report=None, sources=None, state=None) -> Layer7OutputResponse:
+    """Convert internal dataclasses → Pydantic response model.
+
+    ``sources`` is the score route's one lookup of how each past paper got in
+    (``approved_papers.gate_sources``), so ``baseline_integrity`` counts
+    approved papers under rule B without reading the records again. It is
+    paired with ``state``, the stored state those sources were read from, so
+    the labels always describe the samples they were made for; ``sources``
+    without ``state`` is ignored. Other
+    callers (the admin playground) pass none: no ``unverified`` sample counts."""
     from ..explainer import explain
 
     # Phase 6: ScoringReport → ScoringReportOut. Built upstream when a
@@ -519,9 +533,16 @@ def _to_response(r, arc=None, report=None) -> Layer7OutputResponse:
     try:
         from ..baseline_integrity import build_baseline_integrity
 
-        _bi_state = _repo().get(r.student_id)
+        # The state the route's sources were read from, when it passes one;
+        # otherwise re-read (and count without sources). Never positional reuse
+        # of sources against a different read: a remove plus an add between
+        # the two would shift every label by one.
+        _bi_state = state if state is not None else _repo().get(r.student_id)
         if _bi_state is not None:
-            _bi = build_baseline_integrity(_bi_state)
+            _bi = build_baseline_integrity(
+                _bi_state,
+                sources=sources if state is not None and sources is not None else None,
+            )
             if _bi is not None:
                 baseline_integrity_out = BaselineIntegrityOut(**_bi.__dict__)
     except Exception:
@@ -627,6 +648,8 @@ def _to_response(r, arc=None, report=None) -> Layer7OutputResponse:
         characteristic_factor_dispersion=getattr(r, "characteristic_factor_dispersion", None),
         characteristic_rms_z_preview=getattr(r, "characteristic_rms_z_preview", None),
         characteristic_deviation_preview=getattr(r, "characteristic_deviation_preview", None),
+        writer_line_z=getattr(r, "writer_line_z", None),
+        writer_line_action=getattr(r, "writer_line_action", None),
         # Opportunity mask (OPPORTUNITY_MASK). Same reasoning again: a shadow
         # soak can only be read if its preview reaches the response.
         opportunity_mask_applied=getattr(r, "opportunity_mask_applied", False),

@@ -1,8 +1,8 @@
 """baseline_integrity.py — report-only baseline health diagnostic (T-70).
 
 Summarizes how trustworthy a student's authenticated baseline is: how many
-samples actually contribute, their provenance mix, the calendar span they
-were collected over, whether any single sample looks like a stylistic
+approved samples it holds, the provenance mix of every contributing sample,
+the calendar span they were collected over, whether any single sample looks like a stylistic
 outlier relative to the rest (leave-one-out), and whether this student's
 baseline spread is wider than the peer population's (when an impostor pool
 is available).
@@ -44,10 +44,44 @@ _MODIFIED_Z_CONSTANT = 0.6745
 _SIGMA_INFLATION_NOTE_THRESHOLD = 0.5
 
 
+# How a sample got into the baseline (``original/approved_papers.sample_sources``)
+# for every sample that counts: rule B, 2026-11, which leaves out only a
+# student's own self-upload ("student_upload"). A trusted provenance, a shared
+# past paper a teacher approved and a take-home sitting a teacher approved
+# count, and so does a provenance outside AUTH_WEIGHTS ("unknown"): the API
+# refuses those, so such a sample was written by the server or a script
+# (legacy names such as "instructor_verified"), never uploaded by a student.
+APPROVED_SOURCES = frozenset({"staff_or_supervised", "shared_paper", "take_home", "unknown"})
+
+
+def count_approved(samples, sources=None) -> int:
+    """Approved past papers among the contributing ``samples`` (rule B).
+
+    ``sources`` is one entry per sample from
+    ``original/approved_papers.sample_sources``. Without it (no records were
+    read, or the read failed) an ``unverified`` sample cannot be shown to be a
+    teacher-approved one, so none counts: the count can come out smaller than
+    rule B's, never larger. A sample with no weight does not count either way."""
+    if sources is None:
+        return sum(
+            1
+            for s in samples
+            if (getattr(s, "auth_weight", 0) or 0) > 0
+            and getattr(s, "provenance", None) != "unverified"
+        )
+    return sum(
+        1
+        for s, src in zip(samples, sources, strict=True)
+        if (getattr(s, "auth_weight", 0) or 0) > 0 and src in APPROVED_SOURCES
+    )
+
+
 @dataclass(frozen=True)
 class BaselineIntegrity:
     """Report-only summary of a student's authenticated baseline health."""
 
+    # Approved samples (rule B, ``count_approved``): trusted provenance, or a
+    # shared paper / take-home sitting a teacher approved.
     n_baselines: int
     min_required: int
     readiness: str  # "ready" | "thin" | "absent"
@@ -61,15 +95,19 @@ class BaselineIntegrity:
 def build_baseline_integrity(
     state: StudentState | None,
     impostor_stats: tuple[np.ndarray, np.ndarray] | None = None,
+    sources: list[str] | None = None,
 ) -> BaselineIntegrity | None:
     """Build a :class:`BaselineIntegrity` summary for ``state``.
+
+    ``sources`` says how each sample got in (``count_approved``); the live
+    score route always passes it. Without it no ``unverified`` sample counts.
 
     Returns ``None`` when ``state`` has zero samples at all (nothing has
     ever been submitted), or when anything inside the computation raises —
     this function is designed to be safe to call unconditionally.
     """
     try:
-        return _build(state, impostor_stats)
+        return _build(state, impostor_stats, sources)
     except Exception as exc:  # noqa: BLE001
         log.warning(
             "Baseline integrity computation failed (%s: %s); returning None",
@@ -82,14 +120,19 @@ def build_baseline_integrity(
 def _build(
     state: StudentState,
     impostor_stats: tuple[np.ndarray, np.ndarray] | None,
+    sources: list[str] | None = None,
 ) -> BaselineIntegrity | None:
     if state is None or not state.samples:
         return None
 
     contributing = [s for s in state.samples if s.auth_weight > 0]
-    n_baselines = len(contributing)
+    # Readiness counts approved samples only (rule B): a student's own
+    # self-upload carries weight but no teacher or proctor stands behind it,
+    # and Bluebook treats anything short of "ready" as too thin to read. A
+    # shared paper or take-home sitting a teacher approved does count.
+    n_baselines = count_approved(state.samples, sources)
 
-    if n_baselines == 0:
+    if not contributing:
         readiness = "absent"
     elif n_baselines < MIN_BASELINES:
         readiness = "thin"
@@ -171,7 +214,7 @@ def _build_notes(
     if readiness == "absent":
         notes.append("no authenticated baseline samples")
     elif readiness == "thin":
-        notes.append(f"baseline thinner than N={MIN_BASELINES}")
+        notes.append(f"baseline thinner than N={MIN_BASELINES} approved samples")
     if loo_outlier_samples:
         notes.append("one sample stylistically unlike the others")
     if sigma_inflation is not None and sigma_inflation > _SIGMA_INFLATION_NOTE_THRESHOLD:

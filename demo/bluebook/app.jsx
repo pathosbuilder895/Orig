@@ -9,7 +9,7 @@ import './booklet.css';
 import { ResultsScreen } from './Results.jsx';
 import { NewExamScreen } from './NewExam.jsx';
 import {
-  AccountScreen, InviteScreen, JoinScreen, SignupScreen, StudentAccountScreen,
+  AccountScreen, ClassCodeScreen, InviteScreen, JoinScreen, SignupScreen, StudentAccountScreen,
   StudentHomeScreen, StudentSubmissionScreen, ForgotPasswordScreen,
 } from './Account.jsx';
 import {
@@ -38,10 +38,10 @@ const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
 }/*EDITMODE-END*/;
 
 // The screens a visitor sees before they have signed in (or while they are signing in or up).
-const PRE_AUTH_SCREENS = ['landing', 'login', 'signup', 'invite', 'join', 'forgot'];
+const PRE_AUTH_SCREENS = ['landing', 'login', 'signup', 'invite', 'join', 'class-code', 'forgot'];
 // Screens whose own bar or sidebar already carries the Text button.
 const TEXT_IN_NAV = new Set(['dashboard', 'sessions', 'collections', 'exams', 'courses', 'students', 'results',
-  'proctor', 'manage-exam', 'roster', 'account', 'student-home', 'student-submission', 'student-account', 'exam', 'briefing']);
+  'proctor', 'manage-exam', 'roster', 'account', 'new-exam', 'student-home', 'student-submission', 'student-account', 'exam', 'briefing']);
 const BB_SESSION_WATCH = ['original_principal_token', 'original_session_token', 'original_role'];
 
 function App() {
@@ -116,19 +116,24 @@ function App() {
   // student, whose screens ignore it.
   const [deepLink, setDeepLink] = useState(() => parseDeepLink(window.location.hash));
   // Auth-gated entry, in priority order: an invite link → set password; a
-  // bound student launch → briefing; a student account → their exams; a
-  // signed-in teacher → dashboard; otherwise the public landing.
+  // course sign-up link → join; a class code link → class code; a bound
+  // student launch → briefing; a student account → their exams; a signed-in
+  // teacher → dashboard; otherwise the public landing.
   const [autoScreen] = useState(() => {
     let invite = false;
     let join = false;
+    let classCode = false;
     try {
       const q = new URLSearchParams(window.location.search);
       invite = q.has('invite') || q.has('reset');
       join = q.has('join');
+      classCode = q.has('class');
     } catch (e) {}
     if (invite) return 'invite';
     // A course sign-up link: make an account (or, signed in, join the course).
     if (join) return 'join';
+    // A course's class code link (?class=): join with the code, or Pending.
+    if (classCode) return 'class-code';
     if (BB_API.isStudentLaunch()) return 'briefing';
     if (BB_API.isStudentAccount()) return 'student-home';
     if (BB_API.isAuthed()) return 'dashboard';
@@ -201,7 +206,7 @@ function App() {
   switch (screen) {
     case 'login':
       content = <>
-        {expired && <p role="alert" data-testid="signin-expired" style={{ textAlign: 'center', margin: '1.5rem auto 0', maxWidth: 520, color: '#C47A6B' }}>{expiredStudent ? 'Your sign-in has expired. Please sign in again to finish submitting your exam. Your answers are kept on this computer.' : 'Your sign-in has expired. Please sign in again. Nothing was lost.'}</p>}
+        {expired && <p role="alert" data-testid="signin-expired" style={{ textAlign: 'center', margin: '1.5rem auto 0', maxWidth: 520, color: '#C47A6B' }}>{expiredStudent ? 'Your sign-in has expired. Please sign in again to finish submitting your collection. Your answers are kept on this computer.' : 'Your sign-in has expired. Please sign in again. Nothing was lost.'}</p>}
         <LoginScreen onNavigate={(n) => { setExpired(false); navigate(n); }} />
       </>;
       break;
@@ -310,6 +315,9 @@ function App() {
     case 'forgot':
       content = <ForgotPasswordScreen onNavigate={navigate} />;
       break;
+    case 'class-code':
+      content = <ClassCodeScreen onNavigate={navigate} />;
+      break;
     case 'student-home':
       content = <StudentHomeScreen onNavigate={navigate} />;
       break;
@@ -368,9 +376,9 @@ function App() {
             { label: '④c Students',             value: 'students'  },
             { label: '④d Results',              value: 'results'   },
             { label: '④e Proctor',              value: 'proctor'   },
-            { label: '⑤ Exam Briefing',         value: 'briefing'  },
+            { label: '⑤ Briefing',              value: 'briefing'  },
             { label: '⑥ New Collection',         value: 'new-exam'  },
-            { label: '⑦ Active Examination',    value: 'exam'      },
+            { label: '⑦ Writing',                value: 'exam'      },
             { label: '⑧ Submitted',             value: 'submitted' },
           ]}
           onChange={(v) => navigate(v)}

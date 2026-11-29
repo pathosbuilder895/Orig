@@ -2748,6 +2748,7 @@ def _seed_every_student_table(repo, scoped_id: str, tenant_id: str) -> None:
         "jti-t08", tenant_id, "exam-t08", scoped_id
     )
     repo.put_enrollment("course-t08", scoped_id, tenant_id)     # bluebook_enrollments
+    repo.put_join_request("course-t08b", scoped_id, tenant_id)  # bluebook_join_requests
     repo.put_past_paper(                                        # student_past_papers
         {
             "paper_id": "paper-t08",
@@ -3209,6 +3210,15 @@ class TestBluebookSelfServeContract:
         assert repo.get_invite_by_hash("h1")["voided_at"] is None
         assert repo.void_invites_for_user("ss-i:ann") == 0
 
+        # Scoped to one course (T-78): the other course's link survives.
+        repo.put_invite(inv("i4", "h4", "2026-10-04T00:00:00+00:00", course_id="c1"))
+        repo.put_invite(inv("i5", "h5", "2026-10-05T00:00:00+00:00", course_id="c2"))
+        assert repo.void_invites_for_user("ss-i:ann", "c1") == 1
+        assert repo.get_invite_by_hash("h4")["voided_at"] is not None
+        assert repo.get_invite_by_hash("h5")["voided_at"] is None
+        assert repo.void_invites_for_user("ss-i:ann", "c9") == 0
+        assert repo.redeem_invite("i5") is True
+
     def test_join_links_one_active_per_course_and_voiding(self, repo):
         repo.put_tenant("ss-j", "SS", environment="pilot")
         repo.put_bluebook_course(
@@ -3244,6 +3254,94 @@ class TestBluebookSelfServeContract:
         assert repo.get_join_link_by_hash("jh2") is None
         assert repo.get_join_link_by_hash("jh1") is None
         assert repo.get_join_link_by_hash("jh3")["link_id"] == "j3"
+
+
+class TestCourseJoinContract:
+    """Course join links (2026-10): settings and waiting students, both backends."""
+
+    @staticmethod
+    def _rec(course_id, code, **over):
+        return {
+            "course_id": course_id,
+            "tenant_id": "cj-t",
+            "code": code,
+            "enabled": True,
+            "allowed_domain": "school.edu",
+            "require_approval": False,
+            **over,
+        }
+
+    def test_settings_round_trip_and_update(self, repo):
+        repo.put_tenant("cj-t", "CJ", environment="pilot")
+        assert repo.get_course_join("c1") is None
+        assert repo.get_course_join_by_code("AAAAAA") is None
+        assert repo.put_course_join(self._rec("c1", "AAAAAA")) is True
+        got = repo.get_course_join("c1")
+        assert (got["code"], got["enabled"], got["allowed_domain"], got["require_approval"]) == (
+            "AAAAAA",
+            True,
+            "school.edu",
+            False,
+        )
+        assert got["tenant_id"] == "cj-t" and got["updated_at"]
+        assert repo.get_course_join_by_code("AAAAAA")["course_id"] == "c1"
+        # Upsert: new code, switched off, approval on, no domain.
+        assert repo.put_course_join(
+            self._rec("c1", "BBBBBB", enabled=False, allowed_domain="", require_approval=True)
+        )
+        got = repo.get_course_join("c1")
+        assert (got["code"], got["enabled"], got["allowed_domain"], got["require_approval"]) == (
+            "BBBBBB",
+            False,
+            "",
+            True,
+        )
+        assert repo.get_course_join_by_code("AAAAAA") is None
+
+    def test_a_code_belongs_to_one_course(self, repo):
+        repo.put_tenant("cj-t", "CJ", environment="pilot")
+        assert repo.put_course_join(self._rec("c1", "AAAAAA"))
+        assert repo.put_course_join(self._rec("c2", "AAAAAA")) is False
+        assert repo.get_course_join("c2") is None
+        # A refused update leaves the course's own row as it was.
+        assert repo.put_course_join(self._rec("c2", "CCCCCC"))
+        assert repo.put_course_join(self._rec("c2", "AAAAAA")) is False
+        assert repo.get_course_join("c2")["code"] == "CCCCCC"
+
+    def test_join_requests(self, repo):
+        repo.put_tenant("cj-t", "CJ", environment="pilot")
+        repo.put_join_request("c1", "cj-t:ann", "cj-t")
+        repo.put_join_request("c1", "cj-t:ann", "cj-t")  # idempotent
+        repo.put_join_request("c1", "cj-t:bob", "cj-t")
+        repo.put_join_request("c2", "cj-t:ann", "cj-t")
+        assert [r["student_id"] for r in repo.list_join_requests_for_course("c1")] == [
+            "cj-t:ann",
+            "cj-t:bob",
+        ]
+        mine = repo.list_join_requests_for_student("cj-t:ann")
+        assert sorted(r["course_id"] for r in mine) == ["c1", "c2"]
+        assert all(r["tenant_id"] == "cj-t" and r["created_at"] for r in mine)
+        assert repo.delete_join_request("c1", "cj-t:bob") is True
+        assert repo.delete_join_request("c1", "cj-t:bob") is False
+        assert repo.list_join_requests_for_student("nobody") == []
+
+    def test_deleting_a_course_takes_its_join_link_and_requests(self, repo):
+        repo.put_tenant("cj-t", "CJ", environment="pilot")
+        repo.put_bluebook_course({"id": "crs", "tenant_id": "cj-t", "name": "Ethics"})
+        repo.put_course_join(self._rec("crs", "AAAAAA"))
+        repo.put_join_request("crs", "cj-t:ann", "cj-t")
+        repo.put_join_request("other", "cj-t:ann", "cj-t")
+        assert repo.delete_bluebook_course("crs") is True
+        assert repo.get_course_join("crs") is None
+        assert [r["course_id"] for r in repo.list_join_requests_for_student("cj-t:ann")] == [
+            "other"
+        ]
+
+    def test_a_waiting_request_alone_makes_a_student_erasable(self, repo):
+        repo.put_tenant("cj-t", "CJ", environment="pilot")
+        repo.put_join_request("c1", "cj-t:ann", "cj-t")
+        assert repo.delete_student("cj-t:ann") is True
+        assert repo.list_join_requests_for_student("cj-t:ann") == []
 
 
 class TestBluebookRound2Contract:
@@ -3446,3 +3544,21 @@ class TestSampleSourceLookups:
         assert set(rows) == {"pp-1", "pp-2"}
         assert rows["pp-1"]["text"] == "text of pp-1" and rows["pp-1"]["status"] == "approved"
         assert rows["pp-2"]["status"] == "pending"
+
+
+class TestProctorAttestationLedger:
+    """Single-use consumption and its release (T-69) behave the same on
+    both backends."""
+
+    def test_consume_is_single_use(self, repo):
+        assert repo.consume_proctor_attestation("jti-a", "acme", "Exam", "acme:s") is True
+        assert repo.consume_proctor_attestation("jti-a", "acme", "Exam", "acme:s") is False
+
+    def test_release_makes_the_sitting_redeemable_again(self, repo):
+        assert repo.consume_proctor_attestation("jti-b", "acme", "Exam", "acme:s") is True
+        repo.release_proctor_attestation("jti-b")
+        assert repo.consume_proctor_attestation("jti-b", "acme", "Exam", "acme:s") is True
+
+    def test_release_of_an_unknown_jti_is_a_no_op(self, repo):
+        repo.release_proctor_attestation("never-used")
+        assert repo.consume_proctor_attestation("never-used", "acme", "", "acme:s") is True

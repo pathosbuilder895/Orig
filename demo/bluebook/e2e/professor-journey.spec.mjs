@@ -42,6 +42,7 @@
 
 import { test, expect } from './fixtures/tenancy.mjs'
 import { COLLECTIONS_HOME, addBaselineFor, provisionTenantWithStaff, staffStorageState } from './fixtures/api-setup.mjs'
+import { confirmSeal } from './fixtures/seal.mjs'
 
 const HARDCODED_COURSE_CODE = 'PHIL 301A' // must match a NewExam.jsx COURSES entry
 
@@ -220,12 +221,14 @@ test.describe('Professor journey — sealed evidence review @smoke', () => {
     // write the audit entry the correction step below needs. With one or two
     // the seal records INCONCLUSIVE and no score (NORTH_STAR rule 3; see
     // thin-baseline.spec.mjs); three is the fewest that is read normally.
+    // The teacher seeds them: readiness counts approved samples only, and a
+    // student's own upload is downgraded to 'unverified'.
     for (const text of [
       'An earlier verified writing sample establishing this student’s baseline voice profile for comparison.',
       'A second approved piece in which the student reflects on duty, consequence and the shape of a good argument.',
       'A third approved essay where the student weighs inclination against obligation in ordinary moral choices.',
     ]) {
-      await addBaselineFor(request, workerTenant.student.student_id, workerTenant.student.token, { text })
+      await addBaselineFor(request, workerTenant.student.student_id, workerTenant.staff.token, { text })
     }
 
     // The exam sits on the course the professor created above, and a student
@@ -282,9 +285,9 @@ test.describe('Professor journey — sealed evidence review @smoke', () => {
 
     const sealBtn = studentPage.locator('button', { hasText: /Seal & Submit|Sealing/ })
     await expect(sealBtn).toBeVisible()
-    studentPage.once('dialog', d => d.accept())
     await sealBtn.click()
-    await expect(studentPage.getByText('Examination Sealed')).toBeVisible({ timeout: 45_000 })
+    await confirmSeal(studentPage)
+    await expect(studentPage.getByText('Collection Sealed')).toBeVisible({ timeout: 45_000 })
     // The submission record was written (the sealed screen only says
     // "Delivered" when recordSubmission succeeded — Exam.jsx handleSubmit).
     await expect(studentPage.getByText('✓ Delivered to your teacher'))
@@ -314,7 +317,7 @@ test.describe('Professor journey — sealed evidence review @smoke', () => {
   }) => {
     const { examTitle, draftTitle } = names(workerTenant)
     await openScreen(staffPage) // authed staff land on the overview
-    await expect(staffPage.getByRole('heading', { name: /^(Welcome back|Begin with the writing)/ })).toBeVisible({ timeout: 10_000 })
+    await expect(staffPage.getByRole('heading', { name: /^(Welcome|Begin with the writing)/ })).toBeVisible({ timeout: 10_000 })
     // Recent submissions shows the sealed sitting under its exam's title;
     // the draft has nothing submitted, so it is not on the overview.
     await expect(staffPage.getByText(examTitle).first()).toBeVisible({ timeout: 10_000 })
@@ -636,7 +639,7 @@ test.describe('First-run professor surfaces (fresh tenant, empty states)', () =>
     const { page, context } = await freshStaffPage(browser, baseURL, request)
     await page.goto(COLLECTIONS_HOME)
     await page.waitForLoadState('networkidle')
-    await expect(page.getByRole('heading', { name: /^(Welcome back|Begin with the writing)/ })).toBeVisible({ timeout: 10_000 })
+    await expect(page.getByRole('heading', { name: /^(Welcome|Begin with the writing)/ })).toBeVisible({ timeout: 10_000 })
     await expect(page.getByText('Create your first course →')).toBeVisible()
     await expect(page.getByText('Ethics in the Modern World')).toHaveCount(0) // MOCK_EXAMS leak guard
     await context.close()

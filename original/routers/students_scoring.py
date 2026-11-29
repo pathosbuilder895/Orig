@@ -18,6 +18,7 @@ from fastapi import APIRouter, HTTPException, Request
 
 from .. import measurement as _measurement
 from ..features import feature_flags as _ff
+from ..features import part_overrides as _po
 from ..features.pipeline import extract_features, feature_vector
 from ..principal import tenant_of
 from ..quantum.scoring import ScoringConfig
@@ -117,28 +118,38 @@ def _require_student_exam_scoring(request: Request | None, student_id: str) -> N
 # ── Score submission ──────────────────────────────────────────────────────────
 
 
+from ..approved_papers import count_approved, gate_sources  # noqa: E402
 from ._shared import min_baseline_samples  # noqa: E402
 
 
-def _require_min_baseline(state) -> None:
+def _require_min_baseline(state, sources: list[str] | None) -> int:
+    """Refuse with 422 below the floor; return the approved count otherwise.
+
+    Counts approved papers only (rule B, original/approved_papers.py): a
+    trusted provenance, or a shared paper / take-home sitting a teacher
+    approved; only a student's own self-upload is left out. ``sources`` is
+    the request's one lookup (``gate_sources``); ``None`` (the lookup failed)
+    counts no ``unverified`` sample."""
     _min_baseline = min_baseline_samples()
-    if state.authenticated_count < _min_baseline:
+    have = count_approved(state.samples, sources)
+    if have < _min_baseline:
         # Too few approved papers to know this student's normal range: return
         # a clear "insufficient baseline" state instead of a number. With two
-        # papers the false-flag rate roughly triples in simulation.
+        # papers the false-flag rate roughly triples in simulation. A
+        # student's own self-upload is on file but does not count here.
         raise HTTPException(
             status_code=422,
             detail={
                 "code": "insufficient_baseline",
                 "message": (
                     f"Original needs at least {_min_baseline} approved baseline papers "
-                    f"before it can compare new writing; this student has "
-                    f"{state.authenticated_count}."
+                    f"before it can compare new writing; this student has {have}."
                 ),
                 "required": _min_baseline,
-                "have": state.authenticated_count,
+                "have": have,
             },
         )
+    return have
 
 
 @router.post("/students/{student_id}/score", response_model=Layer7OutputResponse)
@@ -155,8 +166,36 @@ def score_submission(
     return contextvars.copy_context().run(_score_submission, student_id, req, force, request)
 
 
+def _part_choice(req: ScoreSubmissionRequest, request: Request | None):
+    """The teacher's choice of parts for this paper (features/part_overrides.py),
+    or None. ``exclude_ranges`` / ``include_ranges`` are a teacher's control:
+    a student session that sends either gets 403. Empty or null is no choice.
+    A choice is refused with 409 unless MATTER_SPLITTER_ENABLED and
+    PAPER_PROFILE_ENABLED are both on, and with 422 when it does not fit the
+    text. Nothing is scored on a refusal."""
+    if req.exclude_ranges is None and req.include_ranges is None:
+        return None
+    principal = getattr(getattr(request, "state", None), "principal", None)
+    if principal is not None and principal.role == "student":
+        raise HTTPException(
+            status_code=403, detail="Only staff can choose which parts of a paper are measured."
+        )
+    if not req.exclude_ranges and not req.include_ranges:
+        return None
+    if not _po.switches_on():
+        raise HTTPException(
+            status_code=409,
+            detail="Choosing the parts of a paper is turned off on this deployment.",
+        )
+    try:
+        return _po.validate(req.text, req.exclude_ranges, req.include_ranges)
+    except _po.OverrideError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
 def _score_submission(student_id: str, req: ScoreSubmissionRequest, force: bool, request):
     _throttle_score(request)
+    _choice = _part_choice(req, request)
     _require_student_exam_scoring(request, student_id)
     state = _repo().get(student_id)
     if state is None:
@@ -169,7 +208,12 @@ def _score_submission(student_id: str, req: ScoreSubmissionRequest, force: bool,
             detail="No authenticated baseline samples found. "
             "Add at least one 'proctored' or 'verified' sample first.",
         )
-    _require_min_baseline(state)
+    # How each past paper got in, read once for this request (one audit and
+    # one past-papers read, none when nothing is unverified): the floor, the
+    # readiness report, the preliminary chip and the evidence all use it.
+    sources = gate_sources(student_id, state.samples)
+    approved = _require_min_baseline(state, sources)
+    gate_state = state  # the stored state ``sources`` describe, one entry per sample
 
     # ── Versioned measurements (original/measurement.py) ──────────────────────
     # Default (both measurement switches off): plan.used == "v1", the state is
@@ -179,6 +223,11 @@ def _score_submission(student_id: str, req: ScoreSubmissionRequest, force: bool,
     plan = _measurement.plan_for(state)
     state = plan.state
     _ff.set_measurement(plan.used)
+    # This paper's text as it is measured: carrying the teacher's choice of
+    # parts from this request, if any (features/part_overrides.py). Past
+    # papers carry their own stored choices (part_overrides.text_of); a choice
+    # applies only to the splitter's measurement with both switches on.
+    _text = _po.chosen(req.text, _choice)
 
     # Results are recomputed on every request. Keep the legacy `force` query
     # parameter for client compatibility; there is no persisted result cache.
@@ -199,7 +248,7 @@ def _score_submission(student_id: str, req: ScoreSubmissionRequest, force: bool,
         from ..context.pipeline import run_adaptive_pipeline
 
         adaptive = run_adaptive_pipeline(
-            text=req.text,
+            text=_text,
             state=state,
             submission_id=submission_id,
             keystroke_data=req.keystroke_data,
@@ -220,8 +269,8 @@ def _score_submission(student_id: str, req: ScoreSubmissionRequest, force: bool,
             submission_id,
             e,
         )
-        feat_dict = extract_features(req.text, keystroke_data=req.keystroke_data)
-        vec = feature_vector(req.text, keystroke_data=req.keystroke_data)
+        feat_dict = extract_features(_text, keystroke_data=req.keystroke_data)
+        vec = feature_vector(_text, keystroke_data=req.keystroke_data)
         manifest = None
         adaptive_weights = None
 
@@ -406,7 +455,7 @@ def _score_submission(student_id: str, req: ScoreSubmissionRequest, force: bool,
         try:
             from ..features.opportunity import unmeasured_mask
 
-            _unmeasured_mask = unmeasured_mask(req.text)
+            _unmeasured_mask = unmeasured_mask(_text)
         except Exception:
             logging.getLogger(__name__).exception("opportunity mask failed: scored without it")
 
@@ -425,7 +474,7 @@ def _score_submission(student_id: str, req: ScoreSubmissionRequest, force: bool,
         try:
             from ..quantum.length_match import body_word_count, build_length_matched_state
 
-            _body_words = body_word_count(req.text)
+            _body_words = body_word_count(_text)
             _length_state = build_length_matched_state(state, _body_words, feature_vector)
         except Exception:
             logging.getLogger(__name__).exception("length match failed: scored without it")
@@ -520,6 +569,24 @@ def _score_submission(student_id: str, req: ScoreSubmissionRequest, force: bool,
             result.characteristic_factor_dispersion,
             result.authorship.deviation_score,
             result.characteristic_deviation_preview,
+        )
+
+    # ── Per-writer line audit line ─────────────────────────────────────────────
+    # One INFO line per scoring call whenever WRITER_LINE is not "off". Same
+    # privacy rule as the lines above: no student id, aggregate numbers only.
+    if _scoring_config_env.writer_line != "off":
+        if result.writer_line_action is None:
+            _wl_outcome = "abstain"
+        elif _scoring_config_env.writer_line == "on":
+            _wl_outcome = "applied"
+        else:
+            _wl_outcome = "shadow"
+        logging.getLogger(__name__).info(
+            "writer_line mode=%s outcome=%s would=%s z=%s",
+            _scoring_config_env.writer_line,
+            _wl_outcome,
+            result.writer_line_action,
+            None if result.writer_line_z is None else round(result.writer_line_z, 4),
         )
 
     # Default-off, report-only longitudinal signal. The probe is never added
@@ -799,11 +866,13 @@ def _score_submission(student_id: str, req: ScoreSubmissionRequest, force: bool,
             logging.getLogger(__name__).exception("rule_d observation failed; omitted")
             _rule_d_obs = None
 
-    response = _to_response(result, arc, report=report)
+    response = _to_response(result, arc, report=report, sources=sources, state=gate_state)
     stamp = plan.stamp()
     if stamp is not None:
         response.measurement = MeasurementOut(**stamp)
-    _attach_staff_explainability(response, request, req.text, state, result, student_id)
+    _attach_staff_explainability(
+        response, request, _text, state, result, student_id, approved=approved, sources=sources
+    )
     if _rd_mode == "on" and _rule_d_obs is not None:
         try:
             _attach_rule_d(response, request, _rule_d_obs)
@@ -829,26 +898,28 @@ def _past_papers_of(state) -> tuple[list, list[tuple[str, str]]]:
     """The past papers the engine can show: samples that count toward the
     baseline and kept their text, labelled ``past paper 1…N`` in that order."""
     used = [s for s in state.samples if s.auth_weight > 0 and s.text]
-    return used, [(f"past paper {i + 1}", s.text) for i, s in enumerate(used)]
+    # Each past paper's text carries its own stored choice of parts, if any.
+    return used, [(f"past paper {i + 1}", _po.text_of(s)) for i, s in enumerate(used)]
 
 
-def _baseline_papers(state, used, baselines, student_id: str | None) -> list[dict[str, Any]]:
+def _baseline_papers(
+    state, used, baselines, student_id: str | None, sources: list[str] | None = None
+) -> list[dict[str, Any]]:
     """How each past paper got into the baseline, read now (staff wording
     only), so an analysis kept for later still says what was true when it ran.
     No student id (in-process callers): no source. A failed lookup loses only
-    `source`, never the side-by-side. No past paper to show: no lookup."""
+    `source`, never the side-by-side. No past paper to show: no lookup.
+    ``sources`` is the score request's own lookup (``gate_sources``), so the
+    records are not read twice; when it is ``None`` they are read here."""
     by_sample: dict[int, str] = {}
     if student_id and used:
         try:
-            from .students import _sample_sources
+            if sources is None:
+                from ..approved_papers import sample_sources
 
+                sources = sample_sources(student_id, state.samples)
             by_sample = {
-                id(sample): src
-                for sample, src in zip(
-                    state.samples,
-                    _sample_sources(student_id, state.samples),
-                    strict=True,
-                )
+                id(sample): src for sample, src in zip(state.samples, sources, strict=True)
             }
         except Exception:
             logging.getLogger(__name__).exception(
@@ -869,13 +940,21 @@ def _baseline_papers(state, used, baselines, student_id: str | None) -> list[dic
 
 
 def _attach_staff_explainability(
-    response, request, text: str, state, result, student_id: str | None = None
+    response,
+    request,
+    text: str,
+    state,
+    result,
+    student_id: str | None = None,
+    approved: int | None = None,
+    sources: list[str] | None = None,
 ) -> None:
-    """ADR-013: located evidence and the preliminary score, both off by default.
+    """ADR-013: located evidence and the preliminary score, both on by default.
 
     Only for an HTTP caller that is not a student session. In-process callers
     (``/me/work`` scores a student's own piece with ``request=None``) never
-    get either, and neither changes the score or the action.
+    get either, and neither changes the score or the action. ``approved`` and
+    ``sources`` are the score route's own count and lookup (rule B).
     """
     from ..evidence import (
         build_evidence,
@@ -896,12 +975,14 @@ def _attach_staff_explainability(
     if want_preliminary:
         from ..schemas import PreliminaryScoreOut
 
-        confidence = result.baseline_confidence
         # The same floor the score route itself enforces (_require_min_baseline,
-        # 3 approved papers by default). The alpha builds every baseline from
-        # exactly three papers, so the old "ready" line (5 papers) made every
-        # alpha reading inconclusive. Below the floor the route 422s anyway.
-        ready = confidence.authenticated_count >= min_baseline_samples()
+        # 3 approved papers by default, rule B). The alpha builds every baseline
+        # from exactly three papers, so the old "ready" line (5 papers) made
+        # every alpha reading inconclusive. Below the floor the route 422s
+        # anyway. Without the route's count, no unverified sample counts.
+        if approved is None:
+            approved = count_approved(state.samples, None)
+        ready = approved >= min_baseline_samples()
         # The counted samples' own vectors, the same ones the score compared
         # against; a count that cannot be made is simply absent.
         try:
@@ -938,7 +1019,7 @@ def _attach_staff_explainability(
                 past_average=state.baseline_mean if complete else None,
             )
             response.evidence["baseline_papers"] = _baseline_papers(
-                state, used, baselines, student_id
+                state, used, baselines, student_id, sources
             )
             if paper_profile_enabled():
                 # Teacher-only description of each paper's headings, citations and
@@ -978,8 +1059,9 @@ def past_paper_examples(
         raise HTTPException(status_code=422, detail="Unknown habit")
     try:
         used, baselines = _past_papers_of(state)
+        examples = evidence.build_past_paper_examples(habit, baselines)
         body = {
-            **evidence.build_past_paper_examples(habit, baselines),
+            **examples,
             "baseline_papers": _baseline_papers(state, used, baselines, student_id),
         }
         return PastPaperExamplesResponse(**body)
@@ -1028,7 +1110,7 @@ def _score_blend(student_id: str, req: BlendDetectionRequest, request):
             "Add at least one 'proctored' or 'verified' sample first.",
         )
 
-    _require_min_baseline(state)
+    _require_min_baseline(state, gate_sources(student_id, state.samples))
 
     # Same rule as /score: like with like, stamped when anything but the default
     # was asked for.

@@ -27,7 +27,7 @@ from .. import users as users_mod
 from ..schemas import JoinLinkInfoRequest, RosterAddRequest, SendEmailRequest
 from . import phone_park
 from ._shared import _bluebook_tenant, _exam_submissions, _repo, _require_staff
-from .bluebook import _owned_course, _owned_exam
+from .bluebook import _owned_course, _owned_exam, only_waiting
 
 router = APIRouter()
 
@@ -130,6 +130,8 @@ def roster_add(course_id: str, body: RosterAddRequest, request: Request):
             _repo().get_or_create(sid)
             _repo().set_display_name(sid, user.get("name") or email.split("@")[0])
         _repo().put_enrollment(course_id, sid, tenant)
+        # Added by the teacher: a request to join by link is answered.
+        _repo().delete_join_request(course_id, sid)
         row = {
             "student_id": sid,
             "email": user["email"],
@@ -141,7 +143,7 @@ def roster_add(course_id: str, body: RosterAddRequest, request: Request):
             "emailed": False,
         }
         if row["state"] == "invited":
-            inv = invites_mod.issue(tenant, sid, staff.user_id, course_id)
+            inv = invites_mod.issue(tenant, sid, staff.user_id, course_id, keep_other_courses=True)
             row["invite_path"] = inv["invite_path"]
             row["invite_expires_at"] = inv["expires_at"]
             row["emailed"] = _deliver_invite(
@@ -164,16 +166,36 @@ def roster_add(course_id: str, body: RosterAddRequest, request: Request):
 
 @router.get("/bluebook/courses/{course_id}/students")
 def roster_list(course_id: str, request: Request):
+    """The course roster, then anyone who joined by link and is waiting for
+    the teacher's approval (state "pending", course_join.py)."""
     _require_staff(request)
     _owned_course(course_id, request)
     enrolled = _repo().list_enrollments_for_course(course_id)
     ids = [e["student_id"] for e in enrolled]
-    users = {u["user_id"]: u for u in _repo().list_users_by_ids(ids)}
+    waiting = [
+        r for r in _repo().list_join_requests_for_course(course_id) if r["student_id"] not in ids
+    ]
+    users = {
+        u["user_id"]: u for u in _repo().list_users_by_ids(ids + [r["student_id"] for r in waiting])
+    }
     rows = []
     for sid in ids:
         user = users.get(sid)
         invite = _repo().latest_invite_for_user(sid) if user else None
         rows.append(_roster_row(user, sid, invite))
+    for r in waiting:
+        user = users.get(r["student_id"])
+        if user is not None:
+            rows.append(
+                {
+                    "student_id": r["student_id"],
+                    "email": user["email"],
+                    "name": user.get("name") or "",
+                    "state": "pending",
+                    "invite_expires_at": None,
+                    "requested_at": r["created_at"],
+                }
+            )
     return {"students": rows}
 
 
@@ -185,9 +207,10 @@ def roster_remove(course_id: str, student_id: str, request: Request):
     if not _repo().delete_enrollment(course_id, student_id):
         raise HTTPException(status_code=404, detail="student is not on this course")
     # An unused set-password link would re-enrol the student on redemption;
-    # void it so removal also revokes the link (matters when links never
-    # expire, INVITE_NO_EXPIRY=1). Accounts already set up are unaffected.
-    _repo().void_invites_for_user(student_id)
+    # void this course's links so removal also revokes them (matters when
+    # links never expire, INVITE_NO_EXPIRY=1). Links for the student's other
+    # courses keep working (T-78). Accounts already set up are unaffected.
+    _repo().void_invites_for_user(student_id, course_id)
     _repo().log_audit(
         action="bluebook_roster_remove",
         tenant_id=course["tenant_id"],
@@ -211,7 +234,17 @@ def roster_reissue_invite(
     user = _repo().get_user(student_id) if student_id in enrolled else None
     if user is None or user.get("role") != "student":
         raise HTTPException(status_code=404, detail="student is not on this course")
-    inv = invites_mod.issue(course["tenant_id"], student_id, staff.user_id, course_id)
+    # Before a password is set this is a fresh invite for this course; after,
+    # it is a password reset, which voids every earlier link and lasts a day.
+    activated = users_mod.is_activated(user)
+    inv = invites_mod.issue(
+        course["tenant_id"],
+        student_id,
+        staff.user_id,
+        course_id,
+        keep_other_courses=not activated,
+        reset=activated,
+    )
     send = bool(body and body.send_email)
     emailed = _deliver_invite(
         request, user["email"], inv, course, _staff_name(staff) if send else "", send
@@ -245,7 +278,9 @@ def roster_reissue_pending(course_id: str, request: Request, body: SendEmailRequ
     for user in _repo().list_users_by_ids(ids):
         if user.get("role") != "student" or users_mod.is_activated(user):
             continue
-        inv = invites_mod.issue(course["tenant_id"], user["user_id"], staff.user_id, course_id)
+        inv = invites_mod.issue(
+            course["tenant_id"], user["user_id"], staff.user_id, course_id, keep_other_courses=True
+        )
         out.append(
             {
                 "student_id": user["user_id"],
@@ -514,7 +549,7 @@ def student_erase(student_id: str, request: Request):
 def _require_student(request: Request) -> principal_mod.Principal:
     p = getattr(request.state, "principal", None)
     if p is None or p.is_demo:
-        raise HTTPException(status_code=401, detail="Sign in to see your exams.")
+        raise HTTPException(status_code=401, detail="Sign in to see your collections.")
     if p.role != "student":
         raise HTTPException(status_code=403, detail="Student account required.")
     return p
@@ -522,8 +557,9 @@ def _require_student(request: Request) -> principal_mod.Principal:
 
 def _visible_exam(p: principal_mod.Principal, exam_id: str, now: datetime) -> tuple[dict, str]:
     """The exam and its state, if this student may see it: same tenant, not
-    a draft, and either course-less (open to the whole workspace) or on a
-    course the student is enrolled in. 404 otherwise."""
+    a draft, and either course-less (open to the whole workspace, though not
+    to a student still waiting for approval) or on a course the student is
+    enrolled in. 404 otherwise."""
     exam = _repo().get_bluebook_exam(exam_id)
     if exam is None or exam.get("tenant_id") != p.tenant_id:
         raise HTTPException(status_code=404, detail="exam not found")
@@ -531,10 +567,11 @@ def _visible_exam(p: principal_mod.Principal, exam_id: str, now: datetime) -> tu
     if state == rules.DRAFT:
         raise HTTPException(status_code=404, detail="exam not found")
     course_id = exam.get("course_id")
-    if course_id:
-        enrolled = {e["course_id"] for e in _repo().list_enrollments_for_student(p.user_id)}
-        if course_id not in enrolled:
-            raise HTTPException(status_code=404, detail="exam not found")
+    enrolled = {e["course_id"] for e in _repo().list_enrollments_for_student(p.user_id)}
+    if course_id and course_id not in enrolled:
+        raise HTTPException(status_code=404, detail="exam not found")
+    if not course_id and only_waiting(p.user_id, enrolled):
+        raise HTTPException(status_code=404, detail="exam not found")
     return exam, state
 
 
@@ -577,18 +614,30 @@ def _exam_detail(exam: dict, state: str, session: dict | None, submitted: bool) 
 def me(request: Request):
     p = _require_student(request)
     user = _repo().get_user(p.user_id)
-    courses = []
-    for e in _repo().list_enrollments_for_student(p.user_id):
-        c = _repo().get_bluebook_course(e["course_id"])
-        if c and c.get("tenant_id") == p.tenant_id:
-            courses.append(
-                {
-                    "course_id": c["id"],
-                    "code": c.get("code"),
-                    "name": c["name"],
-                    "term": c.get("term"),
-                }
-            )
+
+    def _courses(rows: list[dict]) -> list[dict]:
+        out = []
+        for e in rows:
+            c = _repo().get_bluebook_course(e["course_id"])
+            if c and c.get("tenant_id") == p.tenant_id:
+                out.append(
+                    {
+                        "course_id": c["id"],
+                        "code": c.get("code"),
+                        "name": c["name"],
+                        "term": c.get("term"),
+                    }
+                )
+        return out
+
+    courses = _courses(_repo().list_enrollments_for_student(p.user_id))
+    # Courses joined by link that still wait for the teacher's approval.
+    on = {c["course_id"] for c in courses}
+    pending = [
+        c
+        for c in _courses(_repo().list_join_requests_for_student(p.user_id))
+        if c["course_id"] not in on
+    ]
     return {
         "student_id": p.user_id,
         "name": (user or {}).get("name", ""),
@@ -597,6 +646,7 @@ def me(request: Request):
         "products": sorted(p.products),
         "has_account": user is not None,
         "courses": courses,
+        "pending_courses": pending,
     }
 
 
@@ -634,6 +684,8 @@ def my_exams(request: Request):
     p = _require_student(request)
     now = rules.now_utc()
     enrolled = {e["course_id"] for e in _repo().list_enrollments_for_student(p.user_id)}
+    if only_waiting(p.user_id, enrolled):
+        return {"exams": []}
     submitted = {
         s["exam_id"]
         for s in _repo().list_bluebook_submissions_for_student(p.user_id)
@@ -668,11 +720,10 @@ def my_exam(exam_id: str, request: Request):
 def my_exam_start(exam_id: str, request: Request):
     """Begin (or resume) a sitting from the dashboard. Pins the server
     deadline exactly as the launch-link path does, clipped so it never
-    passes the exam's closes_at. A tenant that bought Original also gets a
-    proctor attestation, which the seal's report-only comparison sends; the
-    seal never adds to the student's baseline (a professor approves which
-    sealed exams do). A Bluebook-only workspace gets none, because it never
-    profiles."""
+    passes the exam's closes_at. No proctor attestation is issued: the
+    seal's report-only comparison does not need one, and the seal never
+    adds to the student's baseline (a professor approves which sealed exams
+    do)."""
     p = _require_student(request)
     now = rules.now_utc()
     exam, state = _visible_exam(p, exam_id, now)
@@ -680,11 +731,13 @@ def my_exam_start(exam_id: str, request: Request):
         s.get("exam_id") == exam_id
         for s in _repo().list_bluebook_submissions_for_student(p.user_id)
     ):
-        raise HTTPException(status_code=409, detail="You have already submitted this exam.")
+        raise HTTPException(status_code=409, detail="You have already submitted this collection.")
     existing = _repo().get_bluebook_session(exam_id, p.user_id)
     if existing is None and state != rules.OPEN:
         detail = (
-            "This exam has not opened yet." if state == rules.UPCOMING else "This exam is closed."
+            "This collection has not opened yet."
+            if state == rules.UPCOMING
+            else "This collection is closed."
         )
         raise HTTPException(status_code=409, detail=detail)
     if existing is None:
@@ -697,9 +750,6 @@ def my_exam_start(exam_id: str, request: Request):
         s = {"started_at": now.isoformat(), "deadline_at": None, "created": existing is None}
     else:
         s = _repo().get_or_create_bluebook_session(exam_id, p.user_id, p.tenant_id, seconds)
-    proctor_token = None
-    if "original" in p.products:
-        proctor_token = student_auth.mint_proctor_attestation(p.user_id, exam_id)
     _repo().log_audit(
         action="bluebook_dashboard_start",
         tenant_id=p.tenant_id,
@@ -712,7 +762,10 @@ def my_exam_start(exam_id: str, request: Request):
         "deadline_at": s["deadline_at"],
         "server_now": datetime.now(UTC).isoformat(),
         "duration_seconds": seconds,
-        "proctor_token": proctor_token,
+        # A sealed exam reaches the baseline only through professor approval
+        # (routers/bluebook_baselines.py), so the student never holds a
+        # credential that could write a proctored sample directly.
+        "proctor_token": None,
     }
 
 

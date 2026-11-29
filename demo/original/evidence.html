@@ -5,48 +5,21 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Original · Side by side</title>
 <link rel="stylesheet" href="../assets/type.css" />
-<script src="../assets/display-prefs.js" data-float></script>
+<script src="../assets/display-prefs.js"></script>
 <link rel="stylesheet" href="../bluebook/fonts.css" />
-<link rel="stylesheet" href="fonts.css?v=2026-11-18.1" />
-<link rel="stylesheet" href="suite.css?v=2026-11-18.1" />
+<link rel="stylesheet" href="fonts.css?v=2026-11-26.2" />
+<link rel="stylesheet" href="../assets/tokens.css?v=2026-11-26.2" />
+<link rel="stylesheet" href="suite.css?v=2026-11-26.2" />
 <style>
   *,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
-  :root{
-    --navy-0:#070c1c;--navy:#0d1530;--navy-1:#101c40;--navy-2:#16244f;
-    --line:rgba(201,160,40,0.16);--line-soft:rgba(255,255,255,0.07);
-    --gold:#c9a028;--gold-2:#e0be55;--cream:#f5efe0;
-    --dim:rgba(245,239,224,0.58);--dim-2:rgba(245,239,224,0.4);
-    --paper:#faf6ec;--ink:#26221a;--ink-2:#5c564a;--rule:#e4dcc8;
-    --flag:#a8462f;--flag-bg:#f6e8e2;--ok:#3e7a58;--base:#2c4a8c;
-    --display:var(--bb-font-display);--body:var(--bb-font-body);--mono:var(--bb-font-label);
-  }
+  /* This page's own colours, on top of ../assets/tokens.css. */
+  :root{--paper:#faf6ec;--ink:#26221a;--ink-2:#5c564a;--rule:#e4dcc8;--flag:#a8462f;--flag-bg:#f6e8e2;--ok:#3e7a58;--base:#2c4a8c;}
   html,body{height:100%;}
   body{font-family:var(--body);color:var(--cream);background:radial-gradient(120% 90% at 82% 8%, #3a2a12 0%, #1c1608 34%, #0a0a10 66%, #06060c 100%);display:flex;align-items:flex-start;justify-content:center;padding:2.2rem;min-height:100vh;-webkit-font-smoothing:antialiased;}
   a{color:var(--gold-2);}a:hover{color:var(--cream);}
 
   /* ── The suite shell (same as the other pages; hidden when printing) ── */
   .frame{width:100%;max-width:1360px;height:min(900px,calc(100vh - 4.4rem));min-height:min(900px,calc(100vh - 4.4rem));position:relative;background:linear-gradient(160deg,#0c142e 0%,#0a1024 60%,#070b1c 100%);border:1px solid var(--line);border-radius:26px;overflow:hidden;box-shadow:0 40px 120px rgba(0,0,0,0.6),0 0 0 1px rgba(201,160,40,0.05),inset 0 1px 0 rgba(255,255,255,0.04);display:flex;flex-direction:column;}
-  nav{display:flex;align-items:center;gap:1.5rem;padding:1.3rem 1.7rem;flex-shrink:0;position:relative;z-index:2;}
-  .brand{font-family:var(--display);font-weight:600;font-size:1.35rem;letter-spacing:0.04em;color:var(--cream);display:flex;align-items:center;gap:.5rem;}
-  .brand .mk{width:9px;height:9px;background:var(--gold);transform:rotate(45deg);display:inline-block;}
-  .pills{display:flex;gap:.3rem;margin-left:1rem;min-width:0;overflow-x:auto;}
-  .pill{display:inline-flex;align-items:center;gap:.5rem;padding:.5rem .9rem;border-radius:999px;border:1px solid transparent;color:var(--dim);font-size:.95rem;cursor:pointer;transition:all .18s;background:none;font-family:var(--body);text-decoration:none;white-space:nowrap;}
-  .pill svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.6;}
-  .pill:hover{color:var(--cream);}
-  .pill.on{background:rgba(255,255,255,0.05);border-color:var(--line);color:var(--cream);}
-  .pill:focus-visible{outline:2px solid var(--gold-2);outline-offset:-2px;}
-  .nav-right{margin-left:auto;display:flex;align-items:center;gap:.7rem;flex-shrink:0;position:relative;}
-  .avatar{width:40px;height:40px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#2a3a66,#16244f);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-family:var(--display);color:var(--gold);font-size:.95rem;}
-  .nav-right .avatar{cursor:pointer;}
-  .avatar:focus-visible,.me-menu a:focus-visible{outline:2px solid var(--gold-2);outline-offset:2px;}
-  .me-menu{display:none;position:absolute;top:calc(100% + .6rem);right:0;min-width:220px;background:rgba(12,20,46,0.97);border:1px solid var(--line);border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,0.5);padding:.5rem;z-index:60;}
-  .me-menu.open{display:block;}
-  .mm-head{padding:.55rem .8rem .7rem;border-bottom:1px solid var(--line-soft);margin-bottom:.35rem;}
-  .mm-head b{display:block;font-family:var(--display);font-weight:500;font-size:1rem;color:var(--cream);}
-  .mm-head span{font-size:.78rem;color:var(--dim-2);font-style:italic;}
-  .me-menu a{display:flex;align-items:center;gap:.6rem;padding:.55rem .8rem;border-radius:9px;color:var(--dim);text-decoration:none;font-size:.94rem;transition:all .13s;}
-  .me-menu a:hover,.me-menu a[aria-current]{background:rgba(255,255,255,0.06);color:var(--cream);}
-  .me-menu a svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.7;flex-shrink:0;}
   .body{flex:1;overflow-y:auto;padding:.4rem 2rem 2rem;min-height:0;}
   .body.gated{display:grid;}
 
@@ -55,10 +28,6 @@
   :root{--gold-ink:#7a5c10;}
   .wrap{width:100%;max-width:980px;margin:0 auto;}
   .chrome{display:flex;align-items:center;gap:1rem;margin-bottom:1.4rem;color:var(--cream);}
-  .back{display:inline-flex;align-items:center;gap:.5rem;color:var(--dim);text-decoration:none;font-size:.95rem;border:1px solid var(--line-soft);border-radius:999px;padding:.5rem 1rem;transition:all .15s;white-space:nowrap;}
-  .back:hover{color:var(--cream);border-color:var(--line);}
-  .back svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;}
-  .back:focus-visible{outline:2px solid var(--gold-2);outline-offset:2px;}
   .chrome .t{font-family:var(--display);font-size:1.15rem;font-weight:500;}
   .chrome .s{font-size:.85rem;color:var(--dim);font-style:italic;}
   .wrap .live-panel{margin:2rem auto;}
@@ -114,6 +83,25 @@
   .ex-big{display:block;font-family:var(--mono);font-weight:700;font-size:1.6rem;line-height:1.1;color:var(--flag);margin-bottom:.35rem;}
   .ex-big.base{color:var(--base);}
   .ex-unit{font-size:.9rem;color:var(--ink-2);font-style:italic;}
+  /* Readable numbers (EvidenceView.readable): a comparison in words, its exact position folded away, and the "Other patterns" list. */
+  .ex-rel{font-size:1.05rem;font-weight:600;line-height:1.35;color:var(--flag);margin:.2rem 0 .35rem;}
+  .ex-vals li b.rel{font-family:inherit;font-weight:600;}
+  .ex-exact{font-size:.82rem;color:var(--ink-2);margin-top:.45rem;}
+  .ex-exact summary{cursor:pointer;}
+  .ex-break{margin-top:.7rem;font-size:.88rem;}
+  .ex-break-h{font-weight:600;margin:.5rem 0 .3rem;}
+  .ex-break-h span{font-weight:400;font-style:italic;color:var(--ink-2);}
+  .ex-break-wrap{overflow-x:auto;}
+  .ex-break-t{border-collapse:collapse;font-size:.85rem;}
+  .ex-break-t th,.ex-break-t td{padding:.2rem .5rem;border-bottom:1px dotted var(--rule);text-align:right;white-space:nowrap;}
+  .ex-break-t th[scope=row]{text-align:left;font-weight:600;}
+  .ex-break-t td.ex-short{text-align:left;font-style:italic;}
+  .ex-cols2{display:grid;grid-template-columns:1fr 1fr;gap:1rem;}
+  @media (max-width:760px){.ex-cols2{grid-template-columns:1fr;}}
+  .ex-other{list-style:none;padding:0;margin:.4rem 0 0;}
+  .ex-other-row{padding:.6rem 0;border-top:1px solid var(--rule);}
+  .ex-other-row b,.ex-other-line,.ex-other-why{display:block;}
+  .ex-other-why{font-size:.86rem;color:var(--ink-2);font-style:italic;}
   .ex-q{font-size:.98rem;line-height:1.65;color:var(--ink);overflow-wrap:anywhere;}
   .ex-q+.ex-src+.ex-q{margin-top:1rem;}
   .ex-q mark{background:none;box-shadow:inset 0 -6px 0 rgba(168,70,47,0.22);color:inherit;padding:0 .05em;}
@@ -155,6 +143,7 @@
   .notused li{font-size:.92rem;line-height:1.5;padding:.25rem 0;border-bottom:1px dotted var(--rule);}
   .notused li span{color:var(--ink-2);font-style:italic;}
   /* where the past papers come from */
+  .prov:focus-visible{outline:2px solid var(--base);outline-offset:2px;}
   .prov{width:100%;border-collapse:collapse;font-size:.95rem;}
   .prov th{font-family:var(--mono);font-size:.62rem;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-2);text-align:left;padding:.4rem .6rem;border-bottom:1px solid var(--rule);font-weight:500;}
   .prov td{padding:.6rem;border-bottom:1px solid #efe8d5;vertical-align:top;overflow-wrap:anywhere;}
@@ -165,6 +154,7 @@
   .pp-table th,.pp-table td{text-align:left;vertical-align:top;padding:.55rem .6rem;border-bottom:1px solid #efe8d5;overflow-wrap:anywhere;}
   .pp-table thead th{font-family:var(--mono);font-size:.62rem;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-2);font-weight:500;border-bottom:1px solid var(--rule);}
   .pp-table tbody th{font-weight:500;color:var(--ink-2);white-space:nowrap;}
+  .pp-table .pp-pl+.pp-pl{margin-top:.3rem;}
   .rd-list{list-style:disc;padding-left:1.1rem;font-size:.95rem;line-height:1.55;}
   .rd-list li+li{margin-top:.4rem;}
   .rd-sum{font-size:1rem;line-height:1.6;margin:.6rem 0 1rem;}
@@ -173,7 +163,6 @@
 
   @media (max-width:900px){
     body{padding:0;}.frame{max-width:none;height:auto;min-height:100vh;border-radius:0;border:none;}
-    nav{flex-wrap:wrap;gap:.7rem;}.pills{order:3;width:100%;overflow-x:auto;margin-left:0;}
   }
   @media (max-width:760px){
     .body{padding:.4rem 1rem 1.5rem;}
@@ -191,36 +180,16 @@
   @media (prefers-reduced-motion:reduce){
     *,*::before,*::after{transition:none !important;animation:none !important;scroll-behavior:auto !important;}
   }
-  /* global: hide scrollbars */
-*::-webkit-scrollbar{width:0;height:0;display:none;}
-*{scrollbar-width:none;-ms-overflow-style:none;}
 </style>
 </head>
 <body>
 <div class="frame">
-  <nav>
-    <div class="brand"><span class="mk"></span>Original</div>
-    <div class="pills">
-      <a class="pill" href="index.html"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>Overview</a>
-      <a class="pill on" href="students.html"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5 6-5s6 1.7 6 5"/><path d="M16 5.2a3.2 3.2 0 010 5.8"/><path d="M21 20c0-2.4-1.4-4-3.6-4.7"/></svg>Students</a>
-      <a class="pill" href="submissions.html"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8"/></svg>Submissions</a>
-      <a class="pill" href="bluebook.html"><svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 016.5 17H20V3H6.5A2.5 2.5 0 004 5.5z"/><path d="M4 19.5A2.5 2.5 0 006.5 22H20v-5"/></svg>Collections</a>
-      <a class="pill" href="reports.html"><svg viewBox="0 0 24 24"><line x1="6" y1="20" x2="6" y2="12"/><line x1="12" y1="20" x2="12" y2="5"/><line x1="18" y1="20" x2="18" y2="9"/></svg>Reports</a>
-    </div>
-    <div class="nav-right">
-      <button class="avatar" id="me-btn" title="Account" aria-haspopup="true" aria-expanded="false">··</button>
-      <div class="me-menu" id="me-menu">
-        <div class="mm-head"><b id="mm-name">Your account</b><span id="mm-sub"></span></div>
-        <a href="/bluebook/#dashboard"><svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 016.5 17H20V3H6.5A2.5 2.5 0 004 5.5z"/><path d="M4 19.5A2.5 2.5 0 006.5 22H20v-5"/></svg>Open Collections</a>
-        <a href="settings.html"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 11-4 0v-.09a1.65 1.65 0 00-1-1.51 1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 110-4h.09a1.65 1.65 0 001.51-1 1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06a1.65 1.65 0 001.82.33h0a1.65 1.65 0 001-1.51V3a2 2 0 114 0v.09a1.65 1.65 0 001 1.51h0a1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82v0a1.65 1.65 0 001.51 1H21a2 2 0 110 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>Settings</a>
-        <a href="#" id="sign-out"><svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>Sign out</a>
-      </div>
-    </div>
-  </nav>
+  <nav class="shell" data-audience="teacher" data-current="evidence" aria-label="Original"></nav>
+  <script src="shell.js?v=2026-11-26.2"></script>
   <main class="body" id="live-main">
     <div class="wrap">
       <div class="chrome">
-        <a class="back" id="back" href="writing-state.html"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>Back to analysis</a>
+        <a class="back btn-ghost" id="back" href="writing-state.html"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>Back to analysis</a>
         <div><div class="t">Side by side</div><div class="s">This paper next to the student&rsquo;s own past papers, in their words and numbers.</div></div>
       </div>
       <div class="status" id="status" role="status" aria-live="polite">Loading the comparison</div>
@@ -275,10 +244,10 @@
     </div>
   </main>
 </div>
-<script src="live.js?v=2026-11-18.1"></script>
-<script src="js/evidence-view.js?v=2026-11-18.1"></script>
-<script src="js/evidence-cards.js?v=2026-11-18.1"></script>
-<script src="js/paper-profile.js?v=2026-11-18.1"></script>
+<script src="live.js?v=2026-11-26.2"></script>
+<script src="js/evidence-view.js?v=2026-11-26.2"></script>
+<script src="js/evidence-cards.js?v=2026-11-26.2"></script>
+<script src="js/paper-profile.js?v=2026-11-26.2"></script>
 <script>
 (function(){
   'use strict';
@@ -299,36 +268,16 @@
   const KIND_WORDS={located:'Quoted',whole_text:'Whole text'};
   // Why a measurement is not used, with the value every paper has.
   function notUsedWhy(f){
-    const v=EV.fmt((f.engine_scale||{}).this_paper);
-    if(f.kind==='off') return 'Switched off in scoring: every paper here has the fixed value '+v+'.';
+    if(f.kind==='off') return 'Switched off in scoring: every paper here gets the same fixed value, so it cannot differ.';
     if(EV.isNotCompared(f)) return EV.noteFor(f);
     return 'Not used.';
   }
 
-  // ── account menu ──
-  (function(){
-    const b=$('me-btn'), m=$('me-menu');
-    b.addEventListener('click',e=>{e.stopPropagation();const o=m.classList.toggle('open');b.setAttribute('aria-expanded',o?'true':'false');});
-    document.addEventListener('click',()=>{m.classList.remove('open');b.setAttribute('aria-expanded','false');});
-    $('sign-out').addEventListener('click',e=>{
-      e.preventDefault();
-      // The last analysis names a student: it must not outlive the sign-in.
-      try{ window.sessionStorage.removeItem(STORE_KEY); }catch(err){ /* storage blocked */ }
-      Live.signOut();
-    });
-  })();
-  function initials(name){
-    const w=String(name||'').trim().split(/[\s_.-]+/).filter(Boolean);
-    if(!w.length) return '';
-    return (w[0].charAt(0)+(w.length>1?w[w.length-1].charAt(0):'')).toUpperCase();
-  }
-  const ROLE={professor:'Teacher',admin:'Workspace admin',operator:'Operator'};
-  function renderChrome(sess){
-    $('me-btn').textContent=initials(sess.name)||'··';
-    $('mm-name').textContent=sess.name||'Your account';
-    $('mm-sub').textContent=sess.mode==='demo'?'Demo workspace':(ROLE[sess.role]||'');
-    $('sign-out').style.display=sess.mode==='signed-in'?'':'none';
-  }
+  // The last analysis names a student: it must not outlive the sign-in. The
+  // account menu (shell.js) signs out; this runs first.
+  if(window.Shell) window.Shell.beforeSignOut(()=>{
+    try{ window.sessionStorage.removeItem(STORE_KEY); }catch(err){ /* storage blocked */ }
+  });
 
   const shortDay=d=>d.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});
   function parseTime(iso){ const d=new Date(String(iso||'')); return isNaN(d.getTime())?null:d; }
@@ -379,7 +328,7 @@
   // How the two lists are ordered, in the words of the server's own ordering
   // notes (original/evidence.py) without their code references.
   const TOP_ORDER='Original\u2019s own top list, in its own order: the measurements it puts furthest from the past papers.';
-  const ALL_ORDER='Sorted by how far this paper sits from the past-paper average on Original\u2019s 0 to 1 scale, times the weight Original gives that measurement\u2019s group: the same size Original uses to pick its top list. Ties keep Original\u2019s own feature order. The top list only takes measurements more than one standard deviation from the writer\u2019s usual range, so a measurement can sit high here and still be missing from it, for example when the past papers themselves vary widely on it. Comparison measurements that past papers have no value for are not compared; they are listed under \u201cNot used\u201d.';
+  const ALL_ORDER='Sorted by how far this paper sits from the past-paper average on Original\u2019s internal scale, times the weight Original gives that measurement\u2019s group: the same size Original uses to pick its top list. Ties keep Original\u2019s own feature order. The top list only takes measurements more than one standard deviation from the writer\u2019s usual range, so a measurement can sit high here and still be missing from it, for example when the past papers themselves vary widely on it. Comparison measurements that past papers have no value for are not compared; they are listed under \u201cNot used\u201d.';
   const AVERAGE_DIFFERS='The past-paper averages in Original\u2019s own top list differ from the ones in the full list (for example when the score blended in a wider reference average for a short baseline, or some past papers have no stored text), so compare the two lists with care.';
 
   // ── sections ──
@@ -409,11 +358,11 @@
     $('p-summary').insertAdjacentHTML('beforeend','<p class="none-line" id="measured-as">'+esc(text)+'</p>');
   }
   function renderTop(ev,byCode){
-    const top=Array.isArray(ev.features)?ev.features.filter(isObj):[];
+    const top=EC.topList(ev);
     if(!top.length){ $('p-diff').innerHTML='<p class="none-line">Original&rsquo;s top list is empty for this paper: no measurement sits far enough from the past papers to make it.</p>'; return; }
     const lede=typeof ev.ordering==='string'?TOP_ORDER:'';
     $('p-diff').innerHTML=(lede?'<p class="sec-lede">'+esc(lede)+'</p>':'')+
-      top.map(f=>card(has(byCode,f.code)?byCode[f.code]:f)).join('');
+      top.map(f=>card(f)).join('');
   }
   function renderSteady(ev){
     const list=EV.steady(ev,3,2);
@@ -423,7 +372,9 @@
   }
   function renderAll(ev){
     const full=ev.all_features.filter(isObj);
-    const active=full.filter(EV.isListed), unused=full.filter(f=>!EV.isListed(f));
+    // A habit the server marks hidden (display.style "hidden") is used in the score but never listed here.
+    const hidden=full.filter(EV.isHidden);
+    const active=full.filter(f=>EV.isListed(f)&&!EV.isHidden(f)), unused=full.filter(f=>!EV.isListed(f)&&!EV.isHidden(f));
     $('all-count').textContent=active.length+' listed, largest difference first';
     const lede=typeof ev.all_features_ordering==='string'?ALL_ORDER:'';
     const rows=active.map(f=>{
@@ -431,17 +382,21 @@
       const n=EV.numbersOf(f);
       const pos=EV.position(f);
       const posWords=pos==='within'?'within range':(pos==='above'?'above range':(pos==='below'?'below range':'no past papers'));
-      const plainRow=n.plain?'<tr><th scope="row">'+esc(n.unit)+'</th><td class="v">'+esc(EV.fmt(n.thisValue))+'</td>'+n.past.map(p=>'<td class="v">'+esc(EV.fmt(p.value))+'</td>').join('')+'</tr>':'';
-      const past=Array.isArray(eng.past_papers)?eng.past_papers:[];
-      const engRow='<tr><th scope="row">Original&rsquo;s 0 to 1 scale</th><td class="v">'+esc(EV.fmt(eng.this_paper))+'</td>'+past.map(p=>'<td class="v">'+esc(EV.fmt(p&&p.value))+'</td>').join('')+'</tr>';
-      const table='<div class="nums-wrap"><table class="nums"><thead><tr><th scope="col"></th><th scope="col">This paper</th>'+
-        past.map(p=>'<th scope="col">'+esc(nameOf(p&&p.paper))+'</th>').join('')+'</tr></thead><tbody>'+plainRow+engRow+'</tbody></table></div>';
+      // The numbers table only where the numbers read as they are (a percent, a
+      // plain unit or a kind, EvidenceView.readable); otherwise the card below
+      // says where this paper sits in words.
+      const past=n.plain?n.past:[];
+      const rowHead=n.mode==='category'?'Kind':n.unit;
+      const table=n.plain?'<div class="nums-wrap"><table class="nums"><thead><tr><th scope="col"></th><th scope="col">This paper</th>'+
+        past.map(p=>'<th scope="col">'+esc(nameOf(p&&p.paper))+'</th>').join('')+'</tr></thead><tbody>'+
+        '<tr><th scope="row">'+esc(rowHead)+'</th><td class="v">'+esc(n.show(n.thisValue))+'</td>'+past.map(p=>'<td class="v">'+esc(n.show(p.value))+'</td>').join('')+'</tr>'+
+        '</tbody></table></div>':'';
       const desc=EV.clean(f.description,'');
       const body=card(f,{noHead:true});
       return '<details class="m" id="m-'+esc(f.code)+'" data-code="'+esc(f.code)+'" data-kind="'+esc(f.kind)+'">'+
         '<summary><span class="rk">'+esc(f.rank)+'</span><span class="nm">'+esc(EV.clean(f.name,f.code))+(f.in_top_list?' ★':'')+
           '<small>'+esc([groupName(num(f.group)),KIND_WORDS[f.kind]||''].filter(Boolean).join(' · '))+'</small></span>'+
-          '<span class="pos'+(pos==='above'||pos==='below'?' out':'')+'">'+esc(posWords)+' · '+esc(EV.signed(eng.difference))+'</span></summary>'+
+          '<span class="pos'+(pos==='above'||pos==='below'?' out':'')+'">'+esc(posWords)+'</span></summary>'+
         '<div class="m-body">'+(desc?'<p class="desc">'+esc(desc)+'</p>':'')+table+body+'</div></details>';
     }).join('');
     let notUsed='';
@@ -452,7 +407,8 @@
         '</ul></details>';
     }
     const differs=ev.past_average_matches_top_list===false?'<p class="sec-lede" id="average-differs"><b>Note:</b> '+esc(AVERAGE_DIFFERS)+'</p>':'';
-    $('p-all').innerHTML=differs+(lede?'<p class="sec-lede">'+esc(lede)+' ★ marks Original&rsquo;s top list. Open any row to see its numbers'+(active.some(hasText)?' and, where Original can point to them, the sentences':'')+'.</p>':'')+rows+notUsed;
+    const hiddenNote=hidden.length?'<p class="none-line" id="hidden-note">'+esc(hidden.length===1?'One measurement ('+EV.habitName(hidden[0])+') is used in the score but not listed: it takes only a few values and almost never varies, so it says little on its own.':hidden.length+' measurements are used in the score but not listed: each takes only a few values and almost never varies.')+'</p>':'';
+    $('p-all').innerHTML=differs+(lede?'<p class="sec-lede">'+esc(lede)+' ★ marks Original&rsquo;s top list. Open any row to see its numbers'+(active.some(hasText)?' and, where Original can point to them, the sentences':'')+'.</p>':'')+rows+notUsed+hiddenNote;
   }
   function renderPast(ev,d){
     const papers=Array.isArray(ev.baseline_papers)?ev.baseline_papers.filter(isObj):[];
@@ -477,8 +433,9 @@
     }).join('');
     const tp=isObj(ev.measured)&&isObj(ev.measured.this_paper)?ev.measured.this_paper:null;
     const tpLine=tp&&num(tp.stored_words)!=null?'<p class="prov-note">'+esc('This paper: '+EV.plural(tp.stored_words,'word')+(num(tp.measured_words)!=null&&tp.measured_words!==tp.stored_words?' ('+tp.measured_words+' measured)':'')+'.')+'</p>':'';
-    $('p-past').innerHTML='<table class="prov"><thead>'+head+'</thead><tbody>'+rows+'</tbody></table>'+tpLine+
-      (papers.some(p=>{const k=Live.sampleKind(p);return k==='take_home'||k==='shared_paper';})?'<p class="prov-note">Take-home exams and shared papers you approved count in the baseline at a lower weight.</p>':'')+
+    // The table scrolls sideways on a phone, so it takes focus and a name (axe: scrollable-region-focusable).
+    $('p-past').innerHTML='<table class="prov" tabindex="0" aria-label="Past papers this comparison used"><thead>'+head+'</thead><tbody>'+rows+'</tbody></table>'+tpLine+
+      (papers.some(p=>{const k=Live.sampleKind(p);return k==='take_home'||k==='shared_paper';})?'<p class="prov-note">Take-home collections and shared papers you approved count in the baseline at a lower weight.</p>':'')+
       '<p class="prov-note">Only past papers whose text is stored are shown and counted here. Lengths are the words stored; any text set aside from measuring (quotations, references) is left out of the measured count.</p>'+thinNote(d,labels.length);
   }
   // The server's readiness rule, as packet.html applies it to the counts
@@ -607,7 +564,6 @@
   }
 
   // ── go ──
-  Live.session().then(renderChrome);
   Live.gate(main).then(sess=>{
     if(!sess){ main.classList.add('gated'); return; }
     const stored=readStored();
