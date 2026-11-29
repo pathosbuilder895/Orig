@@ -305,6 +305,39 @@ def test_imitation_populations_carry_the_length_matched_comparator():
     # b has an imitation but no slice cell: the comparator covers 1 of 2.
     assert pop["length_matched_coverage"] == [1, 2]
     assert pop["length_matched_refused"] == 0
+    # a's slices are 650 words, as its imitation is.
+    assert pop["length_matched_unverified"] == []
+
+
+def _slice_rows(imitation_words, slice_words):
+    imitation = _row("llm_imitation", victim="a", corpus="llm_attacks",
+                     impostor_actions=["monitor"], impostor_scores=[0.6])
+    sliced = _row("genuine_slice", victim="a", corpus="llm_attacks",
+                  holdout_actions=["monitor", "monitor"], holdout_scores=[0.65, 0.7])
+    if imitation_words is not None:
+        imitation["impostor_words"] = imitation_words
+    if slice_words is not None:
+        sliced["holdout_words"] = slice_words
+    return [_row("clean", victim="a"), imitation, sliced]
+
+
+@pytest.mark.parametrize(
+    "imitation_words, slice_words, unverified",
+    [
+        ([650], [650, 650], []),
+        # One slice is longer than the imitation: not length-matched.
+        ([650], [650, 3000], ["a"]),
+        # A holdout shorter than the imitation comes back whole and shorter.
+        ([650], [650, 400], ["a"]),
+        # Rows without word counts (scored before 2026-11-20) cannot show it.
+        (None, [650, 650], ["a"]),
+        ([650], None, ["a"]),
+    ],
+)
+def test_slices_must_match_the_imitations_word_count(imitation_words, slice_words, unverified):
+    (pop,) = report.attack_populations(_slice_rows(imitation_words, slice_words),
+                                       ("llm_imitation",))
+    assert pop["length_matched_unverified"] == unverified
 
 
 def test_only_imitations_get_a_length_matched_comparator():

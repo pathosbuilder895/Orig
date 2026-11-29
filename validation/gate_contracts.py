@@ -537,6 +537,7 @@ GATE_CONTRACTS: dict[str, GateContract] = {
                     "length_matched_genuine_scores": [0.62, 0.67, 0.72] * 4,
                     "length_matched_genuine_actions": ["monitor"] * 12,
                     "length_matched_coverage": [12, 12],
+                    "length_matched_unverified": [],
                     # the same documents at full length
                     "genuine_scores": [0.30, 0.35, 0.40] * 4,
                 }
@@ -551,6 +552,7 @@ GATE_CONTRACTS: dict[str, GateContract] = {
                     "attack_scores": [0.3, 0.5, 0.7] * 4,
                     "length_matched_genuine_scores": [0.3, 0.5, 0.7] * 4,
                     "length_matched_genuine_actions": ["monitor"] * 12,
+                    "length_matched_unverified": [],
                 }
             ]
         ),

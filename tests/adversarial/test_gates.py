@@ -46,6 +46,7 @@ def _imitation_pop(name, caught, n, attack_scores, matched_scores, full_scores=N
     pop = _pop(name, caught, n, attack_scores, full_scores if full_scores is not None else [])
     pop["length_matched_genuine_scores"] = matched_scores
     pop["length_matched_genuine_actions"] = ["monitor"] * len(matched_scores)
+    pop["length_matched_unverified"] = []
     return pop
 
 
@@ -269,6 +270,23 @@ class TestGA2LengthMatched:
         result = evaluate_g_a2_imitation(pops)
         assert result.verdict == "uninformative"
         assert "no clean cell to count the expected victims" in result.current_value
+
+    def test_slices_not_cut_to_the_imitations_length_withhold_a_pass(self):
+        pops = [_imitation_pop(f"llm_imitation N={n}", 95, 100, *self.STRONG) for n in (3, 5, 10)]
+        pops[2]["length_matched_unverified"] = ["dickens", "mill"]
+        result = evaluate_g_a2_imitation(pops)
+        assert result.verdict == "uninformative"
+        assert (
+            "llm_imitation N=10: the length-matched genuine documents of 2 victim(s) "
+            "(dickens, mill) are not cut to the imitation's word count"
+        ) in result.current_value
+
+    def test_an_unchecked_length_match_withholds_a_pass(self):
+        pops = [_imitation_pop(f"llm_imitation N={n}", 95, 100, *self.STRONG) for n in (3, 5, 10)]
+        del pops[0]["length_matched_unverified"]
+        result = evaluate_g_a2_imitation(pops)
+        assert result.verdict == "uninformative"
+        assert "llm_imitation N=3: the length match was not checked" in result.current_value
 
     def test_refused_slice_cells_withhold_a_pass(self):
         pops = [_imitation_pop(f"llm_imitation N={n}", 95, 100, *self.STRONG) for n in (3, 5, 10)]

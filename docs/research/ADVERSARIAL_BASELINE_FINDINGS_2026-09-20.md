@@ -242,8 +242,11 @@ Run A took 635 s on 8 workers, run B 157 s.
 
 *Report: `validation/adversarial/reports/2026-11-20_ga2_length_matched.json`
 (75 cells: `clean`, `llm_imitation`, `genuine_slice`; 397 s on 8 workers),
-scored on the live path with the same pilot flags, from a tree whose
-`original/` is unchanged since `216c3e2d`. Read only G-A2 from it.*
+scored on the live path with the same pilot flags, at `30aa62f9` (whose
+`original/` is unchanged since `216c3e2d`) plus this gate change. Main has
+changed scoring code since (`original/features/` among it, merged by
+2026-11-26); these scores describe `216c3e2d`'s scoring and were not re-run
+on main. Read only G-A2 from it.*
 
 **The gate change.** G-A2's separation leg now compares the imitations with
 the same victims' genuine held-out documents cut to the first W words, W
@@ -251,7 +254,12 @@ the word count of that victim's imitation at that N, scored against the
 same baselines (the harness's `genuine_slice` cells,
 `validation/adversarial/report.py`). It no longer reads the full-length
 documents: a population without the length-matched side cannot pass, and
-neither can one where that side covers fewer victims than have imitations.
+neither can one where that side covers fewer victims than have imitations,
+or where any victim's excerpts do not have exactly the word count of that
+victim's imitation (both are recorded on every row; a report stitched
+together from two cache states with `--reuse` is the realistic way to get
+that wrong). On this corpus every excerpt matched its imitation exactly
+(583 to 722 words).
 The bars are unchanged (caught at `monitor`+ >= 60%, AUROC >= 0.60). The
 catch leg still reads the imitations alone, because only the comparator side
 can be matched in length without changing the live configuration; "flag

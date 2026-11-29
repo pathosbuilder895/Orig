@@ -1890,7 +1890,8 @@ def evaluate_g_a2_imitation(
     (attack kind, N), as report.attack_populations builds them:
     {"name": "<family> N=<n>", "attack_actions", "attack_scores",
     "length_matched_genuine_scores", "length_matched_genuine_actions",
-    "length_matched_coverage", "length_matched_refused", "coverage",
+    "length_matched_coverage", "length_matched_refused",
+    "length_matched_unverified", "coverage",
     "n_refused"}, plus the full-length "genuine_scores" and the word counts
     ("attack_words", "genuine_words", "length_matched_genuine_words").
 
@@ -1905,8 +1906,10 @@ def evaluate_g_a2_imitation(
     unmeasured separation leg and cannot pass, whatever its full-length
     AUROC; the full-length AUROC is reported under
     detail["comparators"] for the record. A would-be pass is also withheld
-    when the length-matched side covers fewer victims than have imitations
-    or any of its profiles was refused scoring.
+    when the length-matched side covers fewer victims than have imitations,
+    any of its profiles was refused scoring, or its documents are not shown
+    to be cut to the imitation's word count (`length_matched_unverified`
+    non-empty, or absent: an unchecked match is not a match).
 
     The catch leg reads the imitations alone, as before; only the comparator
     side can be length-matched without changing the live configuration.
@@ -1945,6 +1948,17 @@ def evaluate_g_a2_imitation(
             reasons.append(
                 f"{label}: {pop['length_matched_refused']} length-matched genuine profile(s) "
                 "refused scoring"
+            )
+        unverified = pop.get("length_matched_unverified")
+        if matched and unverified is None:
+            reasons.append(
+                f"{label}: the length match was not checked (no length_matched_unverified "
+                "from report.attack_populations)"
+            )
+        elif unverified:
+            reasons.append(
+                f"{label}: the length-matched genuine documents of {len(unverified)} victim(s) "
+                f"({', '.join(unverified)}) are not cut to the imitation's word count"
             )
         matched_actions = pop.get("length_matched_genuine_actions") or []
         comparators[label] = {

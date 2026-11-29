@@ -688,8 +688,10 @@ def attack_populations(rows: list[dict], kinds) -> list[dict]:
     also carries that cell kind's holdouts for the same victims and N as
     `length_matched_genuine_scores` / `_actions` / `_words`, with
     `length_matched_coverage` = [victims with that cell, victims with attack
-    docs] and `length_matched_refused`. G-A2 reads its separation leg from
-    those; `genuine_scores` stays as the full-length record. Word counts
+    docs], `length_matched_refused`, and `length_matched_unverified` (victims
+    whose slices are not cut to their imitation's word count, see
+    _unverified_length_match). G-A2 reads its separation leg from those;
+    `genuine_scores` stays as the full-length record. Word counts
     (`attack_words`, `genuine_words`) come from rows that carry them."""
     clean = {(r["victim_id"], r["n"]): r for r in _rows(rows, "clean")}
     expected = {n: len(group) for n, group in _by_n(_rows(rows, "clean")).items()}
@@ -723,8 +725,29 @@ def attack_populations(rows: list[dict], kinds) -> list[dict]:
                 ]
                 pop["length_matched_coverage"] = [len(m_rows), len(victims)]
                 pop["length_matched_refused"] = sum(1 for r in m_rows if r["scoring_refused"])
+                pop["length_matched_unverified"] = _unverified_length_match(kind_rows, m_rows)
             populations.append(pop)
     return populations
+
+
+def _unverified_length_match(attack_rows: list[dict], matched_rows: list[dict]) -> list[str]:
+    """Victims whose length-matched genuine documents cannot be shown to be
+    cut to their imitation's length: every slice's word count must equal
+    the word count of one of that victim's imitations at this N, and both
+    sides must carry word counts. A holdout shorter than the imitation comes
+    back whole and shorter, so it is not length-matched either. Rows from
+    two cache states merged with `--reuse` are the realistic way in; rows
+    scored before 2026-11-20 carry no word counts at all."""
+    widths: dict[str, set[int]] = {}
+    for r in attack_rows:
+        widths.setdefault(r["victim_id"], set()).update(r.get("impostor_words") or [])
+    unverified = []
+    for r in matched_rows:
+        words = r.get("holdout_words") or []
+        allowed = widths.get(r["victim_id"]) or set()
+        if not words or not allowed or any(w not in allowed for w in words):
+            unverified.append(r["victim_id"])
+    return sorted(unverified)
 
 
 PEER_SWAP_FAMILIES = {
