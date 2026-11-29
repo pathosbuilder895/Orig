@@ -70,7 +70,6 @@ Checked 2026-10-26 against GitHub (#321 and #324 merged since; rows removed 2026
 | `claude/polish-sweep-2026-10-26` (draft) | Claude Code | Polish sweep, see the Session Log entry of 2026-10-26: static-gate bypass, students sitting or sealing exams the dashboard refuses, exam deletion leaving drafts, weekly lockout workflow red since 2026-09-14, testing label on "not added", third-party fonts and scripts on served pages, `.env.example` drift, gap rows T-25/53/54/56/57. Merging deploys to the pilot only on a Manual Deploy. |
 | `feat/course-signup-link` | Grok Bot (Meg) | Forwardable per-course student sign-up link (Andrew asked 2026-10-28). Off by default; teacher turns on, copies, turns off or replaces it on the roster. Needs Andrew's approval, then a Manual Deploy (runs alembic `b8f4d2a6c9e1`, one new table). |
 | [#330](https://github.com/pathosbuilder895/Orig/pull/330) | Grok Bot (Meg) | Readable type and a Text setting (Andrew asked 2026-11-05). 18px default with all text in rem; Aa Text panel on every screen (font: Book serif / Clear sans / Dyslexia-friendly / Classic; size 87.5%–150%), kept in the browser and on the account. Display only. Needs Andrew's approval, then a Manual Deploy (runs alembic `a1d5f3c7e9b2`, one new table). |
-| [#312](https://github.com/pathosbuilder895/Orig/pull/312) | Claude Code | ADR-013 (proposed): aim verification at the classroom case. |
 | [#311](https://github.com/pathosbuilder895/Orig/pull/311) | Claude Code | SP1 adversarial gates G-A1 to G-A6 and first robustness findings. |
 | [#308](https://github.com/pathosbuilder895/Orig/pull/308) | Claude Code | Official PAN scorecard for Original's verifiers (measurement only). |
 | [#307](https://github.com/pathosbuilder895/Orig/pull/307) | Claude Code | Fixes four overstated accuracy claims in the docs. |
@@ -96,7 +95,6 @@ Checked 2026-11-18 against GitHub (the 2026-10-26 table listed many PRs that hav
 | `claude/polish-sweep-2026-10-26` (draft) | Claude Code | Polish sweep, see the Session Log entry of 2026-10-26: static-gate bypass, students sitting or sealing exams the dashboard refuses, exam deletion leaving drafts, weekly lockout workflow red since 2026-09-14, testing label on "not added", third-party fonts and scripts on served pages, `.env.example` drift, gap rows T-25/53/54/56/57. Merging deploys to the pilot only on a Manual Deploy. |
 | `feat/course-signup-link` | Grok Bot (Meg) | Forwardable per-course student sign-up link (Andrew asked 2026-10-28). Off by default; teacher turns on, copies, turns off or replaces it on the roster. Needs Andrew's approval, then a Manual Deploy (runs alembic `b8f4d2a6c9e1`, one new table). |
 | [#330](https://github.com/pathosbuilder895/Orig/pull/330) | Grok Bot (Meg) | Readable type and a Text setting (Andrew asked 2026-11-05). 18px default with all text in rem; Aa Text panel on every screen (font: Book serif / Clear sans / Dyslexia-friendly / Classic; size 87.5%–150%), kept in the browser and on the account. Display only. Needs Andrew's approval, then a Manual Deploy (runs alembic `a1d5f3c7e9b2`, one new table). |
-| [#312](https://github.com/pathosbuilder895/Orig/pull/312) | Claude Code | ADR-013 (proposed): aim verification at the classroom case. |
 | [#311](https://github.com/pathosbuilder895/Orig/pull/311) | Claude Code | SP1 adversarial gates G-A1 to G-A6 and first robustness findings. |
 | [#308](https://github.com/pathosbuilder895/Orig/pull/308) | Claude Code | Official PAN scorecard for Original's verifiers (measurement only). |
 | [#307](https://github.com/pathosbuilder895/Orig/pull/307) | Claude Code | Fixes four overstated accuracy claims in the docs. |
@@ -110,7 +108,6 @@ Checked 2026-11-18 against GitHub (the 2026-10-26 table listed many PRs that hav
 | [#343](https://github.com/pathosbuilder895/Orig/pull/343) | Rebind and per-writer line recorded as negative results (default off). |
 | [#336](https://github.com/pathosbuilder895/Orig/pull/336) | Draft: scholarly-corpus evaluation of Original and a pre-registered locked test of rule D. |
 | [#322](https://github.com/pathosbuilder895/Orig/pull/322) | Draft: course class codes and class list upload. |
-| [#312](https://github.com/pathosbuilder895/Orig/pull/312) | ADR-014 (proposed): aim verification at the classroom case. |
 | [#311](https://github.com/pathosbuilder895/Orig/pull/311) | SP1 adversarial gates G-A1 to G-A6 and first robustness findings. |
 | [#308](https://github.com/pathosbuilder895/Orig/pull/308) | Official PAN scorecard for Original's verifiers (measurement only). |
 | [#307](https://github.com/pathosbuilder895/Orig/pull/307) | Fixes four overstated accuracy claims in the docs. |
