@@ -31,6 +31,14 @@ independent copy somewhere else:
    ``--restore`` to take. It needs the bucket settings but not DATABASE_URL or
    BACKUP_OFFBOX_ENABLED.
 
+The ``original-pg-backup`` job builds from every merge to ``main``, but
+migrations run only when the web service is deployed by hand, so this code can
+be ahead of the database. While a migration is pending, a table that does not
+exist yet is dumped as empty (with a warning) and every other table is backed
+up as usual. A table missing from a database at the current revision, or at one
+this code does not know, still fails the run. A pending migration that adds a
+column to an existing table also still fails it: deploy to run the migration.
+
 Values the canonical rows carry that JSON cannot (bytes, datetimes) are tagged
 so a restore gets back exactly the type it dumped.
 
@@ -65,6 +73,10 @@ from datetime import UTC, date, datetime
 from decimal import Decimal
 from pathlib import Path
 
+from sqlalchemy import inspect, text
+
+from alembic.script import ScriptDirectory
+
 if __package__ in (None, ""):  # run as a file: make `scripts` and `original` importable
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -81,6 +93,7 @@ log = logging.getLogger("pg_backup_offbox")
 FORMAT = "original-pg-logical-backup"
 FORMAT_VERSION = 1
 FILE_PREFIX = "original-pg-"
+MIGRATIONS_DIR = Path(__file__).resolve().parents[1] / "alembic"
 
 
 # ── Encoding ──────────────────────────────────────────────────────────────────
@@ -125,9 +138,34 @@ def _decode(value):
 # ── Dump ──────────────────────────────────────────────────────────────────────
 
 
+def tables_awaiting_migration(session) -> set[str]:
+    """Live tables that do not exist yet because the database is at an older
+    revision than this code. Empty when nothing is missing, and when the
+    database is not simply behind (then a missing table is a real fault and
+    reading it should fail)."""
+    existing = set(inspect(session.connection()).get_table_names())
+    missing = {m.model.__tablename__ for m in MIGRATORS} - existing
+    if not missing or "alembic_version" not in existing:
+        return set()
+    current = session.execute(text("SELECT version_num FROM alembic_version")).scalars().all()
+    script = ScriptDirectory(str(MIGRATIONS_DIR))
+    older = {r.revision for r in script.walk_revisions()} - set(script.get_heads())
+    return missing if len(current) == 1 and current[0] in older else set()
+
+
 def read_all(session) -> dict[str, list[dict]]:
-    """Every live table's canonical rows, keyed by migrator name."""
-    return {m.name: m.read_pg(session) for m in MIGRATORS}
+    """Every live table's canonical rows, keyed by migrator name. A table a
+    pending migration has yet to create reads as empty."""
+    pending = tables_awaiting_migration(session)
+    if pending:
+        log.warning(
+            "pg backup: the database is behind this code; no such table yet: %s. "
+            "Deploy the web service to run the migration.",
+            ", ".join(sorted(pending)),
+        )
+    return {
+        m.name: [] if m.model.__tablename__ in pending else m.read_pg(session) for m in MIGRATORS
+    }
 
 
 def write_dump(rows: dict[str, list[dict]], path: Path, now: datetime | None = None) -> dict:
