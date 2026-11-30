@@ -1,0 +1,291 @@
+# Block quotes in Word files, and a harness that measures quotations: design
+
+**Date:** 2026-11-30
+**Status:** draft for Andrew's approval; one open question (below)
+**Background:** `docs/research/2026-11-30-measurement-exclusion-gap-map.md` (the
+gap map this design follows from), ADR-014 (versioned measurements), ADR-015
+(document parts), `validation/diagnostics/document_parts_v2/README.md`.
+
+## Why
+
+The brief of 30 Nov 2026 asks that material which is not the student's prose
+never enter the measured text, and names quotations, especially Scripture. A
+paper's quotations are someone else's writing.
+
+Original already removes a long quotation when it can see one: a quoted run
+over 40 words, or a paragraph indented with spaces or tabs
+(`original/features/preprocess.py:446-475`). It cannot see one in a Word file.
+The .docx reader keeps each paragraph's words and drops its style and indent
+(`original/upload_utils.py:183-207`), so a block quote in a .docx arrives as an
+ordinary paragraph and is measured as the student's own writing, with the
+splitter on or off. On one published essay a single 108-word block quote
+arriving that way moved 61 of the 109 measurements (gap map, appendix).
+Seminary papers, Original's later audience, often carry several block quotes.
+
+What B does not buy: it does not make every input type agree. Today a block
+quote is measured as prose in a .docx, a paste from Word (which, as far as is
+known, loses the indent) and a PDF, and set aside only in a paste that kept the
+indent. After B a .docx joins the indented paste, so it moves away from the
+Word paste and the PDF. The reason for B is the brief's, quotations out of the
+student's prose, not consistency across input types.
+
+Andrew chose (2026-11-30) to plan both parts of the gap map's recommendation
+together: **A**, measure quotations across input types and guard the result
+with tests; **B**, read Word styles and indents so a .docx block quote is set
+aside.
+
+## Goals
+
+1. Know, per input type (blank-line paste, Word-style paste, .docx, PDF), how
+   much a block quote, short Scripture quotations, a Scripture block quote and
+   discursive footnotes move the reading, before and after B; and how much a
+   new .docx read by B moves against past papers read before B.
+2. With the splitter on, a block quote in a .docx is kept out of the measured
+   prose, the same text an indented paste keeps out. (Whether it also counts
+   toward the block-quote habit is the open question.)
+3. A student's own indented writing (a prayer, a poem they wrote, an outline,
+   numbered points, a letter) is never set aside by the new rule.
+4. Automated tests hold 2 and 3, and the existing parts test covers more than
+   one author.
+
+## Non-goals
+
+- Block quotes in PDFs (pypdf gives no indent; the harness measures the size
+  of this gap, nothing fixes it here).
+- Separate fields in Collections (a change to the exam editor; out of scope).
+- Removing short quotations or recognising Bible text. How a student works a
+  quotation into a sentence is a habit Tier 16 measures on purpose, and the
+  ESV and NIV are under copyright. The harness measures short Scripture
+  quotations so a later decision has numbers.
+- Reading `footnotes.xml` (notes are already kept out; counting them for the
+  teacher's view can come later), a "Bibliography" style or hanging indents as
+  list evidence, a per-line citation score, GROBID.
+- Turning the splitter on anywhere, or any change to what `v1` (the default
+  measurement) measures.
+- Making rule D, the fused score, style authorship, the tension arc or the
+  genre resolver follow the splitter's ranges (a known limit, unchanged).
+
+## Anti-goals (a failure even if it works)
+
+- Any change to switch-off output: every `v1` measurement, score, stored
+  hash and response stays byte-identical.
+- Setting aside a student's own prose. This is the failure PR #359 kept
+  hitting with cover letters and year-less notes, and Andrew's rule from that
+  work holds: when unsure, measure it as prose and list it for the teacher.
+- Any change for an input that is not a .docx: pastes, PDFs, .txt and
+  Collections answers measure exactly as before, splitter on or off.
+
+## Constraints
+
+- NORTH_STAR rule 7: everything runs locally; the harness uses public-domain
+  published prose and public-domain Bible text (King James Version or World
+  English Bible) only, never student papers.
+- NORTH_STAR rule 4: B changes scores when the splitter is on, so it stays
+  behind `MATTER_SPLITTER_ENABLED` (default off; not set on the pilot,
+  `render.yaml`), keeps `tests/config/test_flag_byte_identity.py` green, and
+  goes through the `score-integrity-reviewer` agent before merge.
+- ADR-014: B changes what the `matter` measurement measures, so
+  `matter.RULES_VERSION` goes from 1 to 2. Stored `matter` vectors then read
+  as missing and scores fall back to `v1` until
+  `scripts/backfill_measurements.py` re-measures them.
+- The pilot instance has about 512 MB; B adds no dependency (python-docx is
+  already used) and only reads properties the reader already loads.
+- Two needs outside the repository, each asked for at plan time: LibreOffice
+  (to print the .docx cases to PDF; not installed on this machine) and
+  fetching three more public-domain authors (`validation/public_authors/`
+  holds only the nine already used).
+
+## Approaches considered (for B)
+
+1. **Mark quotations in the stored text, as page breaks are marked today**
+   (chosen). The reader writes an invisible marker beside each indented or
+   quotation-styled paragraph; every measurement and every duplicate hash
+   drops it first, as they drop page markers. It travels with the text
+   through the Writing State box (which already carries .docx page markers,
+   `routers/students.py:470-479`) and needs no change to how samples are
+   stored.
+2. Store block-quote ranges beside the text (a new field on each paper, like a
+   teacher's part choice). Cleaner text, but a new paper analysed from the box
+   goes upload, box, `/score` as a string, so the ranges would have to ride
+   through the client and survive the teacher's edits. More moving parts.
+3. Set a .docx block quote aside in `v1` as well. Simplest, but changes every
+   default score. Ruled out by the anti-goals.
+
+For the whole piece Andrew chose A and B together over A alone.
+
+## Design
+
+### Part A: harness and tests (no score change; its own PR, first)
+
+**New variants in `validation/diagnostics/document_parts_v2/make_cases.py`**,
+each built in all four input types like the existing ones:
+
+| Variant | What is added to the prose |
+|---|---|
+| `block_quote` | One block quote of about 110 words after the third paragraph, introduced by the author's own sentence ending in a colon, followed by a short citation. Paste: indented four spaces per line. Word-style paste: no indent. .docx: Word's Quote style |
+| `block_quote_manual` | The same quote in .docx with a 0.5-inch left indent set by hand and no Quote style (how many students indent) |
+| `block_quote_note` | As `block_quote_manual`, ending with a real footnote reference (Turabian habit) |
+| `block_quotes_many` | Three block quotes in one paper (a seminary-shaped paper) |
+| `scripture_short` | Three short verse quotations in double quotation marks, each under 40 words, with references in brackets |
+| `scripture_block` | One verse passage of 60 or more words as a block quote |
+| `turabian_discursive_notes` | Turabian with notes that mix citations and the author's own sentences |
+| `neg_indented_own` (negative controls) | The author's own text indented by hand in .docx: a closing prayer, a short poem, a numbered outline, and a letter block. True label: prose |
+
+The quotes are public-domain text from another author or the KJV/WEB. A new
+true-part label, `quotation`, joins the existing labels; negative-control
+text keeps the label `prose`.
+
+**What the harness reports** (new README section and summary JSON, same
+format as the existing ones): share of `quotation` characters kept out of the
+measured prose (by the splitter's ranges or by the citation cleaner), share of
+true prose kept out, and the change in reading against the prose alone, per
+variant and input type, splitter off and on. One added scenario, run once B
+exists: past papers read as .docx before B (quotes measured as prose) against
+a new .docx read by B, to size the upload-date effect (see Known limits).
+
+**What real pastes carry.** If Word or Google Docs is at hand, paste an
+indented block quote from each into a plain text box and record whether the
+indent survives. Unknown otherwise, and said so.
+
+**Authors.** The 6 dev authors as today. For B, 3 fresh public-domain authors
+never used in any document-parts work are chosen and committed before B's
+rules are tuned, and run once at the end (the current hold-out has been used,
+`document_parts_v2/README.md:853`).
+
+**Criteria for the fresh-author run**, written into the README in PR A,
+before any B rule exists. It is a diagnostic report, not a validation gate:
+1. no character of a negative control set aside, in any input type;
+2. no input other than .docx measures differently from before B (all 109
+   measurements, every variant);
+3. reported, with no bar: the share of quotation characters kept out of a
+   .docx, and the reading change.
+
+If 1 fails on a fresh author, the rule is not tuned on that author: B ships
+with the indent-based signals moved to "possible" (style-based quotes only
+are set aside), or does not ship, and the finding is written up either way.
+
+**Tests.**
+- `tests/test_matter_parts_regression.py` grows from 1 author to 3 dev
+  authors.
+- A new test: with the splitter on, a .docx built in the test with a
+  Quote-style block quote measures as the same text with that paragraph
+  removed would (plus, under option 1 of the open question, the block-quote
+  habit). Marked `xfail(strict=True)` in PR A (it records the gap and turns
+  red when B fixes it); PR B removes the mark.
+- Negative-control tests: a .docx with the author's own prayer, poem, outline
+  and letter indented by hand measures exactly as the same .docx unindented.
+  They pass today and must keep passing after B.
+
+### Part B: read Word styles and indents (score change behind the splitter; second PR, on A)
+
+**Reading** (`upload_utils._docx_text`). For each paragraph, read facts only,
+no decision: whether its style (through its base styles) is a quotation style
+(Quote, Intense Quote, Block Text, or a name containing "quote"), its extra
+left indent over the body's usual indent (the most common indent among long
+paragraphs), a right indent, tighter line spacing than the body, a list item,
+a heading style, a hanging indent (a negative first-line indent, which is a
+bibliography entry) and a footnote reference. Write those facts into the
+paragraph's marker. Every .docx read from B on also gets a short tag (like
+the PDF tag), so later code can tell a .docx read with these facts from one
+read before, which nothing else records (a stored paper keeps no file type).
+
+**Storing.** The marker and the tag are built from the existing page-marker
+character (U+001F, whitespace to Python and not a line break, `matter.py:149`)
+in shapes that cannot be confused with a page break or the PDF tag. The exact
+encoding is the builder's, within these requirements:
+
+- with every marker and the tag dropped, the stored text equals today's
+  extraction byte for byte (as `tests/test_upload_structure.py` pins for page
+  markers);
+- every place that drops page markers today drops these too: the
+  measurement (`preprocess._body`), `evidence.engine_view`, the raw-text
+  experts, the duplicate hash (`upload_utils.text_digest`) and the word counts
+  in Writing State and the baseline page (`writing-state.html:1827`,
+  `baseline.html:502`);
+- it is not a word, does not split a line, and can sit beside a page break;
+- the facts it records do not change once shipped; recording new facts is a
+  new tag version.
+
+**Deciding** (at measurement, in `features/matter.py`, splitter on only), so
+`RULES_VERSION` and the backfill cover the decision and tuning only re-measures:
+
+- **Verified block quote:** a quotation style; or an extra left indent of at
+  least 0.4 inch together with at least one more sign (a right indent, tighter
+  spacing, a footnote reference, or, from the text, the paragraph before
+  ending with a colon or this one ending with a citation in brackets). Never a
+  list item, a heading style or a hanging indent.
+- **Possible:** an extra left indent with no other sign. Measured as prose and
+  listed for the teacher.
+
+These signs are the starting point, tuned on the dev authors against the
+negative controls and checked once on the fresh authors.
+
+**Measuring.** A new part kind, `block_quote`: verified ones are set aside,
+possible ones listed. The teacher's "Set this part aside" / "Measure this
+part" control and the paper profile's parts list pick it up like any other
+part. Whether its words count toward the block-quote habit is the open
+question; if they do, a teacher setting aside a possible block quote counts
+the same way when the range is exactly that part. `RULES_VERSION` goes to 2.
+
+**Unchanged:** switch-off measurement; pastes, PDFs and Collections
+answers (no markers); past papers stored before B (no markers).
+
+## Open question for Andrew
+
+Should a .docx block quote that B sets aside also count toward the
+block-quote habit (`block_quote_rate`), as an indented paste's does?
+
+1. **Count it.** A .docx and an indented paste of the same paper measure
+   exactly alike. But past papers read before B (and pastes from Word, and
+   PDFs) read close to zero on that habit, so a student's new .docx with one
+   block quote jumps on that one measurement, about +0.36 on the probe paper,
+   enough to reach the cap on how far a single measurement can count. For a
+   student who keeps mixing input types that never goes away.
+2. **Don't count it** (my pick). The quote's words leave the prose, which is
+   what the brief asks; the habit keeps counting only quotations the text
+   itself shows (in quotation marks or indented in a paste), as today. A
+   .docx and an indented paste then differ on that one habit, as they do
+   today, and nothing jumps.
+
+## Known limits carried
+
+- **Upload date.** The original files are not kept, so past papers uploaded
+  before B have no markers and their block quotes stay measured as prose,
+  while a new upload's are set aside. Same kind of risk as page markers
+  (`document_parts_v2/README.md:363-370`); the remedy is re-uploading those
+  papers. Part A measures its size. The tag lets a later guard find those
+  papers; no guard is built here.
+- **Other input types.** B moves a .docx away from a paste from Word and a
+  PDF of the same paper (see Why).
+- **Not validated on student writing.** All numbers come from published prose
+  with built parts.
+
+## Order of work
+
+1. PR A: new variants and labels, the criteria, the "before" dev run, the
+   three test changes. Reviewed and merged on its own.
+2. PR B, on A: reader, markers and tag, matter kind, version bump; the dev run
+   "after"; the fresh authors, once; README; byte-identity check;
+   score-integrity review. If the "before" run shows block quotes barely move
+   the reading, I say so before B is finished, since B would then change
+   scores for little gain.
+
+## Calls made in this design (not decided by Andrew)
+
+- Markers in the stored text rather than ranges beside it (approach 1).
+- The reader records facts; the decision is made at measurement.
+- A tag on every .docx read from B on.
+- B lives inside the splitter with a version bump, not behind a new switch.
+- Indent alone is "possible", not "verified", following Andrew's #359 rule.
+- The fresh-author run is a report with criteria written first, not a gate;
+  a failed negative control means narrowing B, never tuning on those authors.
+- Two stacked PRs, A first.
+- 3 dev authors in the regression test; 3 fresh authors as the new hold-out.
+- KJV or WEB for Scripture text.
+
+## Left to the builder
+
+The exact marker and tag encoding (within the requirements above), the body's
+usual indent computation, the final signal set (tuned on dev, checked on the
+fresh authors), which three fresh authors (public domain, enough prose for 5
+papers each), and test fixture details.
