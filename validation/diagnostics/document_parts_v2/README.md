@@ -851,3 +851,25 @@ Corpus: 3 authors (chesterton, kempis, mill), published 19th-century prose with 
 - **Switch off:** all 252 holdout rows score exactly as before.
 
 The holdout is now used: any rule change made because of the kempis findings is tuned on it, and it can no longer test those rules. Nothing here authorises `MATTER_SPLITTER_ENABLED=1`; how often these parts appear in real submissions, and how they are shaped, is what no corpus here can supply.
+
+## Quotations
+
+A diagnostic, not a validation. It measures how block quotations are treated across input types before any rule for them exists (`make_cases.py --quotes`, `run.py --cases quotes`), and fixes the criteria for a later run on three fresh authors. Published 19th-century prose with fabricated parts, not student writing.
+
+### Authors
+
+The 6 dev authors as in the rest of this folder. For the quotation rules, 3 fresh public-domain authors never used in any document-parts work (`emerson`, `thoreau`, `franklin`; `content.SPLIT["fresh"]`) are fixed here, before any quotation rule exists. They are run once, at the end. Before that, only their record hashes are pinned (`run.py --cases quotes --split fresh --hashes-only`), which shows no reading. `run.py --split fresh` writes `summary_fresh_quotes_after.json` and refuses to run again once that file exists.
+
+### Criteria for the fresh-author run
+
+Written before any quotation rule exists and before anything is run on the fresh authors.
+
+1. No character of a negative control is set aside, in any input type.
+2. No input other than .docx measures differently from before the quotation rules (all 109 measurements, every variant).
+3. Reported, with no bar: the share of quotation characters kept out of a .docx, and the reading change.
+
+If criterion 1 fails on a fresh author, the rule is not tuned on that author. The quotation rules then ship with the indent-based signals moved to "possible" (only style-based quotes are set aside), or do not ship, and the finding is written up either way.
+
+### What real pastes carry
+
+Checked by hand in Word and Pages; result recorded below.
