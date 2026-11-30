@@ -100,10 +100,12 @@ aside.
   `scripts/backfill_measurements.py` re-measures them.
 - The pilot instance has about 512 MB; B adds no dependency (python-docx is
   already used) and only reads properties the reader already loads.
-- Two needs outside the repository, each asked for at plan time: LibreOffice
-  (to print the .docx cases to PDF; not installed on this machine) and
-  fetching three more public-domain authors (`validation/public_authors/`
-  holds only the nine already used).
+- One need outside the repository, asked for when the plan runs: LibreOffice
+  (to print the .docx cases to PDF; not installed on this machine). The three
+  fresh authors need no download: Emerson and Thoreau
+  (`validation/public_authors/corpus/`, five essays each) and Franklin
+  (`validation/genre_2026-08/corpus/`) are committed and were never used in
+  document-parts work (found while planning).
 
 ## Approaches considered (for B)
 
