@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import importlib.util
 import io
+import json
 import sys
 from pathlib import Path
 
@@ -137,9 +138,7 @@ def test_negative_controls_are_prose_and_indented_by_hand():
     assert MC.CONTROL_OF["neg_indented_own"] == "prose_indented_own"
     control = MC.build("edwards", "prose_indented_own", "paste")
     assert all(k == "prose" for p in control.paras for _, k in p.segs)
-    assert "Let us pray." in control.paras[2].text or any(
-        "Let us pray." in p.text for p in control.paras
-    )
+    assert any("Let us pray." in p.text for p in control.paras)
 
 
 def test_quote_variants_and_controls():
@@ -222,3 +221,111 @@ def test_every_quote_variant_builds_for_every_author():
                 doc = MC.build(a, v, mode)
                 text, kinds = MC.render_paste(doc, "\n\n", True)
                 assert len(text) == len(kinds)
+
+
+def _run():
+    return _load("run")
+
+
+def _hand_record():
+    """Prose, then an indented two-line quote labelled ``quotation``, then
+    prose again, as a plain paste."""
+    body = (
+        "The argument begins with a plain claim about habit and how a writer comes "
+        "to hold one over many years of quiet practice at the desk. "
+    ) * 6
+    quote = (
+        "    A long quotation from another writer that runs on for a good many words "
+        "and so is the kind of block\n    a teacher would call a block quote here."
+    )
+    after = "The paper then goes on in its own words to say what follows from this. " * 4
+    text = body.strip() + "\n\n" + quote + "\n\n" + after.strip()
+    kinds = []
+    lo = len(body.strip()) + 2
+    for i, ch in enumerate(text):
+        kinds.append("quotation" if lo <= i < lo + len(quote) and not ch.isspace() else "prose")
+    return {
+        "case_id": "x/block_quote/paste",
+        "author": "x",
+        "variant": "block_quote",
+        "format": "MLA",
+        "input": "paste",
+        "text": text,
+        "labels": MC.L.rle(kinds),
+    }, quote
+
+
+def test_measured_out_counts_what_the_cleaner_removes():
+    R = _run()
+    rec, quote = _hand_record()
+    row = R.segment(rec, "off")
+    assert row["measured_out"]["quotation"] == sum(not c.isspace() for c in quote)
+    assert row["set_aside"].get("quotation", 0) == 0
+    assert "quotation" in R.PART_KINDS
+    assert row["measured_out"].get("prose", 0) < row["chars"]["prose"] * 0.5
+
+
+def test_measured_out_and_hash_do_not_change_old_rows():
+    R = _run()
+    rec, _ = _hand_record()
+    row = R.segment(rec, "off")
+    assert "vector_sha256" not in row
+    assert set(row["measured_out"]) <= set(row["chars"])
+
+
+def test_vector_hash_is_stable_and_flag_aware():
+    R = _run()
+    rec, _ = _hand_record()
+    a = R.segment(rec, "off", with_hash=True)["vector_sha256"]
+    b = R.segment(rec, "off", with_hash=True)["vector_sha256"]
+    assert a == b and len(a) == 64
+
+
+def test_quotes_table_renders_share_measured_out():
+    R = _run()
+    cell = {"chars": 100, "measured_out": 40}
+    summary = {
+        "quotes": {
+            "off": {"docx": {"block_quote": {"n_cases": 6, "quotation": cell, "prose": cell}}},
+            "on": {"docx": {"block_quote": {"n_cases": 6, "quotation": cell, "prose": cell}}},
+        },
+        "reading": {
+            "off": {"docx": {"block_quote": {"mean": 0.01}}},
+            "on": {"docx": {"block_quote": {"mean": 0.02}}},
+        },
+    }
+    out = R.quotes_table(summary)
+    assert "block_quote" in out and "40% / 40%" in out and "+0.010 / +0.020" in out
+
+
+def test_fresh_split_refuses_a_second_run(tmp_path, monkeypatch):
+    R = _run()
+    monkeypatch.setattr(R, "HERE", tmp_path)
+    (tmp_path / "summary_fresh_quotes_after.json").write_text("{}")
+    monkeypatch.setattr(sys, "argv", ["run.py", "--cases", "quotes", "--split", "fresh"])
+    with pytest.raises(SystemExit) as e:
+        R.main()
+    assert "summary_fresh_quotes_after.json" in str(e.value)
+
+
+def test_hashes_only_writes_only_hashes(tmp_path, monkeypatch, capsys):
+    R = _run()
+    rec, _ = _hand_record()
+    rec["split"] = "fresh"
+    monkeypatch.setattr(R, "HERE", tmp_path)
+    monkeypatch.setattr(R, "load", lambda split, cases="": ({}, [rec]))
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        ["run.py", "--cases", "quotes", "--split", "fresh", "--hashes-only", "--workers", "1"],
+    )
+    R.main()
+    out = json.loads((tmp_path / "hashes_fresh_quotes_before.json").read_text())
+    assert [(r["case_id"], r["flag"]) for r in out["rows"]] == [
+        (rec["case_id"], "off"),
+        (rec["case_id"], "on"),
+    ]
+    assert all(len(r["vector_sha256"]) == 64 for r in out["rows"])
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["hashes_fresh_quotes_before.json"]
+    printed = capsys.readouterr().out
+    assert "2" in printed and "deviation" not in printed

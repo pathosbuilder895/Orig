@@ -873,3 +873,61 @@ If criterion 1 fails on a fresh author, the rule is not tuned on that author. Th
 ### What real pastes carry
 
 Checked by hand in Word and Pages; result recorded below.
+
+### Before: how quotations are treated today (dev, 2026-11-30)
+
+`run.py --cases quotes` on the 6 dev authors (240 records, engine `code_hash` in `summary_dev_quotes.json`; `determinism.main_run_matches_fresh` true). Files: `summary_dev_quotes.json`, `rows_dev_quotes.json`, `tables_dev_quotes.md`. The cases are built by `make_cases.py --quotes` (`cases_quotes.jsonl.xz`, 480 records including the 3 fresh authors, whose hashes alone are pinned in `hashes_fresh_quotes_before.json`; nothing else of theirs has been read).
+
+"Measured out" counts non-whitespace characters of a true kind that the engine did not measure (`evidence._kept_cached`), so it includes what the citation cleaner removes after the splitter, not only what `body_segments` sets aside. Each cell is splitter off / on. The reading change is the paper's deviation minus the same prose alone in the same input type.
+
+| Variant | Input | n | quotation measured out off / on | prose measured out off / on | mean reading change off / on |
+|---|---|---|---|---|---|
+| block_quote | paste | 6 | 100% / 100% | 9% / 9% | +0.004 / +0.004 |
+| block_quote | paste_word | 6 | 0% / 0% | 9% / 9% | -0.016 / -0.016 |
+| block_quote | docx | 6 | 0% / 0% | 9% / 9% | -0.019 / -0.019 |
+| block_quote | pdf | 6 | 0% / 0% | 9% / 9% | -0.008 / -0.019 |
+| block_quote_manual | paste | 6 | 100% / 100% | 9% / 9% | +0.004 / +0.004 |
+| block_quote_manual | paste_word | 6 | 0% / 0% | 9% / 9% | -0.016 / -0.016 |
+| block_quote_manual | docx | 6 | 0% / 0% | 9% / 9% | -0.019 / -0.019 |
+| block_quote_manual | pdf | 6 | 0% / 0% | 9% / 9% | -0.007 / -0.012 |
+| block_quote_note | paste | 6 | 100% / 100% | 9% / 9% | +0.004 / +0.004 |
+| block_quote_note | paste_word | 6 | 0% / 0% | 9% / 9% | -0.016 / -0.016 |
+| block_quote_note | docx | 6 | 0% / 0% | 9% / 9% | -0.018 / -0.018 |
+| block_quote_note | pdf | 6 | 0% / 0% | 9% / 9% | -0.010 / -0.000 |
+| block_quotes_many | paste | 6 | 100% / 100% | 9% / 9% | +0.005 / +0.005 |
+| block_quotes_many | paste_word | 6 | 0% / 0% | 9% / 9% | -0.015 / -0.015 |
+| block_quotes_many | docx | 6 | 0% / 0% | 9% / 9% | -0.019 / -0.019 |
+| block_quotes_many | pdf | 6 | 0% / 0% | 9% / 9% | -0.003 / -0.020 |
+| neg_indented_own | paste | 6 |  /  | 8% / 8% | +0.000 / +0.001 |
+| neg_indented_own | paste_word | 6 |  /  | 8% / 8% | -0.003 / +0.000 |
+| neg_indented_own | docx | 6 |  /  | 8% / 8% | +0.000 / +0.000 |
+| neg_indented_own | pdf | 6 |  /  | 8% / 8% | +0.029 / +0.000 |
+| prose | paste | 6 |  /  | 9% / 9% |  |
+| prose | paste_word | 6 |  /  | 9% / 9% |  |
+| prose | docx | 6 |  /  | 9% / 9% |  |
+| prose | pdf | 6 |  /  | 9% / 9% |  |
+| prose_indented_own | paste | 6 |  /  | 8% / 8% |  |
+| prose_indented_own | paste_word | 6 |  /  | 8% / 8% |  |
+| prose_indented_own | docx | 6 |  /  | 8% / 8% |  |
+| prose_indented_own | pdf | 6 |  /  | 8% / 8% |  |
+| scripture_block | paste | 6 | 100% / 100% | 9% / 9% | +0.001 / +0.001 |
+| scripture_block | paste_word | 6 | 4% / 4% | 9% / 9% | -0.006 / -0.006 |
+| scripture_block | docx | 6 | 4% / 4% | 9% / 9% | -0.010 / -0.010 |
+| scripture_block | pdf | 6 | 4% / 4% | 9% / 9% | -0.007 / -0.010 |
+| scripture_short | paste | 6 | 0% / 0% | 9% / 9% | -0.009 / -0.009 |
+| scripture_short | paste_word | 6 | 0% / 0% | 9% / 9% | -0.005 / -0.005 |
+| scripture_short | docx | 6 | 0% / 0% | 9% / 9% | -0.009 / -0.009 |
+| scripture_short | pdf | 6 | 0% / 0% | 9% / 9% | -0.007 / -0.009 |
+| turabian_discursive_notes | paste | 6 |  /  | 9% / 9% | +0.038 / +0.000 |
+| turabian_discursive_notes | paste_word | 6 |  /  | 9% / 9% | -0.003 / +0.000 |
+| turabian_discursive_notes | docx | 6 |  /  | 9% / 9% | +0.038 / +0.000 |
+| turabian_discursive_notes | pdf | 6 |  /  | 9% / 9% | -0.014 / -0.011 |
+
+What it shows, on these 6 authors and these constructed cases:
+
+- Pasted text with the quote indented ("paste") has all of the quotation measured out in every variant, off and on: the citation cleaner removes an indented block, with or without the splitter. The same quote pasted from Word without an indent ("paste_word") and read from a .docx or a PDF is measured as prose (0%).
+- `scripture_block` is 4% measured out in the .docx, Word-paste and PDF inputs (a short parenthetical reference the cleaner takes); `scripture_short` is not a block quote and is not measured out.
+- True prose is 8% to 9% measured out in every row, prose-only papers included, so that share is not a quotation effect. The negative controls (`neg_indented_own`) read within 0.003 of their prose alone except in the PDF input with the splitter off (+0.029).
+- Setting the splitter on changes nothing for quotations here (the splitter has no quotation rule); the off / on differences in the PDF rows are not explained here (the splitter's PDF clean-up is the likely source, not checked).
+
+Caveats: published 19th-century prose with fabricated parts, not student writing; n = 6 authors per row, so every share and mean is a description of these cases and `uninformative` as a rate; a diagnostic, not validation. The quotations are 100 to 120 words by other authors, built by the harness.
