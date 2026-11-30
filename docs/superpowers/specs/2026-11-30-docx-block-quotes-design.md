@@ -1,7 +1,11 @@
 # Block quotes in Word files, and a harness that measures quotations: design
 
 **Date:** 2026-11-30
-**Status:** draft for Andrew's approval; one open question (below)
+**Status:** draft for Andrew's approval. Andrew decided (2026-11-30) that a
+set-aside .docx block quote counts toward the block-quote habit, "but first go
+back and adjust": this draft reads that as handling the jump in that habit for
+students whose past papers could not show a block quote (see "Counting the
+habit, and the transition guard").
 **Background:** `docs/research/2026-11-30-measurement-exclusion-gap-map.md` (the
 gap map this design follows from), ADR-014 (versioned measurements), ADR-015
 (document parts), `validation/diagnostics/document_parts_v2/README.md`.
@@ -41,12 +45,16 @@ aside.
    discursive footnotes move the reading, before and after B; and how much a
    new .docx read by B moves against past papers read before B.
 2. With the splitter on, a block quote in a .docx is kept out of the measured
-   prose, the same text an indented paste keeps out. (Whether it also counts
-   toward the block-quote habit is the open question.)
-3. A student's own indented writing (a prayer, a poem they wrote, an outline,
+   prose and counted toward the block-quote habit, so the .docx measures
+   exactly as the same paper pasted with the quote indented (all 109
+   measurements).
+3. Counting the habit never makes a student's new paper jump only because
+   their past papers were read in a way that could not show a block quote
+   (the transition guard).
+4. A student's own indented writing (a prayer, a poem they wrote, an outline,
    numbered points, a letter) is never set aside by the new rule.
-4. Automated tests hold 2 and 3, and the existing parts test covers more than
-   one author.
+5. Automated tests hold 2, 3 and 4, and the existing parts test covers more
+   than one author.
 
 ## Non-goals
 
@@ -73,7 +81,9 @@ aside.
   hitting with cover letters and year-less notes, and Andrew's rule from that
   work holds: when unsure, measure it as prose and list it for the teacher.
 - Any change for an input that is not a .docx: pastes, PDFs, .txt and
-  Collections answers measure exactly as before, splitter on or off.
+  Collections answers measure exactly as before, splitter on or off. A
+  comparison changes only when some paper in it is a .docx read by B with a
+  block quote, and then only by the guard leaving the block-quote habit out.
 
 ## Constraints
 
@@ -141,7 +151,8 @@ measured prose (by the splitter's ranges or by the citation cleaner), share of
 true prose kept out, and the change in reading against the prose alone, per
 variant and input type, splitter off and on. One added scenario, run once B
 exists: past papers read as .docx before B (quotes measured as prose) against
-a new .docx read by B, to size the upload-date effect (see Known limits).
+a new .docx read by B, with the transition guard and without it, so the size
+of the jump it prevents is on record.
 
 **What real pastes carry.** If Word or Google Docs is at hand, paste an
 indented block quote from each into a plain text box and record whether the
@@ -168,10 +179,14 @@ are set aside), or does not ship, and the finding is written up either way.
 - `tests/test_matter_parts_regression.py` grows from 1 author to 3 dev
   authors.
 - A new test: with the splitter on, a .docx built in the test with a
-  Quote-style block quote measures as the same text with that paragraph
-  removed would (plus, under option 1 of the open question, the block-quote
-  habit). Marked `xfail(strict=True)` in PR A (it records the gap and turns
-  red when B fixes it); PR B removes the mark.
+  Quote-style block quote and the same text pasted with the quote indented
+  give equal vectors (all 109, the block-quote habit included). Marked
+  `xfail(strict=True)` in PR A (it records the gap and turns red when B fixes
+  it); PR B removes the mark.
+- In PR B, guard tests: a new .docx with a block quote scored against past
+  papers that are pastes or untagged .docx leaves the habit out of that
+  comparison and lists it; against past papers that are all tagged .docx, it
+  counts.
 - Negative-control tests: a .docx with the author's own prayer, poem, outline
   and letter indented by hand measures exactly as the same .docx unindented.
   They pass today and must keep passing after B.
@@ -223,29 +238,59 @@ negative controls and checked once on the fresh authors.
 **Measuring.** A new part kind, `block_quote`: verified ones are set aside,
 possible ones listed. The teacher's "Set this part aside" / "Measure this
 part" control and the paper profile's parts list pick it up like any other
-part. Whether its words count toward the block-quote habit is the open
-question; if they do, a teacher setting aside a possible block quote counts
-the same way when the range is exactly that part. `RULES_VERSION` goes to 2.
+part. Its words count toward the block-quote habit as an indented paste's
+do; a teacher setting aside a possible block quote counts the same way when
+the range is exactly that part (any other teacher range is plain removal, as
+today). `RULES_VERSION` goes to 2.
 
 **Unchanged:** switch-off measurement; pastes, PDFs and Collections
 answers (no markers); past papers stored before B (no markers).
 
-## Open question for Andrew
+## Counting the habit, and the transition guard
 
-Should a .docx block quote that B sets aside also count toward the
-block-quote habit (`block_quote_rate`), as an indented paste's does?
+**Decided (Andrew, 2026-11-30):** a .docx block quote that B sets aside counts
+toward the block-quote habit (`block_quote_rate`), as an indented paste's
+does, so the two measure alike.
 
-1. **Count it.** A .docx and an indented paste of the same paper measure
-   exactly alike. But past papers read before B (and pastes from Word, and
-   PDFs) read close to zero on that habit, so a student's new .docx with one
-   block quote jumps on that one measurement, about +0.36 on the probe paper,
-   enough to reach the cap on how far a single measurement can count. For a
-   student who keeps mixing input types that never goes away.
-2. **Don't count it** (my pick). The quote's words leave the prose, which is
-   what the brief asks; the habit keeps counting only quotations the text
-   itself shows (in quotation marks or indented in a paste), as today. A
-   .docx and an indented paste then differ on that one habit, as they do
-   today, and nothing jumps.
+**The problem the guard handles.** Past papers read before B, pastes from
+Word and PDFs cannot show a .docx-style block quote, so they read close to
+zero on that habit whatever the student wrote. Against them, a new .docx with
+one block quote jumps on that one measurement (about +0.36 on the probe paper,
+`docs/research/2026-11-30-measurement-exclusion-gap-map.md` appendix), enough
+to reach the cap of 4 on a single measurement's z
+(`original/quantum/scoring.py:409`). That reading would come from how the past
+papers were read, not from the student.
+
+**Going back to the stored papers cannot fix it.** Their original files are
+not kept, so a backfill re-measures the same text without quote markers. The
+adjustment has to be in the comparison.
+
+**The guard** (splitter on only; my proposal for "first go back and adjust"):
+
+- For each paper in a comparison, past or new, its stored text says whether
+  its habit includes quotes that only B can see (it carries B's markers with
+  a verified block quote) and whether it could have shown them (it carries
+  B's .docx tag).
+- If any paper's habit includes B-only quotes, and any paper in the same
+  comparison could not have shown them, the block-quote habit is left out of
+  that comparison: it is listed as not compared, the way
+  `OPPORTUNITY_MASK` lists a measurement it leaves out (the past-paper mean
+  stands in for it and it leaves the active set, `score(unmeasured_mask=...)`,
+  `original/quantum/scoring.py:1142`). The quote's words are still kept out
+  of the prose either way.
+- Otherwise the habit is compared as usual: when every paper is a .docx read
+  by B, or when no paper has a B-only quote (then nothing differs from
+  today).
+- Leaving a measurement out carries the same side rules the opportunity mask
+  has (for example, typicality withholding its band); the builder follows
+  those, and the score-integrity review checks them.
+
+So the habit counts from the first comparison in which every paper could
+show a block quote, which for a student whose past papers are all .docx is
+once they have been re-uploaded after B, and it never jumps before that.
+Pastes and PDFs never carry B's tag, so a student who mixes them with .docx
+keeps the habit out whenever a .docx block quote is involved. The guard
+changes nothing for a student who has no .docx block quote anywhere.
 
 ## Known limits carried
 
@@ -253,8 +298,9 @@ block-quote habit (`block_quote_rate`), as an indented paste's does?
   before B have no markers and their block quotes stay measured as prose,
   while a new upload's are set aside. Same kind of risk as page markers
   (`document_parts_v2/README.md:363-370`); the remedy is re-uploading those
-  papers. Part A measures its size. The tag lets a later guard find those
-  papers; no guard is built here.
+  papers. The guard keeps this from moving the block-quote habit; the old
+  papers' quotes still sit in their measured prose, and Part A measures how
+  much that moves the reading.
 - **Other input types.** B moves a .docx away from a paste from Word and a
   PDF of the same paper (see Why).
 - **Not validated on student writing.** All numbers come from published prose
@@ -264,7 +310,8 @@ block-quote habit (`block_quote_rate`), as an indented paste's does?
 
 1. PR A: new variants and labels, the criteria, the "before" dev run, the
    three test changes. Reviewed and merged on its own.
-2. PR B, on A: reader, markers and tag, matter kind, version bump; the dev run
+2. PR B, on A: reader, markers and tag, matter kind, version bump, the
+   transition guard; the dev run
    "after"; the fresh authors, once; README; byte-identity check;
    score-integrity review. If the "before" run shows block quotes barely move
    the reading, I say so before B is finished, since B would then change
@@ -275,6 +322,10 @@ block-quote habit (`block_quote_rate`), as an indented paste's does?
 - Markers in the stored text rather than ranges beside it (approach 1).
 - The reader records facts; the decision is made at measurement.
 - A tag on every .docx read from B on.
+- Reading "first go back and adjust" as the transition guard: leave the
+  block-quote habit out of any comparison that mixes papers that can and
+  cannot show a .docx block quote. Old papers cannot be re-read, so the
+  adjustment is in the comparison.
 - B lives inside the splitter with a version bump, not behind a new switch.
 - Indent alone is "possible", not "verified", following Andrew's #359 rule.
 - The fresh-author run is a report with criteria written first, not a gate;
