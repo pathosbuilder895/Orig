@@ -750,9 +750,7 @@ def render_tables(summary: dict, variants: list[str]) -> str:
         extraction_table(summary["extraction"]),
     ]
     if any(
-        p.get("possible")
-        for inp in seg_f["on"].values()
-        for g in inp.values()
+        p.get("possible") for inp in seg_f["on"].values() for g in inp.values()
         for p in [*g["parts"].values(), g["prose"]]
     ):
         parts += [
@@ -925,7 +923,9 @@ def main() -> None:
     (HERE / f"rows_{stem}.json").write_text(
         json.dumps({"segmentation": seg_rows, "scores": score_rows}, indent=0) + "\n"
     )
-    (HERE / f"summary_{stem}.json").write_text(json.dumps(summary, indent=1, sort_keys=True) + "\n")
+    (HERE / f"summary_{stem}.json").write_text(
+        json.dumps(summary, indent=1, sort_keys=True) + "\n"
+    )
     if args.split == "dev" and score_rows:
         tables = render_tables(summary, variants) if not quotes else quotes_table(summary)
         tag = "dev_quotes" if quotes else "dev_after" if args.after else "dev"

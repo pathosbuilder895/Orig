@@ -868,11 +868,13 @@ Written before any quotation rule exists and before anything is run on the fresh
 2. No input other than .docx measures differently from before the quotation rules (all 109 measurements, every variant).
 3. Reported, with no bar: the share of quotation characters kept out of a .docx, and the reading change.
 
+How criterion 1 is measured. 'Set aside' means kept out of the measured prose by any step, the citation cleaner included. Prose is already partly measured out before any quotation rule (about 8-9% in every row, the cleaner's ordinary removals), so the test is not that number but this one: after the quotation rules, the count of true-prose characters (negative controls included) that fall inside a block quote the rules count must be 0 for every record, in every input type and both settings. The after-run reports that count per record.
+
 If criterion 1 fails on a fresh author, the rule is not tuned on that author. The quotation rules then ship with the indent-based signals moved to "possible" (only style-based quotes are set aside), or do not ship, and the finding is written up either way.
 
 ### What real pastes carry
 
-Checked by hand in Word and Pages; result recorded below.
+Checked 2026-11-30 in Microsoft Word and Pages on macOS. A .docx holding one block quote in Word's Quote style and one indented 0.5 inch by hand was copied whole and read as plain text, the form a browser text box receives. In both apps neither quote kept any leading space or tab, and paragraphs were separated by a single line break (a Word-style paste). So a block quote pasted from Word or Pages arrives as an ordinary paragraph, as in the `paste_word` input here. Google Docs was not checked.
 
 ### Before: how quotations are treated today (dev, 2026-11-30)
 
