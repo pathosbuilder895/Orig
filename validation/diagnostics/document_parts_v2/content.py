@@ -24,6 +24,8 @@ AUTHORS = [
 SPLIT = {
     "dev": ["augustine", "boethius", "douglass", "edwards", "james", "newman"],
     "holdout": ["chesterton", "kempis", "mill"],
+    # Three writers the quotation work never touched: new text for any tuning.
+    "fresh": ["emerson", "thoreau", "franklin"],
 }
 
 INSTITUTION = "Westfield College"
@@ -648,6 +650,136 @@ META = {
             },
         ],
     },
+    "emerson": {
+        "student": ("Hannah", "Lindqvist"),
+        "teacher": ("Professor", "Gerald", "Ashworth"),
+        "course": "ENGL 320: American Literature",
+        "department": "Department of English",
+        "name": "Emerson",
+        "title": "Trusting the Self and Paying the Price: Two Emersonian Laws",
+        "short": "TRUSTING THE SELF AND PAYING THE PRICE",
+        "headings": ["The Authority of the Self", "The Law of Compensation", "Character and Consequence"],
+        "keywords": ["Emerson", "self-reliance", "compensation", "character", "conscience"],
+        "abstract": (
+            "This paper reads two of Emerson's essays together and asks how his call to trust the self "
+            "fits with his claim that every gain is paid for by a loss. The first part considers what it "
+            "means to treat one's own conviction as the final authority and why Emerson thinks "
+            "conformity quietly costs a person his own mind. The second part turns to compensation, the "
+            "teaching that nature balances every advantage with a charge, and shows that Emerson "
+            "applies it to wealth, to power, and to wrongdoing alike. The paper argues that the two "
+            "essays do not conflict: the self that is worth trusting is the one that accepts the "
+            "settled order of consequences. It concludes that Emerson's moral vision depends on "
+            "character rather than on reward, and that he offers a demanding but coherent account of "
+            "independence."
+        ),
+        "sources": [
+            {
+                "type": "book",
+                "authors": [("Emerson", "Ralph Waldo")],
+                "title": "Essays: First Series",
+                "publisher": "James Munroe",
+                "city": "Boston",
+                "year": 1841,
+                "short": "Essays",
+            },
+            {
+                "type": "book",
+                "authors": [("Richardson", "Robert D., Jr.")],
+                "title": "Emerson: The Mind on Fire",
+                "publisher": "University of California Press",
+                "city": "Berkeley",
+                "year": 1995,
+                "short": "Mind on Fire",
+            },
+        ],
+    },
+    "thoreau": {
+        "student": ("Marcus", "Delaney"),
+        "teacher": ("Dr.", "Elena", "Vasquez"),
+        "course": "HIST 340: Nineteenth-Century America",
+        "department": "Department of History",
+        "name": "Thoreau",
+        "title": "Conscience and the State: Thoreau on Obedience and Reform",
+        "short": "CONSCIENCE AND THE STATE",
+        "headings": ["The Duty to Resist", "The Case of Captain Brown", "Walking and Work"],
+        "keywords": ["Thoreau", "conscience", "civil disobedience", "reform", "slavery"],
+        "abstract": (
+            "This paper examines how Thoreau relates the duty of a private person to the demands of "
+            "an unjust government. It begins with his argument that a citizen does not give up his "
+            "conscience to the legislator, and that the right to withdraw support from a state "
+            "that enforces slavery follows from this. A second section studies his defence of John "
+            "Brown, in which he sets the judgment of conscience against the judgment of newspapers "
+            "and public officers. A final section looks at his essays on walking and on work, which "
+            "show what kind of life he thought a free person ought to lead. The paper argues that "
+            "Thoreau's politics cannot be separated from his account of the examined and "
+            "independent life, and that his refusal of the state rests on a positive picture of "
+            "what a person owes to his own best convictions."
+        ),
+        "sources": [
+            {
+                "type": "book",
+                "authors": [("Thoreau", "Henry David")],
+                "title": "Reform Papers",
+                "editor": "Wendell Glick",
+                "publisher": "Princeton University Press",
+                "city": "Princeton",
+                "year": 1973,
+                "short": "Reform Papers",
+            },
+            {
+                "type": "book",
+                "authors": [("Richardson", "Robert D., Jr.")],
+                "title": "Henry Thoreau: A Life of the Mind",
+                "publisher": "University of California Press",
+                "city": "Berkeley",
+                "year": 1986,
+                "short": "Life of the Mind",
+            },
+        ],
+    },
+    "franklin": {
+        "student": ("Priya", "Raman"),
+        "teacher": ("Professor", "Neil", "Hargrove"),
+        "course": "HIST 210: Colonial and Revolutionary America",
+        "department": "Department of History",
+        "name": "Franklin",
+        "title": "Industry and Self-Improvement in Franklin's Autobiography",
+        "short": "INDUSTRY AND SELF-IMPROVEMENT",
+        "headings": ["A Printer's Beginnings", "The Plan for Virtue", "Public Spirit"],
+        "keywords": ["Franklin", "autobiography", "industry", "virtue", "Philadelphia"],
+        "abstract": (
+            "This paper studies how Franklin presents his own rise in the Autobiography and what "
+            "habits he names as its cause. It begins with his early years as a printer's apprentice, "
+            "where reading and writing practice formed his style and his ambition. A second section "
+            "treats his plan for moral improvement, in which he set himself a list of virtues and "
+            "kept a daily account of his failures. A final section considers his projects for the "
+            "common good, such as the library and the fire company, and asks how far he saw private "
+            "industry and public service as one effort. The paper argues that Franklin writes his "
+            "life as an example for a young reader, and that the book's plain manner is part of "
+            "its argument that improvement is open to anyone willing to keep a steady method."
+        ),
+        "sources": [
+            {
+                "type": "book",
+                "authors": [("Franklin", "Benjamin")],
+                "title": "Autobiography and Other Writings",
+                "editor": "Ormond Seavey",
+                "publisher": "Oxford University Press",
+                "city": "Oxford",
+                "year": 1993,
+                "short": "Autobiography",
+            },
+            {
+                "type": "book",
+                "authors": [("Isaacson", "Walter")],
+                "title": "Benjamin Franklin: An American Life",
+                "publisher": "Simon & Schuster",
+                "city": "New York",
+                "year": 2003,
+                "short": "An American Life",
+            },
+        ],
+    },
 }
 
 # Shared sources, drawn from deterministically per paper. Articles carry DOIs
@@ -856,3 +988,176 @@ PRAYER_LINES = [
 ]
 LETTER_OPEN = "Dear Thomas,"
 LETTER_CLOSE = ["With affection,", "{first}"]
+
+# Quotations. Block quotes are public-domain prose from another author of the
+# public_authors corpus, cut at sentence ends to 100-120 words. Scripture is
+# the King James Version.
+BLOCK_QUOTES = {
+    "augustine": {
+        "name": "Augustine",
+        "work": "Confessions",
+        "text": (
+            'Let us look, O Lord, upon the heavens, the work of Thy fingers; clear from our eyes that '
+            'cloud, which Thou hast spread under them. There is Thy testimony, which giveth wisdom unto '
+            'the little ones: perfect, O my God, Thy praise out of the mouth of babes and sucklings. For '
+            'we know no other books, which so destroy pride, which so destroy the enemy and the defender, '
+            'who resisteth Thy reconciliation by defending his own sins. I know not, Lord, I know not any '
+            'other such pure words, which so persuade me to confess, and make my neck pliant to Thy yoke, '
+            'and invite me to serve Thee for nought.'
+        ),
+    },
+    "chesterton": {
+        "name": "Chesterton",
+        "work": "Orthodoxy",
+        "text": (
+            'I have given an imaginary triad of such ordinary anti-Christian arguments; if that be too '
+            'narrow a basis I will give on the spur of the moment another. These are the kind of thoughts '
+            'which in combination create the impression that Christianity is something weak and diseased. '
+            'First, for instance, that Jesus was a gentle creature, sheepish and unworldly, a mere '
+            'ineffectual appeal to the world; second, that Christianity arose and flourished in the dark '
+            'ages of ignorance, and that to these the Church would drag us back; third, that the people '
+            'still strongly religious or (if you will) superstitious--such people as the Irish--are weak, '
+            'unpractical, and behind the times.'
+        ),
+    },
+    "edwards": {
+        "name": "Edwards",
+        "work": "Selected Sermons",
+        "text": (
+            'Your consciences bear me witness, that while I had opportunity, I have not ceased to warn '
+            'you and set before you your danger. I have studied to represent the misery and necessity of '
+            'your circumstances in the clearest manner possible. I have tried all ways that I could think '
+            'of tending to awaken your consciences, and make you sensible of the necessity of your '
+            'improving your time, and being speedy in flying from the wrath to come and thorough in the '
+            'use of means for your escape and safety. I have diligently endeavored to find out and use '
+            'the most powerful motives to persuade you to take care for your own welfare and salvation.'
+        ),
+    },
+    "james": {
+        "name": "James",
+        "work": "The Varieties of Religious Experience",
+        "text": (
+            'With this conclusion I turn back and close the circle which I opened in my first lecture, '
+            'terminating thus the review which I then announced of inner religious phenomena as we find '
+            'them in developed and articulate human individuals. I might easily, if the time allowed, '
+            'multiply both my documents and my discriminations, but a broad treatment is, I believe, in '
+            'itself better, and the most important characteristics of the subject lie, I think, before us '
+            'already. In the next lecture, which is also the last one, we must try to draw the critical '
+            'conclusions which so much material may suggest.'
+        ),
+    },
+    "kempis": {
+        "name": "Kempis",
+        "work": "The Imitation of Christ",
+        "text": (
+            'Thou oughtest to seek earnestly the grace of devotion, to ask it fervently, to wait for it '
+            'patiently and faithfully, to receive it gratefully, to preserve it humbly, to work with it '
+            'diligently, and to leave to God the time and manner of heavenly visitation until it come. '
+            'Chiefly oughtest thou to humble thyself when thou feelest inwardly little or no devotion, '
+            'yet not to be too much cast down, nor to grieve out of measure. God ofttimes giveth in one '
+            'short moment what He hath long time denied; He sometimes giveth at the end what at the '
+            'beginning of prayer He hath deferred to give.'
+        ),
+    },
+    "mill": {
+        "name": "Mill",
+        "work": "On Liberty",
+        "text": (
+            'I have already observed that, owing to the absence of any recognised general principles, '
+            'liberty is often granted where it should be withheld, as well as withheld where it should be '
+            'granted; and one of the cases in which, in the modern European world, the sentiment of '
+            'liberty is the strongest, is a case where, in my view, it is altogether misplaced. A person '
+            'should be free to do as he likes in his own concerns; but he ought not to be free to do as '
+            'he likes in acting for another, under the pretext that the affairs of another are his own '
+            'affairs.'
+        ),
+    },
+    "newman": {
+        "name": "Newman",
+        "work": "The Idea of a University",
+        "text": (
+            'Surely we are not driven to theories of this kind, in order to vindicate the value and '
+            'dignity of Liberal Knowledge. Surely the real grounds on which its pretensions rest are not '
+            'so very subtle or abstruse, so very strange or improbable. Surely it is very intelligible to '
+            'say, and that is what I say here, that Liberal Education, viewed in itself, is simply the '
+            'cultivation of the intellect, as such, and its object is nothing more or less than '
+            'intellectual excellence. Every thing has its own perfection, be it higher or lower in the '
+            'scale of things; and the perfection of one is not the perfection of another.'
+        ),
+    },
+    "thoreau": {
+        "name": "Thoreau",
+        "work": "A Plea for Captain John Brown",
+        "text": (
+            'I trust that you will pardon me for being here. I do not wish to force my thoughts upon you, '
+            'but I feel forced myself. Little as I know of Captain Brown, I would fain do my part to '
+            'correct the tone and the statements of the newspapers, and of my countrymen generally, '
+            'respecting his character and actions. It costs us nothing to be just. We can at least '
+            'express our sympathy with, and admiration of, him and his companions, and that is what I now '
+            'propose to do. First, as to his history. I will endeavor to omit, as much as possible, what '
+            'you have already read.'
+        ),
+    },
+}
+
+# Three short Scripture quotations (King James Version), each under 40 words.
+SCRIPTURE_SHORT = [
+    {
+        "lead": "As the apostle puts it,",
+        "text": (
+            "And we know that all things work together for good to them that love God, to them "
+            "who are the called according to his purpose."
+        ),
+        "ref": "(Rom. 8:28)",
+    },
+    {
+        "lead": "The psalmist says of the law,",
+        "text": "Thy word is a lamp unto my feet, and a light unto my path.",
+        "ref": "(Ps. 119:105)",
+    },
+    {
+        "lead": "The proverb counsels,",
+        "text": "Trust in the LORD with all thine heart; and lean not unto thine own understanding.",
+        "ref": "(Prov. 3:5)",
+    },
+]
+# One longer passage (King James Version) set as a block quote.
+SCRIPTURE_BLOCK = {
+    "lead": "The twenty-third psalm says it plainly:",
+    "text": (
+        "The LORD is my shepherd; I shall not want. He maketh me to lie down in green pastures: he "
+        "leadeth me beside the still waters. He restoreth my soul: he leadeth me in the paths of "
+        "righteousness for his name's sake. Yea, though I walk through the valley of the shadow of "
+        "death, I will fear no evil: for thou art with me; thy rod and thy staff they comfort me."
+    ),
+    "ref": "(Ps. 23:1-4)",
+}
+# Turabian notes that carry a citation plus one sentence of the writer's own,
+# added after the note's citation.
+DISCURSIVE_NOTES = [
+    "The point is easy to miss, and later readers have often passed over it.",
+    "I take the plain reading here, though the wording allows another.",
+    "This is not the only place where the author turns an objection into an argument.",
+    "The same claim returns later in a sharper form, as the next section shows.",
+    "Readers who find this too strong should compare the more cautious wording of the opening.",
+    "I have kept the author's emphasis, since the argument depends on it.",
+]
+# Student writing that is indented by hand but is not a quotation.
+OWN_INDENTED = {
+    "prayer": PRAYER_LINES,
+    "poem": [
+        "The morning comes with little noise,",
+        "a kettle, and a window's light,",
+        "and what I meant to carry through",
+        "is set beside me for the day.",
+        "I did not choose the hour I woke,",
+        "but I may choose the way I go.",
+    ],
+    "outline": [
+        "1. The problem of attention",
+        "2. Two older answers to it",
+        "3. What the objection overlooks",
+        "4. A practical conclusion",
+    ],
+    "letter": [LETTER_OPEN, *LETTER_CLOSE],
+}

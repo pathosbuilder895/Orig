@@ -41,6 +41,7 @@ import re
 import shutil
 import subprocess
 import sys
+import textwrap
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -118,10 +119,52 @@ FORMAT_OF = {
     "neg_letter": "MLA",
 }
 VARIANTS = MAIN + EDGE + NEGATIVE + CONTROLS
+
+# Quotation cases (``--quotes``). Prose alone is their control, except the
+# hand-indented student writing, whose control is the same text unindented.
+QUOTE_VARIANTS = [
+    "block_quote",
+    "block_quote_manual",
+    "block_quote_note",
+    "block_quotes_many",
+    "scripture_short",
+    "scripture_block",
+    "turabian_discursive_notes",
+    "neg_indented_own",
+]
+QUOTE_CONTROLS = ["prose_indented_own"]
+CONTROL_OF.update({v: "prose" for v in QUOTE_VARIANTS})
+CONTROL_OF["neg_indented_own"] = "prose_indented_own"
+FORMAT_OF.update(turabian_discursive_notes="Turabian", neg_indented_own="MLA")
+FRESH_DIRS = {
+    "emerson": CORPUS / "emerson",
+    "thoreau": CORPUS / "thoreau",
+    "franklin": ROOT / "validation" / "genre_2026-08" / "corpus" / "franklin",
+}
 SAMPLE_VARIANTS = [*MAIN, "markdown_apa"]
 
 
 # ── Prose ────────────────────────────────────────────────────────────────────
+
+
+def paragraph_blocks(raw: str) -> list[str]:
+    """Blocks of a corpus file: split at blank lines. A file with no blank line
+    at all is either one paragraph per long line (Emerson) or one run of text
+    (hard-wrapped lines, or one line: Thoreau, Franklin), which is cut at
+    sentence ends into paragraphs of about 150 words."""
+    if re.search(r"\n[ \t]*\n", raw.strip()):
+        return re.split(r"\n\s*\n", raw)
+    lines = [ln for ln in raw.splitlines() if ln.strip()]
+    if len(lines) > 1 and sorted(len(ln.split()) for ln in lines)[len(lines) // 2] >= 40:
+        return lines
+    out, cur, n = [], [], 0
+    for s in sentences(re.sub(r"\s+", " ", raw).strip()):
+        cur.append(s)
+        n += len(s.split())
+        if n >= 150:
+            out.append(" ".join(cur))
+            cur, n = [], 0
+    return out + ([" ".join(cur)] if cur else [])
 
 
 def clean_paragraphs(raw: str) -> list[str]:
@@ -130,7 +173,7 @@ def clean_paragraphs(raw: str) -> list[str]:
     ("CH. I.") and lists of notes ("(1) Psalm ...") dropped, so the prose
     reads like a paper's body."""
     out = []
-    for blk in re.split(r"\n\s*\n", raw):
+    for blk in paragraph_blocks(raw):
         p = re.sub(r"\s+", " ", " ".join(ln.strip() for ln in blk.splitlines() if ln.strip()))
         if len(p.split()) < 25 or re.match(r"^(?:CH\.|CHAPTER\b|\(\d+\))", p):
             continue
@@ -152,6 +195,8 @@ def take_words(paras: list[str], target: int) -> tuple[list[str], list[str]]:
 
 
 def author_files(author: str) -> list[str]:
+    if author in FRESH_DIRS:  # the first five files, in sorted order
+        return sorted(glob.glob(str(FRESH_DIRS[author] / "*.txt")))[:5]
     return sorted(glob.glob(str(CORPUS / author / "*part_0*.txt")))
 
 
@@ -406,8 +451,14 @@ def notes_for(author: str, rng: random.Random) -> list[str]:
 @dataclass
 class Para:
     segs: list[tuple[str, str]]  # (text, true kind)
-    style: str = "body"  # body|left|center|title|heading|hanging|blank|right
+    # body|left|center|title|heading|hanging|blank|right|quote|quote_manual
+    # quote is Word's Quote style; quote_manual is a plain paragraph with a
+    # left indent of 0.5 inch and no first-line indent.
+    style: str = "body"
     page_break: bool = False
+    # a real footnote reference at the end of the paragraph (.docx); pastes
+    # carry its superscript number as a note_marker segment
+    note_ref: bool = False
 
     @property
     def text(self) -> str:
@@ -544,12 +595,19 @@ def build(author: str, variant: str, mode: str) -> Doc:
         if variant == "prose_letter":
             d.add(C.LETTER_OPEN, "prose", "left")
         prose_paras(d, paras)
+        if variant == "prose_indented_own":
+            insert_own_blocks(d, 0, m, "left")
         if variant == "prose_sermon_prayer":
             for line in C.PRAYER_LINES:
                 d.add(line, "prose", "left")
         if variant == "prose_letter":
             for line in C.LETTER_CLOSE:
                 d.add(line.format(first=m["student"][0]), "prose", "left")
+        return d
+
+    if variant in QUOTE_PROSE:
+        prose_paras(d, list(pr["paras"]))
+        add_quotes(d, author, variant, docx)
         return d
 
     if variant in ("mla", "mla_unheaded_refs", "mla_short_long_refs") or variant.startswith("neg_"):
@@ -562,7 +620,10 @@ def build(author: str, variant: str, mode: str) -> Doc:
             paras.insert(len(paras) // 2, C.REFERENCES_PROSE.format(name=m["name"]))
         if variant == "neg_letter":
             d.add(C.LETTER_OPEN, "prose", "left")
+        base = len(d.paras)
         prose_paras(d, paras)
+        if variant == "neg_indented_own":
+            insert_own_blocks(d, base, m, "quote_manual")
         if variant == "neg_sermon_prayer":
             for line in C.PRAYER_LINES:
                 d.add(line, "prose", "left")
@@ -621,6 +682,8 @@ def build(author: str, variant: str, mode: str) -> Doc:
     ):
         d.add(line, "title_page", "center" if line else "blank")
     notes = notes_for(author, rng)
+    if variant == "turabian_discursive_notes":
+        notes = [f"{n} {own}" for n, own in zip(notes, C.DISCURSIVE_NOTES, strict=True)]
     prose_paras(d, pr["paras"], markers=note_markers(pr["paras"]), first_break=True)
     if docx:
         d.footnotes = notes
@@ -636,10 +699,115 @@ def build(author: str, variant: str, mode: str) -> Doc:
     return d
 
 
+# ── Quotations ───────────────────────────────────────────────────────────────
+
+QUOTE_PROSE = {
+    "block_quote",
+    "block_quote_manual",
+    "block_quote_note",
+    "block_quotes_many",
+    "scripture_short",
+    "scripture_block",
+}
+# Where the quotes go: after these paragraphs (0-based) of the paper's prose.
+QUOTE_AFTER = {"block_quotes_many": [1, 3, 5]}
+SCRIPTURE_SHORT_AT = [1, 2, 4]
+OWN_BLOCKS = ["prayer", "poem", "outline", "letter"]
+
+
+def quote_sources(author: str, n: int = 1) -> list[dict]:
+    """``n`` block quotes by other authors, chosen by the paper author's place
+    in the author list (never the paper author's own words)."""
+    order = [*C.AUTHORS, *C.SPLIT["fresh"]]
+    keys = sorted(C.BLOCK_QUOTES)
+    k = order.index(author)
+    picks = []
+    while len(picks) < n:
+        key = keys[k % len(keys)]
+        k += 1
+        if key != author and key not in picks:
+            picks.append(key)
+    return [C.BLOCK_QUOTES[key] for key in picks]
+
+
+def _quote_para(src: dict, style: str, cite: bool, note_ref: bool) -> Para:
+    segs = [(src["text"] + (f" ({src['name']}, {src['work']})" if cite else ""), "quotation")]
+    if note_ref:
+        segs.append(("1", "note_marker"))
+    return Para(segs, style, note_ref=note_ref)
+
+
+def add_quotes(d: Doc, author: str, variant: str, docx: bool) -> None:
+    """Quotation variants over a prose-only document (``d`` holds the paper's
+    paragraphs, nothing else yet)."""
+    paras = d.paras
+    if variant == "scripture_short":
+        for src, at in zip(C.SCRIPTURE_SHORT, SCRIPTURE_SHORT_AT, strict=True):
+            paras[at].segs += [
+                (f" {src['lead']} ", "prose"),
+                (f'"{src["text"]}"', "quotation"),
+                (f" {src['ref']}.", "prose"),
+            ]
+        return
+    if variant == "scripture_block":
+        src = C.SCRIPTURE_BLOCK
+        paras[2].segs.append((f" {src['lead']}", "prose"))
+        quote = Para([(f"{src['text']} {src['ref']}", "quotation")], "quote_manual")
+        paras.insert(3, quote)
+        return
+    n = 3 if variant == "block_quotes_many" else 1
+    after = sorted({min(a, len(paras) - 1) for a in QUOTE_AFTER.get(variant, [2])})
+    style = "quote" if variant in ("block_quote", "block_quotes_many") else "quote_manual"
+    note = variant == "block_quote_note"
+    for src, at in reversed(list(zip(quote_sources(author, n), after, strict=True))):
+        paras[at].segs.append((f" {src['name']} puts the matter in these words:", "prose"))
+        paras.insert(at + 1, _quote_para(src, style, cite=not note, note_ref=note))
+        if note:
+            if docx:
+                d.footnotes = [f"{src['name']}, {src['work']}."]
+
+
+def insert_own_blocks(d: Doc, base: int, m: dict, style: str) -> None:
+    """The writer's own prayer, poem, outline and letter lines, set in as
+    paragraphs (hand-indented when ``style`` is quote_manual). Prose, always."""
+    at_end: list[tuple[int, list[Para]]] = []
+    n = len(d.paras) - base
+    for k, name in enumerate(OWN_BLOCKS):
+        after = int(n * (k + 1) / (len(OWN_BLOCKS) + 1)) - 1  # spread through the paper
+        lines = [ln.format(first=m["student"][0]) for ln in C.OWN_INDENTED[name]]
+        at_end.append((base + after, [Para([(ln, "prose")], style) for ln in lines]))
+    for idx, block in sorted(at_end, reverse=True):
+        d.paras[idx + 1 : idx + 1] = block
+
+
 # ── Rendering ────────────────────────────────────────────────────────────────
 
 
-def render_paste(d: Doc, sep: str) -> tuple[str, list[str]]:
+def _indented(text: str, kinds: list[str]) -> tuple[str, list[str]]:
+    """``text`` wrapped at 70 columns with every line indented four spaces (a
+    block quote as a plain-text paste shows it). Each non-space character keeps
+    its label; the added spaces and line ends take the label of the character
+    they sit before."""
+    wrapped = "\n".join(
+        "    " + ln
+        for ln in textwrap.wrap(text, width=70, break_long_words=False, break_on_hyphens=False)
+    )
+    out, i = [], 0
+    for ch in wrapped:
+        if not ch.isspace():
+            while text[i].isspace():
+                i += 1
+            out.append(kinds[i])
+            i += 1
+        else:
+            out.append(kinds[min(i, len(kinds) - 1)])
+    return wrapped, out
+
+
+def render_paste(d: Doc, sep: str, indent_quotes: bool = False) -> tuple[str, list[str]]:
+    """The document as pasted text. With ``indent_quotes`` a quote paragraph is
+    wrapped and indented as a plain-text paste of a Word block quote is; a
+    document without quote paragraphs reads the same either way."""
     text, kinds = [], []
     for p in d.paras:
         if p.style == "blank" or not p.text:
@@ -647,9 +815,12 @@ def render_paste(d: Doc, sep: str) -> tuple[str, list[str]]:
         if text:
             text.append(sep)
             kinds.extend([L.SEP] * len(sep))
-        for t, k in p.segs:
-            text.append(t)
-            kinds.extend([k] * len(t))
+        ptext = p.text
+        pkinds = [k for t, k in p.segs for _ in t]
+        if indent_quotes and p.style in ("quote", "quote_manual"):
+            ptext, pkinds = _indented(ptext, pkinds)
+        text.append(ptext)
+        kinds.extend(pkinds)
     return "".join(text), kinds
 
 
@@ -718,7 +889,7 @@ def render_docx(d: Doc) -> bytes:
     }
     first_para = True
     for p in d.paras:
-        style = {"title": "Title", "heading": "Heading 1"}.get(p.style)
+        style = {"title": "Title", "heading": "Heading 1", "quote": "Quote"}.get(p.style)
         if first_para:
             par = doc.paragraphs[0] if doc.paragraphs else doc.add_paragraph()
             if style:
@@ -733,6 +904,8 @@ def render_docx(d: Doc) -> bytes:
             pf.first_line_indent = Inches(0.5)
         elif p.style == "hanging":
             pf.left_indent, pf.first_line_indent = Inches(0.5), Inches(-0.5)
+        elif p.style == "quote_manual":
+            pf.left_indent, pf.first_line_indent = Inches(0.5), Inches(0)
         if p.page_break:
             pf.page_break_before = True
         for t, k in p.segs:
@@ -816,32 +989,46 @@ def soffice_pdfs(docx_paths: list[Path], outdir: Path) -> None:
         )
 
 
-def main() -> None:
+def main(quotes: bool = False, pdf: bool = True) -> None:
+    """Build ``cases.jsonl.xz``; with ``quotes``, build ``cases_quotes.jsonl.xz``
+    instead (the quotation variants and their controls, for the nine authors
+    and the three fresh ones) and leave every other committed file alone. With
+    ``pdf`` false the PDF input is skipped and no LibreOffice is needed."""
     from pypdf import PdfReader
 
     from original.upload_utils import extract_text_from_bytes
 
     split_of = {a: s for s, names in C.SPLIT.items() for a in names}
+    authors = [*C.AUTHORS, *C.SPLIT["fresh"]] if quotes else C.AUTHORS
+    variants = [*QUOTE_VARIANTS, "prose", *QUOTE_CONTROLS] if quotes else VARIANTS
+    inputs = [i for i in INPUTS if pdf or i != "pdf"]
     build_dir = HERE / "build"
-    if build_dir.exists():
-        shutil.rmtree(build_dir)
-    (build_dir / "files").mkdir(parents=True)
-    samples = HERE / "samples"
-    if samples.exists():
-        shutil.rmtree(samples)
-    samples.mkdir()
+    files_dir = build_dir / ("quotes_files" if quotes else "files")
+    if quotes:
+        if files_dir.exists():
+            shutil.rmtree(files_dir)
+        files_dir.mkdir(parents=True)
+    else:
+        if build_dir.exists():
+            shutil.rmtree(build_dir)
+        files_dir.mkdir(parents=True)
+        samples = HERE / "samples"
+        if samples.exists():
+            shutil.rmtree(samples)
+        samples.mkdir()
 
     docs: dict[tuple[str, str], tuple[Doc, Doc]] = {}
     docx_paths = []
-    for a in C.AUTHORS:
-        for v in VARIANTS:
+    for a in authors:
+        for v in variants:
             paste_doc, docx_doc = build(a, v, "paste"), build(a, v, "docx")
             docs[(a, v)] = (paste_doc, docx_doc)
-            path = build_dir / "files" / f"{a}__{v}.docx"
+            path = files_dir / f"{a}__{v}.docx"
             path.write_bytes(render_docx(docx_doc))
             docx_paths.append(path)
-    print(f"wrote {len(docx_paths)} .docx; converting to PDF", flush=True)
-    soffice_pdfs(docx_paths, build_dir / "files")
+    if pdf:
+        print(f"wrote {len(docx_paths)} .docx; converting to PDF", flush=True)
+        soffice_pdfs(docx_paths, files_dir)
 
     records = []
     for (a, v), (paste_doc, docx_doc) in docs.items():
@@ -850,11 +1037,11 @@ def main() -> None:
             "split": split_of[a],
             "variant": v,
             "format": FORMAT_OF.get(v, "prose only"),
-            "is_control": v in CONTROLS,
+            "is_control": v in CONTROLS or v in QUOTE_CONTROLS,
             "control": CONTROL_OF.get(v),
         }
         for inp, sep in (("paste", "\n\n"), ("paste_word", "\n")):
-            text, kinds = render_paste(paste_doc, sep)
+            text, kinds = render_paste(paste_doc, sep, inp == "paste")
             records.append(
                 {
                     **base,
@@ -866,33 +1053,40 @@ def main() -> None:
                     "unattributed": 0,
                 }
             )
-        pdf_path = build_dir / "files" / f"{a}__{v}.pdf"
-        pages = len(PdfReader(str(pdf_path)).pages)
-        for inp, path in (("docx", build_dir / "files" / f"{a}__{v}.docx"), ("pdf", pdf_path)):
+        pdf_path = files_dir / f"{a}__{v}.pdf"
+        pages = len(PdfReader(str(pdf_path)).pages) if pdf else None
+        for inp, path in (("docx", files_dir / f"{a}__{v}.docx"), ("pdf", pdf_path)):
+            if inp not in inputs:
+                continue
             text = extract_text_from_bytes(path.read_bytes(), path.name)
-            res = L.align(text, flow_units(docx_doc), floating_units(docx_doc, pages))
-            records.append(
-                {
-                    **base,
-                    "input": inp,
-                    "text": text,
-                    "labels": L.rle(res["labels"]),
-                    "source": res["source"],
-                    "lost": res["lost"],
-                    "unattributed": res["unattributed"],
-                    "pages": pages,
-                }
-            )
-        if a == SAMPLE_AUTHOR and v in SAMPLE_VARIANTS:
+            res = L.align(text, flow_units(docx_doc), floating_units(docx_doc, pages or 1))
+            rec = {
+                **base,
+                "input": inp,
+                "text": text,
+                "labels": L.rle(res["labels"]),
+                "source": res["source"],
+                "lost": res["lost"],
+                "unattributed": res["unattributed"],
+            }
+            if pages:
+                rec["pages"] = pages
+            records.append(rec)
+        if not quotes and a == SAMPLE_AUTHOR and v in SAMPLE_VARIANTS:
             for ext in ("docx", "pdf"):
-                shutil.copy(build_dir / "files" / f"{a}__{v}.{ext}", samples / f"{v}.{ext}")
+                shutil.copy(files_dir / f"{a}__{v}.{ext}", samples / f"{v}.{ext}")
             (samples / f"{v}.txt").write_text(render_paste(paste_doc, "\n\n")[0], encoding="utf-8")
     for r in records:
         r["case_id"] = f"{r['author']}/{r['variant']}/{r['input']}"
         r["sha256"] = hashlib.sha256(r["text"].encode("utf-8")).hexdigest()
-    baselines = {a: baseline_texts(a) for a in C.AUTHORS}
-    lo = subprocess.run(["soffice", "--version"], capture_output=True, text=True).stdout.strip()
-    with lzma.open(HERE / "cases.jsonl.xz", "wt", encoding="utf-8", preset=9) as fh:
+    baselines = {a: baseline_texts(a) for a in authors}
+    lo = (
+        subprocess.run(["soffice", "--version"], capture_output=True, text=True).stdout.strip()
+        if pdf
+        else None
+    )
+    out_name = "cases_quotes.jsonl.xz" if quotes else "cases.jsonl.xz"
+    with lzma.open(HERE / out_name, "wt", encoding="utf-8", preset=9) as fh:
         fh.write(
             json.dumps(
                 {
@@ -909,7 +1103,7 @@ def main() -> None:
         for r in records:
             fh.write(json.dumps(r) + "\n")
     print(
-        f"{len(records)} records ({len(docs)} documents x {len(INPUTS)} inputs); "
+        f"{len(records)} records ({len(docs)} documents x {len(inputs)} inputs); "
         f"unattributed chars total {sum(r['unattributed'] for r in records)}"
     )
 
@@ -985,7 +1179,10 @@ def reextract(out_name: str = "cases_after.jsonl.xz") -> None:
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] == ["--reextract"]:
+    args = sys.argv[1:]
+    if args == ["--reextract"]:
         reextract()
+    elif set(args) <= {"--quotes", "--no-pdf"}:
+        main(quotes="--quotes" in args, pdf="--no-pdf" not in args)
     else:
-        main()
+        sys.exit("usage: make_cases.py [--quotes] [--no-pdf] | --reextract")
