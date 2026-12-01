@@ -563,3 +563,17 @@ def test_the_guard_has_its_own_audit_line(
     for line in guard_lines:
         assert line.startswith("block_quote_guard applied=1 measurement=matter source=staff ")
         assert sid not in line and "Who shall separate" not in line
+
+
+def test_the_opportunity_count_is_zero_for_a_mask_of_the_wrong_shape():
+    """``score()`` abstains on a route mask of the wrong shape, so the audit
+    count is 0 for it, never an IndexError (a guarded feature can still be
+    listed in ``unmeasured_features``)."""
+    result = SimpleNamespace(unmeasured_features=["block_quote_rate", "that_which_ratio"])
+    count = students_scoring._opportunity_count
+    full = np.zeros(FEATURE_DIM, dtype=bool)
+    full[ALL_FEATURE_CODES.index("that_which_ratio")] = True
+    assert count(result, full) == 1
+    assert count(result, None) == 0
+    for wrong in (full[:3], np.zeros((2, FEATURE_DIM), dtype=bool), np.ones(FEATURE_DIM + 1, bool)):
+        assert count(result, wrong) == 0

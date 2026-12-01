@@ -17,7 +17,7 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, Request
 
 from .. import measurement as _measurement
-from ..constants import ALL_FEATURE_CODES
+from ..constants import ALL_FEATURE_CODES, FEATURE_DIM
 from ..features import block_quotes as _bq
 from ..features import feature_flags as _ff
 from ..features import part_overrides as _po
@@ -100,8 +100,9 @@ def _opportunity_count(result, mask) -> int:
     fault and has its own line (``block_quote_guard``). Whenever the guard
     did not apply this is ``len(unmeasured_features)``, as before the guard;
     when it did, a guarded feature the mask also marks was in the mask's own
-    count anyway (score() leaves out the same compared features for both)."""
-    if mask is None:
+    count anyway (score() leaves out the same compared features for both).
+    0 for no mask or one of the wrong shape, which score() does not apply."""
+    if mask is None or getattr(mask, "shape", None) != (FEATURE_DIM,):
         return 0
     return sum(1 for code in result.unmeasured_features or () if mask[_CODE_INDEX[code]])
 
