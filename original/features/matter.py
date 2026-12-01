@@ -157,19 +157,37 @@ PDF_PAGE_BREAK = "\n" + PAGE_MARK * 2 + "\n"
 #: whitespace to Python, so ``strip`` would drop it: ``upload_utils``
 #: keeps it where a route strips an upload (``strip_upload``).
 PDF_TAG = "\n" + PAGE_MARK * 3
+#: Appended to every text read from a .docx since fact lines were kept (tag
+#: version 1; ``features.docx_facts``): a newline and five marks, so a later
+#: step can tell a .docx read with facts from one stored before.
+DOCX_TAG = "\n" + PAGE_MARK * 5
+#: The text of a .docx fact line (``features.docx_facts`` writes and reads
+#: it): four marks, then ten characters, each a mark (0) or U+2007 FIGURE
+#: SPACE (1). It sits alone on its line, just before the paragraph it
+#: describes. The one definition of the shape: everything below and
+#: ``docx_facts`` are built from it.
+FACT_LINE_PATTERN = r"\x1f{4}[\x1f\u2007]{10}"
+#: A fact line alone on its line, with its own newline.
+FACT_LINE = re.compile("^" + FACT_LINE_PATTERN + "\n", re.MULTILINE)
+# A fact line as the readers drop it: with its own newline, except at the very
+# end of the text or just before a tag, where that newline is the tag's.
+_FACT_LINE_DROP = "^" + FACT_LINE_PATTERN + r"(?:(?=\n\x1f{3}\Z|\n\x1f{5}\Z|\Z)|\n)"
+_DOCX_TAG_DROP = r"\n\x1f{5}\Z"
 #: A stored page marker or PDF tag. ``features.preprocess`` drops them before
 #: anything is measured (and ``evidence.engine_view`` mirrors that), as do the
 #: duplicate checks and the raw-text experts, so a paper with page markers
 #: measures and hashes exactly as the same paper extracted before they were
 #: kept.
 #:
-#: It also matches the two things a .docx upload adds the same way (see
-#: ``features.docx_facts``): a fact line (four marks and ten marks or
-#: no-break spaces, alone on a line, with its own newline) and the .docx tag
-#: (a newline and five marks at the very end).
+#: It also matches the two things a .docx upload adds the same way: a fact
+#: line (``FACT_LINE_PATTERN``, alone on its line) and the .docx tag
+#: (``DOCX_TAG``, at the very end).
 LONE_PAGE_MARK = re.compile(
-    r"^\x1f{4}[\x1f\u2007]{10}\n|^\x1f{1,2}$|\n\x1f{3}\Z|\n\x1f{5}\Z", re.MULTILINE
+    _FACT_LINE_DROP + r"|^\x1f{1,2}$|\n\x1f{3}\Z|" + _DOCX_TAG_DROP, re.MULTILINE
 )
+#: Only what a .docx adds: its fact lines and its tag. Page markers and the
+#: PDF tag are left where they are (``docx_facts.without_facts``).
+DOCX_FACTS = re.compile(_FACT_LINE_DROP + "|" + _DOCX_TAG_DROP, re.MULTILINE)
 
 
 def without_page_breaks(text: str) -> str:
@@ -465,8 +483,18 @@ def _is_mark_line(raw: str) -> bool:
     return raw in (PAGE_MARK, PAGE_MARK * 2)
 
 
+_FACT_LINE_TEXT = re.compile(FACT_LINE_PATTERN)
+
+
 def _doc(text: str) -> _Doc:
-    spans = _lines(text)
+    # A .docx's fact lines and tag (``features.docx_facts``) are not lines of
+    # the paper: the rules read the text as if they were not there. Every
+    # other line keeps its offsets, and the lines stop where the tag starts,
+    # as they stop where the text does without it.
+    spans = [s for s in _lines(text) if not _FACT_LINE_TEXT.fullmatch(s[2])]
+    if text.endswith(DOCX_TAG):
+        end = len(text) - len(DOCX_TAG)
+        spans = [(a, min(b, end), raw) for a, b, raw in spans if a < end]
     lines_raw = [s for _, _, s in spans]
     lines = [s.replace(PAGE_MARK, "") for _, _, s in spans]  # only uploads carry marks
     brk, pending = [], False

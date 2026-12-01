@@ -19,24 +19,42 @@ footnote reference; list item; heading style.
 A text read from a .docx also ends with ``DOCX_TAG`` (a newline and five
 U+001F), the way a PDF ends with ``matter.PDF_TAG``, so a later step can tell
 a text with facts from one stored before facts existed (tag version 1).
+
+Both shapes are defined once, in ``features.matter`` (``FACT_LINE_PATTERN``,
+``DOCX_TAG``), which drops them and must not import this module; this module
+writes and reads the bits. The splitter (``matter._doc``) skips fact lines
+and the tag, so its rules read a .docx exactly as the same text without them.
+Readers that keep page markers (the context resolvers, the tension arc) take
+their text through ``without_facts``.
 """
 
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass
 
-from .matter import _is_mark_line
+from .matter import DOCX_FACTS, DOCX_TAG, FACT_LINE, FACT_LINE_PATTERN, PAGE_MARK, PDF_TAG
 
-FACT_PREFIX = "\x1f" * 4
-ZERO = "\x1f"
-ONE = " "
+__all__ = [
+    "DOCX_TAG",
+    "FACT_LINE",
+    "FACT_LINE_PATTERN",
+    "FACT_PREFIX",
+    "N_BITS",
+    "ONE",
+    "ZERO",
+    "ParagraphFacts",
+    "decode",
+    "encode",
+    "facts_by_paragraph",
+    "is_docx_read",
+    "without_facts",
+]
+
+FACT_PREFIX = PAGE_MARK * 4
+ZERO = PAGE_MARK
+#: U+2007 FIGURE SPACE: whitespace to Python, not a line break, not a word.
+ONE = "\u2007"
 N_BITS = 10
-#: Ends every text read from a .docx (tag version 1).
-DOCX_TAG = "\n" + "\x1f" * 5
-
-#: A fact line with its own newline.
-FACT_LINE = re.compile(r"^\x1f{4}[\x1f ]{10}\n", re.MULTILINE)
 
 _LENGTH = len(FACT_PREFIX) + N_BITS
 
@@ -67,7 +85,7 @@ def decode(line: str) -> ParagraphFacts | None:
     """The facts a fact line holds, or None if ``line`` is not exactly one."""
     if len(line) != _LENGTH or not line.startswith(FACT_PREFIX):
         return None
-    body = line[len(FACT_PREFIX):]
+    body = line[len(FACT_PREFIX) :]
     if any(c not in (ZERO, ONE) for c in body):
         return None
     b = [c == ONE for c in body]
@@ -90,10 +108,10 @@ def facts_by_paragraph(text: str) -> list[tuple[int, int, int, ParagraphFacts]]:
     character of its last line, not counting that line's newline. A fact line
     followed by no paragraph gives nothing."""
     body = text
-    if body.endswith(DOCX_TAG):
-        body = body[: -len(DOCX_TAG)]
-    elif body.endswith("\n" + "\x1f" * 3):
-        body = body[:-4]
+    for tag in (DOCX_TAG, PDF_TAG):
+        if body.endswith(tag):
+            body = body[: -len(tag)]
+            break
     out: list[tuple[int, int, int, ParagraphFacts]] = []
     pos = 0
     lines: list[tuple[int, str]] = []
@@ -110,7 +128,7 @@ def facts_by_paragraph(text: str) -> list[tuple[int, int, int, ParagraphFacts]]:
         j = i + 1
         while j < len(lines):
             r = lines[j][1]
-            if not r.strip() or _is_mark_line(r) or decode(r) is not None:
+            if not r.strip():  # blank, a page mark or a fact line (all whitespace)
                 break
             j += 1
         if j > i + 1:
@@ -118,3 +136,11 @@ def facts_by_paragraph(text: str) -> list[tuple[int, int, int, ParagraphFacts]]:
             out.append((start, lines[i + 1][0], last_start + len(last), facts))
         i = j
     return out
+
+
+def without_facts(text: str) -> str:
+    """``text`` without its fact lines and .docx tag, and nothing else: page
+    markers and the PDF tag stay. For readers that take the stored text with
+    its page markers (the context resolvers, the tension arc), so a .docx
+    read with facts reads exactly as one read before them."""
+    return DOCX_FACTS.sub("", text) if PAGE_MARK in text else text

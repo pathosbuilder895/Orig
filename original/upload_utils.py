@@ -51,8 +51,14 @@ from __future__ import annotations
 import hashlib
 import io
 
-from .features.docx_facts import DOCX_TAG
-from .features.matter import PAGE_BREAK, PDF_PAGE_BREAK, PDF_TAG, without_page_breaks
+from .features.matter import (
+    DOCX_TAG,
+    FACT_LINE,
+    PAGE_BREAK,
+    PDF_PAGE_BREAK,
+    PDF_TAG,
+    without_page_breaks,
+)
 
 ACCEPTED = ".txt, .pdf, .docx"
 
@@ -118,15 +124,24 @@ def word_count(text: str) -> int:
 
 
 def strip_upload(text: str) -> str:
-    """``text.strip()`` that keeps a PDF's tag (``matter.PDF_TAG``) or a
-    .docx's tag (``docx_facts.DOCX_TAG``): the tags are whitespace to Python,
-    so a plain strip would drop them and the paper would no longer be known
-    as a PDF or a .docx."""
+    """``text.strip()`` that keeps what an upload marks at its ends: a PDF's
+    tag (``matter.PDF_TAG``) or a .docx's tag (``matter.DOCX_TAG``), and a
+    .docx's fact line before its first paragraph (``features.docx_facts``).
+    They are whitespace to Python, so a plain strip would drop them: the
+    paper would no longer be known as a PDF or a .docx, and its first
+    paragraph would lose its facts. A fact line with no paragraph right
+    after it is not kept (it would describe the next one)."""
     out = text.strip()
-    if out and text.endswith(PDF_TAG):
-        return out + PDF_TAG
-    if out and text.endswith(DOCX_TAG):
-        return out + DOCX_TAG
+    if not out:
+        return out
+    if text.endswith(PDF_TAG):
+        out += PDF_TAG
+    elif text.endswith(DOCX_TAG):
+        out += DOCX_TAG
+    head = text.lstrip(" \t\r\n")
+    lead = FACT_LINE.match(head)
+    if lead is not None and head[lead.end() :].split("\n", 1)[0].strip():
+        out = lead.group() + out
     return out
 
 
