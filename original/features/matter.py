@@ -1040,11 +1040,12 @@ def find_parts(text: str) -> Parts:
             continue
         maybe_out.append(r)
     # Block quotes of a .docx, read from the fact lines of the whole stored
-    # text. One that overlaps a part set aside is part of that part.
+    # text. The parts set aside are never the body; one that overlaps a
+    # part set aside is part of that part.
     from . import block_quotes  # block_quotes imports this module
 
-    found = block_quotes.find(text)
     aside = [(r.start, r.end) for r in out]
+    found = block_quotes.find(text, aside)
 
     def free(a: int, b: int) -> bool:
         return not any(s < b and a < e for s, e in aside)

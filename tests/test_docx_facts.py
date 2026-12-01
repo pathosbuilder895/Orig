@@ -550,6 +550,202 @@ def test_the_usual_indent_and_spacing_skip_lists_headings_and_quotes():
     )
 
 
+def _read_both(build) -> tuple[str, str]:
+    """The text of a .docx that ``build(doc)`` fills, and what the reader
+    returned before page markers and fact lines (its own copy, as in
+    ``tests/test_upload_structure.py``)."""
+    import io
+
+    from docx import Document
+
+    from original.upload_utils import extract_text_from_bytes
+
+    doc = Document()
+    build(doc)
+    buf = io.BytesIO()
+    doc.save(buf)
+    old = Document(io.BytesIO(buf.getvalue()))
+    return (
+        extract_text_from_bytes(buf.getvalue(), "p.docx"),
+        "\n\n".join(p.text for p in old.paragraphs if p.text.strip()),
+    )
+
+
+STANZA = "Who shall separate us from the love of Christ?"
+CLOSE = "Nay, in all these things we are more than conquerors."
+QUOTED = ParagraphFacts(True, 0, False, False, False, False, False)
+LISTED = ParagraphFacts(False, 0, False, False, False, True, False)
+
+
+def test_every_piece_of_a_soft_broken_paragraph_carries_its_fact_line():
+    """A soft line break is a newline in the paragraph's text, so two of them
+    leave a blank line inside one paragraph. The paragraph's fact line goes
+    before each blank-separated piece (after any leading blank lines), so no
+    piece of a quote or a list item reads as body prose and no fact line is
+    left with a blank line after it. Body prose gets none, broken or not.
+    Without the fact lines the text is the old reader's, exactly."""
+    from docx.shared import Inches
+
+    def build(doc):
+        doc.add_paragraph(LONG)
+        r = doc.add_paragraph(style="Quote").add_run(STANZA)
+        r.add_break()
+        r.add_break()
+        r.add_text(CLOSE)
+        lead = doc.add_paragraph(style="Quote").add_run()
+        lead.add_break()
+        lead.add_text(CLOSE + " Again.")
+        r = doc.add_paragraph(style="List Number").add_run("First point.")
+        r.add_break()
+        r.add_tab()  # a line of whitespace is a blank line too
+        r.add_break()
+        r.add_text("Its second piece.")
+        hand = doc.add_paragraph()
+        hand.paragraph_format.left_indent = Inches(0.5)
+        r = hand.add_run("Line one.")
+        r.add_break()  # one soft break: still one piece
+        r.add_text("Line two.")
+        r.add_break()
+        r.add_break()  # trailing breaks: nothing after them to describe
+        r = doc.add_paragraph().add_run("Body prose broken once.")
+        r.add_break()
+        r.add_break()
+        r.add_text("Its second piece of body prose.")
+
+    text, old = _read_both(build)
+    indented = ParagraphFacts(False, 5, *[False] * 5)
+    q, li, hand = (encode(f) + "\n" for f in (QUOTED, LISTED, indented))
+    assert text == (
+        "\n\n".join(
+            [
+                LONG,
+                q + STANZA + "\n\n" + q + CLOSE,
+                "\n" + q + CLOSE + " Again.",
+                li + "First point.\n\t\n" + li + "Its second piece.",
+                hand + "Line one.\nLine two.\n\n",
+                "Body prose broken once.\n\nIts second piece of body prose.",
+            ]
+        )
+        + DOCX_TAG
+    )
+    assert _old(text) == old
+    assert _facts(text) == {
+        STANZA: QUOTED,
+        CLOSE: QUOTED,
+        CLOSE + " Again.": QUOTED,
+        "First point.": LISTED,
+        "Its second piece.": LISTED,
+        "Line one.\nLine two.": indented,
+    }
+
+    def first(doc):
+        r = doc.add_paragraph(style="Quote").add_run()
+        r.add_break()
+        r.add_text(CLOSE)
+        doc.add_paragraph(LONG)
+
+    text, old = _read_both(first)
+    assert text.startswith("\n" + q + CLOSE) and _old(text) == old
+    assert strip_upload(text).startswith(q + CLOSE)  # the first piece keeps its facts
+
+
+def test_centred_and_right_aligned_paragraphs_get_the_all_zero_fact_line():
+    """A paragraph set centred or right (``w:jc`` center, right or end;
+    directly, through its style chain or from the document defaults) is not
+    body prose. Unless it is in a quotation style, a list item or a heading,
+    which keep their own facts, it carries the all-zero fact line whatever
+    its indent, so it is neither a quote nor the body."""
+    from docx.enum.style import WD_STYLE_TYPE
+    from docx.enum.text import WD_ALIGN_PARAGRAPH as AL
+    from docx.oxml import OxmlElement
+    from docx.shared import Inches
+
+    W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+
+    def build(doc):
+        doc.add_paragraph(LONG)
+        doc.add_paragraph("Centred.").alignment = AL.CENTER
+        doc.add_paragraph("Set right.").alignment = AL.RIGHT
+        end = doc.add_paragraph("Set to the end.")
+        jc = OxmlElement("w:jc")
+        jc.set(W + "val", "end")
+        end._p.get_or_add_pPr().append(jc)
+        both = doc.add_paragraph("Centred and set in on both sides.")
+        both.alignment = AL.CENTER
+        both.paragraph_format.left_indent = both.paragraph_format.right_indent = Inches(1)
+        epigraph = doc.styles.add_style("Epigraph", WD_STYLE_TYPE.PARAGRAPH)
+        epigraph.base_style = doc.styles["Normal"]
+        epigraph.paragraph_format.alignment = AL.CENTER
+        under = doc.styles.add_style("Under Epigraph", WD_STYLE_TYPE.PARAGRAPH)
+        under.base_style = epigraph
+        doc.add_paragraph("Centred by its style's base.", style="Under Epigraph")
+        doc.add_paragraph("Direct left beats the style.", style="Epigraph").alignment = AL.LEFT
+        doc.add_paragraph("Justified.").alignment = AL.JUSTIFY
+        doc.add_paragraph("A centred quotation.", style="Quote").alignment = AL.CENTER
+        doc.add_paragraph("A Centred Heading", style="Heading 1").alignment = AL.CENTER
+        doc.add_paragraph("A centred point.", style="List Number").alignment = AL.CENTER
+
+    text, old = _read_both(build)
+    got = _facts(text)
+    zero = {
+        "Centred.",
+        "Set right.",
+        "Set to the end.",
+        "Centred and set in on both sides.",
+        "Centred by its style's base.",
+    }
+    assert set(got) == zero | {"A centred quotation.", "A Centred Heading", "A centred point."}
+    assert {k: got[k] for k in zero} == dict.fromkeys(zero, HANGS)
+    assert got["A centred quotation."].quote_style
+    assert got["A Centred Heading"].heading_style
+    assert got["A centred point."].list_item
+    assert _old(text) == old
+
+    def defaults(doc):
+        styles = doc.styles.element
+        dd = styles.find(W + "docDefaults")
+        ppd = dd.find(W + "pPrDefault")
+        if ppd is None:
+            ppd = OxmlElement("w:pPrDefault")
+            dd.append(ppd)
+        ppr = ppd.find(W + "pPr")
+        if ppr is None:
+            ppr = OxmlElement("w:pPr")
+            ppd.append(ppr)
+        jc = OxmlElement("w:jc")
+        jc.set(W + "val", "center")
+        ppr.append(jc)
+        doc.add_paragraph(LONG)
+        doc.add_paragraph("Direct left.").alignment = AL.LEFT
+
+    text, old = _read_both(defaults)
+    assert _facts(text) == {LONG: HANGS} and _old(text) == old
+
+
+def test_centred_paragraphs_never_set_the_usual_indent():
+    """Long centred paragraphs, single spaced and set in half an inch,
+    outnumber the one double-spaced body paragraph: the body still sets the
+    usual indent and spacing, so a line set in half an inch by hand is
+    recorded as 5 tenths and tight."""
+    from docx.enum.text import WD_ALIGN_PARAGRAPH as AL
+    from docx.shared import Inches
+
+    def build(doc):
+        doc.add_paragraph(LONG).paragraph_format.line_spacing = 2.0
+        for _ in range(3):
+            p = doc.add_paragraph(LONG + " Centred.")
+            p.alignment = AL.CENTER
+            p.paragraph_format.left_indent = Inches(0.5)
+            p.paragraph_format.line_spacing = 1.0
+        hand = doc.add_paragraph("Set in by hand, single spaced.")
+        hand.paragraph_format.left_indent = Inches(0.5)
+        hand.paragraph_format.line_spacing = 1.0
+
+    hand = ParagraphFacts(False, 5, False, True, False, False, False)  # 5 tenths, tight
+    got = _facts(_read(build))
+    assert got == {LONG + " Centred.": HANGS, "Set in by hand, single spaced.": hand}
+
+
 def test_footnote_reference_bit():
     from docx.oxml import OxmlElement
     from docx.shared import Inches

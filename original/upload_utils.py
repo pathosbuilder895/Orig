@@ -29,11 +29,15 @@ line) where the file breaks a page, in the blank line that stood there:
     an inch, a right indent, line spacing tighter than the body's, a
     footnote reference, a list item, a heading style. Those paragraphs are
     each one in a quotation style, each list item, each heading, each one
-    indented further than the body (by at least a tenth of an inch), and
-    each one whose first line hangs or is outdented, which (unless in a
-    quotation style) gets a fact line with every bit off: "not body prose,
-    and no sign of a quote". The body's usual indent and spacing are read
-    from its long paragraphs that are none of these.
+    indented further than the body (by at least a tenth of an inch), each
+    one whose first line hangs or is outdented, and each one set centred or
+    right. A hanging or outdented one not in a quotation style, and a
+    centred or right one in no quotation style and no list item or heading,
+    gets a fact line with every bit off: "not body prose, and no sign of a
+    quote". Where two soft line breaks leave a blank line inside a
+    paragraph, the fact line is written again before each piece after it,
+    so every piece is described. The body's usual indent and spacing are
+    read from its long paragraphs that are none of these.
     These are facts only; whether a paragraph is a block quote is decided
     when the paper is measured with the splitter on. And every .docx with
     text ends with ``matter.DOCX_TAG``, so a .docx read with facts can be
@@ -239,6 +243,9 @@ _TENTH = 144  # a tenth of an inch
 _BODY_WORDS = 25  # a paragraph at least this long sets the body's usual values
 _MEASURE = re.compile(r"\s*(-?\d+(?:\.\d+)?)(mm|cm|in|pt|pc|pi)?\s*")
 _PER_UNIT = {"mm": 1440 / 25.4, "cm": 1440 / 2.54, "in": 1440, "pt": 20, "pc": 240, "pi": 240}
+#: ``w:jc`` values that set a paragraph centred or right (``end`` is the newer
+#: name for ``right``): a title, an epigraph, a date line, never body prose.
+_ALIGNED = frozenset({"center", "right", "end"})
 
 
 def _twips(value: str | None) -> int | None:
@@ -313,6 +320,7 @@ def _paragraph_format(p, defaults) -> dict:
         "right": _resolve(levels, lambda x: _twips(_attr(x, "ind", "right", "end"))) or 0,
         "first": _resolve(levels, _first_line) or 0,
         "spacing": _resolve(levels, _spacing) or ("auto", 240),  # Word's default: single
+        "aligned": _resolve(levels, lambda x: _attr(x, "jc", "val")) in _ALIGNED,
         "quote": any("quote" in n or n == "block text" for n in names),
         "heading": any(n.startswith("heading") or n in ("title", "subtitle") for n in names),
         "list": num_id not in (None, "0"),  # numId 0 takes a paragraph out of a list
@@ -325,30 +333,37 @@ def _usual(values: list):
     return Counter(values).most_common(1)[0][0] if values else None
 
 
-#: The fact line of a hanging or outdented paragraph not in a quotation style
-#: (an entry in a list of sources): every bit off. It means "not body prose,
-#: and no sign of a quote", and is never written for any other reason.
+#: The fact line of a paragraph not in a quotation style whose first line
+#: hangs or is outdented (an entry in a list of sources), or that is set
+#: centred or right and is no list item or heading (a title, an epigraph):
+#: every bit off. It means "not body prose, and no sign of a quote", and is
+#: never written for any other reason.
 _NOT_BODY = ParagraphFacts(False, 0, False, False, False, False, False)
 
 
 def _not_body(f: dict) -> bool:
     """A paragraph that never sets the body's usual values: a list item, a
-    heading, one in a quotation style, or one whose first line hangs or is
-    outdented (negative)."""
-    return f["list"] or f["heading"] or f["quote"] or f["first"] < 0
+    heading, one in a quotation style, one whose first line hangs or is
+    outdented (negative), or one set centred or right."""
+    return f["list"] or f["heading"] or f["quote"] or f["first"] < 0 or f["aligned"]
 
 
 def _facts_of(f: dict, usual_left: int, usual_spacing) -> ParagraphFacts | None:
     """The facts for one paragraph's format ``f``, or None for body prose: a
     paragraph not in a quotation style, not a list item, not a heading, with
-    no negative first line and not indented past the body (by at least a
-    tenth of an inch). So every paragraph that is not body prose carries a
-    fact line and none can pass for the body (``features.block_quotes``). A
-    hanging or outdented one not in a quotation style gets ``_NOT_BODY``."""
+    no negative first line, not set centred or right and not indented past
+    the body (by at least a tenth of an inch). So every paragraph that is not
+    body prose carries a fact line and none can pass for the body
+    (``features.block_quotes``). ``_NOT_BODY`` goes to one not in a quotation
+    style that hangs or is outdented, and to one set centred or right that is
+    in no quotation style and no list item or heading (those keep their own
+    facts)."""
     if not f["quote"] and f["first"] < 0:
         return _NOT_BODY
-    tenths = min(15, max(0, (f["left"] - usual_left) // _TENTH))
     styled = f["quote"] or f["list"] or f["heading"]
+    if f["aligned"] and not styled:
+        return _NOT_BODY
+    tenths = min(15, max(0, (f["left"] - usual_left) // _TENTH))
     if not styled and tenths < 1:
         return None
     tight = (
@@ -373,8 +388,8 @@ def _paragraph_facts(doc, paragraphs: list) -> list[ParagraphFacts | None] | Non
     the text carries no tag: exactly what the reader returned before facts).
     The body's usual left indent and line spacing are the most common among
     paragraphs of at least ``_BODY_WORDS`` words that are not list items,
-    headings, in a quotation style or hanging (``_not_body``; none: indent 0,
-    spacing unknown).
+    headings, in a quotation style, hanging, or set centred or right
+    (``_not_body``; none: indent 0, spacing unknown).
     Reading facts never fails an upload: a paragraph whose formatting cannot
     be read gets no facts and its text as before."""
     try:
@@ -412,10 +427,32 @@ def _paragraph_facts(doc, paragraphs: list) -> list[ParagraphFacts | None] | Non
     return out
 
 
+def _with_fact_line(text: str, fact: str) -> str:
+    """A paragraph's ``text`` with its ``fact`` line before each piece of it.
+
+    A soft line break (``w:br``) is a newline in python-docx's paragraph text,
+    so two of them leave a blank line inside one paragraph, and a reader of
+    the stored text (``docx_facts.facts_by_paragraph``) ends a paragraph at a
+    blank line. A piece is a run of lines a blank one (whitespace only) ends;
+    each gets the fact line, after any blank lines that lead the text, so no
+    piece of a quote, list item or heading reads as body prose and no fact
+    line stands before a blank line. The fact lines are dropped at any line
+    start (``docx_facts.without_facts``), which leaves ``text`` exactly."""
+    out: list[str] = []
+    after_blank = True
+    for line in text.split("\n"):
+        if after_blank and line.strip():
+            out.append(fact)
+        out.append(line)
+        after_blank = not line.strip()
+    return "\n".join(out)
+
+
 def _docx_text(doc) -> str:
     """Paragraph text as before, with ``PAGE_BREAK`` where a page breaks, a
-    fact line before each paragraph that has facts, and ``DOCX_TAG`` at the
-    end (none when there is no text)."""
+    fact line before each piece of each paragraph that has facts
+    (``_with_fact_line``), and ``DOCX_TAG`` at the end (none when there is
+    no text)."""
     sections = _section_types(doc.element.body)
     n_section = 0
     parts: list[tuple[str, bool, object]] = []
@@ -440,6 +477,6 @@ def _docx_text(doc) -> str:
         if k:
             out.append(PAGE_BREAK if brk else "\n\n")
         if facts is not None and facts[k] is not None:
-            out.append(encode(facts[k]) + "\n")
+            text = _with_fact_line(text, encode(facts[k]))
         out.append(text)
     return "".join(out) + (DOCX_TAG if facts is not None else "")

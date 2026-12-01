@@ -12,13 +12,19 @@ byte for byte as the same text without them.
 
 Which paragraphs carry a fact line is the reader's choice (``upload_utils``):
 every paragraph that is not body prose, that is each one in a quotation style,
-each list item, each heading, each one indented past the body, and each one
-whose first line hangs or is outdented. A hanging or outdented one not in a
-quotation style gets every bit off: an all-zero fact line means "not body
-prose, and no sign of a quote", and nothing else writes one.
+each list item, each heading, each one indented past the body, each one
+whose first line hangs or is outdented, and each one set centred or right. A
+hanging or outdented one not in a quotation style, and a centred or right one
+in no quotation style and no list item or heading, gets every bit off: an
+all-zero fact line means "not body prose, and no sign of a quote", and
+nothing else writes one.
 
 A fact line sits alone on its own line just before the paragraph it
-describes: four U+001F, then ten characters, each U+001F for 0 or U+2007 for
+describes. A paragraph here ends at a blank line (``facts_by_paragraph``), and
+two soft line breaks leave one inside a .docx paragraph, so the reader writes
+the paragraph's fact line again before each piece after such a blank line:
+every piece is described, and a fact line is never followed by a blank line.
+Its shape: four U+001F, then ten characters, each U+001F for 0 or U+2007 for
 1. The ten bits, in order: quote style; the extra left indent in tenths of an
 inch as four bits (most significant first); right indent; tight spacing;
 footnote reference; list item; heading style.

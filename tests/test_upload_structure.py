@@ -281,22 +281,31 @@ ENTRIES = [
 
 
 def _facts_docx(paper: str, quotes: bool = True) -> bytes:
-    """``paper``'s paragraphs as a .docx with a title page, page breaks and
-    the formatting the reader records. With ``quotes``: a Quote-style
-    paragraph and a hand-indented one (0.5 inch both sides, single spaced,
-    after a colon), which the splitter will read as block quotes. Without:
-    only shapes it never will (the writer's own indented lines, an indented
-    list item and heading, an indent under 0.4 inch, hanging entries, an
-    entry's second line indented after a page break)."""
+    """``paper``'s paragraphs as a .docx with a title page (its title
+    centred), page breaks and the formatting the reader records. With
+    ``quotes``: a Quote-style paragraph, the same broken into two pieces by
+    two soft line breaks, and a hand-indented one (0.5 inch both sides,
+    single spaced, after a colon), which the splitter will read as block
+    quotes. Without: only shapes it never will (the writer's own indented
+    lines, an indented list item and heading, a list item broken into two
+    pieces by soft line breaks, an indent under 0.4 inch, hanging entries,
+    an entry's second line indented after a page break)."""
     from docx import Document
-    from docx.enum.text import WD_BREAK
+    from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_BREAK
     from docx.oxml import OxmlElement
     from docx.shared import Inches
 
     from tests.test_docx_block_quotes import KJV, OWN
 
+    def broken(p, first: str, second: str) -> None:
+        r = p.add_run(first)
+        r.add_break()
+        r.add_break()
+        r.add_text(second)
+
     paras = [p for p in paper.split("\n\n") if p.strip()]
     doc = Document()
+    doc.add_paragraph("On Liberty and Custom").alignment = WD_ALIGN_PARAGRAPH.CENTER
     doc.add_paragraph("Jordan Reyes")
     doc.add_paragraph("PHIL 210")
     doc.add_paragraph().add_run().add_break(WD_BREAK.PAGE)
@@ -305,10 +314,13 @@ def _facts_docx(paper: str, quotes: bool = True) -> bytes:
         if k == 1:
             if quotes:
                 doc.add_paragraph(KJV, style="Quote")
+                broken(doc.add_paragraph(style="Quote"), KJV[:70], KJV[70:])
                 doc.add_paragraph("As Paul puts it:").paragraph_format.line_spacing = 2.0
                 q = doc.add_paragraph(KJV)
                 q.paragraph_format.left_indent = q.paragraph_format.right_indent = Inches(0.5)
                 q.paragraph_format.line_spacing = 1.0
+            else:
+                broken(doc.add_paragraph(style="List Number"), "A point.", para[:200])
             for line in OWN["prayer"]:
                 own = doc.add_paragraph(line)
                 own.paragraph_format.left_indent = Inches(0.5)
@@ -327,7 +339,7 @@ def _facts_docx(paper: str, quotes: bool = True) -> bytes:
             doc.add_paragraph().add_run().add_break(WD_BREAK.PAGE)
     # An unheaded list of sources. The first entry runs onto the next page,
     # its second line typed as an indented paragraph (a fact line after the
-    # page break); the others hang (no fact line).
+    # page break); the others hang (the all-zero fact line).
     doc.add_paragraph(ENTRIES[0])
     doc.add_paragraph().add_run().add_break(WD_BREAK.PAGE)
     doc.add_paragraph(ENTRIES[1]).paragraph_format.left_indent = Inches(0.5)

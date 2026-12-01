@@ -2,18 +2,21 @@
 (``original/features/block_quotes.py``; ``matter.find_parts`` with
 MATTER_SPLITTER_ENABLED).
 
-The .docx reader writes a fact line before each paragraph in a quotation
-style or indented past the body (``features.docx_facts``). The decision is
-made here, at measurement: a quotation style, or an extra left indent of at
-least 0.4 inch with one more sign, is a verified block quote; an indent alone
-is only possible (measured as prose and listed for the teacher). A colon
-ending the paragraph before is not a sign: writers introduce their own points
-and letters that way. A list item
+The .docx reader writes a fact line before each piece (a run of lines a
+blank one ends) of each paragraph that is not body prose: one in a
+quotation style, a list item, a heading, one indented past the body, one
+whose first line hangs or is outdented, one set centred or right
+(``features.docx_facts``; the hanging, centred and right ones get the
+all-zero line). The decision is made here, at measurement: a quotation
+style, or an extra left indent of at least 0.4 inch with one more sign, is a
+verified block quote; an indent alone is only possible (measured as prose
+and listed for the teacher). A colon ending the paragraph before is not a
+sign: writers introduce their own points and letters that way. A list item
 or a heading is never a quote, a quote inside a part already set aside is
 not a part of its own, and a paper whose body indent the reader never
-measured (no long paragraph at it) has no indent-based quote verified. This
-task only decides: nothing is measured differently (``find_matter`` and
-``kept_ranges`` do not cut quotes yet).
+measured (no long piece free of fact lines and of parts set aside) has no
+indent-based quote verified. This task only decides: nothing is measured
+differently (``find_matter`` and ``kept_ranges`` do not cut quotes yet).
 """
 
 from __future__ import annotations
@@ -538,6 +541,240 @@ def test_a_body_paragraph_lets_a_cited_quote_verify_beside_a_list():
         text = _read(items)
         assert bq.find(text) == bq.QuoteParts([_line_range(text, cited)], [])
         assert [(r.start, r.end) for r in find_parts(text).quotes] == [_line_range(text, cited)]
+
+
+# ── soft line breaks, centred paragraphs, parts set aside ────────────────────
+
+
+def _built(build) -> str:
+    """The stored text of a .docx that ``build(doc)`` fills."""
+    from docx import Document
+
+    doc = Document()
+    build(doc)
+    buf = io.BytesIO()
+    doc.save(buf)
+    return extract_text_from_bytes(buf.getvalue(), "p.docx")
+
+
+def _outline(doc, inches: float = 0.5) -> None:
+    from docx.shared import Inches
+
+    for t in OUTLINE:
+        doc.add_paragraph(t).paragraph_format.left_indent = Inches(inches)
+
+
+def _broken(p, pieces: list[str], lead: bool = False) -> None:
+    """Fill paragraph ``p`` with ``pieces`` two soft line breaks apart (a
+    blank line inside one paragraph), after one soft break if ``lead``."""
+    r = p.add_run()
+    if lead:
+        r.add_break()
+    for k, piece in enumerate(pieces):
+        if k:
+            r.add_break()
+            r.add_break()
+        r.add_text(piece)
+
+
+#: A short first piece and a long second one (25 words or more).
+STANZA = "Who shall separate us from the love of Christ? shall tribulation, or distress?"
+
+
+def test_a_soft_broken_paragraph_is_never_the_body():
+    """Two soft line breaks leave a blank line inside one paragraph. The
+    reader writes the paragraph's fact line before each piece, so a long
+    piece of a quotation or of a list item is never taken as the body, and a
+    fact line before a leading soft break describes the piece after it. The
+    writer's own lines set in by hand stay possible, citations and all."""
+
+    def quote(doc):
+        _broken(doc.add_paragraph(style="Quote"), [STANZA, QUOTE])
+        _outline(doc)
+
+    def item(doc):
+        _broken(doc.add_paragraph(style="List Number"), ["First point.", QUOTE])
+        _outline(doc)
+
+    def lead(doc):
+        _broken(doc.add_paragraph(style="Quote"), [QUOTE], lead=True)
+        _outline(doc)
+
+    for build, quoted in ((quote, [STANZA, QUOTE]), (item, []), (lead, [QUOTE])):
+        text = _built(build)
+        found = bq.find(text)
+        assert found.verified == [_line_range(text, t) for t in quoted], build.__name__
+        assert found.possible == [_line_range(text, t) for t in OUTLINE], build.__name__
+        assert [(r.start, r.end) for r in find_parts(text).quotes] == found.verified
+
+
+def test_a_soft_broken_quote_is_verified_in_every_piece():
+    """A quotation typed as one paragraph with a blank line made of soft
+    breaks is a quote in every piece: in a quotation style, or set in by hand
+    on both sides. Set in on the left only, each piece is decided on its own
+    words, like a paragraph: the piece ending in the citation is verified and
+    the one before only possible."""
+    from docx.shared import Inches
+
+    paras = _paras()
+    cited = QUOTE + " (Romans 8:35-39)."
+
+    def paper(fill):
+        def build(doc):
+            for t in paras[:2]:
+                doc.add_paragraph(t)
+            fill(doc)
+            for t in paras[2:]:
+                doc.add_paragraph(t)
+
+        return _built(build)
+
+    def styled(doc):
+        _broken(doc.add_paragraph(style="Quote"), [STANZA, cited])
+
+    def both_sides(doc):
+        p = doc.add_paragraph()
+        p.paragraph_format.left_indent = p.paragraph_format.right_indent = Inches(0.5)
+        _broken(p, [STANZA, QUOTE])
+
+    def left_only(doc):
+        p = doc.add_paragraph()
+        p.paragraph_format.left_indent = Inches(0.5)
+        _broken(p, [STANZA, cited])
+
+    text = paper(styled)
+    assert bq.find(text) == bq.QuoteParts([_line_range(text, STANZA), _line_range(text, cited)], [])
+    text = paper(both_sides)
+    assert bq.find(text) == bq.QuoteParts([_line_range(text, STANZA), _line_range(text, QUOTE)], [])
+    text = paper(left_only)
+    assert bq.find(text) == bq.QuoteParts([_line_range(text, cited)], [_line_range(text, STANZA)])
+
+
+def test_a_centred_paragraph_is_never_the_body():
+    """A long epigraph set centred (or right) carries the all-zero fact line
+    and never sets the usual indent, so it is not the body: the writer's own
+    outline set in by hand stays possible."""
+    from docx.enum.text import WD_ALIGN_PARAGRAPH as AL
+
+    for align in (AL.CENTER, AL.RIGHT):
+
+        def build(doc, align=align):
+            doc.add_paragraph(QUOTE + " (Romans 8:38-39)").alignment = align
+            _outline(doc)
+
+        text = _built(build)
+        found = bq.find(text)
+        assert found == bq.QuoteParts([], [_line_range(text, t) for t in OUTLINE]), align
+        assert find_parts(text).quotes == []
+
+
+#: A title page typed as one paragraph, its lines soft breaks apart (34 words).
+TITLE_LINES = [
+    "The Love of God in Romans Eight: An Outline for Study",
+    "A Paper Submitted to Dr. John Hale",
+    "In Partial Fulfillment of the Requirements for NT 501, Romans",
+    "by Mary Smith",
+    "November 30, 2026",
+]
+
+
+def _title_page_paper(centred: bool) -> str:
+    from docx.enum.text import WD_ALIGN_PARAGRAPH as AL
+    from docx.enum.text import WD_BREAK
+
+    def build(doc):
+        p = doc.add_paragraph()
+        if centred:
+            p.alignment = AL.CENTER
+        r = p.add_run(TITLE_LINES[0])
+        for line in TITLE_LINES[1:]:
+            r.add_break()
+            r.add_text(line)
+        r.add_break(WD_BREAK.PAGE)
+        _outline(doc)
+
+    return _built(build)
+
+
+def test_a_title_page_is_never_the_body():
+    """A title page typed as one paragraph of 34 words, then a page break and
+    the writer's own outline. Centred, it carries the all-zero fact line.
+    Set flush left it carries none, but ``find_parts`` sets it aside and
+    hands that to ``find``, and lines set aside never count as the body."""
+    for centred in (True, False):
+        text = _title_page_paper(centred)
+        parts = find_parts(text)
+        assert [r.kind for r in parts.set_aside] == ["title_page"], centred
+        aside = [(r.start, r.end) for r in parts.set_aside]
+        found = bq.find(text, aside)
+        assert found == bq.QuoteParts([], [_line_range(text, t) for t in OUTLINE]), centred
+        assert parts.quotes == []
+        assert [r for r in parts.possible if r.kind == "block_quote"] == [
+            matter.MatterRange(a, b, "block_quote") for a, b in found.possible
+        ]
+    # Without the parts set aside, a flush-left title page passes for the body.
+    text = _title_page_paper(centred=False)
+    cited = [OUTLINE[1], OUTLINE[3]]
+    assert bq.find(text).verified == [_line_range(text, t) for t in cited]
+
+
+def test_set_aside_lines_never_count_as_the_body():
+    cited = QUOTE + " (Rom. 8:37)."
+    text = _stored([(LONG, None), (cited, INDENT)])
+    assert bq.find(text) == bq.QuoteParts([_line_range(text, cited)], [])
+    assert bq.find(text, [_line_range(text, LONG)]) == bq.QuoteParts([], [_line_range(text, cited)])
+    # A part set aside elsewhere in the paper changes nothing.
+    more = _stored([(LONG, None), (cited, INDENT), ("Works Cited", None)])
+    found = bq.find(more, [_line_range(more, "Works Cited")])
+    assert found == bq.QuoteParts([_line_range(more, cited)], [])
+    # A body paragraph with some lines set aside counts only the rest.
+    two = LONG.replace("it, so", "it,\nso")
+    head, rest = two.split("\n")
+    text = _stored([(two, None), (cited, INDENT)])
+    assert bq.find(text, [_line_range(text, head)]).verified == []
+    assert len(rest.split()) < bq.BODY_WORDS <= len(two.split())
+
+
+def test_a_centred_title_changes_nothing_for_real_quotes():
+    """A centred title line (the all-zero fact line) in an otherwise normal
+    paper: the Quote-style quotation and the cited one set in by hand are
+    verified exactly as when the title is set flush left."""
+    from docx.enum.text import WD_ALIGN_PARAGRAPH as AL
+    from docx.shared import Inches
+
+    paras = _paras()
+    cited = QUOTE + " (Romans 8:37-39)."
+
+    def paper(centred: bool) -> str:
+        def build(doc):
+            title = doc.add_paragraph("On Liberty and the Love of God")
+            if centred:
+                title.alignment = AL.CENTER
+            for t in paras[:2]:
+                doc.add_paragraph(t)
+            doc.add_paragraph(KJV, style="Quote")
+            for t in paras[2:4]:
+                doc.add_paragraph(t)
+            doc.add_paragraph(cited).paragraph_format.left_indent = Inches(0.5)
+            for t in paras[4:]:
+                doc.add_paragraph(t)
+
+        return _built(build)
+
+    centred, flush = paper(True), paper(False)
+    assert len(facts_by_paragraph(centred)) == len(facts_by_paragraph(flush)) + 1
+
+    def words(text: str):
+        found = bq.find(text)
+        parts = find_parts(text)
+        return (
+            [text[a:b] for a, b in found.verified],
+            [text[a:b] for a, b in found.possible],
+            [text[r.start : r.end] for r in parts.quotes],
+        )
+
+    assert words(centred) == words(flush)
+    assert words(flush)[0] == [KJV + "\n", cited + "\n"]
 
 
 # ── matter.find_parts ────────────────────────────────────────────────────────

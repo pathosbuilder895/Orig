@@ -202,7 +202,14 @@ left indent over the body's usual indent (the most common indent among long
 paragraphs), a right indent, tighter line spacing than the body, a list item,
 a heading style, a hanging indent (a negative first-line indent, which is a
 bibliography entry) and a footnote reference. Write those facts into the
-paragraph's marker. Every .docx read from B on also gets a short tag (like
+paragraph's marker. A paragraph set centred or right (a title, an epigraph)
+is not body prose either: it gets a marker with no quote sign, and like list
+items, headings, quotation styles and hanging entries it never sets the
+body's usual indent. Two soft line breaks leave a blank line inside one
+paragraph, so the marker is written again before each piece after one
+(added 2026-11-30: without it, a long piece of a quotation or list item, or
+a long centred epigraph, passed for the body and let the writer's own
+indented lines verify). Every .docx read from B on also gets a short tag (like
 the PDF tag), so later code can tell a .docx read with these facts from one
 read before, which nothing else records (a stored paper keeps no file type).
 

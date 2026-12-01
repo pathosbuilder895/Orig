@@ -4,11 +4,16 @@
 The .docx reader does not decide anything: it writes a fact line before
 each paragraph that is not body prose (``features.docx_facts``,
 ``upload_utils``). Those are each paragraph in a quotation style, each list
-item, each heading, each paragraph indented past the body, and each one
-whose first line hangs or is outdented. A hanging or outdented paragraph not
-in a quotation style (an entry in a list of sources) gets a fact line with
-every bit off, which means "not body prose, and no sign of a quote" and is
-never written for any other reason. The decision is made here, at
+item, each heading, each paragraph indented past the body, each one whose
+first line hangs or is outdented, and each one set centred or right. A
+hanging or outdented paragraph not in a quotation style (an entry in a list
+of sources), and a centred or right one in no quotation style and no list
+item or heading (a title, an epigraph), gets a fact line with every bit off,
+which means "not body prose, and no sign of a quote" and is never written
+for any other reason. Two soft line breaks leave a blank line inside one
+paragraph, which ends a paragraph here; the reader writes the fact line
+again before each piece after one, so a piece is decided on the facts of
+its paragraph and its own words. The decision is made here, at
 measurement, so the splitter's rules version and the backfill cover it.
 
 Fact lines count only in a text that ends with the .docx tag
@@ -45,21 +50,30 @@ teacher.
 The writer's own indented text (a prayer, a poem, an outline, a letter) is
 the failure to avoid. An indent only means something against the body's
 usual indent, and the reader measures that on paragraphs of at least
-``BODY_WORDS`` words that are not list items, headings, in a quotation style
-or hanging. Every such paragraph carries a fact line, so only a long
-paragraph with no fact line at all is taken as that body here. A paper with
-none (only short paragraphs, or short ones beside a long quote, long list
-items, a long heading or long hanging entries) has no measured body indent,
-so there an indent with another sign is only possible; a quotation style
-still counts, since it is a style and not an indent.
+``BODY_WORDS`` words that are not list items, headings, in a quotation
+style, hanging, or set centred or right. Each piece of every paragraph that
+is one of those carries a fact line, so only a long piece with no fact line
+at all is taken as that body here, and none of its words may lie in a part
+``matter.find_parts`` sets aside (a title page typed flush left as one
+paragraph is not the body). A paper with none (only short paragraphs, or
+short ones beside a long quote, long list items, a long heading, long
+hanging entries or a long centred epigraph) has no measured body indent, so
+there an indent with another sign is only possible; a quotation style still
+counts, since it is a style and not an indent.
+
+Known limit: a list of sources set flush left, without hanging indents, is
+formatted exactly like prose. When the splitter does not set it aside, a
+long entry there carries no fact line and is taken as the body.
 
 Facts are read from the full stored text, never from a measured body: a
 part set aside just before a paragraph can take in that paragraph's fact
 line (a list of sources ends where the next paragraph's own text starts).
-``find`` knows nothing of the other parts; ``matter.find_parts`` drops a
-quote that overlaps a part it sets aside (an annotation in a list of
-sources, a line of a title page) and lists the rest (``Parts.quotes``; the
-possible ones join ``Parts.possible``, kind ``"block_quote"``).
+``find`` knows of the other parts only the ranges it is handed, and uses
+them only to keep their lines out of the body; ``matter.find_parts`` hands
+it the parts it sets aside, drops a quote that overlaps one (an annotation
+in a list of sources, a line of a title page) and lists the rest
+(``Parts.quotes``; the possible ones join ``Parts.possible``, kind
+``"block_quote"``).
 
 ``GUARD`` is the switch for the transition guard that leaves the
 block-quote habit out of a comparison mixing papers that can and cannot show
@@ -70,6 +84,7 @@ sets it False.
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 from .docx_facts import facts_by_paragraph, is_docx_read
@@ -100,17 +115,22 @@ class QuoteParts:
     possible: list[tuple[int, int]]
 
 
-def _body_measured(text: str, with_facts: set[int]) -> bool:
+def _body_measured(
+    text: str, with_facts: set[int], set_aside: Sequence[tuple[int, int]] = ()
+) -> bool:
     """A paragraph of at least ``BODY_WORDS`` words that carries no fact line
-    (``with_facts``: the offsets where those that do start). A paragraph is a
-    run of lines that are not blank, a page mark or a fact line, as
+    (``with_facts``: the offsets where those that do start), counting no
+    word on a line that overlaps a ``set_aside`` range. A paragraph is a run
+    of lines that are not blank, a page mark or a fact line, as
     ``docx_facts.facts_by_paragraph`` reads one."""
     pos, start, words = 0, -1, 0
     for line in [*text.split("\n"), ""]:
         if line.strip():
             if start < 0:
                 start, words = pos, 0
-            words += len(line.split())
+            end = pos + len(line)
+            if not any(a < end and pos < b for a, b in set_aside):
+                words += len(line.split())
         elif start >= 0:
             if words >= BODY_WORDS and start not in with_facts:
                 return True
@@ -119,16 +139,18 @@ def _body_measured(text: str, with_facts: set[int]) -> bool:
     return False
 
 
-def find(text: str) -> QuoteParts:
+def find(text: str, set_aside: Sequence[tuple[int, int]] = ()) -> QuoteParts:
     """The verified and possible block quotes of ``text`` (see the module
-    notes); none unless it was read from a .docx with facts."""
+    notes); none unless it was read from a .docx with facts. ``set_aside``:
+    stored-text ranges of the parts ``matter.find_parts`` sets aside, whose
+    lines never count as the body."""
     if not is_docx_read(text):
         return QuoteParts([], [])
     paragraphs = facts_by_paragraph(text)
     if not paragraphs:
         return QuoteParts([], [])
     end = len(text) - len(DOCX_TAG)
-    measured = _body_measured(text, {a for _, a, _, _ in paragraphs})
+    measured = _body_measured(text, {a for _, a, _, _ in paragraphs}, set_aside)
     verified: list[tuple[int, int]] = []
     possible: list[tuple[int, int]] = []
     for _, a, b, f in paragraphs:
