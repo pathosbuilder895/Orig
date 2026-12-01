@@ -25,6 +25,11 @@ Honesty rules this module keeps
   stored text at the recorded offsets. Nothing is paraphrased or generated.
   A sentence longer than ``MAX_QUOTE_CHARS`` is cut to a window that is
   still a verbatim slice, and ``clipped_start``/``clipped_end`` say so.
+  What an upload added that is not the writer's text stays out of what is
+  shown (``_shown``): a page marker shows as a space, and a .docx's fact
+  lines and tag (``features.docx_facts``) are left out, so a passage reads
+  as the same file's text read before facts were kept. The length limit
+  counts only the characters shown, so a quote is cut where it was before.
 * **The engine's own ranking.** The habits explained are the engine's
   ``destructive_features`` in the engine's order (``quantum/scoring.py``
   ``_decompose``). No new ranking is invented here.
@@ -42,6 +47,7 @@ from __future__ import annotations
 import json
 import os
 import re
+from bisect import bisect_right
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from functools import lru_cache
@@ -70,6 +76,7 @@ from .constants import (
 )
 from .evidence_features import WHOLE_PAPER, display_info, feature_info
 from .explainer import FEATURE_PLAIN_NAMES
+from .features import docx_facts as _docx_facts
 from .features import feature_flags as _ff
 from .features import lexicon_v2 as _lex2
 from .features import matter as _matter
@@ -1092,16 +1099,78 @@ class PaperReading:
     unplaced: str | None = None
 
 
+@dataclass(frozen=True)
+class _WritersText:
+    """A stored text without a .docx's fact lines and tag (page markers
+    kept), with offsets both ways. ``cuts`` are the stored ranges left out,
+    in order; ``before[k]`` is how many characters the cuts before cut ``k``
+    left out, and ``at[k]`` where cut ``k`` falls in ``text``."""
+
+    text: str
+    cuts: tuple[tuple[int, int], ...]
+    starts: tuple[int, ...]
+    before: tuple[int, ...]
+    at: tuple[int, ...]
+
+    def to_plain(self, i: int) -> int:
+        """The offset in ``text`` of stored offset ``i``."""
+        k = bisect_right(self.starts, i) - 1
+        if k < 0:
+            return i
+        a, b = self.cuts[k]
+        return i - self.before[k] - (min(i, b) - a)
+
+    def to_stored(self, j: int) -> int:
+        """The stored offset of ``text``'s character ``j`` (the stored length
+        for ``j == len(text)``)."""
+        k = bisect_right(self.at, j) - 1
+        return j if k < 0 else j + self.before[k] + self.cuts[k][1] - self.cuts[k][0]
+
+    def end_of(self, j: int) -> int:
+        """The stored end offset (exclusive) of ``text[:j]``."""
+        return self.to_stored(j - 1) + 1 if j > 0 else 0
+
+
+@lru_cache(maxsize=16)
+def _writers_text(text: str) -> _WritersText | None:
+    """``text`` without its fact lines and tag, or None when it has none."""
+    cuts = tuple(_docx_facts.fact_spans(text))
+    if not cuts:
+        return None
+    before, at, gone, parts, last = [], [], 0, [], 0
+    for a, b in cuts:
+        before.append(gone)
+        at.append(a - gone)
+        parts.append(text[last:a])
+        gone, last = gone + b - a, b
+    parts.append(text[last:])
+    starts = tuple(a for a, _ in cuts)
+    return _WritersText("".join(parts), cuts, starts, tuple(before), tuple(at))
+
+
 def _passage(
     text: str, sentences: list[tuple[int, int]], start: int, end: int
 ) -> tuple[int, int, bool, bool]:
     """The quoted window: the sentence holding ``start``, or a verbatim window
-    of at most about ``MAX_QUOTE_CHARS`` inside it, cut at spaces."""
+    of at most about ``MAX_QUOTE_CHARS`` shown characters inside it, cut at
+    spaces. Stored-text offsets; a .docx's fact lines inside the window are
+    not counted (the window is the one the text without them would get)."""
+    sentence = next(((a, b) for a, b in sentences if a <= start < b), None)
+    w = _writers_text(text)
+    if w is None:
+        return _window(text, sentence, start, end)
+    p = w.to_plain
+    mapped = None if sentence is None else (p(sentence[0]), p(sentence[1]))
+    w0, w1, c0, c1 = _window(w.text, mapped, p(start), p(end))
+    return w.to_stored(w0), w.end_of(w1), c0, c1
+
+
+def _window(
+    text: str, sentence: tuple[int, int] | None, start: int, end: int
+) -> tuple[int, int, bool, bool]:
     s0, s1 = start, end
-    for a, b in sentences:
-        if a <= start < b:
-            s0, s1 = a, max(b, end)
-            break
+    if sentence is not None:
+        s0, s1 = sentence[0], max(sentence[1], end)
     if s1 - s0 <= MAX_QUOTE_CHARS:
         return s0, s1, False, False
     if end - start >= MAX_QUOTE_CHARS:  # the counted span is itself long (a whole sentence)
@@ -1212,6 +1281,7 @@ def measured_coverage(text: str, *, max_ranges: int = 5, preview_chars: int = 80
             "set_aside_count": None,
         }
     kept = _kept(view)
+    w = _writers_text(text)
     ranges: list[tuple[int, int]] = []
     i = 0
     while i < len(text):
@@ -1234,27 +1304,37 @@ def measured_coverage(text: str, *, max_ranges: int = 5, preview_chars: int = 80
                 "start": a,
                 "end": b,
                 "words": len(text[a:b].split()),
-                "preview_end": min(b, a + preview_chars),
-                "preview": _shown(text[a : min(b, a + preview_chars)]),
+                "preview_end": _after(w, a, b, preview_chars),
+                "preview": _shown(text, a, _after(w, a, b, preview_chars)),
             }
             for a, b in ranges[:max_ranges]
         ],
     }
 
 
+def _after(w: _WritersText | None, a: int, b: int, n: int) -> int:
+    """The stored offset ``n`` shown characters after ``a``, at most ``b``."""
+    if w is None:
+        return min(b, a + n)
+    return w.end_of(min(w.to_plain(b), w.to_plain(a) + n))
+
+
 # ── Evidence objects ─────────────────────────────────────────────────────────
 
 
-def _shown(s: str) -> str:
-    """A slice of the stored text as a teacher sees it: an upload's page
-    marker shown as a space (same length, so every offset still holds)."""
+def _shown(text: str, a: int, b: int) -> str:
+    """``text[a:b]`` as a teacher sees it: a .docx's fact lines and tag left
+    out (formatting the upload recorded, not the writer's words), and an
+    upload's page marker shown as a space."""
+    w = _writers_text(text)
+    s = text[a:b] if w is None else w.text[w.to_plain(a) : w.to_plain(b)]
     return s.replace(_matter.PAGE_MARK, " ") if _matter.PAGE_MARK in s else s
 
 
 def _quote(text: str, place: Place, paper: str) -> dict[str, Any]:
-    """``passage == text[passage_start:passage_end]`` and ``match ==
-    text[match_start:match_end]`` (the counted part inside the passage);
-    ``start``/``end`` is the whole counted span."""
+    """``passage`` is ``text[passage_start:passage_end]`` and ``match`` is
+    ``text[match_start:match_end]`` (the counted part inside the passage), as
+    ``_shown`` shows them; ``start``/``end`` is the whole counted span."""
     m0 = max(place.start, place.sentence_start)
     m1 = min(place.end, place.sentence_end)
     out = {
@@ -1263,10 +1343,10 @@ def _quote(text: str, place: Place, paper: str) -> dict[str, Any]:
         "end": place.end,
         "match_start": m0,
         "match_end": m1,
-        "match": _shown(text[m0:m1]),
+        "match": _shown(text, m0, m1),
         "passage_start": place.sentence_start,
         "passage_end": place.sentence_end,
-        "passage": _shown(text[place.sentence_start : place.sentence_end]),
+        "passage": _shown(text, place.sentence_start, place.sentence_end),
         "clipped_start": place.clipped_start,
         "clipped_end": place.clipped_end,
         "crosses_set_aside": place.crosses_set_aside,
@@ -1331,7 +1411,7 @@ def _unmarked(text: str, paper: str, limit: int) -> list[dict[str, Any]]:
                 "paper": paper,
                 "passage_start": p0,
                 "passage_end": p1,
-                "passage": _shown(text[p0:p1]),
+                "passage": _shown(text, p0, p1),
                 "clipped_start": c0,
                 "clipped_end": c1,
                 "words": words,
@@ -1918,7 +1998,7 @@ def _closing_quotes(text: str, paper: str, limit: int) -> list[dict[str, Any]]:
                 "paper": paper,
                 "passage_start": p0,
                 "passage_end": p1,
-                "passage": _shown(text[p0:p1]),
+                "passage": _shown(text, p0, p1),
                 "clipped_start": c0,
                 "clipped_end": c1,
                 "words": len(_tokenize(text[a:b])),

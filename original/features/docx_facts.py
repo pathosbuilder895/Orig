@@ -45,6 +45,7 @@ __all__ = [
     "ParagraphFacts",
     "decode",
     "encode",
+    "fact_spans",
     "facts_by_paragraph",
     "is_docx_read",
     "without_facts",
@@ -148,3 +149,12 @@ def without_facts(text: str) -> str:
     if not isinstance(text, str) or PAGE_MARK not in text:
         return text
     return DOCX_FACTS.sub("", text)
+
+
+def fact_spans(text: str) -> list[tuple[int, int]]:
+    """Where ``without_facts`` cuts ``text``: ``(start, end)`` of each fact
+    line (with its newline) and of the .docx tag, in order; [] when there
+    are none."""
+    if not isinstance(text, str) or PAGE_MARK not in text:
+        return []
+    return [m.span() for m in DOCX_FACTS.finditer(text)]
