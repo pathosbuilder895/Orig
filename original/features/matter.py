@@ -88,8 +88,8 @@ Block quotes of a .docx (listed, not set aside yet):
 ``block_quote``
     A paragraph the .docx reader recorded as in a quotation style, or indented
     past the body together with one more sign (a right indent, tighter
-    spacing, a footnote reference, a colon ending the paragraph before, a
-    citation in brackets ending it); never a list item or a heading
+    spacing, a footnote reference, a citation in brackets ending it; a colon
+    ending the paragraph before is not one); never a list item or a heading
     (``features.block_quotes``). Found from the fact lines of the whole stored
     text and listed in ``Parts.quotes``; an indent with no other sign is only
     ``possible``. One inside a part set aside (an annotation in a list of

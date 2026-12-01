@@ -61,6 +61,27 @@ OWN = {
 }
 
 
+#: The writer's own points and letter, each introduced by a line ending in a
+#: colon. The colon is no sign of a quotation: hand-indented, they are prose.
+AFTER_COLON = {
+    "points": (
+        "My points are these:",
+        [
+            "First, liberty is limited only by the harm that is done to others.",
+            "Second, the majority can be a tyrant over the minority.",
+            "Third, custom is not a reason, only a habit we have kept.",
+        ],
+    ),
+    "letter": (
+        "Dear Professor Hale:",
+        [
+            "I am sending this draft early so that you can tell me whether the "
+            "argument holds before I build the last section on it.",
+        ],
+    ),
+}
+
+
 def _indented(q: str) -> str:
     return "\n".join(
         "    " + ln
@@ -144,3 +165,17 @@ def test_own_indented_writing_measures_as_unindented(own, monkeypatch):
     assert np.array_equal(
         feature_vector(build("own_indented")), feature_vector(build("body"))
     )
+
+
+@pytest.mark.parametrize("own", sorted(AFTER_COLON))
+def test_own_writing_after_a_colon_measures_as_unindented(own, monkeypatch):
+    monkeypatch.setenv("MATTER_SPLITTER_ENABLED", "1")
+    paras = _paras()
+    lead, lines = AFTER_COLON[own]
+
+    def build(kind: str) -> str:
+        items = [(t, "body") for t in paras[:3]] + [(lead, "body")]
+        items += [(t, kind) for t in lines] + [(t, "body") for t in paras[3:]]
+        return extract_text_from_bytes(_docx_with(items), "p.docx")
+
+    assert np.array_equal(feature_vector(build("own_indented")), feature_vector(build("body")))

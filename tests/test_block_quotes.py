@@ -6,7 +6,9 @@ The .docx reader writes a fact line before each paragraph in a quotation
 style or indented past the body (``features.docx_facts``). The decision is
 made here, at measurement: a quotation style, or an extra left indent of at
 least 0.4 inch with one more sign, is a verified block quote; an indent alone
-is only possible (measured as prose and listed for the teacher). A list item
+is only possible (measured as prose and listed for the teacher). A colon
+ending the paragraph before is not a sign: writers introduce their own points
+and letters that way. A list item
 or a heading is never a quote, a quote inside a part already set aside is
 not a part of its own, and a paper whose body indent the reader never
 measured (no long paragraph at it) has no indent-based quote verified. This
@@ -33,7 +35,7 @@ from original.features.docx_facts import (
 )
 from original.features.matter import PAGE_BREAK, find_matter, find_parts, kept_ranges
 from original.upload_utils import extract_text_from_bytes
-from tests.test_docx_block_quotes import KJV, OWN, _docx_with, _paras
+from tests.test_docx_block_quotes import AFTER_COLON, KJV, OWN, _docx_with, _paras
 
 LONG = (
     "This is a body paragraph of the paper with well over twenty five words in it, "
@@ -91,6 +93,28 @@ def _read(items: list[tuple[str, str]]) -> str:
     return extract_text_from_bytes(_docx_with(items), "p.docx")
 
 
+def _noted(before: list[str], quote: str, after: list[str]) -> str:
+    """A .docx with ``quote`` set in half an inch by hand and carrying a real
+    footnote reference, between body paragraphs."""
+    from docx import Document
+    from docx.oxml import OxmlElement
+    from docx.shared import Inches
+
+    doc = Document()
+    for t in before:
+        doc.add_paragraph(t)
+    p = doc.add_paragraph(quote)
+    p.paragraph_format.left_indent = Inches(0.5)
+    ref = OxmlElement("w:footnoteReference")
+    ref.set("{http://schemas.openxmlformats.org/wordprocessingml/2006/main}id", "1")
+    p.add_run()._r.append(ref)
+    for t in after:
+        doc.add_paragraph(t)
+    buf = io.BytesIO()
+    doc.save(buf)
+    return extract_text_from_bytes(buf.getvalue(), "p.docx")
+
+
 # ── the module's values ──────────────────────────────────────────────────────
 
 
@@ -120,20 +144,47 @@ def test_quote_style_is_verified():
     assert bq.find(real) == bq.QuoteParts([_line_range(real, KJV)], [])
 
 
-def test_indent_with_colon_before_is_verified():
+def test_a_colon_before_an_indent_is_not_a_sign():
+    """A colon ending the paragraph before introduces a writer's own points
+    or letter too: with no other sign, only possible."""
     text = _stored([(LONG + " " + INTRO, None), (QUOTE, INDENT), (LONG, None)])
-    assert bq.find(text).verified == [_line_range(text, QUOTE)]
-    # Judged on the stored text with fact lines and page marks ignored: a
-    # page break, or a fact line of the paragraph before, changes nothing.
+    assert bq.find(text) == bq.QuoteParts([], [_line_range(text, QUOTE)])
     paged = text.replace(INTRO + "\n\n", INTRO + PAGE_BREAK)
-    assert bq.find(paged).verified == [_line_range(paged, QUOTE)]
-    before = _stored([(LONG, None), (INTRO, _f(right_indent=True)), (QUOTE, INDENT)])
-    assert bq.find(before).verified == [_line_range(before, QUOTE)]
+    assert bq.find(paged) == bq.QuoteParts([], [_line_range(paged, QUOTE)])
     real = _read([(LONG, "body"), (INTRO, "body"), (QUOTE, "quote_manual"), (LONG, "body")])
-    assert bq.find(real) == bq.QuoteParts([_line_range(real, QUOTE)], [])
-    # A colon inside the paragraph before, not at its end, is no sign.
-    mid = _stored([(LONG + " As: he says.", None), (QUOTE, INDENT), (LONG, None)])
-    assert bq.find(mid) == bq.QuoteParts([], [_line_range(mid, QUOTE)])
+    assert bq.find(real) == bq.QuoteParts([], [_line_range(real, QUOTE)])
+
+
+def test_own_points_and_a_letter_after_a_colon_are_only_possible():
+    """A paper of long body paragraphs. "My points are these:" ends a body
+    paragraph and three of the writer's own points follow, set in by hand;
+    later "Dear Professor Hale:" stands alone and the letter's paragraph is
+    set in by hand. No citation, note, right indent or tighter spacing:
+    nothing is verified, each is possible."""
+    paras = _paras()
+    lead, points = AFTER_COLON["points"]
+    salutation, letter = AFTER_COLON["letter"]
+    items = [(t, "body") for t in paras[:2]] + [(paras[2] + " " + lead, "body")]
+    items += [(t, "own_indented") for t in points] + [(t, "body") for t in paras[3:5]]
+    items += [(salutation, "body"), *[(t, "own_indented") for t in letter]]
+    items += [(t, "body") for t in paras[5:]]
+    text = _read(items)
+    found = bq.find(text)
+    assert found.verified == []
+    assert found.possible == [_line_range(text, t) for t in [*points, *letter]]
+    parts = find_parts(text)
+    assert parts.quotes == []
+    listed = [(r.start, r.end) for r in parts.possible if r.kind == "block_quote"]
+    assert listed == found.possible
+
+
+def test_a_colon_introduced_quote_with_a_citation_or_a_note_is_verified():
+    cited = QUOTE + " (Romans 8:37-39)."
+    real = _read([(LONG, "body"), (INTRO, "body"), (cited, "quote_manual"), (LONG, "body")])
+    assert bq.find(real) == bq.QuoteParts([_line_range(real, cited)], [])
+    noted = _noted([LONG, INTRO], QUOTE, [LONG])
+    assert bq.find(noted) == bq.QuoteParts([_line_range(noted, QUOTE)], [])
+    assert [(r.start, r.end) for r in find_parts(noted).quotes] == [_line_range(noted, QUOTE)]
 
 
 @pytest.mark.parametrize(
@@ -159,24 +210,9 @@ def test_brackets_that_are_not_a_closing_citation_are_no_sign(ending):
 
 
 def test_indent_with_footnote_reference_is_verified():
-    from docx import Document
-    from docx.oxml import OxmlElement
-    from docx.shared import Inches
-
     text = _stored([(LONG, None), (QUOTE, _f(extra_left_tenths=5, footnote_ref=True))])
     assert bq.find(text).verified == [_line_range(text, QUOTE)]
-
-    doc = Document()
-    doc.add_paragraph(LONG)
-    p = doc.add_paragraph(QUOTE)
-    p.paragraph_format.left_indent = Inches(0.5)
-    ref = OxmlElement("w:footnoteReference")
-    ref.set("{http://schemas.openxmlformats.org/wordprocessingml/2006/main}id", "1")
-    p.add_run()._r.append(ref)
-    doc.add_paragraph(LONG)
-    buf = io.BytesIO()
-    doc.save(buf)
-    real = extract_text_from_bytes(buf.getvalue(), "p.docx")
+    real = _noted([LONG], QUOTE, [LONG])
     assert bq.find(real) == bq.QuoteParts([_line_range(real, QUOTE)], [])
 
 
@@ -335,10 +371,11 @@ def test_a_paper_of_short_indented_paragraphs_has_nothing_verified():
     styled = _stored([(lines[0], INDENT), (QUOTE, _f(quote_style=True))])
     assert bq.find(styled).verified == [_line_range(styled, QUOTE)]
     # One long paragraph at the body's indent is what lets indent signs count.
-    measured = _stored([(LONG + " " + INTRO, None), (QUOTE, INDENT)])
-    assert bq.find(measured).verified == [_line_range(measured, QUOTE)]
+    cited = QUOTE + " (Rom. 8:37)."
+    measured = _stored([(LONG, None), (cited, INDENT)])
+    assert bq.find(measured).verified == [_line_range(measured, cited)]
     # A long paragraph that is itself indented past the body does not.
-    indented = _stored([(LONG + " " + INTRO, INDENT), (QUOTE, INDENT)])
+    indented = _stored([(LONG, INDENT), (cited, INDENT)])
     assert bq.find(indented).verified == []
 
 
@@ -422,14 +459,15 @@ def test_a_quote_after_an_appendix_ended_list_is_found():
         ("Rawls, John. A Theory of Justice. Harvard UP, 1971.", "body"),
         ("Appendix A", "body"),
         ("The letter the essay discusses reads in full:", "body"),
-        (KJV, "quote_manual"),
+        (KJV + " (Romans 8:35-39).", "quote_manual"),
         (paras[0], "body"),
     ]
     text = _read(items)
     parts = find_parts(text)
     back = next(r for r in parts.set_aside if r.kind == "back_matter")
     assert text[back.end :].lstrip().startswith("Appendix A")
-    assert [(r.start, r.end) for r in parts.quotes] == [_line_range(text, KJV)]
+    want = _line_range(text, KJV + " (Romans 8:35-39).")
+    assert [(r.start, r.end) for r in parts.quotes] == [want]
 
 
 def test_other_parts_unchanged_by_fact_lines():
@@ -463,8 +501,9 @@ def test_other_parts_unchanged_by_fact_lines():
 
 def test_the_harness_quote_variants_are_decided_as_designed():
     """The document-parts harness's .docx cases: a Word Quote style quote is
-    verified; a hand-indented one introduced by a colon is verified; the
-    writer's own indented prayer, poem, outline and letter never are."""
+    verified, and so is a hand-indented one ending in its citation in
+    brackets or carrying a footnote reference; the writer's own indented
+    prayer, poem, outline and letter never are."""
     from tests.test_document_parts_v2_quotes import MC
 
     for author in ("edwards", "newman"):

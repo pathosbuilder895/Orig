@@ -10,12 +10,14 @@ Verified block quote
     A quotation style (Quote, Intense Quote, Block Text, a name holding
     "quote"); or an extra left indent of at least ``MIN_EXTRA_TENTHS``
     tenths of an inch together with one more sign: a right indent, tighter
-    line spacing than the body, a footnote reference, the paragraph before
-    ending in a colon, or this one ending in a citation in brackets.
+    line spacing than the body, a footnote reference, or the paragraph
+    ending in a citation in brackets.
 Possible block quote
     An extra left indent of at least ``MIN_EXTRA_TENTHS`` with no other
     sign. Measured as prose and listed for the teacher (when unsure, measure
-    it as prose).
+    it as prose). A colon ending the paragraph before is not a sign: a
+    writer introduces her own points ("My points are these:") or a letter
+    ("Dear Professor Hale:") that way too.
 Never
     A list item or a heading style, whatever else it carries. A hanging
     entry (a list of sources) gets no fact line at all.
@@ -75,16 +77,6 @@ class QuoteParts:
     possible: list[tuple[int, int]]
 
 
-def _after_colon(text: str, pos: int) -> bool:
-    """The last character before ``pos`` that is not whitespace is a colon.
-    Blank lines, fact lines and page marks are all whitespace, so this is the
-    end of the previous non-blank paragraph with those ignored."""
-    i = pos - 1
-    while i >= 0 and text[i].isspace():
-        i -= 1
-    return i >= 0 and text[i] == ":"
-
-
 def _body_measured(text: str, indented: set[int]) -> bool:
     """A paragraph of at least ``BODY_WORDS`` words that the reader did not
     find indented past the body (``indented``: the offsets where those
@@ -121,7 +113,7 @@ def find(text: str) -> QuoteParts:
     measured = _body_measured(text, indented)
     verified: list[tuple[int, int]] = []
     possible: list[tuple[int, int]] = []
-    for fact_start, a, b, f in paragraphs:
+    for _, a, b, f in paragraphs:
         if f.list_item or f.heading_style:
             continue
         rng = (a, b + 1 if b < end else b)
@@ -130,7 +122,6 @@ def find(text: str) -> QuoteParts:
             f.right_indent
             or f.tight_spacing
             or f.footnote_ref
-            or _after_colon(text, fact_start)
             or _CITATION_END.search(text[a:b]) is not None
         )
         if f.quote_style or (indent and sign and measured):
