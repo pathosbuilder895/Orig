@@ -381,13 +381,34 @@ def test_a_pdf_upload_with_the_switch_off_measures_exactly_as_before(monkeypatch
 # ── A .docx's fact lines and tag are never measured ──────────────────────────
 
 
+def _quotes_pasted(text: str) -> str:
+    """``text`` as the same paper pasted with each verified block quote
+    indented: the quote's fact line and paragraph replaced by
+    ``block_quotes.indented(paragraph)``, then every other fact line and the
+    tag dropped (page markers kept)."""
+    from original.features import block_quotes as bq
+
+    out, pos = [], 0
+    for r in matter.find_parts(text).quotes:
+        end = r.end - 1 if text[r.end - 1] == "\n" else r.end
+        fact = text.rfind("\n", 0, r.start - 1) + 1  # the line before the quote
+        assert FACT_LINE.match(text, fact).end() == r.start
+        out += [text[pos:fact], bq.indented(text[r.start : end])]
+        pos = end
+    out.append(text[pos:])
+    return without_facts("".join(out))
+
+
 @pytest.mark.parametrize("quotes", [True, False], ids=["quotes", "no_quotes"])
 @pytest.mark.parametrize("switch", ["0", "1"])
 def test_a_docx_with_facts_measures_exactly_as_without(switch, quotes, monkeypatch):
     """With the switch off, a .docx read with fact lines and the tag measures
     exactly as the same text without them (page markers kept), and as it did
     before they were kept. With the splitter on too: it reads fact lines as
-    nothing (``matter._doc``), so they change no part."""
+    nothing (``matter._doc``), so they change no part; but its verified
+    block quotes leave the measured prose (``features.block_quotes``), so a
+    .docx with quotes measures as the same paper pasted with those quotes
+    indented."""
     monkeypatch.setenv("MATTER_SPLITTER_ENABLED", switch)
     ev.engine_view.cache_clear()
     raw = _facts_docx(_paper(), quotes)
@@ -395,6 +416,11 @@ def test_a_docx_with_facts_measures_exactly_as_without(switch, quotes, monkeypat
     plain = without_facts(text)
     assert FACT_LINE.search(text) and text.endswith(DOCX_TAG)
     assert PAGE_MARK in plain and without_page_breaks(plain) == _old_docx(raw)
+    if switch == "1" and quotes:
+        assert len(matter.find_parts(text).quotes) == 4  # KJV, its two pieces, the set-in one
+        assert "conquerors" in pp.preprocess(plain)[0]  # without facts: the quotes are prose
+        plain = _quotes_pasted(text)
+        assert "conquerors" not in pp.preprocess(text)[0]
     assert pp.preprocess(text)[0] == pp.preprocess(plain)[0]
     a, b = np.asarray(feature_vector(plain)), np.asarray(feature_vector(text))
     assert np.array_equal(a, b)

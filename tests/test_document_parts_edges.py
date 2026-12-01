@@ -20,7 +20,7 @@ from original.constants import FEATURE_DIM
 from original.features import feature_flags as ff
 from original.features import part_overrides as po
 from original.features import pdf_reflow
-from original.features.matter import DOCX_TAG, PAGE_BREAK, PAGE_MARK, find_parts
+from original.features.matter import DOCX_TAG, PAGE_BREAK, PAGE_MARK, RULES_VERSION, find_parts
 from original.quantum.state import BaselineSample
 
 ENTRIES = [
@@ -244,6 +244,7 @@ def _paper(doc) -> BaselineSample:
         provenance="verified",
         auth_weight=1.0,
         extra_vectors={"matter": np.full(FEATURE_DIM, 0.25)},
+        extra_vector_rules={"matter": RULES_VERSION},  # today's rules
         part_overrides=doc,
     )
 

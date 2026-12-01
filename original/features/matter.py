@@ -83,7 +83,7 @@ Low-confidence parts (soft; capped, see below):
     citation shape (a full note, "Ibid.", or a short note "Marsden, Jonathan
     Edwards, 63.").
 
-Block quotes of a .docx (listed, not set aside yet):
+Block quotes of a .docx (kept out of the prose and counted):
 
 ``block_quote``
     A paragraph the .docx reader recorded as in a quotation style, or indented
@@ -94,8 +94,13 @@ Block quotes of a .docx (listed, not set aside yet):
     text, only in a text read from a .docx with facts (ending in
     ``DOCX_TAG``), and listed in ``Parts.quotes``; an indent with no other
     sign is only ``possible``. One inside a part set aside (an annotation in
-    a list of sources) is part of that part. ``find_matter`` does not set
-    them aside: they are measured as prose for now.
+    a list of sources) is part of that part. ``find_matter`` does not cut
+    them: they stay in the body, where the measurement rewrites each one
+    that counts in the shape of an indented paste
+    (``block_quotes.body_ops``), so the citation cleaner removes it and
+    counts its words toward the block-quote habit, as it does a pasted one.
+    Unless they would take more than ``block_quotes.MAX_COUNTED_SHARE`` of
+    the body's words: then all are measured as prose and listed as possible.
 
 Not detected, so measured as prose: a cover letter to the teacher, and notes
 that carry no year outside a verified notes block. Rules for both kept
@@ -139,7 +144,10 @@ log = logging.getLogger(__name__)
 #: fall back to the default measurement, exactly as for a paper never
 #: measured that way) until ``scripts/backfill_measurements.py`` measures it
 #: again. The default "v1" measurement never reads this.
-RULES_VERSION = 1
+#:
+#: Version 2 (2026-11-30): a .docx's block quotes leave the measured prose
+#: and count toward the block-quote habit (``features.block_quotes``).
+RULES_VERSION = 2
 #: The version an unstamped stored splitter measurement is taken to have:
 #: those stored before stamps existed were measured under version 1, so on
 #: the deploy that adds stamps nothing changes; the backfill stamps them, and
@@ -365,7 +373,9 @@ class Parts:
     """What ``find_parts`` found: the ranges set aside (``find_matter``), the
     ``possible`` parts, measured as prose, and the verified block quotes of a
     .docx (``quotes``, kind ``"block_quote"``; ``features.block_quotes``),
-    which ``find_matter`` does not set aside: they stay in the body."""
+    which ``find_matter`` does not cut: they stay in the body, where the
+    measurement rewrites them as an indented paste
+    (``block_quotes.body_ops``)."""
 
     set_aside: list[MatterRange]
     possible: list[MatterRange]

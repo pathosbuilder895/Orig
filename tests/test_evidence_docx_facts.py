@@ -6,7 +6,8 @@ They are not the writer's words: every quoted passage, counted match, closing
 sentence and set-aside preview shows exactly what it showed for the same
 file's text without them, quotes are cut at the same place (the length limit
 counts only those characters), and every offset still points into the stored
-text the teacher's paper is kept as.
+text the teacher's paper is kept as. With the splitter on, a block quote the
+facts reveal (``features.block_quotes``) is one more stretch set aside.
 """
 
 from __future__ import annotations
@@ -119,9 +120,19 @@ def test_set_aside_previews_and_closing_sentences(monkeypatch):
         text, plain = _texts()
         got, want = ev.measured_coverage(text), ev.measured_coverage(plain)
         assert want["set_aside"], switch  # the long quotation is set aside
+        _offsets_hold(text, got)
+        if switch == "1":
+            # With the splitter on, the Quote-style paragraph is a block quote
+            # (features.block_quotes): one more stretch set aside, starting at
+            # its own text, never at its fact line. The rest is as without.
+            (quote,) = [s for s in got["set_aside"] if s["start"] == text.index(KJV)]
+            assert quote["words"] == len(KJV.split())
+            assert text[quote["start"] : quote["end"]] == KJV
+            assert got["measured_words"] == want["measured_words"] - len(KJV.split())
+            rest = [s for s in got["set_aside"] if s is not quote]
+            got = {**got, "set_aside": rest, "set_aside_count": got["set_aside_count"] - 1}
         assert list(_strings(got)) == list(_strings(want))
         assert got["set_aside_count"] == want["set_aside_count"]
-        _offsets_hold(text, got)
         closing = ev.build_breakdown("arc_resolution_score", text, [("past paper 1", text)])
         expect = ev.build_breakdown("arc_resolution_score", plain, [("past paper 1", plain)])
         assert list(_strings(closing["closing"])) == list(_strings(expect["closing"]))

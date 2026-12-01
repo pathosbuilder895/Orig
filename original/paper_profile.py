@@ -41,6 +41,7 @@ import re
 from collections.abc import Sequence
 from typing import Any
 
+from .features import block_quotes as _block_quotes
 from .features import feature_flags as _ff
 from .features import matter as _matter
 from .features import part_overrides as _overrides
@@ -156,6 +157,7 @@ PART_LABELS = {
     "heading": "Section headings",
     "page_header": "Running heads and page numbers",
     "footnote": "Footnotes",
+    "block_quote": "Block quote",
     "chosen": "A part you chose",
 }
 #: Low-confidence kinds, each listed once with all its lines together.
@@ -214,11 +216,15 @@ def _apply_choice(text: str, out: list[dict[str, Any]], found, choice) -> None:
     """Mark each part with what happens to it under the teacher's ``choice``:
     ``status`` is what happens to most of its text once the choice is applied,
     and ``by`` is "teacher" when the choice changed any of it. A range set
-    aside that none of the parts covers is listed as a part of its own."""
-    rules_aside = _overrides.union_ranges((r.start, r.end) for r in found.set_aside)
-    aside = _overrides.minus_ranges(
-        _overrides.union_ranges([*rules_aside, *choice.exclude]), choice.include
+    aside that none of the parts covers is listed as a part of its own. A
+    block quote that counts (``block_quotes``) is set aside, by the rules or
+    by the choice."""
+    set_aside = [(r.start, r.end) for r in found.set_aside]
+    rules_aside = _overrides.union_ranges([*set_aside, *_block_quotes.counted_by_rules(text)])
+    removed = _overrides.minus_ranges(
+        _overrides.union_ranges([*set_aside, *choice.exclude]), choice.include
     )
+    aside = _overrides.union_ranges([*removed, *_block_quotes.counted_ranges(text)])
     rules_kept = _overrides.minus_ranges([(0, len(text))], rules_aside)
     for part in out:
         ranges = [(a, b) for a, b in part["ranges"]]
@@ -256,6 +262,14 @@ def paper_parts(text: str, parts: _matter.Parts | None = None) -> list[dict[str,
         out.append(_part(text, kind, ranges, "set_aside", False))
     for r in found.possible:
         out.append(_part(text, r.kind, [(r.start, r.end)], "measured", True))
+    # A .docx's verified block quotes: set aside by the rules (counted toward
+    # the block-quote habit), or, when together they would take too much of
+    # the paper (``block_quotes.MAX_COUNTED_SHARE``), measured and possible.
+    counted = set(_block_quotes.counted_by_rules(text))
+    for r in found.quotes:
+        rules_count = (r.start, r.end) in counted
+        status = "set_aside" if rules_count else "measured"
+        out.append(_part(text, r.kind, [(r.start, r.end)], status, not rules_count))
     # An appendix after the list of sources: measured again by the rules.
     for r in found.set_aside:
         if r.kind == "back_matter" and r.end < len(text) and text[r.end :].strip():
@@ -450,7 +464,10 @@ def paper_profile(text: str) -> dict[str, Any]:
         "footnote_markers": footnotes,
         "quotes": {
             "short_quotes": data.short_quote_count,
-            "block_quote_words": data.block_quote_word_count,
+            # A .docx's counted block quotes are prose in ``body`` (the
+            # measurement rewrites them as an indented paste), so add them.
+            "block_quote_words": data.block_quote_word_count
+            + sum(_words(raw[a:b]) for a, b in _block_quotes.counted_ranges(raw)),
         },
         "citation_style": _style(list_name, entries, cites, footnotes, note_lines),
     }

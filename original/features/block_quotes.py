@@ -75,6 +75,31 @@ in a list of sources, a line of a title page) and lists the rest
 (``Parts.quotes``; the possible ones join ``Parts.possible``, kind
 ``"block_quote"``).
 
+Measuring
+---------
+With the splitter on, a counted block quote leaves the measured prose the
+way an indented paste's quote does: ``body_ops`` rewrites its fact line and
+paragraph in the measured body (``preprocess._body``, mirrored by
+``evidence.engine_view``) into the shape ``indented`` gives, four spaces
+before each line of the paragraph wrapped at 70 characters, which the
+citation cleaner removes and counts toward the block-quote habit
+(``block_quote_rate``). So a .docx and the same paper pasted with the quote
+indented measure exactly alike. ``counted_ranges`` says which quotes count:
+the verified ones the teacher's choice does not measure as prose (an
+include), and the possible ones the choice sets aside exactly (an exclude
+equal to the part, and to no other possible part). ``part_overrides.apply``
+leaves those excludes in the body for this rewrite; any other teacher range
+is plain removal. A quote must lie wholly in the measured body to count.
+
+If the counted quotes would take more than ``MAX_COUNTED_SHARE`` of the
+measured body's words (counted before any quote is removed), none counts:
+each is measured as prose and listed as possible, and a warning is logged.
+That keeps forged or misread facts (a typed submission can carry the
+characters of a fact line and the tag) from setting aside most of a paper;
+a teacher's exclude is then plain removal. Text not read from a .docx with
+facts (a paste, a PDF, a .txt, a Collections answer) has nothing counted and
+measures exactly as before.
+
 ``GUARD`` is the switch for the transition guard that leaves the
 block-quote habit out of a comparison mixing papers that can and cannot show
 a .docx block quote; only the document-parts harness's ``--no-guard`` arm
@@ -83,14 +108,31 @@ sets it False.
 
 from __future__ import annotations
 
+import logging
 import re
+import textwrap
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from .docx_facts import facts_by_paragraph, is_docx_read
-from .matter import DOCX_TAG
+from . import feature_flags as _ff
+from . import part_overrides as _po
+from .docx_facts import FACT_PREFIX, N_BITS, facts_by_paragraph, is_docx_read
+from .matter import DOCX_TAG, FACT_LINE, find_parts, kept_ranges
 
-__all__ = ["BODY_WORDS", "GUARD", "MIN_EXTRA_TENTHS", "QuoteParts", "find"]
+log = logging.getLogger(__name__)
+
+__all__ = [
+    "BODY_WORDS",
+    "GUARD",
+    "MAX_COUNTED_SHARE",
+    "MIN_EXTRA_TENTHS",
+    "QuoteParts",
+    "body_ops",
+    "counted_by_rules",
+    "counted_ranges",
+    "find",
+    "indented",
+]
 
 #: An extra left indent below this many tenths of an inch is no quote.
 MIN_EXTRA_TENTHS = 4
@@ -99,6 +141,15 @@ GUARD = True
 #: A paragraph this long sets the body's usual indent, as in the .docx reader
 #: (``upload_utils._BODY_WORDS``).
 BODY_WORDS = 25
+#: Counted block quotes may take at most this share of the measured body's
+#: words (counted before any quote is removed); above it none counts.
+MAX_COUNTED_SHARE = 0.40
+#: The width an indented paste is wrapped at (``textwrap``'s own default).
+_WRAP = 70
+#: A fact line with its newline.
+_FACT_LINE_LEN = len(FACT_PREFIX) + N_BITS + 1
+
+Range = tuple[int, int]
 
 # A paragraph ending in a citation in brackets: "(Romans 8:37-39).",
 # "(Mill, On Liberty)", a closing quotation mark after it.
@@ -169,3 +220,130 @@ def find(text: str, set_aside: Sequence[tuple[int, int]] = ()) -> QuoteParts:
         elif indent:
             possible.append(rng)
     return QuoteParts(verified, possible)
+
+
+# ── Measuring (splitter on) ──────────────────────────────────────────────────
+
+
+def indented(paragraph: str) -> str:
+    """``paragraph`` in the shape of an indented paste: wrapped at 70
+    characters (whole words, never broken at a hyphen), each line after four
+    spaces. A paragraph that fits on one line is split at the space nearest
+    its middle, since the citation cleaner removes an indented block of two
+    lines or more; one with no space is returned unchanged (it stays prose)."""
+    lines = textwrap.wrap(paragraph, width=_WRAP, break_long_words=False, break_on_hyphens=False)
+    if len(lines) == 1:
+        line = lines[0]
+        spaces = [i for i, c in enumerate(line) if c == " "]
+        if not spaces:
+            return paragraph
+        middle = len(line) / 2
+        cut = min(spaces, key=lambda i: abs(i - middle))
+        lines = [line[:cut].rstrip(" "), line[cut + 1 :].lstrip(" ")]
+    if len(lines) < 2:
+        return paragraph
+    return "\n".join("    " + line for line in lines)
+
+
+def _words(text: str, ranges: Sequence[Range]) -> int:
+    return sum(len(text[a:b].split()) for a, b in ranges)  # a fact line is whitespace
+
+
+def _count(text: str, choice: _po.PartOverride | None, warn: bool = True) -> list[Range]:
+    """The block quotes of a .docx ``text`` that count under ``choice`` (see
+    the module notes): verified ones not included, possible ones excluded
+    exactly (and not another possible part's exact range), each wholly in the
+    measured body, unless together they pass ``MAX_COUNTED_SHARE``."""
+    parts = find_parts(text)
+    other = {(r.start, r.end) for r in parts.possible if r.kind != "block_quote"}
+    include = choice.include if choice is not None else ()
+    exclude = set(choice.exclude) if choice is not None else set()
+    picked = {
+        (r.start, r.end) for r in parts.quotes if not _po.intersect([(r.start, r.end)], include)
+    }
+    picked |= {
+        (r.start, r.end)
+        for r in parts.possible
+        if r.kind == "block_quote" and (r.start, r.end) in exclude and (r.start, r.end) not in other
+    }
+    if not picked:
+        return []
+    # The measured body before any quote is removed: the rules' kept ranges
+    # with the choice applied, the excludes picked here left in.
+    body = kept_ranges(text)
+    if choice is not None:
+        left = _po.PartOverride(tuple(r for r in choice.exclude if r not in picked), include)
+        body = _po.combine(body, left)
+    counted = sorted(r for r in picked if any(s <= r[0] and r[1] <= e for s, e in body))
+    quote_words, body_words = _words(text, counted), _words(text, body)
+    if counted and quote_words > MAX_COUNTED_SHARE * body_words:
+        if warn:
+            log.warning(
+                "block_quotes: block quotes would take %d of %d body words (over %.0f%%); "
+                "measuring them as prose",
+                quote_words,
+                body_words,
+                MAX_COUNTED_SHARE * 100,
+            )
+        return []
+    return counted
+
+
+@_ff.text_cache(maxsize=32)
+def _counted(text: str) -> tuple[Range, ...]:
+    return tuple(_count(text, _po.for_text(text)))
+
+
+def counted_ranges(text: str) -> list[Range]:
+    """Stored-text ranges (as ``QuoteParts`` gives them) of the block quotes
+    that leave the measured prose and count toward the block-quote habit, in
+    order. With the splitter on: the verified quotes (``matter.find_parts``)
+    the paper's choice does not include, plus the possible ones it excludes
+    exactly (``part_overrides.for_text``), see the module notes. ``[]`` with
+    the splitter off, and for any text not read from a .docx with facts."""
+    if not _ff.matter_splitter_enabled() or not is_docx_read(text):
+        return []
+    return list(_counted(text))
+
+
+def counted_by_rules(text: str) -> list[Range]:
+    """The block quotes the rules alone count, as ``counted_ranges`` with no
+    choice of parts and whatever the switch: for the parts list, which shows
+    what the rules did beside what the teacher chose. Logs nothing."""
+    if not is_docx_read(text):
+        return []
+    return _count(text, None, warn=False)
+
+
+def body_ops(text: str, segments: Sequence[Range]) -> list[tuple[int, int, str]]:
+    """Replacements for ``pdf_reflow.apply_ops`` in body coordinates (the
+    ``segments`` of ``text`` joined, as ``preprocess._body`` joins them): for
+    each counted range (``counted_ranges``) lying wholly inside one segment,
+    its fact line and paragraph (its last newline kept) become
+    ``indented(paragraph)``. A fact line outside the segments (cut with a
+    part set aside, which can end where the quote's own text starts) is left
+    to that cut: only the paragraph is replaced. A quote with nothing but
+    whitespace before it in the body (newlines, page marks, fact lines: a
+    quote opening the paper after its title page) takes that whitespace too,
+    so it starts the body: the cleaner reads an indented block only at the
+    start of the text or after a blank line. ``[]`` when nothing counts."""
+    counted = counted_ranges(text)
+    if not counted:
+        return []
+    ops: list[tuple[int, int, str]] = []
+    offset = 0
+    blank = True  # nothing but whitespace in the body so far
+    for s, e in segments:
+        for a, b in counted:
+            if not (s <= a and b <= e):
+                continue
+            end = b - 1 if text[b - 1] == "\n" else b
+            fact = a - _FACT_LINE_LEN
+            start = fact if fact >= s and FACT_LINE.match(text, fact) else a
+            first = blank and not text[s:start].strip()
+            ops.append(
+                (0 if first else offset + start - s, offset + end - s, indented(text[a:end]))
+            )
+        blank = blank and not text[s:e].strip()
+        offset += e - s
+    return ops

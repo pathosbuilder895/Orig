@@ -15,8 +15,10 @@ sign: writers introduce their own points and letters that way. A list item
 or a heading is never a quote, a quote inside a part already set aside is
 not a part of its own, and a paper whose body indent the reader never
 measured (no long piece free of fact lines and of parts set aside) has no
-indent-based quote verified. This task only decides: nothing is measured
-differently (``find_matter`` and ``kept_ranges`` do not cut quotes yet).
+indent-based quote verified. ``find_matter`` and ``kept_ranges`` do not
+cut quotes: the measurement rewrites each one that counts as an indented
+paste (``counted_ranges``, ``body_ops``; measured end to end in
+``tests/test_docx_block_quotes.py``).
 """
 
 from __future__ import annotations
@@ -962,3 +964,90 @@ def test_a_range_on_the_last_paragraph_of_a_docx_never_reaches_the_tag():
     # A PDF's text and an untagged one are read as before.
     assert po._content_end("A." + matter.PDF_TAG) == 2
     assert po._content_end("A.\n") == 3
+
+
+# ── measuring: the indented shape, what counts, the ops ──────────────────────
+
+
+def test_indented_wraps_like_a_paste_and_splits_a_short_one():
+    """``indented`` wraps at 70 characters and indents four spaces; a quote
+    that fits on one line is split at the space nearest its middle, so the
+    citation cleaner (which removes only blocks of two lines or more) still
+    reads it as a block; one with no space stays as it is."""
+    from original.features import preprocess as pp
+
+    assert bq.indented("Jesus wept.") == "    Jesus\n    wept."
+    assert bq.indented("one two three four") == "    one two\n    three four"
+    assert bq.indented("Selah") == "Selah"
+    for q in (QUOTE, KJV, "Jesus wept."):
+        block = bq.indented(q)
+        assert block.split() == q.split()
+        assert all(line.startswith("    ") and len(line) <= 74 for line in block.split("\n"))
+        assert pp._INDENT_BLOCK.fullmatch(block)
+
+
+def _two_quotes() -> str:
+    return _stored(
+        [
+            (LONG + " " + INTRO, None),
+            (KJV, _f(quote_style=True)),
+            (LONG, None),
+            (QUOTE, INDENT),
+            *[(LONG, None)] * 4,
+        ]
+    )
+
+
+def test_counted_ranges_follow_the_switch_and_the_tag(monkeypatch):
+    text = _two_quotes()
+    monkeypatch.delenv("MATTER_SPLITTER_ENABLED", raising=False)
+    assert bq.counted_ranges(text) == []
+    assert bq.body_ops(text, [(0, len(text))]) == []
+    assert bq.counted_by_rules(text) == [_line_range(text, KJV)]  # the rules alone
+    monkeypatch.setenv("MATTER_SPLITTER_ENABLED", "1")
+    assert bq.counted_ranges(text) == [_line_range(text, KJV)]
+    untagged = text[: -len(DOCX_TAG)]
+    assert bq.counted_ranges(untagged) == [] and bq.counted_by_rules(untagged) == []
+
+
+def test_body_ops_replace_fact_line_and_paragraph_in_body_offsets(monkeypatch):
+    """Each op is in body offsets (the segments joined), covers the quote's
+    fact line and its text but not its last newline, and holds the indented
+    shape; a quote not wholly inside one segment gets no op."""
+    from original.features.pdf_reflow import apply_ops
+
+    monkeypatch.setenv("MATTER_SPLITTER_ENABLED", "1")
+    text = _two_quotes()
+    a, b = _line_range(text, KJV)
+    ((start, end, repl),) = bq.body_ops(text, [(0, len(text))])
+    assert (start, end) == (a - 15, b - 1) and repl == bq.indented(KJV)
+    # Two segments with a gap before the quote: the op moves by the gap.
+    gap = (5, 10)
+    segs = [(0, gap[0]), (gap[1], len(text))]
+    ((start2, end2, _),) = bq.body_ops(text, segs)
+    assert (start2, end2) == (start - 5, end - 5)
+    body = "".join(text[x:y] for x, y in segs)
+    assert bq.indented(KJV) in apply_ops(body, bq.body_ops(text, segs))
+    # The quote cut through by a segment boundary: no op.
+    assert bq.body_ops(text, [(0, a + 10), (a + 20, len(text))]) == []
+
+
+def test_only_an_exact_exclude_of_a_possible_quote_counts(monkeypatch):
+    """A teacher's exclude equal to a possible quote counts it, and
+    ``part_overrides.apply`` leaves it in the body for the rewrite; a wider
+    exclude around a quote (or around a verified one) is plain removal."""
+    monkeypatch.setenv("MATTER_SPLITTER_ENABLED", "1")
+    monkeypatch.setenv("PAPER_PROFILE_ENABLED", "1")
+    text = _two_quotes()
+    verified, possible = _line_range(text, KJV), _line_range(text, QUOTE)
+    exact = po.chosen(text, po.validate(text, [list(possible)], None))
+    assert bq.counted_ranges(exact) == [verified, possible]
+    kept = matter.kept_ranges(text)
+    assert po.apply(exact, kept) == kept  # nothing removed: the rewrite takes it
+    wide = po.chosen(text, po.validate(text, [[possible[0], possible[1] + 1]], None))
+    assert bq.counted_ranges(wide) == [verified]
+    assert not any(a <= possible[0] < b for a, b in po.apply(wide, kept))
+    around = po.validate(text, [[verified[0] - 15, verified[1]]], None)
+    around_text = po.chosen(text, around)
+    assert bq.counted_ranges(around_text) == []
+    assert not any(a <= verified[0] < b for a, b in po.apply(around_text, kept))

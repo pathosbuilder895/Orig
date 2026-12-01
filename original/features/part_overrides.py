@@ -12,6 +12,11 @@ teacher (``paper_profile``). This module lets the teacher overrule them:
 ``include_ranges``
     Parts the rules set aside or listed as possible that are measured anyway.
 
+A block quote of a .docx (``features.block_quotes``) is the one part whose
+setting aside is not plain removal: a verified one the teacher does not
+include, and a possible one the teacher excludes exactly, count toward the
+block-quote habit as an indented paste's quote does (``apply``).
+
 One rule
 --------
 A choice changes only the splitter's measurement (``matter``, ``fs2+matter``),
@@ -390,8 +395,18 @@ def combine(segments: Sequence[Range], override: PartOverride) -> list[Range]:
 
 def apply(text: str, segments: list[Range]) -> list[Range]:
     """``segments`` with this paper's choice applied when it may apply
-    (``for_text``); ``segments`` itself (the same list) otherwise."""
+    (``for_text``); ``segments`` itself (the same list) otherwise. An exclude
+    that sets aside exactly a block quote that counts
+    (``block_quotes.counted_ranges``) stays in the body: the measurement
+    rewrites it as an indented paste, so the citation cleaner removes it and
+    counts it toward the block-quote habit. Every other exclude is removed."""
     override = for_text(text)
     if override is None:
         return segments
+    from . import block_quotes  # block_quotes imports this module
+
+    counted = block_quotes.counted_ranges(text)
+    if counted:
+        kept = tuple(r for r in override.exclude if r not in counted)
+        override = PartOverride(kept, override.include)
     return combine(segments, override)

@@ -33,6 +33,7 @@ import re
 from collections import Counter
 from dataclasses import dataclass, field
 
+from . import block_quotes as _block_quotes
 from . import feature_flags as _ff
 from . import paragraphs as _para
 from . import part_overrides as _po
@@ -98,11 +99,17 @@ def _body(text: str) -> str:
     uploads for the splitter) are dropped here, with the switch on or off, so
     an uploaded paper measures exactly as it did before markers were kept; any
     other character, a pasted form feed included, is measured as before. With
-    the splitter on, a PDF upload's body is first reflowed into paragraphs.
-    With PARAGRAPH_BREAKS_ENABLED on, a Word-style paste's line breaks are
-    then read as paragraph breaks (``features.paragraphs``).
+    the splitter on, each counted block quote of a .docx first takes the
+    shape of an indented paste (``features.block_quotes.body_ops``), so the
+    citation cleaner removes it and counts it as it does a pasted one, and a
+    PDF upload's body is reflowed into paragraphs. With
+    PARAGRAPH_BREAKS_ENABLED on, a Word-style paste's line breaks are then
+    read as paragraph breaks (``features.paragraphs``).
     ``evidence.engine_view`` makes the same edits."""
-    body = "".join(text[a:b] for a, b in body_segments(text))
+    segments = body_segments(text)
+    body = "".join(text[a:b] for a, b in segments)
+    if _ff.matter_splitter_enabled():
+        body = _reflow.apply_ops(body, _block_quotes.body_ops(text, segments))
     if reflows(text):
         body = _reflow.apply_ops(body, _reflow.reflow_ops(body))
     body = without_page_breaks(body)

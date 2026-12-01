@@ -76,6 +76,7 @@ from .constants import (
 )
 from .evidence_features import WHOLE_PAPER, display_info, feature_info
 from .explainer import FEATURE_PLAIN_NAMES
+from .features import block_quotes as _block_quotes
 from .features import docx_facts as _docx_facts
 from .features import feature_flags as _ff
 from .features import lexicon_v2 as _lex2
@@ -431,6 +432,28 @@ def _apply_ops(m: Mapped, ops: list[tuple[int, int, str]]) -> Mapped:
     return Mapped("".join(out), tuple(origin))
 
 
+def _apply_quote_ops(m: Mapped, ops: list[tuple[int, int, str]]) -> Mapped:
+    """``block_quotes.body_ops`` on a mapped string. A replacement holds the
+    paragraph's own characters in order with only whitespace changed, so each
+    character that is not whitespace maps to the one it repeats; the indent
+    and the wrapped line breaks (and the fact line it replaces, which is all
+    whitespace) map to nothing."""
+    out: list[str] = []
+    origin: list[int] = []
+    last = 0
+    for start, end, repl in ops:
+        out.append(m.text[last:start])
+        origin.extend(m.origin[last:start])
+        pairs = zip(m.text[start:end], m.origin[start:end], strict=True)
+        source = iter(o for c, o in pairs if not c.isspace())
+        out.append(repl)
+        origin.extend(-1 if c.isspace() else next(source, -1) for c in repl)
+        last = end
+    out.append(m.text[last:])
+    origin.extend(m.origin[last:])
+    return Mapped("".join(out), tuple(origin))
+
+
 @dataclass(frozen=True)
 class EngineView:
     """The two strings the engine measures, mapped back to the stored text."""
@@ -450,6 +473,8 @@ def engine_view(text: str) -> EngineView | None:
         "".join(text[a:b] for a, b in segments),
         tuple(i for a, b in segments for i in range(a, b)),
     )
+    if _ff.matter_splitter_enabled():  # a .docx's counted block quotes, as an indented paste
+        m = _apply_quote_ops(m, _block_quotes.body_ops(text, segments))
     if _pp.reflows(text):  # a PDF measured with the splitter on: its paragraphs
         m = _apply_ops(m, _reflow.reflow_ops(m.text))
     m = _drop(m, _matter.LONE_PAGE_MARK)  # a stored page marker is not measured
