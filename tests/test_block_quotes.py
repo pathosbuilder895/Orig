@@ -989,6 +989,7 @@ def test_indented_wraps_like_a_paste_and_splits_a_short_one():
     assert bq.indented("Jesus wept.") == "    Jesus\n    wept."
     assert bq.indented("one two three four") == "    one two\n    three four"
     assert bq.indented("Selah") == "Selah"
+    assert bq.indented("") == "" and bq.indented("   ") == "   "  # nothing to wrap
     for q in (QUOTE, KJV, "Jesus wept."):
         block = bq.indented(q)
         assert block.split() == q.split()

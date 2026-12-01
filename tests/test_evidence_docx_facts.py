@@ -294,6 +294,14 @@ def test_a_copy_of_the_counted_words_one_fact_line_away_is_never_marked():
         ev._mark_at({**q, "match_start": q["match_start"] + 1, "match_end": q["match_end"] + 1})
         is None
     )
+    # Offsets that cannot name the counted words are never marked.
+    for bad in (
+        {"match": ""},  # nothing counted
+        {"match_start": 99, "match_end": 100},  # before the passage
+        {"match_end": q["match_start"]},  # a span shorter than the words
+        {"match_end": q["match_end"] + 1},  # not whole fact lines inside it
+    ):
+        assert ev._mark_at({**q, **bad}) is None, bad
     whole = {**q, "match": p, "match_start": 100, "match_end": 100 + len(p) + lost}
     assert ev._mark_at(whole) == (0, len(p))
     # "we," sits exactly one fact line after "Who,": either could be the counted comma.

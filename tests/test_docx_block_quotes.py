@@ -819,6 +819,42 @@ def test_a_piece_after_a_line_of_spaces_does_not_count(splitter):
     assert data.block_quote_word_count == len(first.split())
 
 
+def test_a_spaced_block_typed_into_the_docx_does_not_disturb_the_count(splitter):
+    """Two lines the writer typed with four leading spaces (a soft line break
+    apart, no indent of their own, so no fact line) are an indented block to
+    the citation cleaner too, before the Quote-style quote. Reading off what
+    the cleaner removes skips that block (it is no counted quote) and still
+    finds the quote's own, so the quote counts; the cleaner treats the typed
+    block exactly as it would without facts."""
+    from docx import Document
+
+    paras = _paras()
+    spaced = ["    I set these two lines in with spaces,", "    as a paste would carry them."]
+    doc = Document()
+    for t in paras[:3]:
+        doc.add_paragraph(t)
+    run = doc.add_paragraph().add_run(spaced[0])
+    run.add_break()
+    run.add_text(spaced[1])
+    for t in paras[3:5]:
+        doc.add_paragraph(t)
+    doc.add_paragraph(KJV, style="Quote")
+    for t in paras[5:]:
+        doc.add_paragraph(t)
+    buf = io.BytesIO()
+    doc.save(buf)
+    text = extract_text_from_bytes(buf.getvalue(), "p.docx")
+    assert "\n".join(spaced) in text
+    (quote,) = _quote_parts(text)
+    assert bq.counted_ranges(text) == [quote]
+    prose, data = pp.preprocess(text)
+    assert "set these two lines" not in prose and "more than conquerors" not in prose
+    spaced_words = sum(len(line.split()) for line in spaced)
+    assert data.block_quote_word_count == spaced_words + len(KJV.split())
+    plain = without_facts(text)
+    assert pp.preprocess(plain)[1].block_quote_word_count == spaced_words
+
+
 def test_a_teachers_exclude_counts_whatever_the_share(both_switches):
     """The share cap is a rule about the rules' own verified quotes. A
     teacher setting aside a possible quote counts it whatever the share

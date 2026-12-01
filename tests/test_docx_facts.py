@@ -39,6 +39,16 @@ def test_encode_decode_round_trip():
     assert encode(Z) == ZERO * 14
 
 
+def test_encode_refuses_an_indent_it_cannot_hold():
+    """Four bits hold 0 to 15 tenths; anything else is refused, never
+    wrapped round to a smaller indent."""
+    import pytest
+
+    for tenths in (-1, 16, 99):
+        with pytest.raises(ValueError, match="0 to 15"):
+            encode(ParagraphFacts(False, tenths, False, False, False, False, False))
+
+
 def test_bit_layout():
     line = encode(ParagraphFacts(True, 0b1000, True, False, False, False, True))
     assert line == FACT_PREFIX + ONE + ONE + ZERO * 3 + ONE + ZERO * 3 + ONE
