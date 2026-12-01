@@ -122,7 +122,8 @@ export function clearCollectionsTab() {
 // as staff (not a student account, not a student launch), the workspace has
 // Original, the role has a home above, the address is the bare /bluebook/
 // entry, there is no hash (no deep link, no remembered screen, no #dashboard),
-// no join, invite or reset link is being followed, and this tab is not already
+// no join, invite or reset link is being followed, the visitor is not explicitly
+// requesting student sign-in (?student=1 or ?as=student), and this tab is not already
 // working in Collections (inCollections). Anything else stays, so students,
 // course links and Collections-only workspaces are unchanged.
 export function staffOriginalHome({
@@ -136,6 +137,7 @@ export function staffOriginalHome({
   let q;
   try { q = new URLSearchParams(search || ''); } catch (e) { return null; }
   if (q.has('join') || q.has('invite') || q.has('reset')) return null;
+  if (q.get('student') === '1' || q.get('as') === 'student') return null;
   return home;
 }
 
