@@ -3,7 +3,7 @@
 Today the .docx reader keeps paragraph text and drops indent and style, so a
 block quote in a .docx is measured as the writer's prose while the same quote
 pasted with a 4-space indent is removed by the citation cleaner. The format
-test records that gap as a known fault (strict xfail: it must start passing
+test records that gap as known-red T-82 (blocker marker: it must start passing
 when the reader is fixed, and the marker then comes off). The negative
 controls hold the other side: a writer's own indented short text must keep
 measuring as prose, whatever the reader learns to do with indents.
@@ -109,8 +109,9 @@ def _paras() -> list[str]:
     return paras
 
 
-@pytest.mark.xfail(strict=True, reason="a .docx block quote is measured as prose until B")
+@pytest.mark.blocker
 def test_docx_block_quote_measures_as_the_indented_paste(monkeypatch):
+    """T-82: a .docx block quote is measured as prose, the indented paste is not."""
     monkeypatch.setenv("MATTER_SPLITTER_ENABLED", "1")
     paras = _paras()
     items = [(t, "body") for t in paras[:3]] + [(KJV, "quote_style")]
