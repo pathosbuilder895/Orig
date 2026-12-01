@@ -64,6 +64,8 @@ from __future__ import annotations
 
 import hashlib
 import io
+import logging
+import math
 import re
 from collections import Counter
 
@@ -76,6 +78,8 @@ from .features.matter import (
     PDF_TAG,
     without_page_breaks,
 )
+
+log = logging.getLogger(__name__)
 
 ACCEPTED = ".txt, .pdf, .docx"
 
@@ -238,7 +242,8 @@ def _twips(value: str | None) -> int | None:
     m = _MEASURE.fullmatch(value) if value is not None else None
     if m is None:
         return None
-    return round(float(m.group(1)) * (_PER_UNIT[m.group(2)] if m.group(2) else 1))
+    twips = float(m.group(1)) * (_PER_UNIT[m.group(2)] if m.group(2) else 1)
+    return round(twips) if math.isfinite(twips) else None  # "1" * 400 is unreadable
 
 
 def _attr(ppr, child: str, *names: str) -> str | None:
@@ -298,37 +303,69 @@ def _usual(values: list):
     return Counter(values).most_common(1)[0][0] if values else None
 
 
-def _paragraph_facts(kept: list) -> list[ParagraphFacts | None]:
-    """Facts for each kept paragraph ``(paragraph, format)``, or None when it
-    is neither in a quotation style nor indented past the body (by at least a
-    tenth of an inch, without a hanging first line). The body's usual left
-    indent and line spacing are the most common among paragraphs of at least
-    ``_BODY_WORDS`` words (none: indent 0, spacing unknown)."""
-    body = [f for p, f in kept if len(p.text.split()) >= _BODY_WORDS]
-    usual_left = _usual([f["left"] for f in body]) or 0
-    usual_spacing = _usual([f["spacing"] for f in body])
-    out: list[ParagraphFacts | None] = []
-    for _, f in kept:
-        tenths = min(15, max(0, (f["left"] - usual_left) // _TENTH))
-        if not f["quote"] and not (tenths >= 1 and f["first"] >= 0):
-            out.append(None)
-            continue
-        tight = (
-            usual_spacing is not None
-            and f["spacing"][0] == usual_spacing[0]
-            and f["spacing"][1] < usual_spacing[1]
-        )
-        out.append(
-            ParagraphFacts(
-                quote_style=f["quote"],
-                extra_left_tenths=tenths,
-                right_indent=f["right"] > 0,
-                tight_spacing=tight,
-                footnote_ref=f["note"],
-                list_item=f["list"],
-                heading_style=f["heading"],
+def _facts_of(f: dict, usual_left: int, usual_spacing) -> ParagraphFacts | None:
+    """The facts for one paragraph's format ``f``, or None when it is neither
+    in a quotation style nor indented past the body (by at least a tenth of
+    an inch, without a hanging first line)."""
+    tenths = min(15, max(0, (f["left"] - usual_left) // _TENTH))
+    if not f["quote"] and not (tenths >= 1 and f["first"] >= 0):
+        return None
+    tight = (
+        usual_spacing is not None
+        and f["spacing"][0] == usual_spacing[0]
+        and f["spacing"][1] < usual_spacing[1]
+    )
+    return ParagraphFacts(
+        quote_style=f["quote"],
+        extra_left_tenths=tenths,
+        right_indent=f["right"] > 0,
+        tight_spacing=tight,
+        footnote_ref=f["note"],
+        list_item=f["list"],
+        heading_style=f["heading"],
+    )
+
+
+def _paragraph_facts(doc, paragraphs: list) -> list[ParagraphFacts | None] | None:
+    """Facts for each kept paragraph (None: no fact line), or None when the
+    document's own values cannot be read (then no paragraph gets facts and
+    the text carries no tag: exactly what the reader returned before facts).
+    The body's usual left indent and line spacing are the most common among
+    paragraphs of at least ``_BODY_WORDS`` words (none: indent 0, spacing
+    unknown). Reading facts never fails an upload: a paragraph whose
+    formatting cannot be read gets no facts and its text as before."""
+    try:
+        defaults = doc.styles.element.find(f"{_w('docDefaults')}/{_w('pPrDefault')}/{_w('pPr')}")
+    except Exception as exc:
+        log.warning("docx facts: document defaults unreadable (%s); no facts", type(exc).__name__)
+        return None
+    formats: list[dict | None] = []
+    for p in paragraphs:
+        try:
+            formats.append(_paragraph_format(p, defaults))
+        except Exception as exc:
+            log.warning(
+                "docx facts: a paragraph's formatting is unreadable (%s)", type(exc).__name__
             )
-        )
+            formats.append(None)
+    try:
+        body = [
+            f
+            for p, f in zip(paragraphs, formats, strict=True)
+            if f is not None and len(p.text.split()) >= _BODY_WORDS
+        ]
+        usual_left = _usual([f["left"] for f in body]) or 0
+        usual_spacing = _usual([f["spacing"] for f in body])
+    except Exception as exc:
+        log.warning("docx facts: usual values unreadable (%s); no facts", type(exc).__name__)
+        return None
+    out: list[ParagraphFacts | None] = []
+    for f in formats:
+        try:
+            out.append(None if f is None else _facts_of(f, usual_left, usual_spacing))
+        except Exception as exc:
+            log.warning("docx facts: a paragraph's facts are unreadable (%s)", type(exc).__name__)
+            out.append(None)
     return out
 
 
@@ -337,7 +374,6 @@ def _docx_text(doc) -> str:
     fact line before each paragraph that has facts, and ``DOCX_TAG`` at the
     end (none when there is no text)."""
     sections = _section_types(doc.element.body)
-    defaults = doc.styles.element.find(f"{_w('docDefaults')}/{_w('pPrDefault')}/{_w('pPr')}")
     n_section = 0
     parts: list[tuple[str, bool, object]] = []
     pending = False
@@ -355,12 +391,12 @@ def _docx_text(doc) -> str:
         pending = pending or after
     if not parts:
         return ""
-    kept = [(p, _paragraph_format(p, defaults)) for _, _, p in parts]
+    facts = _paragraph_facts(doc, [p for _, _, p in parts])
     out = []
-    for k, ((text, brk, _), facts) in enumerate(zip(parts, _paragraph_facts(kept), strict=True)):
+    for k, (text, brk, _) in enumerate(parts):
         if k:
             out.append(PAGE_BREAK if brk else "\n\n")
-        if facts is not None:
-            out.append(encode(facts) + "\n")
+        if facts is not None and facts[k] is not None:
+            out.append(encode(facts[k]) + "\n")
         out.append(text)
-    return "".join(out) + DOCX_TAG
+    return "".join(out) + (DOCX_TAG if facts is not None else "")

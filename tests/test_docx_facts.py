@@ -561,3 +561,81 @@ def test_measures_in_twips_or_universal_units():
     assert [_twips(v) for v in ("720", "-360", "720.0", " 720 ")] == [720, -360, 720, 720]
     assert [_twips(v) for v in ("0.5in", "1.27cm", "12.7mm", "36pt", "3pc")] == [720] * 5
     assert [_twips(v) for v in (None, "", "auto", "1.2.3")] == [None] * 4
+
+
+# ── Reading facts fails safe ─────────────────────────────────────────────────
+
+
+def _unreadable(doc) -> None:
+    from docx.oxml import OxmlElement
+    from docx.shared import Inches
+
+    W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+    doc.add_paragraph(LONG)
+    p = doc.add_paragraph("An indent no number can hold.")
+    ind = OxmlElement("w:ind")
+    ind.set(W + "left", "1" * 400)
+    p._p.get_or_add_pPr().append(ind)
+    doc.add_paragraph("Broken formatting.").paragraph_format.left_indent = Inches(0.5)
+    doc.add_paragraph("Indented.").paragraph_format.left_indent = Inches(0.5)
+
+
+OLD_UNREADABLE = "\n\n".join(
+    [LONG, "An indent no number can hold.", "Broken formatting.", "Indented."]
+)
+
+
+def test_an_unreadable_indent_records_no_fact_and_keeps_the_old_text():
+    text = _read(_unreadable)
+    assert without_facts(text) == OLD_UNREADABLE and text.endswith(DOCX_TAG)
+    assert set(_facts(text)) == {"Broken formatting.", "Indented."}
+
+
+def test_a_paragraph_whose_facts_fail_gets_none_and_the_rest_keep_theirs(monkeypatch):
+    from original import upload_utils as uu
+
+    real = uu._paragraph_format
+
+    def flaky(p, defaults):
+        if p.text.startswith("Broken"):
+            raise RuntimeError("unreadable formatting")
+        return real(p, defaults)
+
+    monkeypatch.setattr(uu, "_paragraph_format", flaky)
+    text = _read(_unreadable)
+    assert without_facts(text) == OLD_UNREADABLE and text.endswith(DOCX_TAG)
+    assert set(_facts(text)) == {"Indented."}
+
+
+def test_when_the_bodys_usual_values_fail_the_text_is_the_old_readers(monkeypatch):
+    from original import upload_utils as uu
+
+    def broken(values):
+        raise ArithmeticError("no usual value")
+
+    monkeypatch.setattr(uu, "_usual", broken)
+    assert _read(_unreadable) == OLD_UNREADABLE  # no fact line, no tag
+
+
+def test_one_paragraphs_failing_facts_or_unreadable_defaults_fail_safe(monkeypatch):
+    from original import upload_utils as uu
+
+    real = uu._facts_of
+
+    def flaky(f, usual_left, usual_spacing):
+        if f["left"] == 720 and f["note"] is False and flaky.calls == 0:
+            flaky.calls += 1
+            raise OverflowError("unreadable fact")
+        return real(f, usual_left, usual_spacing)
+
+    flaky.calls = 0
+    monkeypatch.setattr(uu, "_facts_of", flaky)
+    text = _read(_unreadable)
+    assert without_facts(text) == OLD_UNREADABLE and set(_facts(text)) == {"Indented."}
+
+    class NoStyles:
+        @property
+        def styles(self):
+            raise KeyError("styles part")
+
+    assert uu._paragraph_facts(NoStyles(), []) is None  # no facts, no tag
