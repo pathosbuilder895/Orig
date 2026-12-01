@@ -1051,3 +1051,17 @@ def test_only_an_exact_exclude_of_a_possible_quote_counts(monkeypatch):
     around_text = po.chosen(text, around)
     assert bq.counted_ranges(around_text) == []
     assert not any(a <= verified[0] < b for a, b in po.apply(around_text, kept))
+
+
+def test_a_one_word_quote_stays_prose_and_does_not_count(monkeypatch):
+    """A quote with no space cannot take the indented shape (the cleaner
+    removes only blocks of two lines), so it is not counted: it stays prose,
+    and nothing claims it was kept out."""
+    from original.features import preprocess as pp
+
+    monkeypatch.setenv("MATTER_SPLITTER_ENABLED", "1")
+    text = _stored([(LONG, None), ("Maranatha!", _f(quote_style=True)), *[(LONG, None)] * 2])
+    assert bq.find(text).verified == [_line_range(text, "Maranatha!")]
+    assert bq.counted_ranges(text) == [] and bq.counted_by_rules(text) == []
+    assert bq.body_ops(text, [(0, len(text))]) == []
+    assert "Maranatha!" in pp.preprocess(text)[0]

@@ -89,7 +89,8 @@ the verified ones the teacher's choice does not measure as prose (an
 include), and the possible ones the choice sets aside exactly (an exclude
 equal to the part, and to no other possible part). ``part_overrides.apply``
 leaves those excludes in the body for this rewrite; any other teacher range
-is plain removal. A quote must lie wholly in the measured body to count.
+is plain removal. A quote must lie wholly in the measured body to count,
+and hold a space (a one-word quote cannot be set as a block; it stays prose).
 
 If the counted quotes would take more than ``MAX_COUNTED_SHARE`` of the
 measured body's words (counted before any quote is removed), none counts:
@@ -245,6 +246,18 @@ def indented(paragraph: str) -> str:
     return "\n".join("    " + line for line in lines)
 
 
+def _paragraph(text: str, r: Range) -> str:
+    """The paragraph of a quote range, its last newline left out."""
+    a, b = r
+    return text[a : b - 1] if text[b - 1] == "\n" else text[a:b]
+
+
+def _blocks(paragraph: str) -> bool:
+    """Does ``indented`` make a block of ``paragraph``? Not when it has no
+    space to split at: then it stays prose and does not count."""
+    return indented(paragraph) != paragraph
+
+
 def _words(text: str, ranges: Sequence[Range]) -> int:
     return sum(len(text[a:b].split()) for a, b in ranges)  # a fact line is whitespace
 
@@ -253,7 +266,8 @@ def _count(text: str, choice: _po.PartOverride | None, warn: bool = True) -> lis
     """The block quotes of a .docx ``text`` that count under ``choice`` (see
     the module notes): verified ones not included, possible ones excluded
     exactly (and not another possible part's exact range), each wholly in the
-    measured body, unless together they pass ``MAX_COUNTED_SHARE``."""
+    measured body and with a space ``indented`` can split at, unless
+    together they pass ``MAX_COUNTED_SHARE``."""
     parts = find_parts(text)
     other = {(r.start, r.end) for r in parts.possible if r.kind != "block_quote"}
     include = choice.include if choice is not None else ()
@@ -274,7 +288,11 @@ def _count(text: str, choice: _po.PartOverride | None, warn: bool = True) -> lis
     if choice is not None:
         left = _po.PartOverride(tuple(r for r in choice.exclude if r not in picked), include)
         body = _po.combine(body, left)
-    counted = sorted(r for r in picked if any(s <= r[0] and r[1] <= e for s, e in body))
+    counted = sorted(
+        r
+        for r in picked
+        if any(s <= r[0] and r[1] <= e for s, e in body) and _blocks(_paragraph(text, r))
+    )
     quote_words, body_words = _words(text, counted), _words(text, body)
     if counted and quote_words > MAX_COUNTED_SHARE * body_words:
         if warn:
@@ -337,13 +355,12 @@ def body_ops(text: str, segments: Sequence[Range]) -> list[tuple[int, int, str]]
         for a, b in counted:
             if not (s <= a and b <= e):
                 continue
-            end = b - 1 if text[b - 1] == "\n" else b
+            paragraph = _paragraph(text, (a, b))
+            end = a + len(paragraph)
             fact = a - _FACT_LINE_LEN
             start = fact if fact >= s and FACT_LINE.match(text, fact) else a
             first = blank and not text[s:start].strip()
-            ops.append(
-                (0 if first else offset + start - s, offset + end - s, indented(text[a:end]))
-            )
+            ops.append((0 if first else offset + start - s, offset + end - s, indented(paragraph)))
         blank = blank and not text[s:e].strip()
         offset += e - s
     return ops
