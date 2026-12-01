@@ -253,11 +253,28 @@ def _attr(ppr, child: str, *names: str) -> str | None:
     return next((el.get(_w(n)) for n in names if el.get(_w(n)) is not None), None)
 
 
+def _chars(value: str | None) -> int | None:
+    """A length in hundredths of a character (``w:hangingChars``,
+    ``w:firstLineChars``); None when absent, unreadable or 0 (then the twips
+    value decides, as it does in Word)."""
+    try:
+        n = int(value) if value is not None else 0
+    except ValueError:
+        return None
+    return n or None
+
+
 def _first_line(ppr) -> int | None:
-    hanging = _twips(_attr(ppr, "ind", "hanging"))  # wins over firstLine
+    """The first-line indent (negative: a hanging first line), or None. Only
+    its sign is read (``_facts_of``): a value in characters wins over the
+    twips one, and a hanging indent wins over a first-line one."""
+    hanging = _chars(_attr(ppr, "ind", "hangingChars"))
+    if hanging is None:
+        hanging = _twips(_attr(ppr, "ind", "hanging"))
     if hanging is not None:
         return -hanging
-    return _twips(_attr(ppr, "ind", "firstLine"))
+    first = _chars(_attr(ppr, "ind", "firstLineChars"))
+    return first if first is not None else _twips(_attr(ppr, "ind", "firstLine"))
 
 
 def _spacing(ppr) -> tuple[str, int] | None:

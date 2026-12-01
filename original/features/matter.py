@@ -83,6 +83,19 @@ Low-confidence parts (soft; capped, see below):
     citation shape (a full note, "Ibid.", or a short note "Marsden, Jonathan
     Edwards, 63.").
 
+Block quotes of a .docx (listed, not set aside yet):
+
+``block_quote``
+    A paragraph the .docx reader recorded as in a quotation style, or indented
+    past the body together with one more sign (a right indent, tighter
+    spacing, a footnote reference, a colon ending the paragraph before, a
+    citation in brackets ending it); never a list item or a heading
+    (``features.block_quotes``). Found from the fact lines of the whole stored
+    text and listed in ``Parts.quotes``; an indent with no other sign is only
+    ``possible``. One inside a part set aside (an annotation in a list of
+    sources) is part of that part. ``find_matter`` does not set them aside:
+    they are measured as prose for now.
+
 Not detected, so measured as prose: a cover letter to the teacher, and notes
 that carry no year outside a verified notes block. Rules for both kept
 setting real student writing aside (letter assignments, a sermon's closing
@@ -108,7 +121,7 @@ from __future__ import annotations
 import logging
 import re
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 log = logging.getLogger(__name__)
 
@@ -125,7 +138,9 @@ log = logging.getLogger(__name__)
 #: fall back to the default measurement, exactly as for a paper never
 #: measured that way) until ``scripts/backfill_measurements.py`` measures it
 #: again. The default "v1" measurement never reads this.
-RULES_VERSION = 1
+#:
+#: Version 2: .docx block quotes (``block_quote``, ``features.block_quotes``).
+RULES_VERSION = 2
 #: The version an unstamped stored splitter measurement is taken to have:
 #: those stored before stamps existed were measured under version 1, so on
 #: the deploy that adds stamps nothing changes; the backfill stamps them, and
@@ -348,11 +363,14 @@ class MatterRange:
 
 @dataclass(frozen=True)
 class Parts:
-    """What ``find_parts`` found: the ranges set aside (``find_matter``) and
-    the ``possible`` parts, measured as prose."""
+    """What ``find_parts`` found: the ranges set aside (``find_matter``), the
+    ``possible`` parts, measured as prose, and the verified block quotes of a
+    .docx (``quotes``, kind ``"block_quote"``; ``features.block_quotes``),
+    which ``find_matter`` does not set aside: they stay in the body."""
 
     set_aside: list[MatterRange]
     possible: list[MatterRange]
+    quotes: list[MatterRange] = field(default_factory=list)
 
 
 def _words(s: str) -> int:
@@ -1022,7 +1040,19 @@ def find_parts(text: str) -> Parts:
         if all(i in kinds or not lines[i].strip() for i in range(a, b)):
             continue
         maybe_out.append(r)
-    return Parts(out, sorted(set(maybe_out), key=lambda r: (r.start, r.end)))
+    # Block quotes of a .docx, read from the fact lines of the whole stored
+    # text. One that overlaps a part set aside is part of that part.
+    from . import block_quotes  # block_quotes imports this module
+
+    found = block_quotes.find(text)
+    aside = [(r.start, r.end) for r in out]
+
+    def free(a: int, b: int) -> bool:
+        return not any(s < b and a < e for s, e in aside)
+
+    quotes = [MatterRange(a, b, "block_quote") for a, b in found.verified if free(a, b)]
+    maybe_out += [MatterRange(a, b, "block_quote") for a, b in found.possible if free(a, b)]
+    return Parts(out, sorted(set(maybe_out), key=lambda r: (r.start, r.end)), quotes)
 
 
 def find_matter(text: str) -> list[MatterRange]:

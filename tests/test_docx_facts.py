@@ -357,6 +357,51 @@ def test_hanging_indent_gets_no_fact_line():
     assert _facts(text) == {} and text == "\n\n".join([LONG, "Works Cited", entry]) + DOCX_TAG
 
 
+def test_hanging_indent_in_character_units_gets_no_fact_line():
+    """Word may write a hanging or first-line indent in hundredths of a
+    character (``w:hangingChars``, ``w:firstLineChars``), which wins over the
+    twips value. A hanging entry written that way is a hanging entry."""
+    from docx.oxml import OxmlElement
+
+    W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+
+    def ind(p, **attrs):
+        el = OxmlElement("w:ind")
+        for name, value in attrs.items():
+            el.set(W + name, value)
+        p._p.get_or_add_pPr().append(el)
+
+    def build(doc):
+        doc.add_paragraph(LONG)
+        ind(doc.add_paragraph("Hanging in characters only."), left="720", hangingChars="200")
+        ind(
+            doc.add_paragraph("Characters win over twips."),
+            left="720",
+            firstLine="360",
+            hangingChars="200",
+        )
+        ind(doc.add_paragraph("A first line in characters."), left="720", firstLineChars="200")
+        ind(
+            doc.add_paragraph("Zero characters leave the twips."),
+            left="720",
+            hangingChars="0",
+            hanging="720",
+        )
+        ind(
+            doc.add_paragraph("Zero first-line characters, twips hang."),
+            left="720",
+            firstLineChars="0",
+            hanging="360",
+        )
+        ind(doc.add_paragraph("Unreadable characters, no hang."), left="720", hangingChars="x")
+
+    got = _facts(_read(build))
+    assert got == {
+        "A first line in characters.": ParagraphFacts(False, 5, *[False] * 5),
+        "Unreadable characters, no hang.": ParagraphFacts(False, 5, *[False] * 5),
+    }
+
+
 def test_list_and_heading_bits():
     from docx.oxml import OxmlElement
     from docx.shared import Inches
