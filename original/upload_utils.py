@@ -21,6 +21,18 @@ line) where the file breaks a page, in the blank line that stood there:
     from its style), a ``w:lastRenderedPageBreak`` before a paragraph's first
     text, and a section break that starts a new page. Headers, footers and
     footnotes stay out, as before.
+
+    Two more things, both made of the same invisible characters
+    (``features.docx_facts``). A fact line, alone on its line just before
+    the text of each paragraph in a quotation style or indented further
+    than the body (by at least a tenth of an inch, with no hanging first
+    line), records how that paragraph looks: the quotation style, the extra
+    left indent in tenths of an inch, a right indent, line spacing tighter
+    than the body's, a footnote reference, a list item, a heading style.
+    These are facts only; whether a paragraph is a block quote is decided
+    when the paper is measured with the splitter on. And every .docx with
+    text ends with ``matter.DOCX_TAG``, so a .docx read with facts can be
+    told from one stored before.
 ``.pdf``
     The pages as pypdf reads them, joined by ``matter.PDF_PAGE_BREAK`` (two
     marks) where they were joined by a blank line, and ``matter.PDF_TAG``
@@ -33,12 +45,14 @@ line) where the file breaks a page, in the blank line that stood there:
 ``.txt``
     Decoded as UTF-8, unchanged. Pasted text never comes through here.
 
-A page marker is never measured and never part of a duplicate check: every
-measurement (``features.preprocess``), the raw-text experts and every
-duplicate hash (``text_digest``) drop it first, so a paper extracted here
-measures and hashes byte for byte as it did before markers were kept
-(``tests/test_upload_structure.py``). The mark is whitespace to Python, so
-word counts are unchanged too.
+A page marker, a fact line and the .docx tag are never measured and never
+part of a duplicate check: every measurement (``features.preprocess``), the
+raw-text experts and every duplicate hash (``text_digest``) drop them first,
+so a paper extracted here measures and hashes byte for byte as it did before
+they were kept (``tests/test_upload_structure.py``). Readers that keep page
+markers (the context resolvers, the tension arc) drop the fact lines and the
+tag (``docx_facts.without_facts``). They are whitespace to Python, so word
+counts are unchanged too.
 
 All extractors return a plain unicode string or raise ``ValueError`` with a
 human-readable reason (``ExtractorUnavailableError``, a subclass, when the
@@ -50,7 +64,10 @@ from __future__ import annotations
 
 import hashlib
 import io
+import re
+from collections import Counter
 
+from .features.docx_facts import ParagraphFacts, encode
 from .features.matter import (
     DOCX_TAG,
     FACT_LINE,
@@ -163,13 +180,20 @@ def _w(tag: str) -> str:
     return f"{{{_W_NS}}}{tag}"
 
 
-def _style_breaks_before(style) -> bool:
+def _style_chain(style):
+    """The style and its base styles, at most 20 (a base-style loop cannot
+    hang us)."""
     seen = 0
-    while style is not None and seen < 20:  # a base-style loop cannot hang us
-        value = style.paragraph_format.page_break_before
+    while style is not None and seen < 20:
+        yield style
+        style, seen = style.base_style, seen + 1
+
+
+def _style_breaks_before(style) -> bool:
+    for st in _style_chain(style):
+        value = st.paragraph_format.page_break_before
         if value is not None:
             return bool(value)
-        style, seen = style.base_style, seen + 1
     return False
 
 
@@ -201,11 +225,121 @@ def _section_types(body) -> list[str]:
     return out
 
 
+# Paragraph facts (``features.docx_facts``). Lengths are in twips (1/1440 inch).
+_TENTH = 144  # a tenth of an inch
+_BODY_WORDS = 25  # a paragraph at least this long sets the body's usual values
+_MEASURE = re.compile(r"\s*(-?\d+(?:\.\d+)?)(mm|cm|in|pt|pc|pi)?\s*")
+_PER_UNIT = {"mm": 1440 / 25.4, "cm": 1440 / 2.54, "in": 1440, "pt": 20, "pc": 240, "pi": 240}
+
+
+def _twips(value: str | None) -> int | None:
+    """A twips measure (``"720"``) or a universal one (``"1.27cm"``); None
+    when absent or unreadable (then the next level decides)."""
+    m = _MEASURE.fullmatch(value) if value is not None else None
+    if m is None:
+        return None
+    return round(float(m.group(1)) * (_PER_UNIT[m.group(2)] if m.group(2) else 1))
+
+
+def _attr(ppr, child: str, *names: str) -> str | None:
+    el = ppr.find(_w(child)) if ppr is not None else None
+    if el is None:
+        return None
+    return next((el.get(_w(n)) for n in names if el.get(_w(n)) is not None), None)
+
+
+def _first_line(ppr) -> int | None:
+    hanging = _twips(_attr(ppr, "ind", "hanging"))  # wins over firstLine
+    if hanging is not None:
+        return -hanging
+    return _twips(_attr(ppr, "ind", "firstLine"))
+
+
+def _spacing(ppr) -> tuple[str, int] | None:
+    line = _twips(_attr(ppr, "spacing", "line"))
+    if line is None:
+        return None
+    rule = _attr(ppr, "spacing", "lineRule") or "auto"
+    return ("auto" if rule == "auto" else "fixed", line)
+
+
+def _num_id(ppr) -> str | None:
+    num = ppr.find(_w("numPr")) if ppr is not None else None
+    el = num.find(_w("numId")) if num is not None else None
+    return el.get(_w("val")) if el is not None else None
+
+
+def _resolve(levels: list, read):
+    """The first value ``read`` finds: direct formatting, then the style
+    chain, then the document defaults."""
+    return next((v for v in map(read, levels) if v is not None), None)
+
+
+def _paragraph_format(p, defaults) -> dict:
+    """The paragraph's effective formatting and style facts."""
+    chain = list(_style_chain(p.style))
+    levels = [p._p.pPr, *(st.element.pPr for st in chain), defaults]
+    names = [(st.name or "").lower() for st in chain]
+    num_id = _resolve(levels, _num_id)
+    return {
+        "left": _resolve(levels, lambda x: _twips(_attr(x, "ind", "left", "start"))) or 0,
+        "right": _resolve(levels, lambda x: _twips(_attr(x, "ind", "right", "end"))) or 0,
+        "first": _resolve(levels, _first_line) or 0,
+        "spacing": _resolve(levels, _spacing) or ("auto", 240),  # Word's default: single
+        "quote": any("quote" in n or n == "block text" for n in names),
+        "heading": any(n.startswith("heading") or n in ("title", "subtitle") for n in names),
+        "list": num_id not in (None, "0"),  # numId 0 takes a paragraph out of a list
+        "note": any(el.tag == _w("footnoteReference") for el in p._p.iter()),
+    }
+
+
+def _usual(values: list):
+    """The most common value (the first seen of equals), or None."""
+    return Counter(values).most_common(1)[0][0] if values else None
+
+
+def _paragraph_facts(kept: list) -> list[ParagraphFacts | None]:
+    """Facts for each kept paragraph ``(paragraph, format)``, or None when it
+    is neither in a quotation style nor indented past the body (by at least a
+    tenth of an inch, without a hanging first line). The body's usual left
+    indent and line spacing are the most common among paragraphs of at least
+    ``_BODY_WORDS`` words (none: indent 0, spacing unknown)."""
+    body = [f for p, f in kept if len(p.text.split()) >= _BODY_WORDS]
+    usual_left = _usual([f["left"] for f in body]) or 0
+    usual_spacing = _usual([f["spacing"] for f in body])
+    out: list[ParagraphFacts | None] = []
+    for _, f in kept:
+        tenths = min(15, max(0, (f["left"] - usual_left) // _TENTH))
+        if not f["quote"] and not (tenths >= 1 and f["first"] >= 0):
+            out.append(None)
+            continue
+        tight = (
+            usual_spacing is not None
+            and f["spacing"][0] == usual_spacing[0]
+            and f["spacing"][1] < usual_spacing[1]
+        )
+        out.append(
+            ParagraphFacts(
+                quote_style=f["quote"],
+                extra_left_tenths=tenths,
+                right_indent=f["right"] > 0,
+                tight_spacing=tight,
+                footnote_ref=f["note"],
+                list_item=f["list"],
+                heading_style=f["heading"],
+            )
+        )
+    return out
+
+
 def _docx_text(doc) -> str:
-    """Paragraph text as before, with ``PAGE_BREAK`` where a page breaks."""
+    """Paragraph text as before, with ``PAGE_BREAK`` where a page breaks, a
+    fact line before each paragraph that has facts, and ``DOCX_TAG`` at the
+    end (none when there is no text)."""
     sections = _section_types(doc.element.body)
+    defaults = doc.styles.element.find(f"{_w('docDefaults')}/{_w('pPrDefault')}/{_w('pPr')}")
     n_section = 0
-    parts: list[tuple[str, bool]] = []
+    parts: list[tuple[str, bool, object]] = []
     pending = False
     for p in doc.paragraphs:
         before, after = _paragraph_breaks(p)
@@ -216,13 +350,17 @@ def _docx_text(doc) -> str:
             after = after or nxt not in _NO_PAGE
         pending = pending or before
         if p.text.strip():
-            parts.append((p.text, pending and bool(parts)))
+            parts.append((p.text, pending and bool(parts), p))
             pending = False
         pending = pending or after
     if not parts:
         return ""
-    out = [parts[0][0]]
-    for text, brk in parts[1:]:
-        out.append(PAGE_BREAK if brk else "\n\n")
+    kept = [(p, _paragraph_format(p, defaults)) for _, _, p in parts]
+    out = []
+    for k, ((text, brk, _), facts) in enumerate(zip(parts, _paragraph_facts(kept), strict=True)):
+        if k:
+            out.append(PAGE_BREAK if brk else "\n\n")
+        if facts is not None:
+            out.append(encode(facts) + "\n")
         out.append(text)
-    return "".join(out)
+    return "".join(out) + DOCX_TAG

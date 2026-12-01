@@ -24,7 +24,10 @@ from original import evidence as ev
 from original import upload_utils as uu
 from original.features import matter
 from original.features import preprocess as pp
+from original.features.docx_facts import without_facts
 from original.features.matter import (
+    DOCX_TAG,
+    FACT_LINE,
     PAGE_BREAK,
     PAGE_MARK,
     PDF_PAGE_BREAK,
@@ -92,7 +95,7 @@ def test_docx_page_breaks_of_every_kind_become_form_feeds():
         "Title Page Line" + PAGE_BREAK + "Abstract\n\nThe abstract text.\n\nEnds its page."
         + PAGE_BREAK + "Body paragraph one.\n\nBody paragraph two." + PAGE_BREAK
         + "Next section.\n\nSame page." + PAGE_BREAK + "References\n\n"
-        "Smith, J. (2020). A book. Press."
+        "Smith, J. (2020). A book. Press." + DOCX_TAG
     )  # fmt: skip
     assert without_page_breaks(text) == _old_docx(raw)
 
@@ -105,7 +108,10 @@ def test_a_style_that_starts_a_new_page_is_read():
         doc.add_paragraph("Smith, Jo. A Book. Press, 2020.")
 
     text = uu.extract_text_from_bytes(_docx(build), "p.docx")
-    assert text == "First page prose." + PAGE_BREAK + "Works Cited\n\nSmith, Jo. A Book. Press, 2020."
+    assert text == (
+        "First page prose." + PAGE_BREAK + "Works Cited\n\nSmith, Jo. A Book. Press, 2020."
+        + DOCX_TAG
+    )  # fmt: skip
 
 
 def test_a_break_before_the_first_words_breaks_nothing():
@@ -115,15 +121,25 @@ def test_a_break_before_the_first_words_breaks_nothing():
         doc.add_paragraph().add_run().add_break(WD_BREAK.PAGE)
         doc.add_paragraph("Only text.")
 
-    assert uu.extract_text_from_bytes(_docx(build), "p.docx") == "Only text."
+    assert uu.extract_text_from_bytes(_docx(build), "p.docx") == "Only text." + DOCX_TAG
 
 
-@pytest.mark.parametrize("path", sorted(SAMPLES.glob("*.docx")) + sorted(SAMPLES.glob("*.pdf")))
+@pytest.mark.parametrize(
+    "path",
+    sorted(SAMPLES.glob("*.docx"))
+    + sorted(SAMPLES.glob("*.pdf"))
+    + [Path("built_quotes.docx"), Path("built_no_quotes.docx")],
+)
 def test_switch_off_extraction_is_the_old_text_once_page_breaks_are_dropped(path):
-    raw = path.read_bytes()
+    if "built" in path.name:
+        raw = _facts_docx(_paper(), quotes="no_quotes" not in path.name)
+    else:
+        raw = path.read_bytes()
     text = uu.extract_text_from_bytes(raw, path.name)
     old = _old_docx(raw) if path.suffix == ".docx" else _old_pdf(raw)
     assert PAGE_MARK in text and "\f" not in text
+    if "built" in path.name:  # a Quote-style and an indented paragraph: fact lines
+        assert FACT_LINE.search(text) and text.endswith(DOCX_TAG)
     assert without_page_breaks(text) == old
 
 
@@ -242,10 +258,81 @@ def test_a_pdf_stored_before_page_markers_is_measured_without_reflow(monkeypatch
 # ── A page break is never measured ───────────────────────────────────────────
 
 
-def _paper() -> str:
-    parts = sorted(CORPUS.glob("mill/*part_0*.txt"))[0].read_text(encoding="utf-8")
+def _paper(part: int = 0) -> str:
+    parts = sorted(CORPUS.glob("mill/*part_0*.txt"))[part].read_text(encoding="utf-8")
     paras = [" ".join(p.split()) for p in re.split(r"\n\s*\n", parts) if p.strip()]
     return "\n\n".join(p for p in paras if len(p.split()) > 20)[:9000]
+
+
+ENTRIES = [
+    "Adams, John. A Treatise on the Constitution of the Mind and the",
+    "Several Powers of Government. Boston: Press, 1990.",
+    "Baker, Ann. Liberty and Its Limits. London: House, 2001.",
+    "Clark, Ben. The Majority. Oxford: Clarendon, 1999.",
+    "Dunn, Cal. On Custom. New York: Norton, 2005.",
+    "Evans, Dee. Habit and Reason. Chicago: Press, 2010.",
+    "Fox, Eli. Harm. Boston: Beacon, 2012.",
+]
+
+
+def _facts_docx(paper: str, quotes: bool = True) -> bytes:
+    """``paper``'s paragraphs as a .docx with a title page, page breaks and
+    the formatting the reader records. With ``quotes``: a Quote-style
+    paragraph and a hand-indented one (0.5 inch both sides, single spaced,
+    after a colon), which the splitter will read as block quotes. Without:
+    only shapes it never will (the writer's own indented lines, an indented
+    list item and heading, an indent under 0.4 inch, hanging entries, an
+    entry's second line indented after a page break)."""
+    from docx import Document
+    from docx.enum.text import WD_BREAK
+    from docx.oxml import OxmlElement
+    from docx.shared import Inches
+
+    from tests.test_docx_block_quotes import KJV, OWN
+
+    paras = [p for p in paper.split("\n\n") if p.strip()]
+    doc = Document()
+    doc.add_paragraph("Jordan Reyes")
+    doc.add_paragraph("PHIL 210")
+    doc.add_paragraph().add_run().add_break(WD_BREAK.PAGE)
+    for k, para in enumerate(paras):
+        doc.add_paragraph(para).paragraph_format.line_spacing = 2.0
+        if k == 1:
+            if quotes:
+                doc.add_paragraph(KJV, style="Quote")
+                doc.add_paragraph("As Paul puts it:").paragraph_format.line_spacing = 2.0
+                q = doc.add_paragraph(KJV)
+                q.paragraph_format.left_indent = q.paragraph_format.right_indent = Inches(0.5)
+                q.paragraph_format.line_spacing = 1.0
+            for line in OWN["prayer"]:
+                own = doc.add_paragraph(line)
+                own.paragraph_format.left_indent = Inches(0.5)
+                own.paragraph_format.line_spacing = 2.0
+        if k == 2:
+            item = doc.add_paragraph("A point of my own.", style="List Paragraph")
+            num = OxmlElement("w:numPr")
+            num_id = OxmlElement("w:numId")
+            num_id.set(f"{{{uu._W_NS}}}val", "1")
+            num.append(num_id)
+            item._p.get_or_add_pPr().append(num)
+            head = doc.add_paragraph("A Section Heading", style="Heading 1")
+            head.paragraph_format.left_indent = Inches(0.5)
+            doc.add_paragraph(para[:200]).paragraph_format.left_indent = Inches(0.2)
+        if k == 3:
+            doc.add_paragraph().add_run().add_break(WD_BREAK.PAGE)
+    # An unheaded list of sources. The first entry runs onto the next page,
+    # its second line typed as an indented paragraph (a fact line after the
+    # page break); the others hang (no fact line).
+    doc.add_paragraph(ENTRIES[0])
+    doc.add_paragraph().add_run().add_break(WD_BREAK.PAGE)
+    doc.add_paragraph(ENTRIES[1]).paragraph_format.left_indent = Inches(0.5)
+    for line in ENTRIES[2:]:
+        entry = doc.add_paragraph(line)
+        entry.paragraph_format.left_indent = Inches(0.5)
+        entry.paragraph_format.first_line_indent = Inches(-0.5)
+    buf = io.BytesIO()
+    doc.save(buf)
+    return buf.getvalue()
 
 
 @pytest.mark.parametrize("switch", ["0", "1"])
@@ -272,6 +359,100 @@ def test_a_pdf_upload_with_the_switch_off_measures_exactly_as_before(monkeypatch
     assert np.array_equal(
         np.asarray(feature_vector(plain)), np.asarray(feature_vector(paged))
     )
+
+
+# ── A .docx's fact lines and tag are never measured ──────────────────────────
+
+
+@pytest.mark.parametrize("quotes", [True, False], ids=["quotes", "no_quotes"])
+@pytest.mark.parametrize("switch", ["0", "1"])
+def test_a_docx_with_facts_measures_exactly_as_without(switch, quotes, monkeypatch):
+    """With the switch off, a .docx read with fact lines and the tag measures
+    exactly as the same text without them (page markers kept), and as it did
+    before they were kept. With the splitter on too: it reads fact lines as
+    nothing (``matter._doc``), so they change no part."""
+    monkeypatch.setenv("MATTER_SPLITTER_ENABLED", switch)
+    ev.engine_view.cache_clear()
+    raw = _facts_docx(_paper(), quotes)
+    text = uu.extract_text_from_bytes(raw, "paper.docx")
+    plain = without_facts(text)
+    assert FACT_LINE.search(text) and text.endswith(DOCX_TAG)
+    assert PAGE_MARK in plain and without_page_breaks(plain) == _old_docx(raw)
+    assert pp.preprocess(text)[0] == pp.preprocess(plain)[0]
+    a, b = np.asarray(feature_vector(plain)), np.asarray(feature_vector(text))
+    assert np.array_equal(a, b)
+    va, vb = ev.engine_view(plain), ev.engine_view(text)
+    assert va is not None and vb is not None
+    assert va.prose.text == vb.prose.text
+    assert all(text[o] not in (PAGE_MARK, "\u2007") for o in vb.prose.origin if o >= 0)
+    ev.engine_view.cache_clear()
+
+
+def test_a_docx_with_facts_does_not_reach_the_raw_text_experts():
+    from original.paper_profile import paper_profile
+    from original.rule_d import textprofile as tp
+
+    raw = _facts_docx(_paper())
+    text = uu.extract_text_from_bytes(raw, "paper.docx")
+    plain = without_facts(text)
+    assert FACT_LINE.search(text)
+    assert paper_profile(text) == paper_profile(plain)
+    for vec in tp.vectorizers().values():
+        assert vec.profile(text) == vec.profile(plain)
+    # The fused score and style authorship drop page marks at their entry
+    # (``without_page_breaks``); what they then compute is a pure function of
+    # the text, which is the text extracted before facts and markers.
+    assert without_page_breaks(text) == without_page_breaks(plain) == _old_docx(raw)
+    assert uu.text_digest(text) == uu.text_digest(plain)
+
+
+def test_a_scored_docx_with_facts_scores_exactly_as_without(live_client, store_reset, monkeypatch):
+    """Through the route, with demo mode's flags (context resolvers, adaptive
+    weights, impostor model): past papers and the new paper read from .docx
+    files with fact lines score as the same texts without them. The new
+    paper quotes a French paragraph, so the language resolver's character
+    windows would read the fact lines if they reached it."""
+    from tests.context.test_resolvers_docx_facts import FRENCH
+
+    for flag, value in (
+        ("CONTEXT_MANIFEST_ENABLED", "1"),
+        ("ADAPTIVE_WEIGHTS_ENABLED", "1"),
+        ("NULL_MODEL", "impostor"),
+    ):
+        monkeypatch.setenv(flag, value)
+    first, rest = _paper().split("\n\n", 1)
+    sub = uu.extract_text_from_bytes(_facts_docx(f"{first}\n\n{FRENCH}\n\n{rest}"), "sub.docx")
+    pasts = [
+        uu.extract_text_from_bytes(_facts_docx(_paper(i)[:6000], i % 2 == 1), f"p{i}.docx")
+        for i in (1, 2, 3)
+    ]
+    assert all(FACT_LINE.search(t) for t in [sub, *pasts])
+    out = []
+    for sid, read in (("demo:df_plain", without_facts), ("demo:df_facts", lambda t: t)):
+        for i, t in enumerate(pasts):
+            r = live_client.post(
+                f"/students/{sid}/baseline",
+                json={
+                    "text": read(t),
+                    "provenance": "verified",
+                    "submitted_at": f"2026-01-0{i + 1}",
+                },
+            )
+            assert r.status_code == 200, r.text[:300]
+        r = live_client.post(
+            f"/students/{sid}/score", json={"text": read(sub), "submission_id": "s"}
+        )
+        assert r.status_code == 200, r.text[:300]
+        out.append(r.json())
+    a, b = out
+    assert a["authorship"] == b["authorship"]
+    assert a["recommendation"] == b["recommendation"]
+
+    def manifest(resp: dict) -> dict:
+        return {k: v for k, v in resp["context_manifest"].items() if k != "created_at"}
+
+    assert manifest(a) == manifest(b)  # the resolvers read through without_facts
+    assert a["tension_arc"] is not None and a["tension_arc"] == b["tension_arc"]
 
 
 PASTE = (
@@ -393,7 +574,7 @@ def test_the_upload_route_keeps_a_docx_page_break(live_client, store_reset):
         files={"file": ("paper.docx", io.BytesIO(_docx(build)), "application/octet-stream")},
     )
     assert r.status_code == 200
-    assert r.json()["text"] == "Title" + PAGE_BREAK + "Body."
+    assert r.json()["text"] == "Title" + PAGE_BREAK + "Body." + DOCX_TAG
     assert r.json()["word_count"] == 2
 
 

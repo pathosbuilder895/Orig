@@ -20,7 +20,7 @@ from original.constants import FEATURE_DIM
 from original.features import feature_flags as ff
 from original.features import part_overrides as po
 from original.features import pdf_reflow
-from original.features.matter import PAGE_BREAK, PAGE_MARK, find_parts
+from original.features.matter import DOCX_TAG, PAGE_BREAK, PAGE_MARK, find_parts
 from original.quantum.state import BaselineSample
 
 ENTRIES = [
@@ -220,7 +220,8 @@ def test_words_rendering_of_a_page_break_before_a_paragraph_is_a_page_break():
     text = uu.extract_text_from_bytes(_docx(build), "p.docx")
     assert text == (
         "First page prose." + PAGE_BREAK + "Second page prose.\n\nStill the second page."
-    )
+        + DOCX_TAG
+    )  # fmt: skip
 
 
 def test_a_docx_with_no_words_is_empty():

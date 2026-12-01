@@ -162,7 +162,7 @@ def test_one_definition_of_the_fact_line():
 
     assert docx_facts.FACT_LINE is matter.FACT_LINE
     assert docx_facts.DOCX_TAG == matter.DOCX_TAG
-    assert ONE == " " and ZERO == matter.PAGE_MARK
+    assert ONE == "\u2007" and ZERO == matter.PAGE_MARK
     assert not hasattr(docx_facts, "_is_mark_line")
     for bits in itertools.product((False, True), repeat=6):
         for tenths in range(16):
@@ -171,7 +171,7 @@ def test_one_definition_of_the_fact_line():
             assert without_page_breaks("A.\n\n" + line + "\nB.") == "A.\n\nB."
     root = Path(matter.__file__).parent
     for name in ("matter.py", "docx_facts.py"):
-        assert " " not in (root / name).read_text(encoding="utf-8"), name
+        assert "\u2007" not in (root / name).read_text(encoding="utf-8"), name
 
 
 # ── The splitter reads a .docx as the same text without its facts ───────────
@@ -257,7 +257,307 @@ def test_the_splitter_reads_fact_lines_as_nothing(monkeypatch):
                 assert faced.count(fact) > 2
                 d = matter._doc(faced)
                 assert (d.lines, d.brk, d.wpos, d.has_breaks) == (
-                    d0.lines, d0.brk, d0.wpos, d0.has_breaks
+                    d0.lines,
+                    d0.brk,
+                    d0.wpos,
+                    d0.has_breaks,
                 )
                 assert _parts(faced) == want, plain[:60]
                 assert pp._body(faced) == pp._body(plain)
+
+
+# ── The .docx reader writes them ─────────────────────────────────────────────
+
+LONG = (
+    "This is a body paragraph of the paper with well over twenty five words in it, "
+    "so that the reader counts it when it works out the indent and the line spacing "
+    "that the body of the paper usually has."
+)
+SHORT = "A short line of the writer's own."
+
+
+def _read(build) -> str:
+    """Extract the text of a .docx that ``build(doc)`` fills."""
+    import io
+
+    from docx import Document
+
+    from original.upload_utils import extract_text_from_bytes
+
+    doc = Document()
+    build(doc)
+    buf = io.BytesIO()
+    doc.save(buf)
+    return extract_text_from_bytes(buf.getvalue(), "p.docx")
+
+
+def _facts(text: str) -> dict[str, ParagraphFacts]:
+    return {text[a:b]: f for _, a, b, f in facts_by_paragraph(text)}
+
+
+def _old(text: str) -> str:
+    """What the reader returned before fact lines: page markers kept."""
+    return without_facts(text)
+
+
+def test_quote_style_paragraph_gets_facts():
+    from original.upload_utils import extract_text_from_bytes
+    from tests.test_docx_block_quotes import KJV, _docx_with
+
+    text = extract_text_from_bytes(
+        _docx_with([(LONG, "body"), (KJV, "quote_style"), (LONG, "body")]), "p.docx"
+    )
+    assert _facts(text) == {KJV: ParagraphFacts(True, 0, False, False, False, False, False)}
+    assert _old(text) == "\n\n".join([LONG, KJV, LONG])
+
+    def intense(doc):
+        doc.add_paragraph(LONG)
+        doc.add_paragraph(KJV, style="Intense Quote")  # 0.65 inch both sides
+
+    got = _facts(_read(intense))[KJV]
+    assert got.quote_style and got.extra_left_tenths == 6 and got.right_indent
+
+
+def test_manual_indent_records_tenths():
+    from original.upload_utils import extract_text_from_bytes
+    from tests.test_docx_block_quotes import KJV, _docx_with
+
+    text = extract_text_from_bytes(
+        _docx_with([(LONG, "body"), (KJV, "quote_manual"), (LONG, "body")]), "p.docx"
+    )
+    assert _facts(text) == {KJV: ParagraphFacts(False, 5, False, False, False, False, False)}
+    assert text.index(encode(_facts(text)[KJV])) == len(LONG) + 2  # right before its text
+
+    def sizes(doc):
+        from docx.shared import Inches
+
+        doc.add_paragraph(LONG)
+        for inches in (0.05, 0.1, 0.39, 0.4, 1.0, 1.5, 3.0):
+            doc.add_paragraph(f"Indented {inches}.").paragraph_format.left_indent = Inches(inches)
+
+    got = {k: f.extra_left_tenths for k, f in _facts(_read(sizes)).items()}
+    assert got == {
+        "Indented 0.1.": 1,
+        "Indented 0.39.": 3,
+        "Indented 0.4.": 4,
+        "Indented 1.0.": 10,
+        "Indented 1.5.": 15,
+        "Indented 3.0.": 15,  # capped
+    }
+
+
+def test_hanging_indent_gets_no_fact_line():
+    from original.upload_utils import extract_text_from_bytes
+    from tests.test_docx_block_quotes import _docx_with
+
+    entry = "Smith, John. A Book About Things. Boston: Press, 1990."
+    text = extract_text_from_bytes(
+        _docx_with([(LONG, "body"), ("Works Cited", "body"), (entry, "hanging")]), "p.docx"
+    )
+    assert _facts(text) == {} and text == "\n\n".join([LONG, "Works Cited", entry]) + DOCX_TAG
+
+
+def test_list_and_heading_bits():
+    from docx.oxml import OxmlElement
+    from docx.shared import Inches
+
+    def build(doc):
+        doc.add_paragraph(LONG)
+        item = doc.add_paragraph("A bulleted point.", style="List Paragraph")  # 0.5 inch
+        num = OxmlElement("w:numPr")
+        num_id = OxmlElement("w:numId")
+        num_id.set("{http://schemas.openxmlformats.org/wordprocessingml/2006/main}val", "1")
+        num.append(num_id)
+        item._p.get_or_add_pPr().append(num)
+        doc.add_paragraph(
+            "A numbered point.", style="List Number"
+        ).paragraph_format.left_indent = Inches(0.5)
+        doc.add_paragraph(
+            "An Indented Heading", style="Heading 1"
+        ).paragraph_format.left_indent = Inches(0.5)
+        doc.add_paragraph("A Title", style="Title").paragraph_format.left_indent = Inches(0.5)
+        doc.add_paragraph("No numbering here.", style="List Paragraph")
+
+    got = _facts(_read(build))
+    assert got["A bulleted point."] == ParagraphFacts(False, 5, False, False, False, True, False)
+    assert got["A numbered point."].list_item  # numPr through its style
+    assert got["An Indented Heading"].heading_style
+    assert got["A Title"].heading_style and not got["A Title"].list_item
+    assert not got["No numbering here."].list_item
+
+
+def test_footnote_reference_bit():
+    from docx.oxml import OxmlElement
+    from docx.shared import Inches
+
+    def build(doc):
+        doc.add_paragraph(LONG)
+        p = doc.add_paragraph("An indented quotation with a note.")
+        p.paragraph_format.left_indent = Inches(0.5)
+        ref = OxmlElement("w:footnoteReference")
+        ref.set("{http://schemas.openxmlformats.org/wordprocessingml/2006/main}id", "1")
+        p.add_run()._r.append(ref)
+        q = doc.add_paragraph("An indented quotation without one.")
+        q.paragraph_format.left_indent = Inches(0.5)
+
+    got = _facts(_read(build))
+    assert got["An indented quotation with a note."].footnote_ref
+    assert not got["An indented quotation without one."].footnote_ref
+
+
+def test_right_indent_and_tight_spacing_bits():
+    from docx.shared import Inches
+
+    def build(doc):
+        for _ in range(3):
+            doc.add_paragraph(LONG).paragraph_format.line_spacing = 2.0
+        q = doc.add_paragraph("Single spaced and indented on both sides.")
+        q.paragraph_format.left_indent = Inches(1)
+        q.paragraph_format.right_indent = Inches(1)
+        q.paragraph_format.line_spacing = 1.0
+        doc.add_paragraph("Double spaced and indented.").paragraph_format.left_indent = Inches(1)
+        doc.paragraphs[-1].paragraph_format.line_spacing = 2.0
+        # No spacing of its own: the document default (1.15 lines) is tighter.
+        doc.add_paragraph("Default spacing, indented.").paragraph_format.left_indent = Inches(1)
+
+    got = _facts(_read(build))
+    assert got["Single spaced and indented on both sides."] == ParagraphFacts(
+        False, 10, True, True, False, False, False
+    )
+    assert not got["Double spaced and indented."].tight_spacing
+    assert not got["Double spaced and indented."].right_indent
+    assert got["Default spacing, indented."].tight_spacing
+
+
+def test_no_long_paragraph_means_no_usual_spacing():
+    from docx.shared import Inches
+
+    def build(doc):
+        doc.add_paragraph(SHORT).paragraph_format.line_spacing = 2.0
+        q = doc.add_paragraph("Single spaced and indented.")
+        q.paragraph_format.left_indent = Inches(0.5)
+        q.paragraph_format.line_spacing = 1.0
+
+    got = _facts(_read(build))
+    assert got == {"Single spaced and indented.": ParagraphFacts(False, 5, *[False] * 5)}
+
+
+def test_values_resolve_through_the_style_chain():
+    from docx.enum.style import WD_STYLE_TYPE
+    from docx.shared import Inches
+
+    def build(doc):
+        passage = doc.styles.add_style("Long Passage", WD_STYLE_TYPE.PARAGRAPH)
+        passage.base_style = doc.styles["Normal"]
+        passage.paragraph_format.left_indent = Inches(0.8)
+        passage.paragraph_format.first_line_indent = Inches(0)
+        cite = doc.styles.add_style("Indented Citation", WD_STYLE_TYPE.PARAGRAPH)
+        cite.base_style = doc.styles["Quote"]
+        under = doc.styles.add_style("Under Passage", WD_STYLE_TYPE.PARAGRAPH)
+        under.base_style = passage
+        doc.add_paragraph(LONG)
+        doc.add_paragraph("In the passage style.", style="Long Passage")
+        doc.add_paragraph("Based on Quote.", style="Indented Citation")
+        doc.add_paragraph("Two steps down.", style="Under Passage")
+        p = doc.add_paragraph("Direct beats the style.", style="Long Passage")
+        p.paragraph_format.left_indent = Inches(0)
+
+    got = _facts(_read(build))
+    assert got["In the passage style."].extra_left_tenths == 8
+    assert got["Based on Quote."].quote_style
+    assert got["Two steps down."].extra_left_tenths == 8
+    assert "Direct beats the style." not in got
+
+
+def test_indent_written_as_start_is_read():
+    """``w:start``/``w:end`` are the newer names for ``w:left``/``w:right``."""
+    from docx.oxml import OxmlElement
+
+    W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+
+    def build(doc):
+        doc.add_paragraph(LONG)
+        p = doc.add_paragraph("Indented with w:start.")
+        ind = OxmlElement("w:ind")
+        ind.set(W + "start", "720")
+        ind.set(W + "end", "360")
+        p._p.get_or_add_pPr().append(ind)
+
+    got = _facts(_read(build))
+    assert got["Indented with w:start."] == ParagraphFacts(
+        False, 5, True, False, False, False, False
+    )
+
+
+def test_a_paper_indented_throughout_records_no_facts():
+    from docx.shared import Inches
+
+    def build(doc):
+        for text in (LONG, SHORT, LONG, LONG):
+            doc.add_paragraph(text).paragraph_format.left_indent = Inches(0.5)
+        doc.add_paragraph("Further in.").paragraph_format.left_indent = Inches(1)
+
+    text = _read(build)
+    assert _facts(text) == {"Further in.": ParagraphFacts(False, 5, *[False] * 5)}
+
+    def even(doc):
+        for text in (LONG, SHORT, LONG):
+            p = doc.add_paragraph(text)
+            p.paragraph_format.left_indent = Inches(0.5)
+            p.paragraph_format.first_line_indent = Inches(0.5)
+
+    text = _read(even)
+    assert _facts(text) == {} and without_facts(text) + DOCX_TAG == text  # no fact line
+
+
+def test_every_docx_ends_with_the_tag_and_empty_stays_empty():
+    from docx.enum.text import WD_BREAK
+
+    assert _read(lambda doc: doc.add_paragraph("One line.")) == "One line." + DOCX_TAG
+    assert is_docx_read(_read(lambda doc: doc.add_paragraph(LONG)))
+    assert _read(lambda doc: None) == ""
+    assert _read(lambda doc: doc.add_paragraph("   ")) == ""
+
+    def only_a_break(doc):
+        doc.add_paragraph().add_run().add_break(WD_BREAK.PAGE)
+
+    assert _read(only_a_break) == ""
+
+
+def test_exact_spacing_and_list_removal():
+    from docx.oxml import OxmlElement
+    from docx.shared import Inches, Pt
+
+    W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+
+    def build(doc):
+        for _ in range(2):
+            doc.add_paragraph(LONG).paragraph_format.line_spacing = Pt(24)  # exact
+        q = doc.add_paragraph("Exactly twelve points, indented.")
+        q.paragraph_format.left_indent = Inches(0.5)
+        q.paragraph_format.line_spacing = Pt(12)
+        m = doc.add_paragraph("Single by lines, indented.")
+        m.paragraph_format.left_indent = Inches(0.5)
+        m.paragraph_format.line_spacing = 1.0  # lines, not points: not comparable
+        out = doc.add_paragraph("Taken out of its list.", style="List Number")
+        out.paragraph_format.left_indent = Inches(0.5)
+        num = OxmlElement("w:numPr")
+        num_id = OxmlElement("w:numId")
+        num_id.set(W + "val", "0")
+        num.append(num_id)
+        out._p.get_or_add_pPr().append(num)
+        doc.add_paragraph("A Subtitle", style="Subtitle").paragraph_format.left_indent = Inches(0.5)
+
+    got = _facts(_read(build))
+    assert got["Exactly twelve points, indented."].tight_spacing
+    assert not got["Single by lines, indented."].tight_spacing
+    assert not got["Taken out of its list."].list_item
+    assert got["A Subtitle"].heading_style and not got["A Subtitle"].list_item
+
+
+def test_measures_in_twips_or_universal_units():
+    from original.upload_utils import _twips
+
+    assert [_twips(v) for v in ("720", "-360", "720.0", " 720 ")] == [720, -360, 720, 720]
+    assert [_twips(v) for v in ("0.5in", "1.27cm", "12.7mm", "36pt", "3pc")] == [720] * 5
+    assert [_twips(v) for v in (None, "", "auto", "1.2.3")] == [None] * 4
