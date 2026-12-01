@@ -328,10 +328,82 @@ def test_word_bullets_are_never_quotes():
     assert bq.find(text) == bq.QuoteParts([], [])
 
 
-def test_hanging_entries_get_no_fact_line_so_are_never_quotes():
+def test_hanging_entries_are_never_quotes():
+    """A hanging entry carries the all-zero fact line ("not body prose, no
+    sign of a quote"): neither verified nor possible."""
     entry = "Smith, John. A Book About Things. Boston: Press, 1990."
     text = _read([(LONG, "body"), ("Works Cited:", "body"), (entry, "hanging")])
+    assert [f for _, _, _, f in facts_by_paragraph(text)] == [_f()]
     assert bq.find(text) == bq.QuoteParts([], [])
+    zero = _stored([(LONG + " " + INTRO, None), (QUOTE + " (Rom. 8:37).", _f()), (LONG, None)])
+    assert bq.find(zero) == bq.QuoteParts([], [])
+
+
+#: Long bibliography entries, each over 25 words.
+ENTRIES = [
+    "Moo, Douglas J. The Epistle to the Romans. The New International Commentary on the "
+    "New Testament. Second edition. Grand Rapids, Michigan: William B. Eerdmans "
+    "Publishing Company, 2018.",
+    "Wright, N. T. Paul and the Faithfulness of God. Christian Origins and the Question of "
+    "God, volume four. Minneapolis, Minnesota: Fortress Press, in two parts, 2013.",
+]
+
+
+def _hanging_paper(body: list[str], own: list[str], own_inches: float, quote: str = "") -> str:
+    """A .docx: ``body`` paragraphs, ``own`` lines set in by hand, an optional
+    hand-indented ``quote``, then "Works Cited" and ``ENTRIES`` hanging at
+    half an inch."""
+    from docx import Document
+    from docx.shared import Inches
+
+    doc = Document()
+    for t in body:
+        doc.add_paragraph(t)
+    for t in own:
+        doc.add_paragraph(t).paragraph_format.left_indent = Inches(own_inches)
+    if quote:
+        doc.add_paragraph(quote).paragraph_format.left_indent = Inches(0.5)
+    doc.add_paragraph("Works Cited")
+    for t in ENTRIES:
+        p = doc.add_paragraph(t)
+        p.paragraph_format.left_indent = Inches(0.5)
+        p.paragraph_format.first_line_indent = Inches(-0.5)
+    buf = io.BytesIO()
+    doc.save(buf)
+    return extract_text_from_bytes(buf.getvalue(), "p.docx")
+
+
+def test_a_long_hanging_entry_is_never_the_body():
+    """Long hanging entries carry a fact line and never set the usual indent,
+    so a paper with no body prose (the writer's own outline set in an inch,
+    then a bibliography hanging at half an inch) has nothing verified."""
+    text = _hanging_paper([], OUTLINE, 1.0)
+    found = bq.find(text)
+    assert found.verified == []
+    assert found.possible == [_line_range(text, t) for t in OUTLINE]
+    assert find_parts(text).quotes == []
+
+
+def test_a_cited_quote_verifies_beside_a_hanging_bibliography(monkeypatch):
+    """With a real body paragraph, a hand-indented quote ending in its
+    citation verifies; no bibliography entry is a quote or possible; and the
+    splitter finds the list of sources exactly as without fact lines."""
+    monkeypatch.setenv("MATTER_SPLITTER_ENABLED", "1")
+    paras = _paras()
+    cited = QUOTE + " (Romans 8:37-39)."
+    text = _hanging_paper(paras, [], 0.5, cited)
+    found = bq.find(text)
+    assert found == bq.QuoteParts([_line_range(text, cited)], [])
+    parts = find_parts(text)
+    assert [(r.start, r.end) for r in parts.quotes] == [_line_range(text, cited)]
+    assert not [r for r in parts.possible if r.kind == "block_quote"]
+
+    def aside(t: str):
+        return [(r.kind, without_facts(t[r.start : r.end])) for r in find_parts(t).set_aside]
+
+    assert aside(text) == aside(without_facts(text))
+    back = [r for r in parts.set_aside if r.kind == "back_matter"]
+    assert len(back) == 1 and all(e in text[back[0].start : back[0].end] for e in ENTRIES)
 
 
 def test_orphan_fact_line_sets_nothing_aside(monkeypatch):

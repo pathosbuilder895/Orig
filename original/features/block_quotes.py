@@ -1,11 +1,15 @@
 """Block quotes in a .docx, decided from the facts its reader kept
 (``MATTER_SPLITTER_ENABLED``; ``features.matter.find_parts``).
 
-The .docx reader does not decide anything: it writes a fact line before each
-paragraph in a quotation style, each list item, each heading, and each
-paragraph indented past the body (``features.docx_facts``). The decision
-is made here, at measurement, so the splitter's rules version and the
-backfill cover it.
+The .docx reader does not decide anything: it writes a fact line before
+each paragraph that is not body prose (``features.docx_facts``,
+``upload_utils``). Those are each paragraph in a quotation style, each list
+item, each heading, each paragraph indented past the body, and each one
+whose first line hangs or is outdented. A hanging or outdented paragraph not
+in a quotation style (an entry in a list of sources) gets a fact line with
+every bit off, which means "not body prose, and no sign of a quote" and is
+never written for any other reason. The decision is made here, at
+measurement, so the splitter's rules version and the backfill cover it.
 
 Fact lines count only in a text that ends with the .docx tag
 (``docx_facts.is_docx_read``): a text read from a .docx since fact lines were
@@ -26,11 +30,11 @@ Possible block quote
     writer introduces her own points ("My points are these:") or a letter
     ("Dear Professor Hale:") that way too.
 Never
-    A list item or a heading style, whatever else it carries. A hanging
-    entry (a list of sources) in no quotation style gets no fact line, so it
-    is never a quote. The reader records a quotation style whatever the
-    first-line indent, so a hanging paragraph in a quotation style is
-    verified like any other paragraph in that style.
+    A list item or a heading style, whatever else it carries, and a
+    paragraph with the all-zero fact line (no quotation style and no extra
+    indent, so it is neither verified nor possible). The reader records a
+    quotation style whatever the first-line indent, so a hanging paragraph
+    in a quotation style is verified like any other paragraph in that style.
 
 Each paragraph is decided on its own facts. A quotation set in by hand over
 several paragraphs is verified paragraph by paragraph: a paragraph of it
@@ -41,13 +45,13 @@ teacher.
 The writer's own indented text (a prayer, a poem, an outline, a letter) is
 the failure to avoid. An indent only means something against the body's
 usual indent, and the reader measures that on paragraphs of at least
-``BODY_WORDS`` words that are not list items, headings or in a quotation
-style. Every such paragraph carries a fact line, so only a long paragraph
-with no fact line at all is taken as that body here. A paper with none
-(only short paragraphs, or short ones beside a long quote, long list items
-or a long heading) has no measured body indent, so there an indent with
-another sign is only possible; a quotation style still counts, since it is
-a style and not an indent.
+``BODY_WORDS`` words that are not list items, headings, in a quotation style
+or hanging. Every such paragraph carries a fact line, so only a long
+paragraph with no fact line at all is taken as that body here. A paper with
+none (only short paragraphs, or short ones beside a long quote, long list
+items, a long heading or long hanging entries) has no measured body indent,
+so there an indent with another sign is only possible; a quotation style
+still counts, since it is a style and not an indent.
 
 Facts are read from the full stored text, never from a measured body: a
 part set aside just before a paragraph can take in that paragraph's fact

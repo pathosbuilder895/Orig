@@ -10,6 +10,13 @@ reader that drops page markers drops these the same way (they are part of
 ``matter.LONE_PAGE_MARK``), so text that carries them is measured and hashed
 byte for byte as the same text without them.
 
+Which paragraphs carry a fact line is the reader's choice (``upload_utils``):
+every paragraph that is not body prose, that is each one in a quotation style,
+each list item, each heading, each one indented past the body, and each one
+whose first line hangs or is outdented. A hanging or outdented one not in a
+quotation style gets every bit off: an all-zero fact line means "not body
+prose, and no sign of a quote", and nothing else writes one.
+
 A fact line sits alone on its own line just before the paragraph it
 describes: four U+001F, then ten characters, each U+001F for 0 or U+2007 for
 1. The ten bits, in order: quote style; the extra left indent in tenths of an

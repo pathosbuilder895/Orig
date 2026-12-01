@@ -346,7 +346,14 @@ def test_manual_indent_records_tenths():
     }
 
 
-def test_hanging_indent_gets_no_fact_line():
+#: The fact line of a hanging or outdented paragraph: every bit off, meaning
+#: "not body prose, and no sign of a quote".
+HANGS = ParagraphFacts(False, 0, False, False, False, False, False)
+
+
+def test_hanging_indent_gets_an_all_zero_fact_line():
+    """A hanging entry (a list of sources) is not body prose: it carries a
+    fact line with every bit off. Its text is what it was."""
     from original.upload_utils import extract_text_from_bytes
     from tests.test_docx_block_quotes import _docx_with
 
@@ -354,10 +361,63 @@ def test_hanging_indent_gets_no_fact_line():
     text = extract_text_from_bytes(
         _docx_with([(LONG, "body"), ("Works Cited", "body"), (entry, "hanging")]), "p.docx"
     )
-    assert _facts(text) == {} and text == "\n\n".join([LONG, "Works Cited", entry]) + DOCX_TAG
+    assert _facts(text) == {entry: HANGS}
+    assert text == "\n\n".join([LONG, "Works Cited", encode(HANGS) + "\n" + entry]) + DOCX_TAG
+    assert _old(text) == "\n\n".join([LONG, "Works Cited", entry])
 
 
-def test_hanging_indent_in_character_units_gets_no_fact_line():
+def test_outdented_and_quote_styled_hanging_paragraphs():
+    """Any negative first line (hanging, or outdented past the margin) that is
+    not in a quotation style gets the all-zero fact line, whatever else it
+    is; a hanging paragraph in a quotation style keeps its quote facts."""
+    from docx.shared import Inches
+
+    def build(doc):
+        doc.add_paragraph(LONG)
+        out = doc.add_paragraph("Outdented, no left indent.")
+        out.paragraph_format.first_line_indent = Inches(-0.3)
+        deep = doc.add_paragraph("Hanging from a deep indent.")
+        deep.paragraph_format.left_indent = Inches(1.5)
+        deep.paragraph_format.first_line_indent = Inches(-0.5)
+        quote = doc.add_paragraph("A quotation that hangs.", style="Quote")
+        quote.paragraph_format.left_indent = Inches(0.5)
+        quote.paragraph_format.first_line_indent = Inches(-0.5)
+
+    got = _facts(_read(build))
+    assert got["Outdented, no left indent."] == HANGS
+    assert got["Hanging from a deep indent."] == HANGS
+    assert got["A quotation that hangs."].quote_style
+    assert got["A quotation that hangs."].extra_left_tenths == 5
+
+
+def test_hanging_paragraphs_never_set_the_usual_indent():
+    """Long hanging entries at half an inch outnumber the one body paragraph:
+    the body still sets the usual indent and spacing, so a line set in half
+    an inch by hand is recorded as 5 tenths."""
+    from docx.shared import Inches
+
+    entry = (
+        "Moo, Douglas J. The Epistle to the Romans. The New International Commentary on "
+        "the New Testament. Second edition. Grand Rapids, Michigan: William B. Eerdmans "
+        "Publishing Company, 2018."
+    )
+
+    def build(doc):
+        doc.add_paragraph(LONG).paragraph_format.line_spacing = 2.0
+        for _ in range(3):
+            p = doc.add_paragraph(entry)
+            p.paragraph_format.left_indent = Inches(0.5)
+            p.paragraph_format.first_line_indent = Inches(-0.5)
+            p.paragraph_format.line_spacing = 1.0
+        hand = doc.add_paragraph("Set in by hand, single spaced.")
+        hand.paragraph_format.left_indent = Inches(0.5)
+        hand.paragraph_format.line_spacing = 1.0
+
+    hand = ParagraphFacts(False, 5, False, True, False, False, False)  # 5 tenths, tight
+    assert _facts(_read(build)) == {entry: HANGS, "Set in by hand, single spaced.": hand}
+
+
+def test_hanging_indent_in_character_units_gets_the_hanging_fact_line():
     """Word may write a hanging or first-line indent in hundredths of a
     character (``w:hangingChars``, ``w:firstLineChars``), which wins over the
     twips value. A hanging entry written that way is a hanging entry."""
@@ -397,7 +457,11 @@ def test_hanging_indent_in_character_units_gets_no_fact_line():
 
     got = _facts(_read(build))
     assert got == {
+        "Hanging in characters only.": HANGS,
+        "Characters win over twips.": HANGS,
         "A first line in characters.": ParagraphFacts(False, 5, *[False] * 5),
+        "Zero characters leave the twips.": HANGS,
+        "Zero first-line characters, twips hang.": HANGS,
         "Unreadable characters, no hang.": ParagraphFacts(False, 5, *[False] * 5),
     }
 
