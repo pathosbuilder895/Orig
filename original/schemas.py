@@ -1355,6 +1355,12 @@ class Layer7OutputResponse(BaseModel):
     opportunity_mode: str | None = None
     unmeasured_features: list[str] | None = None
     opportunity_deviation_preview: float | None = None
+    # The block-quote transition guard (features/block_quotes.py) left
+    # block_quote_rate out of this comparison: some paper in it had a .docx
+    # block quote only the new reader can see, beside a paper that could not
+    # show one. Staff only (voice.STAFF_ONLY_KEYS). Left out of the JSON
+    # entirely unless true, so every other response is byte-identical.
+    quote_guard_applied: bool = Field(default=False, exclude_if=lambda v: not v)
     # Length-matched baseline (LENGTH_MATCHED_BASELINE) audit trail + shadow
     # preview. Defaults match Layer7Output's own; the preview is report-only
     # and never influences `recommendation`.

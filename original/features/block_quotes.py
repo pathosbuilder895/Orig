@@ -116,10 +116,26 @@ choice) and never returns the rules' quotes to the prose. Text not read
 from a .docx with facts (a paste, a PDF, a .txt, a Collections answer) has
 nothing counted and measures exactly as before.
 
-``GUARD`` is the switch for the transition guard that leaves the
-block-quote habit out of a comparison mixing papers that can and cannot show
-a .docx block quote; only the document-parts harness's ``--no-guard`` arm
-sets it False.
+The transition guard
+--------------------
+Past papers read before block quotes were counted, pastes from Word and PDFs
+cannot show a .docx block quote, so they read near 0 on the block-quote
+habit whatever the student wrote. Against them a new .docx with one counted
+quote would jump on that one measurement (about +0.36, enough to reach the
+cap on a single measurement's z). ``guard_needed`` says when a comparison
+mixes the two: some paper in it, new or past, has a counted quote
+(``counted_ranges``) and not every paper in it was read from a .docx with
+facts. The scoring route then hands ``guard_mask()`` to
+``quantum.scoring.score(leave_out=...)``, which leaves the habit out of that
+comparison the way ``OPPORTUNITY_MASK=on`` leaves out a measurement a paper
+gave no chance to occur (the past-paper mean stands in for it, and it leaves
+the active set). The quote's words stay out of the measured prose either
+way. When every paper is a .docx read with facts, or no paper has a counted
+quote, the habit is compared as usual.
+
+``GUARD`` is the guard's switch. It is a module setting, never read from the
+environment or a request; only the document-parts harness's ``--no-guard``
+arm sets it False.
 """
 
 from __future__ import annotations
@@ -130,6 +146,9 @@ import textwrap
 from collections.abc import Sequence
 from dataclasses import dataclass
 
+import numpy as np
+
+from ..constants import ALL_FEATURE_CODES, FEATURE_DIM
 from . import feature_flags as _ff
 from . import part_overrides as _po
 from .docx_facts import FACT_PREFIX, N_BITS, facts_by_paragraph, is_docx_read
@@ -147,6 +166,8 @@ __all__ = [
     "counted_by_rules",
     "counted_ranges",
     "find",
+    "guard_mask",
+    "guard_needed",
     "indented",
 ]
 
@@ -157,8 +178,11 @@ GUARD = True
 #: A paragraph this long sets the body's usual indent, as in the .docx reader
 #: (``upload_utils._BODY_WORDS``).
 BODY_WORDS = 25
-#: Counted block quotes may take at most this share of the measured body's
-#: words (counted before any quote is removed); above it none counts.
+#: The rules' verified block quotes may take at most this share of the words
+#: the rules keep (``matter.kept_ranges``, counted before any quote is
+#: removed); above it none of them counts. A teacher's exact exclude of a
+#: block quote counts whatever the share, so with a choice the counted quotes
+#: may go past it.
 MAX_COUNTED_SHARE = 0.40
 #: The width an indented paste is wrapped at (``textwrap``'s own default).
 _WRAP = 70
@@ -363,12 +387,41 @@ def counted_ranges(text: str) -> list[Range]:
     """Stored-text ranges (as ``QuoteParts`` gives them) of the block quotes
     that leave the measured prose and count toward the block-quote habit, in
     order. With the splitter on: the verified quotes (``matter.find_parts``)
-    the paper's choice does not include, plus the possible ones it excludes
-    exactly (``part_overrides.for_text``), see the module notes. ``[]`` with
-    the splitter off, and for any text not read from a .docx with facts."""
+    the paper's choice does not include, none of them when together they
+    would take more than ``MAX_COUNTED_SHARE`` of the words the rules keep,
+    plus the possible ones the choice excludes exactly
+    (``part_overrides.for_text``); of those, only the ones whose rewritten
+    block the citation cleaner removes (so not on a paper whose paragraphs
+    all start with a Tab, nor a piece after a line of spaces). See the module
+    notes. ``[]`` with the splitter off, and for any text not read from a
+    .docx with facts."""
     if not _ff.matter_splitter_enabled() or not is_docx_read(text):
         return []
     return list(_counted(text))
+
+
+def guard_needed(new_text: str, past_texts: Sequence[str]) -> bool:
+    """Does the comparison of ``new_text`` with ``past_texts`` need the
+    transition guard (see the module notes)? True when some text in it has
+    a counted block quote (``counted_ranges``: each past paper is handed with
+    its stored choice, ``part_overrides.text_of``) and not every text in it
+    was read from a .docx with facts. False when ``GUARD`` is False or the
+    splitter is off (in the environment or in the measurement in force)."""
+    if not GUARD or not _ff.matter_splitter_enabled():
+        return False
+    texts = [new_text, *past_texts]
+    if all(is_docx_read(t) for t in texts):
+        return False
+    return any(counted_ranges(t) for t in texts)
+
+
+def guard_mask() -> np.ndarray:
+    """``score(leave_out=...)``'s mask for the guard: boolean, shape
+    ``(FEATURE_DIM,)``, True only at ``block_quote_rate``. A new array each
+    call."""
+    mask = np.zeros(FEATURE_DIM, dtype=bool)
+    mask[ALL_FEATURE_CODES.index("block_quote_rate")] = True
+    return mask
 
 
 def counted_by_rules(text: str) -> list[Range]:

@@ -99,8 +99,14 @@ Block quotes of a .docx (kept out of the prose and counted):
     that counts in the shape of an indented paste
     (``block_quotes.body_ops``), so the citation cleaner removes it and
     counts its words toward the block-quote habit, as it does a pasted one.
-    Unless they would take more than ``block_quotes.MAX_COUNTED_SHARE`` of
-    the body's words: then all are measured as prose and listed as possible.
+    Unless the verified ones would take more than
+    ``block_quotes.MAX_COUNTED_SHARE`` of the words the rules keep: then all
+    of them are measured as prose and listed as possible. A quote whose
+    rewritten block the cleaner would keep does not count either: on a paper
+    whose paragraphs all start with a Tab (the cleaner reads indentation as
+    the paper's paragraph style), or a piece of a quote after a line holding
+    only spaces (the cleaner wants a truly blank line before a block). It is
+    measured as prose and listed as possible.
 
 Not detected, so measured as prose: a cover letter to the teacher, and notes
 that carry no year outside a verified notes block. Rules for both kept

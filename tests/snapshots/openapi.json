@@ -3094,6 +3094,11 @@
               }
             ]
           },
+          "quote_guard_applied": {
+            "default": false,
+            "title": "Quote Guard Applied",
+            "type": "boolean"
+          },
           "recommendation": {
             "$ref": "#/components/schemas/RecommendedActionOut"
           },

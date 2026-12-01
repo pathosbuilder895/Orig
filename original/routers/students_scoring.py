@@ -17,6 +17,7 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, Request
 
 from .. import measurement as _measurement
+from ..features import block_quotes as _bq
 from ..features import feature_flags as _ff
 from ..features import part_overrides as _po
 from ..features.pipeline import extract_features, feature_vector
@@ -459,6 +460,24 @@ def _score_submission(student_id: str, req: ScoreSubmissionRequest, force: bool,
         except Exception:
             logging.getLogger(__name__).exception("opportunity mask failed: scored without it")
 
+    # ── Block-quote transition guard (features/block_quotes.py) ───────────────
+    # With the splitter's measurement in force, a .docx block quote read by
+    # the new reader leaves the measured prose and counts toward
+    # block_quote_rate; past papers read before that, pastes and PDFs cannot
+    # show one. When this comparison mixes the two, the habit is left out of
+    # it (score(leave_out=...): the past-paper mean stands in, as under
+    # OPPORTUNITY_MASK=on). Each past paper is read with its own stored
+    # choice of parts. Nothing is computed when the measurement in force does
+    # not use the splitter. A failure here leaves the mask None, which
+    # score() treats exactly as no guard.
+    _leave_out = None
+    if _ff.matter_splitter_enabled():
+        try:
+            if _bq.guard_needed(_text, [_po.text_of(s) for s in state.samples]):
+                _leave_out = _bq.guard_mask()
+        except Exception:
+            logging.getLogger(__name__).exception("block-quote guard failed: scored without it")
+
     # ── Length-matched reference (LENGTH_MATCHED_BASELINE, default off) ───────
     # When past papers are at least twice the length of this one, re-measure
     # them in pieces of this paper's length (quantum/length_match.py). Built
@@ -491,6 +510,7 @@ def _score_submission(student_id: str, req: ScoreSubmissionRequest, force: bool,
         scoring_config=_scoring_config,
         unmeasured_mask=_unmeasured_mask,
         length_matched_state=_length_state,
+        leave_out=_leave_out,
     )
 
     # ── Length-match audit line ───────────────────────────────────────────────
@@ -757,11 +777,13 @@ def _score_submission(student_id: str, req: ScoreSubmissionRequest, force: bool,
     # unmeasured features has its fidelity encoded over fewer features than
     # every stored one. scoring.py withholds the p-value for that paper; the
     # write is skipped here so the value cannot contaminate later papers
-    # either. "on" only: shadow never sets opportunity_mask_applied.
+    # either. "on" only: shadow never sets opportunity_mask_applied. The
+    # block-quote guard leaves a feature out the same way, so the same rule.
     if (
         result.authorship.quantum_fidelity > 0
         and not result.topic_inflation_applied
         and not result.opportunity_mask_applied
+        and not result.quote_guard_applied
         # Length matching: the fidelity was encoded against a different mean
         # and spread from every stored one. "on" only, as above.
         and not result.length_match_applied

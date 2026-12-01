@@ -886,6 +886,10 @@ class Layer7Output:
     # Shadow only: the deviation_score "on" would have produced. Never
     # influences `recommendation`.
     opportunity_deviation_preview: float | None = field(default=None)
+    # True when the block-quote transition guard (score(leave_out=...),
+    # features/block_quotes.py) left a feature out of this comparison, as
+    # "on" above would; `unmeasured_features` then lists it too.
+    quote_guard_applied: bool = field(default=False)
 
     # ── Length-matched baseline (audit trail) ─────────────────────────────────
     # All four stay at their defaults unless config.length_matched_baseline
@@ -1102,6 +1106,37 @@ def _llr_deviation(
     return float(np.clip(0.5 + 0.5 * np.tanh(delta / 1.5), 0.0, 1.0))
 
 
+def _compared_part(
+    mask: np.ndarray, active: np.ndarray, selected_weights: np.ndarray
+) -> np.ndarray | None:
+    """The features ``mask`` marks that this score compares: in ``active``
+    and carrying weight in the selected weight vector. None for a wrong
+    shape or a mask that marks none of them.
+
+    Only features that can move the score. A feature the selected weight
+    vector mutes (the manifest sets its weight to 0.0) adds nothing to the
+    sum of squares but is still counted in n_active; dropping it would shrink
+    the denominator alone and RAISE rms_z (x1.06 on a very short paper, where
+    the manifest mutes most of the registered features). Whether a
+    zero-weight feature was left out must be score-neutral, so it is left
+    where it is."""
+    candidate = np.asarray(mask)
+    if candidate.shape != (FEATURE_DIM,):
+        return None
+    carries_weight = np.asarray(selected_weights, dtype=np.float64) != 0.0
+    candidate = candidate.astype(bool) & active & carries_weight
+    return candidate if candidate.any() else None
+
+
+def _either(a: np.ndarray | None, b: np.ndarray | None) -> np.ndarray | None:
+    """The union of two optional boolean masks; None when both are None."""
+    if a is None:
+        return b
+    if b is None:
+        return a
+    return a | b
+
+
 def _trajectory_adjustment(
     xi: np.ndarray, trajectory_vector: np.ndarray, identity_axis_enabled: bool
 ) -> tuple[str, float, float]:
@@ -1141,6 +1176,7 @@ def score(
     student_id: str = "",
     unmeasured_mask: np.ndarray | None = None,
     length_matched_state: StudentState | None = None,
+    leave_out: np.ndarray | None = None,
 ) -> Layer7Output:
     """
     Score a submission against a student's current quantum state.
@@ -1217,6 +1253,19 @@ def score(
                          "on" or "shadow"; None, another type, or another
                          student's state leaves every output exactly as with
                          the flag off.
+    leave_out          : optional boolean vector, shape (FEATURE_DIM,), True
+                         where this comparison must not compare a feature
+                         whatever OPPORTUNITY_MASK says: the block-quote
+                         transition guard (features/block_quotes.py
+                         ``guard_mask``). A marked feature the student is
+                         compared on is handled exactly as OPPORTUNITY_MASK=on
+                         handles an unmeasured one (the past-paper mean stands
+                         in for it, it leaves ``active``, and everything "on"
+                         withholds is withheld); with the opportunity mask on
+                         too, the union is left out. None, a wrong shape, or a
+                         mask that marks nothing the student would otherwise be
+                         compared on leaves every output exactly as with no
+                         mask at all.
     """
     config = scoring_config or ScoringConfig()
 
@@ -1256,6 +1305,7 @@ def score(
                     student_id=student_id,
                     unmeasured_mask=unmeasured_mask,
                     length_matched_state=_length_state,
+                    leave_out=leave_out,
                 )
             )
 
@@ -1263,32 +1313,30 @@ def score(
     # `_unmeasured` is None unless the flag is on/shadow AND the mask marks at
     # least one feature in the student's active set, so every abstaining path
     # below is the flag-off path, not a near copy of it.
+    _selected = adaptive_weights if adaptive_weights is not None else _TIER_WEIGHT_VECTOR
     _unmeasured: np.ndarray | None = None
     if config.opportunity_mask in ("on", "shadow") and unmeasured_mask is not None:
-        _candidate = np.asarray(unmeasured_mask)
-        if _candidate.shape == (FEATURE_DIM,):
-            # Only features that can move the score. A feature the selected
-            # weight vector mutes (the manifest sets its weight to 0.0) adds
-            # nothing to the sum of squares but is still counted in n_active;
-            # dropping it would shrink the denominator alone and RAISE rms_z
-            # (x1.06 on a very short paper, where the manifest mutes most of
-            # the registered features). Whether a zero-weight feature had
-            # opportunities must be score-neutral, so it is left where it is.
-            _selected = adaptive_weights if adaptive_weights is not None else _TIER_WEIGHT_VECTOR
-            _carries_weight = np.asarray(_selected, dtype=np.float64) != 0.0
-            _candidate = _candidate.astype(bool) & state.active_feature_mask & _carries_weight
-            if _candidate.any():
-                _unmeasured = _candidate
+        _unmeasured = _compared_part(unmeasured_mask, state.active_feature_mask, _selected)
     _opportunity_applied = _unmeasured is not None and config.opportunity_mask == "on"
-    # What "on" compares: the past-paper mean stands in for an unmeasured
-    # value, exactly as it does for the comparison measurements just below,
-    # so xi, the Born probability and the trajectory alignment see no
-    # difference there. In shadow this vector only feeds the preview.
-    _submission_masked: np.ndarray | None = None
-    if _unmeasured is not None:
-        _submission_masked = np.where(
-            _unmeasured | NOT_COMPUTED_FOR_BASELINES_MASK, state.baseline_mean, submission_vector
-        )
+
+    # ── Features this comparison must not compare (the block-quote guard) ────
+    # Not a mode: whenever the caller's `leave_out` marks a feature this score
+    # compares, it is left out of the live score, whatever OPPORTUNITY_MASK
+    # says, exactly as "on" leaves out an unmeasured one. None otherwise, so
+    # every abstaining path is the path with no mask at all.
+    _left_out: np.ndarray | None = None
+    if leave_out is not None:
+        _left_out = _compared_part(leave_out, state.active_feature_mask, _selected)
+    _guard_applied = _left_out is not None
+    # What the live score leaves out: the guard's features, and the
+    # opportunity mask's under "on" (the union, when both apply).
+    _excluded = _either(_unmeasured if _opportunity_applied else None, _left_out)
+    _exclusion_applied = _excluded is not None
+    # What "on" would leave out: listed in `unmeasured_features`, and what the
+    # opportunity shadow preview leaves out. Under OPPORTUNITY_MASK=shadow
+    # with the guard applied, the live score leaves out the guard's features
+    # only and the preview the union, so the preview still equals "on".
+    _would_exclude = _either(_unmeasured, _left_out)
 
     # ── Measurements past papers have no value for ───────────────────────────
     # The comparison measurements (features/baseline_scope.py) are computed
@@ -1303,8 +1351,15 @@ def score(
         NOT_COMPUTED_FOR_BASELINES_MASK, state.baseline_mean, submission_vector
     )
 
-    if _opportunity_applied:
-        submission_vector = _submission_masked
+    # What "on" compares: the past-paper mean stands in for a value left out,
+    # exactly as it does for the comparison measurements just above, so xi,
+    # the Born probability and the trajectory alignment see no difference
+    # there. `_submission_masked` feeds only the opportunity shadow preview.
+    _submission_masked: np.ndarray | None = None
+    if _unmeasured is not None:
+        _submission_masked = np.where(_would_exclude, state.baseline_mean, submission_vector)
+    if _exclusion_applied:
+        submission_vector = np.where(_excluded, state.baseline_mean, submission_vector)
 
     xi = _unit(submission_vector)  # ξ  (unit-normalised submission vector)
     rho = state.density_matrix  # ρ
@@ -1335,16 +1390,16 @@ def score(
     sigma = state.baseline_std  # shape (D,), floored at 0.005
     active = state.active_feature_mask  # shape (D,), bool
     # The set "on" averages over: the student's active features minus the
-    # ones this paper did not measure. Every consumer below (rms_z, the
-    # characteristic rescale, the impostor-pool distance, the amplitude
-    # encoding) takes `active` and `n_active` as arguments, so narrowing it
-    # here is the whole change. In shadow, `active` is left alone and
-    # `_active_measured` feeds only the preview.
+    # ones left out. Every consumer below (rms_z, the characteristic rescale,
+    # the impostor-pool distance, the amplitude encoding) takes `active` and
+    # `n_active` as arguments, so narrowing it here is the whole change. In
+    # opportunity shadow, `active` loses only the guard's features (if any)
+    # and `_active_measured` feeds only the preview.
     _active_measured: np.ndarray | None = None
     if _unmeasured is not None:
-        _active_measured = active & ~_unmeasured
-        if _opportunity_applied:
-            active = _active_measured
+        _active_measured = active & ~_would_exclude
+    if _exclusion_applied:
+        active = active & ~_excluded
 
     # ── Hierarchical Bayesian prior (cold-start) ──────────────────────────────
     # When a student has few baseline samples, blend their personal mu/sigma
@@ -1606,9 +1661,10 @@ def score(
         and not _characteristic_applied
         # Same reason again: loo_distances are distances over the student's
         # full active set, and an rms_z averaged over fewer features is not
-        # drawn from that distribution. "on" only; shadow leaves `active`
-        # alone, so its rms_z stays comparable and the band must survive.
-        and not _opportunity_applied
+        # drawn from that distribution. "on" (or the block-quote guard) only;
+        # opportunity shadow leaves `active` alone, so its rms_z stays
+        # comparable and the band must survive.
+        and not _exclusion_applied
         # And again: loo_distances are distances between WHOLE past papers,
         # not between pieces of this paper's length.
         and not _length_applied
@@ -1731,10 +1787,11 @@ def score(
     # unaffected and stays inert.
     if _sigma_was_inflated:
         _conformal_p = None
-    # The opportunity mask has the same hazard from the other side: the
-    # fidelity above was encoded over fewer features than every fidelity in
-    # the student's calibration set. Withhold, for the same reason.
-    if _opportunity_applied:
+    # The opportunity mask (and the block-quote guard) has the same hazard
+    # from the other side: the fidelity above was encoded over fewer features
+    # than every fidelity in the student's calibration set. Withhold, for the
+    # same reason.
+    if _exclusion_applied:
         _conformal_p = None
     # Length matching changes the mean and spread the fidelity is encoded
     # against; the stored calibration fidelities used whole papers.
@@ -1831,7 +1888,7 @@ def score(
         feature_dict,
         mu,
         z_for_decompose,
-        excluded=_unmeasured if _opportunity_applied else None,
+        excluded=_excluded,
     )
 
     # ── Baseline confidence ───────────────────────────────────────────────────
@@ -2027,10 +2084,11 @@ def score(
         opportunity_mask_applied=_opportunity_applied,
         opportunity_mode=(config.opportunity_mask if _unmeasured is not None else None),
         unmeasured_features=(
-            [c for i, c in enumerate(ALL_FEATURE_CODES) if _unmeasured[i]]
-            if _unmeasured is not None
+            [c for i, c in enumerate(ALL_FEATURE_CODES) if _would_exclude[i]]
+            if _would_exclude is not None
             else None
         ),
+        quote_guard_applied=_guard_applied,
         opportunity_deviation_preview=opportunity_deviation_preview,
         length_match_applied=_length_applied,
         length_match_mode=(config.length_matched_baseline if _length_state is not None else None),
