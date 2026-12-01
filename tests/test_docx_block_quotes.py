@@ -191,6 +191,151 @@ def test_own_writing_after_a_colon_measures_as_unindented(own, monkeypatch):
     assert np.array_equal(feature_vector(build("own_indented")), feature_vector(build("body")))
 
 
+# ── Only a quotation style verifies (final review, Ruling 25) ────────────────
+
+#: The writer's own text set in by hand in ordinary formatting, each shape
+#: carrying what an earlier rule read as a quotation's second sign (an indent
+#: of 0.4 inch or more plus a right indent, tighter spacing, a footnote
+#: reference, or a closing bracket). Those signs turn up in a writer's own
+#: work, so none of them verifies anything: each paragraph is only possible.
+#: Each entry: the lines, and the fact bit the indented lines carry (None:
+#: the sign is in the words, a closing bracket).
+OWN_SIGNED = {
+    # (a) single-spaced in a double-spaced paper
+    "single_spaced_prayer": (OWN["prayer"], "tight_spacing"),
+    "single_spaced_poem": (OWN["poem"], "tight_spacing"),
+    "single_spaced_outline": (OWN["outline"], "tight_spacing"),
+    # (b) a template whose Normal style has a 0.1-inch right indent
+    "template_right_indent": (OWN["poem"], "right_indent"),
+    # (c) the writer's own lines ending in brackets that are no citation
+    "bracketed_ending": (
+        [
+            "I come back to this question at the end (my notes).",
+            "The argument has a gap here that I cannot yet close (see above).",
+            "What follows is my own reading of the chapter (draft two).",
+        ],
+        None,
+    ),
+    # (d) the writer's own paragraph carrying a footnote reference
+    "footnote_ref": (
+        [
+            "I return to this point in the last section, where the whole argument "
+            "depends on whether the reader grants it."
+        ],
+        "footnote_ref",
+    ),
+    "both_sides": (OWN["prayer"], "right_indent"),
+    "points_with_references": (
+        [
+            "First, the love of God is never earned (Rom. 5:8).",
+            "Second, grace makes a new kind of obedience possible (Eph. 2:10).",
+            "Third, love answers love (1 John 4:19).",
+        ],
+        None,
+    ),
+}
+
+
+def _own_paper(shape: str, indent: bool) -> str:
+    """Mill's paragraphs with the ``OWN_SIGNED[shape]`` lines after the third,
+    read from a .docx; with ``indent`` the lines are set in half an inch on
+    the left (and the right too for ``both_sides``), without it they keep
+    every other format (spacing, footnote reference, the template)."""
+    from docx import Document
+    from docx.oxml import OxmlElement
+    from docx.shared import Inches
+
+    lines, _ = OWN_SIGNED[shape]
+    paras = _paras()
+    doc = Document()
+    normal = doc.styles["Normal"].paragraph_format
+    single = shape.startswith("single_spaced")
+    if single:
+        normal.line_spacing = 2.0
+    if shape == "template_right_indent":
+        normal.right_indent = Inches(0.1)
+    for t in paras[:3]:
+        doc.add_paragraph(t)
+    for t in lines:
+        p = doc.add_paragraph(t)
+        fmt = p.paragraph_format
+        if single:
+            fmt.line_spacing = 1.0
+        if indent:
+            fmt.left_indent = Inches(0.5)
+            if shape == "both_sides":
+                fmt.right_indent = Inches(0.5)
+        if shape == "footnote_ref":
+            ref = OxmlElement("w:footnoteReference")
+            ref.set("{http://schemas.openxmlformats.org/wordprocessingml/2006/main}id", "1")
+            p.add_run()._r.append(ref)
+    for t in paras[3:]:
+        doc.add_paragraph(t)
+    buf = io.BytesIO()
+    doc.save(buf)
+    return extract_text_from_bytes(buf.getvalue(), "p.docx")
+
+
+def _range(text: str, para: str) -> tuple[int, int]:
+    """The whole lines of ``para`` in ``text`` (its newline in), as
+    ``QuoteParts`` gives a range."""
+    a = text.index(para)
+    return a, a + len(para) + 1
+
+
+@pytest.mark.parametrize("shape", sorted(OWN_SIGNED))
+def test_own_indented_text_with_a_sign_is_only_possible(shape, splitter):
+    """Final review C1 (Ruling 25): the writer's own text set in by hand in
+    ordinary formatting, in a paper with body prose. Its paragraphs carry a
+    sign an earlier rule took for a quotation's, yet nothing is verified or
+    counted: each is possible (measured and listed), and the paper measures
+    exactly as the same paper with those paragraphs not set in (all 109)."""
+    from original.features.docx_facts import facts_by_paragraph
+
+    lines, sign = OWN_SIGNED[shape]
+    text, plain = _own_paper(shape, True), _own_paper(shape, False)
+    facts = [f for _, _, _, f in facts_by_paragraph(text)]
+    assert len(facts) == len(lines) and all(f.extra_left_tenths >= 5 for f in facts)
+    if sign is not None:  # the control carries the sign it is named for
+        assert all(getattr(f, sign) for f in facts), shape
+    else:
+        assert all(line.endswith(").") for line in lines)
+    assert not any(f.quote_style or f.list_item or f.heading_style for f in facts)
+    found = bq.find(text)
+    assert found == bq.QuoteParts([], [_range(text, t) for t in lines])
+    assert _quote_parts(text) == [] and _possible_quotes(text) == found.possible
+    assert bq.counted_ranges(text) == [] and bq.counted_by_rules(text) == []
+    prose, data = pp.preprocess(text)
+    # Measured as prose (the citation cleaner still drops a bracketed citation).
+    assert all(t.split(" (")[0] in prose for t in lines) and data.block_quote_word_count == 0
+    assert facts_by_paragraph(plain) == []  # not set in: no fact line at all
+    assert np.array_equal(_vec(text), _vec(plain))
+
+
+def test_a_hand_indented_quote_is_possible_until_the_teacher_sets_it_aside(both_switches):
+    """A real quotation set in half an inch by hand, MLA style, with its
+    citation in brackets: only possible, so measured as prose exactly as the
+    same paragraph not set in. The teacher's "Set this part aside" counts it,
+    and the paper then measures as the quote pasted with an indent, as the
+    same quote in Word's Quote style does without a choice."""
+    mla = SECOND + " (Smith 45)."
+    text = _quoted("quote_manual", mla)
+    assert _quote_parts(text) == []
+    (part,) = _possible_quotes(text)
+    assert part == _range(text, mla)
+    assert bq.counted_ranges(text) == []
+    prose, data = pp.preprocess(text)
+    assert SECOND in prose and data.block_quote_word_count == 0
+    assert np.array_equal(_vec(text), _vec(_quoted("body", mla)))
+    chosen = po.chosen(text, po.validate(text, [list(part)], None))
+    assert bq.counted_ranges(chosen) == [part]
+    assert pp.preprocess(chosen)[1].block_quote_word_count == len(mla.split())
+    assert np.array_equal(_vec(chosen), _vec(_pasted(mla)))
+    styled = _quoted("quote_style", mla)
+    assert _quote_parts(styled) == [_range(styled, mla)] == bq.counted_ranges(styled)
+    assert np.array_equal(_vec(styled), _vec(_pasted(mla)))
+
+
 # ── Measuring a .docx block quote (features.block_quotes.body_ops) ───────────
 
 #: A quotation set in by hand with no other sign: only a possible block quote.

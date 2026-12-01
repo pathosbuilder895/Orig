@@ -7,18 +7,17 @@ blank one ends) of each paragraph that is not body prose: one in a
 quotation style, a list item, a heading, one indented past the body, one
 whose first line hangs or is outdented, one set centred or right
 (``features.docx_facts``; the hanging, centred and right ones get the
-all-zero line). The decision is made here, at measurement: a quotation
-style, or an extra left indent of at least 0.4 inch with one more sign, is a
-verified block quote; an indent alone is only possible (measured as prose
-and listed for the teacher). A colon ending the paragraph before is not a
-sign: writers introduce their own points and letters that way. A list item
-or a heading is never a quote, a quote inside a part already set aside is
-not a part of its own, and a paper whose body indent the reader never
-measured (no long piece free of fact lines and of parts set aside) has no
-indent-based quote verified. ``find_matter`` and ``kept_ranges`` do not
-cut quotes: the measurement rewrites each one that counts as an indented
-paste (``counted_ranges``, ``body_ops``; measured end to end in
-``tests/test_docx_block_quotes.py``).
+all-zero line). The decision is made here, at measurement: a paragraph in
+a quotation style is a verified block quote; any other set in at least 0.4
+inch past the body is only possible (measured as prose and listed for the
+teacher), whatever else it carries: a right indent, tighter spacing, a
+footnote reference, a citation in brackets, a colon ending the paragraph
+before (final review, Ruling 25: the writer's own text carries each of
+those). A list item or a heading is never a quote, and a quote inside a
+part already set aside is not a part of its own. ``find_matter`` and
+``kept_ranges`` do not cut quotes: the measurement rewrites each one that
+counts as an indented paste (``counted_ranges``, ``body_ops``; measured
+end to end in ``tests/test_docx_block_quotes.py``).
 """
 
 from __future__ import annotations
@@ -124,12 +123,10 @@ def _noted(before: list[str], quote: str, after: list[str]) -> str:
 
 
 def test_the_values_the_plan_names():
-    from original import upload_utils
-
     assert bq.MIN_EXTRA_TENTHS == 4
     assert bq.GUARD is True
-    # The own-writing guard mirrors the reader's idea of a body paragraph.
-    assert bq.BODY_WORDS == upload_utils._BODY_WORDS
+    # The own-writing body check went with indent-based verification.
+    assert not hasattr(bq, "BODY_WORDS") and not hasattr(bq, "_CITATION_END")
 
 
 def test_text_without_fact_lines_has_no_quotes():
@@ -183,58 +180,68 @@ def test_own_points_and_a_letter_after_a_colon_are_only_possible():
     assert listed == found.possible
 
 
-def test_a_colon_introduced_quote_with_a_citation_or_a_note_is_verified():
+def test_a_colon_introduced_quote_with_a_citation_or_a_note_is_only_possible():
+    """Set in by hand, a quotation's citation or footnote reference is no
+    proof either (the writer's own lines carry both): only possible, and
+    listed."""
     cited = QUOTE + " (Romans 8:37-39)."
     real = _read([(LONG, "body"), (INTRO, "body"), (cited, "quote_manual"), (LONG, "body")])
-    assert bq.find(real) == bq.QuoteParts([_line_range(real, cited)], [])
+    assert bq.find(real) == bq.QuoteParts([], [_line_range(real, cited)])
     noted = _noted([LONG, INTRO], QUOTE, [LONG])
-    assert bq.find(noted) == bq.QuoteParts([_line_range(noted, QUOTE)], [])
-    assert [(r.start, r.end) for r in find_parts(noted).quotes] == [_line_range(noted, QUOTE)]
-
-
-@pytest.mark.parametrize(
-    "ending",
-    [" (Romans 8:37-39).", " (Rom. 8:37)", " (Mill, On Liberty)!", ' (Augustine 12)."', " (p. 4)”"],
-)
-def test_indent_with_citation_at_end_is_verified(ending):
-    text = _stored([(LONG, None), (QUOTE + ending, INDENT), (LONG, None)])
-    assert bq.find(text).verified == [_line_range(text, QUOTE + ending)]
+    assert bq.find(noted) == bq.QuoteParts([], [_line_range(noted, QUOTE)])
+    assert find_parts(noted).quotes == []
+    listed = [(r.start, r.end) for r in find_parts(noted).possible if r.kind == "block_quote"]
+    assert listed == [_line_range(noted, QUOTE)]
 
 
 @pytest.mark.parametrize(
     "ending",
     [
-        " (Romans 8:37) and more after it.",  # not at the end
-        " (" + "x" * 81 + ").",  # longer than a citation
-        " (Romans (8:37)).",  # brackets inside brackets
+        " (Romans 8:37-39).",
+        " (Rom. 8:37)",
+        " (Mill, On Liberty)!",
+        ' (Augustine 12)."',
+        " (p. 4)”",
+        " (my notes).",  # the writer's own bracket
+        " (Romans 8:37) and more after it.",
+        " (" + "x" * 81 + ").",
+        " (Romans (8:37)).",
     ],
 )
-def test_brackets_that_are_not_a_closing_citation_are_no_sign(ending):
+def test_indent_with_any_ending_is_only_possible(ending):
+    """A closing citation in brackets is no sign: the writer's own lines end
+    in a verse reference or any bracketed words too."""
     text = _stored([(LONG, None), (QUOTE + ending, INDENT), (LONG, None)])
     assert bq.find(text) == bq.QuoteParts([], [_line_range(text, QUOTE + ending)])
 
 
-def test_indent_with_footnote_reference_is_verified():
+def test_indent_with_footnote_reference_is_only_possible():
     text = _stored([(LONG, None), (QUOTE, _f(extra_left_tenths=5, footnote_ref=True))])
-    assert bq.find(text).verified == [_line_range(text, QUOTE)]
+    assert bq.find(text) == bq.QuoteParts([], [_line_range(text, QUOTE)])
     real = _noted([LONG], QUOTE, [LONG])
-    assert bq.find(real) == bq.QuoteParts([_line_range(real, QUOTE)], [])
+    assert bq.find(real) == bq.QuoteParts([], [_line_range(real, QUOTE)])
 
 
 @pytest.mark.parametrize("sign", ["right_indent", "tight_spacing"])
-def test_indent_with_a_right_indent_or_tighter_spacing_is_verified(sign):
+def test_indent_with_a_right_indent_or_tighter_spacing_is_only_possible(sign):
     text = _stored([(LONG, None), (QUOTE, _f(extra_left_tenths=4, **{sign: True})), (LONG, None)])
-    assert bq.find(text).verified == [_line_range(text, QUOTE)]
+    assert bq.find(text) == bq.QuoteParts([], [_line_range(text, QUOTE)])
+    # Every sign at once: still only possible.
+    every = _f(extra_left_tenths=15, right_indent=True, tight_spacing=True, footnote_ref=True)
+    cited = QUOTE + " (Rom. 8:37)."
+    text = _stored([(LONG + " " + INTRO, None), (cited, every), (LONG, None)])
+    assert bq.find(text) == bq.QuoteParts([], [_line_range(text, cited)])
 
 
 def test_the_last_paragraph_ends_before_the_tag_and_lines_stay_whole():
     hymn = "Amazing grace, how sweet the sound\nThat saved a wretch like me (Newton)."
-    text = _stored([(LONG, None), (hymn, INDENT)])
-    a, b = bq.find(text).verified[0]
-    assert text[a:b] == hymn and b == len(text) - len(DOCX_TAG)
-    mid = _stored([(LONG, None), (hymn, INDENT), (LONG, None)])
-    a, b = bq.find(mid).verified[0]
-    assert mid[a:b] == hymn + "\n"
+    for facts, kind in ((_f(quote_style=True), "verified"), (INDENT, "possible")):
+        text = _stored([(LONG, None), (hymn, facts)])
+        ((a, b),) = getattr(bq.find(text), kind)
+        assert text[a:b] == hymn and b == len(text) - len(DOCX_TAG)
+        mid = _stored([(LONG, None), (hymn, facts), (LONG, None)])
+        ((a, b),) = getattr(bq.find(mid), kind)
+        assert mid[a:b] == hymn + "\n"
 
 
 def test_fact_lines_count_only_in_a_docx_read_with_facts():
@@ -253,7 +260,7 @@ def test_fact_lines_count_only_in_a_docx_read_with_facts():
     ]
     docx = _stored(items)
     assert bq.find(docx) == bq.QuoteParts(
-        [_line_range(docx, KJV), _line_range(docx, cited)], [_line_range(docx, QUOTE, nth=1)]
+        [_line_range(docx, KJV)], [_line_range(docx, cited), _line_range(docx, QUOTE, nth=1)]
     )
     pasted = _stored(items, tag=False)
     for text in (
@@ -278,13 +285,13 @@ def test_indent_alone_is_possible():
 
 
 def test_indent_below_four_tenths_is_nothing():
-    for tenths, verified in ((3, False), (4, True)):
+    for tenths, listed in ((3, False), (4, True)):
         f = _f(extra_left_tenths=tenths, right_indent=True)
         text = _stored([(LONG + " " + INTRO, None), (QUOTE + " (Rom. 8:37).", f), (LONG, None)])
-        want = [_line_range(text, QUOTE + " (Rom. 8:37).")] if verified else []
-        assert bq.find(text) == bq.QuoteParts(want, [])
+        want = [_line_range(text, QUOTE + " (Rom. 8:37).")] if listed else []
+        assert bq.find(text) == bq.QuoteParts([], want)
         alone = _stored([(LONG, None), (QUOTE, _f(extra_left_tenths=tenths)), (LONG, None)])
-        want = [_line_range(alone, QUOTE)] if verified else []
+        want = [_line_range(alone, QUOTE)] if listed else []
         assert bq.find(alone) == bq.QuoteParts([], want)
 
 
@@ -380,8 +387,9 @@ def _hanging_paper(body: list[str], own: list[str], own_inches: float, quote: st
 
 def test_a_long_hanging_entry_is_never_the_body():
     """Long hanging entries carry a fact line and never set the usual indent,
-    so a paper with no body prose (the writer's own outline set in an inch,
-    then a bibliography hanging at half an inch) has nothing verified."""
+    so the writer's own outline set in an inch, then a bibliography hanging
+    at half an inch, has nothing verified: each outline line is possible and
+    no entry is either."""
     text = _hanging_paper([], OUTLINE, 1.0)
     found = bq.find(text)
     assert found.verified == []
@@ -389,19 +397,21 @@ def test_a_long_hanging_entry_is_never_the_body():
     assert find_parts(text).quotes == []
 
 
-def test_a_cited_quote_verifies_beside_a_hanging_bibliography(monkeypatch):
+def test_a_cited_quote_beside_a_hanging_bibliography_is_only_possible(monkeypatch):
     """With a real body paragraph, a hand-indented quote ending in its
-    citation verifies; no bibliography entry is a quote or possible; and the
-    splitter finds the list of sources exactly as without fact lines."""
+    citation is only possible (listed); no bibliography entry is a quote or
+    possible; and the splitter finds the list of sources exactly as without
+    fact lines."""
     monkeypatch.setenv("MATTER_SPLITTER_ENABLED", "1")
     paras = _paras()
     cited = QUOTE + " (Romans 8:37-39)."
     text = _hanging_paper(paras, [], 0.5, cited)
     found = bq.find(text)
-    assert found == bq.QuoteParts([_line_range(text, cited)], [])
+    assert found == bq.QuoteParts([], [_line_range(text, cited)])
     parts = find_parts(text)
-    assert [(r.start, r.end) for r in parts.quotes] == [_line_range(text, cited)]
-    assert not [r for r in parts.possible if r.kind == "block_quote"]
+    assert parts.quotes == []
+    listed = [(r.start, r.end) for r in parts.possible if r.kind == "block_quote"]
+    assert listed == [_line_range(text, cited)]
 
     def aside(t: str):
         return [(r.kind, without_facts(t[r.start : r.end])) for r in find_parts(t).set_aside]
@@ -476,8 +486,8 @@ LONG_POINTS = [
 def test_a_paper_of_short_indented_paragraphs_has_nothing_verified():
     """No paragraph of 25 words or more free of fact lines: the reader never
     measured the body's indent (it took 0, or a long quote's), so every
-    indented paragraph carries a fact line. Indent signs then prove nothing;
-    none is verified."""
+    indented paragraph carries a fact line. Indent signs prove nothing here
+    or anywhere: none is verified, with a body or without."""
     lines = OUTLINE
     text = _read([(t, "own_indented") for t in lines])
     found = bq.find(text)
@@ -500,28 +510,30 @@ def test_a_paper_of_short_indented_paragraphs_has_nothing_verified():
     assert bq.find(synthetic) == bq.QuoteParts(
         [_line_range(synthetic, KJV)], [_line_range(synthetic, cited)]
     )
-    # One long paragraph at the body's indent is what lets indent signs count.
+    # A long paragraph at the body's indent changes nothing: still possible.
     measured = _stored([(LONG, None), (cited, INDENT)])
-    assert bq.find(measured).verified == [_line_range(measured, cited)]
-    # A long paragraph that is itself indented past the body does not.
+    assert bq.find(measured) == bq.QuoteParts([], [_line_range(measured, cited)])
+    # A long paragraph that is itself indented past the body: both possible.
     indented = _stored([(LONG, INDENT), (cited, INDENT)])
-    assert bq.find(indented).verified == []
+    assert bq.find(indented) == bq.QuoteParts(
+        [], [_line_range(indented, LONG), _line_range(indented, cited)]
+    )
 
 
 def test_a_long_list_item_or_heading_is_never_the_body():
     """Every list item and heading carries a fact line, and the reader leaves
-    them out of the body's usual indent and spacing. So a long numbered item
-    is never the measured body: in a paper whose only long paragraphs are
-    list items or a heading, the writer's own lines set in by hand, citations
-    and all, stay possible, and the list item is never a quote."""
+    them out of the body's usual indent and spacing. In a paper whose only
+    long paragraphs are list items or a heading, the writer's own lines set
+    in by hand, citations and all, stay possible, and the list item is never
+    a quote."""
     text = _read([(LONG_POINTS[0], "list"), *[(t, "own_indented") for t in OUTLINE]])
     found = bq.find(text)
     assert found.verified == []
     assert found.possible == [_line_range(text, t) for t in OUTLINE]
     facts = {text[a:b]: f for _, a, b, f in facts_by_paragraph(text)}
     assert facts[LONG_POINTS[0]].list_item  # recorded, so never the body
-    # A short quote set in by hand with its citation: verified beside a body,
-    # only possible when the long paragraphs are list items or a heading.
+    # A short quote set in by hand with its citation: only possible here, as
+    # beside a body (test_a_cited_quote_set_in_by_hand_is_only_possible).
     cited = "Nay, in all these things we are more than conquerors (Romans 8:37)."
     for items in (
         [(t, "list") for t in LONG_POINTS] + [(cited, "quote_manual")],
@@ -534,15 +546,17 @@ def test_a_long_list_item_or_heading_is_never_the_body():
         assert find_parts(text).quotes == []
 
 
-def test_a_body_paragraph_lets_a_cited_quote_verify_beside_a_list():
+def test_a_cited_quote_set_in_by_hand_is_only_possible():
+    """Beside a body paragraph, with or without a list: a quote set in by
+    hand with its citation is possible, never verified."""
     cited = QUOTE + " (Romans 8:37-39)."
     for items in (
         [(LONG, "body"), (cited, "quote_manual")],
         [(LONG, "body"), *[(t, "list") for t in LONG_POINTS], (cited, "quote_manual")],
     ):
         text = _read(items)
-        assert bq.find(text) == bq.QuoteParts([_line_range(text, cited)], [])
-        assert [(r.start, r.end) for r in find_parts(text).quotes] == [_line_range(text, cited)]
+        assert bq.find(text) == bq.QuoteParts([], [_line_range(text, cited)])
+        assert find_parts(text).quotes == []
 
 
 # ── soft line breaks, centred paragraphs, parts set aside ────────────────────
@@ -610,12 +624,11 @@ def test_a_soft_broken_paragraph_is_never_the_body():
         assert [(r.start, r.end) for r in find_parts(text).quotes] == found.verified
 
 
-def test_a_soft_broken_quote_is_verified_in_every_piece():
+def test_a_soft_broken_quote_is_decided_in_every_piece():
     """A quotation typed as one paragraph with a blank line made of soft
-    breaks is a quote in every piece: in a quotation style, or set in by hand
-    on both sides. Set in on the left only, each piece is decided on its own
-    words, like a paragraph: the piece ending in the citation is verified and
-    the one before only possible."""
+    breaks: in a quotation style, every piece is verified; set in by hand
+    (on both sides, or on the left with its citation ending the last piece),
+    every piece is only possible."""
     from docx.shared import Inches
 
     paras = _paras()
@@ -647,9 +660,9 @@ def test_a_soft_broken_quote_is_verified_in_every_piece():
     text = paper(styled)
     assert bq.find(text) == bq.QuoteParts([_line_range(text, STANZA), _line_range(text, cited)], [])
     text = paper(both_sides)
-    assert bq.find(text) == bq.QuoteParts([_line_range(text, STANZA), _line_range(text, QUOTE)], [])
+    assert bq.find(text) == bq.QuoteParts([], [_line_range(text, STANZA), _line_range(text, QUOTE)])
     text = paper(left_only)
-    assert bq.find(text) == bq.QuoteParts([_line_range(text, cited)], [_line_range(text, STANZA)])
+    assert bq.find(text) == bq.QuoteParts([], [_line_range(text, STANZA), _line_range(text, cited)])
 
 
 def test_a_centred_paragraph_is_never_the_body():
@@ -698,49 +711,43 @@ def _title_page_paper(centred: bool) -> str:
     return _built(build)
 
 
-def test_a_title_page_is_never_the_body():
+def test_a_title_page_changes_nothing_for_the_writers_outline():
     """A title page typed as one paragraph of 34 words, then a page break and
-    the writer's own outline. Centred, it carries the all-zero fact line.
-    Set flush left it carries none, but ``find_parts`` sets it aside and
-    hands that to ``find``, and lines set aside never count as the body."""
+    the writer's own outline (two lines end in brackets). Centred, the title
+    page carries the all-zero fact line; flush left it carries none and
+    ``find_parts`` sets it aside. Either way every outline line is possible
+    and listed, none verified."""
     for centred in (True, False):
         text = _title_page_paper(centred)
         parts = find_parts(text)
         assert [r.kind for r in parts.set_aside] == ["title_page"], centred
-        aside = [(r.start, r.end) for r in parts.set_aside]
-        found = bq.find(text, aside)
+        found = bq.find(text)
         assert found == bq.QuoteParts([], [_line_range(text, t) for t in OUTLINE]), centred
         assert parts.quotes == []
         assert [r for r in parts.possible if r.kind == "block_quote"] == [
             matter.MatterRange(a, b, "block_quote") for a, b in found.possible
         ]
-    # Without the parts set aside, a flush-left title page passes for the body.
-    text = _title_page_paper(centred=False)
-    cited = [OUTLINE[1], OUTLINE[3]]
-    assert bq.find(text).verified == [_line_range(text, t) for t in cited]
 
 
-def test_set_aside_lines_never_count_as_the_body():
+def test_a_cited_indent_is_possible_whatever_the_body():
+    """``find`` no longer looks for a body paragraph: an indent with a
+    citation is possible beside a long body paragraph, beside a later part
+    and beside a two-line body paragraph alike."""
     cited = QUOTE + " (Rom. 8:37)."
-    text = _stored([(LONG, None), (cited, INDENT)])
-    assert bq.find(text) == bq.QuoteParts([_line_range(text, cited)], [])
-    assert bq.find(text, [_line_range(text, LONG)]) == bq.QuoteParts([], [_line_range(text, cited)])
-    # A part set aside elsewhere in the paper changes nothing.
-    more = _stored([(LONG, None), (cited, INDENT), ("Works Cited", None)])
-    found = bq.find(more, [_line_range(more, "Works Cited")])
-    assert found == bq.QuoteParts([_line_range(more, cited)], [])
-    # A body paragraph with some lines set aside counts only the rest.
     two = LONG.replace("it, so", "it,\nso")
-    head, rest = two.split("\n")
-    text = _stored([(two, None), (cited, INDENT)])
-    assert bq.find(text, [_line_range(text, head)]).verified == []
-    assert len(rest.split()) < bq.BODY_WORDS <= len(two.split())
+    for items in (
+        [(LONG, None), (cited, INDENT)],
+        [(LONG, None), (cited, INDENT), ("Works Cited", None)],
+        [(two, None), (cited, INDENT)],
+    ):
+        text = _stored(items)
+        assert bq.find(text) == bq.QuoteParts([], [_line_range(text, cited)])
 
 
 def test_a_centred_title_changes_nothing_for_real_quotes():
     """A centred title line (the all-zero fact line) in an otherwise normal
-    paper: the Quote-style quotation and the cited one set in by hand are
-    verified exactly as when the title is set flush left."""
+    paper: the Quote-style quotation is verified, and the cited one set in by
+    hand possible, exactly as when the title is set flush left."""
     from docx.enum.text import WD_ALIGN_PARAGRAPH as AL
     from docx.shared import Inches
 
@@ -776,7 +783,7 @@ def test_a_centred_title_changes_nothing_for_real_quotes():
         )
 
     assert words(centred) == words(flush)
-    assert words(flush)[0] == [KJV + "\n", cited + "\n"]
+    assert words(flush) == ([KJV + "\n"], [cited + "\n"], [KJV + "\n"])
 
 
 # ── matter.find_parts ────────────────────────────────────────────────────────
@@ -847,7 +854,8 @@ def test_quote_inside_list_of_sources_is_not_a_separate_part():
     titled = extract_text_from_bytes(buf.getvalue(), "p.docx")
     parts = find_parts(titled)
     assert [r.kind for r in parts.set_aside][:1] == ["title_page"]
-    assert bq.find(titled).verified and parts.quotes == []
+    assert bq.find(titled) == bq.QuoteParts([], [_line_range(titled, "A motto: (Mill 1)")])
+    assert parts.quotes == [] and not [r for r in parts.possible if r.kind == "block_quote"]
 
 
 def test_a_quote_after_an_appendix_ended_list_is_found():
@@ -867,7 +875,8 @@ def test_a_quote_after_an_appendix_ended_list_is_found():
     back = next(r for r in parts.set_aside if r.kind == "back_matter")
     assert text[back.end :].lstrip().startswith("Appendix A")
     want = _line_range(text, KJV + " (Romans 8:35-39).")
-    assert [(r.start, r.end) for r in parts.quotes] == [want]
+    assert parts.quotes == []  # set in by hand: listed as possible
+    assert [(r.start, r.end) for r in parts.possible if r.kind == "block_quote"] == [want]
 
 
 def test_other_parts_unchanged_by_fact_lines():
@@ -901,9 +910,9 @@ def test_other_parts_unchanged_by_fact_lines():
 
 def test_the_harness_quote_variants_are_decided_as_designed():
     """The document-parts harness's .docx cases: a Word Quote style quote is
-    verified, and so is a hand-indented one ending in its citation in
-    brackets or carrying a footnote reference; the writer's own indented
-    prayer, poem, outline and letter never are."""
+    verified; a hand-indented one, ending in its citation in brackets or
+    carrying a footnote reference, is only possible, as is the writer's own
+    indented prayer, poem, outline and letter."""
     from tests.test_document_parts_v2_quotes import MC
 
     for author in ("edwards", "newman"):
@@ -914,8 +923,9 @@ def test_the_harness_quote_variants_are_decided_as_designed():
 
         assert len(found("block_quote").verified) == 1
         assert len(found("block_quotes_many").verified) == 3
-        assert len(found("block_quote_manual").verified) == 1
-        assert len(found("block_quote_note").verified) == 1
+        for manual in ("block_quote_manual", "block_quote_note", "scripture_block"):
+            quotes = found(manual)
+            assert quotes.verified == [] and len(quotes.possible) == 1, manual
         own = found("neg_indented_own")
         assert own.verified == [] and own.possible, author
         assert found("mla") == bq.QuoteParts([], [])

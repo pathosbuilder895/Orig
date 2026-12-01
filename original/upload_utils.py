@@ -39,9 +39,11 @@ line) where the file breaks a page, in the blank line that stood there:
     so every piece is described. The body's usual indent and spacing are
     read from its long paragraphs that are none of these.
     These are facts only; whether a paragraph is a block quote is decided
-    when the paper is measured with the splitter on. And every .docx with
-    text ends with ``matter.DOCX_TAG``, so a .docx read with facts can be
-    told from one stored before.
+    when the paper is measured with the splitter on. And a .docx with text
+    ends with ``matter.DOCX_TAG``, so a .docx read with facts can be told
+    from one stored before; one whose document defaults cannot be read gets
+    no fact lines and no tag (``_paragraph_facts``), exactly the text read
+    before facts were kept.
 ``.pdf``
     The pages as pypdf reads them, joined by ``matter.PDF_PAGE_BREAK`` (two
     marks) where they were joined by a blank line, and ``matter.PDF_TAG``
@@ -353,8 +355,8 @@ def _facts_of(f: dict, usual_left: int, usual_spacing) -> ParagraphFacts | None:
     paragraph not in a quotation style, not a list item, not a heading, with
     no negative first line, not set centred or right and not indented past
     the body (by at least a tenth of an inch). So every paragraph that is not
-    body prose carries a fact line and none can pass for the body
-    (``features.block_quotes``). ``_NOT_BODY`` goes to one not in a quotation
+    body prose carries a fact line (``features.block_quotes`` reads them).
+    ``_NOT_BODY`` goes to one not in a quotation
     style that hangs or is outdented, and to one set centred or right that is
     in no quotation style and no list item or heading (those keep their own
     facts)."""

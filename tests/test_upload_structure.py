@@ -284,9 +284,10 @@ def _facts_docx(paper: str, quotes: bool = True) -> bytes:
     """``paper``'s paragraphs as a .docx with a title page (its title
     centred), page breaks and the formatting the reader records. With
     ``quotes``: a Quote-style paragraph, the same broken into two pieces by
-    two soft line breaks, and a hand-indented one (0.5 inch both sides,
-    single spaced, after a colon), which the splitter will read as block
-    quotes. Without: only shapes it never will (the writer's own indented
+    two soft line breaks, which the splitter reads as block quotes, and a
+    hand-indented one (0.5 inch both sides, single spaced, after a colon),
+    which it lists only as possible. Without: only shapes it never verifies
+    (the writer's own indented
     lines, an indented list item and heading, a list item broken into two
     pieces by soft line breaks, an indent under 0.4 inch, hanging entries,
     an entry's second line indented after a page break)."""
@@ -406,9 +407,10 @@ def test_a_docx_with_facts_measures_exactly_as_without(switch, quotes, monkeypat
     exactly as the same text without them (page markers kept), and as it did
     before they were kept. With the splitter on too: it reads fact lines as
     nothing (``matter._doc``), so they change no part; but its verified
-    block quotes leave the measured prose (``features.block_quotes``), so a
-    .docx with quotes measures as the same paper pasted with those quotes
-    indented."""
+    block quotes (those in a quotation style) leave the measured prose
+    (``features.block_quotes``), so a .docx with quotes measures as the same
+    paper pasted with those quotes indented. The quote set in by hand on
+    both sides and single-spaced is only possible: measured as prose."""
     monkeypatch.setenv("MATTER_SPLITTER_ENABLED", switch)
     ev.engine_view.cache_clear()
     raw = _facts_docx(_paper(), quotes)
@@ -417,10 +419,16 @@ def test_a_docx_with_facts_measures_exactly_as_without(switch, quotes, monkeypat
     assert FACT_LINE.search(text) and text.endswith(DOCX_TAG)
     assert PAGE_MARK in plain and without_page_breaks(plain) == _old_docx(raw)
     if switch == "1" and quotes:
-        assert len(matter.find_parts(text).quotes) == 4  # KJV, its two pieces, the set-in one
-        assert "conquerors" in pp.preprocess(plain)[0]  # without facts: the quotes are prose
+        from tests.test_docx_block_quotes import KJV
+
+        parts = matter.find_parts(text)
+        assert len(parts.quotes) == 3  # KJV and its two pieces, all in Quote style
+        set_in = [r for r in parts.possible if r.kind == "block_quote"]
+        assert [text[r.start : r.end].strip() for r in set_in][:1] == [KJV]  # only possible
+        # Without facts all three quotes are prose; with them only the set-in one.
+        assert pp.preprocess(plain)[0].count("conquerors") == 3
         plain = _quotes_pasted(text)
-        assert "conquerors" not in pp.preprocess(text)[0]
+        assert pp.preprocess(text)[0].count("conquerors") == 1
     assert pp.preprocess(text)[0] == pp.preprocess(plain)[0]
     a, b = np.asarray(feature_vector(plain)), np.asarray(feature_vector(text))
     assert np.array_equal(a, b)
