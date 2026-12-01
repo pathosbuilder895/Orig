@@ -264,8 +264,9 @@ def paper_parts(text: str, parts: _matter.Parts | None = None) -> list[dict[str,
         out.append(_part(text, r.kind, [(r.start, r.end)], "measured", True))
     # A .docx's verified block quotes: set aside by the rules (counted toward
     # the block-quote habit), or measured and possible when they do not count
-    # (together too much of the paper, ``block_quotes.MAX_COUNTED_SHARE``, or
-    # a one-word quote that cannot be set as a block).
+    # (together too much of the paper, ``block_quotes.MAX_COUNTED_SHARE``, a
+    # one-word quote, or a block the citation cleaner would keep, as on a
+    # paper whose paragraphs all start with a Tab).
     counted = set(_block_quotes.counted_by_rules(text))
     for r in found.quotes:
         rules_count = (r.start, r.end) in counted

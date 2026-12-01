@@ -589,3 +589,111 @@ def test_a_quote_opening_the_body_after_a_title_page_is_kept_out(splitter):
     assert pp.preprocess(titled) == pp.preprocess(plain)
     assert pp.preprocess(plain) == pp.preprocess("\n\n".join([_indented(KJV), *paras]))
     ev.engine_view.cache_clear()
+
+
+# ── A quote counts only if the cleaner removes its block (fix round 1) ───────
+
+
+def _tab_docx() -> str:
+    """Mill's paragraphs each started with a Tab (a paragraph indent typed
+    into the text, which the reader keeps), KJV in Word's Quote style after
+    the third."""
+    from docx import Document
+
+    paras = _paras()
+    doc = Document()
+    for t in paras[:3]:
+        doc.add_paragraph("\t" + t)
+    doc.add_paragraph(KJV, style="Quote")
+    for t in paras[3:]:
+        doc.add_paragraph("\t" + t)
+    buf = io.BytesIO()
+    doc.save(buf)
+    return extract_text_from_bytes(buf.getvalue(), "p.docx")
+
+
+def test_on_a_tab_indented_paper_a_quote_is_possible_and_measured(both_switches):
+    """Every paragraph started with a Tab: once the quote is indented too,
+    the cleaner reads indentation as the paper's paragraph style and removes
+    nothing, as it does for the same paper pasted with the quote indented.
+    So the quote does not count: it is measured, listed as possible, no
+    words are claimed for it, and the teacher's "Set this part aside" removes
+    it as plain removal."""
+    from original.paper_profile import paper_profile
+
+    text = _tab_docx()
+    (quote,) = _quote_parts(text)  # the rules verify it
+    paras = _paras()
+    tabbed = ["\t" + p for p in paras]
+    pasted = "\n\n".join(tabbed[:3] + [_indented(KJV)] + tabbed[3:])
+    assert pp.preprocess(pasted)[1].block_quote_word_count == 0  # the cleaner's own rule
+    assert bq.counted_ranges(text) == [] and bq.counted_by_rules(text) == []
+    assert bq.body_ops(text, pp.body_segments(text)) == []
+    prose, data = pp.preprocess(text)
+    assert "Who shall separate us" in prose and data.block_quote_word_count == 0
+    profile = paper_profile(text)
+    (part,) = [p for p in profile["parts"] if p["kind"] == "block_quote"]
+    assert (part["possible"], part["status"], part["by"]) == (True, "measured", "rules")
+    assert profile["quotes"]["block_quote_words"] == 0
+
+    chosen = po.chosen(text, po.validate(text, [list(quote)], None))
+    assert bq.counted_ranges(chosen) == []
+    prose, data = pp.preprocess(chosen)
+    assert "Who shall separate us" not in prose and data.block_quote_word_count == 0
+    (part,) = [p for p in paper_profile(chosen)["parts"] if p["kind"] == "block_quote"]
+    assert (part["status"], part["by"]) == ("set_aside", "teacher")
+
+
+def test_a_piece_after_a_line_of_spaces_does_not_count(splitter):
+    """A Quote-style paragraph whose two pieces are parted by a line holding
+    only a space: the cleaner removes an indented block only at the start of
+    the text or after a truly blank line, so the second piece's block would
+    stay. That piece does not count and is measured; the first one does."""
+    from docx import Document
+
+    first, second = " ".join(HYMN[:2]), " ".join(HYMN[2:])
+    paras = _paras()
+    doc = Document()
+    for t in paras[:3]:
+        doc.add_paragraph(t)
+    run = doc.add_paragraph(style="Quote").add_run(first)
+    run.add_break()
+    run.add_text(" ")
+    run.add_break()
+    run.add_text(second)
+    for t in paras[3:]:
+        doc.add_paragraph(t)
+    buf = io.BytesIO()
+    doc.save(buf)
+    text = extract_text_from_bytes(buf.getvalue(), "p.docx")
+    assert "\n \n" in text
+    one, two = _quote_parts(text)
+    assert bq.counted_ranges(text) == [one]
+    prose, data = pp.preprocess(text)
+    assert "wretch like me" not in prose and "now I see" in prose
+    assert data.block_quote_word_count == len(first.split())
+
+
+def test_a_teachers_exclude_counts_whatever_the_share(both_switches):
+    """The share cap is a rule about the rules' own verified quotes. A
+    teacher setting aside a possible quote counts it whatever the share
+    (``part_overrides.MAX_EXCLUDED_SHARE`` bounds the choice), and never
+    returns the rules' quotes to the prose."""
+    from original.paper_profile import paper_parts
+
+    piece = " ".join(_paras()[3].split()[:60])
+    items = [(piece, "body")] * 2 + [(KJV, "quote_style"), (piece, "body")]
+    items += [(SECOND, "quote_manual")]
+    text = extract_text_from_bytes(_docx_with(items), "p.docx")
+    (quote,) = _quote_parts(text)
+    (possible,) = _possible_quotes(text)
+    assert bq.counted_ranges(text) == [quote]
+    together = len(KJV.split()) + len(SECOND.split())
+    assert together > bq.MAX_COUNTED_SHARE * (3 * 60 + together)  # over the share together
+    chosen = po.chosen(text, po.validate(text, [list(possible)], None))
+    assert bq.counted_ranges(chosen) == [quote, possible]
+    prose, data = pp.preprocess(chosen)
+    assert "Who shall separate us" not in prose and "neither death nor life" not in prose
+    assert data.block_quote_word_count == together
+    listed = [(p["possible"], p["status"], p["by"]) for p in paper_parts(chosen)]
+    assert (False, "set_aside", "rules") in listed and (True, "set_aside", "teacher") in listed

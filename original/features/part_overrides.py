@@ -13,9 +13,10 @@ teacher (``paper_profile``). This module lets the teacher overrule them:
     Parts the rules set aside or listed as possible that are measured anyway.
 
 A block quote of a .docx (``features.block_quotes``) is the one part whose
-setting aside is not plain removal: a verified one the teacher does not
-include, and a possible one the teacher excludes exactly, count toward the
-block-quote habit as an indented paste's quote does (``apply``).
+setting aside need not be plain removal: a verified one the teacher does not
+include, and one the teacher excludes exactly, count toward the block-quote
+habit as an indented paste's quote does (``apply``), when the citation
+cleaner removes it; one that does not count is plain removal when excluded.
 
 One rule
 --------

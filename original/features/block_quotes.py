@@ -84,22 +84,37 @@ paragraph in the measured body (``preprocess._body``, mirrored by
 before each line of the paragraph wrapped at 70 characters, which the
 citation cleaner removes and counts toward the block-quote habit
 (``block_quote_rate``). So a .docx and the same paper pasted with the quote
-indented measure exactly alike. ``counted_ranges`` says which quotes count:
-the verified ones the teacher's choice does not measure as prose (an
-include), and the possible ones the choice sets aside exactly (an exclude
-equal to the part, and to no other possible part). ``part_overrides.apply``
-leaves those excludes in the body for this rewrite; any other teacher range
-is plain removal. A quote must lie wholly in the measured body to count,
-and hold a space (a one-word quote cannot be set as a block; it stays prose).
+indented measure exactly alike.
 
-If the counted quotes would take more than ``MAX_COUNTED_SHARE`` of the
-measured body's words (counted before any quote is removed), none counts:
+``counted_ranges`` says which quotes count. Candidates: the verified ones,
+unless the teacher's choice includes exactly that part (measures it as
+prose), and the block quotes the choice sets aside exactly (an exclude equal
+to the part and to no other possible part's range). A candidate must lie
+wholly in the measured body and hold a space (a one-word quote cannot be set
+as a block). Then a quote counts only if the citation cleaner actually
+removes its rewritten block: the measured body is built with the rewrites
+and the cleaner's own rule (``preprocess._indent_blocks``) is read off it,
+dropping any quote whose block it keeps, until every one left is removed.
+On a paper whose paragraphs all start with a Tab or spaces (a paragraph
+indent typed into the text), the cleaner takes indentation for the paper's
+paragraph style and removes nothing, so its block quotes are listed as
+possible and measured, as for an indented paste of the same shape; so is a
+piece of a quote after a line holding only spaces (the cleaner wants a
+truly blank line before a block). ``part_overrides.apply`` leaves the
+excludes of counted quotes in the body for the rewrite; any other teacher
+range, an exclude of a quote that does not count among them, is plain
+removal.
+
+If the rules' own verified quotes would take more than
+``MAX_COUNTED_SHARE`` of the words the rules keep, none of them counts:
 each is measured as prose and listed as possible, and a warning is logged.
 That keeps forged or misread facts (a typed submission can carry the
-characters of a fact line and the tag) from setting aside most of a paper;
-a teacher's exclude is then plain removal. Text not read from a .docx with
-facts (a paste, a PDF, a .txt, a Collections answer) has nothing counted and
-measures exactly as before.
+characters of a fact line and the tag) from setting aside most of a paper.
+The cap is the rules' alone: a teacher's exact exclude of a block quote
+counts whatever the share (``part_overrides.MAX_EXCLUDED_SHARE`` bounds a
+choice) and never returns the rules' quotes to the prose. Text not read
+from a .docx with facts (a paste, a PDF, a .txt, a Collections answer) has
+nothing counted and measures exactly as before.
 
 ``GUARD`` is the switch for the transition guard that leaves the
 block-quote habit out of a comparison mixing papers that can and cannot show
@@ -262,39 +277,56 @@ def _words(text: str, ranges: Sequence[Range]) -> int:
     return sum(len(text[a:b].split()) for a, b in ranges)  # a fact line is whitespace
 
 
+def _inside(r: Range, segments: Sequence[Range]) -> bool:
+    return any(s <= r[0] and r[1] <= e for s, e in segments)
+
+
+def _segments(
+    kept: list[Range], choice: _po.PartOverride | None, counting: Sequence[Range]
+) -> list[Range]:
+    """The measured body's segments: the rules' ``kept`` ranges under
+    ``choice`` (as ``part_overrides.apply`` applies it) when the quotes in
+    ``counting`` count, so their excludes stay in the body."""
+    if choice is None:
+        return kept
+    left = tuple(r for r in choice.exclude if r not in counting)
+    return _po.combine(kept, _po.PartOverride(left, choice.include))
+
+
+def _removed(text: str, segments: Sequence[Range], ranges: Sequence[Range]) -> list[Range]:
+    """Those of ``ranges`` (each wholly inside ``segments``) whose rewritten
+    block the citation cleaner removes from the body built with all of them
+    rewritten: its own rule (``preprocess._indent_blocks``) read off that
+    body, each block found in order among the blocks it removes."""
+    from . import preprocess as _pp  # preprocess imports this module
+
+    ops = _ops(text, segments, ranges)
+    body = _pp._measured_body(text, list(segments), ops)
+    blocks = [repl for _, _, repl in ops]
+    removed: list[Range] = []
+    k = 0
+    for match in _pp._indent_blocks(body):
+        found = next((i for i in range(k, len(blocks)) if blocks[i] == match.group(0)), None)
+        if found is not None:
+            removed.append(ranges[found])
+            k = found + 1
+    return removed
+
+
 def _count(text: str, choice: _po.PartOverride | None, warn: bool = True) -> list[Range]:
     """The block quotes of a .docx ``text`` that count under ``choice`` (see
-    the module notes): verified ones not included, possible ones excluded
-    exactly (and not another possible part's exact range), each wholly in the
-    measured body and with a space ``indented`` can split at, unless
-    together they pass ``MAX_COUNTED_SHARE``."""
+    the module notes): the rules' verified ones (none over
+    ``MAX_COUNTED_SHARE``) not exactly included, and the block quotes
+    exactly excluded (none that is another possible part's exact range),
+    each wholly in the measured body, with a space ``indented`` can split
+    at, and with its rewritten block removed by the citation cleaner."""
     parts = find_parts(text)
-    other = {(r.start, r.end) for r in parts.possible if r.kind != "block_quote"}
-    include = choice.include if choice is not None else ()
-    exclude = set(choice.exclude) if choice is not None else set()
-    picked = {
-        (r.start, r.end) for r in parts.quotes if not _po.intersect([(r.start, r.end)], include)
-    }
-    picked |= {
-        (r.start, r.end)
-        for r in parts.possible
-        if r.kind == "block_quote" and (r.start, r.end) in exclude and (r.start, r.end) not in other
-    }
-    if not picked:
-        return []
-    # The measured body before any quote is removed: the rules' kept ranges
-    # with the choice applied, the excludes picked here left in.
-    body = kept_ranges(text)
-    if choice is not None:
-        left = _po.PartOverride(tuple(r for r in choice.exclude if r not in picked), include)
-        body = _po.combine(body, left)
-    counted = sorted(
-        r
-        for r in picked
-        if any(s <= r[0] and r[1] <= e for s, e in body) and _blocks(_paragraph(text, r))
-    )
-    quote_words, body_words = _words(text, counted), _words(text, body)
-    if counted and quote_words > MAX_COUNTED_SHARE * body_words:
+    kept = kept_ranges(text)
+    verified = [
+        (r.start, r.end) for r in parts.quotes if _blocks(_paragraph(text, (r.start, r.end)))
+    ]
+    quote_words, body_words = _words(text, verified), _words(text, kept)
+    if verified and quote_words > MAX_COUNTED_SHARE * body_words:
         if warn:
             log.warning(
                 "block_quotes: block quotes would take %d of %d body words (over %.0f%%); "
@@ -303,8 +335,23 @@ def _count(text: str, choice: _po.PartOverride | None, warn: bool = True) -> lis
                 body_words,
                 MAX_COUNTED_SHARE * 100,
             )
-        return []
-    return counted
+        verified = []
+    include = set(choice.include) if choice is not None else set()
+    exclude = set(choice.exclude) if choice is not None else set()
+    other = {(r.start, r.end) for r in parts.possible if r.kind != "block_quote"}
+    quotes = {(r.start, r.end) for r in [*parts.quotes, *parts.possible] if r.kind == "block_quote"}
+    chosen = {r for r in quotes & exclude if r not in other and _blocks(_paragraph(text, r))}
+    candidates = sorted({r for r in verified if r not in include} | chosen)
+    # Drop the quotes whose block the cleaner keeps, then look again: the
+    # body changes with each quote dropped (its exclude becomes plain removal).
+    while candidates:
+        segments = _segments(kept, choice, candidates)
+        candidates = [r for r in candidates if _inside(r, segments)]
+        removed = _removed(text, segments, candidates)
+        if removed == candidates:
+            break
+        candidates = removed
+    return candidates
 
 
 @_ff.text_cache(maxsize=32)
@@ -346,13 +393,19 @@ def body_ops(text: str, segments: Sequence[Range]) -> list[tuple[int, int, str]]
     so it starts the body: the cleaner reads an indented block only at the
     start of the text or after a blank line. ``[]`` when nothing counts."""
     counted = counted_ranges(text)
-    if not counted:
-        return []
+    return _ops(text, segments, counted) if counted else []
+
+
+def _ops(
+    text: str, segments: Sequence[Range], ranges: Sequence[Range]
+) -> list[tuple[int, int, str]]:
+    """``body_ops`` for the quote ``ranges`` (sorted), in their order: one op
+    for each that lies wholly inside one segment."""
     ops: list[tuple[int, int, str]] = []
     offset = 0
     blank = True  # nothing but whitespace in the body so far
     for s, e in segments:
-        for a, b in counted:
+        for a, b in ranges:
             if not (s <= a and b <= e):
                 continue
             paragraph = _paragraph(text, (a, b))

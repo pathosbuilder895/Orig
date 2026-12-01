@@ -1065,3 +1065,16 @@ def test_a_one_word_quote_stays_prose_and_does_not_count(monkeypatch):
     assert bq.counted_ranges(text) == [] and bq.counted_by_rules(text) == []
     assert bq.body_ops(text, [(0, len(text))]) == []
     assert "Maranatha!" in pp.preprocess(text)[0]
+
+
+def test_only_an_include_equal_to_a_verified_quote_measures_it_as_prose(monkeypatch):
+    """A verified quote stops counting only on an include equal to it; an
+    include that merely holds it (here with its fact line) changes nothing."""
+    monkeypatch.setenv("MATTER_SPLITTER_ENABLED", "1")
+    monkeypatch.setenv("PAPER_PROFILE_ENABLED", "1")
+    text = _two_quotes()
+    verified = _line_range(text, KJV)
+    wider = po.chosen(text, po.PartOverride((), ((verified[0] - 15, verified[1]),)))
+    assert bq.counted_ranges(wider) == [verified]
+    exact = po.chosen(text, po.PartOverride((), (verified,)))
+    assert bq.counted_ranges(exact) == []
