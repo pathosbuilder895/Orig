@@ -2242,13 +2242,47 @@ def _signed(value: float | None) -> str:
     return "0" if value == 0 else f"{value:+.3g}"
 
 
-def _md_quote(q: dict[str, Any]) -> str:
-    """Passage with the counted part in bold; the text itself is untouched."""
+#: A .docx fact line with its line break (``features.docx_facts``).
+FACT_LINE_CHARS = len(_docx_facts.FACT_PREFIX) + _docx_facts.N_BITS + 1
+
+
+def _mark_at(q: dict[str, Any]) -> tuple[int, int] | None:
+    """Where the counted words sit in the shown passage, or None (not marked).
+
+    The slice the offsets name, when it is exactly ``match``. Otherwise, in a
+    passage that lost a .docx's fact lines (the offsets count them, the shown
+    passage leaves them out), the counted words sit earlier by whole fact
+    lines only, never by more than the passage lost: the latest such place
+    that holds exactly ``match``. Same rule as the pages' ``markParts``
+    (``demo/original/js/evidence-view.js``)."""
+    p, m = q["passage"], q["match"]
     a = q["match_start"] - q["passage_start"]
     b = q["match_end"] - q["passage_start"]
+    if 0 <= a < b <= len(p) and p[a:b] == m:
+        return a, b
+    lost = q["passage_end"] - q["passage_start"] - len(p)
+    inside = b - a - len(m)
+    if not m or a < 0 or lost <= 0 or inside < 0 or inside % FACT_LINE_CHARS:
+        return None
+    for before in range(0, lost - inside + 1, FACT_LINE_CHARS):
+        at = a - before
+        if at < 0:
+            break
+        if (before or inside) and p[at : at + len(m)] == m:
+            return at, at + len(m)
+    return None
+
+
+def _md_quote(q: dict[str, Any]) -> str:
+    """Passage with the counted part in bold; the text itself is untouched."""
     p = q["passage"]
-    whole = a == 0 and b == len(p)
-    body = p if ("words" in q or whole) else f"{p[:a]}**{p[a:b]}**{p[b:]}"
+    span = _mark_at(q)
+    whole = span == (0, len(p))
+    if "words" in q or whole or span is None:
+        body = p
+    else:
+        a, b = span
+        body = f"{p[:a]}**{p[a:b]}**{p[b:]}"
     body = " ".join(body.split()).replace("|", "\\|")
     lead = "… " if q["clipped_start"] else ""
     tail = " …" if q["clipped_end"] else ""
@@ -2456,13 +2490,13 @@ def render_markdown(
 def _html_quote(q: dict[str, Any]) -> str:
     import html
 
-    a = q["match_start"] - q["passage_start"]
-    b = q["match_end"] - q["passage_start"]
     p = q["passage"]
-    if "words" in q or (a == 0 and b == len(p)):
+    span = _mark_at(q)
+    if "words" in q or span is None or span == (0, len(p)):
         inner = html.escape(p)
         extra = f" <small>({q['words']} words)</small>" if "words" in q else ""
     else:
+        a, b = span
         inner = f"{html.escape(p[:a])}<mark>{html.escape(p[a:b])}</mark>{html.escape(p[b:])}"
         extra = ""
     lead = "… " if q["clipped_start"] else ""

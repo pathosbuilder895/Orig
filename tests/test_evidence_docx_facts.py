@@ -105,9 +105,7 @@ def test_the_quote_length_limit_counts_only_the_writers_text():
     # line (350 characters) and would be cut with it (365).
     text, plain = _texts(KJV.replace("Christ? shall", "Christ? Shall"))
     sentence = next(
-        q
-        for q in _read(plain, "mean_sentence_length")[1:]
-        if dict(q)["passage"].startswith(INTRO)
+        q for q in _read(plain, "mean_sentence_length")[1:] if dict(q)["passage"].startswith(INTRO)
     )
     assert len(dict(sentence)["passage"]) <= ev.MAX_QUOTE_CHARS
     assert dict(sentence)["clipped_end"] is False  # whole, as without the fact line
@@ -150,13 +148,15 @@ def test_a_scored_docx_shows_the_same_passages_as_without_facts(
         pasts.append(extract_text_from_bytes(_docx_with(items), f"p{i}.docx"))
     out = []
     for sid, read in (("demo:ev_plain", without_facts), ("demo:ev_facts", lambda t: t)):
-        for i, past in enumerate(pasts):
+        for past in pasts:
             r = live_client.post(
                 f"/students/{sid}/baseline",
                 json={"text": read(past), "provenance": "verified"},
             )
             assert r.status_code == 200, r.text[:300]
-        r = live_client.post(f"/students/{sid}/score", json={"text": read(text), "submission_id": "s"})
+        r = live_client.post(
+            f"/students/{sid}/score", json={"text": read(text), "submission_id": "s"}
+        )
         assert r.status_code == 200, r.text[:300]
         out.append(r.json()["evidence"])
     a, b = out
@@ -166,3 +166,134 @@ def test_a_scored_docx_shows_the_same_passages_as_without_facts(
     _offsets_hold(text, b["measured"]["this_paper"])
     for feature in b["features"]:
         _offsets_hold(text, feature.get("this_paper", {}).get("examples", []))
+
+
+# ── The counted words are marked where they are without facts ───────────────
+
+
+def _old_md_quote(q):
+    """``evidence._md_quote`` before fact lines existed (the reference)."""
+    a, b, p = (
+        q["match_start"] - q["passage_start"],
+        q["match_end"] - q["passage_start"],
+        q["passage"],
+    )
+    whole = a == 0 and b == len(p)
+    body = p if ("words" in q or whole) else f"{p[:a]}**{p[a:b]}**{p[b:]}"
+    body = " ".join(body.split()).replace("|", "\\|")
+    lead = "… " if q["clipped_start"] else ""
+    tail = " …" if q["clipped_end"] else ""
+    extra = f" ({q['words']} words)" if "words" in q else ""
+    if q.get("crosses_set_aside"):
+        extra += " (as Original read it, this runs across text it set aside)"
+    return f"{lead}“{body}”{tail}{extra} \u2014 *{q['paper']}*, chars {q['start']}–{q['end']}"
+
+
+def _old_html_quote(q):
+    """``evidence._html_quote`` before fact lines existed (the reference)."""
+    import html
+
+    a, b, p = (
+        q["match_start"] - q["passage_start"],
+        q["match_end"] - q["passage_start"],
+        q["passage"],
+    )
+    if "words" in q or (a == 0 and b == len(p)):
+        inner = html.escape(p)
+        extra = f" <small>({q['words']} words)</small>" if "words" in q else ""
+    else:
+        inner = f"{html.escape(p[:a])}<mark>{html.escape(p[a:b])}</mark>{html.escape(p[b:])}"
+        extra = ""
+    lead = "… " if q["clipped_start"] else ""
+    tail = " …" if q["clipped_end"] else ""
+    return (
+        f"<blockquote>{lead}{inner}{tail}{extra}<br><small>{html.escape(q['paper'])}, "
+        f"chars {q['start']}–{q['end']}</small></blockquote>"
+    )
+
+
+def _quote_pairs(quote: str = KJV) -> list[tuple[dict, dict]]:
+    text, plain = _texts(quote)
+    pairs = []
+    for code in ev.LOCATABLE:
+        got, want = ev.read_paper(text, code), ev.read_paper(plain, code)
+        if got is None or got.places is None:
+            continue
+        for a, b in zip(got.places, want.places, strict=True):
+            pairs.append((ev._quote(text, a, "this paper"), ev._quote(plain, b, "this paper")))
+    return pairs
+
+
+def test_every_counted_part_is_marked_where_it_is_without_facts():
+    """All quotes of both fixtures (a fact line before the counted words
+    shifts the offsets; whole sentences run across one) are marked as in
+    the text without facts, by the Markdown and HTML renderers too."""
+    pairs = _quote_pairs() + _quote_pairs(KJV.replace("Christ? shall", "Christ? Shall"))
+    assert len(pairs) > 900
+    shifted = 0
+    for got, want in pairs:
+        raw = (got["match_start"] - got["passage_start"], got["match_end"] - got["passage_start"])
+        span = ev._mark_at(want)
+        assert span is not None and ev._mark_at(got) == span
+        shifted += raw != span
+        assert (
+            ev._md_quote(got).rsplit(", chars ", 1)[0]
+            == ev._md_quote(want).rsplit(", chars ", 1)[0]
+        )
+        assert (
+            ev._html_quote(got).rsplit("chars ", 1)[0]
+            == ev._html_quote(want).rsplit("chars ", 1)[0]
+        )
+    assert shifted >= 20  # the fallback really is exercised
+
+
+def test_a_nearer_copy_of_the_counted_words_is_never_marked_instead():
+    """Fact lines shift the offsets by whole fact lines only: a comma a few
+    characters after the counted one is not taken for it."""
+    p = "As he says:\n\nWho, then, shall part us, now?"
+    t = p.index(", then")
+    lost = ev.FACT_LINE_CHARS
+    q = {
+        "passage": p,
+        "match": ",",
+        "passage_start": 100,
+        "passage_end": 100 + len(p) + lost,
+        "match_start": 100 + t + lost,
+        "match_end": 100 + t + lost + 1,
+    }
+    assert p.rfind(",", 0, t + lost + 1) != t  # a plain search backwards would mark another comma
+    assert ev._mark_at(q) == (t, t + 1)
+    assert ev._mark_at({**q, "passage_end": 100 + len(p)}) is None  # lost nothing: not moved
+    assert (
+        ev._mark_at({**q, "match_start": q["match_start"] + 1, "match_end": q["match_end"] + 1})
+        is None
+    )
+    whole = {**q, "match": p, "match_start": 100, "match_end": 100 + len(p) + lost}
+    assert ev._mark_at(whole) == (0, len(p))
+
+
+def test_a_text_without_facts_renders_exactly_as_before(monkeypatch):
+    from tests.test_evidence import EDGE, LONG_SENTENCE, PLAIN, QUOTE_GAP
+
+    feats = [
+        {"code": c, "submission_value": 0.7, "baseline_value": 0.4, "delta": 0.3}
+        for c in ev.LOCATABLE
+    ]
+    seen = 0
+    for text in (EDGE, LONG_SENTENCE, QUOTE_GAP, *PLAIN, _texts()[1]):
+        evidence = ev.build_evidence(feats, text, [("past paper 1", PLAIN[0])], top_n=len(feats))
+        for feature in evidence["features"]:
+            for side in ("this_paper", "past_papers"):
+                for q in feature.get(side, {}).get("examples", []):
+                    a = q["match_start"] - q["passage_start"]
+                    assert ev._mark_at(q) == (a, a + len(q["match"]))
+                    assert ev._md_quote(q) == _old_md_quote(q)
+                    assert ev._html_quote(q) == _old_html_quote(q)
+                    seen += 1
+        md, page = ev.render_markdown("s", evidence, None), ev.render_html("s", evidence, None)
+        with monkeypatch.context() as m:
+            m.setattr(ev, "_md_quote", _old_md_quote)
+            m.setattr(ev, "_html_quote", _old_html_quote)
+            assert ev.render_markdown("s", evidence, None) == md
+            assert ev.render_html("s", evidence, None) == page
+    assert seen > 100

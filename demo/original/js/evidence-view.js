@@ -593,15 +593,43 @@
 
   // A quote cut into the text before, the counted words and the text after.
   // The counted words are used only when they are exactly the slice of the
-  // passage the offsets name; otherwise nothing is marked.
+  // passage the offsets name; otherwise nothing is marked. One exception: a
+  // paper read from a .docx keeps a line of formatting facts before some
+  // paragraphs (FACT_LINE_CHARS characters with its line break), which the
+  // offsets count and the shown passage leaves out. Then the counted words
+  // sit earlier than the offsets say, by whole fact lines only, and never by
+  // more than the passage lost; the latest such place that holds exactly the
+  // counted words is marked.
+  var FACT_LINE_CHARS = 15;  // original/features/docx_facts.py: 4 marks, 10 bits, a newline
   function markParts(q) {
     var p = String(q && q.passage || '');
     var a = num(q && q.match_start) - num(q && q.passage_start);
     var b = num(q && q.match_end) - num(q && q.passage_start);
     var ok = isFinite(a) && isFinite(b) && a >= 0 && b > a && b <= p.length && p.slice(a, b) === q.match;
-    if (!ok) return { before: p, mark: '', after: '', tiny: false };
+    if (!ok) {
+      var at = factShifted(q, p, a, b);
+      if (at < 0) return { before: p, mark: '', after: '', tiny: false };
+      b = at + q.match.length;
+      a = at;
+    }
     var mark = p.slice(a, b);
     return { before: p.slice(0, a), mark: mark, after: p.slice(b), tiny: isShortMatch(mark) };
+  }
+
+  // Where the counted words start when fact lines left out of the passage
+  // moved them, or -1. Never for a passage that lost nothing.
+  function factShifted(q, p, a, b) {
+    var m = q && q.match;
+    var lost = num(q && q.passage_end) - num(q && q.passage_start) - p.length;
+    if (typeof m !== 'string' || !m || !isFinite(a) || !isFinite(b) || !isFinite(lost) || a < 0) return -1;
+    var inside = b - a - m.length;  // fact lines inside the counted words
+    if (lost <= 0 || inside < 0 || inside % FACT_LINE_CHARS) return -1;
+    for (var before = 0; before + inside <= lost; before += FACT_LINE_CHARS) {
+      var at = a - before;
+      if (at < 0) break;
+      if ((before || inside) && p.slice(at, at + m.length) === m) return at;
+    }
+    return -1;
   }
 
   // A counted match too short to see in the highlight alone (a comma, "of"):
