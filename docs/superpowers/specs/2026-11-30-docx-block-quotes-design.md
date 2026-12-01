@@ -1,11 +1,14 @@
 # Block quotes in Word files, and a harness that measures quotations: design
 
 **Date:** 2026-11-30
-**Status:** draft for Andrew's approval. Andrew decided (2026-11-30) that a
-set-aside .docx block quote counts toward the block-quote habit, "but first go
-back and adjust": this draft reads that as handling the jump in that habit for
-students whose past papers could not show a block quote (see "Counting the
-habit, and the transition guard").
+**Status:** approved by Andrew on 2026-11-30 and amended during the build;
+each amendment, with its reason, is listed in "Changes made during the build
+(for Andrew's sign-off)" at the end, and the sections below describe the rule
+as built. Andrew decided (2026-11-30) that a set-aside .docx block quote
+counts toward the block-quote habit, "but first go back and adjust": this
+design reads that as handling the jump in that habit for students whose past
+papers could not show a block quote (see "Counting the habit, and the
+transition guard").
 **Background:** `docs/research/2026-11-30-measurement-exclusion-gap-map.md` (the
 gap map this design follows from), ADR-014 (versioned measurements), ADR-015
 (document parts), `validation/diagnostics/document_parts_v2/README.md`.
@@ -47,12 +50,23 @@ aside.
 2. With the splitter on, a block quote in a .docx is kept out of the measured
    prose and counted toward the block-quote habit, so the .docx measures
    exactly as the same paper pasted with the quote indented (all 109
-   measurements).
+   measurements). *As built:* this holds for a quote in a quotation style
+   (Quote, Intense Quote, Block Text, a style name holding "quote"). A quote
+   set in by hand is only listed for the teacher and measured as prose until
+   the teacher sets it aside (Ruling 25 below). A quote carrying a real
+   footnote reference differs from its paste by construction (the .docx's
+   footnote against a pasted note number).
 3. Counting the habit never makes a student's new paper jump only because
    their past papers were read in a way that could not show a block quote
-   (the transition guard).
+   (the transition guard). *As built:* the guard asks whether each paper is a
+   .docx read with facts (the tag), not whether it could show a counted
+   quote; see "Known limits carried".
 4. A student's own indented writing (a prayer, a poem they wrote, an outline,
-   numbered points, a letter) is never set aside by the new rule.
+   numbered points, a letter) is never set aside by the new rule. *As
+   built:* nothing set in by hand is set aside, whatever its formatting; the
+   writer's own words in a quotation style (her own epigraph, a callout) are
+   verified and counted, and the teacher's "Measure this part" measures them
+   as prose.
 5. Automated tests hold 2, 3 and 4, and the existing parts test covers more
    than one author.
 
@@ -233,26 +247,32 @@ encoding is the builder's, within these requirements:
 **Deciding** (at measurement, in `features/matter.py`, splitter on only), so
 `RULES_VERSION` and the backfill cover the decision and tuning only re-measures:
 
-- **Verified block quote:** a quotation style; or an extra left indent of at
-  least 0.4 inch together with at least one more sign (a right indent, tighter
-  spacing, a footnote reference, or, from the text, this paragraph ending
-  with a citation in brackets). Never a list item, a heading style or a
-  hanging indent.
-- **Possible:** an extra left indent with no other sign. Measured as prose and
-  listed for the teacher.
-- The paragraph before ending with a colon was a sign in the first draft. It
-  was dropped on 2026-11-30 because a student's own indented points after a
-  colon ("My points are these:", "Dear Professor Hale:") verified: a colon
-  alone is not evidence of a quotation (negative controls in
-  `tests/test_block_quotes.py::test_own_points_and_a_letter_after_a_colon_are_only_possible`
-  and `tests/test_docx_block_quotes.py::test_own_writing_after_a_colon_measures_as_unindented`).
+- **Verified block quote:** a paragraph in a quotation style (through its
+  base styles), never a list item or a heading style. A hanging paragraph in
+  a quotation style keeps its quote facts and is verified like any other.
+- **Possible:** any other paragraph with an extra left indent of at least
+  0.4 inch, whatever else it carries (a right indent, tighter spacing, a
+  footnote reference, a citation in brackets at its end, a colon ending the
+  paragraph before). Measured as prose and listed for the teacher, whose
+  "Set this part aside" counts it.
+- The approved draft also verified an extra left indent of at least 0.4 inch
+  together with one more sign (a colon ending the paragraph before, a right
+  indent, tighter spacing, a footnote reference, or a closing citation in
+  brackets). The colon went first (Ruling 17), then the indent rule as a
+  whole (Ruling 25): every one of those signs occurs in a student's own
+  writing in ordinary formatting. Negative controls:
+  `tests/test_docx_block_quotes.py::test_own_indented_text_with_a_sign_is_only_possible`
+  and `::test_own_writing_after_a_colon_measures_as_unindented`, and
+  `tests/test_block_quotes.py::test_own_points_and_a_letter_after_a_colon_are_only_possible`.
 
-These signs are the starting point, tuned on the dev authors against the
-negative controls and checked once on the fresh authors.
+The reader still records every fact (the fact-line encoding is unchanged),
+so a later rule can read them without a new tag version.
 
-**Measuring.** A new part kind, `block_quote`: verified ones are set aside,
-possible ones listed. The teacher's "Set this part aside" / "Measure this
-part" control and the paper profile's parts list pick it up like any other
+**Measuring.** A new part kind, `block_quote`: verified ones are set aside
+(and counted, when the citation cleaner removes their rewritten block and
+together they take at most 40% of the words the rules keep; see Rulings 20
+and 24), possible ones listed. The teacher's "Set this part aside" /
+"Measure this part" control and the paper profile's parts list pick it up like any other
 part. Its words count toward the block-quote habit as an indented paste's
 do; a teacher setting aside a possible block quote counts the same way when
 the range is exactly that part (any other teacher range is plain removal, as
@@ -284,15 +304,15 @@ adjustment has to be in the comparison.
 
 - For each paper in a comparison, past or new, its stored text says whether
   its habit includes quotes that only B can see (it carries B's markers with
-  a verified block quote) and whether it could have shown them (it carries
-  B's .docx tag).
+  a block quote that counts) and whether it could have shown them (it
+  carries B's .docx tag).
 - If any paper's habit includes B-only quotes, and any paper in the same
   comparison could not have shown them, the block-quote habit is left out of
   that comparison: it is listed as not compared, the way
   `OPPORTUNITY_MASK` lists a measurement it leaves out (the past-paper mean
-  stands in for it and it leaves the active set, `score(unmeasured_mask=...)`,
-  `original/quantum/scoring.py:1142`). The quote's words are still kept out
-  of the prose either way.
+  stands in for it and it leaves the active set; as built,
+  `score(leave_out=...)` beside `unmeasured_mask`). The quote's words are
+  still kept out of the prose either way.
 - Otherwise the habit is compared as usual: when every paper is a .docx read
   by B, or when no paper has a B-only quote (then nothing differs from
   today).
@@ -302,7 +322,8 @@ adjustment has to be in the comparison.
 
 So the habit counts from the first comparison in which every paper could
 show a block quote, which for a student whose past papers are all .docx is
-once they have been re-uploaded after B, and it never jumps before that.
+once each has been removed and uploaded again after B, and it never jumps
+before that (but see "The guard reads the tag" under the known limits).
 Pastes and PDFs never carry B's tag, so a student who mixes them with .docx
 keeps the habit out whenever a .docx block quote is involved. The guard
 changes nothing for a student who has no .docx block quote anywhere.
@@ -312,12 +333,24 @@ changes nothing for a student who has no .docx block quote anywhere.
 - **Upload date.** The original files are not kept, so past papers uploaded
   before B have no markers and their block quotes stay measured as prose,
   while a new upload's are set aside. Same kind of risk as page markers
-  (`document_parts_v2/README.md:363-370`); the remedy is re-uploading those
-  papers. The guard keeps this from moving the block-quote habit; the old
+  (`document_parts_v2/README.md:363-370`); the remedy is to remove the old
+  past paper and then upload it again (a plain re-upload is skipped as a
+  duplicate by the batch upload, or stored as a second copy by a single add,
+  because the duplicate digest drops fact lines). The guard keeps this from moving the block-quote habit; the old
   papers' quotes still sit in their measured prose, and Part A measures how
   much that moves the reading.
 - **Other input types.** B moves a .docx away from a paste from Word and a
-  PDF of the same paper (see Why).
+  PDF of the same paper (see Why); as built, only for quotes in a quotation
+  style.
+- **The guard reads the tag, not what a paper could show.** A tagged past
+  .docx whose quotes were set in by hand (only possible, so measured as
+  prose) reads about 0 on the habit, yet counts as a paper that could show a
+  block quote. A new tagged .docx with a Quote-style quote counted against
+  such past papers is not guarded, so the habit can jump there. Found in the
+  final review; not fixed.
+- **Hand-indented quotes stay in the prose** unless the teacher sets them
+  aside (Ruling 25), so for a writer who sets quotes in by hand, a .docx
+  keeps them in the measured prose, as a Word paste and a PDF do.
 - **Not validated on student writing.** All numbers come from published prose
   with built parts.
 
@@ -342,7 +375,8 @@ changes nothing for a student who has no .docx block quote anywhere.
   cannot show a .docx block quote. Old papers cannot be re-read, so the
   adjustment is in the comparison.
 - B lives inside the splitter with a version bump, not behind a new switch.
-- Indent alone is "possible", not "verified", following Andrew's #359 rule.
+- Indent alone is "possible", not "verified", following Andrew's #359 rule
+  (as built: any indent, whatever its signs; Ruling 25).
 - The fresh-author run is a report with criteria written first, not a gate;
   a failed negative control means narrowing B, never tuning on those authors.
 - Two stacked PRs, A first.
@@ -355,3 +389,70 @@ The exact marker and tag encoding (within the requirements above), the body's
 usual indent computation, the final signal set (tuned on dev, checked on the
 fresh authors), which three fresh authors (public domain, enough prose for 5
 papers each), and test fixture details.
+
+## Changes made during the build (for Andrew's sign-off)
+
+Andrew approved this design on 2026-11-30. These changes were made while
+building it, each by the controller's ruling (ledger:
+`.superpowers/sdd/2026-11-30-docx-block-quotes/progress.md`); none is
+signed off yet.
+
+- **Ruling 17: a colon alone is not a sign.** The approved list counted a
+  colon ending the paragraph before. A student's own points after "My points
+  are these:" and a letter after "Dear Professor Hale:" verified, so the
+  colon was dropped.
+- **Ruling 18: the rules-version bump moved to the measuring task.** The plan
+  bumped `matter.RULES_VERSION` in the task that only found quotes; a
+  version-2 vector stored from that build would have been served as current
+  after quotes started to count. The bump now sits in the commit that changes
+  what is measured.
+- **Rulings 19, 21 and 22: every paragraph or piece that is not body prose
+  carries a fact line.** Every list item and heading carries one whatever its
+  indent; a hanging or outdented paragraph, and one set centred or right,
+  gets an all-zero fact line ("not body prose, no sign of a quote"); and the
+  fact line is written again before each piece of a paragraph that two soft
+  line breaks split. Why: the reviews kept finding a long paragraph with no
+  fact line (a list item, a bibliography entry, a centred epigraph, a piece
+  of a quote) passing for the body, which let the writer's own indented lines
+  verify. (After Ruling 25 the body no longer decides anything for block
+  quotes; these lines still keep the reader's usual indent right.)
+- **Ruling 20: a 40% cap.** If the rules' verified quotes would take more than
+  40% of the words the rules keep, none counts (each is listed as possible
+  and measured), and a warning is logged. Why: typed text can carry forged
+  fact lines and a tag, and a misread file should not set most of a paper
+  aside. A teacher's exact exclude of a block quote counts whatever the
+  share.
+- **Ruling 23: an exclude equal to two possible parts is plain removal.** When
+  a possible block quote has exactly the range of another possible part (a
+  set-in paragraph alone on the first page is also a possible title page),
+  setting it aside removes it without counting it. Why: the teacher's intent
+  is ambiguous, and not counting adds no evidence.
+- **Ruling 24: a quote counts only if the citation cleaner removes it.** The
+  measurement rewrites a counted quote as an indented paste; on a paper whose
+  paragraphs all start with a Tab (or a piece after a line holding only
+  spaces), the cleaner reads indentation as the paragraph style and removes
+  nothing. Such quotes are listed as possible and measured, so nothing claims
+  a quote left the prose when it did not. An include stops a verified quote
+  counting only when it is exactly that quote.
+- **Ruling 25: only a quotation style verifies (the pre-registered
+  fallback).** The final review found that each indent sign occurs in a
+  student's own writing in ordinary formatting: her own prayer, poem or
+  outline single-spaced in a double-spaced paper (64 of 109 measurements
+  moved, `block_quote_rate` 0.093 against 0.0); a template whose Normal style
+  has a 0.1-inch right indent; her own lines ending in any bracketed words or
+  a verse reference ("(my notes).", "(Rom. 5:8)."); her own paragraph with a
+  footnote reference. The built negative controls carried none of these, so
+  criterion 1 never tested them. This design pre-registered the consequence
+  of a criterion-1 failure (indent-based signals move to "possible"), so it
+  was applied: every paragraph set in by hand is possible, whatever its
+  signs. Cost: a hand-indented quotation is measured as prose unless the
+  teacher sets it aside, which counts it. The fresh authors were already used
+  once and cannot test the new rule; only the dev authors were re-run
+  (`document_parts_v2/README.md`, "After B", addendum of 2026-12-01).
+  `RULES_VERSION` stays 2 (PR B never shipped, so no version-2 vector is
+  stored anywhere).
+- **A quote-styled hanging paragraph keeps its quote facts.** The approved
+  "Deciding" said a hanging indent never verifies. The reader records a
+  quotation style whatever the first-line indent, so a hanging paragraph in a
+  quotation style is verified like any other in that style; only a hanging
+  paragraph in no quotation style gets the all-zero fact line.
