@@ -162,7 +162,14 @@ PDF_TAG = "\n" + PAGE_MARK * 3
 #: duplicate checks and the raw-text experts, so a paper with page markers
 #: measures and hashes exactly as the same paper extracted before they were
 #: kept.
-LONE_PAGE_MARK = re.compile(r"^\x1f{1,2}$|\n\x1f{3}\Z", re.MULTILINE)
+#:
+#: It also matches the two things a .docx upload adds the same way (see
+#: ``features.docx_facts``): a fact line (four marks and ten marks or
+#: no-break spaces, alone on a line, with its own newline) and the .docx tag
+#: (a newline and five marks at the very end).
+LONE_PAGE_MARK = re.compile(
+    r"^\x1f{4}[\x1f\u2007]{10}\n|^\x1f{1,2}$|\n\x1f{3}\Z|\n\x1f{5}\Z", re.MULTILINE
+)
 
 
 def without_page_breaks(text: str) -> str:

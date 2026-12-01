@@ -51,6 +51,7 @@ from __future__ import annotations
 import hashlib
 import io
 
+from .features.docx_facts import DOCX_TAG
 from .features.matter import PAGE_BREAK, PDF_PAGE_BREAK, PDF_TAG, without_page_breaks
 
 ACCEPTED = ".txt, .pdf, .docx"
@@ -117,11 +118,16 @@ def word_count(text: str) -> int:
 
 
 def strip_upload(text: str) -> str:
-    """``text.strip()`` that keeps a PDF's tag (``matter.PDF_TAG``): the tag
-    is whitespace to Python, so a plain strip would drop it and the paper
-    would no longer be known as a PDF."""
+    """``text.strip()`` that keeps a PDF's tag (``matter.PDF_TAG``) or a
+    .docx's tag (``docx_facts.DOCX_TAG``): the tags are whitespace to Python,
+    so a plain strip would drop them and the paper would no longer be known
+    as a PDF or a .docx."""
     out = text.strip()
-    return out + PDF_TAG if out and text.endswith(PDF_TAG) else out
+    if out and text.endswith(PDF_TAG):
+        return out + PDF_TAG
+    if out and text.endswith(DOCX_TAG):
+        return out + DOCX_TAG
+    return out
 
 
 def text_digest(text: str) -> str:
