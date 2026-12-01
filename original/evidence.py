@@ -2249,28 +2249,30 @@ FACT_LINE_CHARS = len(_docx_facts.FACT_PREFIX) + _docx_facts.N_BITS + 1
 def _mark_at(q: dict[str, Any]) -> tuple[int, int] | None:
     """Where the counted words sit in the shown passage, or None (not marked).
 
-    The slice the offsets name, when it is exactly ``match``. Otherwise, in a
-    passage that lost a .docx's fact lines (the offsets count them, the shown
-    passage leaves them out), the counted words sit earlier by whole fact
-    lines only, never by more than the passage lost: the latest such place
-    that holds exactly ``match``. Same rule as the pages' ``markParts``
+    A passage that lost nothing (every text without a .docx's fact lines):
+    the slice the offsets name, when it is exactly ``match``. A passage that
+    lost fact lines (the offsets count them, the shown passage leaves them
+    out): the counted words sit earlier than the offsets say by whole fact
+    lines, from none up to all the passage lost, so each such place is a
+    candidate, and the words are marked only when exactly one candidate
+    holds exactly ``match`` (a copy one fact line away is never taken for
+    them). Same rule as the pages' ``markParts``
     (``demo/original/js/evidence-view.js``)."""
     p, m = q["passage"], q["match"]
     a = q["match_start"] - q["passage_start"]
     b = q["match_end"] - q["passage_start"]
-    if 0 <= a < b <= len(p) and p[a:b] == m:
-        return a, b
     lost = q["passage_end"] - q["passage_start"] - len(p)
-    inside = b - a - len(m)
-    if not m or a < 0 or lost <= 0 or inside < 0 or inside % FACT_LINE_CHARS:
+    if lost <= 0:
+        return (a, b) if 0 <= a < b <= len(p) and p[a:b] == m else None
+    inside = b - a - len(m)  # fact lines inside the counted words
+    if not m or a < 0 or inside < 0 or inside % FACT_LINE_CHARS:
         return None
-    for before in range(0, lost - inside + 1, FACT_LINE_CHARS):
-        at = a - before
-        if at < 0:
-            break
-        if (before or inside) and p[at : at + len(m)] == m:
-            return at, at + len(m)
-    return None
+    found = [
+        at
+        for at in range(a, a - (lost - inside) - 1, -FACT_LINE_CHARS)
+        if at >= 0 and p[at : at + len(m)] == m
+    ]
+    return (found[0], found[0] + len(m)) if len(found) == 1 else None
 
 
 def _md_quote(q: dict[str, Any]) -> str:

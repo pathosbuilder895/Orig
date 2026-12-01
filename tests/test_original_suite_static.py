@@ -2985,6 +2985,19 @@ def test_writing_state_not_measured_sentence_and_band_words_match_the_server():
     assert re.search(r"var BAND_RATE_NOT_MEASURED = '([^']*)';", live).group(1) == BAND_RATE_NOT_MEASURED
 
 
+def test_the_pages_fact_line_length_is_the_one_the_server_writes():
+    """``evidence-view.js`` finds counted words moved back by whole .docx fact
+    lines; its length must be the one ``features.docx_facts`` writes."""
+    from original.evidence import FACT_LINE_CHARS
+    from original.features.docx_facts import FACT_PREFIX, N_BITS, ParagraphFacts, encode
+
+    view = (SUITE / "js" / "evidence-view.js").read_text(encoding="utf-8")
+    pinned = int(re.search(r"var FACT_LINE_CHARS = (\d+);", view).group(1))
+    assert pinned == FACT_LINE_CHARS == len(FACT_PREFIX) + N_BITS + 1
+    zero = ParagraphFacts(False, 0, False, False, False, False, False)
+    assert pinned == len(encode(zero) + "\n")
+
+
 def test_writing_state_says_a_listed_habit_is_among_the_furthest_not_that_it_is_outside_the_range():
     page = _writing_state()
     # The detail panel's per-habit sentence, for a habit the server lists as furthest ...

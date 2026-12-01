@@ -199,6 +199,13 @@ test('a .docx fact line left out of the passage moves the counted words by whole
   // Two fact lines before the counted words: 30 characters back.
   const two = { ...q, passage_end: q.passage_end + 15, match_start: q.match_start + 15, match_end: q.match_end + 15 };
   assert.equal(EV.markParts(two).before, p.slice(0, t));
+  // "we," sits exactly one fact line after "Who,": either could be the counted comma, so neither is marked.
+  const we = 'As he says:\n\nWho, then shall we, go home?';
+  assert.equal(we[t + 15], ',');
+  const ambiguous = { ...q, passage: we, passage_end: 100 + we.length + 15 };
+  assert.deepEqual(EV.markParts(ambiguous), { before: we, mark: '', after: '', tiny: false });
+  // A passage that lost nothing takes the old path: the slice the offsets name.
+  assert.equal(EV.markParts({ ...ambiguous, passage_end: 100 + we.length }).before, we.slice(0, t + 15));
 });
 
 test('past papers are called by their stored title when there is one', () => {

@@ -224,32 +224,47 @@ def _quote_pairs(quote: str = KJV) -> list[tuple[dict, dict]]:
     return pairs
 
 
-def test_every_counted_part_is_marked_where_it_is_without_facts():
-    """All quotes of both fixtures (a fact line before the counted words
-    shifts the offsets; whole sentences run across one) are marked as in
-    the text without facts, by the Markdown and HTML renderers too."""
-    pairs = _quote_pairs() + _quote_pairs(KJV.replace("Christ? shall", "Christ? Shall"))
-    assert len(pairs) > 900
-    shifted = 0
+#: A comma one fact line (15 characters) after the counted comma after "Who".
+WE = (
+    "Who, then shall we, go home to? Shall tribulation, or distress, or "
+    "persecution, or famine, or nakedness, or peril, or sword?"
+)
+
+
+def test_no_counted_part_is_marked_on_other_characters_than_without_facts():
+    """Every quote of the three fixtures is marked where the text without
+    facts marks it, or not at all; by the Markdown and HTML renderers too.
+    Only a quote with a copy of its counted words one fact line away is left
+    unmarked (the "we," witness)."""
+    fixtures = (KJV, KJV.replace("Christ? shall", "Christ? Shall"), WE)
+    pairs = [pair for quote in fixtures for pair in _quote_pairs(quote)]
+    assert len(pairs) > 1300
+    shifted = unmarked = 0
     for got, want in pairs:
         raw = (got["match_start"] - got["passage_start"], got["match_end"] - got["passage_start"])
         span = ev._mark_at(want)
-        assert span is not None and ev._mark_at(got) == span
-        shifted += raw != span
-        assert (
-            ev._md_quote(got).rsplit(", chars ", 1)[0]
-            == ev._md_quote(want).rsplit(", chars ", 1)[0]
-        )
-        assert (
-            ev._html_quote(got).rsplit("chars ", 1)[0]
-            == ev._html_quote(want).rsplit("chars ", 1)[0]
-        )
-    assert shifted >= 20  # the fallback really is exercised
+        assert span is not None
+        mark = ev._mark_at(got)
+        assert mark in (span, None)
+        unmarked += mark is None
+        shifted += mark is not None and raw != mark
+        if mark is not None:
+            assert (
+                ev._md_quote(got).rsplit(", chars ", 1)[0]
+                == ev._md_quote(want).rsplit(", chars ", 1)[0]
+            )
+            assert (
+                ev._html_quote(got).rsplit("chars ", 1)[0]
+                == ev._html_quote(want).rsplit("chars ", 1)[0]
+            )
+    assert shifted >= 20  # the shifted places really are found
+    assert unmarked == 1  # the "we," comma: two candidates, so nothing is marked
 
 
-def test_a_nearer_copy_of_the_counted_words_is_never_marked_instead():
+def test_a_copy_of_the_counted_words_one_fact_line_away_is_never_marked():
     """Fact lines shift the offsets by whole fact lines only: a comma a few
-    characters after the counted one is not taken for it."""
+    characters after the counted one is not taken for it, and when a copy
+    sits exactly one fact line away nothing is marked."""
     p = "As he says:\n\nWho, then, shall part us, now?"
     t = p.index(", then")
     lost = ev.FACT_LINE_CHARS
@@ -270,6 +285,13 @@ def test_a_nearer_copy_of_the_counted_words_is_never_marked_instead():
     )
     whole = {**q, "match": p, "match_start": 100, "match_end": 100 + len(p) + lost}
     assert ev._mark_at(whole) == (0, len(p))
+    # "we," sits exactly one fact line after "Who,": either could be the counted comma.
+    we = "As he says:\n\nWho, then shall we, go home?"
+    t = we.index(", then")
+    assert we[t + lost] == ","
+    q = {**q, "passage": we, "passage_end": 100 + len(we) + lost}
+    assert ev._mark_at(q) is None
+    assert ev._mark_at({**q, "passage_end": 100 + len(we)}) == (t + lost, t + lost + 1)
 
 
 def test_a_text_without_facts_renders_exactly_as_before(monkeypatch):
