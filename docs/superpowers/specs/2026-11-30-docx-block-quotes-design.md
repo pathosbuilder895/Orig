@@ -228,11 +228,17 @@ encoding is the builder's, within these requirements:
 
 - **Verified block quote:** a quotation style; or an extra left indent of at
   least 0.4 inch together with at least one more sign (a right indent, tighter
-  spacing, a footnote reference, or, from the text, the paragraph before
-  ending with a colon or this one ending with a citation in brackets). Never a
-  list item, a heading style or a hanging indent.
+  spacing, a footnote reference, or, from the text, this paragraph ending
+  with a citation in brackets). Never a list item, a heading style or a
+  hanging indent.
 - **Possible:** an extra left indent with no other sign. Measured as prose and
   listed for the teacher.
+- The paragraph before ending with a colon was a sign in the first draft. It
+  was dropped on 2026-11-30 because a student's own indented points after a
+  colon ("My points are these:", "Dear Professor Hale:") verified: a colon
+  alone is not evidence of a quotation (negative controls in
+  `tests/test_block_quotes.py::test_own_points_and_a_letter_after_a_colon_are_only_possible`
+  and `tests/test_docx_block_quotes.py::test_own_writing_after_a_colon_measures_as_unindented`).
 
 These signs are the starting point, tuned on the dev authors against the
 negative controls and checked once on the fresh authors.

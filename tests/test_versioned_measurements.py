@@ -27,15 +27,9 @@ NEW = (FIXTURES / "mla_variants.txt").read_text(encoding="utf-8")
 
 
 def _sample(seed: int, extra: dict | None = None) -> BaselineSample:
-    """A past paper; its splitter measurements made under today's rules."""
     v = np.random.RandomState(seed).uniform(0, 1, FEATURE_DIM)
     return BaselineSample(
-        text=f"paper {seed}",
-        vector=v,
-        provenance="verified",
-        auth_weight=1.0,
-        extra_vectors=extra,
-        extra_vector_rules=m.rules_stamps(extra),
+        text=f"paper {seed}", vector=v, provenance="verified", auth_weight=1.0, extra_vectors=extra
     )
 
 

@@ -227,11 +227,39 @@ def test_the_last_paragraph_ends_before_the_tag_and_lines_stay_whole():
     text = _stored([(LONG, None), (hymn, INDENT)])
     a, b = bq.find(text).verified[0]
     assert text[a:b] == hymn and b == len(text) - len(DOCX_TAG)
-    untagged = _stored([(LONG, None), (hymn, INDENT)], tag=False)
-    assert bq.find(untagged).verified == [(a, len(untagged))]
     mid = _stored([(LONG, None), (hymn, INDENT), (LONG, None)])
     a, b = bq.find(mid).verified[0]
     assert mid[a:b] == hymn + "\n"
+
+
+def test_fact_lines_count_only_in_a_docx_read_with_facts():
+    """Only a text ending with the .docx tag was read from a .docx with
+    facts. Typed or pasted text carrying fact lines, a PDF's text, or a text
+    whose tag is not at its end has no block quote and no possible one, so a
+    submission cannot claim one."""
+    cited = QUOTE + " (Rom. 8:37)."
+    items = [
+        (LONG, None),
+        (KJV, _f(quote_style=True)),
+        (LONG, None),
+        (cited, INDENT),
+        (QUOTE, INDENT),
+        (LONG, None),
+    ]
+    docx = _stored(items)
+    assert bq.find(docx) == bq.QuoteParts(
+        [_line_range(docx, KJV), _line_range(docx, cited)], [_line_range(docx, QUOTE, nth=1)]
+    )
+    pasted = _stored(items, tag=False)
+    for text in (
+        pasted,
+        pasted + matter.PDF_TAG,
+        docx + "\n\nA closing line typed after the tag.",
+    ):
+        assert bq.find(text) == bq.QuoteParts([], [])
+        parts = find_parts(text)
+        assert parts.quotes == []
+        assert not [r for r in parts.possible if r.kind == "block_quote"]
 
 
 # ── possible, and nothing ────────────────────────────────────────────────────
@@ -351,9 +379,10 @@ def test_own_indented_writing_is_not_verified(own):
 
 
 def test_a_paper_of_short_indented_paragraphs_has_nothing_verified():
-    """No paragraph of 25 words or more: the reader never measured the
-    body's indent (it took 0), so every indented paragraph carries a fact
-    line. Indent signs then prove nothing; none is verified."""
+    """No paragraph of 25 words or more free of fact lines: the reader never
+    measured the body's indent (it took 0, or a long quote's), so every
+    indented paragraph carries a fact line. Indent signs then prove nothing;
+    none is verified."""
     lines = [
         "My outline for the term:",
         "First, read the whole letter (Romans 1-8).",
@@ -370,8 +399,19 @@ def test_a_paper_of_short_indented_paragraphs_has_nothing_verified():
     # A quotation style is a style, not an indent: it is still verified.
     styled = _stored([(lines[0], INDENT), (QUOTE, _f(quote_style=True))])
     assert bq.find(styled).verified == [_line_range(styled, QUOTE)]
-    # One long paragraph at the body's indent is what lets indent signs count.
+    # A long paragraph in a quotation style is a quote, not the body: when it
+    # is the only long one, the reader's usual indent is the quote's, and the
+    # writer's own lines set in by hand stay possible.
+    quoted = _read([(KJV, "quote_style"), *[(t, "own_indented") for t in lines]])
+    found = bq.find(quoted)
+    assert found.verified == [_line_range(quoted, KJV)]
+    assert found.possible == [_line_range(quoted, t) for t in lines]
     cited = QUOTE + " (Rom. 8:37)."
+    synthetic = _stored([(KJV, _f(quote_style=True)), (cited, INDENT)])
+    assert bq.find(synthetic) == bq.QuoteParts(
+        [_line_range(synthetic, KJV)], [_line_range(synthetic, cited)]
+    )
+    # One long paragraph at the body's indent is what lets indent signs count.
     measured = _stored([(LONG, None), (cited, INDENT)])
     assert bq.find(measured).verified == [_line_range(measured, cited)]
     # A long paragraph that is itself indented past the body does not.

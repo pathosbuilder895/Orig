@@ -6,6 +6,12 @@ paragraph in a quotation style or indented past the body
 (``features.docx_facts``). The decision is made here, at measurement, so the
 splitter's rules version and the backfill cover it.
 
+Fact lines count only in a text that ends with the .docx tag
+(``docx_facts.is_docx_read``): a text read from a .docx since fact lines were
+kept. Any other text (typed, pasted, a PDF, a .docx stored before facts) has
+no block quotes and no possible ones, even if it carries the characters of a
+fact line, so a submission cannot claim one.
+
 Verified block quote
     A quotation style (Quote, Intense Quote, Block Text, a name holding
     "quote"); or an extra left indent of at least ``MIN_EXTRA_TENTHS``
@@ -20,15 +26,27 @@ Possible block quote
     ("Dear Professor Hale:") that way too.
 Never
     A list item or a heading style, whatever else it carries. A hanging
-    entry (a list of sources) gets no fact line at all.
+    entry (a list of sources) in no quotation style gets no fact line, so it
+    is never a quote. The reader records a quotation style whatever the
+    first-line indent, so a hanging paragraph in a quotation style is
+    verified like any other paragraph in that style.
+
+Each paragraph is decided on its own facts. A quotation set in by hand over
+several paragraphs is verified paragraph by paragraph: a paragraph of it
+without a sign of its own (say, every paragraph but the last, which carries
+the citation) is only possible, so it is measured and listed for the
+teacher.
 
 The writer's own indented text (a prayer, a poem, an outline, a letter) is
 the failure to avoid. An indent only means something against the body's
 usual indent, and the reader measures that on paragraphs of at least
-``BODY_WORDS`` words. A paper with no such paragraph at the body's indent
-(only short paragraphs, say) has an indent the reader never measured, so
-there an indent with another sign is only possible; a quotation style still
-counts, since it is a style and not an indent.
+``BODY_WORDS`` words. Only a paragraph that carries no fact line at all is
+taken as that body: one in a quotation style is a quote, and when it is the
+paper's only long paragraph the reader's usual indent is the quote's. A
+paper with no long paragraph free of facts (only short paragraphs, or short
+ones and a long quote) has no measured body indent, so there an indent with
+another sign is only possible; a quotation style still counts, since it is
+a style and not an indent.
 
 Facts are read from the full stored text, never from a measured body: a
 part set aside just before a paragraph can take in that paragraph's fact
@@ -49,8 +67,8 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from .docx_facts import facts_by_paragraph
-from .matter import DOCX_TAG, PAGE_MARK, PDF_TAG
+from .docx_facts import facts_by_paragraph, is_docx_read
+from .matter import DOCX_TAG
 
 __all__ = ["BODY_WORDS", "GUARD", "MIN_EXTRA_TENTHS", "QuoteParts", "find"]
 
@@ -77,11 +95,11 @@ class QuoteParts:
     possible: list[tuple[int, int]]
 
 
-def _body_measured(text: str, indented: set[int]) -> bool:
-    """A paragraph of at least ``BODY_WORDS`` words that the reader did not
-    find indented past the body (``indented``: the offsets where those
-    start). A paragraph is a run of lines that are not blank, a page mark or
-    a fact line, as ``docx_facts.facts_by_paragraph`` reads one."""
+def _body_measured(text: str, with_facts: set[int]) -> bool:
+    """A paragraph of at least ``BODY_WORDS`` words that carries no fact line
+    (``with_facts``: the offsets where those that do start). A paragraph is a
+    run of lines that are not blank, a page mark or a fact line, as
+    ``docx_facts.facts_by_paragraph`` reads one."""
     pos, start, words = 0, -1, 0
     for line in [*text.split("\n"), ""]:
         if line.strip():
@@ -89,7 +107,7 @@ def _body_measured(text: str, indented: set[int]) -> bool:
                 start, words = pos, 0
             words += len(line.split())
         elif start >= 0:
-            if words >= BODY_WORDS and start not in indented:
+            if words >= BODY_WORDS and start not in with_facts:
                 return True
             start = -1
         pos += len(line) + 1
@@ -98,19 +116,14 @@ def _body_measured(text: str, indented: set[int]) -> bool:
 
 def find(text: str) -> QuoteParts:
     """The verified and possible block quotes of ``text`` (see the module
-    notes); none when it carries no fact line."""
-    if PAGE_MARK not in text:
+    notes); none unless it was read from a .docx with facts."""
+    if not is_docx_read(text):
         return QuoteParts([], [])
     paragraphs = facts_by_paragraph(text)
     if not paragraphs:
         return QuoteParts([], [])
-    end = len(text)
-    for tag in (DOCX_TAG, PDF_TAG):
-        if text.endswith(tag):
-            end -= len(tag)
-            break
-    indented = {a for _, a, _, f in paragraphs if f.extra_left_tenths >= 1}
-    measured = _body_measured(text, indented)
+    end = len(text) - len(DOCX_TAG)
+    measured = _body_measured(text, {a for _, a, _, _ in paragraphs})
     verified: list[tuple[int, int]] = []
     possible: list[tuple[int, int]] = []
     for _, a, b, f in paragraphs:

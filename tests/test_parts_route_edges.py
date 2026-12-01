@@ -40,8 +40,6 @@ def switches(monkeypatch):
 
 
 def _seed(sid: str, keystroke_data: dict | None = None) -> None:
-    from original.measurement import rules_stamps
-
     flat = np.full(FEATURE_DIM, 0.5)
     store.put(
         StudentState(
@@ -55,7 +53,6 @@ def _seed(sid: str, keystroke_data: dict | None = None) -> None:
                     assignment="Paper 1",
                     keystroke_data=keystroke_data,
                     extra_vectors={"matter": flat.copy()},
-                    extra_vector_rules=rules_stamps({"matter": flat}),  # today's rules
                 )
             ],
         )

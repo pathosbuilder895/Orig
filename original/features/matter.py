@@ -91,10 +91,11 @@ Block quotes of a .docx (listed, not set aside yet):
     spacing, a footnote reference, a citation in brackets ending it; a colon
     ending the paragraph before is not one); never a list item or a heading
     (``features.block_quotes``). Found from the fact lines of the whole stored
-    text and listed in ``Parts.quotes``; an indent with no other sign is only
-    ``possible``. One inside a part set aside (an annotation in a list of
-    sources) is part of that part. ``find_matter`` does not set them aside:
-    they are measured as prose for now.
+    text, only in a text read from a .docx with facts (ending in
+    ``DOCX_TAG``), and listed in ``Parts.quotes``; an indent with no other
+    sign is only ``possible``. One inside a part set aside (an annotation in
+    a list of sources) is part of that part. ``find_matter`` does not set
+    them aside: they are measured as prose for now.
 
 Not detected, so measured as prose: a cover letter to the teacher, and notes
 that carry no year outside a verified notes block. Rules for both kept
@@ -138,9 +139,7 @@ log = logging.getLogger(__name__)
 #: fall back to the default measurement, exactly as for a paper never
 #: measured that way) until ``scripts/backfill_measurements.py`` measures it
 #: again. The default "v1" measurement never reads this.
-#:
-#: Version 2: .docx block quotes (``block_quote``, ``features.block_quotes``).
-RULES_VERSION = 2
+RULES_VERSION = 1
 #: The version an unstamped stored splitter measurement is taken to have:
 #: those stored before stamps existed were measured under version 1, so on
 #: the deploy that adds stamps nothing changes; the backfill stamps them, and
