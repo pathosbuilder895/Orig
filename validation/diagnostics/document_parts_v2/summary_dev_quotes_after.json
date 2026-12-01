@@ -8,8 +8,8 @@
   "newman"
  ],
  "cases": "cases_quotes_after.jsonl.xz",
- "code_hash": "fc0bd44778a6e66f52eeae947ed4b3f92afed28ccf67cb463fe99226bdb58a31",
- "commit": "9d2086343e27ba6057552584307c8e15f486405d",
+ "code_hash": "bc798c199d321f947f95737c78cd3b034007e1e86caeab1ae86fdfd5f6a95619",
+ "commit": "00e364d7603c633e96c96f2eb7154c5c954909b2",
  "criteria": {
   "1_no_prose_in_counted_quotes": {
    "nonzero": [],
@@ -30,7 +30,7 @@
    },
    "block_quote_manual": {
     "n": 6,
-    "same_as_paste": 6
+    "same_as_paste": 0
    },
    "block_quote_note": {
     "n": 6,
@@ -54,7 +54,7 @@
    },
    "scripture_block": {
     "n": 6,
-    "same_as_paste": 6
+    "same_as_paste": 0
    },
    "scripture_short": {
     "n": 6,
@@ -836,8 +836,8 @@
      },
      "quotation": {
       "chars": 3178,
-      "counted": 3178,
-      "measured_out": 3178
+      "counted": 0,
+      "measured_out": 0
      }
     },
     "block_quote_note": {
@@ -849,8 +849,8 @@
      },
      "quotation": {
       "chars": 3025,
-      "counted": 3025,
-      "measured_out": 3025
+      "counted": 0,
+      "measured_out": 0
      }
     },
     "block_quotes_many": {
@@ -914,8 +914,8 @@
      },
      "quotation": {
       "chars": 1782,
-      "counted": 1782,
-      "measured_out": 1782
+      "counted": 0,
+      "measured_out": 66
      }
     },
     "scripture_short": {
@@ -2216,55 +2216,55 @@
     },
     "block_quote_manual": {
      "band": {
-      "augustine": 0,
+      "augustine": -1,
       "boethius": 0,
       "douglass": 0,
       "edwards": 0,
       "james": 0,
       "newman": 0
      },
-     "band_down": 0,
+     "band_down": 1,
      "band_up": 0,
      "changes": {
-      "augustine": 0.0001,
-      "boethius": 0.0018,
-      "douglass": 0.001,
-      "edwards": -0.0065,
-      "james": 0.0002,
-      "newman": -0.0055
+      "augustine": -0.0712,
+      "boethius": -0.0212,
+      "douglass": 0.0186,
+      "edwards": -0.0052,
+      "james": -0.0187,
+      "newman": -0.0153
      },
      "compared_with": "prose",
-     "max": 0.0018,
-     "mean": -0.0015,
-     "min": -0.0065,
+     "max": 0.0186,
+     "mean": -0.0188,
+     "min": -0.0712,
      "n": 6,
-     "within_001": 6
+     "within_001": 1
     },
     "block_quote_note": {
      "band": {
-      "augustine": 0,
+      "augustine": -1,
       "boethius": 0,
       "douglass": 0,
       "edwards": 0,
       "james": 0,
       "newman": 0
      },
-     "band_down": 0,
+     "band_down": 1,
      "band_up": 0,
      "changes": {
-      "augustine": 0.0001,
-      "boethius": 0.0018,
-      "douglass": 0.001,
-      "edwards": -0.0065,
-      "james": 0.0002,
-      "newman": -0.0055
+      "augustine": -0.0691,
+      "boethius": -0.0166,
+      "douglass": 0.0188,
+      "edwards": -0.0075,
+      "james": -0.0211,
+      "newman": -0.0148
      },
      "compared_with": "prose",
-     "max": 0.0018,
-     "mean": -0.0015,
-     "min": -0.0065,
+     "max": 0.0188,
+     "mean": -0.0184,
+     "min": -0.0691,
      "n": 6,
-     "within_001": 6
+     "within_001": 1
     },
     "block_quotes_many": {
      "band": {
@@ -2330,19 +2330,19 @@
      "band_down": 0,
      "band_up": 1,
      "changes": {
-      "augustine": -0.012,
-      "boethius": -0.007,
-      "douglass": -0.002,
-      "edwards": -0.0098,
-      "james": 0.0103,
-      "newman": -0.0053
+      "augustine": -0.0258,
+      "boethius": -0.0132,
+      "douglass": -0.0352,
+      "edwards": -0.0078,
+      "james": 0.0192,
+      "newman": 0.0045
      },
      "compared_with": "prose",
-     "max": 0.0103,
-     "mean": -0.0043,
-     "min": -0.012,
+     "max": 0.0192,
+     "mean": -0.0097,
+     "min": -0.0352,
      "n": 6,
-     "within_001": 4
+     "within_001": 2
     },
     "scripture_short": {
      "band": {
@@ -3029,7 +3029,7 @@
    }
   }
  },
- "runtime_seconds": 251,
+ "runtime_seconds": 290,
  "segmentation_by_format": {
   "off": {
    "docx": {
@@ -3603,7 +3603,7 @@
        "min_case": 0.0,
        "n_cases": 36,
        "pooled": 0.0,
-       "possible": 0,
+       "possible": 7985,
        "set_aside": 0
       }
      },
@@ -5072,7 +5072,7 @@
        "min_case": 0.0,
        "n_cases": 6,
        "pooled": 0.0,
-       "possible": 0,
+       "possible": 3178,
        "set_aside": 0
       }
      },
@@ -5094,7 +5094,7 @@
        "min_case": 0.0,
        "n_cases": 6,
        "pooled": 0.0,
-       "possible": 0,
+       "possible": 3025,
        "set_aside": 0
       }
      },
@@ -5202,7 +5202,7 @@
        "min_case": 0.0,
        "n_cases": 6,
        "pooled": 0.0,
-       "possible": 0,
+       "possible": 1782,
        "set_aside": 0
       }
      },

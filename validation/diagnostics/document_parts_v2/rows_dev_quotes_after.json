@@ -414,10 +414,10 @@
 "quotation": 585
 },
 "set_aside": {},
-"measured_out": {
+"measured_out": {},
+"possible": {
 "quotation": 585
 },
-"possible": {},
 "page_breaks": 0,
 "product_kind": {
 "prose": {
@@ -431,10 +431,8 @@
 "part_kept_examples": [
 "I have given an imaginary triad of such ordinary anti-Christian arguments; if that be too "
 ],
-"vector_sha256": "0e5cacab0b894b3ae3c97829a370f9a7102eaa0bd7111100f090f689ed80d5fe",
-"counted": {
-"quotation": 585
-}
+"vector_sha256": "56e01c6ff8fc1671f6403d09066e1de08c2fa1b5ee4e7493b0e2d101783a15fd",
+"counted": {}
 },
 {
 "case_id": "augustine/block_quote_manual/pdf",
@@ -684,10 +682,10 @@
 "quotation": 563
 },
 "set_aside": {},
-"measured_out": {
+"measured_out": {},
+"possible": {
 "quotation": 563
 },
-"possible": {},
 "page_breaks": 0,
 "product_kind": {
 "prose": {
@@ -701,10 +699,8 @@
 "part_kept_examples": [
 "I have given an imaginary triad of such ordinary anti-Christian arguments; if that be too "
 ],
-"vector_sha256": "7a49a1a9807c5c192442e6522a00ddd9581403ecc62295388e5d17814c62599c",
-"counted": {
-"quotation": 563
-}
+"vector_sha256": "034c2c6b6f18b23423cf6ecd7bc4b1bac29ce9be5c1672871c1be0a38342677e",
+"counted": {}
 },
 {
 "case_id": "augustine/block_quote_note/pdf",
@@ -1499,9 +1495,11 @@
 },
 "set_aside": {},
 "measured_out": {
+"quotation": 11
+},
+"possible": {
 "quotation": 297
 },
-"possible": {},
 "page_breaks": 0,
 "product_kind": {
 "prose": {
@@ -1515,10 +1513,8 @@
 "part_kept_examples": [
 "The LORD is my shepherd; I shall not want. He maketh me to lie down in green pastures: he "
 ],
-"vector_sha256": "a8d338413456f04b56edbfe125b892df319938923ae47c5a44206a5b498c4601",
-"counted": {
-"quotation": 297
-}
+"vector_sha256": "ae9bb19dd1daa90fc903e8acf949d00fe0b5b7c8f2dd47fa70d492853dfd1626",
+"counted": {}
 },
 {
 "case_id": "augustine/scripture_block/pdf",
@@ -3150,10 +3146,10 @@
 "quotation": 585
 },
 "set_aside": {},
-"measured_out": {
+"measured_out": {},
+"possible": {
 "quotation": 585
 },
-"possible": {},
 "page_breaks": 0,
 "product_kind": {
 "prose": {
@@ -3167,10 +3163,8 @@
 "part_kept_examples": [
 "I have given an imaginary triad of such ordinary anti-Christian arguments; if that be too "
 ],
-"vector_sha256": "f8c9cf99f2ed8ac2c77247b72fdae7ffe7fe6397d382649eb68f8f0ef5de0fae",
-"counted": {
-"quotation": 585
-}
+"vector_sha256": "19e845947da18312db45e2cad7e877f904fc5aaa78fd5a150ff36eea9b683b7c",
+"counted": {}
 },
 {
 "case_id": "boethius/block_quote_manual/pdf",
@@ -3420,10 +3414,10 @@
 "quotation": 563
 },
 "set_aside": {},
-"measured_out": {
+"measured_out": {},
+"possible": {
 "quotation": 563
 },
-"possible": {},
 "page_breaks": 0,
 "product_kind": {
 "prose": {
@@ -3437,10 +3431,8 @@
 "part_kept_examples": [
 "I have given an imaginary triad of such ordinary anti-Christian arguments; if that be too "
 ],
-"vector_sha256": "b7627f145396307e27da17718f651ccf1e3bdf1883c4b64a0c0657d46f62c207",
-"counted": {
-"quotation": 563
-}
+"vector_sha256": "80633f69ba7aa0ce5e857b795d25a4b442ffb341db7624dcc3ae8ec705f62891",
+"counted": {}
 },
 {
 "case_id": "boethius/block_quote_note/pdf",
@@ -4235,9 +4227,11 @@
 },
 "set_aside": {},
 "measured_out": {
+"quotation": 11
+},
+"possible": {
 "quotation": 297
 },
-"possible": {},
 "page_breaks": 0,
 "product_kind": {
 "prose": {
@@ -4251,10 +4245,8 @@
 "part_kept_examples": [
 "The LORD is my shepherd; I shall not want. He maketh me to lie down in green pastures: he "
 ],
-"vector_sha256": "c958fe1e46ab425d8ba999ba35e627a9b88257b30b695786805e26412f5777c3",
-"counted": {
-"quotation": 297
-}
+"vector_sha256": "ce989566b72c7ccacd7612e884677af5cf0c7538a977615b44ebb17c270c79a2",
+"counted": {}
 },
 {
 "case_id": "boethius/scripture_block/pdf",
@@ -5887,10 +5879,10 @@
 "quotation": 533
 },
 "set_aside": {},
-"measured_out": {
+"measured_out": {},
+"possible": {
 "quotation": 533
 },
-"possible": {},
 "page_breaks": 0,
 "product_kind": {
 "prose": {
@@ -5904,10 +5896,8 @@
 "part_kept_examples": [
 "With this conclusion I turn back and close the circle which I opened in my first lecture, "
 ],
-"vector_sha256": "743d326ee8e8f9a67e19743fa82533c8b653a7af207a1eb706705c4d627c8462",
-"counted": {
-"quotation": 533
-}
+"vector_sha256": "3b4e3ca4daac6a4b43618ae7a644bc8093b36a092d191350508dfd7a2b7e55ae",
+"counted": {}
 },
 {
 "case_id": "douglass/block_quote_manual/pdf",
@@ -6157,10 +6147,10 @@
 "quotation": 492
 },
 "set_aside": {},
-"measured_out": {
+"measured_out": {},
+"possible": {
 "quotation": 492
 },
-"possible": {},
 "page_breaks": 0,
 "product_kind": {
 "prose": {
@@ -6174,10 +6164,8 @@
 "part_kept_examples": [
 "With this conclusion I turn back and close the circle which I opened in my first lecture, "
 ],
-"vector_sha256": "b127b683c6bd4339dfce28c708359ccbfea2702135df9914c80672717cade5d8",
-"counted": {
-"quotation": 492
-}
+"vector_sha256": "6f4d622044556c7ec169310f8c1c3863868f535cce46f1d314c3ef1e5ee92138",
+"counted": {}
 },
 {
 "case_id": "douglass/block_quote_note/pdf",
@@ -6972,9 +6960,11 @@
 },
 "set_aside": {},
 "measured_out": {
+"quotation": 11
+},
+"possible": {
 "quotation": 297
 },
-"possible": {},
 "page_breaks": 0,
 "product_kind": {
 "prose": {
@@ -6988,10 +6978,8 @@
 "part_kept_examples": [
 "The LORD is my shepherd; I shall not want. He maketh me to lie down in green pastures: he "
 ],
-"vector_sha256": "ba68952643c6e76fa7a7167239749d55fb1ef9f9405134f0e975762331d3bbd8",
-"counted": {
-"quotation": 297
-}
+"vector_sha256": "ed41f39081a9da2909d85610645b34ac1c6081bcc702cc39f084e2dd1f6d9367",
+"counted": {}
 },
 {
 "case_id": "douglass/scripture_block/pdf",
@@ -8647,10 +8635,11 @@
 },
 "set_aside": {},
 "measured_out": {
-"quotation": 509,
 "prose": 246
 },
-"possible": {},
+"possible": {
+"quotation": 509
+},
 "page_breaks": 0,
 "product_kind": {
 "prose": {
@@ -8664,10 +8653,8 @@
 "part_kept_examples": [
 "Thou oughtest to seek earnestly the grace of devotion, to ask it fervently, to wait for it"
 ],
-"vector_sha256": "579ae277439fa9e8d5e29a34138a654f511296729e2d59471f99dbbfb2725c4e",
-"counted": {
-"quotation": 509
-}
+"vector_sha256": "4186b325cbe366201671e136a094725471d41cb967c9b1faf4bff4477bf6caa1",
+"counted": {}
 },
 {
 "case_id": "edwards/block_quote_manual/pdf",
@@ -8928,10 +8915,11 @@
 },
 "set_aside": {},
 "measured_out": {
-"quotation": 480,
 "prose": 246
 },
-"possible": {},
+"possible": {
+"quotation": 480
+},
 "page_breaks": 0,
 "product_kind": {
 "prose": {
@@ -8945,10 +8933,8 @@
 "part_kept_examples": [
 "Thou oughtest to seek earnestly the grace of devotion, to ask it fervently, to wait for it"
 ],
-"vector_sha256": "8705a860393901929eb2cb6def6e5ccd84fab8a2a4fde43b9064489f16786f12",
-"counted": {
-"quotation": 480
-}
+"vector_sha256": "28baaee8c302397dfe7c8030c3c2a8b73d4fb929fd43734a7738448dbadeda4f",
+"counted": {}
 },
 {
 "case_id": "edwards/block_quote_note/pdf",
@@ -9763,10 +9749,12 @@
 },
 "set_aside": {},
 "measured_out": {
-"quotation": 297,
+"quotation": 11,
 "prose": 246
 },
-"possible": {},
+"possible": {
+"quotation": 297
+},
 "page_breaks": 0,
 "product_kind": {
 "prose": {
@@ -9780,10 +9768,8 @@
 "part_kept_examples": [
 "The LORD is my shepherd; I shall not want. He maketh me to lie down in green pastures: he "
 ],
-"vector_sha256": "ad3181fca2e6b839eaabd6f30268c3d495826abb3484cd24f47c72f940f97765",
-"counted": {
-"quotation": 297
-}
+"vector_sha256": "d1fec9ac279d608c8705808c7eebc12d82eed1cdcda646c139b9a7140937b190",
+"counted": {}
 },
 {
 "case_id": "edwards/scripture_block/pdf",
@@ -11483,10 +11469,11 @@
 },
 "set_aside": {},
 "measured_out": {
-"prose": 3626,
+"prose": 3626
+},
+"possible": {
 "quotation": 463
 },
-"possible": {},
 "page_breaks": 0,
 "product_kind": {
 "prose": {
@@ -11500,10 +11487,8 @@
 "part_kept_examples": [
 "I have already observed that, owing to the absence of any recognised general principles, l"
 ],
-"vector_sha256": "b676ae6206dfc435d3b2b0419a8c50ce7b5355df024d7cd20d0bfa4f593dc3bb",
-"counted": {
-"quotation": 463
-}
+"vector_sha256": "46515da819ef8e2bc51cdf9a1540938d62f667f90d9b7c98ab461d7a2c2761f1",
+"counted": {}
 },
 {
 "case_id": "james/block_quote_manual/pdf",
@@ -11764,10 +11749,11 @@
 },
 "set_aside": {},
 "measured_out": {
-"prose": 3626,
+"prose": 3626
+},
+"possible": {
 "quotation": 447
 },
-"possible": {},
 "page_breaks": 0,
 "product_kind": {
 "prose": {
@@ -11781,10 +11767,8 @@
 "part_kept_examples": [
 "I have already observed that, owing to the absence of any recognised general principles, l"
 ],
-"vector_sha256": "b676ae6206dfc435d3b2b0419a8c50ce7b5355df024d7cd20d0bfa4f593dc3bb",
-"counted": {
-"quotation": 447
-}
+"vector_sha256": "9234c18fb01e93e8613ad7fca09523f719ab8707ecf8aa2debb69a260c83a5f5",
+"counted": {}
 },
 {
 "case_id": "james/block_quote_note/pdf",
@@ -12600,9 +12584,11 @@
 "set_aside": {},
 "measured_out": {
 "prose": 3626,
+"quotation": 11
+},
+"possible": {
 "quotation": 297
 },
-"possible": {},
 "page_breaks": 0,
 "product_kind": {
 "prose": {
@@ -12616,10 +12602,8 @@
 "part_kept_examples": [
 "The LORD is my shepherd; I shall not want. He maketh me to lie down in green pastures: he "
 ],
-"vector_sha256": "8eacebea42094cae2b67e39b9b6c092bc722390440fcab2cbb460547245f263f",
-"counted": {
-"quotation": 297
-}
+"vector_sha256": "81b5a0e02db79ee4eeeb21de308d52d30fd5be0b59edbd9b93127af8cfb2af5a",
+"counted": {}
 },
 {
 "case_id": "james/scripture_block/pdf",
@@ -14299,10 +14283,10 @@
 "quotation": 503
 },
 "set_aside": {},
-"measured_out": {
+"measured_out": {},
+"possible": {
 "quotation": 503
 },
-"possible": {},
 "page_breaks": 0,
 "product_kind": {
 "prose": {
@@ -14316,10 +14300,8 @@
 "part_kept_examples": [
 "Let us look, O Lord, upon the heavens, the work of Thy fingers; clear from our eyes that c"
 ],
-"vector_sha256": "1431712ab6e9e49851fbd40ab6e41607f11efe778f12aad9af1da865ef1b84cd",
-"counted": {
-"quotation": 503
-}
+"vector_sha256": "c3b605a37ceac0f768dcdfd7a4f9d236dce32baf685ed6e8e445d3413c5f7575",
+"counted": {}
 },
 {
 "case_id": "newman/block_quote_manual/pdf",
@@ -14569,10 +14551,10 @@
 "quotation": 480
 },
 "set_aside": {},
-"measured_out": {
+"measured_out": {},
+"possible": {
 "quotation": 480
 },
-"possible": {},
 "page_breaks": 0,
 "product_kind": {
 "prose": {
@@ -14586,10 +14568,8 @@
 "part_kept_examples": [
 "Let us look, O Lord, upon the heavens, the work of Thy fingers; clear from our eyes that c"
 ],
-"vector_sha256": "54cf83cee3c81f424269f3f782e37e432d72a43c40a8b2350207801c8f19e1fc",
-"counted": {
-"quotation": 480
-}
+"vector_sha256": "2332650a685a009c60d41cd1522c9f7728214948b42ebb233caada8237ee48e9",
+"counted": {}
 },
 {
 "case_id": "newman/block_quote_note/pdf",
@@ -15384,9 +15364,11 @@
 },
 "set_aside": {},
 "measured_out": {
+"quotation": 11
+},
+"possible": {
 "quotation": 297
 },
-"possible": {},
 "page_breaks": 0,
 "product_kind": {
 "prose": {
@@ -15400,10 +15382,8 @@
 "part_kept_examples": [
 "The LORD is my shepherd; I shall not want. He maketh me to lie down in green pastures: he "
 ],
-"vector_sha256": "3b96598bef6cdc7e64d6c227b36792019b0aa989ae6b4f399f0822d14d4b1709",
-"counted": {
-"quotation": 297
-}
+"vector_sha256": "6c45b27b29b554d140a3d9ad4ac8732bb3f356dff13cd6f38e6d5811118c36dc",
+"counted": {}
 },
 {
 "case_id": "newman/scripture_block/pdf",
@@ -16767,11 +16747,11 @@
 "flag": "on",
 "control": "prose",
 "is_control": false,
-"deviation": 0.46414973245807495,
-"action": "monitor",
+"deviation": 0.3928639227207322,
+"action": "no_action",
 "measurement": "matter",
 "words": 1758,
-"quote_guard_applied": true
+"quote_guard_applied": false
 },
 {
 "case_id": "augustine/block_quote_manual/paste",
@@ -16887,11 +16867,11 @@
 "flag": "on",
 "control": "prose",
 "is_control": false,
-"deviation": 0.46414973245807495,
-"action": "monitor",
+"deviation": 0.3949375739176307,
+"action": "no_action",
 "measurement": "matter",
 "words": 1756,
-"quote_guard_applied": true
+"quote_guard_applied": false
 },
 {
 "case_id": "augustine/block_quote_note/paste",
@@ -17487,11 +17467,11 @@
 "flag": "on",
 "control": "prose",
 "is_control": false,
-"deviation": 0.45206149055953637,
+"deviation": 0.4382363236717659,
 "action": "monitor",
 "measurement": "matter",
 "words": 1718,
-"quote_guard_applied": true
+"quote_guard_applied": false
 },
 {
 "case_id": "augustine/scripture_block/paste",
@@ -17967,7 +17947,7 @@
 "flag": "on",
 "control": "prose",
 "is_control": false,
-"deviation": 0.4328790498207054,
+"deviation": 0.4098785422812378,
 "action": "monitor",
 "measurement": "matter",
 "words": 1579,
@@ -18087,7 +18067,7 @@
 "flag": "on",
 "control": "prose",
 "is_control": false,
-"deviation": 0.4328790498207054,
+"deviation": 0.41452066358731,
 "action": "monitor",
 "measurement": "matter",
 "words": 1577,
@@ -18687,7 +18667,7 @@
 "flag": "on",
 "control": "prose",
 "is_control": false,
-"deviation": 0.4241094265390617,
+"deviation": 0.41788302652622655,
 "action": "monitor",
 "measurement": "matter",
 "words": 1539,
@@ -19167,7 +19147,7 @@
 "flag": "on",
 "control": "prose",
 "is_control": false,
-"deviation": 0.3706945353283989,
+"deviation": 0.3882851055213931,
 "action": "no_action",
 "measurement": "matter",
 "words": 1751,
@@ -19287,7 +19267,7 @@
 "flag": "on",
 "control": "prose",
 "is_control": false,
-"deviation": 0.3706945353283989,
+"deviation": 0.3884948001227665,
 "action": "no_action",
 "measurement": "matter",
 "words": 1745,
@@ -19887,7 +19867,7 @@
 "flag": "on",
 "control": "prose",
 "is_control": false,
-"deviation": 0.36771862535496713,
+"deviation": 0.3345162193494243,
 "action": "no_action",
 "measurement": "matter",
 "words": 1716,
@@ -20367,11 +20347,11 @@
 "flag": "on",
 "control": "prose",
 "is_control": false,
-"deviation": 0.5681532213795941,
+"deviation": 0.5694267173997736,
 "action": "monitor",
 "measurement": "matter",
 "words": 1650,
-"quote_guard_applied": true
+"quote_guard_applied": false
 },
 {
 "case_id": "edwards/block_quote_manual/paste",
@@ -20487,11 +20467,11 @@
 "flag": "on",
 "control": "prose",
 "is_control": false,
-"deviation": 0.5681532213795941,
+"deviation": 0.5671457482524223,
 "action": "monitor",
 "measurement": "matter",
 "words": 1645,
-"quote_guard_applied": true
+"quote_guard_applied": false
 },
 {
 "case_id": "edwards/block_quote_note/paste",
@@ -21087,11 +21067,11 @@
 "flag": "on",
 "control": "prose",
 "is_control": false,
-"deviation": 0.5648480950670061,
+"deviation": 0.5668782300011902,
 "action": "monitor",
 "measurement": "matter",
 "words": 1611,
-"quote_guard_applied": true
+"quote_guard_applied": false
 },
 {
 "case_id": "edwards/scripture_block/paste",
@@ -21567,11 +21547,11 @@
 "flag": "on",
 "control": "prose",
 "is_control": false,
-"deviation": 0.3941563031473547,
+"deviation": 0.37527611102978803,
 "action": "no_action",
 "measurement": "matter",
 "words": 1723,
-"quote_guard_applied": true
+"quote_guard_applied": false
 },
 {
 "case_id": "james/block_quote_manual/paste",
@@ -21687,11 +21667,11 @@
 "flag": "on",
 "control": "prose",
 "is_control": false,
-"deviation": 0.3941563031473547,
+"deviation": 0.37290237960599265,
 "action": "no_action",
 "measurement": "matter",
 "words": 1720,
-"quote_guard_applied": true
+"quote_guard_applied": false
 },
 {
 "case_id": "james/block_quote_note/paste",
@@ -22287,11 +22267,11 @@
 "flag": "on",
 "control": "prose",
 "is_control": false,
-"deviation": 0.40428544322015425,
+"deviation": 0.41322366915434317,
 "action": "monitor",
 "measurement": "matter",
 "words": 1688,
-"quote_guard_applied": true
+"quote_guard_applied": false
 },
 {
 "case_id": "james/scripture_block/paste",
@@ -22767,7 +22747,7 @@
 "flag": "on",
 "control": "prose",
 "is_control": false,
-"deviation": 0.5090659790488014,
+"deviation": 0.4992947533140873,
 "action": "monitor",
 "measurement": "matter",
 "words": 1736,
@@ -22887,7 +22867,7 @@
 "flag": "on",
 "control": "prose",
 "is_control": false,
-"deviation": 0.5090659790488014,
+"deviation": 0.49980641284929295,
 "action": "monitor",
 "measurement": "matter",
 "words": 1734,
@@ -23487,7 +23467,7 @@
 "flag": "on",
 "control": "prose",
 "is_control": false,
-"deviation": 0.5092669341343591,
+"deviation": 0.5191208954333597,
 "action": "monitor",
 "measurement": "matter",
 "words": 1695,

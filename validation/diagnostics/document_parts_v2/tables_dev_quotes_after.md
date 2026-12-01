@@ -6,11 +6,11 @@
 | block_quote | pdf | 6 | 0% / 0% | 9% / 9% | -0.008 / -0.019 | 0% | 0 |
 | block_quote_manual | paste | 6 | 100% / 100% | 9% / 9% | +0.004 / +0.004 | 0% | 0 |
 | block_quote_manual | paste_word | 6 | 0% / 0% | 9% / 9% | -0.016 / -0.016 | 0% | 0 |
-| block_quote_manual | docx | 6 | 0% / 100% | 9% / 9% | -0.019 / -0.002 | 100% | 0 |
+| block_quote_manual | docx | 6 | 0% / 0% | 9% / 9% | -0.019 / -0.019 | 0% | 0 |
 | block_quote_manual | pdf | 6 | 0% / 0% | 9% / 9% | -0.007 / -0.012 | 0% | 0 |
 | block_quote_note | paste | 6 | 100% / 100% | 9% / 9% | +0.004 / +0.004 | 0% | 0 |
 | block_quote_note | paste_word | 6 | 0% / 0% | 9% / 9% | -0.016 / -0.016 | 0% | 0 |
-| block_quote_note | docx | 6 | 0% / 100% | 9% / 9% | -0.018 / -0.002 | 100% | 0 |
+| block_quote_note | docx | 6 | 0% / 0% | 9% / 9% | -0.018 / -0.018 | 0% | 0 |
 | block_quote_note | pdf | 6 | 0% / 0% | 9% / 9% | -0.010 / -0.000 | 0% | 0 |
 | block_quotes_many | paste | 6 | 100% / 100% | 9% / 9% | +0.005 / +0.005 | 0% | 0 |
 | block_quotes_many | paste_word | 6 | 0% / 0% | 9% / 9% | -0.015 / -0.015 | 0% | 0 |
@@ -30,7 +30,7 @@
 | prose_indented_own | pdf | 6 |  | 8% / 8% |  |  | 0 |
 | scripture_block | paste | 6 | 100% / 100% | 9% / 9% | +0.001 / +0.001 | 0% | 0 |
 | scripture_block | paste_word | 6 | 4% / 4% | 9% / 9% | -0.006 / -0.006 | 0% | 0 |
-| scripture_block | docx | 6 | 4% / 100% | 9% / 9% | -0.010 / -0.004 | 100% | 0 |
+| scripture_block | docx | 6 | 4% / 4% | 9% / 9% | -0.010 / -0.010 | 0% | 0 |
 | scripture_block | pdf | 6 | 4% / 4% | 9% / 9% | -0.007 / -0.010 | 0% | 0 |
 | scripture_short | paste | 6 | 0% / 0% | 9% / 9% | -0.009 / -0.009 | 0% | 0 |
 | scripture_short | paste_word | 6 | 0% / 0% | 9% / 9% | -0.005 / -0.005 | 0% | 0 |
