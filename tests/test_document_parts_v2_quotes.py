@@ -329,3 +329,238 @@ def test_hashes_only_writes_only_hashes(tmp_path, monkeypatch, capsys):
     assert sorted(p.name for p in tmp_path.iterdir()) == ["hashes_fresh_quotes_before.json"]
     printed = capsys.readouterr().out
     assert "2" in printed and "deviation" not in printed
+
+
+# ── After the quote rules (Task B6) ──────────────────────────────────────────
+
+
+def test_page_break_count_ignores_fact_lines_and_tags():
+    from original.features.docx_facts import ParagraphFacts, encode
+    from original.features.matter import DOCX_TAG, PDF_TAG
+
+    fact = encode(ParagraphFacts(True, 5, True, False, False, False, False))
+    text = f"one\n\x1f\ntwo\n\x1f\x1f\nthree\n{fact}\nfour" + PDF_TAG + DOCX_TAG
+    assert len(MC.PAGE_BREAK.findall(text)) == 2
+
+
+def test_transition_past_papers_carry_one_plain_scripture_block_each():
+    past = MC.transition_baselines("edwards")
+    plain = MC.baseline_texts("edwards")
+    assert len(past) == len(plain) == 4 == len(C.TRANSITION_SCRIPTURE)
+    for text, base, src in zip(past, plain, C.TRANSITION_SCRIPTURE, strict=True):
+        assert "\x1f" not in text  # no fact line, no tag, no page mark
+        quote = f"{src['text']} {src['ref']}"
+        assert f"\n\n{quote}\n\n" in text
+        assert sum(s["text"] in text for s in C.TRANSITION_SCRIPTURE) == 1
+        assert text.replace(f" {src['lead']}\n\n{quote}", "", 1) == base
+
+
+def test_transition_scripture_is_a_block_and_not_used_elsewhere():
+    texts = [s["text"] for s in C.TRANSITION_SCRIPTURE]
+    assert len(set(texts)) == 4
+    for s in C.TRANSITION_SCRIPTURE:
+        assert len(s["text"].split()) >= 60
+        assert s["lead"].endswith(":")
+        assert s["text"] != C.SCRIPTURE_BLOCK["text"]
+
+
+def test_after_cases_differ_from_before_only_by_fact_lines_and_tag():
+    import lzma
+
+    from original.features.docx_facts import is_docx_read, without_facts
+
+    def read(name):
+        with lzma.open(FOLDER / name, "rt", encoding="utf-8") as fh:
+            lines = [json.loads(line) for line in fh]
+        return lines[0]["_meta"], {r["case_id"]: r for r in lines[1:]}
+
+    meta_b, before = read("cases_quotes.jsonl.xz")
+    meta_a, after = read("cases_quotes_after.jsonl.xz")
+    assert meta_a["extraction"] == "after" and meta_a["baselines"] == meta_b["baselines"]
+    assert set(after) == set(before)
+    for cid, r in after.items():
+        assert r["text_matches_before"], cid
+        assert without_facts(r["text"]) == before[cid]["text"], cid
+        assert is_docx_read(r["text"]) == (r["input"] == "docx"), cid
+        if r["input"] != "docx":
+            assert r["text"] == before[cid]["text"], cid
+
+
+def _docx_record(author: str, variant: str) -> dict:
+    """A quotation case read from its .docx by today's extractor, labelled as
+    ``make_cases.reextract_quotes`` labels it (no PDF, so one page)."""
+    from original.upload_utils import extract_text_from_bytes
+
+    doc = MC.build(author, variant, "docx")
+    text = extract_text_from_bytes(MC.render_docx(doc), "case.docx")
+    res = MC.L.align(text, MC.flow_units(doc), MC.floating_units(doc, 1))
+    return {
+        "case_id": f"{author}/{variant}/docx",
+        "author": author,
+        "variant": variant,
+        "format": MC.FORMAT_OF.get(variant, "prose only"),
+        "input": "docx",
+        "text": text,
+        "labels": MC.L.rle(res["labels"]),
+    }
+
+
+def test_counted_holds_the_quote_and_no_prose():
+    R = _run()
+    rec = _docx_record("edwards", "block_quote")
+    with R._as_worker(False):
+        off = R.segment(rec, "off", with_hash=True)
+        on = R.segment(rec, "on", with_hash=True)
+    assert off["counted"] == {}
+    assert on["counted"] == {"quotation": on["chars"]["quotation"]}
+    assert on["measured_out"]["quotation"] == on["chars"]["quotation"]
+
+
+def test_counted_is_empty_for_own_indented_writing():
+    R = _run()
+    rec = _docx_record("edwards", "neg_indented_own")
+    with R._as_worker(False):
+        on = R.segment(rec, "on", with_hash=True)
+    assert on["counted"] == {}
+    assert on["possible"].get("prose", 0) > 0  # listed for the teacher, measured
+
+
+def test_rows_without_hash_carry_no_count():
+    R = _run()
+    rec, _ = _hand_record()
+    assert "counted" not in R.segment(rec, "on")
+    assert R.segment(rec, "on", with_hash=True)["counted"] == {}
+
+
+def _crow(case_id: str, flag: str, sha: str, prose: int = 0) -> dict:
+    author, variant, inp = case_id.split("/")
+    return {
+        "case_id": case_id,
+        "author": author,
+        "variant": variant,
+        "input": inp,
+        "flag": flag,
+        "vector_sha256": sha,
+        "counted": {"prose": prose} if prose else {},
+    }
+
+
+def test_criteria_pass_when_nothing_but_docx_moved(tmp_path, monkeypatch):
+    R = _run()
+    monkeypatch.setattr(R, "HERE", tmp_path)
+    ids = ["a/block_quote/paste", "a/block_quote/pdf", "a/block_quote/docx"]
+    before = [{"case_id": c, "flag": f, "vector_sha256": c + f} for c in ids for f in R.FLAGS]
+    (tmp_path / "hashes_fresh_quotes_before.json").write_text(json.dumps({"rows": before}))
+    rows = [_crow(c, f, c + f) for c in ids[:2] for f in R.FLAGS]
+    rows += [_crow(ids[2], "off", ids[2] + "off"), _crow(ids[2], "on", "moved")]
+    c = R.criteria(rows, "fresh")
+    assert c["1_no_prose_in_counted_quotes"]["verdict"] == "pass"
+    assert c["2_non_docx_unchanged"]["verdict"] == "pass"
+    assert c["2_non_docx_unchanged"]["compared"] == 4
+    assert c["docx_switch_off_unchanged"] == {"compared": 1, "differ": []}
+
+
+def test_criteria_fail_and_name_the_records(tmp_path, monkeypatch):
+    R = _run()
+    monkeypatch.setattr(R, "HERE", tmp_path)
+    before = [{"case_id": "a/v/paste", "flag": "on", "vector_sha256": "x"}]
+    # The dev "before" run's rows are read when no hashes were pinned.
+    (tmp_path / "rows_dev_quotes.json").write_text(json.dumps({"segmentation": before}))
+    rows = [_crow("a/v/paste", "on", "y"), _crow("a/v/docx", "on", "z", prose=7)]
+    rows.append(_crow("a/w/pdf", "off", "q"))
+    c = R.criteria(rows, "dev")
+    one, two = c["1_no_prose_in_counted_quotes"], c["2_non_docx_unchanged"]
+    assert one["verdict"] == "fail"
+    assert one["nonzero"] == [{"case_id": "a/v/docx", "flag": "on", "prose_chars": 7}]
+    assert two["verdict"] == "fail" and two["before"] == "rows_dev_quotes.json"
+    assert two["differ"] == [{"case_id": "a/v/paste", "flag": "on"}]
+    assert two["missing"] == [{"case_id": "a/w/pdf", "flag": "off"}]  # a .docx is not compared
+
+
+def test_inline_measuring_uses_the_pool_environment_and_puts_it_back(monkeypatch):
+    import logging
+    import os
+
+    from original.features import block_quotes
+
+    R = _run()
+    monkeypatch.setenv("NULL_MODEL", "impostor")
+    monkeypatch.delenv("ORIGINAL_DB", raising=False)
+    monkeypatch.setattr(R, "NO_GUARD", [True])
+    st = sys.modules.get("sentence_transformers", "absent")
+    level = logging.root.manager.disable
+
+    def probe(_):
+        return (
+            os.environ["NULL_MODEL"],
+            os.environ.get("ORIGINAL_DB"),
+            sys.modules.get("sentence_transformers", "absent"),
+            block_quotes.GUARD,
+        )
+
+    assert R._map(probe, [0], 1) == [("none", ":memory:", None, False)]
+    assert os.environ["NULL_MODEL"] == "impostor" and "ORIGINAL_DB" not in os.environ
+    assert sys.modules.get("sentence_transformers", "absent") is st
+    assert logging.root.manager.disable == level
+    assert block_quotes.GUARD is True
+
+
+@pytest.mark.parametrize(
+    "extra", [[], ["--segment-only"], ["--after", "--segment-only"], ["--after", "--no-guard"]]
+)
+def test_fresh_split_reads_only_through_the_one_after_run(tmp_path, monkeypatch, capsys, extra):
+    R = _run()
+    monkeypatch.setattr(R, "HERE", tmp_path)
+    monkeypatch.setattr(R, "load", lambda *a, **k: pytest.fail("cases were read"))
+    monkeypatch.setattr(sys, "argv", ["run.py", "--cases", "quotes", "--split", "fresh", *extra])
+    with pytest.raises(SystemExit) as e:
+        R.main()
+    assert e.value.code == 2
+    assert "--split fresh" in capsys.readouterr().err
+    assert list(tmp_path.iterdir()) == []
+
+
+@pytest.mark.parametrize("extra", [["--split", "fresh"], ["--no-guard"], ["--segment-only"]])
+def test_transition_runs_only_on_dev_with_both_arms(monkeypatch, capsys, extra):
+    R = _run()
+    monkeypatch.setattr(R, "transition", lambda workers: pytest.fail("ran"))
+    monkeypatch.setattr(sys, "argv", ["run.py", "--transition", *extra])
+    with pytest.raises(SystemExit) as e:
+        R.main()
+    assert e.value.code == 2 and "--transition" in capsys.readouterr().err
+
+
+def test_transition_summary_reads_the_jump_the_guard_prevents():
+    R = _run()
+    rows = []
+    for a, raw in (("x", 0.70), ("y", 0.55)):
+        for new, dev in (("block_quote/docx/after", 0.50), ("block_quote/docx/before", 0.49)):
+            counted = new.endswith("after")
+            for flag, arm, d in (
+                ("off", "guard", dev),
+                ("on", "guard", dev),
+                ("on", "no_guard", raw if counted else dev),
+            ):
+                rows.append(
+                    {
+                        "author": a,
+                        "new": new,
+                        "flag": flag,
+                        "arm": arm,
+                        "repeat": False,
+                        "deviation": d,
+                        "action": "schedule_conversation" if d >= 0.62 else "monitor",
+                        "quote_guard_applied": counted and flag == "on" and arm == "guard",
+                        "block_quote_rate": 0.5,
+                        "past_block_quote_rate": 0.0,
+                    }
+                )
+        rows.append({**rows[-5], "repeat": True})
+    s = R.transition_summary(rows)
+    after = s["by_new"]["block_quote/docx/after"]
+    assert after["n"] == 2 and after["guard_applied"] == 2
+    assert after["mean_jump"] == pytest.approx(0.125)
+    assert after["band_up_without_guard"] == 1
+    assert s["by_new"]["block_quote/docx/before"]["mean_jump"] == 0
+    assert s["after_minus_before_with_guard"]["mean"] == pytest.approx(0.01)
+    assert s["determinism"] == {"repeats": 2, "identical": True}
