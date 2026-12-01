@@ -2,9 +2,10 @@
 (``MATTER_SPLITTER_ENABLED``; ``features.matter.find_parts``).
 
 The .docx reader does not decide anything: it writes a fact line before each
-paragraph in a quotation style or indented past the body
-(``features.docx_facts``). The decision is made here, at measurement, so the
-splitter's rules version and the backfill cover it.
+paragraph in a quotation style, each list item, each heading, and each
+paragraph indented past the body (``features.docx_facts``). The decision
+is made here, at measurement, so the splitter's rules version and the
+backfill cover it.
 
 Fact lines count only in a text that ends with the .docx tag
 (``docx_facts.is_docx_read``): a text read from a .docx since fact lines were
@@ -40,11 +41,11 @@ teacher.
 The writer's own indented text (a prayer, a poem, an outline, a letter) is
 the failure to avoid. An indent only means something against the body's
 usual indent, and the reader measures that on paragraphs of at least
-``BODY_WORDS`` words. Only a paragraph that carries no fact line at all is
-taken as that body: one in a quotation style is a quote, and when it is the
-paper's only long paragraph the reader's usual indent is the quote's. A
-paper with no long paragraph free of facts (only short paragraphs, or short
-ones and a long quote) has no measured body indent, so there an indent with
+``BODY_WORDS`` words that are not list items, headings or in a quotation
+style. Every such paragraph carries a fact line, so only a long paragraph
+with no fact line at all is taken as that body here. A paper with none
+(only short paragraphs, or short ones beside a long quote, long list items
+or a long heading) has no measured body indent, so there an indent with
 another sign is only possible; a quotation style still counts, since it is
 a style and not an indent.
 

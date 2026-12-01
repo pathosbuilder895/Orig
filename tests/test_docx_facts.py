@@ -431,6 +431,61 @@ def test_list_and_heading_bits():
     assert not got["No numbering here."].list_item
 
 
+def test_every_list_item_and_heading_gets_a_fact_line():
+    """Whatever its indent, so no list item or heading can stand in for the
+    body (``features.block_quotes``). Their text is what it was."""
+
+    def build(doc):
+        doc.add_paragraph(LONG)
+        doc.add_paragraph("A numbered point at the body's indent.", style="List Number")
+        doc.add_paragraph("A Plain Heading", style="Heading 1")
+        doc.add_paragraph("A Title", style="Title")
+        doc.add_paragraph("A plain line of the writer's own.")
+
+    text = _read(build)
+    got = _facts(text)
+    assert set(got) == {"A numbered point at the body's indent.", "A Plain Heading", "A Title"}
+    point = got["A numbered point at the body's indent."]
+    assert point.list_item and not point.heading_style and point.extra_left_tenths == 0
+    for heading in ("A Plain Heading", "A Title"):
+        assert got[heading].heading_style and got[heading].extra_left_tenths == 0
+    assert _old(text) == "\n\n".join(
+        [
+            LONG,
+            "A numbered point at the body's indent.",
+            "A Plain Heading",
+            "A Title",
+            "A plain line of the writer's own.",
+        ]
+    )
+
+
+def test_the_usual_indent_and_spacing_skip_lists_headings_and_quotes():
+    """The body's usual indent and spacing come only from long paragraphs
+    that are not list items, headings or in a quotation style. Here long list
+    items and a long quote, single spaced and set in half an inch, outnumber
+    the one double-spaced body paragraph: the body still sets the values."""
+    from docx.shared import Inches
+
+    def build(doc):
+        doc.add_paragraph(LONG).paragraph_format.line_spacing = 2.0
+        for _ in range(3):
+            item = doc.add_paragraph(LONG, style="List Number")
+            item.paragraph_format.left_indent = Inches(0.5)
+            item.paragraph_format.line_spacing = 1.0
+        quote = doc.add_paragraph(LONG, style="Quote")
+        quote.paragraph_format.left_indent = Inches(0.5)
+        quote.paragraph_format.line_spacing = 1.0
+        hand = doc.add_paragraph("Set in by hand, single spaced.")
+        hand.paragraph_format.left_indent = Inches(0.5)
+        hand.paragraph_format.line_spacing = 1.0
+
+    got = _facts(_read(build))
+    assert got["Set in by hand, single spaced."] == ParagraphFacts(
+        False, 5, False, True, False, False, False
+    )
+
+
 def test_footnote_reference_bit():
     from docx.oxml import OxmlElement
     from docx.shared import Inches

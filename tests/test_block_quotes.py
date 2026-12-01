@@ -378,18 +378,30 @@ def test_own_indented_writing_is_not_verified(own):
     assert find_parts(text).quotes == []
 
 
+#: The writer's own outline, five short lines set in by hand; two end in a
+#: citation in brackets, two in a colon.
+OUTLINE = [
+    "My outline for the term:",
+    "First, read the whole letter (Romans 1-8).",
+    "Then the hard chapter, slowly:",
+    "Last, write it out in my own words (my notes).",
+    "And pray over it.",
+]
+#: Long items of the writer's own numbered list (25 words or more each).
+LONG_POINTS = [
+    "I will read the letter slowly over the whole term and keep a notebook of every "
+    "question I have about it so that by the end I can answer most of them myself.",
+    "I will meet with two others from the class each week and compare what we have "
+    "written, so that each of us hears the questions the others could not answer alone.",
+]
+
+
 def test_a_paper_of_short_indented_paragraphs_has_nothing_verified():
     """No paragraph of 25 words or more free of fact lines: the reader never
     measured the body's indent (it took 0, or a long quote's), so every
     indented paragraph carries a fact line. Indent signs then prove nothing;
     none is verified."""
-    lines = [
-        "My outline for the term:",
-        "First, read the whole letter (Romans 1-8).",
-        "Then the hard chapter, slowly:",
-        "Last, write it out in my own words (my notes).",
-        "And pray over it.",
-    ]
+    lines = OUTLINE
     text = _read([(t, "own_indented") for t in lines])
     found = bq.find(text)
     assert found.verified == [] and len(found.possible) == len(lines)
@@ -417,6 +429,43 @@ def test_a_paper_of_short_indented_paragraphs_has_nothing_verified():
     # A long paragraph that is itself indented past the body does not.
     indented = _stored([(LONG, INDENT), (cited, INDENT)])
     assert bq.find(indented).verified == []
+
+
+def test_a_long_list_item_or_heading_is_never_the_body():
+    """Every list item and heading carries a fact line, and the reader leaves
+    them out of the body's usual indent and spacing. So a long numbered item
+    is never the measured body: in a paper whose only long paragraphs are
+    list items or a heading, the writer's own lines set in by hand, citations
+    and all, stay possible, and the list item is never a quote."""
+    text = _read([(LONG_POINTS[0], "list"), *[(t, "own_indented") for t in OUTLINE]])
+    found = bq.find(text)
+    assert found.verified == []
+    assert found.possible == [_line_range(text, t) for t in OUTLINE]
+    facts = {text[a:b]: f for _, a, b, f in facts_by_paragraph(text)}
+    assert facts[LONG_POINTS[0]].list_item  # recorded, so never the body
+    # A short quote set in by hand with its citation: verified beside a body,
+    # only possible when the long paragraphs are list items or a heading.
+    cited = "Nay, in all these things we are more than conquerors (Romans 8:37)."
+    for items in (
+        [(t, "list") for t in LONG_POINTS] + [(cited, "quote_manual")],
+        [(LONG, "heading"), *[(t, "own_indented") for t in OUTLINE], (cited, "quote_manual")],
+    ):
+        text = _read(items)
+        found = bq.find(text)
+        assert found.verified == [], [i[1] for i in items]
+        assert _line_range(text, cited) in found.possible
+        assert find_parts(text).quotes == []
+
+
+def test_a_body_paragraph_lets_a_cited_quote_verify_beside_a_list():
+    cited = QUOTE + " (Romans 8:37-39)."
+    for items in (
+        [(LONG, "body"), (cited, "quote_manual")],
+        [(LONG, "body"), *[(t, "list") for t in LONG_POINTS], (cited, "quote_manual")],
+    ):
+        text = _read(items)
+        assert bq.find(text) == bq.QuoteParts([_line_range(text, cited)], [])
+        assert [(r.start, r.end) for r in find_parts(text).quotes] == [_line_range(text, cited)]
 
 
 # ── matter.find_parts ────────────────────────────────────────────────────────

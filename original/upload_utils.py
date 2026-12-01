@@ -24,11 +24,13 @@ line) where the file breaks a page, in the blank line that stood there:
 
     Two more things, both made of the same invisible characters
     (``features.docx_facts``). A fact line, alone on its line just before
-    the text of each paragraph in a quotation style or indented further
-    than the body (by at least a tenth of an inch, with no hanging first
-    line), records how that paragraph looks: the quotation style, the extra
-    left indent in tenths of an inch, a right indent, line spacing tighter
-    than the body's, a footnote reference, a list item, a heading style.
+    the text of each paragraph in a quotation style, each list item, each
+    heading, and each paragraph indented further than the body (by at least
+    a tenth of an inch, with no hanging first line), records how that
+    paragraph looks: the quotation style, the extra left indent in tenths of
+    an inch, a right indent, line spacing tighter than the body's, a
+    footnote reference, a list item, a heading style. The body's indent and
+    spacing are read from its long paragraphs that are none of those three.
     These are facts only; whether a paragraph is a block quote is decided
     when the paper is measured with the splitter on. And every .docx with
     text ends with ``matter.DOCX_TAG``, so a .docx read with facts can be
@@ -321,11 +323,14 @@ def _usual(values: list):
 
 
 def _facts_of(f: dict, usual_left: int, usual_spacing) -> ParagraphFacts | None:
-    """The facts for one paragraph's format ``f``, or None when it is neither
-    in a quotation style nor indented past the body (by at least a tenth of
-    an inch, without a hanging first line)."""
+    """The facts for one paragraph's format ``f``, or None when it is not in
+    a quotation style, not a list item, not a heading and not indented past
+    the body (by at least a tenth of an inch, without a hanging first line).
+    Every list item and heading gets facts whatever its indent, so neither
+    can pass for the body (``features.block_quotes``)."""
     tenths = min(15, max(0, (f["left"] - usual_left) // _TENTH))
-    if not f["quote"] and not (tenths >= 1 and f["first"] >= 0):
+    styled = f["quote"] or f["list"] or f["heading"]
+    if not styled and not (tenths >= 1 and f["first"] >= 0):
         return None
     tight = (
         usual_spacing is not None
@@ -348,9 +353,10 @@ def _paragraph_facts(doc, paragraphs: list) -> list[ParagraphFacts | None] | Non
     document's own values cannot be read (then no paragraph gets facts and
     the text carries no tag: exactly what the reader returned before facts).
     The body's usual left indent and line spacing are the most common among
-    paragraphs of at least ``_BODY_WORDS`` words (none: indent 0, spacing
-    unknown). Reading facts never fails an upload: a paragraph whose
-    formatting cannot be read gets no facts and its text as before."""
+    paragraphs of at least ``_BODY_WORDS`` words that are not list items,
+    headings or in a quotation style (none: indent 0, spacing unknown).
+    Reading facts never fails an upload: a paragraph whose formatting cannot
+    be read gets no facts and its text as before."""
     try:
         defaults = doc.styles.element.find(f"{_w('docDefaults')}/{_w('pPrDefault')}/{_w('pPr')}")
     except Exception as exc:
@@ -369,7 +375,9 @@ def _paragraph_facts(doc, paragraphs: list) -> list[ParagraphFacts | None] | Non
         body = [
             f
             for p, f in zip(paragraphs, formats, strict=True)
-            if f is not None and len(p.text.split()) >= _BODY_WORDS
+            if f is not None
+            and not (f["list"] or f["heading"] or f["quote"])
+            and len(p.text.split()) >= _BODY_WORDS
         ]
         usual_left = _usual([f["left"] for f in body]) or 0
         usual_spacing = _usual([f["spacing"] for f in body])

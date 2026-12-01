@@ -24,7 +24,7 @@ from original import evidence as ev
 from original import upload_utils as uu
 from original.features import matter
 from original.features import preprocess as pp
-from original.features.docx_facts import without_facts
+from original.features.docx_facts import ParagraphFacts, encode, without_facts
 from original.features.matter import (
     DOCX_TAG,
     FACT_LINE,
@@ -108,9 +108,14 @@ def test_a_style_that_starts_a_new_page_is_read():
         doc.add_paragraph("Smith, Jo. A Book. Press, 2020.")
 
     text = uu.extract_text_from_bytes(_docx(build), "p.docx")
+    # The heading carries its fact line (every heading does), after the break.
+    heading = encode(ParagraphFacts(False, 0, False, False, False, False, True))
     assert text == (
+        "First page prose." + PAGE_BREAK + heading + "\nWorks Cited\n\n"
+        + "Smith, Jo. A Book. Press, 2020." + DOCX_TAG
+    )  # fmt: skip
+    assert without_facts(text) == (
         "First page prose." + PAGE_BREAK + "Works Cited\n\nSmith, Jo. A Book. Press, 2020."
-        + DOCX_TAG
     )  # fmt: skip
 
 
