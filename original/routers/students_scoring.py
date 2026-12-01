@@ -17,6 +17,7 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, Request
 
 from .. import measurement as _measurement
+from ..constants import ALL_FEATURE_CODES
 from ..features import block_quotes as _bq
 from ..features import feature_flags as _ff
 from ..features import part_overrides as _po
@@ -85,6 +86,24 @@ def _score_source(request: Request | None) -> str:
         return "practice"
     principal = getattr(getattr(request, "state", None), "principal", None)
     return "exam" if principal is not None and principal.role == "student" else "staff"
+
+
+#: Feature code -> its position in the feature vector.
+_CODE_INDEX = {code: i for i, code in enumerate(ALL_FEATURE_CODES)}
+
+
+def _opportunity_count(result, mask) -> int:
+    """How many features the opportunity mask itself left out ("on") or would
+    leave out ("shadow"), for its audit line: the codes in
+    ``unmeasured_features`` that the route's own mask marks. That list also
+    names a feature the block-quote guard left out, which is no opportunity
+    fault and has its own line (``block_quote_guard``). Whenever the guard
+    did not apply this is ``len(unmeasured_features)``, as before the guard;
+    when it did, a guarded feature the mask also marks was in the mask's own
+    count anyway (score() leaves out the same compared features for both)."""
+    if mask is None:
+        return 0
+    return sum(1 for code in result.unmeasured_features or () if mask[_CODE_INDEX[code]])
 
 
 def _require_student_exam_scoring(request: Request | None, student_id: str) -> None:
@@ -538,16 +557,32 @@ def _score_submission(student_id: str, req: ScoreSubmissionRequest, force: bool,
     # n_unmeasured=0 means the paper measured everything the student is
     # compared on, so the flag was inert for it: a soak that returns mostly
     # zeros says the fault is rare in real traffic, whatever a corpus shows.
-    # Same privacy rule as the lines below: no student id, counts only.
+    # Same privacy rule as the lines below: no student id, counts only. The
+    # count is the opportunity mask's own: a feature only the block-quote
+    # guard left out is not counted here (it has the line below).
     if _scoring_config_env.opportunity_mask != "off":
         logging.getLogger(__name__).info(
             "opportunity_mask mode=%s n_unmeasured=%d n_tokens=%d deviation=%.4f "
             "deviation_preview=%s",
             _scoring_config_env.opportunity_mask,
-            len(result.unmeasured_features or ()),
+            _opportunity_count(result, _unmeasured_mask),
             _n_tokens,
             result.authorship.deviation_score,
             result.opportunity_deviation_preview,
+        )
+
+    # ── Block-quote guard audit line ──────────────────────────────────────────
+    # One INFO line per scoring call on which the transition guard left the
+    # block-quote habit out of the comparison (features/block_quotes.py), so
+    # how often it fires can be read from the log apart from the opportunity
+    # mask's count. Nothing when it did not apply. No student id, no text.
+    if result.quote_guard_applied:
+        logging.getLogger(__name__).info(
+            "block_quote_guard applied=1 measurement=%s source=%s n_tokens=%d deviation=%.4f",
+            plan.used,
+            _score_source(request),
+            _n_tokens,
+            result.authorship.deviation_score,
         )
 
     # ── Topic-adaptive variance inflation audit line ───────────────────────────

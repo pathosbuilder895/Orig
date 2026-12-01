@@ -1347,10 +1347,14 @@ class Layer7OutputResponse(BaseModel):
     characteristic_deviation_preview: float | None = None
     writer_line_z: float | None = None
     writer_line_action: str | None = None
-    # Opportunity mask (OPPORTUNITY_MASK) audit trail + shadow preview. Same
-    # arrangement as the characteristic block above: defaults match
-    # Layer7Output's own, and opportunity_deviation_preview is report-only
-    # and never influences `recommendation`.
+    # Features left out of the comparison: the opportunity mask
+    # (OPPORTUNITY_MASK) audit trail + shadow preview, and the block-quote
+    # transition guard. Same arrangement as the characteristic block above:
+    # defaults match Layer7Output's own, and opportunity_deviation_preview is
+    # report-only and never influences `recommendation`. opportunity_mode,
+    # opportunity_mask_applied and opportunity_deviation_preview are the
+    # opportunity mask's alone; unmeasured_features lists every feature left
+    # out (the opportunity mask's and the guard's), see Layer7Output.
     opportunity_mask_applied: bool = False
     opportunity_mode: str | None = None
     unmeasured_features: list[str] | None = None
@@ -1358,8 +1362,11 @@ class Layer7OutputResponse(BaseModel):
     # The block-quote transition guard (features/block_quotes.py) left
     # block_quote_rate out of this comparison: some paper in it had a .docx
     # block quote only the new reader can see, beside a paper that could not
-    # show one. Staff only (voice.STAFF_ONLY_KEYS). Left out of the JSON
-    # entirely unless true, so every other response is byte-identical.
+    # show one. Left out of the JSON entirely unless true, so every other
+    # response is byte-identical. voice.STAFF_ONLY_KEYS drops it from the
+    # /me/* student payloads; a student session's own POST
+    # /students/{id}/score (the Collections seal call) receives this whole
+    # response, which already carries unmeasured_features.
     quote_guard_applied: bool = Field(default=False, exclude_if=lambda v: not v)
     # Length-matched baseline (LENGTH_MATCHED_BASELINE) audit trail + shadow
     # preview. Defaults match Layer7Output's own; the preview is report-only

@@ -346,7 +346,10 @@ def project_headline(name: str, arc: list[dict[str, Any]]) -> dict[str, str]:
 #: ``paper_profile`` (original/paper_profile.py) describes a paper's headings,
 #: citations and list of sources for the teacher only. ``quote_guard_applied``
 #: says the block-quote habit was left out of a comparison
-#: (features/block_quotes.py), for the teacher only.
+#: (features/block_quotes.py); it is dropped from the /me/* student payloads
+#: here, but a student session's own ``POST /students/{id}/score`` (the
+#: Collections seal call) is not a student projection and receives the whole
+#: score response, which also carries ``unmeasured_features``.
 STAFF_ONLY_KEYS = frozenset({"paper_profile", "quote_guard_applied"})
 
 

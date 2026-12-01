@@ -868,27 +868,31 @@ class Layer7Output:
     characteristic_rms_z_preview: float | None = field(default=None)
     characteristic_deviation_preview: float | None = field(default=None)
 
-    # ── Opportunity mask (audit trail) ────────────────────────────────────────
-    # All four stay at their defaults unless config.opportunity_mask is
+    # ── Features left out of the comparison (audit trail) ─────────────────────
+    # Two sources leave a feature out: the opportunity mask (OPPORTUNITY_MASK
     # "on"/"shadow" AND the caller's mask marked at least one feature that
-    # would otherwise have been compared.
+    # would otherwise have been compared) and the block-quote transition
+    # guard (score(leave_out=...), features/block_quotes.py, whenever its
+    # mask marks such a feature, whatever the flag says). With neither, all
+    # five stay at their defaults.
     #
-    # True only in "on" mode: the reported deviation_score left the
-    # unmeasured features out.
+    # Opportunity mask only. True only in "on" mode: the reported
+    # deviation_score left the unmeasured features out.
     opportunity_mask_applied: bool = field(default=False)
-    # "on" | "shadow": which mode found something to leave out. None when the
-    # flag is off or nothing was unmeasured, so a None here in a shadow soak
-    # means this paper taught the soak nothing.
+    # Opportunity mask only. "on" | "shadow": which mode found something to
+    # leave out. None when the flag is off or nothing was unmeasured, so a
+    # None here in a shadow soak means this paper taught the soak nothing.
     opportunity_mode: str | None = field(default=None)
-    # Codes left out (on) or that would be left out (shadow), in
-    # ALL_FEATURE_CODES order.
+    # Every feature left out of this comparison, in ALL_FEATURE_CODES order:
+    # the opportunity mask's (left out under "on", or that "on" would leave
+    # out under "shadow") and the guard's. None when neither left anything.
     unmeasured_features: list[str] | None = field(default=None)
-    # Shadow only: the deviation_score "on" would have produced. Never
-    # influences `recommendation`.
+    # Opportunity mask only. Shadow only: the deviation_score "on" would have
+    # produced (with the guard's features left out too, as "on" would).
+    # Never influences `recommendation`.
     opportunity_deviation_preview: float | None = field(default=None)
-    # True when the block-quote transition guard (score(leave_out=...),
-    # features/block_quotes.py) left a feature out of this comparison, as
-    # "on" above would; `unmeasured_features` then lists it too.
+    # True when the block-quote transition guard left a feature out of this
+    # comparison, as "on" above would; `unmeasured_features` lists it.
     quote_guard_applied: bool = field(default=False)
 
     # ── Length-matched baseline (audit trail) ─────────────────────────────────

@@ -506,3 +506,60 @@ def test_a_guarded_score_does_not_store_its_fidelity(
     assert result.authorship.quantum_fidelity > 0
     assert result.quote_guard_applied is guard
     assert bool(writes) is not guard
+
+
+# ── Audit lines: the opportunity mask's count is its own ─────────────────────
+
+
+def _lines(caplog, prefix):
+    return [r.getMessage() for r in caplog.records if r.getMessage().startswith(prefix)]
+
+
+@pytest.mark.parametrize("mode", ["shadow", "on"])
+@pytest.mark.parametrize(
+    "case,opp_marks,guard,n_unmeasured,listed",
+    [
+        ("guardonly", (), True, 0, ("block_quote_rate",)),
+        ("opponly", ("that_which_ratio",), False, 1, ("that_which_ratio",)),
+        ("both", ("that_which_ratio",), True, 1, ("that_which_ratio", "block_quote_rate")),
+    ],
+)
+def test_the_guard_has_its_own_audit_line(
+    live_client,
+    store_reset,
+    route_env,
+    spy,
+    monkeypatch,
+    caplog,
+    mode,
+    case,
+    opp_marks,
+    guard,
+    n_unmeasured,
+    listed,
+):
+    """The opportunity_mask line counts the opportunity mask's own features
+    only (a shadow soak reads it), and a guard that applied logs its own
+    line; unmeasured_features lists every feature left out."""
+    from original.features import opportunity
+
+    _, sid = _student(live_client, monkeypatch, f"{case}{mode}")
+    monkeypatch.setenv("OPPORTUNITY_MASK", mode)
+    marks = _mask(*(_IDX[c] for c in opp_marks))
+    monkeypatch.setattr(opportunity, "unmeasured_mask", lambda _text: marks)
+    monkeypatch.setattr(bq, "GUARD", guard)
+    with caplog.at_level(logging.INFO, logger=students_scoring.__name__):
+        _staff_score(live_client, sid, _quoted())
+
+    result = spy[-1][1]
+    assert result.quote_guard_applied is guard
+    assert result.unmeasured_features == [c for c in ALL_FEATURE_CODES if c in listed]
+    assert result.opportunity_mask_applied is (mode == "on" and n_unmeasured > 0)
+    (opp,) = _lines(caplog, "opportunity_mask ")
+    assert opp.startswith(f"opportunity_mask mode={mode} n_unmeasured={n_unmeasured} ")
+    assert opp.endswith("deviation_preview=None") is (mode == "on" or n_unmeasured == 0)
+    guard_lines = _lines(caplog, "block_quote_guard ")
+    assert len(guard_lines) == int(guard)
+    for line in guard_lines:
+        assert line.startswith("block_quote_guard applied=1 measurement=matter source=staff ")
+        assert sid not in line and "Who shall separate" not in line
