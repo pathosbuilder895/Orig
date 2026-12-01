@@ -142,5 +142,9 @@ def without_facts(text: str) -> str:
     """``text`` without its fact lines and .docx tag, and nothing else: page
     markers and the PDF tag stay. For readers that take the stored text with
     its page markers (the context resolvers, the tension arc), so a .docx
-    read with facts reads exactly as one read before them."""
-    return DOCX_FACTS.sub("", text) if PAGE_MARK in text else text
+    read with facts reads exactly as one read before them. Anything that is
+    not a string (a missing text) is returned unchanged, so a reader handles
+    it exactly as before."""
+    if not isinstance(text, str) or PAGE_MARK not in text:
+        return text
+    return DOCX_FACTS.sub("", text)

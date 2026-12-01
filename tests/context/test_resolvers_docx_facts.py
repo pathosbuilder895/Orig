@@ -182,3 +182,16 @@ def test_page_markers_still_reach_the_readers():
     text = "A paragraph.\n\x1f\nAnother one.\n\x1f\x1f\nA third." + "\n\x1f\x1f\x1f"
     assert without_facts(text) == text
     assert without_facts(_with_facts(text)) == text
+
+
+def test_a_missing_past_paper_text_is_passed_through_as_before():
+    """``without_facts`` passes a non-string through unchanged, so a past
+    paper with no text still makes the topic resolver fall back (degraded)
+    instead of being read as an empty paper next to the others."""
+    text, base = _texts()["mill"], _texts()["narrative"]
+    assert without_facts(None) is None and without_facts(7) == 7
+    assert r.resolve_topic(text, [None, base])["degraded"] is True
+    assert r.resolve_topic(text, [base])["degraded"] is False
+    assert r.run_resolvers(text, [None, base])["topic"]["degraded"] is True
+    for read in (r.resolve_language, r.resolve_length, r.resolve_citations):
+        assert read(None) == read("")
