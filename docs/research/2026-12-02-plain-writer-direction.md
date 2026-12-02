@@ -48,12 +48,20 @@ prior writing. Per writer:
 - `full`: the same two chunks uncut (551-889 words, 116);
 - `human`: the one piece the writer wrote by hand in the original
   Riddell-Juola study, uncut (375-588 words). This is the primary new
-  document. Its condition depends on the writer:
-  - **honest**, 19 writers: "describe your neighborhood", no instruction
-    about style (477-531 words);
-  - **McCarthy**, 15 writers: imitating Cormac McCarthy, a famously plain
+  document. Every writer answered the same prompt, "describe your
+  neighborhood", in one study session, under one of three instructions
+  about style (`docs/research/ADVERSARIAL_BASELINE_FINDINGS_2026-09-20.md`,
+  the Riddell-Juola corpus description). The instruction, and so the
+  condition, depends on the writer:
+  - **honest**, 19 writers: no instruction about style, the study's
+    control (477-531 words);
+  - **McCarthy**, 15 writers: write like Cormac McCarthy, a famously plain
     writer (480-588 words);
-  - **disguise**, 24 writers: disguising their own style (375-530 words);
+  - **disguise**, 24 writers: disguise your own style (375-530 words).
+
+  A word count made for this correction, after scoring (post hoc, not
+  committed): a word starting "neighbor" or "neighbour" appears in 19 of
+  19 honest, 13 of 15 McCarthy and 24 of 24 disguise pieces.
 - `human_cut`: the same piece cut to the imitation's word count, the way
   PR #389 cut the honest chunks. Secondary. 57 of the 58 pieces were longer
   than the imitation and were cut; one disguise piece (375 words) was not.
@@ -72,14 +80,15 @@ all, none excluded.
   balanced logistic regression, imitation 1 vs slice 0), leave one writer
   out, on 74 measurements: PR #389's 89 registered measurements minus the 8
   of tier 16 (citation habits, mostly blank on these writers, PR #389 post
-  hoc check 3) and minus the 7 that PR #389's cut check found to be
-  artifacts of cutting the honest chunks mid-sentence
+  hoc check 3) and minus the 7 that did not hold against the uncut chunk
+  in PR #389's cut check, 6 of them shown to move with cutting alone
   (`mean_sentence_length`, `comma_rate`, `pos_bigram_entropy`,
   `pos_trigram_entropy`, `subordination_ratio`,
-  `filler_hedge_cluster_rate`, `arc_resolution_score`). Why: the model
-  learned from slices that stop mid-sentence, and the human pieces are
-  complete texts, so those 7 would push a complete human piece toward
-  "imitation" for a reason that has nothing to do with plainness.
+  `filler_hedge_cluster_rate`, `arc_resolution_score`; `comma_rate` is
+  the one not shown to move with cutting alone). Why: the model learned
+  from slices that stop mid-sentence, and the human pieces are complete
+  texts, so those 7 could push a complete human piece toward "imitation"
+  for a reason that has nothing to do with plainness.
 - **M2:** the same model on all 89 registered measurements.
 - **M3:** the old authors' model from PR #389's test E, applied unchanged.
 - **S4:** a four-measure plainness score with no training: the mean of the
@@ -112,7 +121,11 @@ share of each group at or above it. The live tool's actions per group.
 
 **Q2, plain writers.** Each writer's past papers get a plainness index (the
 four S4 measurements, standardised across the 58 writers, signed and
-averaged). Writers are cut into thirds by it (19, 20, 19). Within each
+averaged). The four values are the normalised ones `extract_features`
+gives, which is what past papers store, averaged over the writer's three
+past papers. The approved design said raw values; using the normalised
+ones was decided before scoring and is recorded in `past_index`'s
+docstring. Writers are cut into thirds by it (19, 20, 19). Within each
 third: M1's held-out AUROC for imitation vs slice, against 5,000
 within-writer label shuffles. Reading for the plainest third: "still
 separated" if one-sided p < 0.05; "not separated" if not and the AUROC is
@@ -120,32 +133,37 @@ at most 0.65; "uncertain" otherwise.
 
 ## Answer
 
-**For writers who changed their style on purpose, the pattern cannot tell
+**For writers told to change their style, the pattern cannot tell
 Claude's imitation from their own hand-written piece (a strong edge for
-the imitation is ruled out, a modest one is not). For honest pieces on a
-new topic, the result is uninformative.** For the writers who imitated
-McCarthy and the writers who disguised their style, the reading is
-**"cannot tell them apart"**: the imitation scored higher than the
-writer's own piece for about half of them. For the honest "describe your
-neighborhood" pieces the reading is **"uninformative"**: the imitation
-scored higher for 14 of 19 writers, which is not significant after
-correction, and the interval is too wide to say either way.
+the imitation is ruled out, a modest one is not). For writers given no
+instruction about style, the result is uninformative.** All three groups
+wrote to the same prompt. For the writers who imitated McCarthy and the
+writers who disguised their style, the reading is **"cannot tell them
+apart"**: the imitation scored higher than the writer's own piece for
+about half of them. For the honest pieces, the study's control, the
+reading is **"uninformative"**: the imitation scored higher for 14 of 19
+writers, which is not significant after correction, and the interval is
+too wide to say either way.
 
 At the score that would catch 80% of the imitations, 58% of the honest
 pieces, 93% of the McCarthy pieces and 71% of the disguise pieces would
 also be caught (descriptive), against 7-8% of the writers' own held-out
 prior writing. So the pattern also picks up human writing that was
-written fresh, on a set topic, in one sitting. PR #389's 0.954 measured
+written fresh, to a set prompt, in one sitting. PR #389's 0.954 measured
 the imitation against text from the same body of prior writing as the past
-papers. Against the McCarthy and disguise pieces that separation is not
-seen at anything near its size: the imitation scored higher for about
-half, and the upper bounds (75%, 69%) rule out a separation like PR #389's
-but not a modest edge. Against the honest pieces this study cannot say how
-much of it is left.
+papers, and there the imitation scored above both of the writer's slices
+for 52 of 58 writers (90%). Against the McCarthy and disguise pieces the
+imitation scored higher for about half the writers, and the upper bounds
+(75%, 69%) rule out a paired share like PR #389's 90%, but not a modest
+edge. Those writers were also told to change their style, so this cannot
+be put down to new writing alone. Against the honest pieces, the group
+that isolates new writing in the writer's own voice, this study cannot
+say how much of the separation is left.
 
-Imitations of the plainest writers are still separated from those writers'
-own prior writing (Q2), so a writer who is already plain does not hide an
-imitation from this comparison. But in light of Q1, that separation is
+Imitations of the plainest third of these 58 writers are still separated
+from those writers' own prior writing (Q2), so being in that third did not
+hide an imitation from this comparison. That third is plain only next to
+these adult writers (see Limits). And in light of Q1, that separation is
 from the writer's earlier writing, not evidence that the pattern is about
 AI.
 
@@ -258,9 +276,9 @@ writers' own held-out text reaches it 88-89% of the time).
 p = 0.0002 is 1 in 5,001, the smallest possible with 5,000 shuffles: none
 reached the observed AUROC. Only the plainest third's reading is
 pre-registered; the other two are descriptive. The last column is
-descriptive: imitations of the plainest writers still went plainer than
+descriptive: imitations of the plainest third still went plainer than
 those writers' past papers, by about as much as imitations of the least
-plain writers did.
+plain third did.
 
 ## What it means
 
@@ -282,7 +300,8 @@ catches 80% of the imitations.
 imitation scoring higher, but after Holm correction (p = 0.19) that is not
 significant, and the interval (51-88%) runs from "about even" to "most
 writers". This study cannot say whether the pattern separates an imitation
-from a writer's honest piece on a new topic. What it can say,
+from a writer's honest piece (the same prompt, no instruction about
+style). What it can say,
 descriptively, is that 11 of 19 honest pieces (58%, interval 36-77%) reach
 the 80%-catch score, while 7-8% of the writers' own held-out prior writing
 does.
@@ -290,30 +309,43 @@ does.
 **What that suggests about PR #389's 0.954.** PR #389's honest comparison
 was the writer's held-out chunks, which for most writers likely come from
 the same documents as the past papers (its post hoc check 2). Against that
-comparison the imitation stands out. Against a piece the same person wrote
-fresh, on an assigned topic, in one sitting, the picture depends on the
-piece. For the McCarthy and disguise pieces the imitation does not stand
-out at anything near that size ("cannot tell them apart", above). For the
-honest pieces, the pieces themselves move well away from the writer's
-held-out text (under M1, 14 of 19 score above both of the writer's slices,
-as do 13 of 15 McCarthy and 22 of 24 disguise pieces), but whether the
-imitation still stands out from them is "uninformative". So, at least for
-writing changed on purpose, 0.954 may largely reflect that the imitation
-is not from the same body of writing as the past papers, which a new
-assignment is not either; how much of it is specific to AI, this study
-cannot say. Nor can it say how much of the human pieces' shift is
-plainness and how much is a new topic, a different kind of writing (a
-description, not an academic paper), or the conditions of the study. The S4 column suggests plainness is part
-of it: under S4 the honest pieces are plainer than both of the writer's
-slices for 17 of 19 writers, and plainer than the writer's own imitation
-for 13 of 19.
+comparison the imitation stands out. Here every human piece was written
+fresh, to the same prompt, in one sitting, so between the three groups
+the topic, the kind of writing and the setting are held fixed and only
+the instruction about style differs. The honest group, with no
+instruction, is the within-study control, and it is the group that asks
+whether the imitation still stands out from new writing in the writer's
+own voice. Its paired reading is "uninformative" (14 of 19); descriptively,
+11 of its 19 pieces (58%) reach the score that catches 80% of the
+imitations, against 7-8% of the writers' held-out prior writing. So 0.954
+may partly reflect that the imitation is not from the same body of
+writing as the past papers, which new writing is not either; whether it
+does, and how much of it is specific to AI, this study cannot say. The
+McCarthy and disguise groups add an instruction to change style on top.
+Against their pieces the imitation scored higher for about half the
+writers ("cannot tell them apart", above), but that cannot be put down to
+new writing alone: the deliberate change of style is a competing
+explanation. Each writer had one instruction, so setting these groups
+beside the honest one compares different writers, and is descriptive
+only. In every group the pieces move well away from the writer's held-out
+text (under M1, 14 of 19 honest, 13 of 15 McCarthy and 22 of 24 disguise
+pieces score above both of the writer's slices). Against the past papers,
+this study cannot say how much of that shift is plainness and how much is
+the new topic, a different kind of writing (a description, not an
+academic paper), or the conditions of the study. The S4 column suggests
+plainness is part of it: under S4 the honest pieces are plainer than both
+of the writer's slices for 17 of 19 writers, and plainer than the
+writer's own imitation for 13 of 19.
 
 **Q2 in that light.** The plainest third's imitations are "still
-separated" from those writers' held-out slices (AUROC 0.982), so the half
-of the worry about missing an imitation of an already plain writer is not
-borne out in this comparison: imitations of plain writers still go
-plainer. But Q2 uses the same comparison as PR #389's 0.954 (imitation vs
-the writer's own prior writing), so it inherits Q1's caution: it shows the
+separated" from those writers' held-out slices (AUROC 0.982), so for the
+plainest third of these 58 writers the worry about missing an imitation is
+not borne out in this comparison: their imitations still go plainer. That
+third is plain only next to these adult writers, whose past papers are
+mostly academic prose; it says nothing about writers who are plain in
+absolute terms, such as younger or second-language writers (see Limits).
+Q2 also uses the same comparison as PR #389's 0.954 (imitation vs the
+writer's own prior writing), so it inherits Q1's caution: it shows the
 imitation departs from the writer's prior writing, not that the departure
 is something only AI does.
 
@@ -336,16 +368,26 @@ teacher.
   show; the intervals above are wide, and "cannot tell" is the honest
   reading of a small group that shows nothing, never "fair".
 - **The human pieces differ from the past papers in more than plainness.**
-  They were written in one study session on an assigned topic or
-  instruction; the past papers and held-out chunks are the writers'
-  earlier writing, mostly academic papers, articles and essays. Topic,
-  genre, setting and plainness all change at once, and this study cannot
-  separate them.
-- **One generator, one prompt.** PR #389's imitations: Claude Opus 5.5,
-  one prompt, all three past papers in full, generated once.
+  Every group wrote to the same prompt ("describe your neighborhood") in
+  one study session; the past papers and held-out chunks are the writers'
+  earlier writing, mostly academic papers, articles and essays. Against
+  the past papers, topic, genre, setting and plainness all change at once,
+  and this study cannot separate them. Between the groups, topic, genre
+  and setting are held fixed: the honest group is the within-study
+  control, and the McCarthy and disguise groups add an instruction about
+  style on top. Each writer had one instruction, so comparing the groups
+  compares different writers, and is descriptive only.
+- **Plain is relative.** Q2's thirds rank these 58 adult writers against
+  each other, on past papers that are mostly academic prose. The plainest
+  third is plain for this group; the study says nothing about writers who
+  are plain in absolute terms, such as younger or second-language writers.
+- **One generator, one generation prompt.** PR #389's imitations: Claude
+  Opus 5.5, one prompt, all three past papers in full, generated once.
 - **Cut pieces.** `human_cut` stops mid-sentence like the slices (57 of 58
   were cut). That is why the uncut piece is primary and M1 drops the 7
-  cut-artifact measurements; the cut rows are secondary.
+  measurements that did not hold against the uncut chunk in PR #389's cut
+  check (6 of them shown to move with cutting alone); the cut rows are
+  secondary.
 - **Semantic backend.** `sentence_transformers` is not installed in this
   venv, so tier 10 used its TF-IDF fallback (recorded in the report's
   `meta.semantic_backend`), as in PR #389.

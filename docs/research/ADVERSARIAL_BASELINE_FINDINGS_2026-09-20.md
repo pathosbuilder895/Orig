@@ -359,25 +359,36 @@ simplify; not a detector. See
 
 **Follow-up 2026-12-02 (report-only): does that direction mistake plain
 human writing for AI?** The same 58 writers each also wrote one piece by
-hand in the original study: 19 an honest "describe your neighborhood", 15
-an imitation of Cormac McCarthy, 24 a disguise of their own style. Scored
-against the same past papers (protocol committed before scoring; all 290
-earlier documents rescored identically), with the leave-one-writer-out
-model minus tier 16 and the 7 cut-artifact measurements. Is the writer's
-imitation scored above the writer's own piece? McCarthy 8 of 15 and
-disguise 12 of 24, both "cannot tell them apart" (upper bounds 75% and
-69%: a separation like 0.954 is ruled out, a modest edge is not); honest
-14 of 19, "uninformative" (Holm p 0.19). At the score that catches 80% of
-the imitations, 58% of the honest pieces, 93% of the McCarthy pieces and
-71% of the disguise pieces also reach it, against 7-8% of the writers' own
+hand in the original study, all to the same prompt ("describe your
+neighbourhood") under one of three instructions: none (honest, the
+control, 19), write like Cormac McCarthy (15), disguise your style (24).
+Scored against the same past papers (protocol committed before scoring;
+all 290 earlier documents rescored identically), with the
+leave-one-writer-out model minus tier 16 and minus the 7 measurements that
+did not hold against the uncut chunk in PR #389's cut check (6 of them
+shown to move with cutting alone). Is the writer's imitation scored above
+the writer's own piece? McCarthy 8 of 15 and disguise 12 of 24, both
+"cannot tell them apart" (upper bounds 75% and 69%: a paired share like
+PR #389's, where the imitation scored above both of the writer's slices
+for 52 of 58 writers, is ruled out; a modest edge is not); honest 14 of
+19, "uninformative" (Holm p 0.19). At the score that catches 80% of the
+imitations, 58% of the honest pieces, 93% of the McCarthy pieces and 71%
+of the disguise pieces also reach it, against 7-8% of the writers' own
 held-out prior writing (descriptive). So the 0.954 above was measured
-against text from the same body of writing as the past papers. Against the
-changed-style pieces the imitation does not stand out at anything near
-that size; whether it still stands out from the honest pieces is
-uninformative. Imitations of the plainest third of writers are still
-separated from their own prior writing (AUROC 0.982, "still separated").
-Adult MTurk writers, 15-24 per group; no students, second-language or
-younger writers; not a detector. See
+against text from the same body of writing as the past papers. Between
+the three groups topic, genre and setting are held fixed; against the
+past papers they all change with plainness at once and cannot be
+separated. The honest group, new writing in the writer's own voice, is
+the one that asks whether the imitation still stands out from new
+writing, and its reading is uninformative. The McCarthy and disguise
+groups add an instruction to change style, so their "cannot tell" cannot
+be put down to new writing alone; set beside the honest group, they are
+different writers, so that comparison is descriptive only. Imitations of
+the plainest third of these 58 writers are still separated from their own
+prior writing (AUROC 0.982, "still separated"); that third is plain only
+next to these adult writers. One generator (Claude Opus 5.5, one
+generation prompt); adult MTurk writers, 15-24 per group; no students,
+second-language or younger writers; not a detector. See
 `docs/research/2026-12-02-plain-writer-direction.md`.
 
 ## What was measured, and how

@@ -349,8 +349,6 @@ def test_main_run_and_check_round_trip(tmp_path, monkeypatch):
     monkeypatch.setattr(
         md, "measurable_mask", lambda corpus=md.CORPUS: np.isin(ALL_FEATURE_CODES, DIRS)
     )
-    monkeypatch.setattr(md, "selection", lambda: {w: {"n_words": 1} for w in cond})
-    monkeypatch.setattr(md, "public_selection", lambda sel: dict(sel))
     seen = {}
 
     def fake_collect(workers):
@@ -386,6 +384,14 @@ def test_committed_report_recomputes():
     assert stored["meta"]["scoring_code_uncommitted"] == []
     again = pd.analyze(stored["docs"], stored["past_index"], stored["condition_of"])
     assert md.same_result(stored["analysis"], json.loads(json.dumps(again)))
+
+
+def test_committed_report_reproduces_pr389_docs():
+    """Every PR #389 doc in the committed report equals PR #389's stored
+    report, and none is missing or extra."""
+    stored = json.loads(COMMITTED.read_text())
+    modern = json.loads(pd.STORED_MODERN.read_text())
+    assert pd.reproduce_diffs(stored["docs"], modern["docs"]) == []
 
 
 def _assert_healthy(sc, m, X, what):

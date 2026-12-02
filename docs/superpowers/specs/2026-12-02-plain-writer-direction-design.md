@@ -29,6 +29,10 @@ the pattern compares a paper with that writer's own past papers.
      plain writer. Humans writing plainer on purpose.
    - `obfuscation`, 24 writers: disguising their own style. Humans changing
      style on purpose.
+
+   Correction 2026-12-02: all three conditions answered the same prompt
+   (describe your neighbourhood) under three instructions; see the research
+   note.
 2. **Q0, check.** Before Q1's McCarthy reading counts, the McCarthy pieces
    must actually be plainer than the writers' past papers.
 3. **Q2, plain writers.** Split the 58 writers into thirds by how plain their
