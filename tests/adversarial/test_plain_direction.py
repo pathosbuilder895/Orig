@@ -372,3 +372,14 @@ def test_main_run_and_check_round_trip(tmp_path, monkeypatch):
     stored["analysis"]["q0"]["n"] = 99
     out.write_text(json.dumps(stored))
     assert pd.main(["check", "--report", str(out)]) == 1
+
+
+def test_committed_report_recomputes():
+    path = (
+        pd.Path(__file__).resolve().parents[2]
+        / "validation/adversarial/reports/2026-12-02_plain_direction.json"
+    )
+    stored = json.loads(path.read_text())
+    assert stored["meta"]["scoring_code_uncommitted"] == []
+    again = pd.analyze(stored["docs"], stored["past_index"], stored["condition_of"])
+    assert md.same_result(stored["analysis"], json.loads(json.dumps(again)))
