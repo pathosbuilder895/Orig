@@ -197,6 +197,191 @@ writing may not differ from an AI's in this way at all. Testing it would
 take a pre-registered rule scored on fresh imitations, preferably of modern
 writers and from more than one generator.
 
+### 4. Which way each group moves (added 2026-12-01)
+
+Sections 1 to 3 measure how far each group sits from the past papers.
+Distance has no direction: a document can be far out on the high side or on
+the low side. This section asks whether the imitations and the authors' own
+same-length excerpts move to different sides, the same way from author to
+author, so that a pattern learned on some authors carries to an author it
+has not seen. `validation/adversarial/direction.py` reads the same stored
+z-vectors (no new scoring) and writes
+`validation/adversarial/reports/2026-12-01_direction.json`; its protocol and
+its history are in its docstring. It was written after section 3 had been
+read on the same 25 imitations, so nothing here is independent of section 3.
+
+**How the tests shuffle.** Each author has three roles: the imitation and
+two excerpt texts. For the six cross-work authors every role appears at
+N=3, 5 and 10: an excerpt role is the same text cut again at each N, and
+the imitation role is a different imitation at each N, treated as one role
+(which makes chance slightly wider, so the tests lean conservative). The
+75 short documents hold 39 roles. Every chance comparison below swaps the
+imitation and excerpt labels among an author's three roles and keeps each
+role's label the same at every N; swapping single rows would let one text
+be an imitation at one N and an excerpt at another, which makes chance look
+narrower than it is. A second check uses the N=3 documents alone, where
+every row is a different text.
+
+**Per measurement.** For each author, the imitations' mean z minus that
+author's excerpts' mean z, each over the documents where the measurement is
+active, with exact ties dropped. 59 measurable measurements reach at least 8
+authors. For 14 of them the imitation sits on the same side of the excerpt
+for enough authors to pass an exact sign test at p < 0.05. With the roles
+shuffled 5,000 times, the count of such measurements averaged 1.4, its 95th
+percentile was 4 and its maximum 12 (p 0.0002). In the table, "Authors"
+counts the authors where the imitation is on the side named, out of all the
+authors counted; the three z columns average each author's mean over all
+the authors counted, not only those on the named side.
+
+| Measurement (tier) | Imitation | Authors | AI imitation z | Honest same-length z | Honest full z |
+|---|---|---|---|---|---|
+| Nominalizations, `nominalization_density` (15) | lower | 13/13 | -1.15 | +0.04 | +0.03 |
+| Word length, `avg_word_length` (1) | lower | 11/11 | -1.26 | +0.19 | +0.02 |
+| Function words, `function_word_ratio` (1) | higher | 12/13 | +1.39 | -0.64 | -0.33 |
+| Stop words, `stop_word_ratio` (1) | higher | 12/13 | +1.07 | -0.70 | -0.45 |
+| Latinate words, `latinate_ratio` (15) | lower | 9/9 | -0.58 | -0.02 | -0.04 |
+| Stress-pair variety, `stress_entropy_bigram` (8) | lower | 8/8 | -0.99 | -0.04 | -0.10 |
+| Nouns per verb, `noun_verb_ratio` (5) | lower | 10/12 | -0.96 | +0.42 | +0.25 |
+| Word rarity, `perplexity_proxy` (7) | lower | 8/9 | -0.50 | +0.11 | +0.08 |
+| Adjectives, `adjective_rate` (5) | lower | 11/13 | -1.84 | +0.06 | -0.01 |
+| Breath-group evenness, `breath_group_regularity` (13) | higher | 9/10 | +0.55 | +0.01 | -0.06 |
+| Sentence-length variation, `burstiness` (7) | lower | 12/13 | -2.07 | -0.85 | +0.78 |
+| Dashes, `dash_rate` (4) | lower | 9/10 | -0.71 | +0.94 | +0.11 |
+| Questions, `question_ratio` (3) | higher | 10/12 | +0.20 | -1.10 | -0.54 |
+| Counter-arguments, `counter_argument_ratio` (3) | higher | 10/12 | -0.12 | -0.61 | -0.24 |
+
+The 14 are not 14 separate findings. Correlated within each group (each
+group's mean removed first, so the shift between imitation and excerpt does
+not itself count as agreement), over the documents where both are active
+(27 to 75), three tight clusters remain at |r| >= 0.7: function words, stop
+words and word rarity (r 0.88 and -0.83 with function words); Latinate words
+and nominalizations (0.89); word length and stress-pair variety (0.76). Each
+of the other seven reaches at most 0.62 in size with any of the 14 (nouns
+per verb with stop words), and sentence-length variation, dashes and
+questions at most 0.32. The grouping below, by what each measures, is
+interpretation:
+
+1. **Plainer, more common words** (the first ten rows). The imitations use
+   shorter words, more function and stop words, fewer nominalizations,
+   Latinate words, adjectives and nouns per verb, and more common words.
+   `perplexity_proxy` is word rarity against a list of 200 common words
+   (`original/data/word_frequencies.json`), not a language model. Pooled,
+   the authors' own excerpts sit within 0.31 of their full-length documents
+   on every one of these, so length does not explain it: the imitations
+   move. Adjectives are the exception inside the victim sets: the excerpts
+   sit +0.76 from the full-length documents in the cross-work set and -0.52
+   in the plain-manifest set, which cancel when pooled. Stress-pair variety
+   and breath-group evenness go with this group rather than adding a rhythm
+   habit of their own. Shorter words give a less varied stress pattern (r
+   0.76 with word length). Breath groups are cut at punctuation
+   (`original/features/prosodic.py`), yet their evenness tracks word rarity
+   and word length (r -0.57 and -0.49 within group) and barely the rates
+   of the marks that cut them (commas, semicolons and colons, dashes,
+   punctuation variety: |r| 0.03 or less).
+2. **Less varied sentence lengths.** `burstiness` is the variance of
+   sentence lengths over their mean (`original/features/tier7.py`). Part of
+   its drop is length: the excerpts also read lower than the full-length
+   documents (-0.85 against +0.78). The imitations go further (-2.07). It
+   correlates with mean sentence length (r 0.54), but mean sentence length
+   itself shows no direction (the imitation is lower for 7 of 13 authors),
+   so this is not simply shorter sentences.
+3. **Fewer dashes.** Not to be relied on. The imitations were written with a
+   placeholder in place of every dash, restored afterwards
+   (`validation/adversarial/corpus/llm_attacks/PROVENANCE.md`, item 3),
+   which may have changed how often the generator used one. And in the
+   cross-work set the excerpts read +1.21 against +0.51 for the full
+   documents, so the excerpts move up as well as the imitations down.
+4. **Questions and counter-arguments.** Here the excerpts are the ones that
+   move. In the cross-work set the imitations sit where the full-length
+   documents sit (questions -0.59 against -0.56, counter-arguments -0.09
+   against -0.32) and the excerpts lower (-1.20 and -0.86). In the
+   plain-manifest set the imitations also ask more questions than either
+   honest group (+0.99 against -1.00 and -0.52).
+
+**Across authors.** A logistic regression on all 81 measurable measurements
+(standardised, inactive measurements at 0), trained on twelve authors and
+tested on the thirteenth, for each author in turn, reaches a held-out AUROC
+of 0.886 (cross-work 0.861, plain-manifest 0.990). Every one of the 25
+imitations scored above both excerpts of its own (author, N) cell, and 23
+of 25 above every excerpt of its author; 11 of the 13 authors have every
+imitation above every excerpt, and for all 13 the imitations' mean is
+above every excerpt. With the roles shuffled and everything rerun 2,000
+times, the AUROC's 95th percentile was 0.705 and its maximum 0.874 (p
+0.0005); the count of authors with the mean above every excerpt averaged
+3.6, maximum 10. On the N=3 documents alone the AUROC is 0.917, with all 13
+imitations above every excerpt of their author (shuffled 95th percentile
+0.707, maximum 0.858, p 0.0005). The same models put the imitations above
+the full-length honest documents with AUROC 0.864, but those are not the
+same length, so that number is descriptive only.
+
+**Per tier.** The same test on each tier alone (the 11 tiers with at least
+two measurable measurements), 1,000 shuffles each, with Holm's correction
+over the 11, on all the documents and on the N=3 documents alone:
+
+| Tier | AUROC, all N | Holm p | AUROC, N=3 | Holm p |
+|---|---|---|---|---|
+| 1 Basic word use, sentence length | 0.88 | 0.011 | 0.89 | 0.011 |
+| 8 Stress patterns | 0.83 | 0.024 | 0.80 | 0.027 |
+| 7 Predictability, rhythm | 0.81 | 0.011 | 0.74 | 0.075 |
+| 5 Grammar mix | 0.80 | 0.035 | 0.80 | 0.032 |
+| 4 Punctuation | 0.80 | 0.048 | 0.74 | 0.076 |
+| 15 Vocabulary architecture | 0.78 | 0.011 | 0.84 | 0.020 |
+| 14 Error patterns | 0.68 | 0.095 | 0.71 | 0.072 |
+| 3 Stance and argument | 0.66 | 0.35 | 0.75 | 0.076 |
+| 13 Sentence-ending rhythm | 0.61 | 0.52 | 0.62 | 0.31 |
+| 2 Linking words, paragraphs | 0.55 | 0.66 | 0.79 | 0.049 |
+| 6 Small habits | 0.37 | 0.82 | 0.26 | 0.96 |
+
+0.011 is the floor (1 in 1,001, times 11). Tiers 1, 5, 8 and 15 reach Holm
+p < 0.05 both ways, and all four carry the plainer-words signal. Tiers 4
+and 7 reach it on all the documents but not on N=3 alone, so read them as
+likely, not settled; tier 7 carries both word rarity and sentence-length
+variation. Tier 4 is not only dashes: fewer commas, less punctuation variety
+and more semicolons and colons each point the same way for 9 of 13 authors,
+though none passes the sign test alone. Tier 2 is the reverse case, reaching
+0.049 on N=3 only, and its pooled 0.55 hides a split (0.43 in the
+cross-work set, 0.87 in the plain-manifest set): the two sets disagree
+rather than show nothing. Tier 14 does not reach it either way. Where it
+moves it is the excerpts that move (`pronoun_ambiguity_rate`: imitation
++0.28, excerpt -0.53, full +0.30), and its models rank the full-length
+honest documents above the imitations (AUROC 0.35 against them). Tier 6
+reads below chance (0.37, and 0.26 on N=3); the test is one-sided and does
+not test for a reversal, and none would survive the correction.
+
+**What this does not show.**
+
+- **Era.** All 13 authors wrote between the late 4th and the early 20th
+  century (the three oldest in public-domain translations), and the
+  generator writes modern English. Plainer, more common words is exactly
+  how a modern pastiche of an ornate older writer would differ. Against a
+  student's own modern past papers an AI imitation may move the other way
+  (longer, more formal words) or not at all. This is the main reason the
+  pattern cannot set a calibration yet.
+- **Where the excerpts start.** Each excerpt is its document's opening ~650
+  words, and some open on headings or chapter synopses. On questions,
+  counter-arguments and tier 14 the excerpt does the moving, and on dashes
+  it moves too, and all of them feed the classifier. Without those seven columns the
+  held-out AUROC is 0.854 with 11 of 13 authors; without all 14 consistent
+  columns it is 0.703 with 7 of 13 (chosen after seeing the data, no
+  shuffles).
+- **Small.** One generator, 25 imitations, 13 authors. The role shuffle and
+  the N=3 check keep the reused excerpts from narrowing the tests, but they
+  cannot add authors, and the plain-manifest 0.990 rests on 7 imitations
+  whose excerpts come from the same works as the past papers.
+- **After the fact.** The protocol was written after section 3 was read on
+  the same documents, and parts were added after its first run and after
+  two reviews (see the module's docstring). Leaving one author out tests
+  whether the pattern carries to another author of this kind, not to
+  another generator or era.
+- **Tier 18 was off.** The uniformity tier, built for evenness, is in
+  `DISABLED_FEATURE_GROUPS` by default, so it has no data here.
+- **Not a detector.** NORTH_STAR lists claims to detect AI authorship under
+  "Not doing now". This is a research lead.
+
+The next test is the same protocol, fixed in advance, on fresh imitations of
+modern writers (the 65 writers of `validation/adversarial/corpus/riddell_juola`
+are a candidate), which needs the owner's approval to generate.
+
 ## What it means
 
 1. **The short-paper false alarm is broad, not one broken tier.** A group
@@ -215,12 +400,20 @@ writers and from more than one generator.
    length, but some single measurements did, after the fact.** Whether a
    small, pre-registered set of measurements compared at matched length
    could do it is an open question. It is not a signal to ship.
+4. **The two short groups are equally far out but not alike** (section 4,
+   after the fact on the same imitations). On these authors the imitations
+   move toward plainer, more common words, which the authors' own excerpts
+   do not, and further than the excerpts toward even sentence lengths. A
+   pattern learned on twelve authors ranked every imitation above both
+   excerpts of its own cell, for all 13 authors in turn. Because every author here is old and the generator modern, it
+   may be era rather than authorship. It calibrates nothing until it holds
+   on modern writers.
 
 ## Limits
 
 - Published authors, not students: nine 19th- and early 20th-century
   writers, Edwards (18th century), and translations of Augustine, Boethius
-  and Kempis (5th, 6th and 15th century). One generator (Claude Opus 5.5)
+  and Kempis (late 4th, 6th and 15th century). One generator (Claude Opus 5.5)
   and 25 imitations of 13 authors; at N=5 and N=10, six authors.
 - The share is of the score's `rms_z` squared, before the trajectory
   adjustment and the mapping to a 0-1 deviation.
@@ -251,3 +444,18 @@ writers and from more than one generator.
 
 `summarize` recomputes the summary from the stored documents and exits 1 if
 it differs from the stored one.
+
+Section 4:
+
+```bash
+.venv/bin/python -m validation.adversarial.direction run \
+    --out validation/adversarial/reports/2026-12-01_direction.json
+.venv/bin/python -m validation.adversarial.direction check \
+    --report validation/adversarial/reports/2026-12-01_direction.json
+```
+
+`run` reads the tier-overlap report above (no scoring, about four minutes).
+`check` reruns everything with the stored seed and run counts and exits 1 if
+the result differs or the tier-overlap report has changed since. It compares
+exactly, so a different scikit-learn or BLAS build (the report records
+1.6.1) could differ where two held-out probabilities nearly tie.
