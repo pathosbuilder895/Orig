@@ -1260,6 +1260,33 @@ def _group_texts(sel: dict[str, dict], group: str) -> list[str]:
     ]
 
 
+def same_result(a, b, rel: float = 1e-9) -> bool:
+    """Stored vs recomputed results: equal structure and values, floats to a
+    relative tolerance (model weights differ in the last bits between
+    BLAS builds, e.g. macOS against Linux CI)."""
+    if isinstance(a, bool) or isinstance(b, bool):
+        return a is b
+    if isinstance(a, float) or isinstance(b, float):
+        return (
+            isinstance(a, (int, float))
+            and isinstance(b, (int, float))
+            and math.isclose(a, b, rel_tol=rel, abs_tol=1e-12)
+        )
+    if isinstance(a, dict):
+        return (
+            isinstance(b, dict)
+            and a.keys() == b.keys()
+            and all(same_result(a[k], b[k], rel) for k in a)
+        )
+    if isinstance(a, list):
+        return (
+            isinstance(b, list)
+            and len(a) == len(b)
+            and all(same_result(x, y, rel) for x, y in zip(a, b, strict=True))
+        )
+    return a == b
+
+
 def print_post_hoc(p: dict) -> None:
     def named(rows):
         return "; ".join(
@@ -1449,7 +1476,7 @@ def main(argv: list[str] | None = None) -> int:
             report["post_hoc"] = extra
             to.write_report(report, args.report)
             return 0
-        if json.loads(json.dumps(extra)) != report.get("post_hoc"):
+        if not same_result(json.loads(json.dumps(extra)), report.get("post_hoc")):
             print("error: the stored post_hoc differs from the recomputed one", file=sys.stderr)
             return 1
         return 0
@@ -1459,7 +1486,7 @@ def main(argv: list[str] | None = None) -> int:
         report["analysis"] = analysis
         to.write_report(report, args.report)
         return 0
-    if json.loads(json.dumps(analysis)) != report.get("analysis"):
+    if not same_result(json.loads(json.dumps(analysis)), report.get("analysis")):
         print("error: the stored analysis differs from the recomputed one", file=sys.stderr)
         return 1
     return 0

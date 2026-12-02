@@ -411,7 +411,7 @@ def test_committed_post_hoc_recomputes():
         pytest.skip("report not written")
     report = json.loads(REPORT.read_text())
     recomputed = json.loads(json.dumps(md.post_hoc(report["docs"], md.selection())))
-    assert recomputed == report["post_hoc"]
+    assert md.same_result(recomputed, report["post_hoc"])
     groups = report["post_hoc"]["adjacency"]
     assert groups["adjacent"]["n_writers"] + groups["not_adjacent"]["n_writers"] == 58
 
@@ -459,3 +459,21 @@ def test_cut_check_separates_a_cut_artifact_from_a_real_shift():
     comma = rows["comma_rate"]
     assert comma["imitation_side"] == "lower" and not comma["holds_vs_full"]
     assert comma["slice_vs_full"]["slice_lower"] == 0 and comma["slice_vs_full"]["p"] < 1e-4
+
+
+def test_same_result_tolerates_last_bit_float_noise_only():
+    stored = {"w": [{"code": "x", "weight": -0.4301003208314077}], "n": 3, "ok": True}
+    assert md.same_result(
+        {"w": [{"code": "x", "weight": -0.43010032083140765}], "n": 3, "ok": True}, stored
+    )
+    assert not md.same_result({"w": [{"code": "x", "weight": -0.4302}], "n": 3, "ok": True}, stored)
+    assert not md.same_result(
+        {"w": [{"code": "y", "weight": -0.4301003208314077}], "n": 3, "ok": True}, stored
+    )
+    assert not md.same_result(
+        {"w": [{"code": "x", "weight": -0.4301003208314077}], "n": 4, "ok": True}, stored
+    )
+    assert not md.same_result(
+        {"w": [{"code": "x", "weight": -0.4301003208314077}], "n": 3, "ok": 1}, stored
+    )
+    assert not md.same_result({"w": [], "n": 3, "ok": True}, stored)
