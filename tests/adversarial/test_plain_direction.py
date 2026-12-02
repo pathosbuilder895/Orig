@@ -306,9 +306,24 @@ def test_reproduce_check_lists_differences():
     assert pd.reproduce_diffs(new, stored) == []
     new[1]["z"][3] += 1e-3
     new[0]["score"] = 0.5 + 1e-12
-    assert pd.reproduce_diffs(new, stored) == [("slice", "w", 1)]
+    assert pd.reproduce_diffs(new, stored) == [("differs", "slice", "w", 1)]
     new[0]["action"] = "escalate"
-    assert pd.reproduce_diffs(new, stored) == [("imitation", "w", 0), ("slice", "w", 1)]
+    assert pd.reproduce_diffs(new, stored) == [
+        ("differs", "imitation", "w", 0),
+        ("differs", "slice", "w", 1),
+    ]
+
+
+def test_reproduce_check_lists_missing_and_extra_docs():
+    stored = [_doc("imitation", "w"), _doc("slice", "w", index=0), _doc("slice", "w", index=1)]
+    new = json.loads(json.dumps(stored))
+    del new[2]
+    assert pd.reproduce_diffs(new, stored) == [("missing_from_rescore", "slice", "w", 1)]
+    new.append(_doc("slice", "w", index=5))
+    assert pd.reproduce_diffs(new, stored) == [
+        ("missing_from_rescore", "slice", "w", 1),
+        ("not_in_stored", "slice", "w", 5),
+    ]
 
 
 def test_standardised_index_signs_and_mean():

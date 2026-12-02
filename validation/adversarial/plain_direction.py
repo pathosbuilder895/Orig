@@ -498,19 +498,19 @@ def mark_cut_whole(docs: list[dict], pieces: dict, imitations: dict[str, str]) -
 
 
 def reproduce_diffs(new_docs: list[dict], stored_docs: list[dict]) -> list[tuple]:
-    """(group, victim, index) of every PR #389 doc whose rescore differs from
-    the stored report (z, active, score, action)."""
+    """Differences between the rescored PR #389 docs and the stored report, as
+    (kind, group, victim, index): "differs" (z, active, score or action not
+    equal), "missing_from_rescore" (stored, not rescored) or
+    "not_in_stored" (rescored, not stored). Only PR #389's groups count; this
+    study's own groups have no stored counterpart."""
+    new = {(d["group"], d["victim"], d["index"]): d for d in new_docs if d["group"] in md.GROUPS}
     stored = {(d["group"], d["victim"], d["index"]): d for d in stored_docs}
-    diffs = []
-    for d in new_docs:
-        key = (d["group"], d["victim"], d["index"])
-        if key not in stored:
-            continue
-        old = stored[key]
-        if not all(
-            md.same_result(d.get(f), old.get(f)) for f in ("z", "active", "score", "action")
-        ):
-            diffs.append(key)
+    diffs = [("missing_from_rescore", *k) for k in stored.keys() - new.keys()]
+    diffs += [("not_in_stored", *k) for k in new.keys() - stored.keys()]
+    for key in new.keys() & stored.keys():
+        a, b = new[key], stored[key]
+        if not all(md.same_result(a.get(f), b.get(f)) for f in ("z", "active", "score", "action")):
+            diffs.append(("differs", *key))
     return sorted(diffs)
 
 
