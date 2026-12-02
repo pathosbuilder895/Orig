@@ -85,8 +85,9 @@ over the columns MEASURABLE on `riddell_juola` (`validation/measurability`):
   direction" if neither does, "mixed" otherwise.
 Descriptive only, no reading attached: live action rates per group, the
 live deviation score's imitation-vs-slice AUROC, per-group mean z per
-column. Anything added after the first analysis run is labelled post hoc
-in the research note, not here.
+column. Anything added after the first analysis run is kept apart
+(`post_hoc`, stored as the report's `post_hoc`) and labelled post hoc in the
+research note.
 
     # 1. prompts (one per eligible writer), then one fresh agent per job
     .venv/bin/python -m validation.adversarial.modern_direction jobs --jobs-dir DIR
@@ -99,6 +100,9 @@ in the research note, not here.
     .venv/bin/python -m validation.adversarial.modern_direction collect \\
         --out validation/adversarial/reports/2026-12-02_modern_direction.json
     .venv/bin/python -m validation.adversarial.modern_direction analyze \\
+        --report validation/adversarial/reports/2026-12-02_modern_direction.json
+    # post hoc checks (not part of the protocol)
+    .venv/bin/python -m validation.adversarial.modern_direction post-hoc \\
         --report validation/adversarial/reports/2026-12-02_modern_direction.json
 """
 
@@ -239,9 +243,9 @@ def select_writer(chunks: list[tuple[str, str]]) -> dict | None:
     order = sorted(chunks, key=lambda c: _sha(c[1]))
     held = [c for c in order if len(c[1].split()) >= HELD_MIN_WORDS][:HELD_OUT]
     held_names = {c[0] for c in held}
-    past = [
-        c for c in order if c[0] not in held_names and len(c[1].split()) >= PAST_MIN_WORDS
-    ][:N_PAST]
+    past = [c for c in order if c[0] not in held_names and len(c[1].split()) >= PAST_MIN_WORDS][
+        :N_PAST
+    ]
     if len(held) < HELD_OUT or len(past) < N_PAST:
         return None
     starts = [excerpt_start(c[1]) for c in held]
@@ -508,8 +512,12 @@ def build_jobs(sel: dict[str, dict], imitations: dict[str, str]) -> list[tuple]:
                 impostor_docs=impostor,
             )
             jobs.append(
-                (group, Cell(corpus=CORPUS, kind=f"rj_{group}", n=N_PAST, attack="none",
-                             profile=profile))
+                (
+                    group,
+                    Cell(
+                        corpus=CORPUS, kind=f"rj_{group}", n=N_PAST, attack="none", profile=profile
+                    ),
+                )
             )
     return jobs
 
@@ -878,7 +886,9 @@ def named_question(rows: list[dict], codes, n_writers: int) -> dict:
                     "p_holm": adj[c]["p_holm"],
                 }
             )
-        entry["reading"] = direction_reading(r, OLD_DIRECTIONS[c], bool(adj.get(c, {}).get("reject")))
+        entry["reading"] = direction_reading(
+            r, OLD_DIRECTIONS[c], bool(adj.get(c, {}).get("reject"))
+        )
         out[c] = entry
     return out
 
@@ -913,7 +923,10 @@ def transfer_test(data: Data, runs: int, rng, old_path: Path = OLD_REPORT) -> di
     pred = m.predict_proba(sc.transform(data.X[:, cols]))[:, 1]
     auc = float(roc_auc_score(data.y, pred))
     null = np.array(
-        [roc_auc_score(lab, pred) for lab in shuffled_labels(data.y, data.g, data.writers, runs, rng)]
+        [
+            roc_auc_score(lab, pred)
+            for lab in shuffled_labels(data.y, data.g, data.writers, runs, rng)
+        ]
     )
     lo, hi = np.percentile(null, [2.5, 97.5])
     reading = "transfers" if auc > hi else "flips" if auc < lo else "does not transfer"
@@ -1031,6 +1044,131 @@ def analyze(docs: list[dict], workers: int = 1, old_path: Path = OLD_REPORT) -> 
     }
 
 
+# ── Post hoc (added 2026-12-02 after the first analysis run) ─────────────────
+# Not part of the pre-registered protocol above: two artifact checks chosen
+# after seeing the result, plus a description of the fitted model. Kept apart
+# (`report["post_hoc"]`) so the protocol's `analysis` stays as registered.
+
+_SENTENCE_END_DOC_RE = re.compile(r"[.!?][\"'”’)\]]*\s*$")
+
+
+def _chunk_number(name: str) -> int:
+    return int(re.search(r"_(\d+)\.txt$", name).group(1))
+
+
+def adjacent_writers(sel: dict[str, dict]) -> dict[str, bool]:
+    """Writers with a held-out chunk numbered next to a past-paper chunk (the
+    corpus numbers a writer's chunks in order, so such a pair is likely cut
+    from one document). A proxy: chunk numbers do not mark document ends."""
+    return {
+        w: any(abs(_chunk_number(h) - _chunk_number(p)) == 1 for h in s["held"] for p in s["past"])
+        for w, s in sel.items()
+    }
+
+
+def _named_rows(data: Data) -> list[dict]:
+    from original.constants import ALL_FEATURE_CODES
+
+    cols = [ALL_FEATURE_CODES.index(c) for c in NAMED]
+    D = writer_diffs(data.X, data.A, data.y, data.g, data.writers, cols)
+    return sign_rows(D, cols, len(data.writers))
+
+
+def post_hoc(docs: list[dict], sel: dict[str, dict]) -> dict:
+    """(1) Imitation vs the UNCUT held-out chunks, which end on a sentence
+    while the cut slices do not: LOWO trained on imitation vs full. (2) The
+    registered imitation-vs-slice LOWO predictions split by
+    `adjacent_writers`. (3) Which measurements the all-writer model leans
+    on (description only)."""
+    from sklearn.metrics import roc_auc_score
+
+    from original.constants import ALL_FEATURE_CODES
+
+    docs = [d for d in docs if d.get("z") is not None]
+    mask = measurable_mask()
+    cols = list(np.where(mask)[0])
+    relabel = {"full": "slice", "slice": None}
+    vs_full_docs = [
+        dict(d, group=relabel.get(d["group"], d["group"]))
+        for d in docs
+        if relabel.get(d["group"], d["group"]) is not None
+    ]
+    full = Data(vs_full_docs, mask)
+    pred_f, _ = lowo(full.X, full.y, full.g, full.writers, cols)
+    out: dict = {
+        "imitation_vs_full": {
+            "auroc": float(roc_auc_score(full.y, pred_f)),
+            "above_both": above_both(pred_f, full.y, full.g, full.writers),
+            "n_writers": len(full.writers),
+            "named": _named_rows(full),
+        }
+    }
+    data = Data(docs, mask)
+    pred, _ = lowo(data.X, data.y, data.g, data.writers, cols)
+    adj = adjacent_writers(sel)
+    out["adjacency"] = {}
+    for flag in (True, False):
+        keep = np.array([adj[w] is flag for w in data.g])
+        ws = sorted(set(data.g[keep]))
+        sub = Data([d for d in docs if adj[d["victim"]] is flag], mask)
+        out["adjacency"]["adjacent" if flag else "not_adjacent"] = {
+            "n_writers": len(ws),
+            "auroc": float(roc_auc_score(data.y[keep], pred[keep])),
+            "above_both": above_both(pred[keep], data.y[keep], data.g[keep], ws),
+            "named": _named_rows(sub),
+        }
+    out["sentence_end"] = {
+        g: sum(bool(_SENTENCE_END_DOC_RE.search(t)) for t in _group_texts(sel, g)) for g in GROUPS
+    }
+    sc, m = _fit(data.X[:, cols], data.y)
+    coef = m.coef_[0]
+    out["largest_weights"] = [
+        {"code": ALL_FEATURE_CODES[cols[k]], "weight": float(coef[k])}
+        for k in np.argsort(-np.abs(coef))[:12]
+    ]
+    return out
+
+
+def _group_texts(sel: dict[str, dict], group: str) -> list[str]:
+    from validation.adversarial.imitation_controls import cut_words
+
+    imitations = load_imitations()
+    if group == "imitation":
+        return [imitations[w] for w in sorted(imitations)]
+    if group == "full":
+        return [t for w in sorted(imitations) for t in sel[w]["held_texts"]]
+    return [
+        cut_words(t, len(imitations[w].split()))
+        for w in sorted(imitations)
+        for t in sel[w]["held_texts"]
+    ]
+
+
+def print_post_hoc(p: dict) -> None:
+    def named(rows):
+        return "; ".join(
+            f"{r['code']} imit lower {r['imit_lower']}/{r['n_writers']} p {r['p']:.4f}"
+            for r in rows
+        )
+
+    f = p["imitation_vs_full"]
+    print("POST HOC (chosen after the first run)")
+    print(
+        f"1. imitation vs uncut chunk: LOWO AUROC {f['auroc']:.3f}, above both "
+        f"{f['above_both']}/{f['n_writers']}; {named(f['named'])}"
+    )
+    for k, v in p["adjacency"].items():
+        print(
+            f"2. {k}: {v['n_writers']} writers, AUROC {v['auroc']:.3f}, above both "
+            f"{v['above_both']}/{v['n_writers']}; {named(v['named'])}"
+        )
+    print(f"   ending on a sentence: {p['sentence_end']}")
+    print(
+        "3. largest weights (+ imitation higher): "
+        + ", ".join(f"{w['code']} {w['weight']:+.2f}" for w in p["largest_weights"])
+    )
+
+
 def print_analysis(a: dict) -> None:
     print(f"writers {a['n_writers']}, docs {a['n_docs']}")
     print(f"OVERALL: {a['overall']}")
@@ -1042,8 +1180,8 @@ def print_analysis(a: dict) -> None:
     )
     pb = a["B_classifier"]
     print(
-        f"B. LOWO AUROC {pb['auroc']:.3f} (null 95th {pb['null_p95']:.3f}, max {pb['null_max']:.3f}; "
-        f"p {pb['p']:.4f}) {'PASS' if pb['passes'] else 'no'}; vs full "
+        f"B. LOWO AUROC {pb['auroc']:.3f} (null 95th {pb['null_p95']:.3f}, "
+        f"max {pb['null_max']:.3f}; p {pb['p']:.4f}) {'PASS' if pb['passes'] else 'no'}; vs full "
         f"{pb.get('auroc_vs_full', float('nan')):.3f}; imitation above both slices "
         f"{pb['above_both']}/{pb['n_writers']} (null mean {pb['above_both_null_mean']:.1f}, "
         f"max {pb['above_both_null_max']})"
@@ -1051,8 +1189,9 @@ def print_analysis(a: dict) -> None:
     print("C. per tier (Holm)")
     for t, v in a["C_tiers"].items():
         print(
-            f"   t{t:>2} cols {v['n_columns']:2d} AUROC {v['auroc']:.3f} null95 {v['null_p95']:.3f} "
-            f"p {v['p']:.4f} holm {v['p_holm']:.4f} {'REJECT' if v['reject'] else ''}"
+            f"   t{t:>2} cols {v['n_columns']:2d} AUROC {v['auroc']:.3f} "
+            f"null95 {v['null_p95']:.3f} p {v['p']:.4f} holm {v['p_holm']:.4f} "
+            f"{'REJECT' if v['reject'] else ''}"
         )
     print("D. named question (Holm over 4)")
     for c, v in a["D_named"].items():
@@ -1118,6 +1257,10 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--report", type=Path, required=True)
     p.add_argument("--workers", type=int, default=None)
     p.add_argument("--write", action="store_true", help="store the analysis in the report")
+    p = sub.add_parser("post-hoc", help="the post hoc checks (not part of the protocol)")
+    p.add_argument("--report", type=Path, required=True)
+    p.add_argument("--workers", type=int, default=None)
+    p.add_argument("--write", action="store_true", help="store them in the report")
     args = parser.parse_args(argv)
 
     if args.cmd in ("jobs", "retry", "status", "assemble"):
@@ -1159,6 +1302,17 @@ def main(argv: list[str] | None = None) -> int:
         return 1 if report["meta"]["unmatched"] else 0
 
     report = json.loads(args.report.read_text(encoding="utf-8"))
+    if args.cmd == "post-hoc":
+        extra = post_hoc(report["docs"], selection())
+        print_post_hoc(extra)
+        if args.write:
+            report["post_hoc"] = extra
+            to.write_report(report, args.report)
+            return 0
+        if json.loads(json.dumps(extra)) != report.get("post_hoc"):
+            print("error: the stored post_hoc differs from the recomputed one", file=sys.stderr)
+            return 1
+        return 0
     analysis = analyze(report["docs"], workers)
     print_analysis(analysis)
     if args.write:
