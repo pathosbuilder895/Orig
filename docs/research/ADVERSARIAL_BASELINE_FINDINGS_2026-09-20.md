@@ -376,11 +376,14 @@ imitations, 58% of the honest pieces, 93% of the McCarthy pieces and 71%
 of the disguise pieces also reach it, against 7-8% of the writers' own
 held-out prior writing (descriptive). So the 0.954 above was measured
 against text from the same body of writing as the past papers. Between
-the three groups topic, genre and setting are held fixed; against the
-past papers they all change with plainness at once and cannot be
-separated. The honest group, new writing in the writer's own voice, is
-the one that asks whether the imitation still stands out from new
-writing, and its reading is uninformative. The McCarthy and disguise
+the three groups the prompt is held fixed; topic, genre and setting were
+not measured and may differ (McCarthy pieces may drift toward
+narrative), and against the past papers they all change with plainness
+at once and cannot be separated. The honest group, new writing in the
+writer's own voice and the within-study control for the prompt and the
+study setting (not a measured control for genre), is the one that asks
+whether the imitation still stands out from new writing, and its reading
+is uninformative. The McCarthy and disguise
 groups add an instruction to change style, so their "cannot tell" cannot
 be put down to new writing alone; set beside the honest group, they are
 different writers, so that comparison is descriptive only. Imitations of

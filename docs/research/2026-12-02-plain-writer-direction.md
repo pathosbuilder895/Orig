@@ -156,9 +156,9 @@ for 52 of 58 writers (90%). Against the McCarthy and disguise pieces the
 imitation scored higher for about half the writers, and the upper bounds
 (75%, 69%) rule out a paired share like PR #389's 90%, but not a modest
 edge. Those writers were also told to change their style, so this cannot
-be put down to new writing alone. Against the honest pieces, the group
-that isolates new writing in the writer's own voice, this study cannot
-say how much of the separation is left.
+be put down to new writing alone. Against the honest pieces, new writing
+in the writer's own voice with no instruction about style, this study
+cannot say how much of the separation is left.
 
 Imitations of the plainest third of these 58 writers are still separated
 from those writers' own prior writing (Q2), so being in that third did not
@@ -310,14 +310,17 @@ does.
 was the writer's held-out chunks, which for most writers likely come from
 the same documents as the past papers (its post hoc check 2). Against that
 comparison the imitation stands out. Here every human piece was written
-fresh, to the same prompt, in one sitting, so between the three groups
-the topic, the kind of writing and the setting are held fixed and only
-the instruction about style differs. The honest group, with no
-instruction, is the within-study control, and it is the group that asks
-whether the imitation still stands out from new writing in the writer's
-own voice. Its paired reading is "uninformative" (14 of 19); descriptively,
-11 of its 19 pieces (58%) reach the score that catches 80% of the
-imitations, against 7-8% of the writers' held-out prior writing. So 0.954
+fresh, to the same prompt, in one sitting. Between the three groups the
+prompt is held fixed and the instruction about style differs; the topic
+as written, the kind of writing and the setting were not measured and may
+differ (the McCarthy pieces, for instance, may drift toward narrative).
+The honest group, with no instruction, is the within-study control for
+the prompt and the study setting, not a measured control for the kind of
+writing, and it is the group that asks whether the imitation still
+stands out from new writing in the writer's own voice. Its paired
+reading is "uninformative" (14 of 19); descriptively, 11 of its 19
+pieces (58%) reach the score that catches 80% of the imitations, against
+7-8% of the writers' held-out prior writing. So 0.954
 may partly reflect that the imitation is not from the same body of
 writing as the past papers, which new writing is not either; whether it
 does, and how much of it is specific to AI, this study cannot say. The
@@ -372,11 +375,14 @@ teacher.
   one study session; the past papers and held-out chunks are the writers'
   earlier writing, mostly academic papers, articles and essays. Against
   the past papers, topic, genre, setting and plainness all change at once,
-  and this study cannot separate them. Between the groups, topic, genre
-  and setting are held fixed: the honest group is the within-study
-  control, and the McCarthy and disguise groups add an instruction about
-  style on top. Each writer had one instruction, so comparing the groups
-  compares different writers, and is descriptive only.
+  and this study cannot separate them. Between the groups the prompt is
+  held fixed; topic, genre and setting were not measured and may differ
+  (McCarthy pieces may drift toward narrative). The honest group is the
+  within-study control for the prompt and the study setting, not a
+  measured control for genre, and the McCarthy and disguise groups add an
+  instruction about style on top. Each writer had one instruction, so
+  comparing the groups compares different writers, and is descriptive
+  only.
 - **Plain is relative.** Q2's thirds rank these 58 adult writers against
   each other, on past papers that are mostly academic prose. The plainest
   third is plain for this group; the study says nothing about writers who

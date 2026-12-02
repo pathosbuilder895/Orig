@@ -31,7 +31,7 @@ the pattern compares a paper with that writer's own past papers.
      style on purpose.
 
    Correction 2026-12-02: all three conditions answered the same prompt
-   (describe your neighbourhood) under three instructions; see the research
+   (describe your neighborhood) under three instructions; see the research
    note.
 2. **Q0, check.** Before Q1's McCarthy reading counts, the McCarthy pieces
    must actually be plainer than the writers' past papers.
