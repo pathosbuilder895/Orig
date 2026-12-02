@@ -477,3 +477,52 @@ def test_same_result_tolerates_last_bit_float_noise_only():
         {"w": [{"code": "x", "weight": -0.4301003208314077}], "n": 3, "ok": 1}, stored
     )
     assert not md.same_result({"w": [], "n": 3, "ok": True}, stored)
+
+
+def test_registered_columns_are_frozen_not_read_from_the_live_registry(monkeypatch):
+    """The protocol's column sets are the registry's as of b66c0fc7. A later
+    registry change (e.g. marking tier 16 corpus-limited on riddell_juola)
+    must not move the registered analysis."""
+    from original.constants import TIER16_CODES
+    from validation import measurability
+
+    rj = md.REGISTERED_MEASURABLE[md.CORPUS]
+    pa = md.REGISTERED_MEASURABLE[md.OLD_CORPUS]
+    assert len(rj) == len(set(rj)) == 89 and len(pa) == len(set(pa)) == 81
+    assert set(pa) <= set(rj) <= set(ALL_FEATURE_CODES)
+    assert set(rj) - set(pa) == set(TIER16_CODES)
+    monkeypatch.setattr(measurability, "measurable_codes", lambda corpus=None: [])
+    assert md.measurable_mask().sum() == 89 and md.measurable_mask(md.OLD_CORPUS).sum() == 81
+    if REPORT.exists():
+        analysis = json.loads(REPORT.read_text())["analysis"]
+        assert analysis["B_classifier"]["n_columns"] == 89
+        assert analysis["E_transfer"]["n_columns"] == 81
+
+
+def test_registry_drift_to_corpus_limited_is_reported_other_statuses_raise(monkeypatch, capsys):
+    from original.constants import TIER16_CODES
+    from validation import measurability as ms
+
+    def measurable(code, corpus=None):
+        return ms.MeasurabilityStatus.MEASURABLE
+
+    monkeypatch.setattr(ms, "status", measurable)
+    assert md.check_registered_columns(md.CORPUS, ms) == []
+
+    def limited(code, corpus=None):
+        if corpus == md.CORPUS and code in TIER16_CODES:
+            return ms.MeasurabilityStatus.CORPUS_LIMITED
+        return measurable(code, corpus)
+
+    monkeypatch.setattr(ms, "status", limited)
+    assert sorted(md.check_registered_columns(md.CORPUS, ms)) == sorted(TIER16_CODES)
+    assert "corpus-limited" in capsys.readouterr().err
+
+    def disabled(code, corpus=None):
+        if code == "avg_word_length":
+            return ms.MeasurabilityStatus.DISABLED
+        return limited(code, corpus)
+
+    monkeypatch.setattr(ms, "status", disabled)
+    with pytest.raises(ms.MeasurabilityError):
+        md.check_registered_columns(md.CORPUS, ms)

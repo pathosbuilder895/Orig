@@ -323,3 +323,10 @@ then add the post hoc checks to it:
 
 Scoring takes about 1.5 minutes on 8 workers; the analysis's permutation
 nulls take a few minutes more.
+
+The column sets are frozen in the script (`REGISTERED_MEASURABLE`) as the
+registry had them at `b66c0fc7`, so a later registry change does not move
+the registered analysis. If the registry later marks any of them
+corpus-limited (as is proposed for tier 16 on `riddell_juola`), both
+commands say so and keep them; post hoc check 3 is the result without
+tier 16. Any other non-measurable status still stops the run.

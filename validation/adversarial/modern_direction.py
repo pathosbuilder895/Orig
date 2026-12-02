@@ -134,6 +134,109 @@ OLD_REPORT = _HERE / "reports" / "2026-11-30_tier_overlap.json"
 
 CORPUS = "riddell_juola"
 OLD_CORPUS = "public_authors"
+
+# The columns MEASURABLE in `validation/measurability.py` when the protocol
+# was committed (b66c0fc7), frozen so a later registry change cannot move the
+# registered analysis. `measurable_mask` reads these, not the live registry.
+# Riddell-Juola's set is the public authors' plus tier 16, which the registry
+# then left measurable on every corpus it did not name.
+REGISTERED_MEASURABLE_PUBLIC = (
+    "type_token_ratio",
+    "hapax_legomena_rate",
+    "mean_sentence_length",
+    "sentence_length_variance",
+    "function_word_ratio",
+    "passive_voice_ratio",
+    "modal_verb_ratio",
+    "stop_word_ratio",
+    "avg_word_length",
+    "discourse_marker_density",
+    "additive_ratio",
+    "adversative_ratio",
+    "causal_ratio",
+    "temporal_ratio",
+    "thematic_progression_score",
+    "pronoun_reference_density",
+    "lexical_chain_density",
+    "paragraph_topic_position",
+    "avg_paragraph_length",
+    "sentence_opener_variety",
+    "cohesion_device_ratio",
+    "transition_density",
+    "epistemic_certainty_ratio",
+    "hedging_density",
+    "assertion_density",
+    "source_integration_style",
+    "counter_argument_ratio",
+    "claim_density",
+    "question_ratio",
+    "imperative_density",
+    "first_person_ratio",
+    "appeal_to_authority_density",
+    "conclusion_strategy_score",
+    "theological_register_score",
+    "char_trigram_entropy",
+    "punctuation_diversity",
+    "comma_rate",
+    "semicolon_colon_rate",
+    "parenthetical_rate",
+    "dash_rate",
+    "quote_rate",
+    "pos_bigram_entropy",
+    "pos_trigram_entropy",
+    "noun_verb_ratio",
+    "adjective_rate",
+    "adverb_rate",
+    "subordination_ratio",
+    "clause_depth_mean",
+    "contraction_rate",
+    "sentence_initial_conjunction_rate",
+    "that_which_ratio",
+    "citation_style_consistency",
+    "list_marker_preference",
+    "abbreviation_tendency",
+    "burstiness",
+    "perplexity_proxy",
+    "repetition_gap_entropy",
+    "transition_predictability",
+    "vocabulary_introduction_rate",
+    "filler_hedge_cluster_rate",
+    "stress_entropy_unigram",
+    "stress_entropy_bigram",
+    "clausulae_consistency",
+    "breath_group_variance",
+    "structural_centrist_penalty",
+    "semantic_field_dispersion",
+    "clausula_type_consistency",
+    "breath_group_regularity",
+    "vowel_sonority_ratio",
+    "arc_resolution_score",
+    "metric_flatness_score",
+    "clausula_shape_preference",
+    "error_topology_consistency",
+    "article_omission_rate",
+    "pronoun_ambiguity_rate",
+    "comma_splice_rate",
+    "semantic_field_concentration",
+    "polysyndeton_ratio",
+    "chiasmus_rate",
+    "latinate_ratio",
+    "nominalization_density",
+)
+REGISTERED_TIER16_EXTRA = (
+    "signal_verb_entropy",
+    "signal_verb_assertiveness",
+    "source_loyalty_index",
+    "block_quote_rate",
+    "citation_density_cv",
+    "ibid_usage_rate",
+    "citation_position_pref",
+    "paraphrase_density",
+)
+REGISTERED_MEASURABLE = {
+    CORPUS: REGISTERED_MEASURABLE_PUBLIC + REGISTERED_TIER16_EXTRA,
+    OLD_CORPUS: REGISTERED_MEASURABLE_PUBLIC,
+}
 GROUPS = ("imitation", "slice", "full")
 ROUTE = "claude-code-subagent"
 
@@ -574,11 +677,40 @@ def collect(workers: int) -> dict:
 # ── Analysis ─────────────────────────────────────────────────────────────────
 
 
+def check_registered_columns(corpus: str, measurability=None) -> list[str]:
+    """The registry's aggregation guard, applied to the frozen column set.
+    A column the live registry now marks corpus-limited (known blank on this
+    corpus, e.g. tier 16 on riddell_juola) is reported, not refused: the
+    registered analysis is a record of what the registry allowed at
+    b66c0fc7, and the research note's post hoc check 3 gives the result
+    without tier 16. Any other non-measurable status still raises."""
+    if measurability is None:
+        from validation import measurability
+    codes = list(REGISTERED_MEASURABLE[corpus])
+    try:
+        measurability.assert_aggregatable(codes, corpus)
+        return []
+    except measurability.MeasurabilityError:
+        limited = measurability.MeasurabilityStatus.CORPUS_LIMITED
+        status = {c: measurability.status(c, corpus) for c in codes}
+        ok = (limited, measurability.MeasurabilityStatus.MEASURABLE)
+        other = [c for c, st in status.items() if st not in ok]
+        if other:
+            raise
+        drift = [c for c, st in status.items() if st is limited]
+        print(
+            f"note: the registry now marks {len(drift)} registered column(s) corpus-limited "
+            f"on {corpus} ({', '.join(drift)}); the registered analysis keeps them "
+            "(see the research note's post hoc check 3 for the result without tier 16)",
+            file=sys.stderr,
+        )
+        return drift
+
+
 def measurable_mask(corpus: str = CORPUS) -> np.ndarray:
     from original.constants import ALL_FEATURE_CODES
-    from validation import measurability
 
-    keep = set(measurability.measurable_codes(corpus))
+    keep = set(REGISTERED_MEASURABLE[corpus])
     return np.array([c in keep for c in ALL_FEATURE_CODES])
 
 
@@ -980,7 +1112,8 @@ def analyze(docs: list[dict], workers: int = 1, old_path: Path = OLD_REPORT) -> 
     mask = measurable_mask()
     data = Data(docs, mask)
     cols = list(np.where(mask)[0])
-    measurability.assert_aggregatable([ALL_FEATURE_CODES[c] for c in cols], CORPUS)
+    check_registered_columns(CORPUS, measurability)
+    check_registered_columns(OLD_CORPUS, measurability)
     seeds = np.random.SeedSequence(SEED).spawn(4)
 
     # A. per-column direction
@@ -1089,6 +1222,7 @@ def post_hoc(docs: list[dict], sel: dict[str, dict]) -> dict:
     from original.constants import ALL_FEATURE_CODES
 
     docs = [d for d in docs if d.get("z") is not None]
+    check_registered_columns(CORPUS)
     mask = measurable_mask()
     cols = list(np.where(mask)[0])
     relabel = {"full": "slice", "slice": None}
