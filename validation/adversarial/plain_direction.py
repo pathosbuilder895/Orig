@@ -77,6 +77,13 @@ happened to show nothing is "cannot tell" or "uninformative", never "fair".
 
 from __future__ import annotations
 
+import argparse
+import json
+import multiprocessing
+import os
+import time
+from pathlib import Path
+
 import numpy as np
 
 from validation.adversarial import modern_direction as md
@@ -327,8 +334,10 @@ def _thirds(past_index: dict[str, float], writers: set[str]) -> list[list[str]]:
     return [order[:a], order[a : a + b], order[a + b :]]
 
 
-def q2(scores, docs, past_index: dict[str, float], rng, runs: int = Q2_SHUFFLES) -> dict:
+def q2(scores, docs, past_index: dict[str, float], rng, runs: int | None = None) -> dict:
     from sklearn.metrics import roc_auc_score
+
+    runs = Q2_SHUFFLES if runs is None else runs
 
     s4 = plainness_scores(docs)
     pair = [
@@ -337,7 +346,12 @@ def q2(scores, docs, past_index: dict[str, float], rng, runs: int = Q2_SHUFFLES)
         if d["group"] in PAIR_GROUPS and not np.isnan(scores[i]) and d["victim"] in past_index
     ]
     writers = {docs[i]["victim"] for i in pair}
-    out = {"runs": runs, "thirds": []}
+    scored = {
+        d["victim"]
+        for i, d in enumerate(docs)
+        if d["group"] in PAIR_GROUPS and not np.isnan(scores[i])
+    }
+    out = {"runs": runs, "missing_past_index": len(scored - set(past_index)), "thirds": []}
     for t, third in enumerate(_thirds(past_index, writers)):
         members = set(third)
         idx = [i for i in pair if docs[i]["victim"] in members]
@@ -420,3 +434,210 @@ def analyze(docs: list[dict], past_index: dict[str, float], condition_of: dict[s
         "live_actions": _counts(docs, condition_of, lambda d: str(d.get("action"))),
         "excluded": excluded,
     }
+
+
+# ── Scoring jobs ─────────────────────────────────────────────────────────────
+REPORT_KEYS = ("meta", "selection", "condition_of", "past_index", "docs", "analysis")
+
+
+def study_pieces(imitated: set[str]) -> dict[str, tuple[str, str]]:
+    """Writer -> (group label, the study piece) for writers with an imitation."""
+    from validation.adversarial.fetch_riddell_juola import load_riddell_juola_split_by_id
+
+    out: dict[str, tuple[str, str]] = {}
+    for name, label in CONDITIONS.items():
+        for wid, text in load_riddell_juola_split_by_id(name).items():
+            if wid in imitated:
+                out[wid] = (label, text)
+    return out
+
+
+def cut_is_whole(piece: str, imitation: str) -> bool:
+    """True when cutting the piece to the imitation's length removes nothing."""
+    return len(piece.split()) <= len(imitation.split())
+
+
+def build_jobs(sel: dict[str, dict], imitations: dict[str, str], pieces: dict) -> list[tuple]:
+    """PR #389's jobs, then per writer a `human` (piece uncut) and a
+    `human_cut` (cut to the imitation's length) cell, each against the same
+    three past papers."""
+    from validation.adversarial.imitation_controls import cut_words
+    from validation.adversarial.profiles import VictimProfile
+    from validation.adversarial.report import Cell
+
+    jobs = md.build_jobs(sel, imitations)
+    for wid in sorted(imitations):
+        piece = pieces[wid][1]
+        texts = {"human": piece, "human_cut": cut_words(piece, len(imitations[wid].split()))}
+        for group in HUMAN_GROUPS:
+            profile = VictimProfile(
+                victim_id=wid,
+                baselines=list(sel[wid]["past_texts"]),
+                genuine_holdout=[texts[group]],
+                impostor_docs=[],
+            )
+            jobs.append(
+                (
+                    group,
+                    Cell(
+                        corpus=md.CORPUS,
+                        kind=f"rj_{group}",
+                        n=md.N_PAST,
+                        attack="none",
+                        profile=profile,
+                    ),
+                )
+            )
+    return jobs
+
+
+def mark_cut_whole(docs: list[dict], pieces: dict, imitations: dict[str, str]) -> None:
+    for d in docs:
+        if d["group"] == "human_cut":
+            d["cut_is_whole"] = cut_is_whole(pieces[d["victim"]][1], imitations[d["victim"]])
+
+
+def reproduce_diffs(new_docs: list[dict], stored_docs: list[dict]) -> list[tuple]:
+    """(group, victim, index) of every PR #389 doc whose rescore differs from
+    the stored report (z, active, score, action)."""
+    stored = {(d["group"], d["victim"], d["index"]): d for d in stored_docs}
+    diffs = []
+    for d in new_docs:
+        key = (d["group"], d["victim"], d["index"])
+        if key not in stored:
+            continue
+        old = stored[key]
+        if not all(
+            md.same_result(d.get(f), old.get(f)) for f in ("z", "active", "score", "action")
+        ):
+            diffs.append(key)
+    return sorted(diffs)
+
+
+# ── Past-paper plainness (Q2) ────────────────────────────────────────────────
+def _plain_features(text: str) -> dict[str, float]:
+    from original.features.pipeline import extract_features
+
+    feats = extract_features(text)
+    return {c: float(feats[c]) for c in PLAIN_SIGNS}
+
+
+def standardised_index(raw: dict[str, dict[str, float]]) -> dict[str, float]:
+    """Per writer: each named feature standardised across writers (population
+    sd), times its sign, averaged. A feature with no spread contributes 0."""
+    writers = sorted(raw)
+    out = {w: 0.0 for w in writers}
+    for code, sign in PLAIN_SIGNS.items():
+        v = np.array([raw[w][code] for w in writers])
+        sd = v.std()
+        z = (v - v.mean()) / sd if sd > 0 else np.zeros(len(v))
+        for w, zi in zip(writers, z, strict=True):
+            out[w] += float(sign * zi) / len(PLAIN_SIGNS)
+    return out
+
+
+def past_index(sel: dict[str, dict], workers: int = 1) -> dict[str, float]:
+    """Q2 plainness index of each writer's three past papers.
+
+    The four named features come from `original.features.pipeline.extract_features`,
+    the normalised values (0 to 1) the live route stores for past papers, not
+    `extract_raw_features`: the index then ranks writers on the same scale the
+    scorer's baselines use. Averaged over the writer's past papers, then
+    standardised across writers (see `standardised_index`)."""
+    from concurrent.futures import ProcessPoolExecutor
+
+    jobs = [(w, t) for w in sorted(sel) for t in sel[w]["past_texts"]]
+    ctx = multiprocessing.get_context("spawn")
+    with ProcessPoolExecutor(max_workers=workers, mp_context=ctx) as pool:
+        feats = list(pool.map(_plain_features, [t for _, t in jobs]))
+    by: dict[str, list[dict[str, float]]] = {}
+    for (w, _), f in zip(jobs, feats, strict=True):
+        by.setdefault(w, []).append(f)
+    raw = {w: {c: float(np.mean([f[c] for f in fs])) for c in PLAIN_SIGNS} for w, fs in by.items()}
+    return standardised_index(raw)
+
+
+# ── Collect ──────────────────────────────────────────────────────────────────
+STORED_MODERN = Path(__file__).resolve().parent / "reports" / "2026-12-02_modern_direction.json"
+_GROUP_ORDER = {g: i for i, g in enumerate(md.GROUPS + HUMAN_GROUPS)}
+
+
+def collect(workers: int) -> dict:
+    from concurrent.futures import ProcessPoolExecutor, as_completed
+
+    from validation.adversarial import tier_overlap as to
+    from validation.adversarial.imitation_controls import _git_sha
+    from validation.adversarial.report import LIVE_SCORING_ENV
+
+    sel = md.selection()
+    imitations = md.load_imitations()
+    pieces = study_pieces(set(imitations))
+    jobs = build_jobs(sel, imitations, pieces)
+    started = time.monotonic()
+    docs: list[dict] = []
+    ctx = multiprocessing.get_context("spawn")
+    with ProcessPoolExecutor(max_workers=workers, mp_context=ctx, initializer=to._init) as pool:
+        futures = [pool.submit(to._run_job, job) for job in jobs]
+        for done, future in enumerate(as_completed(futures), 1):
+            docs += future.result()
+            if done % 20 == 0 or done == len(jobs):
+                print(f"[plain_direction] {done}/{len(jobs)} cells", flush=True)
+    docs.sort(key=lambda d: (_GROUP_ORDER[d["group"]], d["victim"], d["index"]))
+    docs = [to._round_doc(d) for d in docs]
+    diffs = reproduce_diffs(docs, json.loads(STORED_MODERN.read_text())["docs"])
+    if diffs:
+        raise RuntimeError(f"rescored PR #389 docs differ from the stored report: {diffs}")
+    mark_cut_whole(docs, pieces, imitations)
+    index = past_index(sel, workers)
+    meta = {
+        "git_sha": _git_sha(),
+        "scoring_code_uncommitted": to._scoring_code_changes(),
+        "live_scoring_env": dict(LIVE_SCORING_ENV),
+        "semantic_backend": md._semantic_backend(),
+        "workers": workers,
+        "runtime_seconds": round(time.monotonic() - started, 1),
+        "n_cells": len(jobs),
+        "unmatched": sum(d["terms"] is None for d in docs),
+        "reproduced_docs": sum(d["group"] in md.GROUPS for d in docs),
+        "vector_cache": os.environ.get("CALIBRATION_GATE_VECTOR_CACHE") or None,
+    }
+    return {
+        "meta": meta,
+        "selection": md.public_selection(sel),
+        "condition_of": {w: label for w, (label, _) in sorted(pieces.items())},
+        "past_index": index,
+        "docs": docs,
+    }
+
+
+# ── CLI ──────────────────────────────────────────────────────────────────────
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    sub = parser.add_subparsers(dest="cmd", required=True)
+    p = sub.add_parser("run", help="score everything and write the report")
+    p.add_argument("--out", type=Path, required=True)
+    p.add_argument("--workers", type=int, default=8)
+    p = sub.add_parser("check", help="recompute the analysis from a stored report")
+    p.add_argument("--report", type=Path, required=True)
+    args = parser.parse_args(argv)
+
+    if args.cmd == "run":
+        from validation.adversarial import tier_overlap as to
+
+        report = collect(args.workers)
+        report["analysis"] = analyze(report["docs"], report["past_index"], report["condition_of"])
+        to.write_report(report, args.out)
+        print(json.dumps(report["meta"], indent=2, sort_keys=True))
+        return 1 if report["meta"].get("unmatched") else 0
+
+    stored = json.loads(args.report.read_text())
+    again = analyze(stored["docs"], stored["past_index"], stored["condition_of"])
+    if md.same_result(stored["analysis"], json.loads(json.dumps(again))):
+        print("the stored analysis reproduces")
+        return 0
+    print("the stored analysis does NOT reproduce")
+    return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

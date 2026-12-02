@@ -230,3 +230,130 @@ def test_docs_without_z_are_excluded_and_counted(monkeypatch):
         "excluded",
     }
     json.dumps(out)
+
+
+# ── Task 2: scoring jobs, past-paper plainness, the CLI ─────────────────────
+def test_q2_runs_resolved_at_call_time_and_missing_writers_counted(monkeypatch):
+    scores, docs, past = _q2_docs()
+    monkeypatch.setattr(pd, "Q2_SHUFFLES", 7)
+    del past["w00"]
+    out = pd.q2(scores, docs, past, np.random.default_rng(0))
+    assert out["runs"] == 7
+    assert out["missing_past_index"] == 1
+    assert sum(t["writers"] for t in out["thirds"]) == 11
+    assert (
+        pd.q2(scores, docs, {**past, "w00": 9.0}, np.random.default_rng(0), runs=5)[
+            "missing_past_index"
+        ]
+        == 0
+    )
+
+
+@pytest.fixture(scope="module")
+def corpus():
+    sel = md.selection()
+    return sel, md.load_imitations()
+
+
+def test_study_pieces_cover_the_58():
+    pieces = pd.study_pieces(set(md.load_imitations()))
+    assert len(pieces) == 58
+    labels = [label for label, _ in pieces.values()]
+    assert {k: labels.count(k) for k in set(labels)} == {
+        "honest": 19,
+        "mccarthy": 15,
+        "disguise": 24,
+    }
+
+
+def test_build_jobs_add_two_cells_per_writer_with_the_same_past_papers(corpus):
+    from validation.adversarial.imitation_controls import cut_words
+
+    sel, imitations = corpus
+    pieces = pd.study_pieces(set(imitations))
+    base = md.build_jobs(sel, imitations)
+    jobs = pd.build_jobs(sel, imitations, pieces)
+    assert len(base) == 174 and len(jobs) == 174 + 116
+    assert [g for g, _ in jobs[: len(base)]] == [g for g, _ in base]
+    by = {(g, c.profile.victim_id): c for g, c in jobs}
+    for w, imitation in imitations.items():
+        text = pieces[w][1]
+        full, cut = by[("human", w)], by[("human_cut", w)]
+        assert full.profile.baselines == list(sel[w]["past_texts"]) == cut.profile.baselines
+        assert full.profile.genuine_holdout == [text]
+        assert cut.profile.genuine_holdout == [cut_words(text, len(imitation.split()))]
+        assert full.profile.impostor_docs == [] == cut.profile.impostor_docs
+        assert (full.kind, full.n, full.attack) == ("rj_human", md.N_PAST, "none")
+        assert cut.kind == "rj_human_cut"
+
+
+def test_cut_is_whole_when_piece_is_shorter():
+    assert pd.cut_is_whole(" ".join(["a"] * 300), " ".join(["b"] * 400)) is True
+    assert pd.cut_is_whole(" ".join(["a"] * 400), " ".join(["b"] * 400)) is True
+    assert pd.cut_is_whole(" ".join(["a"] * 401), " ".join(["b"] * 400)) is False
+    docs = [_doc("human", "w"), _doc("human_cut", "w"), _doc("human_cut", "x")]
+    pieces = {"w": ("honest", " ".join(["a"] * 300)), "x": ("honest", " ".join(["a"] * 500))}
+    imits = {"w": " ".join(["b"] * 400), "x": " ".join(["b"] * 400)}
+    pd.mark_cut_whole(docs, pieces, imits)
+    assert "cut_is_whole" not in docs[0]
+    assert docs[1]["cut_is_whole"] is True and docs[2]["cut_is_whole"] is False
+
+
+def test_reproduce_check_lists_differences():
+    a = [_doc("imitation", "w", {WORDLEN: 1.0}, score=0.5), _doc("slice", "w", index=1)]
+    stored = json.loads(json.dumps(a))
+    new = json.loads(json.dumps(a)) + [_doc("human", "w")]
+    assert pd.reproduce_diffs(new, stored) == []
+    new[1]["z"][3] += 1e-3
+    new[0]["score"] = 0.5 + 1e-12
+    assert pd.reproduce_diffs(new, stored) == [("slice", "w", 1)]
+    new[0]["action"] = "escalate"
+    assert pd.reproduce_diffs(new, stored) == [("imitation", "w", 0), ("slice", "w", 1)]
+
+
+def test_standardised_index_signs_and_mean():
+    raw = {
+        "a": {WORDLEN: 1.0, FUNC: 0.0, NOMI: 1.0, BURST: 1.0},
+        "b": {WORDLEN: 0.0, FUNC: 1.0, NOMI: 0.0, BURST: 0.0},
+    }
+    out = pd.standardised_index(raw)
+    assert out["b"] == pytest.approx(1.0) and out["a"] == pytest.approx(-1.0)
+
+
+def test_main_run_and_check_round_trip(tmp_path, monkeypatch):
+    rng = np.random.default_rng(3)
+    docs, cond, past = [], {}, {}
+    for i, w in enumerate("ABCDEF"):
+        docs += _writer_docs(w, rng)
+        cond[w] = "honest"
+        past[w] = float(i)
+    monkeypatch.setattr(pd, "primary_columns", lambda: [ALL_FEATURE_CODES.index(c) for c in DIRS])
+    monkeypatch.setattr(pd, "old_model_scores", lambda d: np.zeros(len(d)))
+    monkeypatch.setattr(pd, "Q2_SHUFFLES", 20)
+    monkeypatch.setattr(
+        md, "measurable_mask", lambda corpus=md.CORPUS: np.isin(ALL_FEATURE_CODES, DIRS)
+    )
+    monkeypatch.setattr(md, "selection", lambda: {w: {"n_words": 1} for w in cond})
+    monkeypatch.setattr(md, "public_selection", lambda sel: dict(sel))
+    seen = {}
+
+    def fake_collect(workers):
+        seen["workers"] = workers
+        return {
+            "meta": {"git_sha": "x"},
+            "selection": {w: {"n_words": 1} for w in cond},
+            "condition_of": cond,
+            "past_index": past,
+            "docs": docs,
+        }
+
+    monkeypatch.setattr(pd, "collect", fake_collect)
+    out = tmp_path / "r.json"
+    assert pd.main(["run", "--out", str(out)]) == 0
+    assert seen["workers"] == 8
+    assert pd.main(["check", "--report", str(out)]) == 0
+    stored = json.loads(out.read_text())
+    assert set(stored) == {"meta", "selection", "condition_of", "past_index", "docs", "analysis"}
+    stored["analysis"]["q0"]["n"] = 99
+    out.write_text(json.dumps(stored))
+    assert pd.main(["check", "--report", str(out)]) == 1
