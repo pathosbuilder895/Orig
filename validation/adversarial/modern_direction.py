@@ -85,9 +85,8 @@ over the columns MEASURABLE on `riddell_juola` (`validation/measurability`):
   direction" if neither does, "mixed" otherwise.
 Descriptive only, no reading attached: live action rates per group, the
 live deviation score's imitation-vs-slice AUROC, per-group mean z per
-column. Anything added after the first analysis run is kept apart
-(`post_hoc`, stored as the report's `post_hoc`) and labelled post hoc in the
-research note.
+column. Anything added after the first analysis run is labelled post hoc
+in the research note, not here.
 
     # 1. prompts (one per eligible writer), then one fresh agent per job
     .venv/bin/python -m validation.adversarial.modern_direction jobs --jobs-dir DIR
@@ -101,7 +100,12 @@ research note.
         --out validation/adversarial/reports/2026-12-02_modern_direction.json
     .venv/bin/python -m validation.adversarial.modern_direction analyze \\
         --report validation/adversarial/reports/2026-12-02_modern_direction.json
-    # post hoc checks (not part of the protocol)
+
+ADDED AFTER THE FIRST ANALYSIS RUN (not part of the protocol above)
+===================================================================
+`post_hoc` (stored as the report's `post_hoc`): the checks the research
+note labels post hoc. Recompute and compare with the stored copy:
+
     .venv/bin/python -m validation.adversarial.modern_direction post-hoc \\
         --report validation/adversarial/reports/2026-12-02_modern_direction.json
 """
@@ -1126,7 +1130,119 @@ def post_hoc(docs: list[dict], sel: dict[str, dict]) -> dict:
         {"code": ALL_FEATURE_CODES[cols[k]], "weight": float(coef[k])}
         for k in np.argsort(-np.abs(coef))[:12]
     ]
+    out["cut_check"] = cut_check(docs, data, full, cols)
+    out["not_adjacent_distance"] = _min_distances(sel, adj)
+    out["tier16"] = tier16_check(data, cols)
     return out
+
+
+def cut_check(docs: list[dict], data: Data, full: Data, cols) -> list[dict]:
+    """For each of A's consistent columns: does it still hold against the
+    UNCUT chunk, and does cutting move the writer's own honest text?
+    (imitation vs uncut, and slice vs uncut, each a sign test across
+    writers.)"""
+    rows = {
+        r["code"]: r
+        for r in sign_rows(
+            writer_diffs(data.X, data.A, data.y, data.g, data.writers, cols),
+            cols,
+            len(data.writers),
+        )
+    }
+    consistent = [c for c in cols if _code(c) in rows and rows[_code(c)]["p"] < ALPHA]
+    vs_full = {
+        r["code"]: r
+        for r in sign_rows(
+            writer_diffs(full.X, full.A, full.y, full.g, full.writers, consistent),
+            consistent,
+            len(full.writers),
+        )
+    }
+    relabel = {"slice": "imitation", "full": "slice", "imitation": None}
+    honest = Data(
+        [dict(d, group=relabel[d["group"]]) for d in docs if relabel[d["group"]]],
+        data.mask,
+    )
+    cut = {
+        r["code"]: r
+        for r in sign_rows(
+            writer_diffs(honest.X, honest.A, honest.y, honest.g, honest.writers, consistent),
+            consistent,
+            len(honest.writers),
+        )
+    }
+    out = []
+    for c in consistent:
+        code = _code(c)
+        reg, vf, ct = rows[code], vs_full.get(code), cut.get(code)
+        side = "lower" if reg["imit_lower"] > reg["imit_higher"] else "higher"
+        holds = (
+            vf is not None
+            and vf["p"] < ALPHA
+            and ("lower" if vf["imit_lower"] > vf["imit_higher"] else "higher") == side
+        )
+        out.append(
+            {
+                "code": code,
+                "imitation_side": side,
+                "vs_slice": {k: reg[k] for k in ("imit_lower", "n_writers", "p")},
+                "vs_full": None
+                if vf is None
+                else {k: vf[k] for k in ("imit_lower", "n_writers", "p")},
+                "holds_vs_full": bool(holds),
+                "slice_vs_full": None
+                if ct is None
+                else {"slice_lower": ct["imit_lower"], "n_writers": ct["n_writers"], "p": ct["p"]},
+            }
+        )
+    return out
+
+
+def _code(c: int) -> str:
+    from original.constants import ALL_FEATURE_CODES
+
+    return ALL_FEATURE_CODES[c]
+
+
+def _min_distances(sel: dict[str, dict], adj: dict[str, bool]) -> dict[str, int]:
+    """For the writers with no adjacent pair: how many have a held-out chunk
+    within 2, and within 3, chunk numbers of a past-paper chunk."""
+    far = [w for w, a in adj.items() if not a]
+    dist = {
+        w: min(
+            abs(_chunk_number(h) - _chunk_number(p)) for h in sel[w]["held"] for p in sel[w]["past"]
+        )
+        for w in far
+    }
+    return {
+        "n_writers": len(far),
+        "within_2": sum(d <= 2 for d in dist.values()),
+        "within_3": sum(d <= 3 for d in dist.values()),
+    }
+
+
+def tier16_check(data: Data, cols) -> dict:
+    """Tier 16 counts as measurable on `riddell_juola` only because the
+    registry names no Riddell-Juola limit. Per tier-16 column, how many
+    writers have it active on any document; and B's LOWO AUROC without
+    tier 16."""
+    from sklearn.metrics import roc_auc_score
+
+    from original.constants import ALL_FEATURE_CODES, TIER16_CODES
+
+    t16 = [c for c in cols if ALL_FEATURE_CODES[c] in set(TIER16_CODES)]
+    active = {
+        ALL_FEATURE_CODES[c]: sum(bool(data.A[data.g == w][:, c].any()) for w in data.writers)
+        for c in t16
+    }
+    rest = [c for c in cols if c not in set(t16)]
+    pred, _ = lowo(data.X, data.y, data.g, data.writers, rest)
+    return {
+        "writers_active": active,
+        "n_writers": len(data.writers),
+        "auroc_without_t16": float(roc_auc_score(data.y, pred)),
+        "n_columns_without_t16": len(rest),
+    }
 
 
 def _group_texts(sel: dict[str, dict], group: str) -> list[str]:
@@ -1166,6 +1282,31 @@ def print_post_hoc(p: dict) -> None:
     print(
         "3. largest weights (+ imitation higher): "
         + ", ".join(f"{w['code']} {w['weight']:+.2f}" for w in p["largest_weights"])
+    )
+    a = p["not_adjacent_distance"]
+    print(
+        f"   not adjacent: {a['n_writers']} writers, held-out within 2 chunks of a past "
+        f"chunk {a['within_2']}, within 3 {a['within_3']}"
+    )
+    rows = p["cut_check"]
+    print(
+        "4. A's consistent columns against the uncut chunk: "
+        f"{sum(r['holds_vs_full'] for r in rows)} of {len(rows)} hold"
+    )
+    for r in rows:
+        vf, ct = r["vs_full"], r["slice_vs_full"]
+        vf_s = "n/a" if vf is None else f"{vf['imit_lower']}/{vf['n_writers']} p {vf['p']:.4f}"
+        ct_s = "n/a" if ct is None else f"{ct['slice_lower']}/{ct['n_writers']} p {ct['p']:.4f}"
+        flag = "" if r["holds_vs_full"] else "  DOES NOT HOLD"
+        print(
+            f"   {r['code']:32s} imit {r['imitation_side']:6s} vs uncut lower {vf_s}; "
+            f"slice vs uncut lower {ct_s}{flag}"
+        )
+    t = p["tier16"]
+    print(
+        f"5. tier 16 writers active (of {t['n_writers']}): {t['writers_active']}; "
+        f"LOWO AUROC without t16 {t['auroc_without_t16']:.3f} "
+        f"({t['n_columns_without_t16']} columns)"
     )
 
 
@@ -1259,7 +1400,6 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--write", action="store_true", help="store the analysis in the report")
     p = sub.add_parser("post-hoc", help="the post hoc checks (not part of the protocol)")
     p.add_argument("--report", type=Path, required=True)
-    p.add_argument("--workers", type=int, default=None)
     p.add_argument("--write", action="store_true", help="store them in the report")
     args = parser.parse_args(argv)
 
@@ -1292,7 +1432,7 @@ def main(argv: list[str] | None = None) -> int:
     from validation.adversarial import tier_overlap as to
     from validation.adversarial.report import default_workers
 
-    workers = args.workers or default_workers()
+    workers = getattr(args, "workers", None) or default_workers()
     if args.cmd == "collect":
         report = collect(workers)
         report["analysis"] = analyze(report["docs"], workers)

@@ -341,9 +341,14 @@ AUROC 0.954, and shorter words, more function words, fewer nominalizations
 and less bursty sentences, the same way as on the old authors. A model
 trained only on the old authors gives 0.766 on the modern writers. So the
 "plainer words" direction is not only an era effect. The live score does
-not use it (imitation above excerpt 34% of the time). One generator, MTurk
-writers' prior writing, untested on honest writers who simplify; not a
-detector. See `docs/research/2026-12-02-modern-imitation-direction.md`.
+not use it (imitation above excerpt 34% of the time). Two caveats from
+post hoc checks: 7 of the 35 measurements are mostly an artifact of cutting
+the honest excerpt mid-sentence (the four named ones hold against the uncut
+text), and for most writers the honest text likely comes from the same
+documents as the past papers, so the separation is probably optimistic.
+One generator, MTurk writers' prior writing, untested on honest writers who
+simplify; not a detector. See
+`docs/research/2026-12-02-modern-imitation-direction.md`.
 
 ## What was measured, and how
 

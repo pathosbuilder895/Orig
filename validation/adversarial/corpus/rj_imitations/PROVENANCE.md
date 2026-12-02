@@ -27,7 +27,8 @@ nothing else about them (no metadata) was sent.
 
 - **Date:** 2026-12-02.
 - **Model:** `claude-opus-5-5` (Claude Opus 5.5), the `model_id` on every
-  manifest entry. Every agent's reply named that model id.
+  manifest entry. Every agent's reply, as seen in the generating session,
+  named that model id; the replies themselves are not committed.
 - **Route:** Claude Code subagents (`route: claude-code-subagent`), not the
   Anthropic API, the same route as `corpus/llm_attacks/` (2026-11-19).
 - **Writers:** the 58 of 65 participants the protocol's selection admits
@@ -72,7 +73,7 @@ All 58 first attempts were accepted; no output was rejected and none was
 regenerated. Imitations run 391-442 words (median 418.5). The largest share
 of word 8-grams any imitation has in common with its own past papers is
 1.0% (median 0.0%). Six imitations used em dashes (12 in all, restored from
-markers). Every agent's reply named `claude-opus-5-5`.
+markers).
 
 ## Limits that go with any result read from this corpus
 
@@ -87,6 +88,13 @@ markers). Every agent's reply named `claude-opus-5-5`.
 - **Imitations end cleanly; excerpts are cut.** The honest comparator is a
   held-out chunk cut to the imitation's word count (`cut_words`), so it
   usually stops mid-sentence; the imitation does not.
+- **What the repo cannot show.** The jobs folder (prompts, raw outputs)
+  was not committed; the prompts can be regenerated with `jobs` and must
+  match the manifest's `prompt_sha`. `generation_log.json` carries no
+  times, so that the protocol (`b66c0fc7`, committed 00:10 -0500) came
+  before generation rests on the order of commit and file times (corpus
+  files written 00:16, report 00:21), which fits the claim but does not
+  prove it.
 
 ## Regenerating
 

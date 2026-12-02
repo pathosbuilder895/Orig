@@ -414,3 +414,48 @@ def test_committed_post_hoc_recomputes():
     assert recomputed == report["post_hoc"]
     groups = report["post_hoc"]["adjacency"]
     assert groups["adjacent"]["n_writers"] + groups["not_adjacent"]["n_writers"] == 58
+
+
+def test_min_distances_counts_writers_near_a_past_chunk():
+    sel = {
+        "a": {"held": ["a_03.txt", "a_09.txt"], "past": ["a_04.txt", "a_12.txt", "a_15.txt"]},
+        "b": {"held": ["b_01.txt", "b_09.txt"], "past": ["b_03.txt", "b_05.txt", "b_11.txt"]},
+        "c": {"held": ["c_01.txt", "c_02.txt"], "past": ["c_06.txt", "c_07.txt", "c_08.txt"]},
+    }
+    adj = md.adjacent_writers(sel)
+    assert md._min_distances(sel, adj) == {"n_writers": 2, "within_2": 1, "within_3": 1}
+
+
+def test_cut_check_separates_a_cut_artifact_from_a_real_shift():
+    """SHIFTED: the imitation is lower than both the slice and the uncut
+    text. COMMA: only the cut slices sit higher, so the imitation looks
+    lower against the slice but not against the uncut text."""
+    rng = np.random.default_rng(5)
+    docs = []
+    for w in range(20):
+        vid = f"w{w:02d}"
+        for group, k in (("imitation", 1), ("slice", 2), ("full", 2)):
+            for _ in range(k):
+                z = {
+                    c: (-1.5 if group == "imitation" else 0.0) + rng.normal(0, 0.3) for c in SHIFTED
+                }
+                z[COMMA] = (1.5 if group == "slice" else 0.0) + rng.normal(0, 0.3)
+                docs.append(_doc(group, vid, z))
+    mask = md.measurable_mask()
+    data = md.Data(docs, mask)
+    relabel = {"full": "slice", "slice": None}
+    full = md.Data(
+        [
+            dict(d, group=relabel.get(d["group"], d["group"]))
+            for d in docs
+            if relabel.get(d["group"], d["group"])
+        ],
+        mask,
+    )
+    cols = SHIFTED + [COMMA]
+    rows = {r["code"]: r for r in md.cut_check(docs, data, full, cols)}
+    assert rows["avg_word_length"]["holds_vs_full"]
+    assert rows["avg_word_length"]["slice_vs_full"]["p"] > 0.05
+    comma = rows["comma_rate"]
+    assert comma["imitation_side"] == "lower" and not comma["holds_vs_full"]
+    assert comma["slice_vs_full"]["slice_lower"] == 0 and comma["slice_vs_full"]["p"] < 1e-4
