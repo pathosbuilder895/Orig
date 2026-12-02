@@ -329,7 +329,14 @@ reach a separation of about 0.9 on their own, in both victim sets. The
 score counts them, but they carry little weight, and the short-text effects
 outweigh them. That was found by trying 70 measurements on the same 25
 documents, so it is a hypothesis, and it may be an era effect. All 125 scores match this addendum's. See
-`docs/research/2026-11-30-short-text-tier-overlap.md`.
+`docs/research/2026-11-30-short-text-tier-overlap.md`. Its section 4
+(2026-12-01) adds direction, also after the fact on the same 25 imitations:
+the imitations move toward plainer, more common words, which the excerpts
+do not, and further than the excerpts toward even sentence lengths, and a
+pattern learned on twelve authors ranked every imitation above both
+excerpts of its own cell when its author was left out. Every author there
+is old and the generator modern, so it may be era rather than authorship,
+and it is untested on modern writers.
 
 ## What was measured, and how
 
