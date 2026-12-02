@@ -167,10 +167,10 @@ def _matrix(docs: list[dict], idx) -> np.ndarray:
     return np.array([md.zfill(docs[i]) for i in idx]).reshape(len(idx), -1)
 
 
-def held_out_scores(docs: list[dict], cols: list[int]) -> np.ndarray:
-    """One probability of "imitation" per doc (NaN without z). For writer w the
-    model is fitted on the other writers' imitation and slice docs only."""
-    out = np.full(len(docs), np.nan)
+def held_out_fits(docs: list[dict], cols: list[int]):
+    """Yield (writer, scaler, model, the writer's doc indices) per leave-one-
+    writer-out fit: the model is fitted on the other writers' imitation and
+    slice docs only. A writer whose complement lacks a class gets no fit."""
     ok = [i for i, d in enumerate(docs) if has_z(d)]
     train = [i for i in ok if docs[i]["group"] in PAIR_GROUPS]
     X = _matrix(docs, train)
@@ -181,16 +181,30 @@ def held_out_scores(docs: list[dict], cols: list[int]) -> np.ndarray:
         if len(set(y[tr])) < 2:
             continue
         sc, m = md._fit(X[tr][:, cols], y[tr])
-        mine = [i for i in ok if docs[i]["victim"] == w]
+        yield w, sc, m, [i for i in ok if docs[i]["victim"] == w]
+
+
+def held_out_scores(docs: list[dict], cols: list[int]) -> np.ndarray:
+    """One probability of "imitation" per doc (NaN without z), from the
+    writer's own leave-one-writer-out fit (`held_out_fits`)."""
+    out = np.full(len(docs), np.nan)
+    for _w, sc, m, mine in held_out_fits(docs, cols):
         out[mine] = m.predict_proba(sc.transform(_matrix(docs, mine)[:, cols]))[:, 1]
     return out
 
 
-def old_model_scores(docs: list[dict]) -> np.ndarray:
-    """PR #389's test E: the old authors' model, fitted once, on every doc."""
+def old_model_fit():
+    """PR #389's test E model: (scaler, model, columns), fitted once on the
+    old authors."""
     old = md.old_data()
     cols = list(np.where(old.mask & md.measurable_mask())[0])
     sc, m = md._fit(old.X[:, cols], old.y)
+    return sc, m, cols
+
+
+def old_model_scores(docs: list[dict]) -> np.ndarray:
+    """PR #389's test E: the old authors' model, fitted once, on every doc."""
+    sc, m, cols = old_model_fit()
     out = np.full(len(docs), np.nan)
     ok = [i for i, d in enumerate(docs) if has_z(d)]
     if ok:

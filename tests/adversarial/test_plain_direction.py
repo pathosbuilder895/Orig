@@ -4,6 +4,7 @@ whether the AI-imitation direction scores plain human writing like AI."""
 from __future__ import annotations
 
 import json
+import warnings
 
 import numpy as np
 import pytest
@@ -374,12 +375,53 @@ def test_main_run_and_check_round_trip(tmp_path, monkeypatch):
     assert pd.main(["check", "--report", str(out)]) == 1
 
 
+COMMITTED = (
+    pd.Path(__file__).resolve().parents[2]
+    / "validation/adversarial/reports/2026-12-02_plain_direction.json"
+)
+
+
 def test_committed_report_recomputes():
-    path = (
-        pd.Path(__file__).resolve().parents[2]
-        / "validation/adversarial/reports/2026-12-02_plain_direction.json"
-    )
-    stored = json.loads(path.read_text())
+    stored = json.loads(COMMITTED.read_text())
     assert stored["meta"]["scoring_code_uncommitted"] == []
     again = pd.analyze(stored["docs"], stored["past_index"], stored["condition_of"])
     assert md.same_result(stored["analysis"], json.loads(json.dumps(again)))
+
+
+def _assert_healthy(sc, m, X, what):
+    assert np.isfinite(m.coef_).all() and np.isfinite(m.intercept_).all(), what
+    assert (np.asarray(m.n_iter_) < m.max_iter).all(), what
+    p = m.predict_proba(sc.transform(X))[:, 1]
+    assert np.isfinite(p).all() and ((p >= 0) & (p <= 1)).all(), what
+
+
+def test_fits_are_finite_on_the_committed_report():
+    """Every fit behind a quoted number is a real optimum, not a numeric
+    accident. The fits raise thousands of "divide by zero / overflow /
+    invalid value encountered in matmul" RuntimeWarnings on macOS: numpy's
+    matmul on Apple Accelerate sets those flags even for ones(170, 74) @
+    ones(74), with an exact result. This holds the fits themselves: finite
+    weights, converged (no ConvergenceWarning, n_iter_ below max_iter), and
+    finite probabilities in [0, 1] on the held-out docs and the training
+    rows. M2's fits are held too because the note quotes them."""
+    from sklearn.exceptions import ConvergenceWarning
+
+    stored = json.loads(COMMITTED.read_text())
+    docs = [d for d in stored["docs"] if pd.has_z(d)]
+    train = [i for i, d in enumerate(docs) if d["group"] in pd.PAIR_GROUPS]
+    all_cols = list(np.where(md.measurable_mask())[0])
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        for name, cols in (("M1", pd.primary_columns()), ("M2", all_cols)):
+            writers = []
+            for w, sc, m, mine in pd.held_out_fits(docs, cols):
+                writers.append(w)
+                others = [i for i in train if docs[i]["victim"] != w]
+                _assert_healthy(sc, m, pd._matrix(docs, mine)[:, cols], (name, w))
+                _assert_healthy(sc, m, pd._matrix(docs, others)[:, cols], (name, w, "train"))
+            assert len(writers) == len(set(stored["condition_of"])) == 58, name
+        sc, m, cols = pd.old_model_fit()
+        _assert_healthy(sc, m, pd._matrix(docs, range(len(docs)))[:, cols], "M3")
+        old = md.old_data()
+        _assert_healthy(sc, m, old.X[:, cols], ("M3", "train"))
+    assert not [c for c in caught if issubclass(c.category, ConvergenceWarning)]
