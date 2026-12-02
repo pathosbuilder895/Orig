@@ -365,16 +365,19 @@ against the same past papers (protocol committed before scoring; all 290
 earlier documents rescored identically), with the leave-one-writer-out
 model minus tier 16 and the 7 cut-artifact measurements. Is the writer's
 imitation scored above the writer's own piece? McCarthy 8 of 15 and
-disguise 12 of 24, both "cannot tell them apart"; honest 14 of 19,
-"uninformative" (Holm p 0.19). At the score that catches 80% of the
-imitations, 58% of the honest pieces, 93% of the McCarthy pieces and 71%
-of the disguise pieces also reach it, against 7-8% of the writers' own
+disguise 12 of 24, both "cannot tell them apart" (upper bounds 75% and
+69%: a separation like 0.954 is ruled out, a modest edge is not); honest
+14 of 19, "uninformative" (Holm p 0.19). At the score that catches 80% of
+the imitations, 58% of the honest pieces, 93% of the McCarthy pieces and
+71% of the disguise pieces also reach it, against 7-8% of the writers' own
 held-out prior writing (descriptive). So the 0.954 above was measured
-against text from the same body of writing as the past papers, and a new
-piece by the same person often lands where the imitation does. Imitations
-of the plainest third of writers are still separated from their own prior
-writing (AUROC 0.982, "still separated"). Adult MTurk writers, 15-24 per
-group; no students, second-language or younger writers; not a detector. See
+against text from the same body of writing as the past papers. Against the
+changed-style pieces the imitation does not stand out at anything near
+that size; whether it still stands out from the honest pieces is
+uninformative. Imitations of the plainest third of writers are still
+separated from their own prior writing (AUROC 0.982, "still separated").
+Adult MTurk writers, 15-24 per group; no students, second-language or
+younger writers; not a detector. See
 `docs/research/2026-12-02-plain-writer-direction.md`.
 
 ## What was measured, and how

@@ -121,8 +121,9 @@ at most 0.65; "uncertain" otherwise.
 ## Answer
 
 **For writers who changed their style on purpose, the pattern cannot tell
-Claude's imitation from their own hand-written piece. For honest pieces on
-a new topic, the result is uninformative.** For the writers who imitated
+Claude's imitation from their own hand-written piece (a strong edge for
+the imitation is ruled out, a modest one is not). For honest pieces on a
+new topic, the result is uninformative.** For the writers who imitated
 McCarthy and the writers who disguised their style, the reading is
 **"cannot tell them apart"**: the imitation scored higher than the
 writer's own piece for about half of them. For the honest "describe your
@@ -136,8 +137,11 @@ also be caught (descriptive), against 7-8% of the writers' own held-out
 prior writing. So the pattern also picks up human writing that was
 written fresh, on a set topic, in one sitting. PR #389's 0.954 measured
 the imitation against text from the same body of prior writing as the past
-papers. Against the McCarthy and disguise pieces that separation is gone;
-against the honest pieces this study cannot say how much of it is left.
+papers. Against the McCarthy and disguise pieces that separation is not
+seen at anything near its size: the imitation scored higher for about
+half, and the upper bounds (75%, 69%) rule out a separation like PR #389's
+but not a modest edge. Against the honest pieces this study cannot say how
+much of it is left.
 
 Imitations of the plainest writers are still separated from those writers'
 own prior writing (Q2), so a writer who is already plain does not hide an
@@ -270,9 +274,9 @@ out a modest edge for the imitation (up to those upper bounds), and it
 says nothing about students, second-language writers or other generators.
 It is not a finding that the pattern is fair or unfair on its own. Read
 beside the catch rates, though, it says that a human writing plainer or
-differently on purpose lands where the AI lands: 14 of 15 McCarthy pieces
-and 17 of 24 disguise pieces reach the score that catches 80% of the
-imitations.
+differently on purpose often reaches the scores the imitations reach: 14
+of 15 McCarthy pieces and 17 of 24 disguise pieces reach the score that
+catches 80% of the imitations.
 
 **"Uninformative" (honest, 14 of 19).** The honest pieces lean toward the
 imitation scoring higher, but after Holm correction (p = 0.19) that is not
@@ -287,15 +291,19 @@ does.
 was the writer's held-out chunks, which for most writers likely come from
 the same documents as the past papers (its post hoc check 2). Against that
 comparison the imitation stands out. Against a piece the same person wrote
-fresh, on an assigned topic, in one sitting, it mostly does not: the human
-pieces score above both of the writer's held-out slices for 14 of 19
-honest, 13 of 15 McCarthy and 22 of 24 disguise writers under M1. So 0.954
-may largely reflect that the imitation is not from the same body of
-writing as the past papers, which a new assignment is not either; how much
-of it is specific to AI, this study cannot say. Nor can it say how much of
-the human pieces' shift is plainness and how much is a new
-topic, a different kind of writing (a description, not an academic paper),
-or the conditions of the study. The S4 column suggests plainness is part
+fresh, on an assigned topic, in one sitting, the picture depends on the
+piece. For the McCarthy and disguise pieces the imitation does not stand
+out at anything near that size ("cannot tell them apart", above). For the
+honest pieces, the pieces themselves move well away from the writer's
+held-out text (under M1, 14 of 19 score above both of the writer's slices,
+as do 13 of 15 McCarthy and 22 of 24 disguise pieces), but whether the
+imitation still stands out from them is "uninformative". So, at least for
+writing changed on purpose, 0.954 may largely reflect that the imitation
+is not from the same body of writing as the past papers, which a new
+assignment is not either; how much of it is specific to AI, this study
+cannot say. Nor can it say how much of the human pieces' shift is
+plainness and how much is a new topic, a different kind of writing (a
+description, not an academic paper), or the conditions of the study. The S4 column suggests plainness is part
 of it: under S4 the honest pieces are plainer than both of the writer's
 slices for 17 of 19 writers, and plainer than the writer's own imitation
 for 13 of 19.
