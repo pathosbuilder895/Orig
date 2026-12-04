@@ -20,7 +20,7 @@ import { LiveTeacherSessions } from './TeacherWorkspace.jsx';
 import { installResumeTracking, trackScreen } from './resume-location.jsx';
 import {
   DEEP_LINK_SCREEN, FORGOT_HASH, clearDeepLink, deepLinkScreen, parseDeepLink, markCollectionsTab, rememberScreen,
-  staffHomeRedirect,
+  staffHomeRedirect, studentSigninRequested,
 } from './deep-link.jsx';
 import {
   useTweaks, TweaksPanel, TweakSection, TweakSelect, TweakSlider, TweakColor,
@@ -118,6 +118,7 @@ function App() {
   // Auth-gated entry, in priority order: an invite link → set password; a
   // course sign-up link → join; a class code link → class code; a bound
   // student launch → briefing; a student account → their exams; a signed-in
+  // teacher asked for student sign-in (?student=1) → sign-in; a signed-in
   // teacher → dashboard; otherwise the public landing.
   const [autoScreen] = useState(() => {
     let invite = false;
@@ -136,6 +137,9 @@ function App() {
     if (classCode) return 'class-code';
     if (BB_API.isStudentLaunch()) return 'briefing';
     if (BB_API.isStudentAccount()) return 'student-home';
+    // ?student=1 or ?as=student on a computer that holds a teacher's session:
+    // a student asked for sign-in, so show it, not the teacher's dashboard.
+    if (BB_API.isAuthed() && studentSigninRequested(window.location.search)) return 'login';
     if (BB_API.isAuthed()) return 'dashboard';
     // The sign-in page's "Forgot your password?" link opens the reset form.
     if (window.location.hash === FORGOT_HASH) return 'forgot';

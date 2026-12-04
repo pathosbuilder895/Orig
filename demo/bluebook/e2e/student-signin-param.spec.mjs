@@ -17,7 +17,7 @@ test.describe('Student sign-in parameter', () => {
     // staffPage already has a signed-in teacher session. Without ?student=1,
     // /bluebook/ would redirect to /original/. With ?student=1, it shows sign-in.
     await staffPage.goto('/bluebook/?student=1')
-    await expect(staffPage.getByText('Sign in')).toBeVisible({ timeout: 10_000 })
+    await expect(staffPage.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible({ timeout: 10_000 })
     await expect(staffPage.getByPlaceholder('you@school.edu')).toBeVisible()
     // Should NOT have redirected to Original
     expect(new URL(staffPage.url()).pathname).toBe('/bluebook/')
@@ -25,7 +25,7 @@ test.describe('Student sign-in parameter', () => {
 
   test('?as=student also suppresses the redirect', async ({ staffPage }) => {
     await staffPage.goto('/bluebook/?as=student')
-    await expect(staffPage.getByText('Sign in')).toBeVisible({ timeout: 10_000 })
+    await expect(staffPage.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible({ timeout: 10_000 })
     await expect(staffPage.getByPlaceholder('you@school.edu')).toBeVisible()
     expect(new URL(staffPage.url()).pathname).toBe('/bluebook/')
   })
@@ -70,16 +70,18 @@ test.describe('Student sign-in parameter', () => {
   test('#dashboard with ?student=1 stays in Collections and shows sign-in', async ({ staffPage }) => {
     await staffPage.goto('/bluebook/?student=1#dashboard')
     // The hash prevents the redirect (existing behavior), and ?student=1 reinforces it
-    await expect(staffPage.getByText('Sign in')).toBeVisible({ timeout: 10_000 })
+    await expect(staffPage.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible({ timeout: 10_000 })
     expect(new URL(staffPage.url()).pathname).toBe('/bluebook/')
   })
 
   test('after a student signs in with ?student=1, a stale teacher token does not redirect them', async ({ page, workerTenant }) => {
     // Simulate: browser has a teacher token but we're signing in as a student
-    await page.addInitScript((staffToken, staffRole) => {
+    // addInitScript passes one argument to the page function, so both values
+    // travel in one object.
+    await page.addInitScript(({ staffToken, staffRole }) => {
       localStorage.setItem('original_principal_token', staffToken)
       localStorage.setItem('original_role', staffRole)
-    }, workerTenant.staff.token, 'professor')
+    }, { staffToken: workerTenant.staff.token, staffRole: 'professor' })
     
     await page.goto('/bluebook/?student=1')
     await expect(page.getByPlaceholder('you@school.edu')).toBeVisible({ timeout: 10_000 })

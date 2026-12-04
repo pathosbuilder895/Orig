@@ -116,11 +116,14 @@ export async function studentLogin(request, { staffToken, email, name } = {}) {
   const row = added.students[0]
   if (!row.invite_path) throw new Error(`rosterAdd(${studentEmail}) returned no invite: ${JSON.stringify(row)}`)
   const token = new URL(row.invite_path, 'http://x').searchParams.get('invite')
+  const password = 'e2e-student-pass-1'
   const session = await okJson(
-    await request.post('/auth/invite/redeem', { data: { token, password: 'e2e-student-pass-1' } }),
+    await request.post('/auth/invite/redeem', { data: { token, password } }),
     `inviteRedeem(${studentEmail})`,
   )
-  return { ...session, email: studentEmail }
+  // The password travels with the session, as provisionStaff's does, so a
+  // spec can sign this student in through the UI.
+  return { ...session, email: studentEmail, password }
 }
 
 /**

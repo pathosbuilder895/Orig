@@ -137,8 +137,19 @@ export function staffOriginalHome({
   let q;
   try { q = new URLSearchParams(search || ''); } catch (e) { return null; }
   if (q.has('join') || q.has('invite') || q.has('reset')) return null;
-  if (q.get('student') === '1' || q.get('as') === 'student') return null;
+  if (studentSigninRequested(search)) return null;
   return home;
+}
+
+// Whether the address asks for the student sign-in screen: ?student=1 or
+// ?as=student, the target of the sign-in page's "Signing in as a student?"
+// link (Landing.jsx). A student on a computer that still holds a teacher's
+// session uses it to reach sign-in: staffOriginalHome stays in Collections,
+// and app.jsx opens on sign-in instead of the teacher's dashboard.
+export function studentSigninRequested(search) {
+  let q;
+  try { q = new URLSearchParams(search || ''); } catch (e) { return false; }
+  return q.get('student') === '1' || q.get('as') === 'student';
 }
 
 // staffOriginalHome for this browser's sign-in and address. `api` is BB_API

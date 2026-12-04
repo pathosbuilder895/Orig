@@ -13,7 +13,7 @@ const built = await build({
 globalThis.window = { location: { hash: '', pathname: '/bluebook/', search: '' } };
 const {
   staffOriginalHome, staffHomeRedirect, parseDeepLink, markCollectionsTab, inCollectionsTab, clearCollectionsTab,
-  COLLECTIONS_TAB_KEY,
+  COLLECTIONS_TAB_KEY, studentSigninRequested,
 } = await import(
   'data:text/javascript;base64,' + Buffer.from(built.outputFiles[0].text).toString('base64'));
 
@@ -127,4 +127,18 @@ test('staffHomeRedirect reads the sign-in from the api and the address', () => {
   } finally {
     delete globalThis.sessionStorage;
   }
+});
+
+test('?student=1 or ?as=student asks for student sign-in, and a teacher with Original then stays', () => {
+  assert.equal(studentSigninRequested('?student=1'), true);
+  assert.equal(studentSigninRequested('?as=student'), true);
+  assert.equal(studentSigninRequested('student=1'), true);
+  assert.equal(studentSigninRequested('?other=x&student=1'), true);
+  assert.equal(studentSigninRequested('?student=0'), false);
+  assert.equal(studentSigninRequested('?as=teacher'), false);
+  assert.equal(studentSigninRequested(''), false);
+  assert.equal(studentSigninRequested(undefined), false);
+  assert.equal(at({ search: '?student=1' }), null);
+  assert.equal(at({ search: '?as=student' }), null);
+  assert.equal(at({ search: '?student=0' }), '/original/');
 });
