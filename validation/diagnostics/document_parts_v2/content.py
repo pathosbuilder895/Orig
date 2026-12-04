@@ -1132,6 +1132,63 @@ SCRIPTURE_BLOCK = {
     ),
     "ref": "(Ps. 23:1-4)",
 }
+# Four more passages (King James Version), one per past paper in the
+# transition scenario (``run.py --transition``): each past paper carries one
+# as a plain paragraph, the way a .docx read before quote facts were kept
+# stores it. None of them is used in the quotation variants.
+TRANSITION_SCRIPTURE = [
+    {
+        "lead": "The apostle answers the question himself:",
+        "text": (
+            "Who shall separate us from the love of Christ? shall tribulation, or distress, or "
+            "persecution, or famine, or nakedness, or peril, or sword? As it is written, For thy sake "
+            "we are killed all the day long; we are accounted as sheep for the slaughter. Nay, in all "
+            "these things we are more than conquerors through him that loved us. For I am persuaded, "
+            "that neither death, nor life, nor angels, nor principalities, nor powers, nor things "
+            "present, nor things to come, Nor height, nor depth, nor any other creature, shall be able "
+            "to separate us from the love of God, which is in Christ Jesus our Lord."
+        ),
+        "ref": "(Rom. 8:35-39)",
+    },
+    {
+        "lead": "The famous chapter describes it in these terms:",
+        "text": (
+            "Charity suffereth long, and is kind; charity envieth not; charity vaunteth not itself, is "
+            "not puffed up, Doth not behave itself unseemly, seeketh not her own, is not easily "
+            "provoked, thinketh no evil; Rejoiceth not in iniquity, but rejoiceth in the truth; "
+            "Beareth all things, believeth all things, hopeth all things, endureth all things. Charity "
+            "never faileth: but whether there be prophecies, they shall fail; whether there be "
+            "tongues, they shall cease; whether there be knowledge, it shall vanish away."
+        ),
+        "ref": "(1 Cor. 13:4-8)",
+    },
+    {
+        "lead": "The prophet puts the promise this way:",
+        "text": (
+            "Hast thou not known? hast thou not heard, that the everlasting God, the LORD, the Creator "
+            "of the ends of the earth, fainteth not, neither is weary? there is no searching of his "
+            "understanding. He giveth power to the faint; and to them that have no might he "
+            "increaseth strength. Even the youths shall faint and be weary, and the young men shall "
+            "utterly fall: But they that wait upon the LORD shall renew their strength; they shall "
+            "mount up with wings as eagles; they shall run, and not be weary; and they shall walk, "
+            "and not faint."
+        ),
+        "ref": "(Isa. 40:28-31)",
+    },
+    {
+        "lead": "The sermon opens with these words:",
+        "text": (
+            "Blessed are the poor in spirit: for theirs is the kingdom of heaven. Blessed are they "
+            "that mourn: for they shall be comforted. Blessed are the meek: for they shall inherit the "
+            "earth. Blessed are they which do hunger and thirst after righteousness: for they shall be "
+            "filled. Blessed are the merciful: for they shall obtain mercy. Blessed are the pure in "
+            "heart: for they shall see God. Blessed are the peacemakers: for they shall be called the "
+            "children of God. Blessed are they which are persecuted for righteousness' sake: for "
+            "theirs is the kingdom of heaven."
+        ),
+        "ref": "(Matt. 5:3-10)",
+    },
+]
 # Turabian notes that carry a citation plus one sentence of the writer's own,
 # added after the note's citation.
 DISCURSIVE_NOTES = [

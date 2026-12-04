@@ -656,6 +656,8 @@ def _to_response(r, arc=None, report=None, sources=None, state=None) -> Layer7Ou
         opportunity_mode=getattr(r, "opportunity_mode", None),
         unmeasured_features=getattr(r, "unmeasured_features", None),
         opportunity_deviation_preview=getattr(r, "opportunity_deviation_preview", None),
+        # The block-quote transition guard: absent from the JSON unless true.
+        quote_guard_applied=getattr(r, "quote_guard_applied", False),
         # Length-matched baseline (LENGTH_MATCHED_BASELINE): same reasoning.
         length_match_applied=getattr(r, "length_match_applied", False),
         length_match_mode=getattr(r, "length_match_mode", None),

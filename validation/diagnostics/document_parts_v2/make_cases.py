@@ -26,6 +26,10 @@ Output:
 Run from the repository root (needs LibreOffice for the PDFs):
 
     .venv/bin/python validation/diagnostics/document_parts_v2/make_cases.py
+
+``--quotes`` builds ``cases_quotes.jsonl.xz`` (the quotation variants) instead;
+``--reextract`` writes ``cases_after.jsonl.xz`` and ``--quotes --reextract``
+writes ``cases_quotes_after.jsonl.xz``: the same set read by today's extractor.
 """
 
 from __future__ import annotations
@@ -142,6 +146,10 @@ FRESH_DIRS = {
     "franklin": ROOT / "validation" / "genre_2026-08" / "corpus" / "franklin",
 }
 SAMPLE_VARIANTS = [*MAIN, "markdown_apa"]
+# A page break as the upload stores it: one or two U+001F alone on a line.
+# Not ``matter.LONE_PAGE_MARK``, which also matches the PDF tag and a .docx's
+# fact lines and tag.
+PAGE_BREAK = re.compile(r"(?m)^\x1f{1,2}$")
 
 
 # ── Prose ────────────────────────────────────────────────────────────────────
@@ -204,12 +212,35 @@ def read(path: str) -> str:
     return open(path, encoding="utf-8", errors="replace").read()
 
 
-def baseline_texts(author: str) -> list[str]:
-    """The four past papers: parts 1 to 4, cleaned the same way as the probe."""
+def baseline_paragraphs(author: str) -> list[list[str]]:
+    """The four past papers' paragraphs: parts 1 to 4, cleaned the same way as
+    the probe."""
     return [
-        "\n\n".join(take_words(clean_paragraphs(read(f)), TARGET_WORDS)[0])
-        for f in author_files(author)[:4]
+        take_words(clean_paragraphs(read(f)), TARGET_WORDS)[0] for f in author_files(author)[:4]
     ]
+
+
+def baseline_texts(author: str) -> list[str]:
+    """The four past papers, as stored (paragraphs a blank line apart)."""
+    return ["\n\n".join(paras) for paras in baseline_paragraphs(author)]
+
+
+def transition_baselines(author: str) -> list[str]:
+    """The four past papers of the transition scenario (``run.py
+    --transition``): each as ``baseline_texts`` gives it, with a different
+    King James passage (``content.TRANSITION_SCRIPTURE``) set after its third
+    paragraph as a plain paragraph of its own, introduced by a sentence ending
+    in a colon and closed by its reference. No fact line and no tag: the shape
+    a .docx block quote has in a paper read before quote facts were kept,
+    where it is measured as prose."""
+    out = []
+    for paras, src in zip(baseline_paragraphs(author), C.TRANSITION_SCRIPTURE, strict=True):
+        paras = list(paras)
+        at = min(2, len(paras) - 1)
+        paras[at] = f"{paras[at]} {src['lead']}"
+        paras.insert(at + 1, f"{src['text']} {src['ref']}")
+        out.append("\n\n".join(paras))
+    return out
 
 
 _SENT_END = re.compile(r"[.!?][\"”’')\]]*(?=\s|$)")
@@ -1122,7 +1153,7 @@ def reextract(out_name: str = "cases_after.jsonl.xz") -> None:
     ``cases.jsonl.xz`` itself is not touched."""
     from pypdf import PdfReader
 
-    from original.features.matter import LONE_PAGE_MARK, without_page_breaks
+    from original.features.matter import without_page_breaks
     from original.upload_utils import extract_text_from_bytes
 
     with lzma.open(HERE / "cases.jsonl.xz", "rt", encoding="utf-8") as fh:
@@ -1144,7 +1175,7 @@ def reextract(out_name: str = "cases_after.jsonl.xz") -> None:
         soffice_pdfs(todo, files)
 
     records = []
-    for case_id, old in before.items():
+    for old in before.values():
         rec = dict(old)
         a, v, inp = old["author"], old["variant"], old["input"]
         if inp in ("docx", "pdf"):
@@ -1160,7 +1191,7 @@ def reextract(out_name: str = "cases_after.jsonl.xz") -> None:
                 source=res["source"],
                 lost=res["lost"],
                 unattributed=res["unattributed"],
-                page_breaks=len(LONE_PAGE_MARK.findall(text)),
+                page_breaks=len(PAGE_BREAK.findall(text)),
             )
         rec["off_text_matches_before"] = without_page_breaks(rec["text"]) == old["text"]
         rec["sha256"] = hashlib.sha256(rec["text"].encode("utf-8")).hexdigest()
@@ -1178,11 +1209,89 @@ def reextract(out_name: str = "cases_after.jsonl.xz") -> None:
     )
 
 
+def reextract_quotes(out_name: str = "cases_quotes_after.jsonl.xz") -> None:
+    """``cases_quotes.jsonl.xz`` read by today's extractor (after .docx quote
+    facts were kept).
+
+    Rebuilds every quotation .docx as ``main(quotes=True)`` does (same
+    documents, same bytes), keeps each PDF LibreOffice printed then when its
+    .docx is unchanged (prints only the ones that are missing or whose .docx
+    changed), reads each .docx and .pdf with ``extract_text_from_bytes`` and
+    labels it again; pasted records are copied unchanged. Every record says
+    whether its text, with only the .docx fact lines and tag dropped
+    (``docx_facts.without_facts``), is byte for byte the text
+    ``cases_quotes.jsonl.xz`` holds (``text_matches_before``), and .docx and
+    .pdf records count their page breaks (``PAGE_BREAK``). Only counts are
+    printed; ``cases_quotes.jsonl.xz`` itself is not touched."""
+    from pypdf import PdfReader
+
+    from original.features.docx_facts import without_facts
+    from original.upload_utils import extract_text_from_bytes
+
+    with lzma.open(HERE / "cases_quotes.jsonl.xz", "rt", encoding="utf-8") as fh:
+        lines = [json.loads(line) for line in fh]
+    meta, before = lines[0], {r["case_id"]: r for r in lines[1:]}
+    files = HERE / "build" / "quotes_files"
+    files.mkdir(parents=True, exist_ok=True)
+    docs: dict[tuple[str, str], Doc] = {}
+    todo = []
+    for a in [*C.AUTHORS, *C.SPLIT["fresh"]]:
+        for v in [*QUOTE_VARIANTS, "prose", *QUOTE_CONTROLS]:
+            docs[(a, v)] = build(a, v, "docx")
+            path, pdf_path = files / f"{a}__{v}.docx", files / f"{a}__{v}.pdf"
+            data = render_docx(docs[(a, v)])
+            if path.exists() and path.read_bytes() == data and pdf_path.exists():
+                continue
+            path.write_bytes(data)
+            todo.append(path)
+    print(f"{len(docs)} .docx built; printing {len(todo)} to PDF", flush=True)
+    if todo:
+        soffice_pdfs(todo, files)
+
+    records = []
+    for old in before.values():
+        rec = dict(old)
+        a, v, inp = old["author"], old["variant"], old["input"]
+        if inp in ("docx", "pdf"):
+            path = files / f"{a}__{v}.{inp}"
+            doc = docs[(a, v)]
+            pages = old.get("pages") or len(PdfReader(str(files / f"{a}__{v}.pdf")).pages)
+            text = extract_text_from_bytes(path.read_bytes(), path.name)
+            res = L.align(text, flow_units(doc), floating_units(doc, pages))
+            rec.update(
+                text=text,
+                labels=L.rle(res["labels"]),
+                source=res["source"],
+                lost=res["lost"],
+                unattributed=res["unattributed"],
+                page_breaks=len(PAGE_BREAK.findall(text)),
+            )
+        rec["text_matches_before"] = without_facts(rec["text"]) == old["text"]
+        rec["sha256"] = hashlib.sha256(rec["text"].encode("utf-8")).hexdigest()
+        records.append(rec)
+    with lzma.open(HERE / out_name, "wt", encoding="utf-8", preset=9) as fh:
+        fh.write(json.dumps({"_meta": {**meta["_meta"], "extraction": "after"}}) + "\n")
+        for r in records:
+            fh.write(json.dumps(r) + "\n")
+    by_input: dict[str, list[int]] = {}
+    for r in records:
+        n = by_input.setdefault(r["input"], [0, 0])
+        n[0] += r["text_matches_before"]
+        n[1] += 1
+    print(
+        f"{len(records)} records; text identical to before with fact lines and tag dropped: "
+        + ", ".join(f"{inp} {k}/{n}" for inp, (k, n) in by_input.items())
+        + f"; unattributed chars {sum(r['unattributed'] for r in records)}"
+    )
+
+
 if __name__ == "__main__":
     args = sys.argv[1:]
     if args == ["--reextract"]:
         reextract()
+    elif sorted(args) == ["--quotes", "--reextract"]:
+        reextract_quotes()
     elif set(args) <= {"--quotes", "--no-pdf"}:
         main(quotes="--quotes" in args, pdf="--no-pdf" not in args)
     else:
-        sys.exit("usage: make_cases.py [--quotes] [--no-pdf] | --reextract")
+        sys.exit("usage: make_cases.py [--quotes] [--no-pdf] | [--quotes] --reextract")
