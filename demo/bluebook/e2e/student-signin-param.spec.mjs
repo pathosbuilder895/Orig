@@ -10,23 +10,26 @@
  */
 
 import { test, expect } from './fixtures/tenancy.mjs'
-import { COLLECTIONS_HOME } from './fixtures/api-setup.mjs'
+import { studentLogin } from './fixtures/api-setup.mjs'
+
+// The password studentLogin sets when it redeems the student's invite.
+const SPASS = 'e2e-student-pass-1'
 
 test.describe('Student sign-in parameter', () => {
   test('?student=1 suppresses the redirect, showing sign-in even with a teacher session', async ({ staffPage }) => {
     // staffPage already has a signed-in teacher session. Without ?student=1,
     // /bluebook/ would redirect to /original/. With ?student=1, it shows sign-in.
     await staffPage.goto('/bluebook/?student=1')
-    await expect(staffPage.getByText('Sign in')).toBeVisible({ timeout: 10_000 })
-    await expect(staffPage.getByPlaceholder('you@school.edu')).toBeVisible()
+    await expect(staffPage.getByPlaceholder('you@school.edu')).toBeVisible({ timeout: 10_000 })
+    await expect(staffPage.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible()
     // Should NOT have redirected to Original
     expect(new URL(staffPage.url()).pathname).toBe('/bluebook/')
   })
 
   test('?as=student also suppresses the redirect', async ({ staffPage }) => {
     await staffPage.goto('/bluebook/?as=student')
-    await expect(staffPage.getByText('Sign in')).toBeVisible({ timeout: 10_000 })
-    await expect(staffPage.getByPlaceholder('you@school.edu')).toBeVisible()
+    await expect(staffPage.getByPlaceholder('you@school.edu')).toBeVisible({ timeout: 10_000 })
+    await expect(staffPage.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible()
     expect(new URL(staffPage.url()).pathname).toBe('/bluebook/')
   })
 
@@ -70,25 +73,32 @@ test.describe('Student sign-in parameter', () => {
   test('#dashboard with ?student=1 stays in Collections and shows sign-in', async ({ staffPage }) => {
     await staffPage.goto('/bluebook/?student=1#dashboard')
     // The hash prevents the redirect (existing behavior), and ?student=1 reinforces it
-    await expect(staffPage.getByText('Sign in')).toBeVisible({ timeout: 10_000 })
+    await expect(staffPage.getByPlaceholder('you@school.edu')).toBeVisible({ timeout: 10_000 })
+    await expect(staffPage.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible()
     expect(new URL(staffPage.url()).pathname).toBe('/bluebook/')
   })
 
-  test('after a student signs in with ?student=1, a stale teacher token does not redirect them', async ({ page, workerTenant }) => {
-    // Simulate: browser has a teacher token but we're signing in as a student
-    await page.addInitScript((staffToken, staffRole) => {
-      localStorage.setItem('original_principal_token', staffToken)
-      localStorage.setItem('original_role', staffRole)
-    }, workerTenant.staff.token, 'professor')
-    
+  test('after a student signs in with ?student=1, a stale teacher token does not redirect them', async ({ page, request, workerTenant }) => {
+    // A student of this workspace who signs in here by the form (a fresh one,
+    // so the worker's shared student keeps its own session).
+    const student = await studentLogin(request, { staffToken: workerTenant.staff.token })
+    // Simulate: this browser still holds a teacher's session. Set it once
+    // (not with addInitScript, which would put it back on every load and
+    // overwrite the student's sign-in), then reload.
+    await page.goto('/bluebook/?student=1')
+    await page.evaluate(({ token, role }) => {
+      localStorage.setItem('original_principal_token', token)
+      localStorage.setItem('original_role', role)
+    }, { token: workerTenant.staff.token, role: 'professor' })
+
     await page.goto('/bluebook/?student=1')
     await expect(page.getByPlaceholder('you@school.edu')).toBeVisible({ timeout: 10_000 })
-    
+
     // Sign in as student
-    await page.getByPlaceholder('you@school.edu').fill(workerTenant.student.email)
-    await page.getByPlaceholder('••••••••••').fill(workerTenant.student.password)
+    await page.getByPlaceholder('you@school.edu').fill(student.email)
+    await page.getByPlaceholder('••••••••••').fill(SPASS)
     await page.getByRole('button', { name: 'Sign in', exact: true }).click()
-    
+
     // Should go to student home, not be redirected
     await expect(page.getByRole('heading', { name: 'Collections', exact: true })).toBeVisible({ timeout: 10_000 })
     await expect(page.getByRole('heading', { name: 'My submissions' })).toBeVisible()
