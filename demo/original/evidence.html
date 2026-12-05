@@ -7,9 +7,9 @@
 <link rel="stylesheet" href="../assets/type.css" />
 <script src="../assets/display-prefs.js"></script>
 <link rel="stylesheet" href="../bluebook/fonts.css" />
-<link rel="stylesheet" href="fonts.css?v=2026-11-26.2" />
-<link rel="stylesheet" href="../assets/tokens.css?v=2026-11-26.2" />
-<link rel="stylesheet" href="suite.css?v=2026-11-26.2" />
+<link rel="stylesheet" href="fonts.css?v=2026-12-05.1" />
+<link rel="stylesheet" href="../assets/tokens.css?v=2026-12-05.1" />
+<link rel="stylesheet" href="suite.css?v=2026-12-05.1" />
 <style>
   *,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
   /* This page's own colours, on top of ../assets/tokens.css. */
@@ -67,6 +67,36 @@
   .groups td.n{font-family:var(--mono);font-size:.82rem;white-space:nowrap;}
   .none-line{font-size:1rem;font-style:italic;color:var(--ink-2);line-height:1.6;}
   .sec-lede{font-size:.95rem;font-style:italic;color:var(--ink-2);line-height:1.55;margin:-.35rem 0 1rem;}
+  /* Alike and different, at a glance (EvidenceCards.glanceHTML) */
+  .glance{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1.4rem;}
+  .gl-col{border:1px solid var(--rule);border-radius:10px;padding:1rem 1.1rem .6rem;background:#fffdf7;}
+  .gl-col.alike{border-top:4px solid var(--base);}
+  .gl-col.diff{border-top:4px solid var(--flag);}
+  .gl-h{font-family:var(--display);font-weight:500;font-size:1.15rem;}
+  .gl-col.alike .gl-h{color:var(--base);}
+  .gl-col.diff .gl-h{color:var(--flag);}
+  .gl-sub{font-size:.88rem;font-style:italic;color:var(--ink-2);margin:.15rem 0 .5rem;}
+  .gl-list{list-style:none;}
+  .gl-row{padding:.6rem 0;border-top:1px solid #efe8d5;}
+  .gl-link{display:block;text-decoration:none;color:var(--ink);}
+  .gl-link:hover .gl-name,.gl-link:focus-visible .gl-name{text-decoration:underline;}
+  .gl-link:focus-visible{outline:2px solid var(--base);outline-offset:2px;border-radius:4px;}
+  .gl-name{display:block;font-weight:600;font-size:1rem;}
+  .gl-line{display:block;font-size:.9rem;color:var(--ink-2);line-height:1.45;margin-top:.1rem;}
+  .gl-strip{display:block;margin-top:.35rem;max-width:100%;}
+  .gl-axis{stroke:#d9cfb6;stroke-width:1.5;}
+  .gl-band{fill:rgba(44,74,140,.14);}
+  .gl-past{fill:var(--base);fill-opacity:.75;stroke:#fffdf7;stroke-width:1;}
+  .gl-this{fill:var(--flag);stroke:#fffdf7;stroke-width:1.2;}
+  .gl-key{grid-column:1/-1;font-size:.84rem;color:var(--ink-2);display:flex;flex-wrap:wrap;align-items:center;gap:.3rem .5rem;}
+  .gl-key span{display:inline-block;vertical-align:middle;}
+  .k-band{width:22px;height:10px;border-radius:3px;background:rgba(44,74,140,.14);}
+  .k-dot{width:9px;height:9px;border-radius:50%;background:var(--base);opacity:.75;margin-left:.6rem;}
+  .k-dia{width:10px;height:10px;background:var(--flag);transform:rotate(45deg);margin-left:.6rem;}
+  .by-group{margin-top:.8rem;font-size:.95rem;}
+  .by-group summary{cursor:pointer;color:var(--base);}
+  .ex:target{border-color:#d3c59d;box-shadow:0 0 0 3px rgba(201,160,40,.25);}
+  @media (max-width:760px){.glance{grid-template-columns:1fr;}}
   /* the side-by-side cards (original-flagged mock, "Side by side") */
   .ex{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--rule);border-radius:10px;overflow:hidden;margin-bottom:1.1rem;background:var(--paper);}
   .ex-h{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:baseline;gap:.3rem .7rem;padding:.7rem 1.1rem;background:#f1ead7;border-bottom:1px solid var(--rule);}
@@ -185,7 +215,7 @@
 <body>
 <div class="frame">
   <nav class="shell" data-audience="teacher" data-current="evidence" aria-label="Original"></nav>
-  <script src="shell.js?v=2026-11-26.2"></script>
+  <script src="shell.js?v=2026-12-05.1"></script>
   <main class="body" id="live-main">
     <div class="wrap">
       <div class="chrome">
@@ -203,11 +233,11 @@
         <div class="notice"><b>This is a starting point, not a verdict.</b> Original measures how this paper compares with the student&rsquo;s own past papers. A difference is a reason to read both closely and talk with the student; on its own it is never evidence of anything.</div>
         <div data-testing-notice="on-paper"></div>
         <nav class="toc" aria-label="On this page">
-          <a href="#s-summary">Summary</a><a href="#s-ruled" id="toc-ruled" hidden>Reads like this student?</a><a href="#s-diff">Biggest differences</a><a href="#s-steady">Where it held steady</a><a href="#s-all">Every measurement</a><a href="#s-past">Past papers</a>
+          <a href="#s-summary">At a glance</a><a href="#s-ruled" id="toc-ruled" hidden>Reads like this student?</a><a href="#s-diff">Biggest differences</a><a href="#s-steady">Where it held steady</a><a href="#s-all">Every measurement</a><a href="#s-past">Past papers</a>
         </nav>
 
         <section id="s-summary" aria-labelledby="h-summary">
-          <h2 class="sec-t" id="h-summary">What the comparison found <span>from the numbers only</span></h2>
+          <h2 class="sec-t" id="h-summary">Alike and different <span>at a glance, from the numbers only</span></h2>
           <div class="summary" id="p-summary"></div>
         </section>
 
@@ -244,10 +274,10 @@
     </div>
   </main>
 </div>
-<script src="live.js?v=2026-11-26.2"></script>
-<script src="js/evidence-view.js?v=2026-11-26.2"></script>
-<script src="js/evidence-cards.js?v=2026-11-26.2"></script>
-<script src="js/paper-profile.js?v=2026-11-26.2"></script>
+<script src="live.js?v=2026-12-05.1"></script>
+<script src="js/evidence-view.js?v=2026-12-05.1"></script>
+<script src="js/evidence-cards.js?v=2026-12-05.1"></script>
+<script src="js/paper-profile.js?v=2026-12-05.1"></script>
 <script>
 (function(){
   'use strict';
@@ -335,12 +365,12 @@
   function renderSummary(ev){
     const sum=EV.summarize(ev,groupName);
     const lines=EV.summarySentences(sum,{groups:false});
-    let html=lines.map((s,i)=>'<p'+(i===0?' class="lead"':'')+'>'+esc(s)+'</p>').join('');
+    let html=EC.glanceHTML(ev)+lines.map((s,i)=>'<p'+(i===0?' class="lead"':'')+'>'+esc(s)+'</p>').join('');
     const groups=sum.groups.filter(g=>g.name);
     if(groups.length){
-      html+='<table class="groups"><thead><tr><th scope="col">Group</th><th scope="col">Outside the range</th><th scope="col">Within it</th></tr></thead><tbody>'+
+      html+='<details class="by-group"><summary>Count by group of habits</summary><table class="groups"><thead><tr><th scope="col">Group</th><th scope="col">Outside the range</th><th scope="col">Within it</th></tr></thead><tbody>'+
         groups.map(g=>'<tr><td>'+esc(g.name)+'</td><td class="n">'+g.outside+' of '+g.active+'</td><td class="n">'+(g.active-g.outside)+' of '+g.active+'</td></tr>').join('')+
-        '</tbody></table>';
+        '</tbody></table></details>';
     }
     $('p-summary').innerHTML=html;
     return sum;
@@ -538,6 +568,8 @@
     renderMeasurement(ev.measurement);
     renderTop(ev,byCode);
     renderSteady(ev);
+    // The at-a-glance rows link to these cards (#ex-<code>); the first card of a habit takes the id.
+    document.querySelectorAll('#p-diff .ex[data-code], #p-steady .ex[data-code]').forEach(el=>{ const id='ex-'+el.dataset.code; if(!document.getElementById(id)) el.id=id; });
     renderAll(ev);
     renderPast(ev,d);
     renderAbout(ev);

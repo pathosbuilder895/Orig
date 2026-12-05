@@ -358,3 +358,16 @@ test('a habit name loses its capitals inside a sentence, but acronyms and proper
   assert.equal(nm(''), 'this habit');
   assert.equal(nm(null), 'this habit');
 });
+
+test('strip: where this paper and each past paper sit, 0 to 1 across all of them', () => {
+  const f = { kind: 'located', code: 'comma_rate', name: 'Comma Rate', display: { style: 'unit', unit: 'per 100 words' },
+    engine_scale: { this_paper: 0.2, past_papers: [{ paper: 'past paper 1', value: 0.6 }, { paper: 'past paper 2', value: 0.64 }], past_range: [0.6, 0.64], difference: -0.42, outside_past_range: true },
+    plain: { unit: 'per 100 words', this_paper: 2, past_papers: [{ paper: 'past paper 1', value: 6 }, { paper: 'past paper 2', value: 10 }], past_range: [6, 10] } };
+  const s = EV.strip(f);
+  assert.equal(s.thisAt, 0);
+  assert.deepEqual(s.pastAt, [0.5, 1]);
+  assert.equal(s.lo, 0.5);
+  assert.equal(s.hi, 1);
+  assert.equal(s.outside, true);
+  assert.equal(EV.strip({ ...f, engine_scale: { ...f.engine_scale, past_papers: [] } }), null);
+});

@@ -514,6 +514,51 @@
     return a.concat(b);
   }
 
+  // "Alike and different" at a glance (evidence.html's first section): up to
+  // `n` habits from Original's own top list (different) and up to `n` from
+  // the held-steady list (alike), the same habits the cards below show.
+  function glance(ev, n, topList) {
+    var k = n == null ? 4 : n;
+    var diff = (Array.isArray(topList) ? topList : []).filter(function (f) { return f && isActive(f) && position(f) !== 'none'; }).slice(0, k);
+    // A habit every paper scores the same on (often none at all) says nothing
+    // about who wrote what, so it is not offered as a likeness.
+    var alike = steady(ev, 3, 2).filter(function (f) { return !isConstant(f); }).slice(0, k);
+    return { different: diff, alike: alike };
+  }
+  // The line beside an alike habit: this paper's value and the past range in
+  // the habit's own unit, or the comparison in words when it has none.
+  function alikeLine(f) {
+    if (!isActive(f) || position(f) === 'none') return '';
+    var n = readable(f);
+    if (n.mode === 'category') return clean(oneLine(f), '');
+    if (n.plain && n.thisValue != null && n.lo != null && n.hi != null) {
+      var unit = n.unit ? ' ' + n.unit : '';
+      return clean(n.show(n.thisValue) + unit + ' in this paper; ' + rangeText(n) + unit + ' in the past papers.', '');
+    }
+    return clean('This paper is ' + (compareWords(f) || 'within the range of the past papers') + '.', '');
+  }
+  // Where the dots go on a habit's strip: the plain values when the habit has
+  // an everyday unit, else the engine's own positions, each placed between the left end (0) and the right end (1)
+  // across the lowest to highest of this paper and the past papers. Null when
+  // there is nothing to place.
+  function strip(f) {
+    if (!f || position(f) === 'none') return null;
+    var n = readable(f);
+    var eng = f.engine_scale || {};
+    var src = n.plain && n.mode !== 'category'
+      ? { t: n.thisValue, past: n.past.map(function (p) { return num(p.value); }), lo: n.lo, hi: n.hi }
+      : { t: num(eng.this_paper), past: (eng.past_papers || []).map(function (p) { return num(p && p.value); }), lo: null, hi: null };
+    var past = src.past.filter(function (v) { return v != null; });
+    if (src.t == null || !past.length) return null;
+    var lo = src.lo != null ? src.lo : Math.min.apply(null, past);
+    var hi = src.hi != null ? src.hi : Math.max.apply(null, past);
+    var all = past.concat([src.t, lo, hi]);
+    var min = Math.min.apply(null, all), max = Math.max.apply(null, all);
+    var span = max - min;
+    var at = function (v) { return span > 0 ? (v - min) / span : 0.5; };
+    return { thisAt: at(src.t), pastAt: past.map(at), lo: at(lo), hi: at(hi), outside: position(f) !== 'within' };
+  }
+
   // How this paper differs, in one plain line, for the 23 habits Original
   // counts at places in the text: [higher, lower, none] in the habit's own
   // words. Any other habit gets the generic line. Numbers are the plain ones
@@ -669,6 +714,7 @@
     displayOf: displayOf, isHidden: isHidden, HIDDEN_CODES: HIDDEN_CODES, readable: readable, pct: pct, unitNum: unitNum,
     rangeText: rangeText, rangeWords: rangeWords, compareWords: compareWords, positionDetail: positionDetail,
     valueWords: valueWords, breakdownOf: breakdownOf, tooShort: tooShort,
+    glance: glance, alikeLine: alikeLine, strip: strip,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else root.EvidenceView = API;

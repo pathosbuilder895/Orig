@@ -36,7 +36,8 @@ test('a located habit: both sides quoted, the counted part marked, every quote l
   const html = EC.card(comma(), ctx);
   assert.match(html, /^<div class="ex" data-code="comma_rate">/);
   assert.match(html, /<b>Comma Rate<\/b><span class="ex-diff">This paper uses far fewer commas: 3\.3 vs 8\.0 to 8\.2 per 100 words\.<\/span>/);
-  assert.equal((html.match(/<mark class="tiny">,<\/mark>/g) || []).length, 3);
+  // Every comma in a quoted sentence is counted, so every one is marked: 1 + 2 + 2.
+  assert.equal((html.match(/<mark class="tiny">,<\/mark>/g) || []).length, 5);
   assert.match(html, /This paper · The Lighthouse · analysed Nov 17, 2026 · Counted: “,”/);
   const day = new Date(2026, 8, 8).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
   assert.ok(html.includes('On Gardens · ' + day + ' · Counted: “,”'));
@@ -119,4 +120,32 @@ test('student text and server names are escaped, banned wording never shows', ()
   const html = EC.card(f, ctx);
   assert.doesNotMatch(html, /<script>|<b>bold<\/b>|Cheating/);
   assert.match(html, /A &lt;b&gt;bold&lt;\/b&gt;<mark class="tiny">,<\/mark> claim\./);
+});
+
+test('a punctuation mark is marked every time it appears in the quote, not only where the offsets point', () => {
+  const dash = comma({
+    code: 'dash_rate', name: 'Use of dashes', what_is_marked: 'dash',
+    this_paper: { count: 0, examples: [] },
+    past_papers: { count: 2, examples: [quote('past paper 1', 'The frame works\u2014God speaks\u2014but not fully.', '\u2014')] },
+  });
+  const html = EC.card(dash, ctx);
+  assert.equal((html.match(/<mark class="tiny">\u2014<\/mark>/g) || []).length, 2);
+  // A word match is still marked once.
+  const word = comma({ past_papers: { count: 1, examples: [quote('past paper 1', 'However, however we try.', 'However')] } });
+  assert.equal((EC.card(word, ctx).match(/<mark>However<\/mark>/g) || []).length, 1);
+});
+
+test('at a glance: alike habits from the held-steady list, different ones from the top list, each linking to its card', () => {
+  const steadyOne = comma({ code: 'passive_voice_ratio', name: 'Use of passive voice', in_top_list: false, kind: 'whole_text',
+    display: { style: 'percent', of: 'of sentences' },
+    engine_scale: { this_paper: 0.4, past_papers: past([0.3, 0.5]), past_range: [0.3, 0.5], difference: 0.0, outside_past_range: false },
+    plain: { this_paper: 0.2, past_papers: past([0.1, 0.3]), past_range: [0.1, 0.3] } });
+  const ev = { features: [{ code: 'comma_rate' }], all_features: [comma(), steadyOne] };
+  const html = EC.glanceHTML(ev);
+  assert.match(html, /<div class="gl-col alike">.*Use of passive voice.*<\/div><div class="gl-col diff">.*Comma Rate/);
+  assert.match(html, /href="#ex-comma_rate"/);
+  assert.match(html, /href="#ex-passive_voice_ratio"/);
+  assert.match(html, /20% of sentences in this paper; 10% to 30% of sentences in the past papers\./);
+  assert.equal((html.match(/<svg class="gl-strip"/g) || []).length, 2);
+  assert.equal(EC.glanceHTML({ features: [], all_features: [] }), '');
 });
