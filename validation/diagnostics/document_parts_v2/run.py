@@ -29,6 +29,18 @@ rows also count each part's characters listed as ``possible`` by
 ``*_after`` files, so the "before" results stay as they were.
 
 The hold-out run refuses to run again once ``summary_holdout.json`` exists.
+
+Quotations (``--cases quotes``) read ``cases_quotes.jsonl.xz`` and write
+``*_quotes`` files. Each segmentation row also says, per true kind, how many
+characters the engine did not measure (``measured_out``, which counts what the
+citation cleaner removes as well as what the splitter sets aside), and carries
+``vector_sha256`` of the 109 measurements. ``--split fresh`` is the three fresh
+authors: it writes ``summary_fresh_quotes_after.json`` once and refuses to run
+when that file exists. ``--hashes-only`` writes only
+``hashes_<split>_quotes_before.json`` (record id, flag, hash; no reading, only a
+count is printed), so the fresh authors' "before" can be pinned unseen.
+``--no-guard`` turns the block-quote guard off in each worker (a no-op until
+``original.features.block_quotes`` exists).
 """
 
 from __future__ import annotations
@@ -87,6 +99,7 @@ PART_KINDS = [
     "appendix",
     "page_header",
     "note_marker",
+    "quotation",
 ]
 PILOT_ENV = {
     "ORIGINAL_DB": ":memory:",
@@ -145,7 +158,16 @@ def text_for(rec: dict, flag: str) -> tuple[str, list[list]]:
     return rec["text"], rec["labels"]
 
 
-def segment(rec: dict, flag: str) -> dict:
+def _vector_sha256(text: str) -> str:
+    """SHA-256 of the 109 measurements of ``text`` as float64 bytes, under the
+    measurement in force."""
+    from original.features.pipeline import feature_vector
+
+    return hashlib.sha256(feature_vector(text).astype("float64").tobytes()).hexdigest()
+
+
+def segment(rec: dict, flag: str, with_hash: bool = False) -> dict:
+    from original import evidence
     from original.features import feature_flags as ff
     from original.features import matter
     from original.features.preprocess import body_segments
@@ -154,6 +176,10 @@ def segment(rec: dict, flag: str) -> dict:
     labels = L.unrle(runs)
     with ff.measuring(MEASUREMENT[flag]):
         kept = body_segments(text)
+        # What the engine measured, as the staff evidence page sees it: this
+        # also drops what the citation cleaner removes after the splitter.
+        measured = evidence._kept_cached(text)
+        vector_sha = _vector_sha256(text) if with_hash else None
     aside = [True] * len(text)
     for a, b in kept:
         aside[a:b] = [False] * (b - a)
@@ -172,19 +198,22 @@ def segment(rec: dict, flag: str) -> dict:
             maybe[r.start : r.end] = [True] * (min(r.end, len(text)) - r.start)
     total: dict[str, int] = {}
     out: dict[str, int] = {}
+    measured_out: dict[str, int] = {}
     possible: dict[str, int] = {}
     confusion: dict[str, dict[str, int]] = {}
-    for ch, k, x, pk, mb in zip(text, labels, aside, product, maybe, strict=True):
+    for i, (ch, k, x, pk, mb) in enumerate(zip(text, labels, aside, product, maybe, strict=True)):
         if ch.isspace():
             continue
         total[k] = total.get(k, 0) + 1
+        if not measured[i]:
+            measured_out[k] = measured_out.get(k, 0) + 1
         if x:
             out[k] = out.get(k, 0) + 1
         elif mb:
             possible[k] = possible.get(k, 0) + 1
         confusion.setdefault(k, {})
         confusion[k][pk] = confusion[k].get(pk, 0) + 1
-    return {
+    row = {
         "case_id": rec["case_id"],
         "author": rec["author"],
         "variant": rec["variant"],
@@ -193,6 +222,7 @@ def segment(rec: dict, flag: str) -> dict:
         "flag": flag,
         "chars": total,
         "set_aside": out,
+        "measured_out": measured_out,
         "possible": possible,
         "page_breaks": len(re.findall(r"(?m)^\x1f{1,2}$", text)),
         "product_kind": confusion,
@@ -203,6 +233,59 @@ def segment(rec: dict, flag: str) -> dict:
             text, aside, labels, lambda i: not aside[i] and labels[i] in PART_KINDS
         ),
     }
+    if vector_sha is not None:
+        row["vector_sha256"] = vector_sha
+    return row
+
+
+# ── Quotation helpers (workers) ──────────────────────────────────────────────
+
+NO_GUARD = [False]
+
+
+def _set_guard(no_guard: bool) -> None:
+    """``--no-guard``: switch the block-quote transition guard off in this
+    process. A no-op until ``original.features.block_quotes`` exists."""
+    NO_GUARD[0] = no_guard
+    if not no_guard:
+        return
+    try:
+        from original.features import block_quotes
+    except ImportError:
+        return
+    block_quotes.GUARD = False
+
+
+def _hash_init(no_guard: bool) -> None:
+    sys.modules["sentence_transformers"] = None  # the pilot lockfile has none
+    os.environ.update(PILOT_ENV)
+    logging_quiet()
+    _set_guard(no_guard)
+
+
+def _map(fn, items: list, workers: int) -> list:
+    """``fn`` over ``items``, in order; in a pool of ``workers`` processes when
+    there are several (a run of ``run.py`` as a script), else inline."""
+    if workers <= 1 or len(items) <= 1:
+        return [fn(i) for i in items]
+    with mp.get_context("spawn").Pool(
+        workers, initializer=_hash_init, initargs=(NO_GUARD[0],)
+    ) as pool:
+        return pool.map(fn, items, chunksize=4)
+
+
+def _segment_task(args: tuple) -> dict:
+    rec, flag, with_hash = args
+    return segment(rec, flag, with_hash=with_hash)
+
+
+def _hash_task(args: tuple) -> dict:
+    from original.features import feature_flags as ff
+
+    rec, flag = args
+    with ff.measuring(MEASUREMENT[flag]):
+        sha = _vector_sha256(text_for(rec, flag)[0])
+    return {"case_id": rec["case_id"], "flag": flag, "vector_sha256": sha}
 
 
 # ── Scoring (worker processes) ───────────────────────────────────────────────
@@ -218,6 +301,7 @@ def _worker_init() -> None:
 
     from original import api
 
+    _set_guard(NO_GUARD[0])
     _W["client"] = TestClient(api.app)
     _W["bases"] = {}
     _W["n"] = 0
@@ -588,6 +672,58 @@ def possible_table(seg: dict, keys: list[str]) -> str:
     return "\n".join(lines)
 
 
+def quotes_summary(seg_rows: list[dict]) -> dict:
+    """Per flag, input and variant: characters of true ``quotation`` and of
+    true ``prose`` that the engine did not measure (``measured_out``)."""
+    out: dict = {}
+    for r in seg_rows:
+        g = (
+            out.setdefault(r["flag"], {})
+            .setdefault(r["input"], {})
+            .setdefault(
+                r["variant"],
+                {
+                    "n_cases": 0,
+                    "quotation": {"chars": 0, "measured_out": 0},
+                    "prose": {"chars": 0, "measured_out": 0},
+                },
+            )
+        )
+        g["n_cases"] += 1
+        for k in ("quotation", "prose"):
+            g[k]["chars"] += r["chars"].get(k, 0)
+            g[k]["measured_out"] += r["measured_out"].get(k, 0)
+    return out
+
+
+def quotes_table(summary: dict) -> str:
+    """Per variant and input: share of quotation and of prose measured out
+    (off / on), and the mean reading change against the control (off / on)."""
+    q, rd = summary["quotes"], summary.get("reading", {})
+    lines = [
+        "| Variant | Input | n | quotation measured out off / on "
+        "| prose measured out off / on | mean reading change off / on |",
+        "|---|---|---|---|---|---|",
+    ]
+    for v in sorted({v for inp in q["off"].values() for v in inp}):
+        for inp in INPUTS:
+            off, on = q["off"].get(inp, {}).get(v), q["on"].get(inp, {}).get(v)
+            if not off:
+                continue
+
+            def share(g: dict, k: str) -> str:
+                return _pct(_ratio(g[k]["measured_out"], g[k]["chars"]))
+
+            ro, rn = (rd.get(f, {}).get(inp, {}).get(v) for f in FLAGS)
+            change = f"{ro['mean']:+.3f} / {rn['mean']:+.3f}" if ro and rn else ""
+            lines.append(
+                f"| {v} | {inp} | {off['n_cases']} "
+                f"| {share(off, 'quotation')} / {share(on, 'quotation')} "
+                f"| {share(off, 'prose')} / {share(on, 'prose')} | {change} |"
+            )
+    return "\n".join(lines)
+
+
 def render_tables(summary: dict, variants: list[str]) -> str:
     seg_v, seg_f = summary["segmentation_by_variant"], summary["segmentation_by_format"]
     parts = [
@@ -631,7 +767,23 @@ def render_tables(summary: dict, variants: list[str]) -> str:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--split", choices=("dev", "holdout"), default="dev")
+    ap.add_argument("--split", choices=("dev", "holdout", "fresh"), default="dev")
+    ap.add_argument(
+        "--cases",
+        choices=("main", "quotes"),
+        default="main",
+        help="quotes: read cases_quotes.jsonl.xz and write *_quotes files",
+    )
+    ap.add_argument(
+        "--hashes-only",
+        action="store_true",
+        help="write only hashes_<split>_quotes_before.json (no readings, count printed)",
+    )
+    ap.add_argument(
+        "--no-guard",
+        action="store_true",
+        help="set original.features.block_quotes.GUARD = False in each worker",
+    )
     ap.add_argument("--workers", type=int, default=min(4, os.cpu_count() or 1))
     ap.add_argument(
         "--segment-only", action="store_true", help="skip scoring (seconds, not minutes)"
@@ -642,6 +794,23 @@ def main() -> None:
         help="read cases_after.jsonl.xz (today's extractor) and write *_after files",
     )
     args = ap.parse_args()
+    quotes = args.cases == "quotes"
+    if quotes and args.after:
+        ap.error("--after reads cases_after.jsonl.xz; it does not combine with --cases quotes")
+    if args.hashes_only and not quotes:
+        ap.error("--hashes-only needs --cases quotes")
+    if args.split == "fresh" and not quotes:
+        ap.error("--split fresh needs --cases quotes")
+    NO_GUARD[0] = args.no_guard
+    fresh_done = HERE / "summary_fresh_quotes_after.json"
+    if args.split == "fresh" and not args.hashes_only and fresh_done.exists():
+        sys.exit(
+            f"{fresh_done.name} exists: the fresh authors have been run once already. "
+            "Do not re-run it to tune against it; see README."
+        )
+    pinned = HERE / f"hashes_{args.split}_quotes_before.json"
+    if args.hashes_only and pinned.exists():
+        sys.exit(f"{pinned.name} exists: the 'before' hashes are pinned once, before B.")
     held = HERE / f"summary_holdout{'_after' if args.after else ''}.json"
     if args.split == "holdout" and held.exists():
         sys.exit(
@@ -650,10 +819,41 @@ def main() -> None:
         )
 
     t0 = time.time()
-    meta, recs = load(args.split, "cases_after.jsonl.xz" if args.after else "cases.jsonl.xz")
+    cases_file = (
+        "cases_quotes.jsonl.xz"
+        if quotes
+        else "cases_after.jsonl.xz"
+        if args.after
+        else "cases.jsonl.xz"
+    )
+    meta, recs = load(args.split, cases_file)
     CONTROLS, VARIANTS = MC.CONTROLS, MC.VARIANTS
+    if quotes:
+        CONTROLS = [*MC.CONTROLS, *MC.QUOTE_CONTROLS, "prose"]
+        VARIANTS = [*MC.QUOTE_VARIANTS, "prose", *MC.QUOTE_CONTROLS]
 
-    seg_rows = [segment(r, f) for r in recs for f in FLAGS]
+    if args.hashes_only:
+        rows = _map(_hash_task, [(r, f) for r in recs for f in FLAGS], args.workers)
+        pinned.write_text(
+            json.dumps(
+                {
+                    "split": args.split,
+                    "commit": subprocess.run(
+                        ["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True
+                    ).stdout.strip(),
+                    "code_hash": code_hash(),
+                    "rows": rows,
+                },
+                indent=0,
+            )
+            + "\n"
+        )
+        print(f"{len(rows)} hashes written to {pinned.name}")
+        return
+
+    seg_rows = _map(
+        _segment_task, [(r, f, quotes) for r in recs for f in FLAGS], args.workers if quotes else 1
+    )
     print(f"segmentation: {len(seg_rows)} rows in {time.time() - t0:.0f}s", flush=True)
 
     score_rows: list[dict] = []
@@ -670,11 +870,11 @@ def main() -> None:
                     )
                 )
         ctx = mp.get_context("spawn")
-        with ctx.Pool(args.workers) as pool:
+        with ctx.Pool(args.workers, initializer=_set_guard, initargs=(NO_GUARD[0],)) as pool:
             for k, rows in enumerate(pool.imap_unordered(_cached_task, tasks), 1):
                 score_rows += rows
                 print(f"scored {k}/{len(tasks)} tasks ({time.time() - t0:.0f}s)", flush=True)
-        with ctx.Pool(1) as pool:
+        with ctx.Pool(1, initializer=_set_guard, initargs=(NO_GUARD[0],)) as pool:
             determinism = pool.apply(_determinism_check, (meta["baselines"], recs))
         score_rows.sort(key=lambda r: (r["case_id"], r["flag"]))
         # The main run's rows may come from build/score_cache; the check above
@@ -706,6 +906,9 @@ def main() -> None:
     if score_rows:
         summary["reading"] = reading_summary(score_rows)
         summary["extraction"] = extraction_summary(recs, score_rows)
+    if quotes:
+        summary["quotes"] = quotes_summary(seg_rows)
+        summary["cases"] = cases_file
     if args.split == "holdout":
         summary["HOLDOUT_LOOKED_AT"] = {
             "at": datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds"),
@@ -714,7 +917,8 @@ def main() -> None:
         }
     # A segmentation-only run has no reading or extraction sections, so it
     # never overwrites a full run's files.
-    stem = args.split + ("_after" if args.after else "")
+    stem = args.split + ("_quotes" if quotes else "") + ("_after" if args.after else "")
+    stem += "_after" if args.split == "fresh" else ""
     stem += "_segment_only" if args.segment_only else ""
     (HERE / f"rows_{stem}.json").write_text(
         json.dumps({"segmentation": seg_rows, "scores": score_rows}, indent=0) + "\n"
@@ -723,11 +927,11 @@ def main() -> None:
         json.dumps(summary, indent=1, sort_keys=True) + "\n"
     )
     if args.split == "dev" and score_rows:
-        tables = render_tables(summary, variants)
-        tag = "dev_after" if args.after else "dev"
+        tables = render_tables(summary, variants) if not quotes else quotes_table(summary)
+        tag = "dev_quotes" if quotes else "dev_after" if args.after else "dev"
         (HERE / f"tables_{tag}.md").write_text(tables + "\n")
         readme = HERE / "README.md"
-        if readme.exists():
+        if readme.exists() and not quotes:
             txt = readme.read_text()
             new = re.sub(
                 rf"(<!-- tables:{tag} -->\n).*?(<!-- /tables:{tag} -->)",
