@@ -315,6 +315,29 @@ What this says, plainly:
     --out /tmp/ga2_length_matched.json
 ```
 
+**Follow-up 2026-11-30 (report-only): what the two flagged groups share.**
+The imitations and the same-length excerpts take their distance from the
+same tiers in about the same proportions, and both sit further from the past
+papers than the full-length documents in nearly every tier. Eight
+measurements that read differently on any short text, picked by a rule
+chosen after looking, carry 25% (excerpts) to 36% (imitations) of that extra
+distance. The rest is spread across most other measurements. One of the
+eight is a stand-in value (where comma splices fall, on texts with fewer
+than two). Some single measurements did separate the imitations from the
+excerpts after the fact: word length, function words and stop words each
+reach a separation of about 0.9 on their own, in both victim sets. The
+score counts them, but they carry little weight, and the short-text effects
+outweigh them. That was found by trying 70 measurements on the same 25
+documents, so it is a hypothesis, and it may be an era effect. All 125 scores match this addendum's. See
+`docs/research/2026-11-30-short-text-tier-overlap.md`. Its section 4
+(2026-12-01) adds direction, also after the fact on the same 25 imitations:
+the imitations move toward plainer, more common words, which the excerpts
+do not, and further than the excerpts toward even sentence lengths, and a
+pattern learned on twelve authors ranked every imitation above both
+excerpts of its own cell when its author was left out. Every author there
+is old and the generator modern, so it may be era rather than authorship,
+and it is untested on modern writers.
+
 ## What was measured, and how
 
 **Scoring path.** Every number below is the **live** `deviation_score`,
