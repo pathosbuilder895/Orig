@@ -1,6 +1,6 @@
 # Original + Bluebook: Current Status
 
-*Last updated: 2026-11-25*
+*Last updated: 2026-12-05*
 
 **Quick ref:** This file tracks what's deployed, what's in flight, what's blocked, and what's next. Every AI tool should update this at the end of a session.
 
@@ -55,74 +55,26 @@ In Andrew's approved order, each on all-green CI, main brought in first where ne
 
 ### Open PRs
 
-Checked 2026-10-26 against GitHub (#321 and #324 merged since; rows removed 2026-10-29). The table this replaced (2026-10-11) listed #267, #272, #273, #288 and #289; all five have since merged.
+Checked 2026-12-05 against GitHub (main `e95953d5`, #394). This one table replaces the three stacked tables of 2026-10-26 and 2026-11-18, whose rows had all merged or gone. `bundle-e2e` was red on main from #388 until #394 fixed it on 2026-12-05 (#393, a competing fix, was closed); PRs marked "red on `bundle-e2e` only" ran before that fix and need main merged in to go green.
 
-| PR | Owner | Notes |
+| PR | State | Notes |
 |----|-------|-------|
-| [#305](https://github.com/pathosbuilder895/Orig/pull/305) | Claude Code | Collections follow-up to #295/#296: Smalls are 1,000 words and under, Greats over 1,000 (was under 1,000 / 1,000 or more); the Collections list as cards with filters and search. No change to submissions, sealing or scoring. Andrew reviews and merges. |
-| [#267](https://github.com/pathosbuilder895/Orig/pull/267) | another Claude session | Refactors the per-run Postgres test databases and trims redundant tests. In progress. |
-| [#273](https://github.com/pathosbuilder895/Orig/pull/273) | Claude Code (overnight, draft) | Student writing screen accessibility and reliability, calm student wording, legal pages rewritten to match the code (still DRAFT, pending counsel review), teacher reader loading states and print/text view. Do not merge without review: merging deploys to the pilot. |
-| [#289](https://github.com/pathosbuilder895/Orig/pull/289) | Claude Code (overnight, draft) | Alpha polish, UI only: student terms step and clear used/expired-link messages, refresh returns to the exam, keyboard-paste notice, no comparison wording for students, "Copy all invite links", live view opens on the exam being written, new exam fits a phone, per-student reference-paper minimum on `/original/baseline.html`, banned wording removed from served pages. Do not merge without review: merging deploys to the pilot. |
-| [#272](https://github.com/pathosbuilder895/Orig/pull/272) | Codex GPT-6 | Draft: database-aware health, backup/restore reliability, deterministic Canvas/SSRF checks, and timing-test headroom. |
-| [#288](https://github.com/pathosbuilder895/Orig/pull/288) | Codex GPT-6 | Draft: alpha CLIs, 20-student local rehearsal, student score guard, GET-only smoke, and exact setup/deletion runbooks. Alpha suite 7 passed; full suite has 28 Apple Silicon TF-IDF snapshot precision mismatches (6e-11). Manual pilot deployment and owner setup remain. |
-| `claude/original-demo-parity-fe7f3a` | Claude Code | Real Original staff pages brought up to the navy demo with real engine output only (habit panel with passages, Side by side, packet quotes, Overview and Students links, pilot root opens Original for staff with Original). Presentation only. PR to open; not merged, not deployed. |
-| `claude/original-alpha-workflow` | Claude Code | Alpha workflow for Original, stacked on PR #340: add a writer by name (`POST /students`), Voice baseline and Writing State say how each baseline paper got in (take-home exams approved as reference writing read as approved by you at a lower weight, student uploads as uploads), Writing State opens .docx and .pdf, a sealed Collections exam opens in Writing State from Submissions and the reader. No score, weight or schema change. Not merged, not deployed. |
-| `claude/polish-sweep-2026-10-26` (draft) | Claude Code | Polish sweep, see the Session Log entry of 2026-10-26: static-gate bypass, students sitting or sealing exams the dashboard refuses, exam deletion leaving drafts, weekly lockout workflow red since 2026-09-14, testing label on "not added", third-party fonts and scripts on served pages, `.env.example` drift, gap rows T-25/53/54/56/57. Merging deploys to the pilot only on a Manual Deploy. |
-| `feat/course-signup-link` | Grok Bot (Meg) | Forwardable per-course student sign-up link (Andrew asked 2026-10-28). Off by default; teacher turns on, copies, turns off or replaces it on the roster. Needs Andrew's approval, then a Manual Deploy (runs alembic `b8f4d2a6c9e1`, one new table). |
-| [#330](https://github.com/pathosbuilder895/Orig/pull/330) | Grok Bot (Meg) | Readable type and a Text setting (Andrew asked 2026-11-05). 18px default with all text in rem; Aa Text panel on every screen (font: Book serif / Clear sans / Dyslexia-friendly / Classic; size 87.5%–150%), kept in the browser and on the account. Display only. Needs Andrew's approval, then a Manual Deploy (runs alembic `a1d5f3c7e9b2`, one new table). |
-| [#311](https://github.com/pathosbuilder895/Orig/pull/311) | Claude Code | SP1 adversarial gates G-A1 to G-A6 and first robustness findings. |
-| [#308](https://github.com/pathosbuilder895/Orig/pull/308) | Claude Code | Official PAN scorecard for Original's verifiers (measurement only). |
-| [#307](https://github.com/pathosbuilder895/Orig/pull/307) | Claude Code | Fixes four overstated accuracy claims in the docs. |
-| [#305](https://github.com/pathosbuilder895/Orig/pull/305) | Claude Code | Collections: Smalls/Greats cutoff, collection cards with filters and search. |
-| [#286](https://github.com/pathosbuilder895/Orig/pull/286) | Claude Code | Student consent MVP for the university beta. |
-| [#275](https://github.com/pathosbuilder895/Orig/pull/275) | Claude Code | Natural/shadow study analysis, calibration proposal, gate G-S1, staff labeling panel. |
-| [#274](https://github.com/pathosbuilder895/Orig/pull/274) | Codex (draft) | Study labels, scoring and evaluation export. |
-| [#271](https://github.com/pathosbuilder895/Orig/pull/271) | Claude Code | Proctor-token replay paths, composition_summary wiring, tighter readiness. |
-Checked 2026-11-18 against GitHub (the 2026-10-26 table listed many PRs that have since merged); the rows for #325, #326, #334, #338, #352, #353, #354 and #355 were removed on 2026-11-20 when they merged (above). The rest were not re-checked.
+| [#383](https://github.com/pathosbuilder895/Orig/pull/383) | Draft, CI green | Classic Analysis page (`demo/professor.html`): keeps every figure and verdict, says what each one is, drops the false feature counts. |
+| [#387](https://github.com/pathosbuilder895/Orig/pull/387) | Ready, red on `bundle-e2e` only | Report-only: what G-A2's two flagged groups (imitations and same-length own text) share. Nothing under `original/` changes. First of the stack #387, #389, #390. |
+| [#389](https://github.com/pathosbuilder895/Orig/pull/389) | Ready, red on `bundle-e2e` only | Report-only: Claude imitations of 58 modern writers move in a consistent direction. Stacked on #387. |
+| [#390](https://github.com/pathosbuilder895/Orig/pull/390) | Ready, red on `bundle-e2e` only | Report-only: does that direction mistake plain human writing for AI. Stacked on #389. |
+| [#391](https://github.com/pathosbuilder895/Orig/pull/391) | Ready, red on `bundle-e2e` only | Block-quote gap map, approved design and quotation harness. No product code. Base of #392. |
+| [#392](https://github.com/pathosbuilder895/Orig/pull/392) | Ready, CI green | Word block quotes kept out of the measured prose, behind `MATTER_SPLITTER_ENABLED` (off; byte-identical off). Targets `claude/quotes-harness`: merge #391 first. |
 
-| PR | Owner | Notes |
-|----|-------|-------|
-| [#305](https://github.com/pathosbuilder895/Orig/pull/305) | Claude Code | Collections follow-up to #295/#296: Smalls are 1,000 words and under, Greats over 1,000 (was under 1,000 / 1,000 or more); the Collections list as cards with filters and search. No change to submissions, sealing or scoring. Andrew reviews and merges. |
-| [#267](https://github.com/pathosbuilder895/Orig/pull/267) | another Claude session | Refactors the per-run Postgres test databases and trims redundant tests. In progress. |
-| [#273](https://github.com/pathosbuilder895/Orig/pull/273) | Claude Code (overnight, draft) | Student writing screen accessibility and reliability, calm student wording, legal pages rewritten to match the code (still DRAFT, pending counsel review), teacher reader loading states and print/text view. Do not merge without review: merging deploys to the pilot. |
-| [#289](https://github.com/pathosbuilder895/Orig/pull/289) | Claude Code (overnight, draft) | Alpha polish, UI only: student terms step and clear used/expired-link messages, refresh returns to the exam, keyboard-paste notice, no comparison wording for students, "Copy all invite links", live view opens on the exam being written, new exam fits a phone, per-student reference-paper minimum on `/original/baseline.html`, banned wording removed from served pages. Do not merge without review: merging deploys to the pilot. |
-| [#272](https://github.com/pathosbuilder895/Orig/pull/272) | Codex GPT-6 | Draft: database-aware health, backup/restore reliability, deterministic Canvas/SSRF checks, and timing-test headroom. |
-| [#322](https://github.com/pathosbuilder895/Orig/pull/322) | Claude Code (draft) | Class codes (6-character code and `?class=` link, on/off, reset, domain limit, approval with Pending rows) beside the live #324 sign-up link (`?join=`, unchanged), plus "Upload class list" (Canvas gradebook export or generic CSV, parsed in the browser, preview, then the existing invite flow). One additive migration (`b9d3f1a7c5e2`, now after rule D's `c3e7a9d1f5b8`, so main keeps one head). Do not merge without review: merging deploys to the pilot. |
-| [#288](https://github.com/pathosbuilder895/Orig/pull/288) | Codex GPT-6 | Draft: alpha CLIs, 20-student local rehearsal, student score guard, GET-only smoke, and exact setup/deletion runbooks. Alpha suite 7 passed; full suite has 28 Apple Silicon TF-IDF snapshot precision mismatches (6e-11). Manual pilot deployment and owner setup remain. |
-| [#288](https://github.com/pathosbuilder895/Orig/pull/288) | Codex GPT-6 | Draft: alpha CLIs, 20-student local rehearsal, student score guard, GET-only smoke, and exact setup/deletion runbooks. Alpha suite 7 passed; full suite has 28 Apple Silicon TF-IDF snapshot precision mismatches (6e-11). Manual pilot deployment and owner setup remain. |
-| `claude/original-demo-parity-fe7f3a` | Claude Code | Real Original staff pages brought up to the navy demo with real engine output only (habit panel with passages, Side by side, packet quotes, Overview and Students links, pilot root opens Original for staff with Original). Presentation only. PR to open; not merged, not deployed. |
-| `claude/original-alpha-workflow` | Claude Code | Alpha workflow for Original, stacked on PR #340: add a writer by name (`POST /students`), Voice baseline and Writing State say how each baseline paper got in (take-home exams approved as reference writing read as approved by you at a lower weight, student uploads as uploads), Writing State opens .docx and .pdf, a sealed Collections exam opens in Writing State from Submissions and the reader. No score, weight or schema change. Not merged, not deployed. |
-| `claude/polish-sweep-2026-10-26` (draft) | Claude Code | Polish sweep, see the Session Log entry of 2026-10-26: static-gate bypass, students sitting or sealing exams the dashboard refuses, exam deletion leaving drafts, weekly lockout workflow red since 2026-09-14, testing label on "not added", third-party fonts and scripts on served pages, `.env.example` drift, gap rows T-25/53/54/56/57. Merging deploys to the pilot only on a Manual Deploy. |
-| `feat/course-signup-link` | Grok Bot (Meg) | Forwardable per-course student sign-up link (Andrew asked 2026-10-28). Off by default; teacher turns on, copies, turns off or replaces it on the roster. Needs Andrew's approval, then a Manual Deploy (runs alembic `b8f4d2a6c9e1`, one new table). |
-| [#330](https://github.com/pathosbuilder895/Orig/pull/330) | Grok Bot (Meg) | Readable type and a Text setting (Andrew asked 2026-11-05). 18px default with all text in rem; Aa Text panel on every screen (font: Book serif / Clear sans / Dyslexia-friendly / Classic; size 87.5%–150%), kept in the browser and on the account. Display only. Needs Andrew's approval, then a Manual Deploy (runs alembic `a1d5f3c7e9b2`, one new table). |
-| [#311](https://github.com/pathosbuilder895/Orig/pull/311) | Claude Code | SP1 adversarial gates G-A1 to G-A6 and first robustness findings. |
-| [#308](https://github.com/pathosbuilder895/Orig/pull/308) | Claude Code | Official PAN scorecard for Original's verifiers (measurement only). |
-| [#307](https://github.com/pathosbuilder895/Orig/pull/307) | Claude Code | Fixes four overstated accuracy claims in the docs. |
-| [#305](https://github.com/pathosbuilder895/Orig/pull/305) | Claude Code | Collections: Smalls/Greats cutoff, collection cards with filters and search. |
-| [#286](https://github.com/pathosbuilder895/Orig/pull/286) | Claude Code | Student consent MVP for the university beta. |
-| [#275](https://github.com/pathosbuilder895/Orig/pull/275) | Claude Code | Natural/shadow study analysis, calibration proposal, gate G-S1, staff labeling panel. |
-| [#274](https://github.com/pathosbuilder895/Orig/pull/274) | Codex (draft) | Study labels, scoring and evaluation export. |
-| [#271](https://github.com/pathosbuilder895/Orig/pull/271) | Claude Code | Proctor-token replay paths, composition_summary wiring, tighter readiness. |
-| PR | Notes |
-|----|-------|
-| [#343](https://github.com/pathosbuilder895/Orig/pull/343) | Rebind and per-writer line recorded as negative results (default off). |
-| [#336](https://github.com/pathosbuilder895/Orig/pull/336) | Draft: scholarly-corpus evaluation of Original and a pre-registered locked test of rule D. |
-| [#322](https://github.com/pathosbuilder895/Orig/pull/322) | Draft: course class codes and class list upload. |
-| [#311](https://github.com/pathosbuilder895/Orig/pull/311) | SP1 adversarial gates G-A1 to G-A6 and first robustness findings. |
-| [#308](https://github.com/pathosbuilder895/Orig/pull/308) | Official PAN scorecard for Original's verifiers (measurement only). |
-| [#307](https://github.com/pathosbuilder895/Orig/pull/307) | Fixes four overstated accuracy claims in the docs. |
-| [#286](https://github.com/pathosbuilder895/Orig/pull/286) | Student consent MVP for the university beta. |
-| [#275](https://github.com/pathosbuilder895/Orig/pull/275) | Natural/shadow study analysis, calibration proposal, gate G-S1, staff labeling panel. |
-| [#274](https://github.com/pathosbuilder895/Orig/pull/274) | Draft (Codex): study labels, scoring and evaluation export. |
-| [#271](https://github.com/pathosbuilder895/Orig/pull/271) | Proctor-token replay paths, composition_summary wiring, tighter readiness. |
+Closed 2026-12-05 on Andrew's decision, branches kept so they can be reopened: #274 (`codex/study-labels-export`, study labels and export), #275 (`claude/study-analysis-calibration`, natural/shadow study analysis, gate G-S1, label panel) and #286 (`consent-mvp`, student consent for the university beta). All three conflicted with main and had been untouched since October. Revive #275 if a natural study with students is planned; consent may return in another form once NORTH_STAR's student-age question is answered.
 
-Dependabot: #344 (npm) and #345 (pip, 61 updates) open.
+Dependabot: none open.
 
 **Product name:** the user-facing name is now **Original Collections** (in the app, **Collections**), from #260 on 2026-10-11 (trademark risk); live on the pilot (legal pages and app bundle checked). URL paths (`/bluebook/`), file names and code identifiers keep "bluebook". The counsel packet asks counsel to clear the new name.
 
 Dependabot backlog: cleared 2026-10-11. The `/app` PRs were closed when `/app` was deleted (#243); the rest were applied as one tested batch (#262) and closed.
 
-`sprint/lane-a-claude` (#225, closed) still exists; its LTI key-rotation note `62f2152e` reached `main` in #248, so nothing else on it is needed.
+Branch clean-up 2026-12-05: 151 remote branches that are already in `main` or belong to merged or closed PRs are listed for deletion, with tip SHAs for restore, in this change's PR description (including `sprint/lane-a-claude`, whose LTI note `62f2152e` reached `main` in #248). Kept on purpose: `claude/rule-d-ai-mirror` (unmerged rule D AI-mirror study), `a2-hold-promotion` (not confirmed on main) and `pr-assets/four-paper-339` (PR #339's screenshots).
 
 ---
 
@@ -278,3 +230,4 @@ text would get both copies kept, with no conflict to flag it.
 - *2026-11-24 | Claude Code (Opus 5.5) | claude/status-w3-batch (bundle, not pushed) | GitHub refused this session from 2026-11-20. Built offline on Andrew's instructions: the document-parts plan (test set, rules, teacher view and control), the paste-format measurement, coverage tests and rules-version stamps, the boot-test race and %f timestamp fix, landing Aa and Overview layout fixes; trial-merged all 14 branches locally (one cache-tag conflict, two failures fixed at source: a .env.example entry and a PDF word in Writing State's paper box). Handed every branch to Andrew as a git bundle to push from his computer. Nothing merged, deployed or switched on.*
 - *2026-11-25 | Claude Code (Opus 5.5) | claude/status-after-deploy | GitHub access back. Merged all 14 waiting PRs in Andrew's order, each on green CI (#370, #363-#366, #369, #371, #372, #374, #373, #375-#378); fixed #376's stale OpenAPI snapshot and resolved #377's cache-tag conflict with the redesign (tag `2026-11-25.1` on every page). Main's CI green on `586370ee`; Andrew Manual-Deployed it and `/health` reports that commit. No flag turned on.*
 - *2026-11-28 | Claude Code (Opus 5.5) | claude/rule-d-adversarial-study | Opened the pre-registered rule D adversarial study once: rule D and the existing scorer on the cheating tests G-A1 to G-A5, same documents, same bars. No counting key passes in either column, the G-A4 headline is uninformative for both, and rule D flagged 11.5% to 25.0% of public authors' genuine documents and 33.3% to 46.2% of MTurk writers' genuine essays (bar 5%); not validated on students. Write-up: `docs/research/2026-11-28-rule-d-adversarial-results.md`. Not merged.*
+- *2026-12-05 | Claude Code (Opus 5.5) | claude/project-thread-ws3tp6 | Andrew's decision: replaced the three stale Open PRs tables with one checked against GitHub (9 open before the closes; #394 had merged and #393 closed that morning), closed #274, #275 and #286 with branches kept, and listed 151 remote branches already in `main` or belonging to merged or closed PRs for deletion (tip SHAs in this PR's description); the cloud session could not delete refs, so the deletion runs from Andrew's checkout. No code, flags or deploys touched.*
