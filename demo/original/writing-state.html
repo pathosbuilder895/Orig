@@ -7,9 +7,9 @@
 <link rel="stylesheet" href="../assets/type.css" />
 <script src="../assets/display-prefs.js"></script>
 <link rel="stylesheet" href="../bluebook/fonts.css" />
-<link rel="stylesheet" href="fonts.css?v=2026-11-26.2" />
-<link rel="stylesheet" href="../assets/tokens.css?v=2026-11-26.2" />
-<link rel="stylesheet" href="suite.css?v=2026-11-26.2" />
+<link rel="stylesheet" href="fonts.css?v=2026-12-05.1" />
+<link rel="stylesheet" href="../assets/tokens.css?v=2026-12-05.1" />
+<link rel="stylesheet" href="suite.css?v=2026-12-05.1" />
 <style>
   *,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
   /* This page's own colours, on top of ../assets/tokens.css. */
@@ -480,12 +480,112 @@
     .fd-row{grid-template-columns:minmax(0,1fr) 58px;row-gap:.45rem;}
     .fd-row>:first-child{grid-column:1/-1;}
   }
+  /* ── Three columns after an analysis (2026-12-05, Andrew): tier profile on the
+     left, the habit and its examples in the middle, habits to look at on the
+     right. Each side column can be hidden to a small tab. ── */
+  .frame.wide{max-width:1760px;}
+  .grid.tri{grid-template-columns:clamp(300px,22rem,27vw) minmax(0,1fr) clamp(270px,19rem,23vw);}
+  .grid.l-hid{grid-template-columns:4.6rem minmax(0,1fr);}
+  .grid.tri.l-hid{grid-template-columns:4.6rem minmax(0,1fr) clamp(270px,19rem,23vw);}
+  .grid.tri.r-hid{grid-template-columns:clamp(300px,22rem,27vw) minmax(0,1fr) 4.6rem;}
+  .grid.tri.l-hid.r-hid{grid-template-columns:4.6rem minmax(0,1fr) 4.6rem;}
+  .grid.l-hid .left>*:not(.rail-tab){display:none;}
+  .grid.l-hid .left{padding:1rem .5rem;}
+  .rail-tab{display:none;flex-direction:column;align-items:center;gap:.45rem;width:100%;padding:.8rem .3rem;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,0.05);color:var(--cream);font-family:var(--body);font-size:.82rem;font-weight:600;line-height:1.25;cursor:pointer;text-align:center;}
+  .rail-tab:hover{border-color:var(--gold-2);}
+  .rail-tab:focus-visible,.ts-hide:focus-visible,.ts-sw button:focus-visible,.tgrp-x:focus-visible,.gl-link:focus-visible,.ex-go:focus-visible,.rd-back:focus-visible{outline:2px solid var(--gold-2);outline-offset:2px;}
+  .rail-tab .rt-sub{font-weight:400;font-size:.74rem;color:#f0a594;}
+  .grid.l-hid .left>.rail-tab{display:flex;}
+  .ts-head{display:flex;align-items:center;justify-content:space-between;gap:.6rem;}
+  .ts-head b{font-family:var(--display);font-weight:500;font-size:1.15rem;color:var(--cream);}
+  .ts-hide{border:1px solid var(--line);background:none;color:var(--dim);border-radius:14px;padding:.22rem .7rem;font-family:var(--body);font-size:.78rem;cursor:pointer;}
+  .ts-hide:hover{color:var(--cream);border-color:var(--gold-2);}
+  .ts-sub{font-size:.76rem;color:var(--dim-2);font-style:italic;margin-top:.2rem;}
+  .ts-sw{display:flex;gap:2px;background:rgba(8,14,32,0.55);border:1px solid var(--line);border-radius:20px;padding:3px;margin-top:.8rem;}
+  .ts-sw button{flex:1;border:none;background:none;color:var(--dim);font-family:var(--body);font-size:.78rem;font-weight:600;padding:.34rem .2rem;border-radius:16px;cursor:pointer;}
+  .ts-sw button:hover{color:var(--cream);}
+  .ts-sw button[aria-pressed="true"]{background:var(--gold);color:#1a1405;}
+  .tgrp-top{display:flex;align-items:stretch;gap:.4rem;}
+  .tgrp-top .tgrp-h{flex:1;margin-bottom:0;}
+  .tgrp-x{border:none;background:none;color:var(--dim);font-family:var(--body);font-size:.76rem;cursor:pointer;padding:0 .35rem;white-space:nowrap;border-radius:8px;}
+  .tgrp-x:hover{color:var(--cream);background:rgba(255,255,255,0.05);}
+  .tgrp-x .q{color:#f0a594;font-weight:600;}
+  .tgrp-x .ok{color:#8fd3a8;}
+  .tgrp .tgrp-chips{margin-top:.45rem;}
+  .tgrp.shut .tgrp-chips{display:none;}
+  .tchip .cn{font-family:var(--body);font-size:.68rem;font-weight:600;margin-left:auto;}
+  .tchip .cn.q{color:#f0a594;}
+  .tchip .cn.ok{color:#8fd3a8;font-weight:400;}
+  .tchip .cl{width:100%;}
+
+  .habits{position:relative;min-height:0;min-width:0;overflow-y:auto;padding:1.4rem 1.4rem 1.6rem .4rem;}
+  .grid.r-hid .habits>*:not(.rail-tab){display:none;}
+  .grid.r-hid .habits{padding:1.4rem .5rem;}
+  .grid.r-hid .habits>.rail-tab{display:flex;}
+  .hl-card{padding:1.1rem 1.1rem 1.2rem;}
+  .hl-card h3{font-family:var(--mono);font-size:.7rem;letter-spacing:.12em;font-weight:600;margin:1rem 0 .4rem;}
+  .hl-card h3.d{color:#f0a594;}
+  .hl-card h3.s{color:#8fd3a8;}
+  .gl-list{list-style:none;display:flex;flex-direction:column;gap:.2rem;}
+  .gl-link{display:flex;gap:.65rem;align-items:flex-start;padding:.5rem .55rem;border-radius:10px;border:1px solid transparent;color:var(--cream);text-decoration:none;}
+  .gl-link:hover{background:rgba(255,255,255,0.05);border-color:var(--line-soft);}
+  .gl-row.on .gl-link{border-color:#8ba8dd;background:rgba(139,168,221,0.1);}
+  .gl-ic{flex:0 0 1.45rem;height:1.45rem;border-radius:50%;display:grid;place-items:center;font-family:var(--body);font-weight:700;font-size:.8rem;margin-top:.05rem;}
+  .gl-ic.q{color:#f0a594;border:1px solid #e0725a;background:rgba(224,114,90,.14);}
+  .gl-ic.ok{color:#8fd3a8;border:1px solid #6bbf8a;background:rgba(107,191,138,.12);}
+  .gl-txt{display:flex;flex-direction:column;gap:.1rem;min-width:0;}
+  .gl-nm{font-size:.92rem;line-height:1.3;}
+  .gl-sub{font-size:.76rem;color:var(--dim);line-height:1.35;}
+  .hl-none{font-size:.84rem;color:var(--dim);font-style:italic;}
+  .hl-foot{font-size:.76rem;color:var(--dim);border-top:1px solid var(--line-soft);margin-top:1rem;padding-top:.7rem;line-height:1.45;}
+  .hl-bal{display:flex;height:2rem;border-radius:1rem;overflow:hidden;margin-top:.8rem;font-size:.8rem;font-weight:600;line-height:2rem;}
+  .hl-bal span{padding:0 .8rem;white-space:nowrap;}
+  .hl-bal .d{background:rgba(224,114,90,.22);color:#f6c3b8;border-radius:1rem 0 0 1rem;}
+  .hl-bal .s{background:rgba(107,191,138,.18);color:#bfe8cd;border-radius:0 1rem 1rem 0;text-align:right;}
+
+  /* An example inside its paragraph; a click opens the paper there. */
+  .ctx-q{cursor:pointer;border-radius:8px;padding:.35rem .5rem;margin:0 -.5rem;border:1px solid transparent;}
+  .ctx-q:hover{border-color:var(--line-soft);background:rgba(255,255,255,0.03);}
+  .ctx-q .ctx{color:var(--dim);}
+  .ctx-q .sent{color:var(--cream);}
+  .mk-cont{background:var(--evc-bg,rgba(224,114,90,.22));border-radius:2px;}
+  .evi-col.base .mk-cont,#tbt .ex-q.base .mk-cont,#hero-evi .ex-q.base .mk-cont{background:rgba(139,168,221,.18);}
+  #tbt .ex-q .mk-cont{background:rgba(224,114,90,.22);}
+  .ex-go{display:inline-block;margin-top:.3rem;border:none;background:none;padding:0;font-family:var(--body);font-size:.78rem;color:var(--gold-2);cursor:pointer;}
+  .ex-go:hover{color:var(--gold);text-decoration:underline;}
+  .ctx-where{display:block;font-family:var(--mono);font-size:.68rem;color:var(--dim-2);margin-top:.25rem;}
+  .evi-range{position:relative;height:2.6rem;margin:.4rem .2rem .2rem;}
+  .evi-range .ax{position:absolute;left:0;right:0;top:.9rem;height:5px;border-radius:3px;background:rgba(255,255,255,0.08);}
+  .evi-range .band{position:absolute;top:.62rem;height:.8rem;border-radius:4px;background:rgba(139,168,221,.3);border:1px solid #8ba8dd;min-width:4px;}
+  .evi-range .dot{position:absolute;top:.48rem;width:1.05rem;height:1.05rem;border-radius:50%;background:var(--evc,#c9a028);border:2px solid #f7f3ea;transform:translateX(-50%);}
+  .evi-range .lab{position:absolute;top:1.75rem;font-size:.7rem;color:var(--dim);transform:translateX(-50%);white-space:nowrap;}
+
+  /* The paper, opened at an example. */
+  .right-scroll.reading>*:not(#reader){display:none;}
+  .reader{padding:1.2rem 1.5rem 1.6rem;}
+  .rd-top{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;position:sticky;top:-1.4rem;z-index:2;margin:-1.2rem -1.5rem 0;padding:.9rem 1.5rem;background:rgba(10,16,36,.96);border-radius:18px 18px 0 0;border-bottom:1px solid var(--line-soft);}
+  .rd-back{border:1px solid rgba(201,160,40,.5);background:none;color:var(--gold-2);border-radius:16px;padding:.3rem .9rem;font-family:var(--body);font-size:.84rem;cursor:pointer;}
+  .rd-meta{font-size:.78rem;color:var(--dim);}
+  .rd-title{font-family:var(--display);font-weight:500;font-size:1.4rem;color:var(--cream);margin-top:.8rem;}
+  .rd-note{font-size:.8rem;color:var(--dim-2);font-style:italic;margin-top:.15rem;}
+  .rd-body{max-width:46rem;margin:1rem auto 0;}
+  .rd-p{position:relative;padding:.2rem 0 .2rem 2.3rem;margin-bottom:1rem;font-size:1.02rem;line-height:1.75;color:rgba(245,239,224,.78);}
+  .rd-p .rd-n{position:absolute;left:0;top:.35rem;font-family:var(--mono);font-size:.68rem;color:var(--dim-2);}
+  .rd-p.cur{color:var(--cream);background:rgba(224,114,90,.07);border-left:3px solid #e0725a;padding:.5rem .7rem .5rem 2.3rem;border-radius:6px;}
+  .rd-p.cur.base{background:rgba(139,168,221,.08);border-left-color:#8ba8dd;}
+  .rd-p mark{background:rgba(224,114,90,.32);color:#fff;border-radius:3px;padding:0 .1em;}
+  .rd-p.base mark{background:rgba(139,168,221,.32);}
+  .rd-p .sent{text-decoration:underline;text-decoration-color:rgba(247,243,234,.35);text-underline-offset:4px;}
+  @media (max-width:900px){
+    .grid.tri,.grid.l-hid,.grid.tri.l-hid,.grid.tri.r-hid,.grid.tri.l-hid.r-hid{grid-template-columns:minmax(0,1fr);}
+    .habits{overflow:visible;padding:1rem;}
+  }
 </style>
 </head>
 <body>
 <div class="frame">
   <nav class="shell" data-audience="teacher" data-current="writing-state" aria-label="Original"></nav>
-  <script src="shell.js?v=2026-11-26.2"></script>
+  <script src="shell.js?v=2026-12-05.1"></script>
 
   <main class="grid" id="live-main">
     <!-- LEFT RAIL -->
@@ -525,11 +625,37 @@
         </div>
       </div>
 
+      <!-- Tier profile: always on the left, its three families open and close -->
+      <div class="card radar-card tier-side" id="tier-side">
+        <div class="ts-head"><b>Tier profile</b><button class="ts-hide" id="hide-left" type="button" aria-expanded="true" aria-controls="tier-side">&lsaquo; Hide</button></div>
+        <div class="ts-sub" id="ts-sub">gold = this paper &middot; dashed = their past papers</div>
+        <div class="radar-wrap">
+          <canvas id="radar-canvas"></canvas>
+          <div class="radar-tip" id="radar-tip"></div>
+        </div>
+        <div class="ts-sw" id="ts-sw" role="group" aria-label="Which tiers to show">
+          <button type="button" data-g="" aria-pressed="true">All</button>
+          <button type="button" data-g="Surface" aria-pressed="false">Surface</button>
+          <button type="button" data-g="Discourse" aria-pressed="false">Discourse</button>
+          <button type="button" data-g="Rhetorical" aria-pressed="false">Rhetoric</button>
+        </div>
+        <div class="tier-chips" id="tier-chips"></div>
+        <a class="feat-link" id="voice-link" href="baseline.html" style="margin-top:.3rem;" hidden>Voice baseline →</a>
+      </div>
+      <button class="rail-tab" id="show-left" type="button" aria-controls="tier-side">Tier profile &rsaquo;<span class="rt-sub" id="show-left-sub"></span></button>
+
     </aside>
 
     <!-- RIGHT -->
     <section class="right">
       <div class="right-scroll" id="right-scroll">
+        <!-- The paper, opened at an example the teacher clicked -->
+        <div class="card reader" id="reader" hidden role="region" aria-labelledby="rd-title">
+          <div class="rd-top"><button class="rd-back" id="rd-back" type="button">&larr; Back</button><span class="rd-meta" id="rd-meta"></span></div>
+          <h2 class="rd-title" id="rd-title" tabindex="-1">The paper</h2>
+          <p class="rd-note" id="rd-note"></p>
+          <div class="rd-body" id="rd-body"></div>
+        </div>
         <!-- The essentials: the answer, why, how sure, what next. Everything
              else this page can show is one click further down. -->
         <div class="card ess" id="essentials">
@@ -558,6 +684,7 @@
           </div>
           <div class="evi-desc" id="evi-desc"></div>
           <div class="evi-one" id="evi-one" hidden></div>
+          <div class="evi-range" id="evi-range" hidden aria-hidden="true"></div>
           <div class="evi-tabs" id="evi-tabs" hidden></div>
           <div class="evi-cols">
             <div class="evi-col"><div class="evi-lbl" id="evi-sub-lbl">This submission</div><div class="evi-txt" id="evi-sub"></div><div class="evi-src" id="evi-sub-src"></div></div>
@@ -625,19 +752,6 @@
           </div>
         </details>
 
-        <!-- Tier profile radar -->
-        <details class="deep" id="deep-tiers">
-          <summary><b>Tier profile</b><span>16 tiers + comparison · tier chips: click to pin</span></summary>
-          <div class="deep-body radar-card">
-            <div class="radar-wrap">
-              <canvas id="radar-canvas"></canvas>
-              <div class="radar-tip" id="radar-tip"></div>
-            </div>
-            <div class="tier-chips" id="tier-chips"></div>
-            <a class="feat-link" id="voice-link" href="baseline.html" style="margin-top:.3rem;" hidden>Voice baseline →</a>
-          </div>
-        </details>
-
         <!-- Baseline strength (purity, behind its caveat) and the decorative print -->
         <details class="deep" id="deep-pattern">
           <summary><b>Baseline strength and writing pattern</b><span>counted samples, purity, and a decorative print</span></summary>
@@ -692,15 +806,32 @@
         </details>
       </div>
     </section>
+
+    <!-- Habits to look at: after an analysis with the staff evidence -->
+    <aside class="habits" id="habits-side" hidden aria-label="Habits to look at">
+      <div class="card hl-card" id="hl-card">
+        <div class="ts-head"><b>Habits to look at</b><button class="ts-hide" id="hide-right" type="button" aria-expanded="true" aria-controls="hl-card">Hide &rsaquo;</button></div>
+        <div class="ts-sub" id="hl-sub">Original&rsquo;s list first &middot; click one to see the examples</div>
+        <div class="hl-bal" id="hl-bal" hidden></div>
+        <h3 class="d">LOOKS DIFFERENT</h3>
+        <div id="hl-diff"></div>
+        <h3 class="s">STILL LIKE THEM</h3>
+        <div id="hl-alike"></div>
+        <p class="hl-foot" id="hl-foot"></p>
+      </div>
+      <button class="rail-tab" id="show-right" type="button" aria-controls="hl-card">&lsaquo; Habits to look at<span class="rt-sub" id="show-right-sub"></span></button>
+    </aside>
   </main>
 </div>
 
-<script src="live.js?v=2026-11-26.2"></script>
-<script src="js/feature-data.js?v=2026-11-26.2"></script>
-<script src="js/fingerprint.js?v=2026-11-26.2"></script>
-<script src="js/evidence-view.js?v=2026-11-26.2"></script>
-<script src="js/evidence-cards.js?v=2026-11-26.2"></script>
-<script src="js/paper-profile.js?v=2026-11-26.2"></script>
+<script src="live.js?v=2026-12-05.1"></script>
+<script src="js/feature-data.js?v=2026-12-05.1"></script>
+<script src="js/fingerprint.js?v=2026-12-05.1"></script>
+<script src="js/evidence-view.js?v=2026-12-05.1"></script>
+<script src="js/evidence-cards.js?v=2026-12-05.1"></script>
+<script src="js/paper-profile.js?v=2026-12-05.1"></script>
+<script src="js/paper-reader.js?v=2026-12-05.1"></script>
+<script src="js/tier-panel.js?v=2026-12-05.1"></script>
 <script>
 (function(){
   'use strict';
@@ -1012,8 +1143,31 @@
       const chips=TIERS.filter(t=>t.group===g).map(t=>
         '<button type="button" class="tchip" data-tier="'+esc(t.key)+'" style="--tc:'+esc(t.c)+'" title="'+esc(tierTitle(t))+'"><span class="cl"><span class="cd"></span>'+esc(t.pill.replace('Tier ','T'))+'</span><span class="cw">'+esc(t.word)+'</span></button>'
       ).join('');
-      return '<div class="tgrp"><div class="tgrp-h" style="--gc:'+GROUP_META[g].c+'"><b>'+g+'</b><span>'+esc(GROUP_META[g].sub)+'</span></div><div class="tgrp-chips">'+chips+'</div></div>';
+      const gid='tgrp-'+g.toLowerCase();
+      return '<div class="tgrp" data-g="'+g+'"><div class="tgrp-top"><div class="tgrp-h" style="--gc:'+GROUP_META[g].c+'"><b>'+g+'</b><span>'+esc(GROUP_META[g].sub)+'</span></div>'+
+        '<button type="button" class="tgrp-x" aria-expanded="true" aria-controls="'+gid+'" aria-label="Show or hide the '+g+' tiers"><span class="arw" aria-hidden="true">\u25be</span> <span class="cnt"></span></button></div>'+
+        '<div class="tgrp-chips" id="'+gid+'">'+chips+'</div></div>';
     }).join('');
+    // Each family opens and closes on its own, so the column does not have to scroll.
+    function openGroup(grp,on){
+      grp.classList.toggle('shut',!on);
+      const x=grp.querySelector('.tgrp-x');
+      x.setAttribute('aria-expanded',on?'true':'false');
+      x.querySelector('.arw').textContent=on?'\u25be':'\u25b8';
+    }
+    const groups=[...wrap.querySelectorAll('.tgrp')];
+    groups.forEach(grp=>grp.querySelector('.tgrp-x').addEventListener('click',()=>openGroup(grp,grp.classList.contains('shut'))));
+    // The switch above the chips: one family open (and pinned), or every family.
+    const sw=[...document.querySelectorAll('#ts-sw button')];
+    function showFamily(g){
+      sw.forEach(b=>b.setAttribute('aria-pressed',b.dataset.g===g?'true':'false'));
+      groups.forEach(grp=>openGroup(grp,!g||grp.dataset.g===g));
+      if(!g){ unpin(); return; }
+      CROSS.pinned='g:'+g; chips.forEach(c=>c.classList.remove('on'));
+      wrap.querySelectorAll('.tgrp-h').forEach(h=>h.classList.toggle('on',h.closest('.tgrp').dataset.g===g));
+      applyGroup(g);
+    }
+    sw.forEach(b=>b.addEventListener('click',()=>showFamily(b.dataset.g)));
     const chips=[...wrap.querySelectorAll('.tchip')];
     function apply(key){ HM.filter(key); RADAR.highlight(key); DETAIL.show(key); FP.tint((TIER_BY_KEY.get(key)||{}).c); }
     function clear(){ HM.reset(); RADAR.clear(); DETAIL.clear(); FP.restore(); }
@@ -1070,8 +1224,36 @@
       onPress(head,pinGroup);
     });
     // A tier with a habit the server marks outside the usual range gets the warm label.
-    function mark(){ chips.forEach(ch=>{ const t=TIER_BY_KEY.get(ch.dataset.tier); ch.classList.toggle('flag',!!t&&t.features.some(f=>S.D.has(f.code))); }); }
-    return {toggle,unpin,mark};
+    // With the staff evidence: each tier and family says how many of its habits are on
+    // Original's list (a question mark) or that none are (a tick). Without it, as before.
+    function mark(){
+      chips.forEach(ch=>{ const t=TIER_BY_KEY.get(ch.dataset.tier); ch.classList.toggle('flag',!!t&&t.features.some(f=>S.D.has(f.code))); });
+      const counts=listCounts();
+      chips.forEach(ch=>{
+        let cn=ch.querySelector('.cn');
+        if(!counts){ if(cn) cn.remove(); return; }
+        if(!cn){ cn=document.createElement('span'); ch.querySelector('.cl').appendChild(cn); }
+        const n=counts[ch.dataset.tier]||0;
+        cn.className='cn '+(n?'q':'ok'); cn.textContent=n?n+' ?':'\u2713';
+        cn.setAttribute('aria-label',n?plural(n,'habit')+' on Original\u2019s list':'none on Original\u2019s list');
+      });
+      groups.forEach(grp=>{
+        const c=grp.querySelector('.cnt');
+        if(!counts){ c.textContent=''; return; }
+        const n=TIERS.filter(t=>t.group===grp.dataset.g).reduce((a,t)=>a+(counts[t.key]||0),0);
+        c.innerHTML=n?'<span class="q">'+n+' ?</span>':'<span class="ok">\u2713</span>';
+      });
+    }
+    // After an analysis the family holding Original's first listed habit starts open; the others start closed.
+    function settle(){
+      const counts=listCounts();
+      if(!counts){ sw.forEach(b=>b.setAttribute('aria-pressed',b.dataset.g===''?'true':'false')); groups.forEach(grp=>openGroup(grp,true)); return; }
+      const first=habitLists().diff[0], meta=first&&OF.byCode[first.code], t=meta&&TIER_BY_KEY.get(meta.tier);
+      const g=t?t.group:'Surface';
+      sw.forEach(b=>b.setAttribute('aria-pressed','false'));
+      groups.forEach(grp=>openGroup(grp,grp.dataset.g===g));
+    }
+    return {toggle,unpin,mark,settle};
   }
 
   // Feature Detail window: the same cross-highlight bus fills it
@@ -1252,7 +1434,7 @@
       // A tab past a side's last passage keeps that side's last passage on screen.
       const q1=tp[Math.min(place,tp.length-1)], q2=pp[Math.min(place,pp.length-1)];
       if(q1){
-        $('evi-sub').innerHTML=quoteHTML(q1);
+        $('evi-sub').innerHTML=ctxQuoteHTML(q1,'this');
         setSource('evi-sub-src',q1,EV.thisSource(S.assignment,S.analysedAt));
       } else if(e.kind!=='not_compared'){
         // Whole-text, switched-off and unquoted habits: the numbers, then why there is no quote.
@@ -1260,7 +1442,7 @@
         addUnmarked('evi-sub','evi-sub-src',e,'this',EV.thisSource(S.assignment,S.analysedAt));
       }
       if(q2){
-        $('evi-base').innerHTML=quoteHTML(q2);
+        $('evi-base').innerHTML=ctxQuoteHTML(q2,'base');
         setSource('evi-base-src',q2,EV.pastSource(q2.paper,papers()));
       } else if(e.kind==='not_compared'){
         // Why there is nothing here; this paper's number is already in the column beside it.
@@ -1279,6 +1461,40 @@
       side.hidden=!hasEvidence(S.result);
       side.href='evidence.html'+(S.id?'?student='+encodeURIComponent(S.id):'')+'#m-'+encodeURIComponent(code);
       foot.hidden=!nt&&side.hidden;
+      rangeStrip(e);
+      if(window.PaperReader) PaperReader.finishWords(box);
+      markListed(code);
+    }
+    // The example inside its own paragraph, when the paper's text is here and the
+    // server's offsets name the passage in it; else the passage alone, as before.
+    // A click (or Enter) opens the paper at that sentence (openReader).
+    function ctxQuoteHTML(q,side){
+      const text=side==='this'?S.sentText:pastTextOf(q.paper);
+      const c=text&&window.PaperReader?PaperReader.contextHTML(text,q,esc):null;
+      if(side==='base'&&!text) wantPastText(q.paper);
+      if(!c) return quoteHTML(q);
+      return '<div class="evi-q ctx-q" role="button" tabindex="0" data-side="'+side+'" data-paper="'+esc(q.paper||'')+'" data-ps="'+q.passage_start+'" aria-label="Open the paper at this sentence">'+c.html+'</div>'+
+        '<span class="ctx-where">Paragraph '+c.paragraph+' of '+c.of+'</span>'+
+        '<button type="button" class="ex-go" data-side="'+side+'" data-paper="'+esc(q.paper||'')+'" data-ps="'+q.passage_start+'">Show in the paper &rarr;</button>';
+    }
+    // This paper's value on a line beside the range of the past papers, when the
+    // server sent plain numbers for both (EvidenceView.numbersOf); else nothing.
+    function rangeStrip(e){
+      const el=$('evi-range');
+      const n=e&&e.kind!=='not_compared'?EV.numbersOf(e):null;
+      const vals=n&&n.plain&&n.thisValue!=null&&n.lo!=null&&n.hi!=null?[n.thisValue,n.lo,n.hi].map(Number):null;
+      if(!vals||vals.some(v=>!isFinite(v))){ el.hidden=true; el.innerHTML=''; return; }
+      let lo=Math.min(...vals), hi=Math.max(...vals);
+      const pad=(hi-lo)*0.12||Math.abs(hi)*0.1||1; lo-=pad; hi+=pad;
+      if(Math.min(...vals)>=0&&lo<0) lo=0;
+      const at=v=>((v-lo)/(hi-lo)*100).toFixed(2)+'%';
+      const w=((n.hi-n.lo)/(hi-lo)*100).toFixed(2)+'%';
+      const lab=(v,pos,t)=>'<span class="lab" style="left:'+pos+'">'+esc(t)+'</span>';
+      const mid=(n.lo+n.hi)/2, far=Math.abs((n.thisValue-mid)/(hi-lo))>0.18;
+      el.innerHTML='<span class="ax"></span><span class="band" style="left:'+at(n.lo)+';width:'+w+'"></span><span class="dot" style="left:'+at(n.thisValue)+'"></span>'+
+        lab(n.thisValue,at(n.thisValue),'this paper '+n.show(n.thisValue))+
+        (far?lab(mid,at(mid),'past papers '+EV.rangeText(n)):'');
+      el.hidden=false;
     }
     // With an evidence entry, the header carries the same numbers and unit as the
     // one line under it (EvidenceView.numbersOf), so the two never disagree.
@@ -1509,9 +1725,13 @@
       opener=null;
     }
     $('evi-close').addEventListener('click',()=>close(true));
+    const goFrom=el=>{ const q=findQuote(openCode,el.dataset.side,el.dataset.paper,+el.dataset.ps); if(q) openReader(q,el.dataset.side,f0name(),el); };
+    const f0name=()=>(OF.byCode[openCode]||{}).name||'';
+    box.addEventListener('click',e=>{ const el=e.target.closest('.ctx-q,.ex-go'); if(el&&box.contains(el)){ e.preventDefault(); goFrom(el); } });
+    box.addEventListener('keydown',e=>{ const el=e.target.closest&&e.target.closest('.ctx-q'); if(el&&(e.key==='Enter'||e.key===' ')){ e.preventDefault(); goFrom(el); } });
     box.addEventListener('keydown',e=>{ if(e.key==='Escape'&&box.classList.contains('show')){ e.preventDefault(); close(true); } });
     return {
-      open, close, code:()=>openCode,
+      open, close, code:()=>openCode, rerender(){ if(openCode&&box.classList.contains('show')&&!pastOn) render(); },
       // The habit shown in past-paper mode, or '' (renderAll keeps it open across a re-render).
       pastHabit:()=>pastOn?PP.habit:'',
       reopen(code){ const d=PP.cache.get(pastFamily(code)); if(d&&pastFeature(d,code)) showPast(code,d,null,'reopen'); }
@@ -1787,6 +2007,168 @@
     $('tbt-body').innerHTML=split.quoted.map(f=>EC.card(f,ctx)).join('')+
       (split.other.length?'<h3 class="tbt-other-h" id="tbt-other">Other patterns</h3><p class="tbt-lede">'+esc('Also on Original\u2019s list, but measured across the whole paper or not yet tied to sentences, so there is nothing to quote.')+'</p>'+EC.otherList(split.other,ctx):'');
     box.hidden=false;
+    enhanceTbt();
+  }
+
+  // ── Three columns (2026-12-05): tier profile, the habit, habits to look at ──
+  // Original's list ("looks different") and the habits that held steady ("still
+  // like them"), from the staff evidence the server sent; empty without it.
+  function evidenceNow(){ return S.result&&hasEvidence(S.result)?S.result.evidence:null; }
+  function habitLists(){
+    const ev=evidenceNow();
+    if(!ev||!window.TierPanel) return {diff:[],alike:[]};
+    // Measured steadiness (how steadily writers keep a habit) orders the lists only
+    // where that table has been loaded; otherwise the server's own order stands.
+    const st=(window.HabitSteadiness&&typeof EV.steadinessAt==='function')?EV.steadinessAt(window.HabitSteadiness,S.words):null;
+    return TierPanel.lists(ev,EV,{steadiness:st});
+  }
+  function listCounts(){ return evidenceNow()&&window.TierPanel?TierPanel.countByTier(habitLists().diff,OF.byCode):null; }
+  function markListed(code){
+    document.querySelectorAll('#habits-side .gl-row').forEach(r=>r.classList.toggle('on',!!code&&r.dataset.code===code));
+  }
+  const tierWordOf=key=>{ const t=TIER_BY_KEY.get(key); return t?plainTier(t):''; };
+
+  function layout(){
+    const tri=!!evidenceNow();
+    const grid=$('live-main'), frame=document.querySelector('.frame');
+    grid.classList.toggle('tri',tri);
+    frame.classList.toggle('wide',tri);
+    $('habits-side').hidden=!tri;
+    setSide('left',TierPanel.hidden('left'),false);
+    setSide('right',tri&&TierPanel.hidden('right'),false);
+  }
+  // Hide or show a side column. `keep` false: not remembered (the reader hides both while it is open).
+  function setSide(side,hide,keep){
+    const grid=$('live-main');
+    grid.classList.toggle(side==='left'?'l-hid':'r-hid',!!hide);
+    const hb=$(side==='left'?'hide-left':'hide-right'), tab=$(side==='left'?'show-left':'show-right');
+    hb.setAttribute('aria-expanded',hide?'false':'true');
+    tab.setAttribute('aria-expanded',hide?'false':'true');
+    if(keep) TierPanel.setHidden(side,!!hide);
+    // The radar measures itself again once its column is back.
+    if(!hide&&side==='left') window.dispatchEvent(new Event('resize'));
+  }
+  function railSubs(){
+    const L=habitLists(), counts=listCounts();
+    $('show-right-sub').textContent=evidenceNow()?L.diff.length+' ? · '+L.alike.length+' ✓':'';
+    const pinned=CROSS.pinned&&!String(CROSS.pinned).startsWith('g:')?TIER_BY_KEY.get(CROSS.pinned):null;
+    $('show-left-sub').textContent=pinned?pinned.word+(counts&&counts[pinned.key]?' · '+counts[pinned.key]+' ?':''):(counts?Object.values(counts).reduce((a,b)=>a+b,0)+' ?':'');
+  }
+  function renderHabits(){
+    const ev=evidenceNow();
+    if(!ev||!window.TierPanel){ $('hl-diff').innerHTML=''; $('hl-alike').innerHTML=''; railSubs(); return; }
+    const L=habitLists();
+    const ctx={esc:esc,EV:EV,byCode:OF.byCode,tierWord:tierWordOf};
+    $('hl-diff').innerHTML=L.diff.length?TierPanel.rowsHTML(L.diff,'diff',ctx):'<p class="hl-none">'+esc('No habit sits far enough from '+poss()+' usual range to make Original’s list.')+'</p>';
+    $('hl-alike').innerHTML=L.alike.length?TierPanel.rowsHTML(L.alike,'alike',ctx):'<p class="hl-none">No habit with past-paper values to compare.</p>';
+    const bal=$('hl-bal'), nd=L.diff.length, na=L.alike.length;
+    if(nd+na){
+      bal.innerHTML=(nd?'<span class="d" style="flex:'+nd+'">'+esc(plural(nd,'habit'))+' on the list</span>':'')+(na?'<span class="s" style="flex:'+na+'">'+esc(na+' held steady')+'</span>':'');
+      bal.hidden=false;
+    } else bal.hidden=true;
+    $('hl-sub').textContent=window.HabitSteadiness&&typeof EV.steadinessAt==='function'
+      ?'steadiest habits first · click one to see the examples'
+      :'in Original’s order · click one to see the examples';
+    $('hl-foot').textContent='Looks different: the habits Original lists as furthest from '+poss()+' usual range. Still like them: habits inside the range of the past papers, closest to their average. Neither says who wrote the paper.';
+    markListed(EVI.code());
+    railSubs();
+  }
+
+  // ── Past papers' own text, for an example's paragraph and the reader ──
+  // "past paper N" is the Nth counted sample (original/routers/students_scoring.py
+  // _past_papers_of: samples that count, in order). Every quote is still checked
+  // against its text (PaperReader.locate) before a paragraph is shown.
+  const PAST={text:new Map(), asked:new Set()};
+  function pastIndexOf(label){
+    const m=/^past paper (\d+)$/i.exec(String(label||'').trim());
+    const sm=S.student&&Array.isArray(S.student.samples)?S.student.samples.filter(x=>x&&num(x.auth_weight)!=null&&x.auth_weight>0):[];
+    const k=m?Number(m[1])-1:-1;
+    return k>=0&&k<sm.length&&Number.isInteger(sm[k].index)?sm[k].index:null;
+  }
+  function pastTextOf(label){ return PAST.text.get(String(label||''))||''; }
+  async function wantPastText(label){
+    const key=String(label||''), idx=pastIndexOf(key);
+    if(!key||idx==null||PAST.asked.has(key)) return;
+    PAST.asked.add(key);
+    try{
+      const r=await Live.api('/students/'+encodeURIComponent(S.id)+'/samples/'+idx+'/text');
+      if(r.ok&&r.data&&typeof r.data.text==='string'){ PAST.text.set(key,r.data.text); EVI.rerender(); enhanceTbt(); }
+    }catch(e){ /* the passage alone stays */ }
+  }
+  // The server's quote a clicked example stands for.
+  function findQuote(code,side,paper,ps){
+    const e=S.EVI.get(code); if(!e) return null;
+    const block=side==='this'?e.this_paper:e.past_papers;
+    const all=block&&typeof block==='object'?[].concat(Array.isArray(block.examples)?block.examples:[],Array.isArray(block.unmarked)?block.unmarked:[]):[];
+    return all.find(q=>q&&q.passage_start===ps&&(side==='this'||String(q.paper||'')===paper))||null;
+  }
+
+  // ── The reader: the whole paper, opened at the example clicked ──
+  const READ={on:false, from:null, sides:null};
+  function openReader(q,side,habitName,from){
+    const text=side==='this'?S.sentText:pastTextOf(q.paper);
+    const r=text&&window.PaperReader?PaperReader.readerHTML(text,q,esc):null;
+    if(!r||!r.paragraph) return;
+    const papers=evidenceNow()&&Array.isArray(evidenceNow().baseline_papers)?evidenceNow().baseline_papers:[];
+    $('rd-title').textContent=side==='this'?'This paper':EV.pastSource(q.paper,papers).split(EV.SEP)[0]||'Past paper';
+    $('rd-meta').textContent=(side==='this'?EV.thisSource(S.assignment,S.analysedAt):EV.pastSource(q.paper,papers))+EV.SEP+plural(r.words,'word')+EV.SEP+'paragraph '+r.paragraph+' of '+r.of;
+    $('rd-note').textContent='Opened at the example you clicked'+(habitName?' ('+habitName+')':'')+'. The underlined sentence is the example; the marked words are the ones Original counted.';
+    $('rd-back').textContent='← Back'+(habitName?' to “'+habitName+'”':'');
+    $('rd-body').innerHTML=r.html;
+    if(side!=='this') $('rd-body').querySelectorAll('.rd-p').forEach(p=>p.classList.add('base'));
+    if(!READ.on){
+      const g=$('live-main');
+      READ.sides={l:g.classList.contains('l-hid'),r:g.classList.contains('r-hid')};
+      READ.top=$('right-scroll').scrollTop;
+    }
+    READ.on=true; READ.from=from||null;
+    setSide('left',true,false); if(evidenceNow()) setSide('right',true,false);
+    $('reader').hidden=false; $('right-scroll').classList.add('reading');
+    const cur=$('rd-p-'+r.paragraph), rs=$('right-scroll');
+    rs.scrollTop=0;
+    if(cur) rs.scrollTop=Math.max(0,cur.getBoundingClientRect().top-rs.getBoundingClientRect().top-120);
+    $('rd-title').focus({preventScroll:true});
+  }
+  function closeReader(){
+    if(!READ.on) return;
+    READ.on=false;
+    $('reader').hidden=true; $('right-scroll').classList.remove('reading');
+    if(READ.sides){ setSide('left',READ.sides.l,false); setSide('right',READ.sides.r,false); }
+    $('right-scroll').scrollTop=READ.top||0;
+    if(READ.from&&READ.from.isConnected) READ.from.focus({preventScroll:true});
+    READ.from=null;
+  }
+
+  // Text by text: each quote shown inside its paragraph, clickable into the paper,
+  // and no mark ending in the middle of a word. The marks stay the server's slices.
+  function enhanceTbt(){
+    const body=$('tbt-body'); if(!body||!window.PaperReader) return;
+    body.querySelectorAll('.ex[data-code]').forEach(card=>{
+      const e=S.EVI.get(card.dataset.code); if(!e) return;
+      card.querySelectorAll('.ex-q').forEach(div=>{
+        if(div.dataset.ctx==='1') return;
+        const side=div.classList.contains('base')?'base':'this';
+        const block=side==='this'?e.this_paper:e.past_papers;
+        const all=block&&typeof block==='object'?[].concat(Array.isArray(block.examples)?block.examples:[],Array.isArray(block.unmarked)?block.unmarked:[]):[];
+        const shown=(div.textContent||'').replace(/\s+/g,' ').trim();
+        const q=all.find(x=>x&&typeof x.passage==='string'&&x.passage.trim()&&shown.includes(x.passage.replace(/\s+/g,' ').trim()));
+        if(!q) return;
+        const text=side==='this'?S.sentText:pastTextOf(q.paper);
+        if(side==='base'&&!text){ wantPastText(q.paper); return; }
+        const c=PaperReader.contextHTML(text,q,esc);
+        if(!c) return;
+        // The quote as the packet prints it, kept for readers that compare pages.
+        div.dataset.quote=div.textContent;
+        div.innerHTML=c.html; div.dataset.ctx='1';
+        div.classList.add('ctx-q'); div.setAttribute('role','button'); div.tabIndex=0;
+        div.setAttribute('aria-label','Open the paper at this sentence');
+        const go=()=>openReader(q,side,(OF.byCode[card.dataset.code]||{}).name||'',div);
+        div.addEventListener('click',go);
+        div.addEventListener('keydown',ev=>{ if(ev.key==='Enter'||ev.key===' '){ ev.preventDefault(); go(); } });
+        div.insertAdjacentHTML('afterend','<span class="ctx-where">Paragraph '+c.paragraph+' of '+c.of+' · click to open the paper there</span>');
+      });
+      PaperReader.finishWords(card);
+    });
   }
 
   function renderAll(){
@@ -1802,7 +2184,11 @@
     HM.build();
     RADAR.draw();
     CHIPS.mark();
+    CHIPS.settle();
     DETAIL.clear();
+    closeReader();
+    layout();
+    renderHabits();
     if(past&&!S.result) EVI.reopen(past);
   }
 
@@ -2249,6 +2635,18 @@
     // A canvas inside a closed section has no size: the radar and the print
     // both listen for resize, so opening a section asks them to measure again.
     document.querySelectorAll('details.deep').forEach(d=>d.addEventListener('toggle',()=>{ if(d.open) window.dispatchEvent(new Event('resize')); }));
+    $('hide-left').addEventListener('click',()=>{ setSide('left',true,true); railSubs(); $('show-left').focus(); });
+    $('show-left').addEventListener('click',()=>{ closeReader(); setSide('left',false,true); $('hide-left').focus(); });
+    $('hide-right').addEventListener('click',()=>{ setSide('right',true,true); railSubs(); $('show-right').focus(); });
+    $('show-right').addEventListener('click',()=>{ closeReader(); setSide('right',false,true); $('hide-right').focus(); });
+    $('rd-back').addEventListener('click',closeReader);
+    $('reader').addEventListener('keydown',e=>{ if(e.key==='Escape'){ e.preventDefault(); closeReader(); } });
+    $('habits-side').addEventListener('click',e=>{
+      const a=e.target.closest('.gl-link'); if(!a) return;
+      e.preventDefault(); closeReader();
+      EVI.open(a.dataset.code,e.detail===0?a:null,'open');
+      markListed(a.dataset.code);
+    });
     $('tri-packet').addEventListener('click',e=>{ if(!S.result){ e.preventDefault(); return; } storeForPacket(); });
     $('tri-evidence').addEventListener('click',e=>{ if(!hasEvidence(S.result)){ e.preventDefault(); return; } storeForPacket(); });
     $('evi-side').addEventListener('click',e=>{ if(!hasEvidence(S.result)){ e.preventDefault(); return; } storeForPacket(); });
