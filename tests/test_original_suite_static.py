@@ -291,6 +291,8 @@ VERSIONED = (
     "js/evidence-view.js",
     "js/evidence-cards.js",
     "js/paper-profile.js",
+    "js/paper-reader.js",
+    "js/tier-panel.js",
     "suite.css",
     "fonts.css",
 )
@@ -2920,7 +2922,7 @@ def test_writing_state_has_one_testing_label_and_it_sits_under_the_answer():
 # The answer, why, how sure and what next come first and always show; every
 # other part of the reading sits in a closed <details class="deep"> below.
 
-DEEP_SECTIONS = ("deep-habits", "deep-tiers", "deep-pattern", "deep-math", "deep-cal")
+DEEP_SECTIONS = ("deep-habits", "deep-pattern", "deep-math", "deep-cal")
 
 
 def test_writing_state_puts_the_essentials_first_and_folds_the_rest():
@@ -2937,10 +2939,12 @@ def test_writing_state_puts_the_essentials_first_and_folds_the_rest():
     folds = re.findall(r'<details class="deep"( open)? id="([a-z-]+)">', page)
     assert [name for _, name in folds] == list(DEEP_SECTIONS)
     assert not any(flag for flag, _ in folds), "a deep section ships open"
-    # The left rail keeps only the analyse card: the radar moved into a fold.
+    # The left rail holds the analyse card and, under it, the tier profile, always in
+    # view (Andrew, 2026-12-05: tier profile on the left, its three families open and close).
     aside = page[page.index('<aside class="left">') : page.index("</aside>")]
-    assert "radar-canvas" not in aside and 'id="an-card"' in aside
-    assert page.index('id="radar-canvas"') > page.index('id="deep-tiers"')
+    assert 'id="an-card"' in aside and "radar-canvas" in aside and 'id="tier-chips"' in aside
+    assert aside.index('id="an-card"') < aside.index('id="tier-side"')
+    assert 'id="deep-tiers"' not in page
 
 
 def test_writing_state_band_words_are_the_suites_one_copy_and_inconclusive_shows_none():

@@ -240,8 +240,15 @@ test.describe('side by side, flags on @evidence-on', () => {
     for (const src of await page.locator('#tbt .ex-src').allTextContents()) {
       expect(src, src).toMatch(/^(This paper · .*analysed |.* · (\d|[A-Z][a-z]{2} \d)|.* · date not recorded)/)
     }
-    const quotesByCode = sel => page.locator(sel).evaluateAll(els => Object.fromEntries(els.map(e => [e.dataset.code, [...e.querySelectorAll('.ex-q')].map(q => q.textContent)])))
+    // Writing State shows each quote inside its whole paragraph and keeps the
+    // quote as printed elsewhere in data-quote; the other pages print it bare.
+    const quotesByCode = sel => page.locator(sel).evaluateAll(els => Object.fromEntries(els.map(e => [e.dataset.code, [...e.querySelectorAll('.ex-q')].map(q => q.dataset.quote ?? q.textContent)])))
     const onWritingState = await quotesByCode('#tbt .ex')
+    // Each paragraph shown holds its quote's passage.
+    const squash = t => t.replace(/[\s\u001f]+/g, ' ').replace(/^… | …$/g, '').trim()
+    for (const [inPara, quote] of await page.locator('#tbt .ex-q[data-quote]').evaluateAll(els => els.map(q => [q.textContent, q.dataset.quote]))) {
+      expect(squash(inPara)).toContain(squash(quote))
+    }
 
     // Habit codes, tiers and names from the heatmap bars themselves.
     const bars = await page.locator('#heatmap [data-code]').evaluateAll(els => els.map(e => ({
