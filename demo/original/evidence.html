@@ -88,6 +88,7 @@
   .gl-band{fill:rgba(44,74,140,.14);}
   .gl-past{fill:var(--base);fill-opacity:.75;stroke:#fffdf7;stroke-width:1;}
   .gl-this{fill:var(--flag);stroke:#fffdf7;stroke-width:1.2;}
+  .gl-order{grid-column:1/-1;font-size:.9rem;font-style:italic;color:var(--ink-2);line-height:1.5;}
   .gl-key{grid-column:1/-1;font-size:.84rem;color:var(--ink-2);display:flex;flex-wrap:wrap;align-items:center;gap:.3rem .5rem;}
   .gl-key span{display:inline-block;vertical-align:middle;}
   .k-band{width:22px;height:10px;border-radius:3px;background:rgba(44,74,140,.14);}
@@ -277,6 +278,7 @@
 <script src="live.js?v=2026-12-05.1"></script>
 <script src="js/evidence-view.js?v=2026-12-05.1"></script>
 <script src="js/evidence-cards.js?v=2026-12-05.1"></script>
+<script src="js/habit-steadiness.js?v=2026-12-05.1"></script>
 <script src="js/paper-profile.js?v=2026-12-05.1"></script>
 <script>
 (function(){
@@ -350,6 +352,7 @@
   // so this page, Writing State and the packet show the same quotes and lines.
   const EC=window.EvidenceCards;
   const THIS={src:''};
+  const STORED_WORDS={n:null};
   const hasText=f=>f.kind==='located'&&isObj(f.this_paper)&&isObj(f.past_papers)&&Array.isArray(f.this_paper.examples)&&Array.isArray(f.past_papers.examples);
   function card(f,opts){
     return EC.card(f,{papers:PAPERS.list,thisSource:THIS.src,noHead:!!(opts&&opts.noHead)});
@@ -365,7 +368,7 @@
   function renderSummary(ev){
     const sum=EV.summarize(ev,groupName);
     const lines=EV.summarySentences(sum,{groups:false});
-    let html=EC.glanceHTML(ev)+lines.map((s,i)=>'<p'+(i===0?' class="lead"':'')+'>'+esc(s)+'</p>').join('');
+    let html=EC.glanceHTML(ev,{steady:window.HabitSteadiness,words:STORED_WORDS.n})+lines.map((s,i)=>'<p'+(i===0?' class="lead"':'')+'>'+esc(s)+'</p>').join('');
     const groups=sum.groups.filter(g=>g.name);
     if(groups.length){
       html+='<details class="by-group"><summary>Count by group of habits</summary><table class="groups"><thead><tr><th scope="col">Group</th><th scope="col">Outside the range</th><th scope="col">Within it</th></tr></thead><tbody>'+
@@ -552,6 +555,7 @@
     const assignment=typeof d.assignment==='string'?d.assignment.trim():'';
     $('p-title').textContent=assignment?who+': \u201c'+assignment+'\u201d':who;
     const analysed=parseTime(d.analysed_at), words=num(d.word_count);
+    STORED_WORDS.n=words;
     const bits=[];
     if(analysed) bits.push('Analysed '+shortDay(analysed));
     if(words!=null) bits.push(EV.plural(words,'word'));
@@ -569,7 +573,13 @@
     renderTop(ev,byCode);
     renderSteady(ev);
     // The at-a-glance rows link to these cards (#ex-<code>); the first card of a habit takes the id.
+    // A habit with no card there opens its row under Every measurement (#m-<code>) instead.
     document.querySelectorAll('#p-diff .ex[data-code], #p-steady .ex[data-code]').forEach(el=>{ const id='ex-'+el.dataset.code; if(!document.getElementById(id)) el.id=id; });
+    document.querySelectorAll('.gl-link[data-code]').forEach(a=>{
+      if(document.getElementById('ex-'+a.dataset.code)) return;
+      a.href='#m-'+a.dataset.code;
+      a.addEventListener('click',()=>{ const m=document.getElementById('m-'+a.dataset.code); if(m&&m.tagName==='DETAILS') m.open=true; });
+    });
     renderAll(ev);
     renderPast(ev,d);
     renderAbout(ev);

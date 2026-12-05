@@ -149,3 +149,20 @@ test('at a glance: alike habits from the held-steady list, different ones from t
   assert.equal((html.match(/<svg class="gl-strip"/g) || []).length, 2);
   assert.equal(EC.glanceHTML({ features: [], all_features: [] }), '');
 });
+
+test('at a glance with the steadiness study: each list leads with the habits writers keep most steadily', () => {
+  const mk = (code, name, inside, extra = {}) => comma({ code, name, in_top_list: !inside, kind: 'whole_text',
+    engine_scale: { this_paper: inside ? 0.5 : 0.9, past_papers: past([0.4, 0.6]), past_range: [0.4, 0.6], difference: inside ? 0 : 0.4, outside_past_range: !inside },
+    plain: null, ...extra });
+  const ev = { features: [{ code: 'b_out' }], all_features: [mk('a_in', 'A in', true), mk('b_in', 'B in', true), mk('a_out', 'A out', false), mk('b_out', 'B out', false), mk('c_out', 'C out', false)] };
+  const steady = { lengths: [250, 500, 1000], F: { a_in: [0, 0.5, 9], b_in: [0, 2, 0], a_out: [0, 0.1, 0], b_out: [0, 0.3, 0] } };
+  const g = EV.glance(ev, 4, EC.topList(ev), steady, 480);
+  assert.deepEqual(g.alike.map((f) => f.code), ['b_in', 'a_in']);
+  // c_out has no study value, so it is not listed.
+  assert.deepEqual(g.different.map((f) => f.code), ['b_out', 'a_out']);
+  assert.equal(g.ordered, true);
+  // Read at the nearest study length: 900 words reads the 1000-word column.
+  assert.deepEqual(EV.glance(ev, 4, [], steady, 900).alike.map((f) => f.code), ['a_in', 'b_in']);
+  assert.match(EC.glanceHTML(ev, { steady, words: 480 }), /measured on 8 published authors, not on students/);
+  assert.doesNotMatch(EC.glanceHTML(ev), /published authors/);
+});
