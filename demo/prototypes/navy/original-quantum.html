@@ -39,7 +39,7 @@
   .icirc svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.6;}
   .avatar{width:40px;height:40px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#2a3a66,#16244f);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-family:var(--display);color:var(--gold);font-size:.95rem;}
 
-  .grid{flex:1;display:grid;grid-template-columns:380px 1fr;min-height:0;position:relative;z-index:1;}
+  .grid{flex:1;display:grid;grid-template-columns:clamp(290px,21rem,26vw) minmax(0,1fr) clamp(260px,18rem,22vw);min-height:0;position:relative;z-index:1;}
   nav{position:relative;z-index:1;}
   .frame::after{content:'';position:absolute;inset:0;z-index:0;pointer-events:none;background:linear-gradient(180deg,rgba(9,14,34,0.38) 0%,rgba(8,12,30,0.74) 44%,rgba(7,11,26,0.93) 100%),radial-gradient(70% 55% at 50% 24%,rgba(201,160,40,0.09),transparent 72%);}
   .left{padding:0.6rem 1.4rem 1.4rem 1.7rem;display:flex;flex-direction:column;gap:1rem;overflow-y:auto;}
@@ -53,25 +53,6 @@
   .card-t{font-size:1rem;color:var(--cream);font-weight:500;}
   .card-s{font-size:.8rem;color:var(--dim-2);margin-top:.15rem;}
   .led-num{font-family:var(--mono);font-weight:700;line-height:.9;color:transparent;-webkit-text-fill-color:transparent;background:radial-gradient(var(--gold) 1.05px, transparent 1.35px) 0 0/4.5px 4.5px;-webkit-background-clip:text;background-clip:text;}
-
-  /* Stat trio */
-  .stat3{display:flex;flex-direction:column;gap:.7rem;}
-  .stat3 .row{display:flex;align-items:center;justify-content:space-between;padding:.95rem 1.1rem;}
-  .stat3 .row .lab{font-size:.82rem;color:var(--dim);}
-  .stat3 .row .lab b{display:block;color:var(--cream);font-weight:500;font-size:.92rem;font-family:var(--body);}
-  .stat3 .row .val{font-family:var(--mono);font-weight:700;font-size:1.5rem;color:var(--gold-2);}
-  .stat3 .row .val.txt{font-size:1rem;color:var(--flag);letter-spacing:.02em;}
-
-  /* Purity card */
-  .pur{padding:1.2rem 1.3rem 1.1rem;display:flex;gap:1.2rem;align-items:center;}
-  .pur-ring{position:relative;width:118px;height:118px;flex-shrink:0;}
-  .pur-ring .val{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;}
-  .pur-ring .val .n{font-family:var(--mono);font-weight:700;font-size:1.5rem;color:var(--cream);}
-  .pur-ring .val .c{font-size:.64rem;color:var(--dim);letter-spacing:.1em;}
-  .pur-leg{flex:1;display:flex;flex-direction:column;gap:.5rem;font-size:.76rem;}
-  .pur-leg .lr{display:flex;justify-content:space-between;color:var(--dim);}
-  .pur-leg .lr b{color:var(--cream);font-family:var(--mono);font-weight:500;}
-  .pur-note{font-size:.74rem;color:var(--dim-2);line-height:1.5;margin-top:.6rem;font-style:italic;}
 
   /* Radar */
   .radar-card{padding:1.1rem 1.2rem 1.2rem;}
@@ -103,142 +84,172 @@
   .tchip.flag .cl{color:var(--flag);}
   .feat-link{display:inline-block;margin-top:.9rem;font-size:.82rem;color:var(--gold-2);text-decoration:none;font-style:italic;transition:color .15s;}
   .feat-link:hover{color:var(--gold);}
-  .tl-row{display:flex;align-items:center;gap:.7rem;width:100%;text-align:left;background:rgba(255,255,255,0.03);border:1px solid var(--line-soft);border-radius:10px;padding:.55rem .75rem;cursor:pointer;font-family:inherit;transition:all .18s;}
-  .tl-row:hover{border-color:var(--tc);background:rgba(255,255,255,0.06);}
-  .tl-row.dim{opacity:.4;}
-  .tl-dot{width:10px;height:10px;border-radius:50%;background:var(--tc);flex-shrink:0;}
-  .tl-name{font-size:.88rem;font-weight:500;color:var(--cream);min-width:78px;}
-  .tl-bar{flex:1;height:6px;background:rgba(255,255,255,0.08);border-radius:4px;overflow:hidden;}
-  .tl-fill{display:block;height:100%;background:var(--tc);border-radius:4px;}
-  .tl-val{font-family:var(--mono);font-size:.82rem;font-weight:700;color:var(--cream);min-width:38px;text-align:right;}
+  .frame.wide{max-width:1500px;}
+  .left::-webkit-scrollbar,.mid::-webkit-scrollbar,.habits::-webkit-scrollbar{width:0;}
 
-  /* Right: full-bleed fingerprint backdrop + content floating over it */
-  .hero{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none;}
-  .hero canvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:auto;}
-  .hero-grad{position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg, rgba(10,16,36,0.9) 0%, rgba(10,16,36,0.32) 24%, transparent 52%),linear-gradient(0deg, rgba(7,11,28,0.99) 30%, rgba(7,11,28,0.55) 46%, transparent 60%),radial-gradient(80% 55% at 66% 26%, rgba(201,160,40,0.12), transparent 70%);}
-  .hero-mask{position:absolute;left:0;top:0;bottom:0;width:60px;background:linear-gradient(90deg,#0a1024,transparent);pointer-events:none;}
-  .hero-inner{position:relative;min-height:600px;display:flex;flex-direction:column;justify-content:flex-end;padding:4.4rem 0 1.7rem;pointer-events:none;}
-  .hero-inner .fpq-toggle,.hero-inner .fpq-btn,.hero-inner .triage,.hero-inner .tri-btn,.hero-inner a{pointer-events:auto;}
-  .hero-title{font-family:var(--display);font-size:2.3rem;font-weight:500;line-height:1.04;color:var(--cream);}
-  .hero-title span{color:var(--dim);}
-  .fpq-readout{position:absolute;right:0;top:1.4rem;text-align:right;font-family:var(--mono);font-size:.64rem;letter-spacing:.08em;color:var(--gold);pointer-events:none;z-index:3;}
-  .fpq-readout .nm{display:block;font-family:var(--display);font-style:italic;font-size:.9rem;color:var(--cream);margin-bottom:.3rem;letter-spacing:.02em;}
-  .fpq-readout .rw{display:block;opacity:.78;margin-top:.15rem;}
-  .fpq-toggle{position:absolute;left:0;top:1.4rem;display:flex;gap:2px;background:rgba(8,14,32,0.55);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid rgba(201,160,40,0.25);border-radius:20px;padding:3px;z-index:3;}
-  .fpq-btn{border:none;background:none;color:var(--dim);font-family:var(--body);font-size:.8rem;font-weight:600;padding:.32rem .8rem;border-radius:16px;cursor:pointer;transition:all .18s;white-space:nowrap;}
-  .fpq-btn:hover{color:var(--cream);}
-  .fpq-btn.active{background:var(--gold);color:var(--navy);}
-  .fpq-hint{position:absolute;left:0;top:4.2rem;font-style:italic;font-size:.72rem;color:var(--dim-2);z-index:3;transition:opacity .3s;white-space:nowrap;}
-  .hero-inner:hover .fpq-hint{opacity:0;}
-  /* Feature evidence: hero transforms to show the text itself */
-  .hero-evi{position:absolute;inset:0;z-index:6;display:none;flex-direction:column;gap:.8rem;padding:1.2rem 0 1.4rem;pointer-events:auto;}
-  .hero-evi.show{display:flex;}
-  .hero-evi::before{content:'';position:absolute;inset:-.6rem -1.2rem;background:rgba(8,12,28,0.9);backdrop-filter:blur(7px);border:1px solid var(--line-soft);border-radius:16px;z-index:-1;}
-  .evi-head{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap;}
-  .evi-sw{width:11px;height:11px;border-radius:3px;background:var(--evc,#c9a028);flex-shrink:0;}
-  .evi-head b{font-family:var(--display);font-weight:500;font-size:1.3rem;color:var(--cream);}
-  .evi-flag{font-family:var(--mono);font-size:.58rem;letter-spacing:.12em;color:#e05252;border:1px solid rgba(224,82,82,.4);background:rgba(224,82,82,.1);border-radius:4px;padding:.12rem .4rem;}
-  .evi-nums{margin-left:auto;font-family:var(--mono);font-size:.66rem;letter-spacing:.06em;color:var(--dim);}
-  .evi-nums b{font-family:var(--mono);font-size:.66rem;color:var(--evc,#c9a028);}
-  .evi-close{background:none;border:1px solid var(--line-soft);color:var(--dim);border-radius:999px;padding:.32rem .85rem;font-family:var(--body);font-size:.84rem;cursor:pointer;transition:all .15s;}
-  .evi-close:hover{color:var(--cream);border-color:var(--line);}
-  .evi-desc{width:100%;font-size:.9rem;font-style:italic;color:var(--dim);margin-top:-.3rem;}
-  .evi-tabs{display:flex;gap:.4rem;align-items:center;}
-  .evi-tabs .tl{font-family:var(--mono);font-size:.6rem;letter-spacing:.14em;text-transform:uppercase;color:var(--dim-2);margin-right:.3rem;}
-  .evi-tab{background:rgba(255,255,255,0.04);border:1px solid var(--line-soft);color:var(--dim);border-radius:999px;padding:.28rem .8rem;font-family:var(--mono);font-size:.7rem;cursor:pointer;transition:all .14s;}
-  .evi-tab:hover{color:var(--cream);}
-  .evi-tab.on{background:var(--evc,#c9a028);border-color:transparent;color:#0d1530;font-weight:700;}
-  .evi-cols{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:.9rem;min-height:0;}
-  .evi-col{background:rgba(255,255,255,0.035);border:1px solid var(--line-soft);border-radius:12px;padding:1rem 1.15rem;display:flex;flex-direction:column;gap:.55rem;overflow-y:auto;min-height:0;}
-  .evi-lbl{font-family:var(--mono);font-size:.6rem;letter-spacing:.16em;text-transform:uppercase;color:var(--evc,#c9a028);}
-  .evi-col.base .evi-lbl{color:#8ba8dd;}
-  .evi-txt{font-family:var(--body);font-size:1.04rem;line-height:1.75;color:rgba(245,239,224,.88);}
-  .evi-txt mark{background:var(--evc-bg,rgba(201,160,40,.24));color:var(--cream);padding:0 .14em;border-radius:3px;box-shadow:0 0 0 1px var(--evc-line,rgba(201,160,40,.35));}
-  .evi-col.base .evi-txt mark{background:rgba(139,168,221,.18);box-shadow:0 0 0 1px rgba(139,168,221,.32);}
-  .evi-src{margin-top:auto;padding-top:.5rem;font-family:var(--mono);font-size:.58rem;letter-spacing:.12em;text-transform:uppercase;color:var(--dim-2);}
-  @media (max-width:900px){.evi-cols{grid-template-columns:1fr;}}
-  /* Plain-English read + triage */
-  .plain-read{margin-top:.6rem;max-width:62ch;font-size:.95rem;line-height:1.55;color:var(--dim);}
-  .plain-read .gS{color:#7ab2e0;font-weight:600;}.plain-read .gD{color:#b49ae6;font-weight:600;}.plain-read .gR{color:#7cc9a0;font-weight:600;}
-  .plain-read b{color:var(--cream);font-weight:600;}
-  .triage{display:flex;gap:.5rem;margin-top:.85rem;align-items:center;flex-wrap:wrap;}
-  .tri-btn{border-radius:999px;padding:.42rem .95rem;font-family:var(--body);font-size:.85rem;font-weight:600;cursor:pointer;border:1px solid var(--line-soft);background:rgba(10,16,36,0.55);backdrop-filter:blur(8px);color:var(--cream);transition:all .18s;white-space:nowrap;}
+  /* ── Three columns, as in the pilot's Writing State (PR #396): tier profile
+     on the left, the habit and its examples in the middle, habits to look at
+     on the right. Each side column hides to a small tab. ── */
+  .grid.l-hid{grid-template-columns:4.6rem minmax(0,1fr) clamp(260px,18rem,22vw);}
+  .grid.r-hid{grid-template-columns:clamp(290px,21rem,26vw) minmax(0,1fr) 4.6rem;}
+  .grid.l-hid.r-hid{grid-template-columns:4.6rem minmax(0,1fr) 4.6rem;}
+  .grid.l-hid .left>*:not(.rail-tab){display:none;}
+  .grid.l-hid .left{padding:1rem .5rem;}
+  .grid.r-hid .habits>*:not(.rail-tab){display:none;}
+  .grid.r-hid .habits{padding:1rem .5rem;}
+  .rail-tab{display:none;flex-direction:column;align-items:center;gap:.45rem;width:100%;padding:.8rem .3rem;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,0.05);color:var(--cream);font-family:var(--body);font-size:.82rem;font-weight:600;cursor:pointer;text-align:center;line-height:1.2;}
+  .rail-tab:hover{border-color:var(--gold-2);}
+  .rail-tab .rt-sub{font-weight:400;font-size:.74rem;color:#f0a594;}
+  .grid.l-hid .left>.rail-tab,.grid.r-hid .habits>.rail-tab{display:flex;}
+  .rail-tab:focus-visible,.ts-hide:focus-visible,.ts-sw button:focus-visible,.tgrp-x:focus-visible,.gl-link:focus-visible,.ctx-q:focus-visible,.rd-back:focus-visible,.where button:focus-visible,.tchip:focus-visible,.hb-close:focus-visible,.tri-btn:focus-visible,.sum a:focus-visible{outline:2px solid var(--gold-2);outline-offset:2px;}
+
+  .left{padding:.6rem .9rem 1.4rem 1.6rem;}
+  .mid{min-height:0;min-width:0;overflow-y:auto;padding:.6rem .9rem 1.6rem;display:flex;flex-direction:column;gap:1rem;}
+  .habits{position:relative;min-height:0;min-width:0;overflow-y:auto;padding:.6rem 1.4rem 1.6rem .4rem;}
+
+  /* The paper being read */
+  .paper-card{padding:1rem 1.1rem;}
+  .paper-card .pt{font-family:var(--display);font-size:1.05rem;color:var(--cream);}
+  .paper-card .pm{font-size:.82rem;color:var(--dim);margin-top:.2rem;line-height:1.45;}
+
+  /* Tier profile */
+  .ts-head{display:flex;align-items:center;justify-content:space-between;gap:.6rem;}
+  .ts-head b{font-family:var(--display);font-weight:500;font-size:1.15rem;color:var(--cream);}
+  .ts-hide{border:1px solid var(--line);background:none;color:var(--dim);border-radius:14px;padding:.22rem .7rem;font-family:var(--body);font-size:.78rem;cursor:pointer;}
+  .ts-hide:hover{color:var(--cream);border-color:var(--gold-2);}
+  .ts-sub{font-size:.78rem;color:var(--dim-2);font-style:italic;margin-top:.2rem;}
+  .ts-sw{display:flex;gap:2px;background:rgba(8,14,32,0.55);border:1px solid var(--line);border-radius:20px;padding:3px;margin-top:.8rem;}
+  .ts-sw button{flex:1;border:none;background:none;color:var(--dim);font-family:var(--body);font-size:.8rem;font-weight:600;padding:.34rem .2rem;border-radius:16px;cursor:pointer;}
+  .ts-sw button:hover{color:var(--cream);}
+  .ts-sw button[aria-pressed="true"]{background:var(--gold);color:#1a1405;}
+  .tgrp{border-top:1px solid var(--line-soft);padding-top:.7rem;}
+  .tgrp-top{display:flex;align-items:stretch;gap:.4rem;}
+  .tgrp-top .tgrp-h{flex:1;margin-bottom:0;}
+  .tgrp-x{border:none;background:none;color:var(--dim);font-family:var(--body);font-size:.8rem;cursor:pointer;padding:0 .35rem;white-space:nowrap;border-radius:8px;}
+  .tgrp-x:hover{color:var(--cream);background:rgba(255,255,255,0.05);}
+  .tgrp-x .q{color:#f0a594;font-weight:600;}
+  .tgrp-x .ok{color:#8fd3a8;}
+  .tgrp .tgrp-chips{margin-top:.5rem;grid-template-columns:repeat(2,1fr);}
+  .tgrp.shut .tgrp-chips{display:none;}
+  .tchip{flex-direction:row;align-items:center;gap:.4rem;}
+  .tchip .cw{font-size:.82rem;}
+  .tchip .tn{font-family:var(--mono);font-size:.62rem;color:var(--dim-2);}
+  .tchip .cn{font-size:.72rem;font-weight:600;margin-left:auto;white-space:nowrap;}
+  .tgrp .tchip{padding:.42rem .45rem;}
+  .tchip .cn.q{color:#f0a594;}
+  .tchip .cn.ok{color:#8fd3a8;font-weight:400;}
+
+  /* Reading */
+  .read-card{padding:1.3rem 1.5rem 1.3rem;}
+  .eyebrow{font-family:var(--mono);font-size:.68rem;letter-spacing:.12em;color:var(--gold);text-transform:uppercase;}
+  .verdict{font-family:var(--display);font-weight:500;font-size:1.75rem;line-height:1.15;margin-top:.45rem;color:#f0a594;}
+  .verdict.v-mid{color:#e0be55;}.verdict.v-ok{color:#8fd3a8;}.verdict.v-none{color:#8ba8dd;}
+  .caveat{font-style:italic;color:var(--dim);font-size:.95rem;margin-top:.35rem;}
+  .read-card .demo-testing{max-width:none;}
+  .sum{font-size:1.02rem;line-height:1.6;color:rgba(245,239,224,.86);margin-top:.9rem;}
+  .sum a{color:#a9c3ee;text-decoration:underline dotted;text-underline-offset:4px;cursor:pointer;}
+  .sum a:hover{color:#cfe0ff;}
+  .facts{margin-top:.7rem;display:flex;flex-direction:column;gap:.3rem;font-size:.95rem;color:var(--dim);}
+  .facts b{color:var(--cream);}
+  .chip-prelim{display:inline-block;font-family:var(--mono);font-size:.6rem;letter-spacing:.1em;color:var(--gold-2);border:1px solid rgba(201,160,40,.5);border-radius:4px;padding:.12rem .4rem;margin-left:.3rem;vertical-align:2px;}
+  .triage{display:flex;gap:.5rem;margin-top:1rem;align-items:center;flex-wrap:wrap;}
+  .tri-btn{border-radius:999px;padding:.5rem 1.05rem;font-family:var(--body);font-size:.92rem;font-weight:600;cursor:pointer;border:1px solid var(--line-soft);background:rgba(10,16,36,0.55);color:var(--cream);white-space:nowrap;text-decoration:none;}
   .tri-btn.ok:hover{border-color:var(--ok);color:var(--ok);}
-  .tri-btn.packet{background:linear-gradient(160deg,var(--gold-2),var(--gold));color:#0d1530;border-color:transparent;display:inline-flex;align-items:center;}
-  .tri-btn.packet:hover{filter:brightness(1.07);color:#0d1530;}
+  .tri-btn.packet{background:linear-gradient(160deg,var(--gold-2),var(--gold));color:#0d1530;border-color:transparent;}
   .tri-btn.talk:hover{border-color:var(--gold);color:var(--gold-2);}
   .tri-btn.sel{background:var(--gold);border-color:var(--gold);color:var(--navy);}
-  .tri-done{font-size:.8rem;font-style:italic;color:var(--ok);}
+  .tri-done{font-size:.85rem;font-style:italic;color:var(--ok);}
 
-  .right-scroll{position:relative;z-index:1;flex:1;overflow-y:auto;overflow-x:hidden;padding:1.4rem 1.9rem 1.9rem;display:flex;flex-direction:column;gap:1.3rem;min-height:0;}
-  .sec-h{display:flex;align-items:baseline;gap:.55rem;margin-bottom:.2rem;}
-  .sec-h b{font-family:var(--display);font-weight:500;font-size:1.2rem;color:var(--cream);}
-  .sec-h span{color:var(--dim);font-size:.86rem;}
+  /* One habit, with its examples inside whole paragraphs */
+  .habit{padding:1.2rem 1.4rem 1.4rem;background:rgba(9,14,32,.82);}
+  .hb-top{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;}
+  .hb-sw{width:11px;height:11px;border-radius:3px;background:var(--hc,#c9a028);}
+  .hb-name{font-family:var(--display);font-weight:500;font-size:1.4rem;color:var(--cream);}
+  .hb-badge{font-family:var(--mono);font-size:.6rem;letter-spacing:.12em;border-radius:4px;padding:.15rem .45rem;}
+  .hb-badge.out{color:#f0a594;border:1px solid rgba(224,114,90,.5);background:rgba(224,114,90,.1);}
+  .hb-badge.in{color:#8fd3a8;border:1px solid rgba(107,191,138,.5);background:rgba(107,191,138,.1);}
+  .hb-close{margin-left:auto;border:1px solid var(--line-soft);background:none;color:var(--dim);border-radius:999px;padding:.3rem .85rem;font-family:var(--body);font-size:.84rem;cursor:pointer;}
+  .hb-close:hover{color:var(--cream);border-color:var(--line);}
+  .hb-tier{font-size:.8rem;color:var(--dim);margin-top:.2rem;}
+  .hb-desc{font-style:italic;color:var(--dim);font-size:.95rem;margin-top:.6rem;}
+  .hb-say{font-size:1.05rem;color:var(--gold-2);margin-top:.45rem;line-height:1.5;}
+  .hb-say.in{color:#bfe8cd;}
+  .rng{position:relative;height:2.8rem;margin:.7rem .4rem .2rem;}
+  .rng .ax{position:absolute;left:0;right:0;top:.9rem;height:5px;border-radius:3px;background:rgba(255,255,255,0.08);}
+  .rng .band{position:absolute;top:.62rem;height:.8rem;border-radius:4px;background:rgba(139,168,221,.3);border:1px solid #8ba8dd;min-width:6px;transform:translateX(0);}
+  .rng .dot{position:absolute;top:.48rem;width:1.05rem;height:1.05rem;border-radius:50%;background:var(--hc,#c9a028);border:2px solid #f7f3ea;transform:translateX(-50%);}
+  .rng .lab{position:absolute;top:1.85rem;font-size:.76rem;color:var(--dim);transform:translateX(-50%);white-space:nowrap;}
+  .rng .lab.l{transform:none;} .rng .lab.r{transform:translateX(-100%);}
+  .where{display:flex;align-items:center;gap:.45rem;margin-top:1rem;}
+  .where .wl{font-family:var(--mono);font-size:.64rem;letter-spacing:.14em;color:var(--dim-2);margin-right:.3rem;}
+  .where button{width:2.1rem;height:2.1rem;border-radius:50%;border:1px solid var(--line-soft);background:rgba(255,255,255,.04);color:var(--dim);font-family:var(--mono);font-size:.8rem;cursor:pointer;}
+  .where button[aria-pressed="true"]{background:#4d90c8;border-color:#4d90c8;color:#fff;font-weight:700;}
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:.9rem;margin-top:.8rem;}
+  .col{background:rgba(255,255,255,0.035);border:1px solid var(--line-soft);border-radius:12px;padding:1rem 1.1rem;}
+  .col-l{font-family:var(--mono);font-size:.62rem;letter-spacing:.16em;color:#f0a594;margin-bottom:.5rem;}
+  .col.base .col-l{color:#8ba8dd;}
+  .ctx-q{display:block;width:100%;text-align:left;font-family:var(--body);font-size:1.04rem;line-height:1.75;color:rgba(245,239,224,.88);background:none;border:1px solid transparent;border-radius:8px;padding:.35rem .5rem;margin:0 -.5rem;cursor:pointer;}
+  .ctx-q:hover{border-color:var(--line-soft);background:rgba(255,255,255,0.03);}
+  .ctx-q mark,.rd-p mark{background:rgba(224,114,90,.26);color:var(--cream);border-radius:3px;padding:0 .12em;box-shadow:0 0 0 1px rgba(224,114,90,.4);}
+  .col.base .ctx-q mark,.rd-p.base mark{background:rgba(139,168,221,.22);box-shadow:0 0 0 1px rgba(139,168,221,.4);}
+  mark.alt{background:rgba(224,114,90,.13)!important;}
+  .col.base mark.alt,.rd-p.base mark.alt{background:rgba(139,168,221,.11)!important;}
+  .ctx-q sup,.rd-p sup{font-family:var(--mono);font-size:.62rem;color:var(--dim);margin:0 .25em 0 .1em;}
+  .ctx-src{display:block;font-family:var(--mono);font-size:.66rem;letter-spacing:.04em;color:var(--dim-2);margin-top:.45rem;}
+  .ctx-go{display:block;font-size:.82rem;color:var(--gold-2);margin-top:.2rem;}
+  .notice{margin-top:1rem;font-size:.98rem;line-height:1.55;color:rgba(245,239,224,.85);}
+  .notice b{color:var(--cream);}
+  .ask{margin-top:.9rem;border:1px dashed rgba(201,160,40,.5);border-radius:12px;padding:.8rem 1rem;background:rgba(201,160,40,.05);}
+  .ask .al{font-family:var(--mono);font-size:.62rem;letter-spacing:.14em;color:var(--gold-2);}
+  .ask p{margin-top:.3rem;font-size:1rem;color:var(--cream);}
+  .hb-none{font-size:.9rem;color:var(--dim);font-style:italic;margin-top:.9rem;}
+  .mnote{padding:1rem 1.3rem;font-size:.86rem;color:var(--dim);line-height:1.6;}
+  .mnote b{color:var(--cream);font-weight:500;}
 
-  /* State vector heatmap */
-  .hm-wrap{overflow-x:auto;padding:1.4rem 1.2rem .6rem;}
-  .hm-grid{display:grid;grid-template-columns:repeat(34,1fr);gap:5px;align-items:flex-end;height:150px;transition:grid-template-columns .25s;}
-  .hm-labels{display:grid;grid-template-columns:repeat(34,1fr);gap:5px;margin-top:8px;}
-  .hm-band{display:grid;gap:5px;margin-top:8px;}
-  .hm-band .hbnd{display:flex;align-items:center;justify-content:center;gap:4px;padding:4px 3px;border-radius:7px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.05);min-width:0;transition:all .15s;}
-  .hm-band .hbnd::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--tc);flex-shrink:0;}
-  .hm-band .hbnd span{font-family:var(--mono);font-size:9px;font-weight:600;color:var(--dim);letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-  .hm-band .hbnd:hover{border-color:var(--tc);background:rgba(255,255,255,0.06);}
-  .hm-band .hbnd:hover span{color:var(--cream);}
-  .hm-label{font-size:10px;color:var(--dim);text-align:center;writing-mode:vertical-lr;transform:rotate(180deg);height:66px;overflow:hidden;letter-spacing:.01em;}
-  .hm-grid.filtered ~ .hm-labels .hm-label,.hm-labels.horiz .hm-label{writing-mode:horizontal-tb;transform:none;height:auto;font-size:12px;color:var(--cream);white-space:normal;line-height:1.25;}
-  .hm-legend{display:flex;gap:1.3rem;margin-top:1rem;font-size:.74rem;color:var(--dim);flex-wrap:wrap;}
-  .hm-legend .k{display:inline-flex;align-items:center;gap:.4rem;}
-  .hm-legend .k i{width:14px;height:3px;border-radius:2px;display:inline-block;}
+  /* The paper, opened at an example */
+  .mid.reading>*:not(#reader){display:none;}
+  .reader{padding:0 1.5rem 1.6rem;}
+  .rd-top{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;position:sticky;top:-.6rem;z-index:2;margin:0 -1.5rem;padding:.9rem 1.5rem;background:rgba(10,16,36,.97);border-radius:18px 18px 0 0;border-bottom:1px solid var(--line-soft);}
+  .rd-back{border:1px solid rgba(201,160,40,.5);background:none;color:var(--gold-2);border-radius:16px;padding:.35rem .95rem;font-family:var(--body);font-size:.9rem;cursor:pointer;}
+  .rd-meta{font-size:.82rem;color:var(--dim);}
+  .rd-title{font-family:var(--display);font-weight:500;font-size:1.4rem;color:var(--cream);margin-top:1rem;}
+  .rd-body{max-width:46rem;margin:1rem auto 0;}
+  .rd-p{position:relative;padding:.2rem 0 .2rem 2.3rem;margin-bottom:1rem;font-size:1.04rem;line-height:1.75;color:rgba(245,239,224,.72);}
+  .rd-p .rd-n{position:absolute;left:0;top:.35rem;font-family:var(--mono);font-size:.68rem;color:var(--dim-2);}
+  .rd-p.cur{color:var(--cream);background:rgba(224,114,90,.07);border-left:3px solid #e0725a;padding:.5rem .7rem .5rem 2.3rem;border-radius:6px;}
+  .rd-p.cur.base{background:rgba(139,168,221,.08);border-left-color:#8ba8dd;}
+  .rd-p:not(.cur) mark{background:none!important;box-shadow:none!important;color:inherit;padding:0;border-radius:0;}
+  .rd-p:not(.cur) sup{display:none;}
 
-  /* Timeline */
-  .tl-card{padding:1.3rem 1.4rem;}
-  .timeline{display:flex;flex-direction:column;gap:.9rem;}
-  .ti{display:flex;gap:1rem;align-items:flex-start;padding:.9rem 1rem;background:rgba(255,255,255,0.03);border:1px solid var(--line-soft);border-radius:12px;}
-  .ti-dot{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-weight:700;font-size:.82rem;color:var(--navy);flex-shrink:0;}
-  .ti-body{flex:1;min-width:0;}
-  .ti-title{font-size:.94rem;font-weight:500;color:var(--cream);}
-  .ti-meta{font-size:.76rem;color:var(--dim);margin:.15rem 0 .5rem;}
-  .ti-tags{display:flex;gap:.4rem;flex-wrap:wrap;}
-  .ti-tags .tg{font-family:var(--mono);font-size:.66rem;padding:.16rem .5rem;border-radius:5px;background:rgba(201,160,40,0.12);color:var(--gold-2);}
-  .ti-w{text-align:right;flex-shrink:0;}
-  .ti-w .l{font-size:.68rem;color:var(--dim-2);}
-  .ti-w .n{font-family:var(--mono);font-weight:700;font-size:1.05rem;color:var(--cream);margin:.1rem 0;}
-  .traj{margin-top:1rem;padding:.85rem 1rem;background:rgba(201,160,40,0.06);border:1px solid var(--line);border-radius:12px;display:flex;gap:.75rem;align-items:flex-start;}
-  .traj svg{flex-shrink:0;margin-top:1px;stroke:var(--gold);}
-  .traj .t{font-size:.82rem;font-weight:500;color:var(--cream);margin-bottom:.15rem;}
-  .traj .d{font-size:.78rem;color:var(--dim);line-height:1.5;}
-  /* Feature detail window (driven by shared cross-highlight bus) */
-  .fd-card{padding:0;overflow:hidden;}
-  .fd-head{display:flex;align-items:center;gap:.7rem;padding:1rem 1.2rem;border-bottom:1px solid var(--line-soft);}
-  .fd-swatch{width:10px;height:10px;border-radius:3px;background:var(--fdc,var(--gold));flex-shrink:0;box-shadow:0 0 0 3px rgba(255,255,255,.04);}
-  .fd-title{font-family:var(--mono);font-weight:600;font-size:.9rem;color:var(--cream);letter-spacing:.02em;}
-  .fd-sub{font-size:.78rem;color:var(--dim);margin-top:.1rem;}
-  .fd-count{margin-left:auto;font-family:var(--mono);font-size:.72rem;color:var(--dim);letter-spacing:.06em;text-transform:uppercase;}
-  .fd-empty{padding:1.6rem 1.4rem;font-size:.86rem;color:var(--dim);line-height:1.55;font-style:italic;}
-  .fd-empty b{color:var(--gold-2);font-style:normal;}
-  .fd-list{max-height:340px;overflow-y:auto;}
-  .fd-grp-h{padding:.55rem 1.2rem .4rem;font-family:var(--mono);font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--fdg,var(--dim));position:sticky;top:0;background:rgba(13,21,48,.92);backdrop-filter:blur(6px);z-index:1;}
-  .fd-row{display:grid;grid-template-columns:1fr 128px 58px;gap:.8rem;align-items:center;padding:.7rem 1.2rem;border-top:1px solid rgba(245,239,224,.05);cursor:pointer;transition:background .13s;}
-  .fd-row:hover,.fd-row.on{background:rgba(255,255,255,.045);}
-  .fd-nm{font-size:.86rem;color:var(--cream);font-weight:500;}
-  .fd-ds{font-size:.74rem;color:var(--dim);line-height:1.4;margin-top:.15rem;}
-  .fd-bar{position:relative;height:22px;}
-  .fd-track{position:absolute;inset:0;border-radius:4px;background:rgba(245,239,224,.06);}
-  .fd-base{position:absolute;top:0;bottom:0;left:0;border-radius:4px 2px 2px 4px;background:linear-gradient(90deg,var(--fdc,#c9a028)cc,var(--fdc,#c9a028)66);}
-  .fd-sub-mark{position:absolute;top:-2px;bottom:-2px;width:2.5px;border-radius:2px;background:var(--sm,#c9a028);box-shadow:0 0 0 2px #0d1530;}
-  .fd-delta{text-align:right;font-family:var(--mono);font-size:.8rem;font-weight:600;}
-  .fd-flag{display:inline-block;margin-top:.2rem;font-family:var(--mono);font-size:.6rem;letter-spacing:.06em;padding:.08rem .3rem;border-radius:3px;background:rgba(192,57,43,.14);color:#e0725a;border:1px solid rgba(192,57,43,.28);}
-  .mnote{font-size:.8rem;color:var(--dim);line-height:1.65;padding:1.2rem 1.4rem;}
-  .mnote p{margin-bottom:.7rem;}
-  .mnote strong{color:var(--gold-2);font-family:var(--mono);font-weight:500;}
-  .mnote em{color:var(--cream);font-style:italic;}
+  /* Habits to look at */
+  .hl-card{padding:1.1rem 1.1rem 1.2rem;}
+  .hl-card h3{font-family:var(--mono);font-size:.7rem;letter-spacing:.12em;font-weight:600;margin:1rem 0 .4rem;}
+  .hl-card h3.d{color:#f0a594;}
+  .hl-card h3.s{color:#8fd3a8;}
+  .gl-list{list-style:none;display:flex;flex-direction:column;gap:.2rem;}
+  .gl-link{display:flex;gap:.65rem;align-items:flex-start;padding:.5rem .55rem;border-radius:10px;border:1px solid transparent;color:var(--cream);text-decoration:none;cursor:pointer;}
+  .gl-link:hover{background:rgba(255,255,255,0.05);border-color:var(--line-soft);}
+  .gl-row.on .gl-link{border-color:#8ba8dd;background:rgba(139,168,221,0.1);}
+  .gl-ic{flex:0 0 1.45rem;height:1.45rem;border-radius:50%;display:grid;place-items:center;font-family:var(--body);font-weight:700;font-size:.8rem;margin-top:.05rem;}
+  .gl-ic.q{color:#f0a594;border:1px solid #e0725a;background:rgba(224,114,90,.14);}
+  .gl-ic.ok{color:#8fd3a8;border:1px solid #6bbf8a;background:rgba(107,191,138,.12);}
+  .gl-txt{display:flex;flex-direction:column;gap:.1rem;min-width:0;}
+  .gl-nm{font-size:.95rem;line-height:1.3;}
+  .gl-sub{font-size:.78rem;color:var(--dim);line-height:1.35;}
+  .hl-bal{display:flex;height:2rem;border-radius:1rem;overflow:hidden;margin-top:.8rem;font-size:.82rem;font-weight:600;line-height:2rem;}
+  .hl-bal span{padding:0 .8rem;white-space:nowrap;}
+  .hl-bal .d{flex:5;background:rgba(224,114,90,.22);color:#f6c3b8;}
+  .hl-bal .s{flex:3;background:rgba(107,191,138,.18);color:#bfe8cd;text-align:right;}
+  .hl-foot{font-size:.8rem;color:var(--dim);border-top:1px solid var(--line-soft);margin-top:1rem;padding-top:.7rem;line-height:1.45;}
+  .hl-none{font-size:.86rem;color:var(--dim);font-style:italic;line-height:1.5;}
+  .hl-none a{color:var(--gold-2);}
 
   @media (max-width:900px){
     body{padding:0;}
-    .frame{max-width:none;height:100vh;min-height:100vh;border-radius:0;border:none;}
-    .grid{grid-template-columns:1fr;}
-    .hero{height:auto;}
+    .frame{max-width:none;height:auto;min-height:100vh;border-radius:0;border:none;}
+    .grid,.grid.l-hid,.grid.r-hid,.grid.l-hid.r-hid{grid-template-columns:minmax(0,1fr);}
+    .left,.mid,.habits{overflow:visible;padding:1rem;}
+    .cols{grid-template-columns:1fr;}
     nav{flex-wrap:wrap;gap:.7rem;}.pills{order:3;width:100%;overflow-x:auto;}
   }
   /* global: hide scrollbars */
@@ -250,7 +261,7 @@
 </head>
 <body class="demo-frame">
 <div class="demo-ribbon" role="note"><b>Fictional demonstration</b><span class="demo-ribbon-more">&nbsp;· every person, class, paper and number here is invented</span></div>
-<div class="frame">
+<div class="frame wide">
   <nav>
     <div class="brand"><span class="mk"></span>Original</div>
     <div class="pills">
@@ -266,471 +277,428 @@
     </div>
   </nav>
 
-  <div class="grid">
-    <!-- LEFT RAIL -->
-    <aside class="left">
+
+  <div class="grid" id="grid">
+    <!-- LEFT: the paper, then the tier profile (always here; hides to a tab) -->
+    <aside class="left" aria-label="Tier profile">
       <div>
         <div class="greet-eyebrow">Original analysis</div>
         <div class="greet">Writing State</div>
       </div>
-
-      <!-- Tier Profile radar -->
-      <div class="card radar-card">
-        <div class="sec-h"><b>Tier Profile</b><span>16 tiers + comparison · click to pin</span></div>
+      <div class="card paper-card" id="paper-card">
+        <div class="pt" id="pc-title">&ldquo;The Hypostatic Union&rdquo;</div>
+        <div class="pm" id="pc-meta"></div>
+        <a class="feat-link" id="voice-link" href="original-baseline-voice.html" style="margin-top:.5rem;">Voice baseline: how James writes &rarr;</a>
+      </div>
+      <div class="card radar-card" id="tier-side">
+        <div class="ts-head"><b>Tier profile</b><button class="ts-hide" id="hide-left" type="button" aria-expanded="true">&lsaquo; Hide</button></div>
+        <div class="ts-sub" id="ts-sub">gold = this paper &middot; dashed blue = his past papers &middot; pink labels = a habit on the list</div>
         <div class="radar-wrap">
           <canvas id="radar-canvas"></canvas>
           <div class="radar-tip" id="radar-tip"></div>
         </div>
+        <div class="ts-sw" id="ts-sw" role="group" aria-label="Which tiers to show">
+          <button type="button" data-g="" aria-pressed="true">All</button>
+          <button type="button" data-g="Surface" aria-pressed="false">Surface</button>
+          <button type="button" data-g="Discourse" aria-pressed="false">Discourse</button>
+          <button type="button" data-g="Rhetorical" aria-pressed="false">Rhetoric</button>
+        </div>
         <div class="tier-chips" id="tier-chips"></div>
-        <a class="feat-link" href="original-baseline-voice.html" style="margin-top:.3rem;">Voice baseline: how James writes →</a>
       </div>
+      <button class="rail-tab" id="show-left" type="button">Tier profile &rsaquo;<span class="rt-sub" id="show-left-sub"></span></button>
     </aside>
 
-    <!-- RIGHT -->
-    <section class="right">
-      <div class="hero">
-        <canvas id="fpq-canvas"></canvas>
-        <div class="hero-grad"></div>
-        <div class="hero-mask"></div>
+    <!-- MIDDLE: the reading, then the habit with its examples -->
+    <section class="mid" id="mid">
+      <div class="card read-card" id="read-card">
+        <div class="eyebrow" id="rc-eyebrow"></div>
+        <div class="verdict" id="rc-verdict"></div>
+        <div class="caveat" id="rc-caveat">A new topic, heavy revision or a changed genre can do this too. A reading, not a conclusion.</div>
+        <div class="demo-testing" role="note"><b>Testing phase:</b> Original is not yet validated on real student writing. Treat any result as a reason for a conversation, never as evidence.</div>
+        <p class="sum" id="plain-read"></p>
+        <div class="facts" id="rc-facts"></div>
+        <div class="triage">
+          <a class="tri-btn packet" id="packet-link" href="original-flagged.html">Prepare conversation packet</a>
+          <button class="tri-btn ok" type="button" data-act="fine">Looks fine</button>
+          <button class="tri-btn talk" type="button" data-act="talk">Have a conversation</button>
+          <span class="tri-done" id="tri-done" role="status"></span>
+        </div>
       </div>
 
-      <div class="right-scroll">
-        <div class="hero-inner">
-          <div class="fpq-toggle">
-            <button class="fpq-btn" data-state="baseline">Baseline ρ</button>
-            <button class="fpq-btn active" data-state="submission">This submission</button>
-          </div>
-          <div class="fpq-readout">
-            <span class="nm">J. Whitfield · 0x4A7</span>
-            <span class="rw">HABITS MEASURED · 97</span>
-            <span class="rw">PURITY Tr(ρ²) · 0.297</span>
-            <span class="rw">STATE · <em id="fpq-state" style="color:#e05252;font-style:normal;">differs from baseline</em></span>
-          </div>
-          <div class="fpq-hint">Drag across the print to disturb it</div>
-          <div class="hero-title">James Whitfield<br><span>Writing fingerprint · illustration</span></div>
-          <div class="plain-read" id="plain-read">This paper reads differently from James's usual voice in <b>19 of 97</b> writing habits. That's a signal worth a conversation, not a conclusion.</div>
-          <div class="demo-testing" role="note"><b>Testing phase:</b> Original is not yet validated on real student writing. Treat any result as a reason for a conversation, never as evidence.</div>
-          <div class="triage">
-            <a class="tri-btn packet" href="original-flagged.html" style="text-decoration:none;">Prepare conversation packet</a>
-            <button class="tri-btn ok" data-act="fine">Looks fine</button>
-            <button class="tri-btn talk" data-act="talk">Have a conversation</button>
-            <span class="tri-done" id="tri-done"></span>
-          </div>
-          <div class="hero-evi" id="hero-evi">
-            <div class="evi-head">
-              <span class="evi-sw"></span><b id="evi-name"></b><span class="evi-flag" id="evi-flag" style="display:none;">FLAG</span>
-              <span class="evi-nums" id="evi-nums"></span>
-              <button class="evi-close" id="evi-close">✕ Back to fingerprint</button>
-            </div>
-            <div class="evi-desc" id="evi-desc"></div>
-            <div class="evi-tabs" id="evi-tabs"></div>
-            <div class="evi-cols">
-              <div class="evi-col"><div class="evi-lbl">This submission</div><div class="evi-txt" id="evi-sub"></div><div class="evi-src" id="evi-sub-src"></div></div>
-              <div class="evi-col base"><div class="evi-lbl">His own past work</div><div class="evi-txt" id="evi-base"></div><div class="evi-src" id="evi-base-src"></div></div>
-            </div>
-          </div>
-        </div>
-        <!-- State vector -->
-        <div>
-          <div class="sec-h"><b>State Vector |ψ⟩</b><span>97 measured writing habits</span></div>
-          <div class="card hm-wrap">
-            <div class="hm-grid" id="heatmap"></div>
-            <div class="hm-band" id="heatmap-band"></div>
-            <div class="hm-labels" id="heatmap-labels"></div>
-            <div class="hm-legend">
-              <span class="k"><i style="background:linear-gradient(90deg,#4d90c8,#9a7ad0,#5aab7a)"></i>Bar = baseline |ψᵢ|</span>
-              <span class="k"><i style="background:#c9a028"></i>Tick = submission |ξᵢ|</span>
-              <span class="k"><i style="background:#c0392b"></i>below ↓</span>
-              <span class="k"><i style="background:#2a6b45"></i>above ↑</span>
-            </div>
-          </div>
-          <div class="card fd-card" id="feat-detail" style="margin-top:.9rem;">
-            <div class="fd-head"><span class="fd-swatch" id="fd-swatch"></span><div><div class="fd-title" id="fd-title">Feature Detail</div><div class="fd-sub" id="fd-sub">Hover or pin a tier: its writing habits open here</div></div><span class="fd-count" id="fd-count"></span></div>
-            <div class="fd-body" id="fd-body"><div class="fd-empty">Point at a tier chip, a bar in the state vector, or a band label above: the <b>plain-English breakdown</b> of that tier's writing habits appears here, baseline vs. this submission.</div></div>
-          </div>
-        </div>
+      <div class="card habit" id="habit" hidden role="region" aria-labelledby="hb-name"></div>
 
-        <!-- Math note -->
-        <div>
-          <div class="sec-h"><b>How the number is made</b></div>
-          <div class="card mnote">
-            <p>Each of the 97 measured habits is compared with the range this student shows across their teacher-approved samples. The deviation summarises how far the paper sits from those ranges, taken together: <strong>tanh(rms z / k)</strong>.</p>
-            <p>The density matrix <strong>ρ = Σᵢ wᵢ |φᵢ⟩⟨φᵢ|</strong> summarises the same approved samples, and the fingerprint above is an illustration of it. It does not produce the deviation number.</p>
-            <p>With few approved samples the ranges are wide and uncertain, so an honest paper on a new topic can still drift. Read the side-by-side evidence before the number.</p>
-          </div>
-        </div>
+      <div class="card mnote">
+        <b>How the distance is made.</b> Each habit is compared with the range <span id="mn-name">James</span> shows across the papers you approved. The distance sums up how far this paper sits from those ranges, taken together. With only a few approved papers the ranges are narrow guesses, so an honest paper on a new topic can still drift. Read the examples before the number.
+      </div>
+
+      <!-- The paper, opened at an example the teacher clicked -->
+      <div class="card reader" id="reader" hidden role="region" aria-labelledby="rd-title">
+        <div class="rd-top"><button class="rd-back" id="rd-back" type="button">&larr; Back</button><span class="rd-meta" id="rd-meta"></span></div>
+        <h2 class="rd-title" id="rd-title" tabindex="-1"></h2>
+        <div class="rd-body" id="rd-body"></div>
       </div>
     </section>
+
+    <!-- RIGHT: habits to look at (hides to a tab) -->
+    <aside class="habits" id="habits-side" aria-label="Habits to look at">
+      <div class="card hl-card" id="hl-card">
+        <div class="ts-head"><b>Habits to look at</b><button class="ts-hide" id="hide-right" type="button" aria-expanded="true">Hide &rsaquo;</button></div>
+        <div class="ts-sub" id="hl-sub">in Original&rsquo;s order &middot; click one to see the examples</div>
+        <div id="hl-body"></div>
+      </div>
+      <button class="rail-tab" id="show-right" type="button">&lsaquo; Habits to look at<span class="rt-sub" id="show-right-sub"></span></button>
+    </aside>
   </div>
 </div>
 
 <script src="js/feature-data.js"></script>
+<script src="js/writing-state-data.js"></script>
 <script>
-// Opening summary: one paragraph, built from the shared data: what's off, per family, and why.
 (function(){
-  const el=document.getElementById('plain-read'); const TIERS=window.OriginalFeatures&&window.OriginalFeatures.tiers; if(!el||!TIERS) return;
-  const fam={Surface:[],Discourse:[],Rhetorical:[]};
-  // plain-English phrases for flagged habits, keyed by feature code
-  const PLAIN={char_trigram_entropy:'his letter patterns are unusually predictable',dash_rate:'he uses dashes far more (or less) than usual',punctuation_diversity:'his punctuation mix has changed',semicolon_colon_rate:'semicolons and colons appear at an unusual rate',burstiness:'his sentence lengths are unusually even',perplexity_proxy:'his word choices are smoother than usual',repetition_gap_entropy:'his repeated words are spaced too evenly',transition_predictability:'his transitions follow a formula',metric_flatness_score:'his rhythm barely changes paragraph to paragraph',breath_group_regularity:'his phrasing pauses are unusually regular',discourse_marker_density:'linking phrases (however, therefore) appear more often than usual',sentence_opener_variety:'his sentences start in unusually varied ways',thematic_progression_score:'ideas build more smoothly than he usually writes',transition_density:'transition words appear at an unusual rate',cohesion_device_ratio:'the writing is more tightly stitched together than usual',pronoun_reference_density:'he refers back with it/this at an unusual rate',lexical_chain_density:'related words chain together more than usual',hedging_density:'he softens claims (perhaps, it seems) more than usual',question_ratio:'he asks more rhetorical questions than usual',epistemic_certainty_ratio:'he sounds more (or less) certain than usual',assertion_density:'he makes more flat statements of fact than usual',first_person_ratio:'he uses I/we at an unusual rate',claim_density:'he packs in more arguable points than usual',counter_argument_ratio:'he raises opposing views more than usual'};
-  const plain=f=>PLAIN[f.code]||('his '+f.name.toLowerCase().replace(/ (ratio|rate|density|score|entropy)$/,'')+' habits have shifted');
-  let total=0, all=0;
-  TIERS.forEach(t=>t.features.forEach(f=>{ all++; if(f.flagged){ total++; (fam[t.group]||fam.Surface).push(f); } }));
-  const phrase=(list)=>list.slice(0,2).map(plain).join(', and ');
-  const part=(g,cls,label)=>{ const l=fam[g]; if(!l.length) return 'In '+label+', <span class="'+cls+'">nothing is out of range</span>';
-    return 'In '+label+', <span class="'+cls+'">'+l.length+' habit'+(l.length>1?'s':'')+'</span> look'+(l.length>1?'':'s')+' different: for example, '+phrase(l); };
-  el.innerHTML='This paper reads differently from James\u2019s usual voice in <b>'+total+' of '+all+'</b> writing habits. '
-    +part('Surface','gS','how his sentences look')+'. '
-    +part('Discourse','gD','how his ideas connect')+'. '
-    +part('Rhetorical','gR','how he makes his case')+'. '
-    +'Together they point to the same thing: prose that is smoother and more uniform than James writes. A signal worth a conversation, not a conclusion.';
-})();
-
-// Per-student parameterization: ?student=Name&dev=0.59&course=THEO%20301&flag=high&base=strong
-(function(){
-  const q=new URLSearchParams(location.search);
-  const name=q.get('student'); if(!name||name==='James Whitfield') return;
-  const first=name.split(' ')[0];
-  const dev=q.get('dev')?parseFloat(q.get('dev')):null;
-  const flag=q.get('flag')||'clear', base=q.get('base')||'strong';
-  const poss=first+'\u2019s';
-  const ht=document.querySelector('.hero-title'); if(ht) ht.innerHTML=name+'<br><span>Writing fingerprint \u00b7 illustration</span>';
-  const nm=document.querySelector('.fpq-readout .nm'); if(nm) nm.textContent=name[0]+'. '+name.split(' ').slice(1).join(' ')+' \u00b7 0x'+name.split('').reduce((a,c)=>a+c.charCodeAt(0),0).toString(16).toUpperCase().slice(0,3);
-  const st=document.getElementById('fpq-state');
-  if(st){ if(flag==='high'){st.textContent='differs from baseline';st.style.color='#e05252';}
-    else if(flag==='mid'){st.textContent='drifting: worth a glance';st.style.color='#d8b04a';}
-    else if(flag==='none'||base==='none'){st.textContent='no baseline yet';st.style.color='#8ba8dd';}
-    else{st.textContent='writing like themselves';st.style.color='#6bbf8a';} }
-  const flags=dev==null?0:Math.max(1,Math.round(dev*32));
-  const pr=document.getElementById('plain-read');
-  if(pr){
-    if(base==='none'||dev==null){ pr.innerHTML='No approved reference writing yet for <b>'+name+'</b>. Run a Collections session and approve the booklet as reference writing; until then Original has nothing to compare with.'; }
-    else if(flag==='high'){ pr.innerHTML='This paper reads differently from '+poss+' usual voice in <b>'+flags+' of 97</b> writing habits. That\u2019s a signal worth a conversation, not a conclusion.'; }
-    else if(flag==='mid'){ pr.innerHTML='This paper drifts from '+poss+' usual voice in <b>'+flags+' of 97</b> writing habits: enough to glance at, not enough to worry about.'; }
-    else{ pr.innerHTML='This paper reads like '+first+': <b>'+flags+' of 97</b> habits outside the usual range, well within natural variation.'; }
-  }
-  document.querySelectorAll('a.feat-link').forEach(a=>{ if(a.textContent.includes('James')) a.textContent='Voice baseline: how '+first+' writes \u2192'; });
-  document.title='Original \u00b7 '+name+' \u00b7 Writing State';
-  window.__student={name,first,poss,dev,flag,base,flags};
-})();
-</script>
-<script src="js/fingerprint.js"></script>
-<script>
-const OF=window.OriginalFeatures;
-const FLAT=OF.flat;
-const TIERS=OF.tiers;
-// Plain-English tier labels (shared with Feature Profile)
-const PLAIN_TIER={tier1:'Word & Sentence Habits',tier2:'Connecting Ideas',tier3:'Voice & Claims',tier4:'Punctuation Habits',tier5:'Grammar Patterns',tier6:'Personal Quirks',tier7:'Natural Unevenness',tier8:'Sentence Rhythm',tier9:'Argument Shape',tier10:'Topic Focus',tier11:'Typical Mistakes',tier12:'Dramatic Arc',tier13:'Deeper Rhythm',tier14:'Where Mistakes Land',tier15:'Word Choice Patterns',tier16:'Citation Habits',tiercomp:'Baseline Comparison'};
-const plainTier=t=>PLAIN_TIER[t.key]||t.name;
-const PSI=FLAT.map(f=>f.base);
-const XI=FLAT.map(f=>f.sub);
-const FEATURE_NAMES=FLAT.map(f=>f.name);
-const TIER_COLORS=FLAT.map(f=>f.c);
-const FEATURE_TIERKEY=FLAT.map(f=>f.tier);
-const TIER_KEYS=TIERS.map(t=>t.key);
-
-
-// ── Shared cross-highlight state ─────────────────────────────────────────────
-const CROSS={ pinned:null };
-
-// State vector heatmap (all 97 measured habits, grouped by tier)
-(function(){
-  const heatmap=document.getElementById('heatmap'), labels=document.getElementById('heatmap-labels'), band=document.getElementById('heatmap-band');
-  const N=FLAT.length, cols=[], labs=[];
-  FLAT.forEach((f,i)=>{
-    const v=f.base, sub=f.sub, diff=sub-v, isDev=Math.abs(diff)>0.12;
-    const col=document.createElement('div');
-    col.dataset.tier=f.tier; col.dataset.code=f.code;
-    col.style.cssText='display:flex;flex-direction:column;align-items:center;position:relative;height:130px;justify-content:flex-end;';
-    const track=document.createElement('div');
-    track.style.cssText='position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:9px;height:100%;border-radius:3px;background:linear-gradient(180deg,'+f.c+'08,'+f.c+'18);';
-    col.appendChild(track);
-    if(i>0&&FLAT[i-1].tier!==f.tier){col.style.borderLeft='1px dashed rgba(245,239,224,0.10)';}
-    const baseH=Math.round(20+v*106), baseAlpha=(0.4+v*0.55).toFixed(2);
-    const baseBar=document.createElement('div');
-    baseBar.style.cssText='width:9px;height:'+baseH+'px;border-radius:3px 3px 2px 2px;background:linear-gradient(180deg,'+f.c+','+f.c+'bb);opacity:'+baseAlpha+';align-self:flex-end;position:relative;z-index:1;transition:opacity .15s,transform .15s,width .2s;';
-    const subH=Math.round(20+sub*106);
-    const subColor=isDev?(diff<0?'#c0392b':'#2a6b45'):'#c9a028';
-    const marker=document.createElement('div');
-    marker.style.cssText='position:absolute;bottom:0;left:50%;transform:translateX(-50%) translateY(-'+subH+'px);width:16px;height:2.5px;border-radius:2px;background:'+subColor+';z-index:2;';
-    const dot=document.createElement('div');
-    dot.style.cssText='position:absolute;bottom:0;left:50%;transform:translate(-50%,-50%) translateY(-'+subH+'px);width:5px;height:5px;border-radius:50%;background:'+subColor+';z-index:3;box-shadow:0 0 0 2px #0d1530;';
-    col.appendChild(baseBar);col.appendChild(marker);col.appendChild(dot);
-    col.title=f.name+': baseline '+v.toFixed(3)+' · submission '+sub.toFixed(3)+(f.flagged?' · FLAGGED':'');
-    col.style.cursor='pointer';
-    col.addEventListener('mouseenter',()=>{baseBar.style.opacity='1';baseBar.style.transform='scaleY(1.03)';});
-    col.addEventListener('mouseleave',()=>{baseBar.style.opacity=baseAlpha;baseBar.style.transform='none';});
-    col.addEventListener('click',()=>{ if(window.__evi&&f.code){__evi.open(f.code);} else if(window.__tier){__tier.toggle(f.tier);} });
-    col._bar=baseBar; col._alpha=baseAlpha;
-    heatmap.appendChild(col); cols.push(col);
-    const lbl=document.createElement('div');lbl.className='hm-label';lbl.textContent=f.name;labels.appendChild(lbl);labs.push(lbl);
-  });
-  heatmap.style.gridTemplateColumns='repeat('+N+',12px)';
-  labels.style.gridTemplateColumns='repeat('+N+',12px)';
-  heatmap.style.minWidth=labels.style.minWidth='';
-  labels.style.display='none';
-  // Tier band strip (x-axis in full view)
-  band.innerHTML=TIERS.map(t=>'<div class="hbnd" data-tier="'+t.key+'" style="grid-column:span '+t.features.length+';--tc:'+t.c+'" title="'+plainTier(t)+' ('+t.name+')"><span>'+t.pill.replace('Tier ','T')+(t.features.length>2?' · '+t.word:'')+'</span></div>').join('');
-  band.style.gridTemplateColumns='repeat('+N+',12px)';
-  band.style.minWidth='';
-  band.querySelectorAll('.hbnd').forEach(b=>{ b.style.cursor='pointer'; b.addEventListener('click',()=>window.__tier&&window.__tier.toggle(b.dataset.tier)); });
-
-  const TIER_GRP={}; TIERS.forEach(t=>TIER_GRP[t.key]=t.group);
-  window.__hm={
-    filterGroup(g){
-      const count=FLAT.filter(f=>TIER_GRP[f.tier]===g).length;
-      heatmap.classList.add('filtered');
-      heatmap.style.gridTemplateColumns='repeat('+count+',12px)';
-      labels.style.display='none'; band.style.display='';
-      band.style.gridTemplateColumns='repeat('+count+',12px)';
-      band.querySelectorAll('.hbnd').forEach(b=>{b.style.display=TIER_GRP[b.dataset.tier]===g?'':'none';});
-      cols.forEach((c,i)=>{const m=TIER_GRP[c.dataset.tier]===g;c.style.display=m?'':'none';labs[i].style.display='none';c._bar.style.width='12px';});
-    },
-    filter(key){
-      const t=TIERS.find(x=>x.key===key); if(!t)return;
-      heatmap.classList.add('filtered'); labels.classList.add('horiz');
-      const n=t.features.length;
-      heatmap.style.gridTemplateColumns='repeat('+n+',44px)';
-      labels.style.gridTemplateColumns='repeat('+n+',44px)';
-      heatmap.style.minWidth=labels.style.minWidth='';
-      labels.style.display=''; band.style.display='none';
-      band.querySelectorAll('.hbnd').forEach(b=>{b.style.display='';});
-      cols.forEach((c,i)=>{const m=c.dataset.tier===key;c.style.display=m?'':'none';labs[i].style.display=m?'':'none';c._bar.style.width=m?'26px':'9px';});
-    },
-    reset(){
-      heatmap.classList.remove('filtered'); labels.classList.remove('horiz');
-      heatmap.style.gridTemplateColumns='repeat('+N+',12px)';
-      heatmap.style.minWidth='';
-      labels.style.display='none'; band.style.display='';
-      band.style.gridTemplateColumns='repeat('+N+',12px)';
-      band.querySelectorAll('.hbnd').forEach(b=>{b.style.display='';});
-      cols.forEach((c,i)=>{c.style.display='';labs[i].style.display='';c._bar.style.width='9px';});
-    }
-  };
-})();
-
-// Radar over all tiers (baseline vs submission averages)
-(function(){
-  const canvas=document.getElementById('radar-canvas'), ctx=canvas.getContext('2d'), radarTip=document.getElementById('radar-tip');
-  const GORDER=['Surface','Discourse','Rhetorical'];
-  const GCOLOR={Surface:'#4d90c8',Discourse:'#9a7ad0',Rhetorical:'#5aab7a'};
-  const PTS=GORDER.flatMap(g=>TIERS.filter(t=>t.group===g).map(t=>{
-    const b=t.features.reduce((a,f)=>a+f.base,0)/t.features.length;
-    const s=t.features.reduce((a,f)=>a+f.sub,0)/t.features.length;
-    return {key:t.key,label:t.pill.replace('Tier ','T'),name:t.name,c:t.c,g,b,s};
-  }));
-  const M=PTS.length;
-  let hi=null, hg=null, cx=0,cy=0,R=0,DPR=1;
-  function poly(sel){return PTS.map((p,k)=>{const a=(k/M)*Math.PI*2-Math.PI/2;const v=sel(p);return{x:cx+v*R*Math.cos(a),y:cy+v*R*Math.sin(a),v,p,a};});}
-  function size(){const r=canvas.getBoundingClientRect();DPR=Math.min(devicePixelRatio||1,2);canvas.width=r.width*DPR;canvas.height=r.height*DPR;ctx.setTransform(DPR,0,0,DPR,0,0);cx=r.width/2;cy=r.height/2;R=Math.min(cx,cy)-18;draw();}
-  function draw(){const w=cx*2,h=cy*2;ctx.clearRect(0,0,w,h);
-    // group sector wedges + labels
-    GORDER.forEach(g=>{
-      const idx=PTS.map((p,k)=>p.g===g?k:-1).filter(k=>k>=0);
-      if(!idx.length)return;
-      const a0=(idx[0]/M)*Math.PI*2-Math.PI/2-(Math.PI/M);
-      const a1=(idx[idx.length-1]/M)*Math.PI*2-Math.PI/2+(Math.PI/M);
-      ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,R,a0,a1);ctx.closePath();
-      ctx.fillStyle=GCOLOR[g]+(hg===g?'26':(hg?'06':'0d'));ctx.fill();
-      ctx.beginPath();ctx.arc(cx,cy,R+3,a0+0.02,a1-0.02);ctx.strokeStyle=GCOLOR[g]+(hg===g?'ff':(hg?'33':'88'));ctx.lineWidth=hg===g?3:2;ctx.stroke();
-      const am=(a0+a1)/2;
-      ctx.font='600 9px Inter,sans-serif';ctx.fillStyle=GCOLOR[g];ctx.textAlign='center';ctx.textBaseline='middle';
-      ctx.fillText(g.toUpperCase(),cx+(R*0.5)*Math.cos(am),cy+(R*0.5)*Math.sin(am));
-    });
-    [0.25,0.5,0.75,1].forEach(rr=>{ctx.beginPath();ctx.arc(cx,cy,R*rr,0,Math.PI*2);ctx.strokeStyle='rgba(245,239,224,0.09)';ctx.lineWidth=1;ctx.stroke();});
-    ctx.font='8px Inter,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
-    for(let k=0;k<M;k++){const a=(k/M)*Math.PI*2-Math.PI/2;ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+R*Math.cos(a),cy+R*Math.sin(a));ctx.strokeStyle=hi===k?PTS[k].c:'rgba(245,239,224,0.06)';ctx.lineWidth=hi===k?1.5:1;ctx.stroke();
-      ctx.fillStyle=hi===k?'#f5efe0':'rgba(245,239,224,0.42)';ctx.fillText(PTS[k].label,cx+(R+10)*Math.cos(a),cy+(R+10)*Math.sin(a));}
-    // baseline polygon
-    const bp=poly(p=>p.b);ctx.beginPath();bp.forEach((p,k)=>k?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();
-    ctx.fillStyle='rgba(201,160,40,0.14)';ctx.fill();ctx.strokeStyle='rgba(201,160,40,0.8)';ctx.lineWidth=1.75;ctx.stroke();
-    // submission polygon
-    const sp=poly(p=>p.s);ctx.beginPath();sp.forEach((p,k)=>k?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();
-    ctx.fillStyle='rgba(224,82,82,0.10)';ctx.fill();ctx.strokeStyle='rgba(224,114,90,0.7)';ctx.lineWidth=1.5;ctx.setLineDash([4,3]);ctx.stroke();ctx.setLineDash([]);
-    bp.forEach((p,k)=>{ctx.beginPath();ctx.arc(p.x,p.y,hi===k?4:2.6,0,Math.PI*2);ctx.fillStyle=PTS[k].c;ctx.fill();ctx.strokeStyle='#0d1530';ctx.lineWidth=1.2;ctx.stroke();});
-  }
-  canvas.addEventListener('pointermove',e=>{const r=canvas.getBoundingClientRect();const mx=e.clientX-r.left,my=e.clientY-r.top;let best=null,bd=15;
-    poly(p=>p.b).forEach((p,k)=>{const d=Math.hypot(p.x-mx,p.y-my);if(d<bd){bd=d;best={p,k};}});
-    if(best){const p=PTS[best.k];radarTip.classList.add('on');radarTip.style.left=best.p.x+'px';radarTip.style.top=best.p.y+'px';radarTip.innerHTML=p.name+' <b>'+p.b.toFixed(3)+'</b> / '+p.s.toFixed(3);hi=best.k;draw();}
-    else if(hi!==null&&CROSS.pinned===null){radarTip.classList.remove('on');hi=null;draw();}});
-  canvas.addEventListener('pointerleave',()=>{radarTip.classList.remove('on');if(CROSS.pinned===null){hi=null;draw();}});
-  window.__radar={ highlight(key){hg=null;hi=PTS.findIndex(p=>p.key===key);draw();}, highlightGroup(g){hi=null;hg=g;draw();}, clear(){hi=null;hg=null;draw();} };
-  window.addEventListener('resize',size);size();
-})();
-
-// Tier chips + cross-highlight controller
-(function(){
-  const wrap=document.getElementById('tier-chips');
-  const GROUP_META={Surface:{c:'#4d90c8',sub:'what\u2019s on the page: words, punctuation, grammar, slips'},Discourse:{c:'#9a7ad0',sub:'how ideas move: flow, rhythm, structure, suspense'},Rhetorical:{c:'#5aab7a',sub:'the voice: tone, focus, sourcing, drift'}};
-  wrap.innerHTML=['Surface','Discourse','Rhetorical'].map(g=>{
-    const chips=TIERS.filter(t=>t.group===g).map(t=>{
-      const fl=t.features.some(f=>f.flagged);
-      return '<button class="tchip'+(fl?' flag':'')+'" data-tier="'+t.key+'" style="--tc:'+t.c+'" title="'+plainTier(t)+' ('+t.name+')"><span class="cl"><span class="cd"></span>'+t.pill.replace('Tier ','T')+'</span><span class="cw">'+t.word+'</span></button>';
-    }).join('');
-    return '<div class="tgrp"><div class="tgrp-h" style="--gc:'+GROUP_META[g].c+'"><b>'+g+'</b><span>'+GROUP_META[g].sub+'</span></div><div class="tgrp-chips">'+chips+'</div></div>';
-  }).join('');
-  const chips=[...wrap.querySelectorAll('.tchip')];
-  function apply(key){ if(window.__hm)__hm.filter(key); if(window.__radar)__radar.highlight(key); if(window.__detail)__detail.show(key); if(window.__fp)__fp.tint((TIERS.find(t=>t.key===key)||{}).c); }
-  function clear(){ if(window.__hm)__hm.reset(); if(window.__radar)__radar.clear(); if(window.__detail)__detail.clear(); if(window.__fp)__fp.restore(); }
-  function applyGroup(g){ if(window.__hm)__hm.filterGroup(g); if(window.__radar)__radar.highlightGroup(g); if(window.__detail)__detail.showGroup(g); if(window.__fp)__fp.tint(GROUP_META[g].c); }
-  window.__tier={ toggle(key){
-    if(CROSS.pinned===key){CROSS.pinned=null;chips.forEach(c=>c.classList.remove('on'));wrap.querySelectorAll('.tgrp-h').forEach(h=>h.classList.remove('on'));clear();}
-    else{CROSS.pinned=key;wrap.querySelectorAll('.tgrp-h').forEach(h=>h.classList.remove('on'));chips.forEach(c=>c.classList.toggle('on',c.dataset.tier===key));apply(key);}
-  }};
-  chips.forEach(ch=>{
-    const key=ch.dataset.tier;
-    ch.addEventListener('mouseenter',()=>{if(CROSS.pinned===null)apply(key);});
-    ch.addEventListener('mouseleave',()=>{if(CROSS.pinned===null)clear();});
-    ch.addEventListener('click',()=>{
-      const evi=document.getElementById('hero-evi');
-      if(evi&&evi.classList.contains('show')&&window.__evi){
-        // already in a text comparison → switch to this tier's most-deviant habit
-        const t=TIERS.find(x=>x.key===key); if(!t||!t.features.length) return;
-        const f=t.features.find(x=>x.flagged)||t.features.slice().sort((a,b)=>Math.abs(b.sub-b.base)-Math.abs(a.sub-a.base))[0];
-        if(CROSS.pinned!==key) window.__tier.toggle(key);
-        __evi.open(f.code);
-        return;
-      }
-      window.__tier.toggle(key);
-    });
-  });
-  // Group headers: hover previews, click pins the whole section
-  wrap.querySelectorAll('.tgrp').forEach(grp=>{
-    const head=grp.querySelector('.tgrp-h');
-    const g=head.querySelector('b').textContent;
-    head.addEventListener('mouseenter',()=>{if(CROSS.pinned===null)applyGroup(g);});
-    head.addEventListener('mouseleave',()=>{if(CROSS.pinned===null)clear();});
-    head.addEventListener('click',()=>{
-      const pk='g:'+g;
-      if(CROSS.pinned===pk){CROSS.pinned=null;head.classList.remove('on');clear();}
-      else{CROSS.pinned=pk;chips.forEach(c=>c.classList.remove('on'));wrap.querySelectorAll('.tgrp-h').forEach(h=>h.classList.toggle('on',h===head));applyGroup(g);}
-    });
-  });
-})();
-
-// Feature Detail window: same cross-highlight bus fills it (tier hover/pin, heatmap bar, band label)
-(function(){
-  const swatch=document.getElementById('fd-swatch'), titleEl=document.getElementById('fd-title'),
-        subEl=document.getElementById('fd-sub'), countEl=document.getElementById('fd-count'),
-        body=document.getElementById('fd-body'), card=document.getElementById('feat-detail');
-  const GCOL={Surface:'#4d90c8',Discourse:'#9a7ad0',Rhetorical:'#5aab7a'};
-  function rowHTML(f){
-    const diff=f.sub-f.base, dev=Math.abs(diff)>0.12;
-    const sc=dev?(diff<0?'#c0392b':'#2a6b45'):'#c9a028';
-    const dpct=(diff>=0?'+':'')+Math.round(diff/(f.base+0.001)*100)+'%';
-    return '<div class="fd-row" data-tier="'+f.tier+'" data-code="'+f.code+'">'+
-      '<div><div class="fd-nm">'+f.name+(f.flagged?' <span class="fd-flag">FLAG</span>':'')+'</div><div class="fd-ds">'+(f.desc||'')+'</div></div>'+
-      '<div class="fd-bar"><div class="fd-track"></div><div class="fd-base" style="width:'+Math.round(f.base*100)+'%"></div><div class="fd-sub-mark" style="left:'+Math.round(f.sub*100)+'%;--sm:'+sc+'"></div></div>'+
-      '<div class="fd-delta" style="color:'+sc+'">'+dpct+'</div></div>';
-  }
-  function paint(color,title,sub,rowsHTML,count){
-    card.style.setProperty('--fdc',color); swatch.style.background=color;
-    titleEl.textContent=title; subEl.textContent=sub;
-    countEl.textContent=count!=null?count+' habits':'';
-    body.innerHTML=rowsHTML;
-    body.querySelectorAll('.fd-row').forEach(r=>r.addEventListener('click',()=>{ if(window.__evi&&r.dataset.code){__evi.open(r.dataset.code);} }));
-  }
-  window.__detail={
-    show(key){ const t=TIERS.find(x=>x.key===key); if(!t)return;
-      paint(t.c,t.pill+' · '+plainTier(t),(t.name!==plainTier(t)?t.name+': ':'')+(t.blurb||''),
-        '<div class="fd-list">'+t.features.map(rowHTML).join('')+'</div>',t.features.length);
-    },
-    showGroup(g){ const ts=TIERS.filter(t=>t.group===g); if(!ts.length)return;
-      let n=0,html='<div class="fd-list">';
-      ts.forEach(t=>{ n+=t.features.length;
-        html+='<div class="fd-grp-h" style="--fdg:'+t.c+'">'+t.pill.replace('Tier ','T')+' · '+plainTier(t)+'</div>'+t.features.map(rowHTML).join(''); });
-      html+='</div>';
-      paint(GCOL[g]||'#c9a028',g,{Surface:'what\u2019s on the page: words, punctuation, grammar, slips',Discourse:'how ideas move: flow, rhythm, structure, suspense',Rhetorical:'the voice: tone, focus, sourcing, drift'}[g]||'',html,n);
-    },
-    clear(){ card.style.setProperty('--fdc','#c9a028'); swatch.style.background='#c9a028';
-      titleEl.textContent='Feature Detail'; subEl.textContent='Hover or pin a tier: its writing habits open here'; countEl.textContent='';
-      body.innerHTML='<div class="fd-empty">Point at a tier chip, a bar in the state vector, or a band label above: the <b>plain-English breakdown</b> of that tier\u2019s writing habits appears here, baseline vs. this submission.</div>';
-    }
-  };
-})();
-
-// Feature evidence: clicking a habit shows the text itself, submission vs baseline
-(function(){
-  const box=document.getElementById('hero-evi'); if(!box) return;
+  'use strict';
+  const OF=window.OriginalFeatures, D=window.WritingStateData;
   const $=id=>document.getElementById(id);
-  const hex2rgba=(h,a)=>{const n=parseInt(h.slice(1),16);return 'rgba('+(n>>16)+','+((n>>8)&255)+','+(n&255)+','+a+')';};
-  const EVI={
-    Surface:[
-      {tab:'¶2',subSrc:'¶2 · The Hypostatic Union',baseSrc:'15 Jan · in-class essay',
-       sub:'The hypostatic union represents a profound theological synthesis <mark>&mdash;</mark> one that resolves <mark>&mdash;</mark> or at least contains <mark>&mdash;</mark> the tension between the divine and the human<mark>,</mark> preserving the integrity of both natures without confusion or change.',
-       base:'Chalcedon didn’t solve the problem. What it did <mark>&mdash; and this matters &mdash;</mark> was fence it: two natures, one person, and four adverbs telling us what we must not say.'},
-      {tab:'¶9',subSrc:'¶9 · The Hypostatic Union',baseSrc:'14 Feb · midterm exam',
-       sub:'It is<mark>,</mark> in the final analysis<mark>,</mark> a doctrine of balance <mark>&mdash;</mark> a careful equilibrium <mark>&mdash;</mark> maintained<mark>,</mark> with remarkable consistency<mark>,</mark> across centuries of dispute.',
-       base:'Cyril overreaches here. One sentence. Then he spends a paragraph walking it back <mark>&mdash;</mark> which is the most human thing in the whole letter.'}
-    ],
-    Discourse:[
-      {tab:'¶4',subSrc:'¶4 · The Hypostatic Union',baseSrc:'15 Jan · in-class essay',
-       sub:'<mark>Furthermore,</mark> the Antiochene school maintained a careful distinction between the natures. <mark>Moreover,</mark> this distinction preserved the fullness of Christ’s humanity. <mark>Additionally,</mark> the Cappadocian legacy shaped the vocabulary of the entire debate.',
-       base:'<mark>Nestorius’s real mistake</mark> wasn’t the two-sons charge &mdash; it was letting the debate happen in Greek metaphysics instead of the nursery at Bethlehem.'},
-      {tab:'¶12',subSrc:'¶12 · The Hypostatic Union',baseSrc:'14 Feb · midterm exam',
-       sub:'<mark>In addition,</mark> the communication of attributes follows logically from the union. <mark>Consequently,</mark> what is said of one nature may be said of the person. <mark>In conclusion,</mark> the doctrine stands as a lasting synthesis.',
-       base:'<mark>But the analogy breaks.</mark> Soul and body make one nature; Christ’s natures stay two. Push the picture too hard and you’re Eutyches.'}
-    ],
-    Rhetorical:[
-      {tab:'¶5',subSrc:'¶5 · The Hypostatic Union',baseSrc:'15 Jan · in-class essay',
-       sub:'It <mark>seems plausible</mark> that Cyril <mark>may have</mark> intended <mark>something like</mark> a communication of attributes, which <mark>could perhaps</mark> be read as an early form of the later doctrine.',
-       base:'Cyril meant what he said. The Word suffered &mdash; impassibly, yes, but <mark>really</mark> &mdash; and no reading of the twelfth anathema softens that.'},
-      {tab:'¶13',subSrc:'¶13 · The Hypostatic Union',baseSrc:'14 Feb · midterm exam',
-       sub:'One <mark>might suggest</mark> that the definition <mark>appears to</mark> leave room for development, and it <mark>would seem</mark> that later councils <mark>tend to</mark> confirm this reading.',
-       base:'The definition isn’t a ceiling; it’s a floor. Constantinople III proves the point: one person, two wills, and the argument was over the verb.'}
-    ]
-  };
-  let cur=null,place=0;
-  function render(){
-    if(!cur)return;
-    const {f,t}=cur, places=EVI[t.group]||EVI.Surface;
-    const p=places[Math.min(place,places.length-1)];
-    $('evi-name').textContent=f.name;
-    $('evi-flag').style.display=f.flagged?'':'none';
-    const diff=f.sub-f.base, dpct=(diff>=0?'+':'')+Math.round(diff/(f.base+0.001)*100)+'%';
-    $('evi-nums').innerHTML='baseline '+f.base.toFixed(2)+' · this paper <b>'+f.sub.toFixed(2)+'</b> ('+dpct+')';
-    $('evi-desc').textContent=(f.desc||'')+': highlighted below where it shows in the text.';
-    $('evi-tabs').innerHTML='<span class="tl">Where it appears</span>'+places.map((x,i)=>'<button class="evi-tab'+(i===place?' on':'')+'" data-i="'+i+'">'+x.tab+'</button>').join('');
-    $('evi-tabs').querySelectorAll('.evi-tab').forEach(b=>b.addEventListener('click',()=>{place=+b.dataset.i;render();}));
-    $('evi-sub').innerHTML=p.sub; $('evi-base').innerHTML=p.base;
-    $('evi-sub-src').textContent=p.subSrc; $('evi-base-src').textContent=p.baseSrc;
+  const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  const TIERS=OF.tiers, TIER_BY_KEY=new Map(TIERS.map(t=>[t.key,t]));
+  const GROUPS=['Surface','Discourse','Rhetorical'];
+  const GROUP_META={Surface:{c:'#4d90c8',sub:'words, sentences, punctuation'},Discourse:{c:'#9a7ad0',sub:'flow, rhythm, structure'},Rhetorical:{c:'#5aab7a',sub:'tone, claims, how a topic is approached'}};
+  const tierOf=code=>TIER_BY_KEY.get((OF.byCode[code]||{}).tier)||{word:'',pill:'',c:'#c9a028',group:'Surface',features:[]};
+
+  // ── Who is being read (the review list links other fictional students here) ──
+  const q=new URLSearchParams(location.search);
+  const NAME=q.get('student')||'James Whitfield';
+  const IS_JAMES=NAME==='James Whitfield';
+  const FIRST=NAME.split(' ')[0], POSS=FIRST+'’s';
+  const DEV=IS_JAMES?0.59:(q.get('dev')?parseFloat(q.get('dev')):null);
+  const FLAG=IS_JAMES?'high':(q.get('flag')||'clear'), BASE=IS_JAMES?'strong':(q.get('base')||'strong');
+  const COURSE=IS_JAMES?'THEO 301':(q.get('course')||'');
+  // Other students reuse the fictional amplitudes, scaled to their own distance.
+  const K=IS_JAMES?1:(DEV==null?0:Math.min(1,DEV/0.59));
+  const subOf=f=>+(f.base+(f.sub-f.base)*K).toFixed(3);
+  // Other students: the same count the review list implies (about 32 habits per unit of distance).
+  const OTHER_DIFF=new Set(IS_JAMES||DEV==null?[]:OF.flat.slice().sort((a,b)=>Math.abs(b.sub-b.base)-Math.abs(a.sub-a.base)).slice(0,Math.max(1,Math.round(DEV*32))).map(f=>f.code));
+  const differs=f=>IS_JAMES?f.flagged:OTHER_DIFF.has(f.code);
+  const nDiff=OF.flat.filter(differs).length;
+
+  // ── James's papers and the numbers counted from them ──
+  const DOCS={paper:D.PAPER}; D.PAST.forEach(p=>{DOCS[p.id]=p;});
+  const CNT={}; Object.keys(DOCS).forEach(k=>{CNT[k]=D.count(DOCS[k]);});
+  const PAST_IDS=D.PAST.map(p=>p.id);
+  const fmt1=n=>n===0?'0':(Math.round(n*10)/10).toFixed(1);
+  const range=get=>{const v=PAST_IDS.map(id=>get(CNT[id]));return [Math.min(...v),Math.max(...v)];};
+
+  // Marking a habit inside a paragraph (always the whole paragraph).
+  const markRe=re=>p=>esc(p).replace(re,m=>'<mark>'+m+'</mark>');
+  const markSentences=p=>D.sentences(p).map((s,i)=>{const t=s.trim();return '<mark'+(i%2?' class="alt"':'')+'>'+esc(t)+'</mark><sup>'+D.words(t)+'</sup>';}).join(' ');
+  const markQuestions=p=>D.sentences(p).map(s=>{const t=s.trim();return /\?[”"]?$/.test(t)?'<mark>'+esc(t)+'</mark>':esc(t);}).join(' ');
+  const markLinks=p=>D.sentences(p).map(s=>{const t=s.trim(),m=/^(Furthermore|Moreover|Additionally|In addition|Consequently|In conclusion),/.exec(t);return m?'<mark>'+esc(m[0])+'</mark>'+esc(t.slice(m[0].length)):esc(t);}).join(' ');
+
+  // The habits on the two lists, in Original's order. Every number is counted.
+  const HABITS=[
+    {code:'sentence_length_variance',kind:'diff',name:'Variation in sentence length',unit:'words',
+     val:c=>c.sentenceSwing, mark:markSentences,
+     line:'how far a sentence usually sits from the average length',
+     desc:'How much sentence lengths change from one sentence to the next. Each sentence below is marked with its length in words.',
+     say:(t,lo,hi)=>'This paper’s sentences hardly change in length: they sit about '+t+' words from the average, against '+lo+' to '+hi+' words in his past papers.',
+     notice:'every sentence in this paper is '+Math.min(...CNT.paper.sentenceLengths)+' to '+Math.max(...CNT.paper.sentenceLengths)+' words long. In his past papers James puts very short sentences (“They are.”) next to long, winding ones. Ask how the paper was written before drawing anything from it.',
+     ask:'Your sentences here are all about the same length, and in class you mix short and long ones. Walk me through how you wrote this one.',
+     ex:{paper:[0,5,9],past:[['p1',0],['p2',0],['p3',3]]}},
+    {code:'hedging_density',kind:'diff',name:'Softening words',unit:'per 100 words',
+     val:c=>c.hedgeRate, mark:markRe(D.HEDGE),
+     line:'perhaps, may, it seems, appears',
+     desc:'Words that soften a claim: perhaps, may, might, it seems, appears to.',
+     say:(t,lo,hi)=>'This paper softens its claims far more often: '+t+' softening words per 100 words, against '+lo+' to '+hi+' in his past papers.',
+     notice:'James usually states a position flatly and defends it (“Cyril meant what he said.”). Here most claims come with a “perhaps” or a “may”.',
+     ask:'In paragraph 5 you say Cyril “may have intended” this. What do you think he meant?',
+     ex:{paper:[4,12,8],past:[['p1',2],['p3',2],['p2',1]]}},
+    {code:'transition_density',kind:'diff',name:'Linking words that open a sentence',unit:'per 100 words',
+     val:c=>c.linkOpeners/c.words*100, mark:markLinks,
+     line:'Furthermore, Moreover, In addition',
+     desc:'Sentences that open with a stock linking word such as Furthermore, Moreover or In addition.',
+     say:()=>CNT.paper.linkParas+' of '+CNT.paper.paragraphs+' paragraphs in this paper open with “Furthermore”, “Moreover”, “In addition” or a word like them. None of the '+PAST_IDS.reduce((a,id)=>a+CNT[id].paragraphs,0)+' paragraphs in his past papers does.',
+     notice:'James opens a paragraph with the argument itself (“But the councils had to argue…”). The linking words here are correct English; they are just not how he usually writes.',
+     ask:'How did you plan the order of these paragraphs?',
+     ex:{paper:[3,11,13],past:[['p1',1],['p2',1],['p3',2]]}},
+    {code:'dash_rate',kind:'diff',name:'Use of dashes',unit:'per 100 words',
+     val:c=>c.dashRate, mark:markRe(/\u2014/g),
+     line:'dashes that break into a sentence',
+     desc:'Long dashes that interrupt or extend a sentence \u2014 like this.',
+     say:(t,lo,hi)=>CNT.paper.dashes===0?'This paper has no dashes in '+CNT.paper.words+' words. His past papers use '+lo+' to '+hi+' per 100 words.':'This paper uses far fewer dashes: '+t+' per 100 words, against '+lo+' to '+hi+' in his past papers.',
+     notice:'dashes run through all three of his approved papers, including the one written in class. This paper has none.',
+     ask:'You usually use dashes a lot. Did you change how you write, or did someone edit this?',
+     ex:{paper:[1,3,10],past:[['p1',2],['p2',0],['p3',3]]}},
+    {code:'question_ratio',kind:'diff',name:'Questions',unit:'per paper',
+     val:c=>c.questions, mark:markQuestions,
+     line:'questions asked in the paper',
+     desc:'Sentences that ask a question, including questions the writer then answers.',
+     say:(t,lo,hi)=>'This paper asks no questions in '+CNT.paper.sentences+' sentences. Each of his past papers asks '+lo+' to '+hi+'.',
+     notice:'James likes to ask a question and answer it (“So has God’s word failed?”). This paper never does.',
+     ask:'What question were you trying to answer in this paper?',
+     ex:{paper:[0,6,12],past:[['p1',2],['p2',3],['p3',3]]}},
+    {code:'mean_sentence_length',kind:'same',name:'Average sentence length',unit:'words',
+     val:c=>c.meanSentence, mark:markSentences,
+     line:'words per sentence, on average',
+     desc:'How many words a sentence has, on average.',
+     say:(t,lo,hi)=>'About the same as before: '+t+' words per sentence on average, against '+lo+' to '+hi+' in his past papers.',
+     notice:'look at this next to variation in sentence length. The average is the same as his past papers; what changed is that every sentence sits close to it.',
+     ex:{paper:[2,6],past:[['p3',2],['p1',3]]}},
+    {code:'comma_rate',kind:'same',name:'Commas',unit:'per 100 words',
+     val:c=>c.commaRate, mark:markRe(/,/g),
+     line:'commas per 100 words',
+     desc:'How often commas appear.',
+     say:(t,lo,hi)=>'About the same as before: '+t+' commas per 100 words, against '+lo+' to '+hi+' in his past papers.',
+     notice:'not every habit moved. Commas are used about as often as in his approved papers.',
+     ex:{paper:[2,6],past:[['p1',0],['p2',1]]}},
+    {code:'semicolon_colon_rate',kind:'same',name:'Semicolons and colons',unit:'per 100 words',
+     val:c=>(c.semis||0), mark:markRe(/[;:]/g),
+     line:'rare, as before',
+     desc:'How often semicolons and colons appear.',
+     say:(t,lo,hi)=>'Rare, as before: '+t+' per 100 words, against '+lo+' to '+hi+' in his past papers.',
+     notice:'James uses these rarely, and this paper does too.',
+     ex:{paper:[7],past:[['p1',2],['p3',1]]}}
+  ];
+  // semicolons and colons per 100 words (counted here; the shared counter does not need it)
+  Object.keys(DOCS).forEach(k=>{const tx=DOCS[k].paras.join(' ');CNT[k].semis=(tx.match(/[;:]/g)||[]).length/CNT[k].words*100;});
+  const HB=new Map(HABITS.map(h=>[h.code,h]));
+  HABITS.forEach(h=>{
+    h.t=h.val(CNT.paper); [h.lo,h.hi]=range(h.val);
+    h.inside=h.t>=h.lo-1e-9&&h.t<=h.hi+1e-9;
+    if((h.kind==='diff')===h.inside) console.warn('Writing State demo: '+h.code+' is listed as '+h.kind+' but the counted numbers say otherwise');
+    const dp=h.unit==='per paper'?0:1, f=n=>dp?fmt1(n):String(Math.round(n));
+    h.T=f(h.t); h.LO=f(h.lo); h.HI=f(h.hi);
+  });
+  const DIFF=IS_JAMES?HABITS.filter(h=>h.kind==='diff'):[], SAME=IS_JAMES?HABITS.filter(h=>h.kind==='same'):[];
+  const listedByTier={}; DIFF.forEach(h=>{const k=(OF.byCode[h.code]||{}).tier;listedByTier[k]=(listedByTier[k]||0)+1;});
+
+  // ── The reading ──
+  (function(){
+    const words={high:'Reads differently in several habits; worth a conversation',mid:'Mostly like their own writing; a few habits differ',clear:'Reads like their own writing',none:'No reading yet'};
+    const noBase=BASE==='none'||DEV==null;
+    const f=noBase?'none':(FLAG==='high'?'high':FLAG==='mid'?'mid':'clear');
+    $('rc-verdict').textContent=words[f];
+    $('rc-verdict').className='verdict'+(f==='high'?'':f==='mid'?' v-mid':f==='none'?' v-none':' v-ok');
+    $('rc-eyebrow').textContent=NAME+(COURSE?' · '+COURSE:'')+(IS_JAMES?' · “The Hypostatic Union” · '+CNT.paper.words+' words':'');
+    if(f==='clear'||f==='none') $('rc-caveat').textContent=f==='none'?'Original needs papers you approve before it can compare anything.':'A reading, not a conclusion.';
+    const facts=[];
+    if(IS_JAMES){
+      const ph=h=>'<a data-code="'+h.code+'" tabindex="0">'+h.name.toLowerCase()+'</a>';
+      const how={sentence_length_variance:'far less',hedging_density:'far more',transition_density:'far more',dash_rate:'none',question_ratio:'none'};
+      $('plain-read').innerHTML='The habits furthest from James’s usual range in this paper are '+DIFF.map((h,i)=>(i===DIFF.length-1?'and ':'')+ph(h)+' ('+how[h.code]+')').join(', ')+'. Click one to see it in his own sentences.';
+      facts.push('Compared with <b>3 papers you approved</b>: one written in class, a proctored exam and a paper you verified.');
+    } else if(noBase){
+      $('plain-read').innerHTML='No approved reference writing yet for <b>'+esc(NAME)+'</b>. Run a Collections session and approve the booklet as reference writing; until then Original has nothing to compare with.';
+    } else {
+      $('plain-read').innerHTML=f==='high'?'This paper reads differently from '+esc(POSS)+' usual writing in several habits. That is a reason for a conversation, not a conclusion.'
+        :f==='mid'?'This paper drifts from '+esc(POSS)+' usual writing in a few habits: enough to glance at, not enough to worry about.'
+        :'This paper reads like '+esc(FIRST)+': the habits Original measures sit within the usual range.';
+      facts.push('In this demonstration, examples are written out for James Whitfield’s paper. <a class="feat-link" style="margin:0" href="original-quantum.html">Open his reading &rarr;</a>');
+    }
+    if(!noBase){
+      facts.push('Distance from '+(IS_JAMES?'his':'their')+' usual writing: <b>'+Math.round(DEV*100)+'</b> on a 0 to 100 scale<span class="chip-prelim">PRELIMINARY · UNVALIDATED · NOT A JUDGMENT</span>');
+      facts.push('Outside the range of '+(IS_JAMES?'his':'their')+' past papers on <b>'+nDiff+' of '+OF.total+'</b> habits.');
+      facts.push('How often this reading is right has not been measured on student writing yet.');
+    }
+    $('rc-facts').innerHTML=facts.map(x=>'<div>'+x+'</div>').join('');
+    if(!IS_JAMES||f!=='high') $('packet-link').hidden=true;
+    $('pc-title').textContent=IS_JAMES?'“The Hypostatic Union”':'Latest paper';
+    $('pc-meta').innerHTML=IS_JAMES?esc(NAME)+' · THEO 301<br>take-home · 24 Mar 2026 · '+CNT.paper.words+' words':esc(NAME)+(COURSE?' · '+esc(COURSE):'');
+    $('voice-link').textContent='Voice baseline: how '+FIRST+' writes →';
+    if(!IS_JAMES){$('ts-sub').innerHTML='gold = this paper &middot; dashed blue = their past papers';$('mn-name').textContent=FIRST;}
+    document.title='Original · '+NAME+' · Writing State';
+  })();
+
+  // ── Radar: one spoke per tier ──
+  const RADAR=(function(){
+    const canvas=$('radar-canvas'), ctx=canvas.getContext('2d'), tip=$('radar-tip');
+    const PTS=GROUPS.flatMap(g=>TIERS.filter(t=>t.group===g).map(t=>({key:t.key,label:t.word,name:t.word+' ('+t.pill.replace('Tier ','T')+')',c:t.c,g,
+      b:t.features.reduce((a,f)=>a+f.base,0)/t.features.length,
+      s:t.features.reduce((a,f)=>a+subOf(f),0)/t.features.length,
+      listed:!!listedByTier[t.key]})));
+    const M=PTS.length; let hi=null,hg=null,cx=0,cy=0,R=0;
+    const ang=k=>(k/M)*Math.PI*2-Math.PI/2;
+    const poly=sel=>PTS.map((p,k)=>({x:cx+sel(p)*R*Math.cos(ang(k)),y:cy+sel(p)*R*Math.sin(ang(k))}));
+    function size(){const r=canvas.getBoundingClientRect();if(!r.width)return;const dpr=Math.min(devicePixelRatio||1,2);canvas.width=r.width*dpr;canvas.height=r.height*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);cx=r.width/2;cy=r.height/2;R=Math.min(cx,cy)-38;draw();}
+    function draw(){ctx.clearRect(0,0,cx*2,cy*2);
+      GROUPS.forEach(g=>{const idx=PTS.map((p,k)=>p.g===g?k:-1).filter(k=>k>=0);
+        const a0=ang(idx[0])-Math.PI/M,a1=ang(idx[idx.length-1])+Math.PI/M,col=GROUP_META[g].c;
+        ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,R,a0,a1);ctx.closePath();ctx.fillStyle=col+(hg===g?'2a':(hg?'06':'0e'));ctx.fill();
+        ctx.beginPath();ctx.arc(cx,cy,R+3,a0+0.02,a1-0.02);ctx.strokeStyle=col+(hg===g?'ff':(hg?'33':'88'));ctx.lineWidth=hg===g?3:2;ctx.stroke();});
+      [0.25,0.5,0.75,1].forEach(rr=>{ctx.beginPath();ctx.arc(cx,cy,R*rr,0,Math.PI*2);ctx.strokeStyle='rgba(245,239,224,0.08)';ctx.lineWidth=1;ctx.stroke();});
+      ctx.font='600 9.5px "EB Garamond",Georgia,serif';ctx.textAlign='center';ctx.textBaseline='middle';
+      PTS.forEach((p,k)=>{const a=ang(k);ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+R*Math.cos(a),cy+R*Math.sin(a));ctx.strokeStyle=hi===k?p.c:'rgba(245,239,224,0.06)';ctx.lineWidth=hi===k?1.5:1;ctx.stroke();
+        ctx.fillStyle=hi===k?'#f5efe0':(p.listed?'#f0a594':'rgba(245,239,224,0.5)');ctx.fillText(p.label,cx+(R+19)*Math.cos(a),cy+(R+13)*Math.sin(a));});
+      const sp=poly(p=>p.s);ctx.beginPath();sp.forEach((p,k)=>k?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();ctx.fillStyle='rgba(201,160,40,0.22)';ctx.fill();ctx.strokeStyle='rgba(224,190,85,0.95)';ctx.lineWidth=1.8;ctx.stroke();
+      const bp=poly(p=>p.b);ctx.beginPath();bp.forEach((p,k)=>k?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();ctx.strokeStyle='rgba(139,168,221,0.95)';ctx.lineWidth=1.5;ctx.setLineDash([4,3]);ctx.stroke();ctx.setLineDash([]);
+      sp.forEach((p,k)=>{ctx.beginPath();ctx.arc(p.x,p.y,hi===k?4:2.6,0,Math.PI*2);ctx.fillStyle=PTS[k].c;ctx.fill();ctx.strokeStyle='#0d1530';ctx.lineWidth=1.2;ctx.stroke();});}
+    canvas.addEventListener('pointermove',e=>{const r=canvas.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;let best=null,bd=16;
+      poly(p=>p.s).forEach((p,k)=>{const d=Math.hypot(p.x-mx,p.y-my);if(d<bd){bd=d;best={p,k};}});
+      if(best){const p=PTS[best.k],w=p.s-p.b;tip.classList.add('on');tip.style.left=best.p.x+'px';tip.style.top=best.p.y+'px';
+        tip.innerHTML=esc(p.name)+' · this paper <b>'+(Math.abs(w)<0.04?'about the same as':(w>0?'higher than':'lower than'))+'</b> usual, on average';}
+      else tip.classList.remove('on');});
+    canvas.addEventListener('pointerleave',()=>tip.classList.remove('on'));
+    window.addEventListener('resize',size);
+    return {size,highlight(key){hg=null;hi=PTS.findIndex(p=>p.key===key);draw();},highlightGroup(g){hi=null;hg=g;draw();},clear(){hi=null;hg=null;draw();}};
+  })();
+
+  // ── Tier chips in three families, each opening and closing ──
+  let pinned=null;
+  (function(){
+    const wrap=$('tier-chips');
+    const cnt=n=>n?'<span class="cn q">'+n+' ?</span>':'<span class="cn ok">✓</span>';
+    wrap.innerHTML=GROUPS.map(g=>{
+      const ts=TIERS.filter(t=>t.group===g), n=ts.reduce((a,t)=>a+(listedByTier[t.key]||0),0);
+      const chips=ts.map(t=>'<button type="button" class="tchip" data-tier="'+t.key+'" style="--tc:'+t.c+'" title="'+esc(t.name)+'"><span class="cd"></span><span class="cw">'+esc(t.word)+'</span><span class="tn">'+t.pill.replace('Tier ','T').replace('Comparison','')+'</span>'+(IS_JAMES?cnt(listedByTier[t.key]||0):'')+'</button>').join('');
+      const label=IS_JAMES?(n?'<span class="q">'+n+' '+(n>1?'differ':'differs')+'</span>':'<span class="ok">all match ✓</span>'):'';
+      return '<div class="tgrp" data-g="'+g+'"><div class="tgrp-top"><div class="tgrp-h" style="--gc:'+GROUP_META[g].c+'"><b>'+(g==='Rhetorical'?'Rhetoric':g)+'</b><span>'+GROUP_META[g].sub+'</span></div>'+
+        '<button type="button" class="tgrp-x" aria-expanded="true" aria-label="Show or hide the '+g+' tiers"><span class="arw" aria-hidden="true">▾</span> '+label+'</button></div><div class="tgrp-chips">'+chips+'</div></div>';
+    }).join('');
+    const groups=[...wrap.querySelectorAll('.tgrp')], chips=[...wrap.querySelectorAll('.tchip')];
+    function openGroup(grp,on){grp.classList.toggle('shut',!on);const x=grp.querySelector('.tgrp-x');x.setAttribute('aria-expanded',on?'true':'false');x.querySelector('.arw').textContent=on?'▾':'▸';}
+    groups.forEach(grp=>grp.querySelector('.tgrp-x').addEventListener('click',()=>openGroup(grp,grp.classList.contains('shut'))));
+    // Start with only the families that hold a listed habit open (all, for other students).
+    groups.forEach(grp=>openGroup(grp,!IS_JAMES||TIERS.some(t=>t.group===grp.dataset.g&&listedByTier[t.key])));
+    const sw=[...document.querySelectorAll('#ts-sw button')];
+    sw.forEach(b=>b.addEventListener('click',()=>{const g=b.dataset.g;
+      sw.forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));
+      groups.forEach(grp=>openGroup(grp,!g||grp.dataset.g===g));
+      chips.forEach(c=>c.classList.remove('on')); pinned=null;
+      if(g) RADAR.highlightGroup(g); else RADAR.clear();}));
+    const topHabit=t=>{const cur=DIFF.find(h=>(OF.byCode[h.code]||{}).tier===t.key)||SAME.find(h=>(OF.byCode[h.code]||{}).tier===t.key);
+      if(cur) return cur.code; const gap=f=>Math.abs(subOf(f)-f.base);
+      return (t.features.filter(differs).sort((a,b)=>gap(b)-gap(a))[0]||t.features.slice().sort((a,b)=>gap(b)-gap(a))[0]).code;};
+    chips.forEach(ch=>{const key=ch.dataset.tier;
+      ch.addEventListener('mouseenter',()=>{if(!pinned)RADAR.highlight(key);});
+      ch.addEventListener('mouseleave',()=>{if(!pinned)RADAR.clear();});
+      ch.addEventListener('click',()=>{
+        if(pinned===key){pinned=null;chips.forEach(c=>c.classList.remove('on'));RADAR.clear();closeHabit();return;}
+        pinned=key;chips.forEach(c=>c.classList.toggle('on',c===ch));RADAR.highlight(key);
+        openHabit(topHabit(TIER_BY_KEY.get(key)),true);});});
+    window.__chipsOff=()=>{pinned=null;chips.forEach(c=>c.classList.remove('on'));RADAR.clear();};
+  })();
+
+  // ── Habits to look at ──
+  (function(){
+    const body=$('hl-body');
+    if(!IS_JAMES){
+      $('hl-sub').textContent='examples in this demonstration';
+      body.innerHTML='<p class="hl-none" style="margin-top:.8rem">Habit-by-habit examples are written out for James Whitfield’s paper only. <a href="original-quantum.html">Open his reading</a>, or click a tier on the left to see where '+esc(POSS)+' paper differs.</p>';
+      $('show-right-sub').textContent=''; return;
+    }
+    const row=(h,i,kind)=>{const t=tierOf(h.code);
+      return '<li class="gl-row" data-code="'+h.code+'"><a class="gl-link" tabindex="0" role="button" data-code="'+h.code+'" aria-label="'+(kind==='diff'?'Looks different: ':'Still like them: ')+esc(h.name)+'">'+
+        (kind==='diff'?'<span class="gl-ic q" aria-hidden="true">?</span>':'<span class="gl-ic ok" aria-hidden="true">✓</span>')+
+        '<span class="gl-txt"><span class="gl-nm">'+esc(h.name)+'</span><span class="gl-sub">'+esc(t.word)+' · this paper '+h.T+' · past '+(h.LO===h.HI?h.LO:h.LO+' to '+h.HI)+' '+esc(h.unit)+'</span></span></a></li>';};
+    body.innerHTML='<div class="hl-bal"><span class="d">'+DIFF.length+' habits on the list</span><span class="s">'+SAME.length+' held steady</span></div>'+
+      '<h3 class="d">LOOKS DIFFERENT</h3><ul class="gl-list">'+DIFF.map((h,i)=>row(h,i,'diff')).join('')+'</ul>'+
+      '<h3 class="s">STILL LIKE THEM</h3><ul class="gl-list">'+SAME.map((h,i)=>row(h,i,'same')).join('')+'</ul>'+
+      '<p class="hl-foot">Original found '+nDiff+' of '+OF.total+' habits outside James’s usual range; these five are furthest from it. Click a tier on the left to see any of the others.</p>';
+    $('show-right-sub').textContent=DIFF.length+' ? · '+SAME.length+' ✓';
+  })();
+  $('show-left-sub').textContent=IS_JAMES?DIFF.length+' ?':'';
+
+  // ── One habit in the middle ──
+  let cur=null, place=0;
+  const habitCard=$('habit');
+  function rangeBar(t,lo,hi,unit,hc){
+    const max=Math.max(t,hi)*1.15||1, x=v=>Math.max(0,Math.min(100,v/max*100));
+    const bl=x(lo), bw=Math.max(x(hi)-bl,0.8), tx=x(t);
+    const lab=(v,txt)=>'<span class="lab'+(v<12?' l':v>88?' r':'')+'" style="left:'+v+'%">'+txt+'</span>';
+    return '<div class="rng" aria-hidden="true" style="--hc:'+hc+'"><span class="ax"></span><span class="band" style="left:'+bl+'%;width:'+bw+'%"></span><span class="dot" style="left:'+tx+'%"></span>'+
+      lab(tx,'this paper '+fmtv(t))+(Math.abs(tx-(bl+bw/2))>22?lab(bl+bw/2,'past papers '+rangeTxt(lo,hi)):'')+'</div>';
   }
-  window.__evi={
-    open(code){
-      const f=FLAT.find(x=>x.code===code); if(!f)return;
-      const t=TIERS.find(x=>x.key===f.tier)||{c:'#c9a028',group:'Surface'};
-      cur={f,t}; place=0;
-      box.style.setProperty('--evc',t.c);
-      box.style.setProperty('--evc-bg',hex2rgba(t.c,.24));
-      box.style.setProperty('--evc-line',hex2rgba(t.c,.38));
-      render(); box.classList.add('show');
-      const rs=document.querySelector('.right-scroll'); if(rs) rs.scrollTop=0;
-    },
-    close(){ box.classList.remove('show'); cur=null; }
-  };
-  $('evi-close').addEventListener('click',()=>__evi.close());
-})();
+  const fmtv=n=>Number.isInteger(n)?String(n):fmt1(n);
+  const rangeTxt=(lo,hi)=>fmtv(lo)===fmtv(hi)?fmtv(lo):fmtv(lo)+' to '+fmtv(hi);
+  function paraHTML(docId,idx,h,label){
+    const d=DOCS[docId], p=d.paras[idx];
+    const where=docId==='paper'?'¶'+(idx+1)+' of '+d.paras.length:d.title+' · '+d.when;
+    return '<button type="button" class="ctx-q" data-doc="'+docId+'" data-i="'+idx+'" aria-label="Open '+esc(docId==='paper'?'this paper':d.title)+' at this paragraph">'+h.mark(p)+
+      '<span class="ctx-src">'+esc(where)+(label?' · '+esc(label):'')+'</span><span class="ctx-go">Show in the paper →</span></button>';
+  }
+  function exLabel(h,docId,idx){
+    const p=DOCS[docId].paras[idx];
+    if(h.code==='dash_rate'){const n=(p.match(/\u2014/g)||[]).length;return n?n+(n>1?' dashes':' dash'):'no dashes';}
+    if(h.code==='hedging_density'){const n=(p.match(D.HEDGE)||[]).length;return n?n+' softening word'+(n>1?'s':''):'no softening words';}
+    if(h.code==='question_ratio'){const n=D.sentences(p).filter(s=>/\?[”"]?$/.test(s.trim())).length;return n?n+' question'+(n>1?'s':''):'no questions';}
+    if(h.code==='sentence_length_variance'||h.code==='mean_sentence_length'){return 'sentences of '+D.sentences(p).map(s=>D.words(s)).join(', ')+' words';}
+    if(h.code==='transition_density'){return docId==='paper'?'opens with a linking word':'opens with the argument itself';}
+    return '';
+  }
+  function renderHabit(){
+    const code=cur, h=HB.get(code), f=OF.byCode[code]||{}, t=tierOf(code);
+    habitCard.style.setProperty('--hc',t.c);
+    let html='<div class="hb-top"><span class="hb-sw" style="background:'+t.c+'"></span><span class="hb-name" id="hb-name">'+esc(h&&IS_JAMES?h.name:f.name)+'</span>';
+    if(h&&IS_JAMES){
+      html+='<span class="hb-badge '+(h.inside?'in">INSIDE HIS USUAL RANGE':'out">OUTSIDE HIS USUAL RANGE')+'</span><button type="button" class="hb-close" id="hb-close">✕ Close</button></div>';
+      html+='<div class="hb-tier">'+esc(t.word)+' · '+esc(t.pill.replace('Tier ','T'))+' · '+esc(h.line)+'</div>';
+      html+='<div class="hb-desc">'+esc(h.desc)+'</div><div class="hb-say'+(h.inside?' in':'')+'">'+esc(h.say(h.T,h.LO,h.HI))+'</div>';
+      html+=rangeBar(h.t,h.lo,h.hi,h.unit,t.c);
+      const n=Math.max(h.ex.paper.length,h.ex.past.length); place=Math.min(place,n-1);
+      if(n>1) html+='<div class="where"><span class="wl">WHERE IT APPEARS</span>'+Array.from({length:n},(_,i)=>'<button type="button" data-p="'+i+'" aria-pressed="'+(i===place)+'">'+(i+1)+'</button>').join('')+'</div>';
+      const pi=h.ex.paper[Math.min(place,h.ex.paper.length-1)], pp=h.ex.past[Math.min(place,h.ex.past.length-1)];
+      html+='<div class="cols"><div class="col"><div class="col-l">THIS PAPER</div>'+paraHTML('paper',pi,h,exLabel(h,'paper',pi))+'</div>'+
+        '<div class="col base"><div class="col-l">HIS OWN PAST WORK</div>'+paraHTML(pp[0],pp[1],h,exLabel(h,pp[0],pp[1]))+'</div></div>';
+      html+='<p class="notice"><b>What to notice:</b> '+esc(h.notice)+'</p>';
+      if(h.ask) html+='<div class="ask"><div class="al">A QUESTION YOU COULD ASK</div><p>“'+esc(h.ask)+'”</p></div>';
+    } else {
+      const s=subOf(f), w=s-f.base, dif=differs(f);
+      html+='<span class="hb-badge '+(dif?'out">OUTSIDE THE USUAL RANGE':'in">INSIDE THE USUAL RANGE')+'</span><button type="button" class="hb-close" id="hb-close">✕ Close</button></div>';
+      html+='<div class="hb-tier">'+esc(t.word)+' · '+esc(t.pill.replace('Tier ','T'))+'</div><div class="hb-desc">'+esc(f.desc||'')+'</div>';
+      html+='<div class="hb-say'+(dif?'':' in')+'">'+(Math.abs(w)<0.04?'About the same as in '+(IS_JAMES?'his':'their')+' past papers.':'Reads '+(w>0?'higher':'lower')+' than in '+(IS_JAMES?'his':'their')+' past papers'+(dif?', by more than the usual range.':', within the usual range.'))+'</div>';
+      html+=rangeBar(s,Math.max(0,f.base-0.12),Math.min(1,f.base+0.12),'',t.c);
+      html+='<p class="hb-none">Shown on Original’s 0 to 1 scale for this habit. In this demonstration, examples in whole paragraphs are written out for '+(IS_JAMES?'the eight habits in the right-hand column':'James Whitfield’s paper')+'.</p>';
+    }
+    habitCard.innerHTML=html;
+    $('hb-close').addEventListener('click',closeHabit);
+    habitCard.querySelectorAll('.where button').forEach(b=>b.addEventListener('click',()=>{place=+b.dataset.p;renderHabit();}));
+    habitCard.querySelectorAll('.ctx-q').forEach(b=>b.addEventListener('click',()=>openReader(b.dataset.doc,+b.dataset.i)));
+    document.querySelectorAll('.gl-row').forEach(r=>r.classList.toggle('on',r.dataset.code===code));
+  }
+  function openHabit(code,scroll){
+    cur=code; place=0; habitCard.hidden=false; renderHabit();
+    if(scroll){ const mid=$('mid'); mid.scrollTo({top:habitCard.offsetTop-mid.offsetTop-8,behavior:'smooth'}); }
+  }
+  function closeHabit(){ cur=null; habitCard.hidden=true; habitCard.innerHTML=''; document.querySelectorAll('.gl-row').forEach(r=>r.classList.remove('on')); }
+  document.addEventListener('click',e=>{const a=e.target.closest('.gl-link,.sum a[data-code]');if(!a)return;e.preventDefault();if(window.__chipsOff)__chipsOff();openHabit(a.dataset.code,true);});
+  document.addEventListener('keydown',e=>{const a=e.target.closest&&e.target.closest('.gl-link,.sum a[data-code]');if(a&&(e.key==='Enter'||e.key===' ')){e.preventDefault();a.click();}});
 
-// Triage actions: one-click judgment, tool does the rest
-(function(){
-  const msgs={fine:'Marked as reviewed: no action needed. Removed from your flag queue.',
-    talk:'Draft conversation email prepared: a gentle, no-accusation check-in you can edit before sending.'};
-  const done=document.getElementById('tri-done');
-  document.querySelectorAll('.tri-btn').forEach(b=>b.addEventListener('click',()=>{
-    document.querySelectorAll('.tri-btn').forEach(x=>x.classList.toggle('sel',x===b));
-    done.textContent=msgs[b.dataset.act];
-  }));
-})();
+  // ── The paper, opened at an example ──
+  const grid=$('grid'); let before=null;
+  function openReader(docId,idx){
+    const d=DOCS[docId], h=HB.get(cur);
+    before={l:grid.classList.contains('l-hid'),r:grid.classList.contains('r-hid'),y:$('mid').scrollTop};
+    grid.classList.add('l-hid','r-hid'); $('mid').classList.add('reading'); $('reader').hidden=false;
+    $('rd-back').textContent='← Back to “'+(h?h.name:'the habit')+'”';
+    $('rd-meta').textContent=(docId==='paper'?'This paper':'Past paper')+' · '+d.when+' · '+CNT[docId].words+' words · paragraph '+(idx+1)+' of '+d.paras.length;
+    $('rd-title').textContent=d.title;
+    $('rd-body').innerHTML=d.paras.map((p,i)=>'<p class="rd-p'+(i===idx?' cur':'')+(docId==='paper'?'':' base')+'" id="rd-'+i+'"><span class="rd-n">¶'+(i+1)+'</span>'+(h?h.mark(p):esc(p))+'</p>').join('');
+    $('mid').scrollTop=0;
+    requestAnimationFrame(()=>{const el=$('rd-'+idx),mid=$('mid');mid.scrollTop=Math.max(0,el.offsetTop-mid.offsetTop-120);$('rd-title').focus({preventScroll:true});});
+  }
+  $('rd-back').addEventListener('click',()=>{
+    $('reader').hidden=true; $('mid').classList.remove('reading');
+    grid.classList.toggle('l-hid',!!(before&&before.l)); grid.classList.toggle('r-hid',!!(before&&before.r));
+    RADAR.size(); if(before) $('mid').scrollTop=before.y;
+  });
 
-// Fingerprint ρ (interactive)
-(function(){
-    const STATES={baseline:{line:'rgba(247,243,234,0.5)',gold:'rgba(201,160,40,0.85)',state:'matches baseline',color:'#6bbf8a'},submission:{line:'rgba(224,82,82,0.42)',gold:'rgba(224,82,82,0.9)',state:'differs from baseline',color:'#e05252'}};
-  let tries=0;
-  function init(){const c=document.getElementById('fpq-canvas');if(!c)return;if(!window.Fingerprint){if(tries++<40)return void setTimeout(init,50);return;}
-    const fp=window.Fingerprint(c,{rings:17,particlesPerRing:100,noiseAmp:6,lineColor:'rgba(224,82,82,0.42)',goldColor:'rgba(224,82,82,0.9)',mouseRepel:70});
-    const stateEl=document.getElementById('fpq-state');let cur=STATES.submission;
-    window.__fp={tint(color){if(color&&fp.setColors)fp.setColors(color+'55',color);},restore(){if(fp.setColors)fp.setColors(cur.line,cur.gold);}};
-    document.querySelectorAll('.fpq-btn').forEach(btn=>btn.addEventListener('click',()=>{const s=STATES[btn.dataset.state];cur=s;document.querySelectorAll('.fpq-btn').forEach(b=>b.classList.toggle('active',b===btn));if(fp.setColors)fp.setColors(s.line,s.gold);if(fp.reseed)fp.reseed();if(stateEl){stateEl.textContent=s.state;stateEl.style.color=s.color;}}));}
-  (document.readyState==='loading')?document.addEventListener('DOMContentLoaded',init):init();
+  // ── Hide and show the side columns (kept for this tab only) ──
+  const KEY='navy.ws.';
+  const store={get:k=>{try{return sessionStorage.getItem(KEY+k);}catch(e){return null;}},set:(k,v)=>{try{sessionStorage.setItem(KEY+k,v);}catch(e){}}};
+  function side(which,hide){grid.classList.toggle(which==='left'?'l-hid':'r-hid',hide);store.set(which,hide?'hidden':'shown');
+    $(which==='left'?'hide-left':'hide-right').setAttribute('aria-expanded',hide?'false':'true');if(!hide&&which==='left')RADAR.size();}
+  $('hide-left').addEventListener('click',()=>side('left',true));
+  $('show-left').addEventListener('click',()=>side('left',false));
+  $('hide-right').addEventListener('click',()=>side('right',true));
+  $('show-right').addEventListener('click',()=>side('right',false));
+  if(store.get('left')==='hidden') side('left',true);
+  if(store.get('right')==='hidden') side('right',true);
+
+  // ── One-click triage ──
+  const msgs={fine:'Marked as reviewed: no action needed.',talk:'A gentle, no-accusation check-in is drafted for you to edit before sending.'};
+  document.querySelectorAll('.tri-btn[data-act]').forEach(b=>b.addEventListener('click',()=>{
+    document.querySelectorAll('.tri-btn[data-act]').forEach(x=>x.classList.toggle('sel',x===b)); $('tri-done').textContent=msgs[b.dataset.act];}));
+
+  RADAR.size();
+  if(IS_JAMES) openHabit(DIFF[0].code,false);
 })();
 </script>
 </body>

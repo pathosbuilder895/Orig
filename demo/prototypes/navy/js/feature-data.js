@@ -164,30 +164,44 @@
     ]},
   ];
 
-  // Curated flags for this (deviating) submission.
+  // Curated flags for this (deviating) submission: 19 of 97. Each one's
+  // direction below matches James's paper and past papers as written out in
+  // js/writing-state-data.js (tests pin the listed ones).
   const FLAGS = new Set([
     'sentence_opener_variety','cohesion_device_ratio','transition_density','discourse_marker_density',
     'hedging_density','question_ratio','first_person_ratio','char_trigram_entropy','dash_rate','adverb_rate',
     'contraction_rate','citation_style_consistency','burstiness','transition_predictability',
-    'catastrophe_index','metric_flatness_score','arc_resolution_score','comma_splice_rate',
+    'catastrophe_index','metric_flatness_score','arc_resolution_score','sentence_length_variance',
     'char_trigram_profile_divergence',
   ]);
 
-  // Fictional amplitudes for Tiers 1-3, hand-set for this demonstration.
-  // base = baseline |ψᵢ|, sub = submission |ξᵢ|. Codes must stay in tier order.
+  // Fictional amplitudes, hand-set for this demonstration so they tell the
+  // same story as the text: base = baseline |ψᵢ|, sub = submission |ξᵢ|.
+  // A habit that is not flagged stays within 0.12 of its baseline.
   const REAL = {
-    type_token_ratio:[0.668,0.714], hapax_legomena_rate:[0.530,0.548], mean_sentence_length:[0.762,0.701],
-    sentence_length_variance:[0.581,0.502], function_word_ratio:[0.461,0.438], passive_voice_ratio:[0.182,0.382],
-    modal_verb_ratio:[0.284,0.000], stop_word_ratio:[0.438,0.422], avg_word_length:[0.502,0.638],
-    discourse_marker_density:[0.646,0.000], additive_ratio:[0.143,0.112], adversative_ratio:[0.571,0.384],
-    causal_ratio:[0.286,0.211], temporal_ratio:[0.000,0.000], thematic_progression_score:[0.512,0.430],
-    pronoun_reference_density:[0.622,0.489], lexical_chain_density:[0.448,0.612], paragraph_topic_position:[0.833,1.000],
-    avg_paragraph_length:[0.688,0.500], sentence_opener_variety:[0.822,0.000], cohesion_device_ratio:[0.732,0.000],
-    transition_density:[0.522,0.000],
-    epistemic_certainty_ratio:[0.667,0.924], hedging_density:[0.693,0.102], assertion_density:[0.828,1.000],
-    source_integration_style:[0.250,0.400], counter_argument_ratio:[0.182,0.095], claim_density:[0.322,0.612],
-    question_ratio:[0.182,0.000], imperative_density:[0.044,0.022], first_person_ratio:[0.714,0.000],
-    appeal_to_authority_density:[0.388,0.924], conclusion_strategy_score:[0.250,0.500], theological_register_score:[0.622,0.882],
+    // Tier 1 Wording
+    type_token_ratio:[0.668,0.714], hapax_legomena_rate:[0.530,0.548], mean_sentence_length:[0.702,0.712],
+    sentence_length_variance:[0.581,0.064], function_word_ratio:[0.461,0.438], passive_voice_ratio:[0.222,0.308],
+    modal_verb_ratio:[0.284,0.391], stop_word_ratio:[0.438,0.422], avg_word_length:[0.502,0.611],
+    // Tier 2 Flow: formulaic linking words open most paragraphs
+    discourse_marker_density:[0.381,0.862], additive_ratio:[0.143,0.212], adversative_ratio:[0.571,0.488],
+    causal_ratio:[0.286,0.311], temporal_ratio:[0.000,0.000], thematic_progression_score:[0.512,0.430],
+    pronoun_reference_density:[0.622,0.531], lexical_chain_density:[0.448,0.541], paragraph_topic_position:[0.833,0.902],
+    avg_paragraph_length:[0.522,0.618], sentence_opener_variety:[0.822,0.312], cohesion_device_ratio:[0.421,0.811],
+    transition_density:[0.302,0.844],
+    // Tier 3 Tone: softened claims, no questions, no "I"
+    epistemic_certainty_ratio:[0.667,0.572], hedging_density:[0.221,0.793], assertion_density:[0.828,0.731],
+    source_integration_style:[0.250,0.331], counter_argument_ratio:[0.182,0.121], claim_density:[0.322,0.411],
+    question_ratio:[0.364,0.000], imperative_density:[0.044,0.022], first_person_ratio:[0.604,0.041],
+    appeal_to_authority_density:[0.388,0.482], conclusion_strategy_score:[0.250,0.341], theological_register_score:[0.622,0.721],
+    // Tier 4 Punctuation: his dashes are gone; commas, semicolons and colons hold steady
+    char_trigram_entropy:[0.710,0.333], punctuation_diversity:[0.689,0.604], comma_rate:[0.739,0.747],
+    semicolon_colon_rate:[0.643,0.649], parenthetical_rate:[0.566,0.512], dash_rate:[0.618,0.081], quote_rate:[0.368,0.302],
+    // Other flagged habits
+    adverb_rate:[0.412,0.744], contraction_rate:[0.606,0.022], citation_style_consistency:[0.488,0.885],
+    burstiness:[0.603,0.244], transition_predictability:[0.480,0.791], catastrophe_index:[0.772,0.466],
+    metric_flatness_score:[0.410,0.778], arc_resolution_score:[0.588,0.380], comma_splice_rate:[0.317,0.288],
+    char_trigram_profile_divergence:[0.301,0.743],
   };
 
   function hashCode(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
@@ -197,16 +211,16 @@
   TIERS.forEach(tier => {
     tier.features = tier.features.map(([code, name, desc]) => {
       let base, sub, flagged = FLAGS.has(code);
-      if (REAL[code]) {                       // measured Tier 1–3 values
+      if (REAL[code]) {                       // hand-set values above
         base = REAL[code][0]; sub = REAL[code][1];
       } else {                                // deterministic synthesis
         const h = hashCode(code);
         base = +(0.36 + (h % 1000) / 1000 * 0.42).toFixed(3);
         if (flagged) {
-          const down = base > 0.5, mag = 0.30 + ((h >> 8) % 100) / 100 * 0.22;
+          const down = base > 0.5, mag = 0.30 + ((h >>> 8) % 100) / 100 * 0.22;
           sub = +clamp01(base + (down ? -mag : mag)).toFixed(3);
         } else {
-          sub = +clamp01(base + ((((h >> 4) % 100) / 100 - 0.5) * 0.14)).toFixed(3);
+          sub = +clamp01(base + ((((h >>> 4) % 100) / 100 - 0.5) * 0.14)).toFixed(3);
         }
       }
       const obj = { code, name, desc, base, sub, flagged, tier: tier.key, tierName: tier.name, c: tier.c };
