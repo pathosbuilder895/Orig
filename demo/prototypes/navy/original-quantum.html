@@ -319,6 +319,7 @@
         <div class="facts" id="rc-facts"></div>
         <div class="triage">
           <a class="tri-btn packet" id="packet-link" href="original-flagged.html">Prepare conversation packet</a>
+          <a class="tri-btn packet" id="sbs-link" href="original-flagged.html#side-by-side">See it side by side</a>
           <button class="tri-btn ok" type="button" data-act="fine">Looks fine</button>
           <button class="tri-btn talk" type="button" data-act="talk">Have a conversation</button>
           <span class="tri-done" id="tri-done" role="status"></span>
@@ -378,13 +379,14 @@
   // Other students: the same count the review list implies (about 32 habits per unit of distance).
   const OTHER_DIFF=new Set(IS_JAMES||DEV==null?[]:OF.flat.slice().sort((a,b)=>Math.abs(b.sub-b.base)-Math.abs(a.sub-a.base)).slice(0,Math.max(1,Math.round(DEV*32))).map(f=>f.code));
   const differs=f=>IS_JAMES?f.flagged:OTHER_DIFF.has(f.code);
-  const nDiff=OF.flat.filter(differs).length;
+  const nDiff=OF.flat.filter(f=>differs(f)&&!OF.NOT_COMPARED.has(f.code)).length;
 
   // ── James's papers and the numbers counted from them ──
   const DOCS={paper:D.PAPER}; D.PAST.forEach(p=>{DOCS[p.id]=p;});
   const CNT={}; Object.keys(DOCS).forEach(k=>{CNT[k]=D.count(DOCS[k]);});
   const PAST_IDS=D.PAST.map(p=>p.id);
   const fmt1=n=>n===0?'0':(Math.round(n*10)/10).toFixed(1);
+  const rg=(lo,hi)=>lo===hi?lo:lo+' to '+hi;
   const range=get=>{const v=PAST_IDS.map(id=>get(CNT[id]));return [Math.min(...v),Math.max(...v)];};
 
   // Marking a habit inside a paragraph (always the whole paragraph).
@@ -399,7 +401,7 @@
      val:c=>c.sentenceSwing, mark:markSentences,
      line:'how far a sentence usually sits from the average length',
      desc:'How much sentence lengths change from one sentence to the next. Each sentence below is marked with its length in words.',
-     say:(t,lo,hi)=>'This paper’s sentences hardly change in length: they sit about '+t+' words from the average, against '+lo+' to '+hi+' words in his past papers.',
+     say:(t,lo,hi)=>'This paper’s sentences hardly change in length: they sit about '+t+' words from the average, against '+rg(lo,hi)+' words in his past papers.',
      notice:'every sentence in this paper is '+Math.min(...CNT.paper.sentenceLengths)+' to '+Math.max(...CNT.paper.sentenceLengths)+' words long. In his past papers James puts very short sentences (“They are.”) next to long, winding ones. Ask how the paper was written before drawing anything from it.',
      ask:'Your sentences here are all about the same length, and in class you mix short and long ones. Walk me through how you wrote this one.',
      ex:{paper:[0,5,9],past:[['p1',0],['p2',0],['p3',3]]}},
@@ -407,7 +409,7 @@
      val:c=>c.hedgeRate, mark:markRe(D.HEDGE),
      line:'perhaps, may, it seems, appears',
      desc:'Words that soften a claim: perhaps, may, might, it seems, appears to.',
-     say:(t,lo,hi)=>'This paper softens its claims far more often: '+t+' softening words per 100 words, against '+lo+' to '+hi+' in his past papers.',
+     say:(t,lo,hi)=>'This paper softens its claims far more often: '+t+' softening words per 100 words, against '+rg(lo,hi)+' in his past papers.',
      notice:'James usually states a position flatly and defends it (“Cyril meant what he said.”). Here most claims come with a “perhaps” or a “may”.',
      ask:'In paragraph 5 you say Cyril “may have intended” this. What do you think he meant?',
      ex:{paper:[4,12,8],past:[['p1',2],['p3',2],['p2',1]]}},
@@ -423,7 +425,7 @@
      val:c=>c.dashRate, mark:markRe(/\u2014/g),
      line:'dashes that break into a sentence',
      desc:'Long dashes that interrupt or extend a sentence \u2014 like this.',
-     say:(t,lo,hi)=>CNT.paper.dashes===0?'This paper has no dashes in '+CNT.paper.words+' words. His past papers use '+lo+' to '+hi+' per 100 words.':'This paper uses far fewer dashes: '+t+' per 100 words, against '+lo+' to '+hi+' in his past papers.',
+     say:(t,lo,hi)=>CNT.paper.dashes===0?'This paper has no dashes in '+CNT.paper.words+' words. His past papers use '+rg(lo,hi)+' per 100 words.':'This paper uses far fewer dashes: '+t+' per 100 words, against '+rg(lo,hi)+' in his past papers.',
      notice:'dashes run through all three of his approved papers, including the one written in class. This paper has none.',
      ask:'You usually use dashes a lot. Did you change how you write, or did someone edit this?',
      ex:{paper:[1,3,10],past:[['p1',2],['p2',0],['p3',3]]}},
@@ -431,7 +433,7 @@
      val:c=>c.questions, mark:markQuestions,
      line:'questions asked in the paper',
      desc:'Sentences that ask a question, including questions the writer then answers.',
-     say:(t,lo,hi)=>'This paper asks no questions in '+CNT.paper.sentences+' sentences. Each of his past papers asks '+lo+' to '+hi+'.',
+     say:(t,lo,hi)=>'This paper asks no questions in '+CNT.paper.sentences+' sentences. Each of his past papers asks '+rg(lo,hi)+'.',
      notice:'James likes to ask a question and answer it (“So has God’s word failed?”). This paper never does.',
      ask:'What question were you trying to answer in this paper?',
      ex:{paper:[0,6,12],past:[['p1',2],['p2',3],['p3',3]]}},
@@ -439,26 +441,24 @@
      val:c=>c.meanSentence, mark:markSentences,
      line:'words per sentence, on average',
      desc:'How many words a sentence has, on average.',
-     say:(t,lo,hi)=>'About the same as before: '+t+' words per sentence on average, against '+lo+' to '+hi+' in his past papers.',
+     say:(t,lo,hi)=>'About the same as before: '+t+' words per sentence on average, against '+rg(lo,hi)+' in his past papers.',
      notice:'look at this next to variation in sentence length. The average is the same as his past papers; what changed is that every sentence sits close to it.',
      ex:{paper:[2,6],past:[['p3',2],['p1',3]]}},
     {code:'comma_rate',kind:'same',name:'Commas',unit:'per 100 words',
      val:c=>c.commaRate, mark:markRe(/,/g),
      line:'commas per 100 words',
      desc:'How often commas appear.',
-     say:(t,lo,hi)=>'About the same as before: '+t+' commas per 100 words, against '+lo+' to '+hi+' in his past papers.',
+     say:(t,lo,hi)=>'About the same as before: '+t+' commas per 100 words, against '+rg(lo,hi)+' in his past papers.',
      notice:'not every habit moved. Commas are used about as often as in his approved papers.',
      ex:{paper:[2,6],past:[['p1',0],['p2',1]]}},
     {code:'semicolon_colon_rate',kind:'same',name:'Semicolons and colons',unit:'per 100 words',
-     val:c=>(c.semis||0), mark:markRe(/[;:]/g),
+     val:c=>c.semis, mark:markRe(/[;:]/g),
      line:'rare, as before',
      desc:'How often semicolons and colons appear.',
-     say:(t,lo,hi)=>'Rare, as before: '+t+' per 100 words, against '+lo+' to '+hi+' in his past papers.',
+     say:(t,lo,hi)=>'Rare, as before: '+t+' per 100 words, against '+rg(lo,hi)+' in his past papers.',
      notice:'James uses these rarely, and this paper does too.',
      ex:{paper:[7],past:[['p1',2],['p3',1]]}}
   ];
-  // semicolons and colons per 100 words (counted here; the shared counter does not need it)
-  Object.keys(DOCS).forEach(k=>{const tx=DOCS[k].paras.join(' ');CNT[k].semis=(tx.match(/[;:]/g)||[]).length/CNT[k].words*100;});
   const HB=new Map(HABITS.map(h=>[h.code,h]));
   HABITS.forEach(h=>{
     h.t=h.val(CNT.paper); [h.lo,h.hi]=range(h.val);
@@ -495,11 +495,11 @@
     }
     if(!noBase){
       facts.push('Distance from '+(IS_JAMES?'his':'their')+' usual writing: <b>'+Math.round(DEV*100)+'</b> on a 0 to 100 scale<span class="chip-prelim">PRELIMINARY · UNVALIDATED · NOT A JUDGMENT</span>');
-      facts.push('Outside the range of '+(IS_JAMES?'his':'their')+' past papers on <b>'+nDiff+' of '+OF.total+'</b> habits.');
+      facts.push('Outside the range of '+(IS_JAMES?'his':'their')+' past papers on <b>'+nDiff+' of '+OF.compared+'</b> habits compared.');
       facts.push('How often this reading is right has not been measured on student writing yet.');
     }
     $('rc-facts').innerHTML=facts.map(x=>'<div>'+x+'</div>').join('');
-    if(!IS_JAMES||f!=='high') $('packet-link').hidden=true;
+    if(!IS_JAMES||f!=='high'){ $('packet-link').hidden=true; $('sbs-link').hidden=true; }
     $('pc-title').textContent=IS_JAMES?'“The Hypostatic Union”':'Latest paper';
     $('pc-meta').innerHTML=IS_JAMES?esc(NAME)+' · THEO 301<br>take-home · 24 Mar 2026 · '+CNT.paper.words+' words':esc(NAME)+(COURSE?' · '+esc(COURSE):'');
     $('voice-link').textContent='Voice baseline: how '+FIRST+' writes →';
@@ -515,18 +515,18 @@
       s:t.features.reduce((a,f)=>a+subOf(f),0)/t.features.length,
       listed:!!listedByTier[t.key]})));
     const M=PTS.length; let hi=null,hg=null,cx=0,cy=0,R=0;
-    const ang=k=>(k/M)*Math.PI*2-Math.PI/2;
+    const ang=k=>((k+0.5)/M)*Math.PI*2-Math.PI/2;
     const poly=sel=>PTS.map((p,k)=>({x:cx+sel(p)*R*Math.cos(ang(k)),y:cy+sel(p)*R*Math.sin(ang(k))}));
-    function size(){const r=canvas.getBoundingClientRect();if(!r.width)return;const dpr=Math.min(devicePixelRatio||1,2);canvas.width=r.width*dpr;canvas.height=r.height*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);cx=r.width/2;cy=r.height/2;R=Math.min(cx,cy)-38;draw();}
+    function size(){const r=canvas.getBoundingClientRect();if(!r.width)return;const dpr=Math.min(devicePixelRatio||1,2);canvas.width=r.width*dpr;canvas.height=r.height*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);cx=r.width/2;cy=r.height/2;R=Math.min(cx,cy)-46;draw();}
     function draw(){ctx.clearRect(0,0,cx*2,cy*2);
       GROUPS.forEach(g=>{const idx=PTS.map((p,k)=>p.g===g?k:-1).filter(k=>k>=0);
         const a0=ang(idx[0])-Math.PI/M,a1=ang(idx[idx.length-1])+Math.PI/M,col=GROUP_META[g].c;
         ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,R,a0,a1);ctx.closePath();ctx.fillStyle=col+(hg===g?'2a':(hg?'06':'0e'));ctx.fill();
         ctx.beginPath();ctx.arc(cx,cy,R+3,a0+0.02,a1-0.02);ctx.strokeStyle=col+(hg===g?'ff':(hg?'33':'88'));ctx.lineWidth=hg===g?3:2;ctx.stroke();});
       [0.25,0.5,0.75,1].forEach(rr=>{ctx.beginPath();ctx.arc(cx,cy,R*rr,0,Math.PI*2);ctx.strokeStyle='rgba(245,239,224,0.08)';ctx.lineWidth=1;ctx.stroke();});
-      ctx.font='600 9.5px "EB Garamond",Georgia,serif';ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.font='600 9.5px "EB Garamond",Georgia,serif';ctx.textBaseline='middle';
       PTS.forEach((p,k)=>{const a=ang(k);ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+R*Math.cos(a),cy+R*Math.sin(a));ctx.strokeStyle=hi===k?p.c:'rgba(245,239,224,0.06)';ctx.lineWidth=hi===k?1.5:1;ctx.stroke();
-        ctx.fillStyle=hi===k?'#f5efe0':(p.listed?'#f0a594':'rgba(245,239,224,0.5)');ctx.fillText(p.label,cx+(R+19)*Math.cos(a),cy+(R+13)*Math.sin(a));});
+        ctx.fillStyle=hi===k?'#f5efe0':(p.listed?'#f0a594':'rgba(245,239,224,0.5)');const ca=Math.cos(a);ctx.textAlign=ca>0.15?'left':ca<-0.15?'right':'center';ctx.fillText(p.label,cx+(R+7)*ca,cy+(R+11)*Math.sin(a));});
       const sp=poly(p=>p.s);ctx.beginPath();sp.forEach((p,k)=>k?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();ctx.fillStyle='rgba(201,160,40,0.22)';ctx.fill();ctx.strokeStyle='rgba(224,190,85,0.95)';ctx.lineWidth=1.8;ctx.stroke();
       const bp=poly(p=>p.b);ctx.beginPath();bp.forEach((p,k)=>k?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();ctx.strokeStyle='rgba(139,168,221,0.95)';ctx.lineWidth=1.5;ctx.setLineDash([4,3]);ctx.stroke();ctx.setLineDash([]);
       sp.forEach((p,k)=>{ctx.beginPath();ctx.arc(p.x,p.y,hi===k?4:2.6,0,Math.PI*2);ctx.fillStyle=PTS[k].c;ctx.fill();ctx.strokeStyle='#0d1530';ctx.lineWidth=1.2;ctx.stroke();});}
@@ -555,8 +555,8 @@
     const groups=[...wrap.querySelectorAll('.tgrp')], chips=[...wrap.querySelectorAll('.tchip')];
     function openGroup(grp,on){grp.classList.toggle('shut',!on);const x=grp.querySelector('.tgrp-x');x.setAttribute('aria-expanded',on?'true':'false');x.querySelector('.arw').textContent=on?'▾':'▸';}
     groups.forEach(grp=>grp.querySelector('.tgrp-x').addEventListener('click',()=>openGroup(grp,grp.classList.contains('shut'))));
-    // Start with only the families that hold a listed habit open (all, for other students).
-    groups.forEach(grp=>openGroup(grp,!IS_JAMES||TIERS.some(t=>t.group===grp.dataset.g&&listedByTier[t.key])));
+    // Start with Surface open and Discourse and Rhetoric folded, as the pilot does.
+    groups.forEach(grp=>openGroup(grp,grp.dataset.g==='Surface'));
     const sw=[...document.querySelectorAll('#ts-sw button')];
     sw.forEach(b=>b.addEventListener('click',()=>{const g=b.dataset.g;
       sw.forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));
@@ -591,7 +591,7 @@
     body.innerHTML='<div class="hl-bal"><span class="d">'+DIFF.length+' habits on the list</span><span class="s">'+SAME.length+' held steady</span></div>'+
       '<h3 class="d">LOOKS DIFFERENT</h3><ul class="gl-list">'+DIFF.map((h,i)=>row(h,i,'diff')).join('')+'</ul>'+
       '<h3 class="s">STILL LIKE THEM</h3><ul class="gl-list">'+SAME.map((h,i)=>row(h,i,'same')).join('')+'</ul>'+
-      '<p class="hl-foot">Original found '+nDiff+' of '+OF.total+' habits outside James’s usual range; these five are furthest from it. Click a tier on the left to see any of the others.</p>';
+      '<p class="hl-foot">Original found '+nDiff+' of the '+OF.compared+' habits it compared outside James’s usual range; these five are furthest from it. Click a tier on the left to see any of the others.</p>';
     $('show-right-sub').textContent=DIFF.length+' ? · '+SAME.length+' ✓';
   })();
   $('show-left-sub').textContent=IS_JAMES?DIFF.length+' ?':'';

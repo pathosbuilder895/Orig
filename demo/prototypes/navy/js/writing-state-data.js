@@ -20,10 +20,10 @@
       'Additionally, the controversy with Nestorius brought these differences into sharp and public focus. The title Theotokos soon became the most visible point of disagreement between the parties. Nestorius appeared to prefer the title Christotokos as a safeguard for the human nature. Cyril regarded this preference as a serious denial of the true unity of Christ.',
       'In addition, the Formula of Reunion in 433 offered a possible path toward agreement. It clearly affirmed the unity of the person while also acknowledging the two natures. This compromise, for a time, may have reduced the tension between the two schools. It did not, however, fully or finally settle the underlying theological questions of the debate.',
       'Consequently, the Council of Chalcedon was convened to address the continuing dispute in 451. The council, in turn, received the Tome of Leo as a faithful statement of orthodox teaching. Leo described each nature as acting in full communion with the other in Christ. This language would seem to balance the concerns of both theological traditions.',
-      'Furthermore, the definition itself is marked by a remarkable degree of careful balance. It is, in the final analysis, a doctrine of careful equilibrium maintained across many centuries. The four adverbs of the definition set clear and firm limits on what may be said. Each adverb perhaps guards against a particular error in the earlier Christology.',
+      'Furthermore, the definition itself is marked by a remarkable degree of careful balance. It is, in the final analysis, a doctrine of careful equilibrium maintained across many centuries. The four adverbs of the definition set clear and firm limits on what can be said. Each adverb perhaps guards against a particular error in the earlier Christology.',
       'Moreover, the definition does not attempt to explain how the union takes place. It appears to describe the boundaries of the mystery rather than its inner workings. This deliberate restraint may be one of the main reasons for its lasting authority in the church. It leaves room, however, for continued reflection within the limits that it carefully sets.',
       'Additionally, the reception of Chalcedon was not uniform across the whole of the church. Several communities, in Egypt and Syria, rejected the definition as a concession to Nestorius. These painful divisions have continued in various forms to the present day. Recent ecumenical dialogue has perhaps narrowed the distance between these traditions considerably.',
-      'In addition, the communication of attributes follows logically from the union of the natures. Consequently, what is said of one nature may be said of the one person. This principle, in turn, allows the church to say that God was truly born, and suffered. It also seems to protect the unity of Christ that the definition was written to defend.',
+      'In addition, the communication of attributes follows logically from the union of the natures. Consequently, what is said of one nature can be said of the one person. This principle, in turn, allows the church to say that God was truly born, and suffered. It also seems to protect the unity of Christ that the definition was written to defend.',
       'Furthermore, one might suggest that the definition appears to leave room for later development. It would seem that later councils tend to confirm this reading of the text. The Third Council of Constantinople in 681 may be understood as an extension of the settlement. Its teaching on the two wills of Christ clearly follows the same pattern of balance.',
       'In conclusion, the doctrine of the hypostatic union stands as a lasting theological synthesis. It holds together the divine and human natures without any confusion or division. Its careful language, in turn, has perhaps guided Christian reflection for more than fifteen centuries. It remains, even today, an essential foundation for orthodox Christology in the church.'
     ]
@@ -48,7 +48,7 @@
       ] },
     { id: 'p3', title: 'Response Paper: Hermeneutics', when: 'instructor verified · 16 Mar 2026', kind: 'past',
       paras: [
-        'Every reader arrives with a prior reading. Gadamer’s point is not that our assumptions are a regrettable fog we should try to wipe off the glass before we begin, but that without them we could not see the text as a text at all. The fog is the eye.',
+        'Every reader arrives with a prior reading. Gadamer’s point is not that our assumptions are a regrettable fog we should try to wipe off the glass before we begin, but that without them we would never see the text as a text at all. The fog is the eye.',
         'When he calls understanding a “fusion of horizons”, he is describing a meeting, not a surrender; the word is fusion, not replacement.',
         'The obvious worry is that this licenses any reading at all. It does not. A horizon can be widened by the text and found wrong by it, which is precisely what a bad reading cannot survive.',
         'I learned this with Jonah. I read it for years as a fish story with a moral attached. Then I read it again after a summer with refugees, and the last verse \u2014 the question God asks and Jonah never answers \u2014 would not leave me alone. Was the book about the fish at all?',
@@ -77,10 +77,11 @@
       dashRate: per100((text.match(/\u2014/g) || []).length),
       hedges: (text.match(HEDGE) || []).length,
       hedgeRate: per100((text.match(HEDGE) || []).length),
-      linkOpeners: doc.paras.filter(p => LINK.test(p)).length + sents.filter(s => LINK.test(s)).length - doc.paras.filter(p => LINK.test(p)).length,
+      linkOpeners: sents.filter(s => LINK.test(s)).length,
       linkParas: doc.paras.filter(p => LINK.test(p)).length,
       questions: sents.filter(s => /\?[”"]?$/.test(s)).length,
       commaRate: per100((text.match(/,/g) || []).length),
+      semis: per100((text.match(/[;:]/g) || []).length),
       paraLength: n / doc.paras.length
     };
   }

@@ -164,7 +164,8 @@
     ]},
   ];
 
-  // Curated flags for this (deviating) submission: 19 of 97. Each one's
+  // Curated flags for this (deviating) submission: 19 of the 90 habits
+  // compared (NOT_COMPARED below are never compared with past papers). Each one's
   // direction below matches James's paper and past papers as written out in
   // js/writing-state-data.js (tests pin the listed ones).
   const FLAGS = new Set([
@@ -172,7 +173,7 @@
     'hedging_density','question_ratio','first_person_ratio','char_trigram_entropy','dash_rate','adverb_rate',
     'contraction_rate','citation_style_consistency','burstiness','transition_predictability',
     'catastrophe_index','metric_flatness_score','arc_resolution_score','sentence_length_variance',
-    'char_trigram_profile_divergence',
+    'avg_word_length',
   ]);
 
   // Fictional amplitudes, hand-set for this demonstration so they tell the
@@ -182,7 +183,7 @@
     // Tier 1 Wording
     type_token_ratio:[0.668,0.714], hapax_legomena_rate:[0.530,0.548], mean_sentence_length:[0.702,0.712],
     sentence_length_variance:[0.581,0.064], function_word_ratio:[0.461,0.438], passive_voice_ratio:[0.222,0.308],
-    modal_verb_ratio:[0.284,0.391], stop_word_ratio:[0.438,0.422], avg_word_length:[0.502,0.611],
+    modal_verb_ratio:[0.284,0.391], stop_word_ratio:[0.438,0.422], avg_word_length:[0.502,0.721],
     // Tier 2 Flow: formulaic linking words open most paragraphs
     discourse_marker_density:[0.381,0.862], additive_ratio:[0.143,0.212], adversative_ratio:[0.571,0.488],
     causal_ratio:[0.286,0.311], temporal_ratio:[0.000,0.000], thematic_progression_score:[0.512,0.430],
@@ -201,7 +202,7 @@
     adverb_rate:[0.412,0.744], contraction_rate:[0.606,0.022], citation_style_consistency:[0.488,0.885],
     burstiness:[0.603,0.244], transition_predictability:[0.480,0.791], catastrophe_index:[0.772,0.466],
     metric_flatness_score:[0.410,0.778], arc_resolution_score:[0.588,0.380], comma_splice_rate:[0.317,0.288],
-    char_trigram_profile_divergence:[0.301,0.743],
+    char_trigram_profile_divergence:[0.301,0.388],
   };
 
   function hashCode(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
@@ -247,9 +248,17 @@
   };
   TIERS.forEach(t => { t.group = GROUPS[t.key] || 'Surface'; });
 
+  // The comparison measurements (original/constants.py MUSICAL_COMPARISON_CODES
+  // + COMPARISON_CODES) are not computed for past papers, so the product never
+  // compares them: at most 90 of the 97 enter a score.
+  const NOT_COMPARED = new Set(['argument_sequence_likelihood','semantic_centroid_proximity',
+    'error_kl_divergence','stumble_rate_consistency','punctuation_error_ratio',
+    'char_trigram_profile_divergence','function_word_profile_divergence']);
+
   window.OriginalFeatures = {
     tiers: TIERS, flat, byCode, FLAGS, tierAvg,
-    total: flat.length,
+    total: flat.length, NOT_COMPARED,
+    compared: flat.filter(f => !NOT_COMPARED.has(f.code)).length,
     flaggedCount: flat.filter(f => f.flagged).length,
   };
 })();

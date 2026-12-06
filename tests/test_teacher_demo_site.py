@@ -229,3 +229,18 @@ def test_writing_state_habits_point_the_same_way_as_the_text():
         assert abs(sub - base) <= 0.12 and f"'{code}'" not in flags, code
     packet = (SUITE / "original-flagged.html").read_text()
     assert "dashes far more" not in packet and "None in this paper" in packet
+
+
+def test_student_view_shows_the_same_paper_the_teacher_sees():
+    """My work's excerpt of the take-home paper must be the paper the teacher's
+    Writing State reads, not a different version of it."""
+    data = (SUITE / "js/writing-state-data.js").read_text()
+    paper = data.split("const PAST = [", 1)[0]
+    work = (SUITE / "original-my-work.html").read_text()
+    hypo = work.split("{id:'hypo'", 1)[1].split("{id:'aug'", 1)[0]
+    paras = re.findall(r'^      "(.+)",?$', hypo, re.M)
+    assert paras
+    for para in paras:
+        plain = re.sub(r"\[\w+\|([^\]]+)\]", r"\1", para)
+        assert plain in paper, plain[:60]
+    assert "\\u2014" not in hypo and "&mdash;" not in hypo

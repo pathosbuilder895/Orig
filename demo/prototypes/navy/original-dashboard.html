@@ -393,7 +393,7 @@
       $('sum-stu').style.display='block';
       $('sum-stu').innerHTML='<div class="card-t">'+name+' <span style="font-family:var(--mono);font-size:.62rem;color:var(--dim-2);letter-spacing:.08em;">'+s.course+'</span></div><p>'+s.summary+'</p>';
       $('stat1-l').textContent='Tiers flagged'; $('features-num').textContent=s.tiersFlagged; $('stat1-u').textContent='of 16 analysed';
-      $('stat2-l').textContent='Habits outside range'; $('flag-count').textContent=s.habits; $('stat2-u').textContent='of 97 measured';
+      $('stat2-l').textContent='Habits outside range'; $('flag-count').textContent=s.habits; $('stat2-u').textContent='of 90 compared';
       $('trend-t').textContent='Tier States'; $('trend-s').textContent='deviation by tier · T1–T16'; $('trend-num').textContent=(s.dev/100).toFixed(2);
       $('bars').classList.add('tiers');
       $('bars').innerHTML=s.tiers.map((v,i)=>{
