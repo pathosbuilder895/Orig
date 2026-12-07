@@ -122,7 +122,10 @@ def draw(measurement: str, split: str, per_habit: int, seed: int, codes=None) ->
     items = []
     for code in sorted(pool):
         places = pool[code]
-        rng.shuffle(places)
+        # Order by a hash of the item id, not a shuffle: a place marked under
+        # two measurements gets the same rank in both, so a sample drawn after
+        # a fix reuses as many labelled places as it can.
+        places.sort(key=lambda p: hashlib.sha256(f"{seed}|{p['id']}".encode()).hexdigest())
         # Round-robin over authors so the sample is not one prolific author.
         by_author: dict[str, list[dict]] = {}
         for p in places:
