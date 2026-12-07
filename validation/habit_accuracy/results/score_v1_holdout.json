@@ -1,0 +1,684 @@
+[
+ {
+  "code": "abbreviation_tendency",
+  "drawn": 40,
+  "right": 37,
+  "wrong": 3,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.925,
+  "interval": [
+   0.801,
+   0.974
+  ],
+  "verdict": "pass",
+  "wrong_examples": [
+   "We read again in Acts [[v]]. 3, “But Peter said, Ananias, why hath Satan filled thine heart _to lie to_ the Holy Ghost, and to keep back part of the price of the land?” Here we have the Holy Spirit represented as one who can be lied to.",
+   "lasciviousness, idolatry, witchcraft, hatred, variance, emulations, wrath, strife, seditions, heresies, envyings, murders, drunkenness, revellings, and such like.” Gal. [[v]]. 19, 20, 21.) With a will that is perverted, set upon pleasing itself, rather than pleasing God.",
+   "(“The fruit of the Spirit is love, joy, peace, long-suffering, gentleness, goodness, faith, meekness, temperance: against such there is no law.” Gal. [[v]]. 22, 23); a will that is in harmony with the will of God, that delights to do the things that please Him."
+  ]
+ },
+ {
+  "code": "additive_ratio",
+  "drawn": 40,
+  "right": 27,
+  "wrong": 13,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.675,
+  "interval": [
+   0.52,
+   0.799
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "The fugitive-slave clause of the Constitution and the laws for the suppression of the foreign slave trade are each [[as well]] enforced, perhaps, as any law can ever be in a community where the moral Sense of the people imperfectly supports the law itself.",
+   "In conjunction with an executive council, he appoints the members of the judiciary department, and forms a court of impeachment for trial of all officers, judiciary [[as well]] as executive.",
+   "This comes out in what has been already said, namely, that we _must accept Jesus as Lord_ [[as well]] as Saviour."
+  ]
+ },
+ {
+  "code": "adversative_ratio",
+  "drawn": 40,
+  "right": 27,
+  "wrong": 13,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.675,
+  "interval": [
+   0.52,
+   0.799
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "Did you ever tell your father that you tried to believe him?\" After I had dwelt a [[while]] upon the matter, they admitted that such language would have been an insult to their father.",
+   "Still, if there were a class of men who, having no choice of sides in the contest, were anxious only to have quiet and comfort for themselves [[while]] it rages, and to fall in with the victorious side at the end of it without loss to themselves, their advice as to the mode of conducting the contest would be precisely such as his is.",
+   "It was not the April shower that did it, or the sweet May sunshine, [[but]] the rough wind shaking the tree to and fro, causing its roots to strike deeper and to take a firmer hold."
+  ]
+ },
+ {
+  "code": "appeal_to_authority_density",
+  "drawn": 40,
+  "right": 3,
+  "wrong": 37,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.075,
+  "interval": [
+   0.026,
+   0.199
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "I was elected contrary to their liking; and accordingly, so far as it was legally possible, they had taken seven [[States]] out of the Union, had seized many of the United States forts, and had fired upon the United States flag, all before I was inaugurated, and, of course, before I had done any official act whatever.",
+   "...r was absolutely necessary for the purposes of the federal government, have exhausted themselves in a secondary inquiry into the possible consequences of the proposed degree of power to the governments of the particular [[States]].",
+   "against the United States, and that all commercial intercourse between the same and the inhabitants thereof, with the exceptions aforesaid, and the citizens of other [[States]] and other parts of the United States was unlawful and would remain unlawful until such insurrection should cease or be suppressed, and that all goods and chattels, wares and"
+  ]
+ },
+ {
+  "code": "assertion_density",
+  "drawn": 40,
+  "right": 10,
+  "wrong": 30,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.25,
+  "interval": [
+   0.142,
+   0.402
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "But if Sigel be sent forward to you, and McDowell (as he [[must]]) be put to other work, Jackson will break through at Front Royal again.",
+   "But we must not only receive Jesus as Saviour, we [[must]] also receive Him as Lord.",
+   "The person for whom Jesus is an accepted Substitute [[must]] go free; none can touch him; he is clear."
+  ]
+ },
+ {
+  "code": "causal_ratio",
+  "drawn": 40,
+  "right": 26,
+  "wrong": 14,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.65,
+  "interval": [
+   0.495,
+   0.779
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "The rebellion [[thus]] begun soon ran into the present civil war; and, in certain respects, it began on very unequal terms between the parties.",
+   "The friend of popular governments never finds himself [[so]] much alarmed for their character and fate, as when he contemplates their propensity to this dangerous vice.",
+   "Ay! truly [[so]], for when God spake to his servant Noah, in that day when all the cattle came out of the ark, we find him saying, \"I establish my covenant with you, and with your seed after you; and with every living creature that is w..."
+  ]
+ },
+ {
+  "code": "claim_density",
+  "drawn": 40,
+  "right": 31,
+  "wrong": 9,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.775,
+  "interval": [
+   0.625,
+   0.877
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "Will you make him a liar now, or will you believe his word?\" While I [[thus]] spoke, one of them started as if astonished, and she startled us all as she cried, \"O sir, I see it all; I am saved!",
+   "But it is only in the power of the Holy Spirit that we can [[thus]] apprehend it.",
+   "It is [[thus]] with Christians."
+  ]
+ },
+ {
+  "code": "comma_rate",
+  "drawn": 40,
+  "right": 40,
+  "wrong": 0,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 1.0,
+  "interval": [
+   0.912,
+   1.0
+  ],
+  "verdict": "pass",
+  "wrong_examples": []
+ },
+ {
+  "code": "comma_splice_rate",
+  "drawn": 40,
+  "right": 1,
+  "wrong": 39,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.025,
+  "interval": [
+   0.004,
+   0.129
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "[[I do not doubt that the sentiments, you have expressed will be sustained by your great nation; and, on the other hand, I have no hesitation in assuring you that they will excite admiration, esteem, and the most reciprocal feelings of friendship among the American people.]]",
+   "[[As little will it avail us, that they are chosen by ourselves.]]",
+   "[[If you have been in ministry for any length of time, you have probably sat with someone who is experiencing exactly that, and you have had to find something true to say to them.]]"
+  ]
+ },
+ {
+  "code": "contraction_rate",
+  "drawn": 40,
+  "right": 0,
+  "wrong": 40,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.0,
+  "interval": [
+   0.0,
+   0.088
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "[[Franklin's]] single division did not reach you in ten days after I ordered it.",
+   "Justification is God's act of declaring the sinner forgiven on the basis of [[Christ's]] atoning work.",
+   "We wish to be going home ourselves to the heavenly [[Father's]] house and its many mansions; but concerning the departed we rejoice before the Lord as with the joy of harvest."
+  ]
+ },
+ {
+  "code": "counter_argument_ratio",
+  "drawn": 40,
+  "right": 29,
+  "wrong": 11,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.725,
+  "interval": [
+   0.572,
+   0.839
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "[[Expect grace in your converts; but do not look to see glory in them just yet.]]",
+   "[[The door was open; but he pleaded even with tears to be allowed to stay where he had been so long.]]",
+   "[[But we read in Acts iv. 8, “Then Peter, _filled with the Holy Ghost_, said unto them, etc.” Here we read again that Peter was filled with the Holy Ghost.]]"
+  ]
+ },
+ {
+  "code": "dash_rate",
+  "drawn": 40,
+  "right": 37,
+  "wrong": 3,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.925,
+  "interval": [
+   0.801,
+   0.974
+  ],
+  "verdict": "pass",
+  "wrong_examples": [
+   "MY DEAR SIR:[[--]]The recent movement of your army is ended without effecting its object, except, perhaps, some important breakings of the enemy's communications.",
+   "...standing; And, lo, it was all grown over with thorns, and nettles had covered the face thereof, and the stone wall thereof was broken down. Then I saw, and considered it well: I looked upon it, and received instruction.\"[[--]]PROVERBS 24:30-32.",
+   "P.S.[[--]]Yours, preferring Mount Jackson to Harrisonburg, is just received."
+  ]
+ },
+ {
+  "code": "discourse_marker_density",
+  "drawn": 40,
+  "right": 26,
+  "wrong": 14,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.65,
+  "interval": [
+   0.495,
+   0.779
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "I was elected contrary to their liking; and accordingly, [[so]] far as it was legally possible, they had taken seven States out of the Union, had seized many of the United States forts, and had fired upon the United States flag, all before I was inaugurated, and, of course, before I...",
+   "Entire sanctification—Wesley's most distinctive and most contested doctrine—is the claim that the love of God can [[so]] fill the believer's heart that the inclination to sin is overcome.",
+   "The [[second]] expedient is as impracticable as the first would be unwise."
+  ]
+ },
+ {
+  "code": "epistemic_certainty_ratio",
+  "drawn": 40,
+  "right": 14,
+  "wrong": 26,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.35,
+  "interval": [
+   0.221,
+   0.505
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "With all possible respect for you, I [[must]] think General Wright's military opinion is the better.",
+   "In pastoral ministry, I have found that people struggling with guilt need to hear the word of pardon [[clearly]].",
+   "It overlooks the fact so [[clearly]] stated and carefully elucidated that while there is “the same Spirit” there are “diversities of gifts” “diversities of administrations” “diversities of workings” (1 Cor. xii. 4-6) and that “not all are prophets” and “no..."
+  ]
+ },
+ {
+  "code": "first_person_ratio",
+  "drawn": 40,
+  "right": 40,
+  "wrong": 0,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 1.0,
+  "interval": [
+   0.912,
+   1.0
+  ],
+  "verdict": "pass",
+  "wrong_examples": []
+ },
+ {
+  "code": "hedging_density",
+  "drawn": 40,
+  "right": 10,
+  "wrong": 30,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.25,
+  "interval": [
+   0.142,
+   0.402
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "I hail this interchange of sentiment, therefore, as an augury that whatever else may happen, whatever misfortune [[may]] befall your country or my own, the peace and friendship which now exist between the two nations will be, as it shall be my desire to make them, perpetual.",
+   "Had they attempted to enumerate the particular powers or means not necessary or proper for carrying the general powers into execution, the task [[would]] have been no less chimerical; and would have been liable to this further objection, that every defect in the enumeration would have been equivalent to a positive grant of authority.",
+   "But he believed that the root of sin—the self-centered orientation of the will away from God—[[could]] be genuinely healed in this life by the fullness of the Holy Spirit."
+  ]
+ },
+ {
+  "code": "imperative_density",
+  "drawn": 40,
+  "right": 31,
+  "wrong": 9,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.775,
+  "interval": [
+   0.625,
+   0.877
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "[[Love is the sum of holiness, the fulfilling of the law (Rom. xiii. 10); love is what we all most need in our relations to God, to Jesus Christ and to one another; and it is the work of the Holy Spirit to root and ground our lives in love.]]",
+   "[[Let us settle it in our minds that God’s guidance is _clear_ guidance. “God is light, and in Him is no darkness at all” (1 John i. 5).]]",
+   "[[Trust in the living God is the bullion out of which heroism is coined.]]"
+  ]
+ },
+ {
+  "code": "latinate_ratio",
+  "drawn": 40,
+  "right": 29,
+  "wrong": 11,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.725,
+  "interval": [
+   0.572,
+   0.839
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "the covenant, wherewith he was sanctified, an unholy thing, and hath _done despite unto_ the Spirit of grace?” Here we are told that the Holy Spirit is “done despite unto” (“[[treated]] with contumely”—Thayer’s Greek-English Lexicon of the New Testament).",
+   "The concept of prevenient grace distinguishes the Wesleyan account from both [[Calvinist]] and Pelagian alternatives.",
+   "Believing that you of the border States hold more power for good than any other equal number of members, I feel it a duty which I cannot justifiably [[waive]] to make this appeal to you."
+  ]
+ },
+ {
+  "code": "mean_sentence_length",
+  "drawn": 40,
+  "right": 36,
+  "wrong": 4,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.9,
+  "interval": [
+   0.769,
+   0.96
+  ],
+  "verdict": "pass",
+  "wrong_examples": [
+   "[[LEXINGTON, Mo., JULY 21, 1863 HON.]]",
+   "[[II. _In our being rooted and grounded in love_ (v. 17).]]",
+   "[[CHAPTER XIV.]]"
+  ]
+ },
+ {
+  "code": "modal_verb_ratio",
+  "drawn": 40,
+  "right": 36,
+  "wrong": 4,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.9,
+  "interval": [
+   0.769,
+   0.96
+  ],
+  "verdict": "pass",
+  "wrong_examples": [
+   "He heard that there was a great [[need]] of ministers in the northwest in America.",
+   "They do not [[need]] more conditions.",
+   "Love is the sum of holiness, the fulfilling of the law (Rom. xiii. 10); love is what we all most [[need]] in our relations to God, to Jesus Christ and to one another; and it is the work of the Holy Spirit to root and ground our lives in love."
+  ]
+ },
+ {
+  "code": "nominalization_density",
+  "drawn": 40,
+  "right": 32,
+  "wrong": 8,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.8,
+  "interval": [
+   0.652,
+   0.895
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "Such ram, of course, could not herself carry supplies for a voyage of considerable distance, and her [[business]] would be to guard a particular harbor as a bulldog guards his master's door.",
+   "Both of them are comprised in the articles of Confederation, with this difference only, that the former is disembarrassed, by the plan of the [[convention]], of an exception, under which treaties might be substantially frustrated by regulations of the States; and that a power of appointing and receiving “other public ministers and consuls,” is expressly and",
+   "I do not doubt that the sentiments, you have expressed will be sustained by your great [[nation]]; and, on the other hand, I have no hesitation in assuring you that they will excite admiration, esteem, and the most reciprocal feelings of friendship among the American people."
+  ]
+ },
+ {
+  "code": "paragraph_topic_position",
+  "drawn": 40,
+  "right": 14,
+  "wrong": 26,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.35,
+  "interval": [
+   0.221,
+   0.505
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "[[Captain Silas H. Stringharn, now on the retired list, for distinguished services in the capture of Forts Hatteras and Clark.]]",
+   "[[PUBLIUS.]]",
+   "[[Not long after, one Sunday night I saw another man sitting in the gallery almost exactly above where this man had sat.]]"
+  ]
+ },
+ {
+  "code": "parenthetical_rate",
+  "drawn": 40,
+  "right": 22,
+  "wrong": 18,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.55,
+  "interval": [
+   0.398,
+   0.693
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "[[(]]Private.) Operator please send this very carefully and accurately.",
+   "The perfect holiness which He Himself possesses He imparts to those who receive Him [[(]]cf. 1 Pet. i. 2).",
+   "And as the revealer of Christ, He is called “the Spirit of Christ.” [[(]]3) But there is a still deeper reason yet why the Holy Spirit is called the Spirit of Christ, and that is _because it is His work to form Christ as a living presence within us_."
+  ]
+ },
+ {
+  "code": "passive_voice_ratio",
+  "drawn": 40,
+  "right": 39,
+  "wrong": 1,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.975,
+  "interval": [
+   0.871,
+   0.996
+  ],
+  "verdict": "pass",
+  "wrong_examples": [
+   "Beware, when you despise a Scripture, lest you cast away the only friend that can help you in the hour of agony. [Illustration] A certain German duke [[was accustomed]] to call upon his servant to read a chapter of the Bible to him every morning."
+  ]
+ },
+ {
+  "code": "polysyndeton_ratio",
+  "drawn": 40,
+  "right": 7,
+  "wrong": 33,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.175,
+  "interval": [
+   0.087,
+   0.32
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "judge to hold said court, with authority to hear, try, and determine all causes, civil and criminal, including causes in law, equity, revenue, [[and admiralty, and particularly all such powers and]] jurisdiction as belong to the district and circuit courts of the United States, conforming his proceedings so far as possible to the course of",
+   "They had every reason to believe that the contrary sentiments agitated the minds [[and bosoms of every external and internal foe to the liberty and]] prosperity of the United States.",
+   "...ives in the cottage of doubt when he might live in the mansion of faith. _The Sin of Unbelief._ To doubt the lovingkindness of God, is thought by some to be a very small sin; in fact, some have even exalted the doubts [[and fears of God's people into fruits and graces, and]] evidences of great advancement in experience."
+  ]
+ },
+ {
+  "code": "pronoun_ambiguity_rate",
+  "drawn": 40,
+  "right": 17,
+  "wrong": 9,
+  "unsure": 0,
+  "split": 14,
+  "unlabelled": 0,
+  "rate": 0.6538461538461539,
+  "interval": [
+   0.462,
+   0.806
+  ],
+  "verdict": "too few",
+  "wrong_examples": [
+   "[[It is said that the continuance of an army in that kingdom requires an annual vote of the legislature; whereas the American Constitution has lengthened this critical period to two years.]]",
+   "[[It is in this connection that Paul says, “For ye received not the spirit _of bondage_ again _to fear_.” A life governed by rules without one is a life of _bondage_.]]",
+   "[[The motives on the part of the State governments, to augment their prerogatives by defalcations from the federal government, will be overruled by no reciprocal predispositions in the members.]]"
+  ]
+ },
+ {
+  "code": "question_ratio",
+  "drawn": 40,
+  "right": 36,
+  "wrong": 4,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.9,
+  "interval": [
+   0.769,
+   0.96
+  ],
+  "verdict": "pass",
+  "wrong_examples": [
+   "[[The thought of breath is brought out in John xx. 22 where we read, “And when He had said this, _He breathed on them_, and saith unto them, Receive ye the Holy Ghost.” It is also suggested in Gen. ii. 7, “And the LORD God formed man of the dust of the ground, and _breathed_ into his nostrils the breath of life; and man became a living soul.” This becomes more evident when we compare with this Ps. civ. 30, “Thou sendest forth _Thy Spirit_, they are created: and Thou renewest the face of the earth.” And Job xxxiii. 4, “_The Spirit of God hath made me_, and _the breath_ of the Almighty hath given me life.” What is the significance of this name from the standpoint of these passages?]]",
+   "[[The class meeting was a small group of believers who met weekly to ask each other the question: how is it with your soul?]]",
+   "[[A power to destroy the freedom of the press, the trial by jury, or even to regulate the course of descents, or the forms of conveyances, must be very singularly expressed by the terms “to raise money for the general welfare. “But what color can the objection have, when a specification of the objects alluded to by these general terms immediately follows, and is not even separated by a longer pause than a semicolon?]]"
+  ]
+ },
+ {
+  "code": "quote_rate",
+  "drawn": 40,
+  "right": 40,
+  "wrong": 0,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 1.0,
+  "interval": [
+   0.912,
+   1.0
+  ],
+  "verdict": "pass",
+  "wrong_examples": []
+ },
+ {
+  "code": "semicolon_colon_rate",
+  "drawn": 40,
+  "right": 40,
+  "wrong": 0,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 1.0,
+  "interval": [
+   0.912,
+   1.0
+  ],
+  "verdict": "pass",
+  "wrong_examples": []
+ },
+ {
+  "code": "sentence_initial_conjunction_rate",
+  "drawn": 40,
+  "right": 35,
+  "wrong": 5,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.875,
+  "interval": [
+   0.739,
+   0.945
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "[[For John Wesley, justification meant pardon—the forgiveness of sins past.]]",
+   "[[And as the revealer of Christ, He is called “the Spirit of Christ.” (3) But there is a still deeper reason yet why the Holy Spirit is called the Spirit of Christ, and that is _because it is His work to form Christ as a living presence within us_.]]",
+   "[[For a great part of the way you would be practically between the enemy and both WASHINGTON and Richmond, enabling us to spare you the greatest number of troops from here.]]"
+  ]
+ },
+ {
+  "code": "sentence_length_variance",
+  "drawn": 40,
+  "right": 36,
+  "wrong": 4,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.9,
+  "interval": [
+   0.769,
+   0.96
+  ],
+  "verdict": "pass",
+  "wrong_examples": [
+   "[[III. _In our being made strong to apprehend with all the saints what is the breadth and length and height and depth, and to know the love of Christ which passeth knowledge._ It is not enough that we love, we must know the love of Christ, but that love passeth knowledge.]]",
+   "[[[Illustration] Here let me add a warning against tampering with the Word of God.]]",
+   "[[They who come unto glory are sons; for is it not written, \"The Captain of our salvation bringeth many sons unto glory?\" They come not there as servants; no servant has any right to the inheritance of his master.]]"
+  ]
+ },
+ {
+  "code": "source_integration_style",
+  "drawn": 40,
+  "right": 7,
+  "wrong": 33,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.175,
+  "interval": [
+   0.087,
+   0.32
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "[[TELEGRAM TO MAJOR-GENERAL HOOKER. [Cipher.] EXECUTIVE MANSION, WASHINGTON, June 4,1863.]]",
+   "[[The existing Congress, without any such control, can make treaties which they themselves have declared, and most of the States have recognized, to be the supreme law of the land.]]",
+   "[[Thirdly, according to the text, THERE IS ONE WHO SEES THIS SPRINGING.]]"
+  ]
+ },
+ {
+  "code": "temporal_ratio",
+  "drawn": 40,
+  "right": 12,
+  "wrong": 27,
+  "unsure": 0,
+  "split": 1,
+  "unlabelled": 0,
+  "rate": 0.3076923076923077,
+  "interval": [
+   0.186,
+   0.464
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "If preorganization was against them [[then]], why not do this now that the United States army is present to protect them?",
+   "But neither the common nor the statute law of that, or of any other nation, ought to be a standard for the proceedings of this, unless [[previously]] made its own by legislative adoption.",
+   "I know that is not the most theological way [[to begin]], but it is the most honest."
+  ]
+ },
+ {
+  "code": "that_which_ratio",
+  "drawn": 40,
+  "right": 6,
+  "wrong": 34,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.15,
+  "interval": [
+   0.071,
+   0.291
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "I do not [[doubt that the]] sentiments, you have expressed will be sustained by your great nation; and, on the other hand, I have no hesitation in assuring you that they will excite admiration, esteem, and the most reciprocal feelings of friendshi...",
+   "The more intimate the nature of such a union may be, the greater interest have the members in the political institutions of each other; and the greater right to [[insist that the]] forms of government under which the compact was entered into should be SUBSTANTIALLY maintained.",
+   "My grandfather used to [[say that the]] problem with the world is easy to diagnose: people are selfish and they know better."
+  ]
+ },
+ {
+  "code": "transition_density",
+  "drawn": 40,
+  "right": 21,
+  "wrong": 19,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.525,
+  "interval": [
+   0.375,
+   0.671
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "It is not for us to pick out some field of service and [[then]] ask the Holy Spirit to qualify us for that service.",
+   "Only [[for this reason]], that he is joined and united to the Lord Jesus.",
+   "I was elected contrary to their liking; and accordingly, [[so]] far as it was legally possible, they had taken seven States out of the Union, had seized many of the United States forts, and had fired upon the United States flag, all before I was inaugurated, and, of course, before I..."
+  ]
+ }
+]

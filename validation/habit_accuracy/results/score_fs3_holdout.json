@@ -1,0 +1,647 @@
+[
+ {
+  "code": "abbreviation_tendency",
+  "drawn": 40,
+  "right": 36,
+  "wrong": 4,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.9,
+  "interval": [
+   0.769,
+   0.96
+  ],
+  "verdict": "pass",
+  "wrong_examples": [
+   "We read again in Acts [[v]].",
+   "Gal. [[v]].",
+   "Gal. [[v]]."
+  ]
+ },
+ {
+  "code": "additive_ratio",
+  "drawn": 40,
+  "right": 34,
+  "wrong": 6,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.85,
+  "interval": [
+   0.709,
+   0.929
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "It is a very delicate matter to postpone the draft in one State, because of the argument it furnishes others to have postponement [[also]].",
+   "Jesus Christ received His equipment for service [[in the same way]] that we receive ours by a definite baptism with the Holy Spirit.",
+   "And without exception, all those who are not saved, whatever they may know [[besides]], know nothing of this."
+  ]
+ },
+ {
+  "code": "adversative_ratio",
+  "drawn": 40,
+  "right": 34,
+  "wrong": 6,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.85,
+  "interval": [
+   0.709,
+   0.929
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "It was not the April shower that did it, or the sweet May sunshine, [[but]] the rough wind shaking the tree to and fro, causing its roots to strike deeper and to take a firmer hold.",
+   "A true Christian life is not one governed by a long set of rules without us, [[but]] led by a living and ever-present Person within us.",
+   "And [[while]] she was sitting there, what happened?"
+  ]
+ },
+ {
+  "code": "appeal_to_authority_density",
+  "drawn": 19,
+  "right": 19,
+  "wrong": 0,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 1.0,
+  "interval": [
+   0.832,
+   1.0
+  ],
+  "verdict": "too few",
+  "wrong_examples": []
+ },
+ {
+  "code": "assertion_density",
+  "drawn": 40,
+  "right": 34,
+  "wrong": 6,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.85,
+  "interval": [
+   0.709,
+   0.929
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "In pastoral ministry, I have found that people struggling with guilt need to hear the word of pardon [[clearly]].",
+   "And it does not leave the person in despair, because the same tradition that diagnoses sin [[clearly]] also proclaims grace abundantly.",
+   "Let the States which are in rebellion see definitely and [[certainly]] that in no event will the States you represent ever join their proposed confederacy, and they cannot much longer maintain the contest."
+  ]
+ },
+ {
+  "code": "causal_ratio",
+  "drawn": 40,
+  "right": 36,
+  "wrong": 4,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.9,
+  "interval": [
+   0.769,
+   0.96
+  ],
+  "verdict": "pass",
+  "wrong_examples": [
+   "The rebellion [[thus]] begun soon ran into the present civil war; and, in certain respects, it began on very unequal terms between the parties.",
+   "I send you duplicates of this letter in order that you, or a majority of you, may, if you choose, indorse your names upon one of them and return it [[thus]] indorsed to me with the understanding that those signing are thereby committed to the following propositions and to nothing else:",
+   "And [[so]] He can."
+  ]
+ },
+ {
+  "code": "claim_density",
+  "drawn": 40,
+  "right": 37,
+  "wrong": 3,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.925,
+  "interval": [
+   0.801,
+   0.974
+  ],
+  "verdict": "pass",
+  "wrong_examples": [
+   "But it is only in the power of the Holy Spirit that we can [[thus]] apprehend it.",
+   "And [[thus]] it is with heaven.",
+   "It is the privilege of every believer in Christ to have the living Christ formed by the power of the Holy Spirit in his own heart and therefore the Holy Spirit who [[thus]] forms Christ within the heart is called the Spirit of Christ."
+  ]
+ },
+ {
+  "code": "comma_rate",
+  "drawn": 40,
+  "right": 40,
+  "wrong": 0,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 1.0,
+  "interval": [
+   0.912,
+   1.0
+  ],
+  "verdict": "pass",
+  "wrong_examples": []
+ },
+ {
+  "code": "comma_splice_rate",
+  "drawn": 7,
+  "right": 5,
+  "wrong": 2,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.7142857142857143,
+  "interval": [
+   0.359,
+   0.918
+  ],
+  "verdict": "too few",
+  "wrong_examples": [
+   "[[The Missouri plan recently adopted, I do not object to on account of the time for ending the institution; but I am sorry the beginning should have been postponed for seven years, leaving all that time to agitate for the repeal of the whole thing.]]",
+   "[[The more intimate the nature of such a union may be, the greater interest have the members in the political institutions of each other; and the greater right to insist that the forms of government under which the compact was entered into should be SUBSTANTIALLY maintained.]]"
+  ]
+ },
+ {
+  "code": "contraction_rate",
+  "drawn": 7,
+  "right": 7,
+  "wrong": 0,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 1.0,
+  "interval": [
+   0.646,
+   1.0
+  ],
+  "verdict": "too few",
+  "wrong_examples": []
+ },
+ {
+  "code": "counter_argument_ratio",
+  "drawn": 40,
+  "right": 37,
+  "wrong": 3,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.925,
+  "interval": [
+   0.801,
+   0.974
+  ],
+  "verdict": "pass",
+  "wrong_examples": [
+   "[[But we read in Acts iv.]]",
+   "[[But after Paul had left Galatia, certain Judaizers came down from Jerusalem, men who were substituting the law of Moses for the Gospel and taught them that it was not enough that they simply believe on Jesus Christ but in addition to this they must keep the law of Moses, especially the law of Moses regarding circumcision, and that without circumcision they could not be saved—_i. e._, they could not be saved by simple faith in Jesus (cf. Acts xv.]]",
+   "[[But in Acts xxviii.]]"
+  ]
+ },
+ {
+  "code": "dash_rate",
+  "drawn": 40,
+  "right": 37,
+  "wrong": 3,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.925,
+  "interval": [
+   0.801,
+   0.974
+  ],
+  "verdict": "pass",
+  "wrong_examples": [
+   "MY DEAR SIR:[[--]]The recent movement of your army is ended without effecting its object, except, perhaps, some important breakings of the enemy's communications.",
+   "[[--]]PROVERBS 24:30-32.",
+   "P.S.[[--]]Yours, preferring Mount Jackson to Harrisonburg, is just received."
+  ]
+ },
+ {
+  "code": "discourse_marker_density",
+  "drawn": 40,
+  "right": 38,
+  "wrong": 2,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.95,
+  "interval": [
+   0.835,
+   0.986
+  ],
+  "verdict": "pass",
+  "wrong_examples": [
+   "[[Besides]] the advantage of being armed, which the Americans possess over the people of almost every other nation, the existence of subordinate governments, to which the people are attached, and by which the militia officers are a...",
+   "...will expire during the coming year; and whereas, in addition to the men raised by the present draft, it is deemed expedient to call out three hundred thousand volunteers to serve for three years or during the war, not, [[however]], exceeding three years:"
+  ]
+ },
+ {
+  "code": "epistemic_certainty_ratio",
+  "drawn": 40,
+  "right": 34,
+  "wrong": 6,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.85,
+  "interval": [
+   0.709,
+   0.929
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "Let the States which are in rebellion see definitely and [[certainly]] that in no event will the States you represent ever join their proposed confederacy, and they cannot much longer maintain the contest.",
+   "In pastoral ministry, I have found that people struggling with guilt need to hear the word of pardon [[clearly]].",
+   "The person for whom Jesus is an accepted Substitute must go free; none can touch him; he [[is clear]]."
+  ]
+ },
+ {
+  "code": "first_person_ratio",
+  "drawn": 40,
+  "right": 40,
+  "wrong": 0,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 1.0,
+  "interval": [
+   0.912,
+   1.0
+  ],
+  "verdict": "pass",
+  "wrong_examples": []
+ },
+ {
+  "code": "hedging_density",
+  "drawn": 40,
+  "right": 23,
+  "wrong": 17,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.575,
+  "interval": [
+   0.422,
+   0.715
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "influence at Saint Louis, for which reason I am unwilling to force his continuance there against the judgment of our friends on the ground; but if it will oblige you, he [[may]] come to and remain at Louisville upon taking the oath of allegiance, and your pledge for his good behavior.",
+   "Favorable as this view of the subject [[may]] be, some observations remain which will place it in a light still more satisfactory.",
+   "[[Sometimes]] he is afraid he is not elect; another time he fears that he has not been called aright, or that he has not come to Christ aright; anon, his fears are that he will not hold on to the end, that he shall not be able to per..."
+  ]
+ },
+ {
+  "code": "imperative_density",
+  "drawn": 40,
+  "right": 37,
+  "wrong": 3,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.925,
+  "interval": [
+   0.801,
+   0.974
+  ],
+  "verdict": "pass",
+  "wrong_examples": [
+   "[[NOTE.-The practice here forbidden is also charged to exist, which, if true, is disapproved and must cease.]]",
+   "[[Trust in the living God is the bullion out of which heroism is coined.]]",
+   "[[NOTE.--Complaint is made that this has been practiced at the port of St Thomas, which practice, if it exists, is disapproved and must cease.]]"
+  ]
+ },
+ {
+  "code": "latinate_ratio",
+  "drawn": 40,
+  "right": 34,
+  "wrong": 6,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.85,
+  "interval": [
+   0.709,
+   0.929
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "the covenant, wherewith he was sanctified, an unholy thing, and hath _done despite unto_ the Spirit of grace?” Here we are told that the Holy Spirit is “done despite unto” (“[[treated]] with contumely”—Thayer’s Greek-English Lexicon of the New Testament).",
+   "The concept of prevenient grace distinguishes the Wesleyan account from both [[Calvinist]] and Pelagian alternatives.",
+   "Dr. Swinburne and Mr. Gillett are here, having been refused, as they say, by the War [[Department]], permission to go to the Army of the Potomac."
+  ]
+ },
+ {
+  "code": "mean_sentence_length",
+  "drawn": 40,
+  "right": 36,
+  "wrong": 4,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.9,
+  "interval": [
+   0.769,
+   0.96
+  ],
+  "verdict": "pass",
+  "wrong_examples": [
+   "[[IV. _A treatment is predicated to the Holy Spirit that could only be predicated of a Person._]]",
+   "[[In a similar way in John xv.]]",
+   "[[In Acts x.]]"
+  ]
+ },
+ {
+  "code": "modal_verb_ratio",
+  "drawn": 40,
+  "right": 40,
+  "wrong": 0,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 1.0,
+  "interval": [
+   0.912,
+   1.0
+  ],
+  "verdict": "pass",
+  "wrong_examples": []
+ },
+ {
+  "code": "nominalization_density",
+  "drawn": 40,
+  "right": 36,
+  "wrong": 4,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.9,
+  "interval": [
+   0.769,
+   0.96
+  ],
+  "verdict": "pass",
+  "wrong_examples": [
+   "Both of them are comprised in the articles of Confederation, with this difference only, that the former is disembarrassed, by the plan of the [[convention]], of an exception, under which treaties might be substantially frustrated by regulations of the States; and that a power of appointing and receiving “other public ministers and consuls,” is expressly and",
+   "I submit herewith for your consideration the joint resolutions of the corporate [[authorities]] of the city of Washington, adopted September a 7, 1862, and a memorial of the same under date of October 28, 1862, both relating to and urging the construction of certain railroads concentrating upon the city of Washing...",
+   "We do not have impressive [[facilities]]."
+  ]
+ },
+ {
+  "code": "paragraph_topic_position",
+  "drawn": 40,
+  "right": 26,
+  "wrong": 14,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.65,
+  "interval": [
+   0.495,
+   0.779
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "[[Not long after, one Sunday night I saw another man sitting in the gallery almost exactly above where this man had sat.]]",
+   "[[Captain Silas H. Stringharn, now on the retired list, for distinguished services in the capture of Forts Hatteras and Clark.]]",
+   "[[The Apostle Paul writes in Rom. viii.]]"
+  ]
+ },
+ {
+  "code": "parenthetical_rate",
+  "drawn": 40,
+  "right": 37,
+  "wrong": 3,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.925,
+  "interval": [
+   0.801,
+   0.974
+  ],
+  "verdict": "pass",
+  "wrong_examples": [
+   "[[(]]Private.)",
+   "\"By command of Major-General D. Hunter: \"[[(]]Official.)ED. W. SMITH, \"Acting Assistant Adjutant-General.\"",
+   "14), but on the contrary “kindle anew” or “stir into flame” this gift [[(]]1 Tim. i."
+  ]
+ },
+ {
+  "code": "passive_voice_ratio",
+  "drawn": 40,
+  "right": 39,
+  "wrong": 1,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.975,
+  "interval": [
+   0.871,
+   0.996
+  ],
+  "verdict": "pass",
+  "wrong_examples": [
+   "A certain German duke [[was accustomed]] to call upon his servant to read a chapter of the Bible to him every morning."
+  ]
+ },
+ {
+  "code": "polysyndeton_ratio",
+  "drawn": 24,
+  "right": 21,
+  "wrong": 3,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.875,
+  "interval": [
+   0.69,
+   0.957
+  ],
+  "verdict": "too few",
+  "wrong_examples": [
+   "the object of practically restoring the constitutional relation between the United States and each of the States and the people thereof in which States [[that relation is or may be suspended or disturbed]].",
+   "Is it doubted that it would restore [[the national authority and national prosperity and perpetuate]] both indefinitely?",
+   "I believe [[you and the brave officers and men]] with you can and will get the victory at Corinth."
+  ]
+ },
+ {
+  "code": "question_ratio",
+  "drawn": 40,
+  "right": 38,
+  "wrong": 2,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.95,
+  "interval": [
+   0.835,
+   0.986
+  ],
+  "verdict": "pass",
+  "wrong_examples": [
+   "[[“But it was not sufficient,” say the adversaries of the proposed Constitution, “for the convention to adhere to the republican form. They ought, with equal care, to have preserved the FEDERAL form, which regards the Union as a CONFEDERACY of sovereign states; instead of which, they have framed a NATIONAL government, which regards the Union as a CONSOLIDATION of the States.” And it is asked by what authority this bold and radical innovation was undertaken?]]",
+   "[[The class meeting was a small group of believers who met weekly to ask each other the question: how is it with your soul?]]"
+  ]
+ },
+ {
+  "code": "quote_rate",
+  "drawn": 40,
+  "right": 40,
+  "wrong": 0,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 1.0,
+  "interval": [
+   0.912,
+   1.0
+  ],
+  "verdict": "pass",
+  "wrong_examples": []
+ },
+ {
+  "code": "semicolon_colon_rate",
+  "drawn": 40,
+  "right": 40,
+  "wrong": 0,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 1.0,
+  "interval": [
+   0.912,
+   1.0
+  ],
+  "verdict": "pass",
+  "wrong_examples": []
+ },
+ {
+  "code": "sentence_initial_conjunction_rate",
+  "drawn": 40,
+  "right": 39,
+  "wrong": 1,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.975,
+  "interval": [
+   0.871,
+   0.996
+  ],
+  "verdict": "pass",
+  "wrong_examples": [
+   "[[And Job xxxiii.]]"
+  ]
+ },
+ {
+  "code": "sentence_length_variance",
+  "drawn": 40,
+  "right": 36,
+  "wrong": 4,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.9,
+  "interval": [
+   0.769,
+   0.96
+  ],
+  "verdict": "pass",
+  "wrong_examples": [
+   "[[WAR DEPARTMENT, August 30, 1862.]]",
+   "[[III. _In our being made strong to apprehend with all the saints what is the breadth and length and height and depth, and to know the love of Christ which passeth knowledge._ It is not enough that we love, we must know the love of Christ, but that love passeth knowledge.]]",
+   "[[(“The natural man receiveth not the things of the Spirit of God: for they are foolishness unto him: neither can he know them, because they are spiritually discerned.”]]"
+  ]
+ },
+ {
+  "code": "source_integration_style",
+  "drawn": 10,
+  "right": 6,
+  "wrong": 4,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.6,
+  "interval": [
+   0.313,
+   0.832
+  ],
+  "verdict": "too few",
+  "wrong_examples": [
+   "[[Against Calvinism, Wesleyans insist that grace is offered genuinely to all, not merely to the elect.]]",
+   "[[\"I cannot see a trace of corn,\" says he.]]",
+   "[[The Apostle Paul writes in Rom. viii.]]"
+  ]
+ },
+ {
+  "code": "temporal_ratio",
+  "drawn": 33,
+  "right": 25,
+  "wrong": 8,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.7575757575757576,
+  "interval": [
+   0.59,
+   0.872
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "[[At first]] view, it might seem not to square with the republican theory, to suppose, either that a majority have not the right, or that a minority will have the force, to subvert a government; and consequently, that the federal in...",
+   "\"[[Then]] you do not expect, of course, that there will be any good result from my visits, since you take no notice of my directions.\"",
+   "[[Then]] let the country give us a hundred thousand new troops in the shortest possible time, which, added to McClellan directly or indirectly, will take Richmond without endangering any other place which we now hold, and will s..."
+  ]
+ },
+ {
+  "code": "that_which_ratio",
+  "drawn": 40,
+  "right": 35,
+  "wrong": 5,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.875,
+  "interval": [
+   0.739,
+   0.945
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "This provision plainly attests the understanding of those who made the Constitution that ordinary courts of justice are inadequate to \"cases of rebellion\"--attests their purpose [[that]], in such cases, men may be held in custody whom the courts, acting on ordinary rules, would discharge.",
+   "And what a difference [[that]] makes.",
+   "where it was written, The Spirit of the Lord is upon Me, because _He hath anointed Me to preach_, etc.” Evidently then, it was at the Jordan in connection with His baptism [[that]] Jesus was anointed with the Holy Spirit and power, and He did not enter upon His public ministry until He was thus baptized with the Holy Spirit."
+  ]
+ },
+ {
+  "code": "transition_density",
+  "drawn": 40,
+  "right": 32,
+  "wrong": 8,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.8,
+  "interval": [
+   0.652,
+   0.895
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "It is not for us to pick out some field of service and [[then]] ask the Holy Spirit to qualify us for that service.",
+   "Only [[for this reason]], that he is joined and united to the Lord Jesus.",
+   "With equal, nay with greater reason, a body of men are unfit to be both judges and parties at the same time; yet what are many of the most important acts of legislation, but so many judicial determinations, not [[indeed]] concerning the rights of single persons, but concerning the rights of large bodies of citizens?"
+  ]
+ }
+]
