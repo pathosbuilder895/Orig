@@ -62,16 +62,27 @@ def _find_discourse_markers(text: str):
 # ── Feature extractors ───────────────────────────────────────────────────────
 
 
+def _share_parse(doc: TextDoc) -> None:
+    """FEATURE_SET=3: hand the paper's own spaCy parse to the linking-word rules
+    (``lexicon_v2._link_v3``), which read it by text, so it is not parsed twice."""
+    if _ff.text_v3():
+        from .lexicon_v2 import remember_parse
+
+        remember_parse(doc.clean, doc.spacy_doc)
+
+
 def discourse_marker_density(doc: TextDoc) -> float:
     """Total discourse markers per 100 words."""
     if not doc.word_count:
         return 0.0
+    _share_parse(doc)
     markers = _find_discourse_markers(doc.clean)
     return len(markers) / doc.word_count * 100
 
 
 def _marker_category_ratios(doc: TextDoc) -> dict[str, float]:
     """Fraction of all markers belonging to each category."""
+    _share_parse(doc)
     markers = _find_discourse_markers(doc.clean)
     if not markers:
         return {"additive": 0.0, "adversative": 0.0, "causal": 0.0, "temporal": 0.0}
@@ -215,8 +226,77 @@ def paragraph_topic_position(doc: TextDoc) -> float:
         # return an empty list, even for empty/whitespace-only text.
         return 0.5
 
+    if _ff.text_v3():
+        flags = paragraph_topic_flags(doc)
+        return paragraph_topic_share(sum(1 for f in flags if f), doc)
     fronted = sum(1 for para in paras if _paragraph_fronted(para))
     return fronted / len(paras)
+
+
+# ── FEATURE_SET=3: which blocks are paragraphs ───────────────────────────────
+#
+# A topic sentence states the point the rest of its paragraph develops
+# (Braddock 1974, "The frequency and placement of topic sentences in
+# expository prose"). Only a paragraph of prose can have one, so blocks that
+# are not prose paragraphs are left out of both counts: a salutation ("To the
+# People of the State of New York:"), a signature or numeral ("PUBLIUS.",
+# "II."), a line in capitals ("BE YE HOLY, FOR I AM HOLY."), a footnote ("[2]
+# Idem, page 181."), a short exclamation ("Most holy God!") and a paragraph
+# that opens with dialogue (a quotation, or "She said: \"..."), which is a
+# turn in a story rather than a paragraph with a point, and a block that
+# starts mid-sentence (lower case). Headings are already
+# left out by ``text_rules.paragraphs_of``. Which sentence carries the point
+# is read as before (``_paragraph_fronted``).
+
+_FOOTNOTE_OPEN = re.compile(r"^\s*(?:\[\d+\]|\(\d+\)|\d+[.)]?\s)")
+_QUOTE_OPEN = "\"'\u201c\u2018"
+_SPEECH_OPEN = re.compile(
+    r"\b(?:said|says|replied|asked|cried|answered|exclaimed)\b[^\"\u201c.!?]{0,30}?"
+    r"(?:[,:]\s*|\s)[\"\u201c\u2018]",
+    re.I,
+)
+#: A first sentence this short and in capitals, or ending in ":" or "!", is a
+#: label or an address rather than prose (text_rules.HEADING_MAX_WORDS).
+HEADING_LIKE_WORDS = 12
+#: A one-sentence block shorter than this is a signature or numeral.
+MIN_PROSE_WORDS = 4
+
+
+def _not_a_prose_paragraph(para: list[str]) -> bool:
+    """A block that is not a paragraph of prose (see the note above)."""
+    first = para[0].strip()
+    words = first.split()
+    if _FOOTNOTE_OPEN.match(first) or first[:1] in _QUOTE_OPEN or _SPEECH_OPEN.search(first):
+        return True
+    if first[:1].islower():
+        return True  # starts mid-sentence: what came before was cut off as a heading
+    if len(words) <= HEADING_LIKE_WORDS and first[-1:] in {":", "!"}:
+        return True  # "To the People of the State of New York:", "Most holy God!"
+    letters = [c for c in first if c.isalpha()]
+    if letters and all(c.isupper() for c in letters):
+        return True  # "BE YE HOLY, FOR I AM HOLY.", "PUBLIUS.", "II."
+    return len(para) == 1 and len(words) < MIN_PROSE_WORDS
+
+
+def paragraph_topic_flags(doc: TextDoc) -> list[bool | None]:
+    """FEATURE_SET=3, one entry per ``doc.paragraphs``: True when the paragraph
+    opens with its topic sentence, False when not, None when it is left out
+    (``_not_a_prose_paragraph``). original/evidence.py quotes the True ones."""
+    return [
+        None if _not_a_prose_paragraph(para) else _paragraph_fronted(para)
+        for para in doc.paragraphs
+    ]
+
+
+def paragraph_topic_share(n: int, doc: TextDoc) -> float:
+    """paragraph_topic_position from its count of opening sentences: over every
+    paragraph, or under FEATURE_SET=3 over the paragraphs counted; 0.5 when
+    there are none."""
+    if _ff.text_v3():
+        total = sum(1 for f in paragraph_topic_flags(doc) if f is not None)
+    else:
+        total = len(doc.paragraphs)
+    return n / total if total else 0.5
 
 
 def _paragraph_fronted(para: list[str]) -> bool:

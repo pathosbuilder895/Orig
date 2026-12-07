@@ -564,6 +564,18 @@ def _lower(view: EngineView) -> str | None:
     return lower if len(lower) == len(view.clean.text) else None
 
 
+def _v3_or(old, v3: Callable[[TextDoc], list[tuple[int, int]] | None]):
+    """``old`` locator, or under FEATURE_SET=3 the span rule the extractor itself
+    counts from (features/tier3.py, tier6.py, prosodic.py)."""
+
+    def locate(view: EngineView):
+        if _ff.text_v3():
+            return "clean", v3(view.doc)
+        return old(view)
+
+    return locate
+
+
 def _phrases(vocabulary, v2: Callable[[TextDoc], list[tuple[int, int]]] | None = None):
     """Spans of the old phrase count, or, under FEATURE_SET=2, of the
     ``features.lexicon_v2`` rule ``v2`` (which counts on ``TextDoc.clean``)."""
@@ -613,6 +625,8 @@ def _quote_marks(view: EngineView):
 
 
 def _contractions(view: EngineView):
+    if _ff.text_v3():
+        return "clean", tier6.contraction_spans(view.doc)
     pattern = re.compile(r"\b\w+'(?:t|s|re|ve|ll|d|m|nt)\b", re.IGNORECASE)
     return "prose", [mt.span() for mt in pattern.finditer(view.prose.text)]
 
@@ -724,6 +738,8 @@ def _commented_share(n, doc):
 
 
 def _abbreviations(view: EngineView):
+    if _ff.text_v3():
+        return "clean", tier6.abbreviation_spans(view.doc)
     lower = _lower(view)
     if lower is None:
         return "clean", None
@@ -779,9 +795,10 @@ def _paragraph_openers(view: EngineView):
     paragraphs = view.doc.paragraphs
     if len(segments) != len(paragraphs):
         return "prose", None
+    flags = tier2.paragraph_topic_flags(view.doc) if _ff.text_v3() else None
     spans = []
-    for (a, b), para in zip(segments, paragraphs, strict=True):
-        if not tier2._paragraph_fronted(para):
+    for k, ((a, b), para) in enumerate(zip(segments, paragraphs, strict=True)):
+        if not (flags[k] if flags is not None else tier2._paragraph_fronted(para)):
             continue
         i = prose.find(para[0], a, b)
         if i == -1:
@@ -889,7 +906,7 @@ LOCATABLE: dict[str, Locatable] = {
             "hedging_density",
             "softening word (perhaps, might, seems, …)",
             "per 100 words",
-            _phrases(HEDGE_WORDS, _lex2.hedge_spans),
+            _v3_or(_phrases(HEDGE_WORDS, _lex2.hedge_spans), tier3.hedge_spans),
             _per100,
             tier3.hedging_density,
         ),
@@ -897,7 +914,7 @@ LOCATABLE: dict[str, Locatable] = {
             "assertion_density",
             "confident-statement word (clearly, certainly, must, …)",
             "per 100 words",
-            _phrases(ASSERTION_WORDS, _lex2.assertion_spans),
+            _v3_or(_phrases(ASSERTION_WORDS, _lex2.assertion_spans), tier3.assertion_spans),
             _per100,
             tier3.assertion_density,
         ),
@@ -905,7 +922,7 @@ LOCATABLE: dict[str, Locatable] = {
             "claim_density",
             "claim or conclusion marker (therefore, this shows, …)",
             "per 100 words",
-            _phrases(CLAIM_MARKERS),
+            _v3_or(_phrases(CLAIM_MARKERS), tier3.claim_spans),
             _per100,
             tier3.claim_density,
         ),
@@ -929,7 +946,7 @@ LOCATABLE: dict[str, Locatable] = {
             "appeal_to_authority_density",
             "source or authority phrase (according to, argues, …)",
             "per 100 words",
-            _phrases(set(AUTHORITY_MARKERS)),
+            _v3_or(_phrases(set(AUTHORITY_MARKERS)), tier3.authority_spans),
             _per100,
             tier3.appeal_to_authority_density,
         ),
@@ -978,7 +995,10 @@ LOCATABLE: dict[str, Locatable] = {
             "sentence_initial_conjunction_rate",
             "sentence starting with And, But, So, Or, Yet, For or Nor",
             "share of sentences",
-            _sentences_where(lambda s: _first_word(s) in _INITIAL_CONJ),
+            _v3_or(
+                _sentences_where(lambda s: _first_word(s) in _INITIAL_CONJ),
+                tier6.sentence_initial_conjunction_spans,
+            ),
             _per_sentence,
             tier6.sentence_initial_conjunction_rate,
         ),
@@ -987,14 +1007,14 @@ LOCATABLE: dict[str, Locatable] = {
             "paragraph opening with its fullest sentence (first sentence shown)",
             "share of paragraphs",
             _paragraph_openers,
-            lambda n, doc: n / len(doc.paragraphs) if doc.paragraphs else 0.5,
+            tier2.paragraph_topic_share,
             tier2.paragraph_topic_position,
         ),
         Locatable(
             "epistemic_certainty_ratio",
             "confident-statement word, counted against softening words",
             "share of stance words",
-            _phrases(ASSERTION_WORDS, _lex2.assertion_spans),
+            _v3_or(_phrases(ASSERTION_WORDS, _lex2.assertion_spans), tier3.assertion_spans),
             lambda n, doc: _share_or_half(n, sum(tier3._epistemic_counts(doc))),
             tier3.epistemic_certainty_ratio,
         ),
@@ -1026,7 +1046,7 @@ LOCATABLE: dict[str, Locatable] = {
             "that_which_ratio",
             "“that” in a relative-clause pattern, counted against “which”",
             "share of that/which",
-            _pattern(tier6.THAT_REL_RE, lower=True),
+            _v3_or(_pattern(tier6.THAT_REL_RE, lower=True), tier6.that_which_spans),
             lambda n, doc: _share_or_half(n, n + tier6._that_which_counts(doc)[1]),
             tier6.that_which_ratio,
         ),
@@ -1050,7 +1070,7 @@ LOCATABLE: dict[str, Locatable] = {
             "comma_splice_rate",
             "likely comma splice (a heuristic, not a grammar check)",
             "extractor score (per 100 sentences ÷ 30, capped at 1)",
-            _sentences_where(prosodic._is_comma_splice),
+            _v3_or(_sentences_where(prosodic._is_comma_splice), prosodic.comma_splice_spans),
             lambda n, doc: (
                 min(n / doc.sentence_count * 100 / 30.0, 1.0) if doc.sentence_count else 0.0
             ),
@@ -1060,7 +1080,7 @@ LOCATABLE: dict[str, Locatable] = {
             "polysyndeton_ratio",
             "list joined with repeated and/or/but, counted against bare comma lists",
             "share of lists",
-            _pattern(prosodic._POLY_RE),
+            _v3_or(_pattern(prosodic._POLY_RE), prosodic.polysyndeton_spans),
             lambda n, doc: _share_or_half(n, n + prosodic._polysyndeton_counts(doc)[1]),
             prosodic._polysyndeton_ratio,
         ),
@@ -1068,7 +1088,7 @@ LOCATABLE: dict[str, Locatable] = {
             "latinate_ratio",
             "word with a Latin- or French-style ending (-tion, -ment, -ity, …)",
             "share of content words",
-            _latinate_words,
+            _v3_or(_latinate_words, prosodic.latinate_spans),
             _latinate_share,
             prosodic._latinate_ratio,
         ),
@@ -1076,7 +1096,7 @@ LOCATABLE: dict[str, Locatable] = {
             "nominalization_density",
             "noun ending in -tion, -ment, -ness, -ity, -ance or -ence",
             "extractor score (per 100 words ÷ 15, capped at 1)",
-            _pattern(prosodic._NOMINALIZATION_RE),
+            _v3_or(_pattern(prosodic._NOMINALIZATION_RE), prosodic.nominalization_spans),
             lambda n, doc: min(n / doc.word_count * 100 / 15.0, 1.0) if doc.word_count else 0.0,
             prosodic._nominalization_density,
         ),

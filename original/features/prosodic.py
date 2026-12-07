@@ -44,6 +44,8 @@ from collections import Counter
 
 import numpy as np
 
+from . import feature_flags as _ff
+from . import text_rules as _text_rules
 from .tier1 import TextDoc, _tokenize
 
 log = logging.getLogger(__name__)
@@ -451,6 +453,8 @@ def _pronoun_ambiguity_flags(doc: TextDoc, pronoun_map: dict[str, str] | None = 
     """[(sentence index, flagged)] for each sentence holding a third-person
     pronoun, in order. The rule behind _pronoun_ambiguity_counts; shared with
     original/evidence.py, which quotes the flagged sentences."""
+    if _ff.text_v3():  # FEATURE_SET=3: not measured (see pronoun_ambiguity_spans)
+        return []
     if pronoun_map is None:
         pronoun_map = {
             w: g
@@ -489,7 +493,10 @@ def _comma_splice_rate(doc: TextDoc) -> float:
     """
     if doc.sentence_count == 0:
         return 0.0
-    splice_count = sum(1 for s in doc.sentences if _is_comma_splice(s))
+    if _ff.text_v3():  # FEATURE_SET=3: the parse-based rule (comma_splice_spans)
+        splice_count = len(comma_splice_spans(doc))
+    else:
+        splice_count = sum(1 for s in doc.sentences if _is_comma_splice(s))
     rate = splice_count / doc.sentence_count * 100  # per 100 sentences
     return float(np.clip(rate / 30.0, 0.0, 1.0))
 
@@ -588,6 +595,9 @@ def _polysyndeton_ratio(doc: TextDoc) -> float:
 
 def _polysyndeton_counts(doc: TextDoc) -> tuple[int, int]:
     """(polysyndetic lists, asyndetic lists). Shared with features/opportunity.py."""
+    if _ff.text_v3():  # FEATURE_SET=3: series read from the parse (_series_spans)
+        poly, asyn = _series_spans(doc)
+        return len(poly), len(asyn)
     return len(_POLY_RE.findall(doc.clean)), len(_ASYN_RE.findall(doc.clean))
 
 
@@ -649,7 +659,10 @@ def _latinate_ratio(doc: TextDoc) -> float:
     content = [w for w in doc.lower_words if w not in FUNCTION_WORDS and len(w) >= 3]
     if not content:
         return 0.5
-    latinate = sum(1 for w in content if _LATINATE_SUFFIXES.search(w))
+    if _ff.text_v3():  # FEATURE_SET=3: a real suffix with a stem (latinate_spans)
+        latinate = len(latinate_spans(doc))
+    else:
+        latinate = sum(1 for w in content if _LATINATE_SUFFIXES.search(w))
     return float(np.clip(latinate / len(content), 0.0, 1.0))
 
 
@@ -662,7 +675,10 @@ def _nominalization_density(doc: TextDoc) -> float:
     """
     if doc.word_count == 0:
         return 0.0
-    noms = len(_NOMINALIZATION_RE.findall(doc.clean))
+    if _ff.text_v3():  # FEATURE_SET=3: nouns with a verb/adjective base (nominalization_spans)
+        noms = len(nominalization_spans(doc))
+    else:
+        noms = len(_NOMINALIZATION_RE.findall(doc.clean))
     rate = noms / doc.word_count * 100  # per 100 words
     return float(np.clip(rate / 15.0, 0.0, 1.0))
 
@@ -697,3 +713,810 @@ def extract_prosodic(doc: TextDoc) -> dict[str, float]:
         "latinate_ratio": _latinate_ratio(doc),
         "nominalization_density": _nominalization_density(doc),
     }
+
+
+# ── FEATURE_SET=3 rules (fs3 only) ────────────────────────────────────────────
+#
+# The 2026-12-07 habit-accuracy review (validation/habit_accuracy/) found that
+# most places these five habits marked were not the habit: comma splices were
+# mostly sentences with an opening "if/when" clause or an aside ("it must be
+# acknowledged"), polysyndeton spans ran from one "and" to the next across
+# unrelated clauses, nominalizations included nouns with no verb or adjective
+# inside them (nation, question, business), Latinate words included short words
+# that only end like a suffix (give, lives, Christ), and almost every "unclear
+# pronoun" had one obvious referent. The rules below are used only when
+# ``feature_flags.text_v3()`` is on (FEATURE_SET=3); otherwise the functions
+# above run unchanged. Each ``*_spans`` function returns the (start, end)
+# places in ``TextDoc.clean`` that its habit counts, and the extractor counts
+# from that same list, so the staff evidence page quotes exactly what was
+# counted.
+#
+# Parsing uses the paper's own shared spaCy parse (``TextDoc.spacy_doc``, the
+# one Tier 5 already runs over ``doc.clean``). Without spaCy the parse-based
+# rules count nothing rather than guess.
+
+Span = tuple[int, int]
+
+
+def _located_sentences(doc: TextDoc) -> list[tuple[int, Span]]:
+    """(index in ``doc.sentences``, span in ``doc.clean``) of the engine's own
+    sentences, in order. A sentence that cannot be found in ``doc.clean`` is
+    left out (never guessed)."""
+    out: list[tuple[int, Span]] = []
+    cursor = 0
+    for i, sentence in enumerate(doc.sentences):
+        a = doc.clean.find(sentence, cursor)
+        if a == -1:
+            continue
+        out.append((i, (a, a + len(sentence))))
+        cursor = a + len(sentence)
+    return out
+
+
+def _engine_sentence_spans(doc: TextDoc) -> list[Span]:
+    return [span for _, span in _located_sentences(doc)]
+
+
+def _parsed_sentences(doc: TextDoc):
+    """[(sentence index, span, spaCy tokens inside it)] or None without spaCy."""
+    sp = doc.spacy_doc
+    if sp is None:
+        return None
+    out = []
+    j, toks = 0, list(sp)
+    for i, (a, b) in _located_sentences(doc):
+        while j < len(toks) and toks[j].idx < a:
+            j += 1
+        k = j
+        while k < len(toks) and toks[k].idx < b:
+            k += 1
+        out.append((i, (a, b), toks[j:k]))
+        j = k
+    return out
+
+
+# ── Comma splices (fs3) ──────────────────────────────────────────────────────
+# A comma splice joins two independent clauses with a comma alone, with no
+# coordinating conjunction and no subordinator (Quirk et al. 1985, A
+# Comprehensive Grammar, App. III.8; The Chicago Manual of Style 17th ed.,
+# 6.22; Hacker, A Writer's Reference, G6). So a sentence counts only when the
+# parse shows, at one comma: a finite clause with its own subject that ends
+# right before the comma, and a second finite clause whose subject starts
+# right after it; neither clause opens with a subordinator (if, when,
+# although, because, that ...) and no and/but/or joins them. An aside of five
+# words or fewer set off by commas ("it must be acknowledged", "it may be") is
+# not a clause joined to the sentence and does not count.
+
+_FINITE_TAGS = frozenset({"VBD", "VBZ", "VBP", "MD"})
+_SUBJ_DEPS = frozenset({"nsubj", "nsubjpass", "expl"})
+_CLAUSE_LINKS = frozenset({"ccomp", "conj", "parataxis"})
+_QUOTES = frozenset({'"', "“", "”", "'", "‘", "’", "``", "''"})
+_PARENTHETICAL_MAX_WORDS = 5
+_RELATIVE_WORDS = frozenset({"that", "which", "who", "whom", "whose"})
+_SUBORDINATE_DEPS = frozenset({"advcl", "relcl", "acl", "csubj", "csubjpass", "pcomp", "xcomp"})
+_SUBORDINATORS = frozenset(
+    {
+        "if",
+        "when",
+        "whenever",
+        "while",
+        "whilst",
+        "although",
+        "though",
+        "because",
+        "since",
+        "unless",
+        "until",
+        "as",
+        "whether",
+        "however",
+        "whatever",
+        "whoever",
+        "where",
+        "wherever",
+        "after",
+        "before",
+        "once",
+        "lest",
+        "so",
+        "than",
+    }
+)
+_CLAUSE_OPENERS = frozenset({";", ":", "\u2014", "\u2013", "--", "(", "["})
+_WH_TAGS = frozenset({"WDT", "WP", "WP$", "WRB"})
+_REFLEXIVES = frozenset(
+    {"myself", "yourself", "himself", "herself", "itself", "ourselves", "yourselves", "themselves"}
+)
+# Verbs that introduce reported speech or thought without "that".
+_REPORTING_VERBS = frozenset(
+    {
+        "say",
+        "says",
+        "said",
+        "tell",
+        "tells",
+        "told",
+        "think",
+        "thinks",
+        "thought",
+        "suppose",
+        "supposed",
+        "know",
+        "knew",
+        "known",
+        "believe",
+        "believed",
+        "hope",
+        "hoped",
+        "fear",
+        "feared",
+        "deem",
+        "deemed",
+        "add",
+        "added",
+        "reply",
+        "replied",
+        "answer",
+        "answered",
+        "observe",
+        "observed",
+        "confess",
+        "admit",
+        "grant",
+        "granted",
+        "repeat",
+        "imagine",
+        "guess",
+        "mean",
+        "see",
+        "saw",
+    }
+)
+
+
+def _is_dash(text: str) -> bool:
+    return "--" in text or "\u2014" in text or "\u2013" in text
+
+
+_MIN_CLAUSE_WORDS = 3
+
+
+def _is_finite(tok) -> bool:
+    if tok.tag_ in _FINITE_TAGS:
+        return True
+    return any(c.dep_ in ("aux", "auxpass") and c.tag_ in _FINITE_TAGS for c in tok.children)
+
+
+def _subject(tok):
+    for c in tok.children:
+        if c.dep_ in _SUBJ_DEPS:
+            return c
+    return None
+
+
+def _has_mark(tok) -> bool:
+    return any(c.dep_ == "mark" for c in tok.children)
+
+
+def _is_subordinate(tok) -> bool:
+    """A clause opened by a subordinator, or coordinated with one that is
+    ("if they will contemplate it ..., and trace it ...")."""
+    while True:
+        if _has_mark(tok) or tok.dep_ in _SUBORDINATE_DEPS:
+            return True
+        if any(c.tag_ == "WRB" and c.i < tok.i for c in tok.children):
+            return True  # "When the debts are done away, ..."
+        if tok.dep_ != "conj" or tok.head.i == tok.i:
+            return False
+        tok = tok.head
+
+
+def _subtree_ids(tok) -> set[int]:
+    return {t.i for t in tok.subtree}
+
+
+def _splice_at(left, right, comma, lo: int, hi: int) -> bool:
+    """True when the clauses headed by ``left`` and ``right`` meet at ``comma``
+    and nothing but that comma joins them (token indices within [lo, hi))."""
+    doc = comma.doc
+    for v in (left, right):
+        if not _is_finite(v) or _is_subordinate(v) or _subject(v) is None:
+            return False
+    if right.head.i == left.i and right.dep_ == "ccomp":
+        return False  # a reported thought or speech ("He said, he knew ...")
+    if left.head.i == right.i:
+        left_all = _subtree_ids(left)
+        right_all = _subtree_ids(right) - left_all
+    else:  # right.head is left
+        right_all = _subtree_ids(right)
+        left_all = _subtree_ids(left) - right_all
+    left_ids = {i for i in left_all if not doc[i].is_punct}
+    right_ids = {i for i in right_all if not doc[i].is_punct}
+    if not left_ids or not right_ids:
+        return False
+    # Two whole clauses side by side: the left one ends at the comma, the
+    # right one starts right after it, both inside the sentence.
+    if min(left_ids) < lo or max(right_ids) >= hi:
+        return False
+    if max(left_ids) >= comma.i or min(right_ids) != comma.i + 1:
+        return False
+    left_subj, subj = _subject(left), _subject(right)
+    if subj.left_edge.i != comma.i + 1 or subj.i > right.i:
+        return False
+    if subj.lower_ in _REFLEXIVES:
+        return False  # "..., himself ideally united to ..." (no clause)
+    if any(t.tag_ in _WH_TAGS or t.lower_ in _RELATIVE_WORDS for t in subj.subtree):
+        return False  # a relative clause ("..., that could ...", "..., the whole of which is ...")
+    if left_subj.i > left.i or left_subj.pos_ not in ("NOUN", "PROPN", "PRON", "DET", "NUM"):
+        return False  # inverted ("Of stone must that heart be made") or a misparse
+    if any(c.dep_ in ("aux", "auxpass") and c.i < left_subj.i for c in left.children):
+        return False  # "Should you succeed ...", "Will they obey ...?"
+    # Before its subject the left clause may hold only an adverb or a phrase
+    # like "Under a cruel prince"; a fronted object ("Every moment they spend
+    # ..."), an interjection ("Ah, you say") or an opening clause does not
+    # make an independent clause.
+    allowed = {t.i for t in left_subj.subtree} | {
+        t.i
+        for c in left.children
+        if c.dep_ in ("prep", "advmod", "neg") and c.i < left_subj.i
+        for t in c.subtree
+    }
+    if any(i < left_subj.i and i not in allowed for i in left_ids):
+        return False
+    # The left clause is one plain clause: no commas or dashes of its own, no
+    # subordinate or relative clause ("when I first went among them", "of
+    # whom", "Whichever ..."), and it starts the sentence or follows a
+    # semicolon, colon or conjunction.
+    for i in left_all:
+        t = doc[i]
+        if t.text == "," or _is_dash(t.text) or t.dep_ == "mark":
+            return False
+        if t.pos_ == "SCONJ" or t.tag_ in _WH_TAGS or t.lower_ in _SUBORDINATORS:
+            return False
+    first = min(left_ids)
+    if first > lo and doc[first - 1].text not in _CLAUSE_OPENERS and doc[first - 1].pos_ != "CCONJ":
+        return False
+    # "Little Thomas was told, ...", "I am free to say, ...": the right
+    # clause is what was said, not a second statement.
+    if doc[comma.i - 1].lower_ in _REPORTING_VERBS:
+        return False
+    # "His memory was weak, he knew; ...": a short reporting aside.
+    if right.lower_ in _REPORTING_VERBS and right.i - comma.i <= 3:
+        return False
+    # "Mankind being originally equals ...": an absolute phrase, not a clause.
+    if any(doc[i].lower_ in ("being", "having") for i in left_ids if left_subj.i < i < left.i):
+        return False
+    n_left = sum(1 for i in left_ids if doc[i].is_alpha)
+    n_right = sum(1 for i in right_ids if doc[i].is_alpha)
+    if n_left < _MIN_CLAUSE_WORDS or n_right < _MIN_CLAUSE_WORDS:
+        return False  # "Luncheon concluded, ...", "..., you know."
+    for t in doc[min(left.i, right.i) : max(left.i, right.i)]:
+        if t.text in (";", ":") or _is_dash(t.text):
+            return False  # a stronger mark than the comma joins them
+        if t.dep_ in ("cc", "preconj") and t.head.i in (left.i, right.i):
+            return False  # and / but / or joins them
+    if any(t.text in _QUOTES for t in doc[lo:hi]):
+        return False  # dialogue
+    # An aside set off by commas ("..., it must be acknowledged, ..."): the
+    # words after the comma reach another comma within five words. A cleft
+    # ("It is to X, it is to Y, that ...") likewise goes on with ", that".
+    n_words = 0
+    for t in doc[comma.i + 1 : hi]:
+        if t.text == ",":
+            if n_words <= _PARENTHETICAL_MAX_WORDS:
+                return False
+            nxt = doc[t.i + 1] if t.i + 1 < hi else None
+            if nxt is not None and nxt.lower_ in _RELATIVE_WORDS:
+                return False
+            break
+        if t.is_alpha:
+            n_words += 1
+    return True
+
+
+def _sentence_has_splice(toks) -> bool:
+    if not toks:
+        return False
+    lo, hi = toks[0].i, toks[-1].i + 1
+    for comma in toks:
+        if comma.text != ",":
+            continue
+        for right in toks:
+            if right.i <= comma.i:
+                continue
+            for left in (right.head, *[c for c in right.children if c.i < comma.i]):
+                if left.i == right.i or not (lo <= left.i < comma.i):
+                    continue
+                link = left if left.head.i == right.i else right
+                if left.head.i != right.i and right.head.i != left.i:
+                    continue
+                if link.dep_ not in _CLAUSE_LINKS:
+                    continue
+                if _splice_at(left, right, comma, lo, hi):
+                    return True
+    return False
+
+
+def comma_splice_spans(doc: TextDoc) -> list[Span]:
+    """fs3: spans (in ``doc.clean``) of the sentences holding a comma splice."""
+    parsed = _parsed_sentences(doc)
+    if parsed is None:
+        return []
+    return [span for _, span, toks in parsed if _sentence_has_splice(toks)]
+
+
+# ── Polysyndeton (fs3) ───────────────────────────────────────────────────────
+# Polysyndeton is a series of three or more coordinated items in which a
+# conjunction comes before every item after the first ("X and Y and Z");
+# asyndeton is such a series with no conjunction at all ("X, Y, Z")
+# (Quirk et al. 1985, 13.6, 13.92; Biber et al. 1999, 2.4.7 on coordination).
+# A series is read from the parse: an item and its chain of ``conj``
+# dependents. "But" does not make a list; a series of numbers ("nine hundred
+# and ninety") is one number, not a list. An ordinary list ("X, Y, and Z")
+# is neither and is not counted.
+
+_LIST_CONJUNCTIONS = frozenset({"and", "or", "nor"})
+_MAX_ITEM_WORDS = 8
+
+
+def _word_family(tok) -> str:
+    if tok.pos_ in ("NOUN", "PROPN", "PRON"):
+        return "nominal"
+    if tok.pos_ in ("VERB", "AUX"):
+        return "verbal"
+    return tok.pos_
+
+
+def _coordination_groups(toks):
+    """Each coordination series in ``toks``: (items in order, cc tokens)."""
+    lo, hi = toks[0].i, toks[-1].i + 1
+    out = []
+    for head in toks:
+        if head.dep_ == "conj":
+            continue
+        items, stack = [head], [head]
+        while stack:
+            t = stack.pop()
+            for c in t.children:
+                if c.dep_ == "conj":
+                    items.append(c)
+                    stack.append(c)
+        items.sort(key=lambda t: t.i)
+        # A misparse can hang a series off a word of another kind ("sold
+        # chops and steaks and pork": the verb is not an item of the list).
+        if len(items) >= 3 and _word_family(items[0]) != _word_family(items[1]):
+            if all(_word_family(t) == _word_family(items[1]) for t in items[2:]):
+                items = items[1:]
+        if len(items) < 3:
+            continue
+        if items[0].i < lo or items[-1].i >= hi:
+            continue
+        ids = {t.i for t in items}
+        ccs = [
+            c for t in items for c in t.children if c.dep_ in ("cc", "preconj") and c.i not in ids
+        ]
+        out.append((items, sorted(ccs, key=lambda t: t.i)))
+    return out
+
+
+def _own_ids(item, items) -> set[int]:
+    """The item's own words: its subtree without the later items hanging off
+    it, the conjunctions that join them, and punctuation."""
+    ids = {t.i for t in item.subtree}
+    for other in items:
+        if other.i != item.i and other.i in ids:
+            ids -= {t.i for t in other.subtree}
+    doc = item.doc
+    joiners = {c.i for c in item.children if c.dep_ in ("cc", "preconj")}
+    return {i for i in ids if not doc[i].is_punct and i not in joiners}
+
+
+def _series_kind(items, ccs) -> tuple[str, Span] | None:
+    """("poly" | "asyndetic", span) or None (an ordinary list, or not a list)."""
+    if any(t.pos_ == "NUM" for t in items):
+        return None
+    family = _word_family(items[0])
+    if any(_word_family(t) != family for t in items):
+        return None
+    if any(_has_mark(t) for t in items):
+        return None  # "... and that the Nabob may be ...": not an item of a list
+    doc = items[0].doc
+    owns = [_own_ids(t, items) for t in items]
+    for own in owns:
+        if not own:
+            return None
+        words = [i for i in own if doc[i].is_alpha]
+        if len(words) > _MAX_ITEM_WORDS:
+            return None  # long clauses: not a list a reader takes in as one series
+        if any(not doc[i].is_punct for i in range(min(own), max(own) + 1) if i not in own):
+            return None  # an item broken up by other words: a misparse
+    joins = []
+    for prev, nxt in zip(owns, owns[1:], strict=False):
+        a, b = max(prev), min(nxt)
+        if a >= b:
+            return None
+        gap = doc[a + 1 : b]
+        if any(t.text != "," and t.pos_ != "CCONJ" for t in gap):
+            return None  # something else stands between two items
+        conj = [t for t in gap if t.pos_ == "CCONJ"]
+        if len(conj) > 1 or (conj and conj[0].lower_ not in _LIST_CONJUNCTIONS):
+            return None  # "but" is not a list conjunction
+        if not conj and [t.text for t in gap] != [","]:
+            return None
+        joins.append((conj[0].lower_ if conj else None, any(t.text == "," for t in gap)))
+    if all(word for word, _ in joins):
+        kind = "poly"
+    elif not any(word for word, _ in joins):
+        kind = "asyndetic"
+    else:
+        return None  # "X, Y, and Z": an ordinary list
+    # One series repeats one joint: the same conjunction, with or without a
+    # comma every time. "to love and respect his kind, and to fear himself"
+    # is a pair inside a pair, not a series of three.
+    if len(set(joins)) > 1:
+        return None
+    if family == "verbal":
+        # Every item after the first is built the same way: all with their
+        # own subject or none, all with "to" or none, no modal standing alone
+        # as an item ("shall and will warrant"). Otherwise the series is a
+        # pair inside a pair ("I made up my mind to stand, and meet ...").
+        rest = items[1:]
+        if len({_subject(t) is None for t in rest}) > 1:
+            return None
+        if len({any(c.tag_ == "TO" for c in t.children) for t in rest}) > 1:
+            return None
+        if any(t.tag_ == "MD" for t in items):
+            return None
+    start = doc[min(owns[0])]
+    end = doc[max(owns[-1])]
+    if any(t.text in ("(", ")", ";", ":") or _is_dash(t.text) for t in doc[start.i : end.i + 1]):
+        return None
+    return kind, (start.idx, end.idx + len(end.text))
+
+
+def _series_spans(doc: TextDoc) -> tuple[list[Span], list[Span]]:
+    parsed = _parsed_sentences(doc)
+    if parsed is None:
+        return [], []
+    poly: list[Span] = []
+    asyn: list[Span] = []
+    for _i, _span, toks in parsed:
+        if not toks:
+            continue
+        for items, ccs in _coordination_groups(toks):
+            # The parse chains each item to the one before it, so a clause
+            # joined to the front of a list ("..., and happiness and peace and
+            # rest will come") is dropped and the rest read as the series.
+            found = None
+            for k in range(len(items) - 2):
+                found = _series_kind(items[k:], ccs)
+                if found is not None:
+                    break
+            if found is None:
+                continue
+            kind, span = found
+            (poly if kind == "poly" else asyn).append(span)
+    return sorted(poly), sorted(asyn)
+
+
+def polysyndeton_spans(doc: TextDoc) -> list[Span]:
+    """fs3: spans of polysyndetic series, first item to last item."""
+    return _series_spans(doc)[0]
+
+
+# ── Nominalizations and Latinate words (fs3) ─────────────────────────────────
+# A nominalization is a noun formed from a verb or an adjective (decide ->
+# decision, kind -> kindness, able -> ability: Biber et al. 1999, 4.4.1 on
+# derived nouns; Halliday 1985 on grammatical metaphor). The ending alone does
+# not make one: "nation", "element", "tradition", "condition" and "city" end
+# the same way but have no English verb or adjective inside them. So a word
+# with one of the six endings counts only when, with the ending taken off
+# (and the spelling repaired as dictionaries do: decision -> decide,
+# revolution -> revolve, humility -> humble), what is left is an English verb
+# or adjective in WordNet's word lists, which the spaCy English model carries
+# (``lemma_index``). Words in headings and words typed in capitals are not
+# prose and are not counted; a word used as a verb ("to question", "we
+# mention") is not a noun. Without the word lists nothing is counted.
+
+_NOMINAL_SUFFIX = re.compile(r"(tions?|sions?|ments?|ness(?:es)?|ity|ities|ances?|ences?)$", re.I)
+# Words whose spelling yields an unrelated English base: "question" is not
+# "quest" + -ion, "business" is not "busy" + -ness, "tradition" is not
+# "trade" + -ition.
+_NOT_NOMINALIZATIONS = frozenset(
+    {
+        "question",
+        "business",
+        "tradition",
+        "passion",
+        "position",
+        "station",
+        "ration",
+        "nation",
+        "mention",
+        "function",
+        "sentence",
+        "finance",
+        "fence",
+        "witness",
+        "harness",
+        "wilderness",
+        "mission",
+        "session",
+        "pension",
+        "mansion",
+        "million",
+        "community",
+        "city",
+        "unity",
+        "sentiment",
+        "monument",
+        "instrument",
+        "document",
+        "element",
+        "moment",
+        "testament",
+        "sacrament",
+        "regiment",
+        "ornament",
+        "parliament",
+        "commission",
+        "tension",
+        "dimension",
+        "occasion",
+        "science",
+        "conscience",
+        "countenance",
+        "substance",
+        "balance",
+        "romance",
+        "province",
+        "france",
+        "chance",
+        "instance",
+        "portion",
+        "faction",
+        "hence",
+        "whence",
+        "thence",
+        "fiction",
+    }
+)
+_PRONOUN_SUBJECTS = frozenset({"i", "we", "you", "they", "he", "she", "it", "who"})
+_MODALS = frozenset(
+    {"to", "will", "would", "shall", "should", "can", "could", "may", "might", "must"}
+    | {"did", "do", "does"}
+)
+
+_word_lists: tuple[frozenset[str], frozenset[str]] | bool | None = None  # False: unavailable
+
+
+def _base_words() -> tuple[frozenset[str], frozenset[str]] | None:
+    """(verbs, adjectives) from the spaCy English model's WordNet lists, or
+    None without the model."""
+    global _word_lists
+    if _word_lists is None:
+        try:
+            from .spacy_model import shared_nlp
+
+            table = shared_nlp().get_pipe("lemmatizer").lookups.get_table("lemma_index")
+            _word_lists = (frozenset(table["verb"]), frozenset(table["adj"]))
+        except Exception:  # model or table missing: count nothing (see above)
+            _word_lists = False
+    return _word_lists or None
+
+
+def _singular(word: str) -> str:
+    if word.endswith("ities"):
+        return word[:-3] + "y"
+    if word.endswith("nesses"):
+        return word[:-2]
+    if word.endswith("s") and not word.endswith("ness"):
+        return word[:-1]
+    return word
+
+
+def _nominal_bases(word: str) -> list[str]:
+    """Candidate verb/adjective bases of a noun ending in a nominal suffix,
+    with the usual spelling repairs."""
+    w = word
+    out: list[str] = []
+    if w.endswith("ness"):
+        s = w[:-4]
+        out += [s, s[:-1] + "y" if s.endswith("i") else s]
+    elif w.endswith("ment"):
+        s = w[:-4]
+        out += [s, s + "e"]
+    elif w.endswith("ity"):
+        s = w[:-3]
+        out += [s, s + "e", s + "al", s + "ous"]
+        if s.endswith("il"):
+            out += [s[:-2] + "le", s[:-2] + "ble"]  # humility -> humble
+        if len(s) > 2 and s[-1] == s[-2]:
+            out += [s[:-1]]  # tranquillity -> tranquil
+        if s.endswith("bil"):
+            out += [s[:-3] + "ble"]
+        if s.endswith("os"):
+            out += [s[:-2] + "ous"]  # curiosity -> curious
+    elif w.endswith(("ance", "ence")):
+        s = w[:-4]
+        vowel = w[-4]
+        out += [s, s + "e", s + vowel + "nt", s + "ate", s + "y"]
+        if len(s) > 2 and s[-1] == s[-2]:
+            out += [s[:-1]]  # occurrence -> occur
+        if s.endswith("i"):
+            out += [s[:-1] + "y"]
+    elif w.endswith("ion"):
+        s = w[:-3]  # "attent", "decis", "revolut", "submiss", "creat"
+        out += [s, s + "e"]
+        if w.endswith("ation"):
+            t = w[:-5]
+            out += [t, t + "e", t + "ate", t + "y"]
+            if t.endswith("ic"):
+                out += [t[:-2] + "y"]  # justification -> justify
+            if t.endswith("f"):
+                out += [t + "y"]  # satisfaction -> satisfy
+            if t.endswith("i"):
+                out += [t[:-1] + "e"]  # reconciliation -> reconcile
+            if t.endswith("an"):
+                out += [t[:-2] + "ain"]  # explanation -> explain
+        if w.endswith("ition"):
+            t = w[:-5]
+            out += [t, t + "e"]
+        if w.endswith("ution"):
+            t = w[:-5]
+            out += [t + "ute", t + "ve"]  # revolution -> revolve
+        if w.endswith("ssion"):
+            t = w[:-5]
+            out += [t + "t", t + "de", t + "ed", t + "ss"]  # submission -> submit
+        elif w.endswith("sion"):
+            t = w[:-4]
+            out += [t + "de", t + "d", t + "se", t + "t"]  # decision -> decide
+        if w.endswith("ption"):
+            t = w[:-5]
+            out += [t + "be"]  # description -> describe
+            if t.endswith("ce"):
+                out += [t + "ive"]  # reception -> receive
+            if t.endswith("m"):
+                out += [t + "e"]  # assumption -> assume
+        if w.endswith("ntion"):
+            out += [w[:-4] + "e"]  # convention -> convene
+        if w.endswith("ntion"):
+            out += [w[:-5] + "nd"]  # attention -> attend
+        if w.endswith("ction"):
+            out += [w[:-4] + "e"]  # production -> produce
+    return [b for b in out if len(b) >= 3 and b != w]
+
+
+def _is_nominalization(word: str, lists) -> bool:
+    w = _singular(word.lower())
+    m = _NOMINAL_SUFFIX.search(w)
+    if w in _NOT_NOMINALIZATIONS or m is None or m.start() < 3:
+        return False  # "lance", "fence": no stem in front of the ending
+    verbs, adjs = lists
+    return any(b in verbs or b in adjs for b in _nominal_bases(w))
+
+
+def nominalization_spans(doc: TextDoc) -> list[Span]:
+    """fs3: spans of nominalizations in the prose sentences of ``doc.clean``."""
+    lists = _base_words()
+    if lists is None:
+        return []
+    text = doc.clean
+    out: list[Span] = []
+    for a, b in _engine_sentence_spans(doc):  # prose sentences: headings left out
+        prev = ""
+        for m in _text_rules._TOKEN.finditer(text, a, b):
+            word = _text_rules.straight(m.group(0))
+            low = word.lower()
+            counted = (
+                _text_rules.is_word(word)
+                and not (len(word) > 1 and word.isupper())
+                and _is_nominalization(word, lists)
+                # used as a verb: "to question", "we mention", "they experience"
+                and not (
+                    _singular(low) in lists[0]
+                    and low == _singular(low)
+                    and prev in _PRONOUN_SUBJECTS | _MODALS
+                )
+            )
+            if counted:
+                out.append(m.span())
+            prev = low
+    return out
+
+
+# Latinate words. The habit counts words carrying a suffix English took from
+# Latin or French (-tion, -ment, -ity, -ous, -ive, -ate, -ory, -ize, ...;
+# Biber et al. 1999, 4.4.1 and 7.4.1 on derivational suffixes; Quirk et al.
+# 1985, App. I.31-37). A suffix needs a stem in front of it: "give", "lives",
+# "state", "list", "city" only end in the same letters, so at least three
+# letters must stand before the suffix (two before -tion/-sion: "nation",
+# "motion"). Inflected forms count with their suffix ("related", "codified").
+# "-ist" after s or x is the Latin verb root -sist/-xist (resist, insist,
+# exist), not the suffix -ist, and "-ive" after "e" is the verb ending of
+# receive, perceive, not the suffix -ive.
+
+_LATINATE_V3 = re.compile(
+    r"(tion|sion|ment|ence|ance|ity|ous|ical|ive|ate|ory|ary|ism|ist|ize|ify)$"
+)
+_NOT_LATINATE = frozenset(
+    {"christ", "antichrist", "arrive", "strive", "thrive", "forgive", "prism", "chrism"}
+)
+
+
+def _uninflected(low: str) -> list[str]:
+    """The word and the forms it may be an inflection of: "realities" ->
+    "reality", "codified" -> "codify", "related" -> "relate"."""
+    out = [low]
+    if low.endswith(("ies", "ied")):
+        out.append(low[:-3] + "y")
+    if low.endswith("es"):
+        out.append(low[:-2])
+    if low.endswith("s"):
+        out.append(low[:-1])
+    if low.endswith("ed"):
+        out += [low[:-1], low[:-2]]
+    return out
+
+
+def _is_latinate_v3(low: str) -> bool:
+    for form in _uninflected(low):
+        m = _LATINATE_V3.search(form)
+        if m is None:
+            continue
+        if form in _NOT_LATINATE:
+            return False
+        suffix, stem = m.group(1), form[: m.start()]
+        if suffix == "ist" and stem.endswith(("s", "x")):
+            return False  # resist, insist, exist, coexist
+        if suffix == "ive" and stem.endswith("e"):
+            return False  # receive, perceive
+        return len(stem) >= (2 if suffix in ("tion", "sion") else 3)
+    return False
+
+
+def latinate_spans(doc: TextDoc) -> list[Span]:
+    """fs3: spans of the content words with a Latinate suffix, over ``doc.clean``
+    (the words ``TextDoc.words`` holds; the share's denominator is unchanged)."""
+    from ..constants import FUNCTION_WORDS
+
+    out: list[Span] = []
+    for m in _text_rules._TOKEN.finditer(doc.clean):
+        word = _text_rules.straight(m.group(0))
+        low = word.lower()
+        if (
+            _text_rules.is_word(word)
+            and low not in FUNCTION_WORDS
+            and len(low) >= 3
+            and _is_latinate_v3(low)
+        ):
+            out.append(m.span())
+    return out
+
+
+# ── Unclear pronouns (fs3): not measured ────────────────────────────────────
+# A pronoun is ambiguous when two earlier nouns could both be its antecedent,
+# both agreeing with it in number and gender (Quirk et al. 1985, 6.17 and
+# 12.8; Hacker, A Writer's Reference, G3-a: "Tom told Sam that he was late").
+# The old rule flagged a sentence whenever the two sentences before it held
+# four capitalised words or "the/a + word"; the 2026-12-07 labels found none
+# of its places unclear (clear referents, a dummy "it is said", or no
+# pronoun at all). A conservative replacement was built and read on the dev
+# papers: flag he/him/his or she/her/hers only where a verb before it has
+# two people of that gender attached (its subject and an object or a person
+# after to/with/by/from/for: the textbook case), with "it", "they",
+# reflexives and the reverent He/His left out, and an object "him"/"her"
+# never taken for its own clause's subject. It flagged 30 sentences in 619
+# dev papers and about 3 of them were unclear to a reader: who a pronoun
+# means is settled by meaning ("Louis hated the Cardinal; but his support of
+# that minister ..."), by names whose gender a parser cannot see ("Esther
+# was courted by Ned Roberts, and he ..."), or by places parsed as people,
+# none of which a word-and-parse rule can read. No rule tried came near the
+# 90% bar, so under FEATURE_SET=3 this habit is not measured: no sentence is
+# judged, the value is the "nothing to measure" 0.5, and the staff page
+# shows no places.
+
+
+def pronoun_ambiguity_spans(doc: TextDoc) -> list[Span]:
+    """fs3: the unclear-pronoun habit marks nothing (see above)."""
+    return []
