@@ -19,6 +19,7 @@ during unit tests that don't have the full dependency stack.
 from __future__ import annotations
 
 import math
+import re
 
 import numpy as np
 
@@ -30,6 +31,7 @@ from ..constants import (
     TIER17_CODES,
     TIER18_CODES,
 )
+from . import feature_flags as _ff
 from .baseline_scope import NOT_COMPUTED_FOR_BASELINES
 from .preprocess import preprocess  # backmatter strip + citation data
 from .prosodic import extract_prosodic  # Tiers 13–15
@@ -72,7 +74,13 @@ def _extract_catastrophe_index(doc: TextDoc) -> float:
 
     Falls back to 0.5 (neutral) on any import or computation error so that
     tier8–11 remain testable without the full sentence-transformer stack.
+
+    Under FEATURE_SET=3 the per-paragraph resolution comes from how each
+    paragraph ends (``_catastrophe_index_v3``), because the tension-arc
+    detector found no unresolved tension in 99% of papers.
     """
+    if _ff.text_v3():
+        return _catastrophe_index_v3(doc)
     try:
         from ..tension_arc import analyze_tension_arc
 
@@ -81,6 +89,44 @@ def _extract_catastrophe_index(doc: TextDoc) -> float:
         return float(np.clip(kappa / 0.3, 0.0, 1.0))
     except Exception:
         return 0.5
+
+
+# The 2026-12-07 review: the tension-arc analysis's syntactic term is ~0 by
+# construction (a subordinate clause's head is always in its own sentence), its
+# cohesion term needs sentence-transformers (absent in the pilot), and what is
+# left only clears the peak bar in a paragraph's first sentences, where it is
+# always "resolved", so κ was 0 on 99% of papers. The fs3 reading takes the
+# habit's plain meaning, loose ends across paragraphs, from how each paragraph
+# ENDS: a paragraph is left open when its last sentence is a question, trails
+# off (ends in an ellipsis or a dash), or turns on a contrast (opens with But,
+# Yet, However, Still, Nevertheless, Nonetheless, On the other hand) and so
+# raises a point the paragraph does not answer (Labov 1972, Language in the
+# Inner City, ch. 9: complicating action against resolution). The paragraph's
+# resolution ρ is 0 when left open, 1 when closed, and κ = σ(ρ)·(1 − μ(ρ))
+# exactly as the tension-arc formula, ÷ 0.3 and capped at 1: 0 when every
+# paragraph closes (or every one is left open), highest when a minority of
+# paragraphs is closed. Needs 3 paragraphs of 2 or more sentences.
+_OPEN_END = re.compile(r"(\?|\.\.\.|\u2026|\u2014|\u2013|--|\s-)[\"'\u201d\u2019)\]]*\s*$")
+_CONTRAST_OPENER = re.compile(
+    r"^[\"'\u201c\u2018(\[]*"
+    r"(but|yet|however|still|nevertheless|nonetheless|and yet|on the other hand)\b",
+    re.I,
+)
+_CATASTROPHE_MIN_PARAGRAPHS = 3
+
+
+def paragraph_left_open_v3(last_sentence: str) -> bool:
+    s = last_sentence.strip()
+    return bool(_OPEN_END.search(s) or _CONTRAST_OPENER.search(s))
+
+
+def _catastrophe_index_v3(doc: TextDoc) -> float:
+    paras = [p for p in doc.paragraphs if len(p) >= 2]
+    if len(paras) < _CATASTROPHE_MIN_PARAGRAPHS:
+        return 0.5
+    rho = np.array([0.0 if paragraph_left_open_v3(p[-1]) else 1.0 for p in paras])
+    kappa = float(rho.std() * (1.0 - rho.mean()))
+    return float(np.clip(kappa / 0.3, 0.0, 1.0))
 
 
 # ── Feature extraction ────────────────────────────────────────────────────────
@@ -109,7 +155,7 @@ def extract_raw_features(
     raw.update(extract_tier3(doc))
     raw.update(extract_tier4(doc))
     raw.update(extract_tier5(doc))
-    raw.update(extract_tier6(doc))
+    raw.update(extract_tier6(doc, citation_data))
     raw.update(extract_tier7(doc))
     raw.update(extract_tier8(doc))  # Tier 8 — Prosodic Rhythm
     raw.update(extract_tier9_standalone(doc))  # Tier 9 standalone

@@ -59,10 +59,36 @@ def char_trigram_entropy(doc: TextDoc) -> float:
     preferences at a sub-word level. High entropy = diverse character
     sequences. Extremely stable across topics.
     """
+    if _ff.text_v3():
+        return _char_trigram_entropy_v3(doc)
     trigrams = _char_trigrams(doc.clean)
     if not trigrams:
         return 0.0
     return _shannon_entropy(trigrams)
+
+
+#: Size, in characters, of one equal piece for the fs3 character-trigram
+#: entropy (about 250 words). The plug-in entropy of a trigram table rises
+#: with the amount of text (rho 0.79 with word count on the dev papers: a
+#: 300-word paper read about 0.35 bits "less varied" than a 600-word one by
+#: the same writer), so under fs3 it is measured on equal pieces and
+#: averaged, the fixed-sample-size device MATTR uses for type-token ratio
+#: (Covington & McFall 2010).
+CHAR_WINDOW = 1500
+
+
+def _char_trigram_entropy_v3(doc: TextDoc) -> float:
+    """Mean trigram entropy (bits) over consecutive CHAR_WINDOW-character
+    pieces of the lower-cased text; a last piece shorter than the window is
+    dropped unless it is the only one (a short paper is measured whole)."""
+    text = doc.clean
+    if len(text) < 3:
+        return 0.0
+    pieces = [text[i : i + CHAR_WINDOW] for i in range(0, len(text), CHAR_WINDOW)]
+    if len(pieces) > 1 and len(pieces[-1]) < CHAR_WINDOW:
+        pieces.pop()
+    pieces = [p for p in pieces if len(p) >= 3]
+    return sum(_shannon_entropy(_char_trigrams(p)) for p in pieces) / len(pieces)
 
 
 def punctuation_diversity(doc: TextDoc) -> float:
@@ -72,6 +98,8 @@ def punctuation_diversity(doc: TextDoc) -> float:
     Captures habitual punctuation choices. Some writers never use
     semicolons; others use them constantly.
     """
+    if _ff.text_v3():
+        return _punctuation_diversity_v3(doc)
     punct_chars = re.findall(r'[.,;:!?\u2014\u2013\u201C\u201D\u2018\u2019()/\-\[\]"\'{}]', doc.raw)
     if not punct_chars:
         return 0.0
@@ -237,6 +265,61 @@ def char_trigram_profile(doc: TextDoc) -> dict[str, int]:
     """
     trigrams = _char_trigrams(doc.clean)
     return dict(trigrams.most_common(200))
+
+
+# ── FEATURE_SET=3: punctuation diversity over the marks a writer chooses ────
+
+# Each pattern is one mark; the order matters (an ellipsis before a period,
+# "--" before a hyphen). What the word processor typed (curly or straight
+# quotes, an automatic em dash for "--") is one mark either way.
+_ELLIPSIS = r"\.\.\.|\u2026"
+_DASH = r"\u2014|--|(?<=\s)[-\u2013](?=\s)|\u2013"
+_V3_MARKS = re.compile(
+    "|".join(
+        [
+            rf"(?P<ellipsis>{_ELLIPSIS})",
+            r"(?P<footnote>\[\d+\])",  # a footnote number in brackets: not a mark
+            r"(?P<in_number>(?<=\d)[.,:\-\u2013/](?=\d))",  # 3:16, 20,000, 1.5, 10-12
+            r"(?P<in_word>(?<=[^\W\d_])['\u2019\-](?=[^\W\d_]))",  # don't, well-known
+            rf"(?P<dash>{_DASH})",
+            r"(?P<period>\.)",
+            r"(?P<comma>,)",
+            r"(?P<semicolon>;)",
+            r"(?P<colon>:)",
+            r"(?P<question>\?)",
+            r"(?P<exclamation>!)",
+            r"(?P<parenthesis>[()])",
+            r"(?P<bracket>[\[\]{}])",
+            r"(?P<double_quote>[\"\u201C\u201D])",
+            r"(?P<single_quote>['\u2018\u2019])",
+            r"(?P<slash>/)",
+            r"(?P<hyphen>-)",
+        ]
+    )
+)
+_NOT_MARKS = frozenset({"footnote", "in_number", "in_word"})
+
+
+def punctuation_marks_v3(text: str) -> Counter:
+    """How often each punctuation mark is used, by kind: curly and straight
+    forms of a quote are one mark, "--", a spaced hyphen and an em dash are
+    one dash, three full stops are one ellipsis; an apostrophe or hyphen
+    inside a word is spelling, and marks inside a number ("3:16", "20,000")
+    or a bracketed footnote number are not punctuation choices."""
+    counts: Counter = Counter()
+    for m in _V3_MARKS.finditer(text):
+        if m.lastgroup not in _NOT_MARKS:
+            counts[m.lastgroup] += 1
+    return counts
+
+
+def _punctuation_diversity_v3(doc: TextDoc) -> float:
+    """Variety and balance of punctuation marks: Shannon entropy (bits) of
+    the marks a writer chooses (punctuation_marks_v3)."""
+    counts = punctuation_marks_v3(doc.raw)
+    if not counts:
+        return 0.0
+    return _shannon_entropy(counts)
 
 
 # ── Public extraction function ───────────────────────────────────────────────

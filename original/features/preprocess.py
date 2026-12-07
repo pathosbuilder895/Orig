@@ -366,6 +366,11 @@ def preprocess(text: str) -> tuple[str, CitationData]:
     prose = _clean_prose(body)
 
     citation_data.prose_word_count = len(prose.split())
+    if _ff.text_v3():
+        # FEATURE_SET=3: tier16's citation rules read the body (before in-text
+        # citations are stripped) and the whole text (notes, list of sources).
+        citation_data.body = body
+        citation_data.full_text = text
     return prose, citation_data
 
 

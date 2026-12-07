@@ -63,10 +63,13 @@ def semantic_backend() -> str:
 def vector_cache_key(text: str, backend: str | None = None) -> str:
     from original.constants import ALL_FEATURE_CODES, DISABLED_FEATURE_GROUPS, FEATURE_DIM
     from original.features.feature_flags import cache_key
+    from original.features.text_rules import RULES_VERSION
 
     flags = cache_key()
     parts = [
         *([f"flags={flags}"] if flags != (1, False) else []),  # default key unchanged
+        # fs3 rules change between versions: a cached fs3 vector is stale then.
+        *([f"rules={RULES_VERSION}"] if flags[0] >= 3 else []),
         str(FEATURE_DIM),
         ",".join(ALL_FEATURE_CODES),
         ",".join(sorted(DISABLED_FEATURE_GROUPS)),

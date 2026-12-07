@@ -322,6 +322,8 @@ def conclusion_strategy_score(doc: TextDoc) -> float:
     - Open-ended markers ("further research", "future work", "remains to be seen",
                           "question for", "invites further")
     """
+    if _ff.text_v3():
+        return _conclusion_strategy_v3(doc)
     lower = doc.clean.lower()
     # Only look in the last 20% of text
     cutoff = max(0, int(len(lower) * 0.8))
@@ -377,6 +379,8 @@ def theological_register_score(doc: TextDoc) -> float:
     """
     if not doc.word_count:
         return 0.0
+    if _ff.text_v3():
+        return min(len(theology_spans(doc)) / doc.word_count / 0.15, 1.0)
     hits = sum(1 for w in doc.lower_words if w in THEOLOGICAL_TERMS)
     # Also check for multi-word theological phrases (conservative count: each phrase = 1 hit)
     lower = doc.clean.lower()
@@ -388,6 +392,168 @@ def theological_register_score(doc: TextDoc) -> float:
     # Cap at 0.15 raw rate → maps to 1.0
     raw_rate = hits / doc.word_count
     return min(raw_rate / 0.15, 1.0)
+
+
+# ── FEATURE_SET=3: theology words and conclusion moves ───────────────────────
+#
+# theological_register_score counts words of Christian theology, each use.
+# The list is the core of a standard glossary of theological terms (Grenz,
+# Guretzki & Nordling, Pocket Dictionary of Theological Terms, 1999), minus
+# words with a common everyday or political sense ("text", "passage",
+# "narrative", "federal", "economic", "autonomy", "election", "kingdom",
+# "ministry", "covenant", "redemption", "reconciliation", "spirit", ...) that
+# made an English or history paper read as theology. Phrases are matched as
+# phrases, every time they occur, and a word inside a counted phrase is not
+# counted again. It is topic vocabulary: it moves when the subject of the
+# assignment moves.
+_THEOLOGY_WORDS = frozenset(
+    """
+    god gods god's christ christ's jesus jesus' christian christians christianity
+    christological christology gospel gospels scripture scriptures scriptural
+    bible bible's biblical theology theologies theological theologian theologians
+    doctrine doctrines doctrinal sin sins sinned sinning sinful sinfulness sinner
+    sinners grace atonement atoning justification justified justify justifies
+    sanctification sanctified sanctify sanctifies glorification regeneration
+    regenerate salvation saviour savior soteriology propitiation expiation
+    imputation imputed incarnation incarnate trinity trinitarian triune
+    resurrection eschatology eschatological ecclesiology ecclesial pneumatology
+    hamartiology sacrament sacraments sacramental baptism baptisms baptize
+    baptized baptise baptised eucharist liturgy liturgical exegesis exegetical
+    exegete eisegesis hermeneutic hermeneutics hermeneutical apostle apostles
+    apostolic messiah messianic repent repented repentance prayer prayers pray
+    prayed praying worship worshipped worshiped church churches clergy pastor
+    pastors pastoral sermon sermons preach preached preaching preacher
+    righteousness unrighteousness holiness piety godliness godly ungodly
+    heresy heresies heretical heretic orthodoxy crucifixion crucified
+    crucify divine divinity deity heaven heavenly hell damnation angel angels
+    devil satan gentile gentiles torah testament epistle epistles pentecost
+    pentecostal parousia kenosis perichoresis pericope perspicuity covenantal
+    ecclesiastical evangelical protestant catholic congregationalism
+    cessationism continuationism hypostatic kerygmatic doxological protology
+    inerrancy infallibility predestination predestined providence apostasy
+    depravity creeds creed confessional
+    """.split()
+)
+_THEOLOGY_PHRASES = (
+    "holy spirit", "holy ghost", "word of god", "son of god", "kingdom of god",
+    "kingdom of heaven", "body of christ", "lord's supper", "lord’s supper",
+    "original sin", "means of grace", "sola scriptura", "sola fide", "sola gratia",
+    "new testament", "old testament", "baptist faith and message", "by faith",
+    "the lord", "our lord", "eternal life", "the cross",
+)  # fmt: skip
+_THEOLOGY_PHRASE_RE = re.compile(
+    r"\b(?:"
+    + "|".join(
+        re.escape(p).replace(r"\ ", r"\s+")
+        for p in sorted(_THEOLOGY_PHRASES, key=len, reverse=True)
+    )
+    + r")\b",
+    re.IGNORECASE,
+)
+_THEOLOGY_WORD_RE = re.compile(r"\b[A-Za-z]+(?:['’][A-Za-z]*)?")
+
+
+def theology_spans(doc) -> list[tuple[int, int]]:
+    """Theology words and phrases in ``doc.clean`` (see the note above)."""
+    text = doc.clean
+    spans = [m.span() for m in _THEOLOGY_PHRASE_RE.finditer(text)]
+    taken = bytearray(len(text))
+    for a, b in spans:
+        taken[a:b] = b"\x01" * (b - a)
+    for m in _THEOLOGY_WORD_RE.finditer(text):
+        a, b = m.span()
+        if any(taken[a:b]):
+            continue
+        w = m.group(0).lower().replace("’", "'")
+        if w in _THEOLOGY_WORDS or (w.endswith("'s") and w[:-2] in _THEOLOGY_WORDS):
+            spans.append((a, b))
+    return sorted(spans)
+
+
+# conclusion_strategy_score: how the paper ends. The conclusion is the last
+# paragraph of at least ``CONCLUSION_MIN_WORDS`` words (a closing line such
+# as a signature is skipped), or the last three sentences of a paper written
+# as one paragraph. Three moves of a conclusion are looked for (Swales 1990;
+# Yang & Allison 2003; Bunton 2005): it sums up, it draws out what follows
+# (an implication, a recommendation, or an inference opened by "Thus" or
+# "Therefore"), it opens a further question. The value is
+# the share of the three that are there: 0, 1/3, 2/3 or 1.
+CONCLUSION_MIN_WORDS = 15
+#: A paragraph that is a note ("[1] This objection ...", "2. Ibid."), not prose.
+_NOTE_OPEN = re.compile(r"^\s*(?:\[\d+\]|\(\d+\)|\d+[.)]\s)")
+_SUMMARY_OPENERS = re.compile(
+    r"(?:^|(?<=[.!?]\s)|(?<=[.!?][\"'”’]\s))[\"'“‘]?"
+    r"(?:in conclusion|in summary|to sum up|to summ?ari[sz]e|in sum|overall|all in all|"
+    r"in short|in brief|in the end|to conclude|to recapitulate|in a word|on the whole)\b",
+    re.IGNORECASE,
+)
+_SUMMARY_ANYWHERE = re.compile(
+    r"\b(?:(?:I|we) (?:have |may |must |shall |can )?(?:conclude|concluded)|"
+    r"(?:led|bound|forced) to conclude|we (?:have )?(?:seen|shown|found)|"
+    r"as (?:I|we) have (?:seen|shown|argued|noted)|this (?:paper|essay|study) has "
+    r"(?:shown|argued|examined|explored|considered))\b",
+    re.IGNORECASE,
+)
+#: A sentence that opens by drawing an inference ("Thus we perceive that
+#: ...", "Therefore, ..."). Only at the start of a sentence: "and therefore an
+#: impossibility" inside a clause is not a concluding move.
+_INFERENCE_OPENERS = re.compile(
+    r"(?:^|(?<=[.!?]\s)|(?<=[.!?][\"'\u201d\u2019]\s))"
+    r"(?:thus|therefore|hence|consequently|accordingly)\b",
+    re.IGNORECASE,
+)
+_IMPLICATION = re.compile(
+    r"\b(?:(?:this|that|which|it) (?:shows|means|matters|implies|suggests|teaches)|"
+    r"(?:this|that|it) is (?:important|significant|why)|"
+    r"the (?:lesson|implication|implications|significance)|"
+    r"so (?:we|you|I) (?:should|can|must)|it follows that|"
+    r"(?:we|you|one|christians|believers|the church|students|people|everyone|"
+    r"society|pastors|readers) (?:should|must|ought to|need to)\b|let us)",
+    re.IGNORECASE,
+)
+_OPEN = re.compile(
+    r"\b(?:further (?:research|study|work|inquiry|investigation|reflection)|"
+    r"remains? to be (?:seen|answered|explored|determined)|i wonder|in the future|"
+    r"some ?day|more (?:work|research|study) (?:is|will be) (?:needed|required)|"
+    r"(?:an|one) open question|yet to be (?:answered|resolved|determined|seen)|"
+    r"(?:deserves|invites|merits|warrants) (?:further|more))\b",
+    re.IGNORECASE,
+)
+
+
+def conclusion_text(doc) -> str:
+    """The paper's conclusion (see the note above), whitespace collapsed."""
+    paras = [p for p in doc.paragraphs if p and p[0].strip() and not _NOTE_OPEN.match(p[0])]
+    if len(paras) >= 2:
+        for para in reversed(paras):
+            joined = " ".join(" ".join(para).split())
+            if len(joined.split()) >= CONCLUSION_MIN_WORDS:
+                return joined
+    return " ".join(" ".join(doc.sentences[-3:]).split())
+
+
+def conclusion_moves(doc) -> tuple[bool, bool, bool]:
+    """(sums up, draws out what follows, opens a further question)."""
+    text = conclusion_text(doc)
+    sents = _v2_split(text)
+    summary = bool(_SUMMARY_OPENERS.search(text) or _SUMMARY_ANYWHERE.search(text))
+    implication = bool(_IMPLICATION.search(text) or _INFERENCE_OPENERS.search(text))
+    opens = bool(_OPEN.search(text)) or any(
+        s.rstrip().rstrip("\"'”’)").endswith("?") for s in sents
+    )
+    return summary, implication, opens
+
+
+def _v2_split(text: str) -> list[str]:
+    from .text_rules import split_sentences
+
+    return split_sentences(text)
+
+
+def _conclusion_strategy_v3(doc) -> float:
+    if not doc.word_count:
+        return 0.0
+    return sum(conclusion_moves(doc)) / 3.0
 
 
 # ── FEATURE_SET=3 rules (fs3 only) ───────────────────────────────────────────

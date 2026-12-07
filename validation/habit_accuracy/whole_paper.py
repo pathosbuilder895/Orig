@@ -29,6 +29,7 @@ from pathlib import Path
 import numpy as np
 
 from original.features import feature_flags as ff
+from original.features.opportunity import OPPORTUNITY_FEATURES, opportunity_counts
 from original.features.pipeline import extract_raw_features
 from original.features.preprocess import preprocess
 from original.features.tier1 import TextDoc
@@ -38,6 +39,8 @@ from .sample import author_of, papers
 RHO_BAR = 0.90
 STUCK_BAR = 0.10
 MIN_WORDS = 250
+#: Fewer measured papers than this and a habit is reported, not judged.
+MIN_MEASURED = 10
 
 
 def references() -> dict[str, dict]:
@@ -79,7 +82,6 @@ def run(measurement: str, codes=None, per_author: int = 10) -> list[dict]:
     refs = references()
     chosen = dev_papers(per_author)
     rows: dict[str, dict[str, list]] = {}
-    lengths = []
     with ff.measuring(measurement):
         for path in chosen:
             text = path.read_text()
@@ -87,19 +89,47 @@ def run(measurement: str, codes=None, per_author: int = 10) -> list[dict]:
             words = TextDoc(prose).word_count
             if words < MIN_WORDS:
                 continue
-            lengths.append(words)
             raw = extract_raw_features(text)
+            # A paper with nothing to measure for a habit (no citations, too few
+            # paragraphs...) returns a placeholder the opportunity mask leaves
+            # out of a score; leave it out of this check too, and report how
+            # often it happens instead of counting it as "stuck".
+            opp = opportunity_counts(text)
             for code in codes or refs:
                 if code not in raw:
                     continue
+                spec = OPPORTUNITY_FEATURES.get(code)
+                row = rows.setdefault(
+                    code, {"engine": [], "ref": [], "length": [], "unmeasured": 0, "seen": 0}
+                )
+                row["seen"] += 1
+                if spec is not None and opp[code] < spec.floor:
+                    row["unmeasured"] += 1
+                    continue
                 ref = refs.get(code)
                 r = ref["fn"](text) if ref else None
-                rows.setdefault(code, {"engine": [], "ref": []})
-                rows[code]["engine"].append(float(raw[code]))
-                rows[code]["ref"].append(None if r is None else float(r))
+                row["engine"].append(float(raw[code]))
+                row["ref"].append(None if r is None else float(r))
+                row["length"].append(words)
     out = []
     for code, v in sorted(rows.items()):
         eng = v["engine"]
+        unmeasured = v["unmeasured"] / v["seen"]
+        if len(eng) < MIN_MEASURED:
+            out.append(
+                {
+                    "code": code,
+                    "papers": len(eng),
+                    "unmeasured_share": unmeasured,
+                    "rho_vs_reference": None,
+                    "median_rel_diff": None,
+                    "stuck_share": None,
+                    "stuck_value": None,
+                    "rho_vs_length": None,
+                    "verdict": "too few papers to check",
+                }
+            )
+            continue
         common = Counter(round(x, 9) for x in eng).most_common(1)[0]
         stuck = common[1] / len(eng)
         pairs = [(e, r) for e, r in zip(eng, v["ref"], strict=True) if r is not None]
@@ -107,12 +137,13 @@ def run(measurement: str, codes=None, per_author: int = 10) -> list[dict]:
         rel = None
         if pairs and refs.get(code, {}).get("same_units"):
             rel = float(np.median([abs(e - r) / max(abs(r), 1e-9) for e, r in pairs]))
-        len_rho = _spearman(eng, lengths[: len(eng)])
+        len_rho = _spearman(eng, v["length"])
         ok = rho is not None and rho >= RHO_BAR and stuck <= STUCK_BAR
         out.append(
             {
                 "code": code,
                 "papers": len(eng),
+                "unmeasured_share": unmeasured,
                 "rho_vs_reference": rho,
                 "median_rel_diff": rel,
                 "stuck_share": stuck,
@@ -136,11 +167,15 @@ def main(argv=None) -> None:
     def f(x, fmt):
         return "-" if x is None else format(x, fmt)
 
-    print(f"{'habit':34} {'rho ref':>8} {'rel diff':>8} {'stuck':>6} {'rho len':>8}  verdict")
+    print(
+        f"{'habit':34} {'n':>4} {'no opp':>6} {'rho ref':>8} {'rel diff':>8} {'stuck':>6}"
+        f" {'rho len':>8}  verdict"
+    )
     for r in rows:
         print(
-            f"{r['code']:34} {f(r['rho_vs_reference'], '.2f'):>8}"
-            f" {f(r['median_rel_diff'], '.0%'):>8} {r['stuck_share']:>6.0%}"
+            f"{r['code']:34} {r['papers']:>4} {r['unmeasured_share']:>6.0%}"
+            f" {f(r['rho_vs_reference'], '.2f'):>8}"
+            f" {f(r['median_rel_diff'], '.0%'):>8} {f(r['stuck_share'], '.0%'):>6}"
             f" {f(r['rho_vs_length'], '.2f'):>8}  {r['verdict']}"
         )
     if args.json:

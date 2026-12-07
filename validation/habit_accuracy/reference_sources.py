@@ -531,3 +531,46 @@ REFERENCES = {
     "transition_predictability": {"fn": transition_predictability, "same_units": False},
     "vocabulary_introduction_rate": {"fn": vocabulary_introduction_rate, "same_units": False},
 }
+
+
+# ── Length-robust form (added 2026-12-07 by the coordinating session) ───────
+# The binned-gap entropy above rises with paper length (rho 0.74 with word
+# count on the dev papers). Replaced, as the fixing brief allowed, by the
+# published normalised-gap form: each gap divided by that word's mean spacing,
+# the habit read as the spread of those gaps (Altmann, Pierrehumbert & Motter
+# 2009; Ortuno et al. 2002): about 1 at random, above 1 bunched, below 1 even.
+
+
+def repetition_gap_spread(text: str) -> float | None:
+    """Coefficient of variation of normalised gaps between repeats of the same
+    content word; None with fewer than 5 repeated words."""
+    toks = [w.lower().replace("’", "'") for p in _paragraphs(text) for w in _words(p)]
+    where: dict[str, list[int]] = {}
+    for i, w in enumerate(toks):
+        if w not in _STOP and len(w) > 2:
+            where.setdefault(w, []).append(i)
+    gaps: list[float] = []
+    repeated = 0
+    for pos in where.values():
+        if len(pos) >= 2:
+            repeated += 1
+            mean_spacing = len(toks) / len(pos)
+            gaps.extend((b - a) / mean_spacing for a, b in zip(pos, pos[1:], strict=False))
+    if repeated < 5:
+        return None
+    arr = np.asarray(gaps, float)
+    return float(arr.std() / arr.mean())
+
+
+REFERENCES["repetition_gap_entropy"] = {"fn": repetition_gap_spread, "same_units": False}
+
+
+def _vocabulary_earliness(text: str) -> float | None:
+    """Direction fixed 2026-12-07: the habit's plain name is "how early new
+    words appear", so higher must mean earlier. The function above returns the
+    mean first-appearance position (higher = later); this is 1 minus it."""
+    v = vocabulary_introduction_rate(text)
+    return None if v is None else 1.0 - v
+
+
+REFERENCES["vocabulary_introduction_rate"] = {"fn": _vocabulary_earliness, "same_units": False}

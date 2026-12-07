@@ -2,6 +2,7 @@
  {
   "code": "adjective_rate",
   "papers": 73,
+  "unmeasured_share": 0.0,
   "rho_vs_reference": 0.9824756263112429,
   "median_rel_diff": 0.11539178359381236,
   "stuck_share": 0.0136986301369863,
@@ -12,6 +13,7 @@
  {
   "code": "adverb_rate",
   "papers": 73,
+  "unmeasured_share": 0.0,
   "rho_vs_reference": 0.9565284462544738,
   "median_rel_diff": 0.11236459841261924,
   "stuck_share": 0.0136986301369863,
@@ -22,6 +24,7 @@
  {
   "code": "arc_resolution_score",
   "papers": 73,
+  "unmeasured_share": 0.0,
   "rho_vs_reference": 0.7016206830021225,
   "median_rel_diff": null,
   "stuck_share": 0.0273972602739726,
@@ -32,6 +35,7 @@
  {
   "code": "article_omission_rate",
   "papers": 73,
+  "unmeasured_share": 0.0,
   "rho_vs_reference": 0.402566950512156,
   "median_rel_diff": null,
   "stuck_share": 0.0273972602739726,
@@ -42,6 +46,7 @@
  {
   "code": "avg_paragraph_length",
   "papers": 73,
+  "unmeasured_share": 0.0,
   "rho_vs_reference": 0.9846970257929164,
   "median_rel_diff": 0.03225806451612909,
   "stuck_share": 0.0410958904109589,
@@ -52,6 +57,7 @@
  {
   "code": "avg_word_length",
   "papers": 73,
+  "unmeasured_share": 0.0,
   "rho_vs_reference": 0.9953720844131805,
   "median_rel_diff": 0.00430626347281256,
   "stuck_share": 0.0136986301369863,
@@ -62,6 +68,7 @@
  {
   "code": "block_quote_rate",
   "papers": 73,
+  "unmeasured_share": 0.0,
   "rho_vs_reference": 0.8389176848080959,
   "median_rel_diff": null,
   "stuck_share": 0.863013698630137,
@@ -72,6 +79,7 @@
  {
   "code": "breath_group_regularity",
   "papers": 73,
+  "unmeasured_share": 0.0,
   "rho_vs_reference": 0.3163643095149945,
   "median_rel_diff": null,
   "stuck_share": 0.0136986301369863,
@@ -82,6 +90,7 @@
  {
   "code": "breath_group_variance",
   "papers": 73,
+  "unmeasured_share": 0.0,
   "rho_vs_reference": 0.7321053930642972,
   "median_rel_diff": null,
   "stuck_share": 0.0136986301369863,
@@ -92,6 +101,7 @@
  {
   "code": "burstiness",
   "papers": 73,
+  "unmeasured_share": 0.0,
   "rho_vs_reference": 0.6857028261137851,
   "median_rel_diff": null,
   "stuck_share": 0.0136986301369863,
@@ -102,6 +112,7 @@
  {
   "code": "catastrophe_index",
   "papers": 73,
+  "unmeasured_share": 0.0,
   "rho_vs_reference": -0.17382556206806055,
   "median_rel_diff": null,
   "stuck_share": 0.9863013698630136,
@@ -112,16 +123,18 @@
  {
   "code": "char_trigram_entropy",
   "papers": 73,
-  "rho_vs_reference": 0.9684993212390475,
+  "unmeasured_share": 0.0,
+  "rho_vs_reference": 0.6660804640256697,
   "median_rel_diff": null,
   "stuck_share": 0.0136986301369863,
   "stuck_value": 9.562662447,
   "rho_vs_length": 0.7787239294088609,
-  "verdict": "pass"
+  "verdict": "fail"
  },
  {
   "code": "chiasmus_rate",
   "papers": 73,
+  "unmeasured_share": 0.0,
   "rho_vs_reference": -0.05309023088301499,
   "median_rel_diff": null,
   "stuck_share": 0.958904109589041,
@@ -132,6 +145,7 @@
  {
   "code": "citation_density_cv",
   "papers": 73,
+  "unmeasured_share": 0.0,
   "rho_vs_reference": null,
   "median_rel_diff": null,
   "stuck_share": 1.0,
@@ -141,17 +155,19 @@
  },
  {
   "code": "citation_position_pref",
-  "papers": 73,
+  "papers": 0,
+  "unmeasured_share": 1.0,
   "rho_vs_reference": null,
   "median_rel_diff": null,
-  "stuck_share": 1.0,
-  "stuck_value": 0.5,
+  "stuck_share": null,
+  "stuck_value": null,
   "rho_vs_length": null,
-  "verdict": "fail"
+  "verdict": "too few papers to check"
  },
  {
   "code": "citation_style_consistency",
   "papers": 73,
+  "unmeasured_share": 0.0,
   "rho_vs_reference": null,
   "median_rel_diff": null,
   "stuck_share": 1.0,
@@ -162,6 +178,7 @@
  {
   "code": "clause_depth_mean",
   "papers": 73,
+  "unmeasured_share": 0.0,
   "rho_vs_reference": 0.7399728495618908,
   "median_rel_diff": null,
   "stuck_share": 0.0273972602739726,
@@ -172,6 +189,7 @@
  {
   "code": "clausula_shape_preference",
   "papers": 73,
+  "unmeasured_share": 0.0,
   "rho_vs_reference": -0.2153831914105887,
   "median_rel_diff": null,
   "stuck_share": 0.0547945205479452,
@@ -182,6 +200,7 @@
  {
   "code": "clausula_type_consistency",
   "papers": 73,
+  "unmeasured_share": 0.0,
   "rho_vs_reference": -0.3479883993582624,
   "median_rel_diff": null,
   "stuck_share": 0.0136986301369863,
@@ -192,6 +211,7 @@
  {
   "code": "clausulae_consistency",
   "papers": 73,
+  "unmeasured_share": 0.0,
   "rho_vs_reference": 0.5448599284215724,
   "median_rel_diff": null,
   "stuck_share": 0.0547945205479452,
@@ -202,6 +222,7 @@
  {
   "code": "cohesion_device_ratio",
   "papers": 73,
+  "unmeasured_share": 0.0,
   "rho_vs_reference": 0.5605022831050229,
   "median_rel_diff": null,
   "stuck_share": 0.0136986301369863,
@@ -212,6 +233,7 @@
  {
   "code": "conclusion_strategy_score",
   "papers": 73,
+  "unmeasured_share": 0.0,
   "rho_vs_reference": 0.5080217203504875,
   "median_rel_diff": null,
   "stuck_share": 0.8082191780821918,
@@ -222,6 +244,7 @@
  {
   "code": "error_topology_consistency",
   "papers": 73,
+  "unmeasured_share": 0.0,
   "rho_vs_reference": -0.4909090909090909,
   "median_rel_diff": null,
   "stuck_share": 0.547945205479452,
@@ -232,6 +255,7 @@
  {
   "code": "filler_hedge_cluster_rate",
   "papers": 73,
+  "unmeasured_share": 0.0,
   "rho_vs_reference": 0.30095187731359063,
   "median_rel_diff": null,
   "stuck_share": 0.2876712328767123,
@@ -242,6 +266,7 @@
  {
   "code": "function_word_ratio",
   "papers": 73,
+  "unmeasured_share": 0.0,
   "rho_vs_reference": 0.9315685548562262,
   "median_rel_diff": null,
   "stuck_share": 0.0273972602739726,
@@ -252,26 +277,29 @@
  {
   "code": "hapax_legomena_rate",
   "papers": 73,
-  "rho_vs_reference": 0.9873195112921141,
-  "median_rel_diff": 0.010401638871256386,
+  "unmeasured_share": 0.0,
+  "rho_vs_reference": 0.415710230778724,
+  "median_rel_diff": 0.3951773910919999,
   "stuck_share": 0.0136986301369863,
   "stuck_value": 0.294680851,
   "rho_vs_length": -0.6088794273725782,
-  "verdict": "pass"
+  "verdict": "fail"
  },
  {
   "code": "ibid_usage_rate",
-  "papers": 73,
+  "papers": 0,
+  "unmeasured_share": 1.0,
   "rho_vs_reference": null,
   "median_rel_diff": null,
-  "stuck_share": 1.0,
-  "stuck_value": 0.0,
+  "stuck_share": null,
+  "stuck_value": null,
   "rho_vs_length": null,
-  "verdict": "fail"
+  "verdict": "too few papers to check"
  },
  {
   "code": "lexical_chain_density",
   "papers": 73,
+  "unmeasured_share": 0.0,
   "rho_vs_reference": 0.8781007034431693,
   "median_rel_diff": null,
   "stuck_share": 0.0136986301369863,
@@ -282,6 +310,7 @@
  {
   "code": "list_marker_preference",
   "papers": 73,
+  "unmeasured_share": 0.0,
   "rho_vs_reference": 0.48901098901098894,
   "median_rel_diff": null,
   "stuck_share": 0.5616438356164384,
@@ -292,6 +321,7 @@
  {
   "code": "metric_flatness_score",
   "papers": 73,
+  "unmeasured_share": 0.0,
   "rho_vs_reference": 0.6057941503146984,
   "median_rel_diff": null,
   "stuck_share": 0.1095890410958904,
@@ -302,6 +332,7 @@
  {
   "code": "noun_verb_ratio",
   "papers": 73,
+  "unmeasured_share": 0.0,
   "rho_vs_reference": 0.8716216216216217,
   "median_rel_diff": null,
   "stuck_share": 0.0273972602739726,
@@ -312,6 +343,7 @@
  {
   "code": "paraphrase_density",
   "papers": 73,
+  "unmeasured_share": 0.0,
   "rho_vs_reference": 0.3816796248303098,
   "median_rel_diff": null,
   "stuck_share": 0.9452054794520548,
@@ -322,6 +354,7 @@
  {
   "code": "perplexity_proxy",
   "papers": 73,
+  "unmeasured_share": 0.0,
   "rho_vs_reference": 0.6902073306182896,
   "median_rel_diff": null,
   "stuck_share": 0.0136986301369863,
@@ -332,26 +365,29 @@
  {
   "code": "pos_bigram_entropy",
   "papers": 73,
-  "rho_vs_reference": 0.9657842774281132,
+  "unmeasured_share": 0.0,
+  "rho_vs_reference": 0.7910958904109591,
   "median_rel_diff": null,
   "stuck_share": 0.0136986301369863,
   "stuck_value": 5.878974289,
   "rho_vs_length": 0.312168332716278,
-  "verdict": "pass"
+  "verdict": "fail"
  },
  {
   "code": "pos_trigram_entropy",
   "papers": 73,
-  "rho_vs_reference": 0.9713377761322968,
+  "unmeasured_share": 0.0,
+  "rho_vs_reference": 0.36168702949524867,
   "median_rel_diff": null,
   "stuck_share": 0.0136986301369863,
   "stuck_value": 7.772501387,
   "rho_vs_length": 0.7577440454152785,
-  "verdict": "pass"
+  "verdict": "fail"
  },
  {
   "code": "pronoun_reference_density",
   "papers": 73,
+  "unmeasured_share": 0.0,
   "rho_vs_reference": 0.4944465012958164,
   "median_rel_diff": null,
   "stuck_share": 0.0273972602739726,
@@ -362,6 +398,7 @@
  {
   "code": "punctuation_diversity",
   "papers": 73,
+  "unmeasured_share": 0.0,
   "rho_vs_reference": 0.9137048006911022,
   "median_rel_diff": null,
   "stuck_share": 0.0136986301369863,
@@ -372,7 +409,8 @@
  {
   "code": "repetition_gap_entropy",
   "papers": 73,
-  "rho_vs_reference": 0.6540478834999384,
+  "unmeasured_share": 0.0,
+  "rho_vs_reference": 0.15929285449833397,
   "median_rel_diff": null,
   "stuck_share": 0.0273972602739726,
   "stuck_value": 5.246281793,
@@ -382,6 +420,7 @@
  {
   "code": "semantic_field_concentration",
   "papers": 73,
+  "unmeasured_share": 0.0,
   "rho_vs_reference": 0.24444650129581638,
   "median_rel_diff": null,
   "stuck_share": 0.5616438356164384,
@@ -392,6 +431,7 @@
  {
   "code": "semantic_field_dispersion",
   "papers": 73,
+  "unmeasured_share": 0.0,
   "rho_vs_reference": -0.1801184746390226,
   "median_rel_diff": null,
   "stuck_share": 0.0136986301369863,
@@ -402,6 +442,7 @@
  {
   "code": "sentence_opener_variety",
   "papers": 73,
+  "unmeasured_share": 0.0,
   "rho_vs_reference": -0.13393187708256202,
   "median_rel_diff": null,
   "stuck_share": 0.0136986301369863,
@@ -411,17 +452,19 @@
  },
  {
   "code": "signal_verb_assertiveness",
-  "papers": 73,
-  "rho_vs_reference": 0.4285714285714286,
+  "papers": 7,
+  "unmeasured_share": 0.9041095890410958,
+  "rho_vs_reference": null,
   "median_rel_diff": null,
-  "stuck_share": 0.9178082191780822,
-  "stuck_value": 0.5,
-  "rho_vs_length": -0.5130815747254104,
-  "verdict": "fail"
+  "stuck_share": null,
+  "stuck_value": null,
+  "rho_vs_length": null,
+  "verdict": "too few papers to check"
  },
  {
   "code": "signal_verb_entropy",
   "papers": 73,
+  "unmeasured_share": 0.0,
   "rho_vs_reference": null,
   "median_rel_diff": null,
   "stuck_share": 1.0,
@@ -431,17 +474,19 @@
  },
  {
   "code": "source_loyalty_index",
-  "papers": 73,
+  "papers": 0,
+  "unmeasured_share": 1.0,
   "rho_vs_reference": null,
   "median_rel_diff": null,
-  "stuck_share": 1.0,
-  "stuck_value": 0.5,
+  "stuck_share": null,
+  "stuck_value": null,
   "rho_vs_length": null,
-  "verdict": "fail"
+  "verdict": "too few papers to check"
  },
  {
   "code": "stop_word_ratio",
   "papers": 73,
+  "unmeasured_share": 0.0,
   "rho_vs_reference": 0.9174688387017155,
   "median_rel_diff": null,
   "stuck_share": 0.0410958904109589,
@@ -452,6 +497,7 @@
  {
   "code": "stress_entropy_bigram",
   "papers": 73,
+  "unmeasured_share": 0.0,
   "rho_vs_reference": -0.5821917808219179,
   "median_rel_diff": null,
   "stuck_share": 0.0136986301369863,
@@ -462,6 +508,7 @@
  {
   "code": "stress_entropy_unigram",
   "papers": 73,
+  "unmeasured_share": 0.0,
   "rho_vs_reference": -0.3604529186720968,
   "median_rel_diff": null,
   "stuck_share": 0.0136986301369863,
@@ -472,6 +519,7 @@
  {
   "code": "structural_centrist_penalty",
   "papers": 73,
+  "unmeasured_share": 0.0,
   "rho_vs_reference": 0.2240336999163934,
   "median_rel_diff": null,
   "stuck_share": 0.0684931506849315,
@@ -482,6 +530,7 @@
  {
   "code": "subordination_ratio",
   "papers": 73,
+  "unmeasured_share": 0.0,
   "rho_vs_reference": 0.8233061828952242,
   "median_rel_diff": null,
   "stuck_share": 0.0547945205479452,
@@ -492,6 +541,7 @@
  {
   "code": "thematic_progression_score",
   "papers": 73,
+  "unmeasured_share": 0.0,
   "rho_vs_reference": 0.6749969147229422,
   "median_rel_diff": null,
   "stuck_share": 0.0410958904109589,
@@ -502,6 +552,7 @@
  {
   "code": "theological_register_score",
   "papers": 73,
+  "unmeasured_share": 0.0,
   "rho_vs_reference": 0.7653955325188203,
   "median_rel_diff": null,
   "stuck_share": 0.4657534246575342,
@@ -512,6 +563,7 @@
  {
   "code": "transition_predictability",
   "papers": 73,
+  "unmeasured_share": 0.0,
   "rho_vs_reference": 0.752972027972028,
   "median_rel_diff": null,
   "stuck_share": 0.1095890410958904,
@@ -522,26 +574,29 @@
  {
   "code": "type_token_ratio",
   "papers": 73,
-  "rho_vs_reference": 0.9852215228927559,
-  "median_rel_diff": 0.005665545360814012,
+  "unmeasured_share": 0.0,
+  "rho_vs_reference": 0.3471245217820561,
+  "median_rel_diff": 0.31202689830736974,
   "stuck_share": 0.0136986301369863,
   "stuck_value": 0.422340426,
   "rho_vs_length": -0.7496914722942122,
-  "verdict": "pass"
+  "verdict": "fail"
  },
  {
   "code": "vocabulary_introduction_rate",
   "papers": 73,
-  "rho_vs_reference": -0.956497593483895,
+  "unmeasured_share": 0.0,
+  "rho_vs_reference": 0.956497593483895,
   "median_rel_diff": null,
   "stuck_share": 0.0136986301369863,
   "stuck_value": 0.582871537,
   "rho_vs_length": 0.1636122423793657,
-  "verdict": "fail"
+  "verdict": "pass"
  },
  {
   "code": "vowel_sonority_ratio",
   "papers": 73,
+  "unmeasured_share": 0.0,
   "rho_vs_reference": 0.8730408490682464,
   "median_rel_diff": null,
   "stuck_share": 0.0136986301369863,

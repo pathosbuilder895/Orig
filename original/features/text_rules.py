@@ -32,8 +32,9 @@ from __future__ import annotations
 import re
 
 #: Version of every FEATURE_SET=3 rule: this module's text handling AND the
-#: fs3 habit rules in tier2, tier3, tier4, tier6, prosodic and lexicon_v2
-#: (any code behind ``feature_flags.text_v3()``). Raise it whenever one of
+#: fs3 habit rules in every features module (tier1-tier10, tier16, prosodic,
+#: pipeline, opportunity, lexicon_v2: any code behind
+#: ``feature_flags.text_v3()``). Raise it whenever one of
 #: them changes what is measured, so stored fs3 measurements go stale
 #: (``rules_stamp``) and are measured again by the backfill. Still 1 because
 #: no fs3 measurement has been stored anywhere yet (2026-12-07).

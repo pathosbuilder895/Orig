@@ -28,6 +28,8 @@ import numpy as np
 
 from ..constants import ALL_FEATURE_CODES, FEATURE_DIM
 from . import feature_flags as _ff
+from . import prosodic, tier6, tier7, tier10, tier16
+from . import tier2 as tier2_mod
 from .preprocess import CitationData, preprocess
 from .prosodic import _polysyndeton_counts, _pronoun_ambiguity_counts
 from .tier1 import TextDoc
@@ -43,7 +45,7 @@ class OpportunityFeature:
     count       : (prose doc, citation data) -> number of opportunities.
     placeholder : the raw value the extractor returns with no opportunities.
     floor       : the fewest opportunities the extractor itself treats as a
-                  measurement (3 for source_loyalty_index, 1 otherwise).
+                  measurement (1 unless the entry says otherwise).
     """
 
     count: Callable[[TextDoc, CitationData], int]
@@ -87,6 +89,15 @@ def _paragraphs_counted(doc: TextDoc, _cd: CitationData) -> int:
     return sum(1 for f in paragraph_topic_flags(doc) if f is not None)
 
 
+def _v3_citations(code: str) -> Callable[[TextDoc, CitationData], int]:
+    return lambda _d, c: tier16.citation_opportunities(c).get(code, 0)
+
+
+def _paragraphs_of_two(doc: TextDoc, _cd: CitationData) -> int:
+    """Paragraphs ``pipeline._catastrophe_index_v3`` reads (2+ sentences)."""
+    return sum(1 for p in doc.paragraphs if len(p) >= 2)
+
+
 #: Shares that only have a "nothing to measure" case under FEATURE_SET=3.
 #: ``paragraph_topic_position`` there leaves out blocks that are not prose
 #: paragraphs (``tier2._not_a_prose_paragraph``) and returns 0.5 when none is
@@ -94,6 +105,63 @@ def _paragraphs_counted(doc: TextDoc, _cd: CitationData) -> int:
 #: is always at least one, so it is never a placeholder and is not registered.
 _V3_FEATURES: dict[str, OpportunityFeature] = {
     "paragraph_topic_position": OpportunityFeature(_paragraphs_counted, 0.5),
+    # Whole-paper habits rewritten under FEATURE_SET=3 (2026-12-07): each
+    # returns ``placeholder`` when its count is below ``floor``.
+    # Citing (tier16.citation_opportunities).
+    "signal_verb_entropy": OpportunityFeature(
+        _v3_citations("signal_verb_entropy"), 0.0, floor=tier16.V3_MIN_SIGNAL_VERBS
+    ),
+    "signal_verb_assertiveness": OpportunityFeature(
+        _v3_citations("signal_verb_assertiveness"), 0.5, floor=tier16.V3_MIN_SIGNAL_VERBS
+    ),
+    "source_loyalty_index": OpportunityFeature(
+        _v3_citations("source_loyalty_index"), 0.5, floor=tier16.V3_MIN_CITATIONS
+    ),
+    "citation_position_pref": OpportunityFeature(
+        _v3_citations("citation_position_pref"), 0.5, floor=tier16.V3_MIN_CITATIONS
+    ),
+    "citation_density_cv": OpportunityFeature(
+        _v3_citations("citation_density_cv"), 0.0, floor=tier16.V3_MIN_CITATIONS
+    ),
+    "paraphrase_density": OpportunityFeature(_v3_citations("paraphrase_density"), 0.0),
+    "ibid_usage_rate": OpportunityFeature(
+        _v3_citations("ibid_usage_rate"), 0.0, floor=tier16.V3_MIN_NOTES
+    ),
+    "citation_style_consistency": OpportunityFeature(
+        lambda d, c: sum(tier6.citation_format_counts(d, c).values()),
+        0.0,
+        floor=tier6.MIN_CITATIONS,
+    ),
+    # Distribution habits (tier7).
+    "burstiness": OpportunityFeature(lambda d, _c: tier7.burstiness_opportunities(d), 1.0, 3),
+    "repetition_gap_entropy": OpportunityFeature(
+        lambda d, _c: tier7.repetition_opportunities(d), 0.0, tier7.V3_MIN_REPEATED_WORDS
+    ),
+    "transition_predictability": OpportunityFeature(
+        lambda d, _c: tier7.transition_opportunities(d), 0.5
+    ),
+    "filler_hedge_cluster_rate": OpportunityFeature(
+        lambda d, _c: tier7.hedge_opportunities(d), 0.0, tier7.V3_MIN_HEDGES
+    ),
+    # Structure.
+    "list_marker_preference": OpportunityFeature(lambda d, _c: sum(tier6.list_item_counts(d)), 0.0),
+    "sentence_opener_variety": OpportunityFeature(
+        lambda d, _c: tier2_mod.opener_opportunities(d), 0.0, tier2_mod.MIN_OPENER_SENTENCES
+    ),
+    "thematic_progression_score": OpportunityFeature(
+        lambda d, _c: len(tier2_mod.thematic_pairs(d)), 0.5, tier2_mod.MIN_THEMATIC_PAIRS
+    ),
+    "semantic_field_dispersion": OpportunityFeature(
+        lambda d, _c: len(tier10.sentence_content_bags(d)), 0.5, tier10.MIN_SPREAD_SENTENCES
+    ),
+    # Rhythm and errors.
+    "catastrophe_index": OpportunityFeature(_paragraphs_of_two, 0.5, 3),
+    "error_topology_consistency": OpportunityFeature(
+        lambda d, _c: len(prosodic.splice_positions_v3(d)), 0.5, 4
+    ),
+    "article_omission_rate": OpportunityFeature(
+        lambda d, _c: prosodic.article_noun_sites(d)[1], 0.0, 10
+    ),
 }
 
 

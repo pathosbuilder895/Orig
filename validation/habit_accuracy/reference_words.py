@@ -380,3 +380,81 @@ REFERENCES = {
     "function_word_ratio": {"fn": function_word_ratio, "same_units": False},
     "char_trigram_entropy": {"fn": char_trigram_entropy, "same_units": False},
 }
+
+
+# ── Length-robust forms (added 2026-12-07 by the coordinating session) ──────
+# The plain forms above mostly measure how long the paper is (rho with word
+# count -0.75 for type-token ratio, +0.84 for character trigrams on the dev
+# papers): a long paper repeats more words whoever wrote it. The fixing brief
+# allowed switching a habit's reference to a published length-robust form when
+# the engine switched to it. These are written from the published definitions,
+# not from the engine's code.
+
+
+def _window_mean(words: list[str], share, width: int = 100) -> float:
+    if len(words) <= width:
+        return share(words)
+    vals = [share(words[i : i + width]) for i in range(len(words) - width + 1)]
+    return sum(vals) / len(vals)
+
+
+def type_token_ratio_mattr(text: str) -> float | None:
+    """Moving-average type-token ratio over every 100-word stretch
+    (Covington & McFall 2010, MATTR)."""
+    w = _words(_body(text))
+    return _window_mean(w, lambda x: len(set(x)) / len(x)) if w else None
+
+
+def hapax_rate_windowed(text: str) -> float | None:
+    """Share of words used once, averaged over every 100-word stretch (the
+    MATTR moving window applied to Baayen's V1/N)."""
+    w = _words(_body(text))
+    if not w:
+        return None
+    return _window_mean(w, lambda x: sum(1 for c in Counter(x).values() if c == 1) / len(x))
+
+
+def char_trigram_entropy_pieces(text: str, size: int = 1500) -> float | None:
+    """Character-trigram entropy over equal 1,500-character pieces, averaged
+    (fixed-size samples, as entropy estimates grow with sample size)."""
+    w = _words(_body(text))
+    if not w:
+        return None
+    s = " " + " ".join(w) + " "
+    pieces = [s[i : i + size] for i in range(0, len(s), size)]
+    if len(pieces) > 1 and len(pieces[-1]) < size:
+        pieces = pieces[:-1]
+    vals = [_entropy(Counter(p[i : i + 3] for i in range(len(p) - 2))) or 0.0 for p in pieces]
+    return sum(vals) / len(vals)
+
+
+def _pos_ngram_entropy_pieces(text: str, n: int, size: int = 200) -> float | None:
+    """Universal POS n-gram entropy over equal pieces of 200 n-grams, averaged."""
+    doc = _doc(_body(text))
+    grams = []
+    for s in doc.sents:
+        tags = [t.pos_ for t in s if t.pos_ not in {"PUNCT", "SPACE", "X", "SYM"}]
+        grams.extend(tuple(tags[i : i + n]) for i in range(len(tags) - n + 1))
+    if not grams:
+        return None
+    pieces = [grams[i : i + size] for i in range(0, len(grams), size)]
+    if len(pieces) > 1 and len(pieces[-1]) < size:
+        pieces = pieces[:-1]
+    return sum(_entropy(Counter(p)) or 0.0 for p in pieces) / len(pieces)
+
+
+REFERENCES.update(
+    {
+        "type_token_ratio": {"fn": type_token_ratio_mattr, "same_units": True},
+        "hapax_legomena_rate": {"fn": hapax_rate_windowed, "same_units": True},
+        "char_trigram_entropy": {"fn": char_trigram_entropy_pieces, "same_units": False},
+        "pos_bigram_entropy": {
+            "fn": lambda t: _pos_ngram_entropy_pieces(t, 2),
+            "same_units": False,
+        },
+        "pos_trigram_entropy": {
+            "fn": lambda t: _pos_ngram_entropy_pieces(t, 3),
+            "same_units": False,
+        },
+    }
+)

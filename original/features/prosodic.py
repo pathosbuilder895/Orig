@@ -157,6 +157,8 @@ def _clausula_type_consistency(doc: TextDoc) -> float:
     A writer who consistently uses the same rhythmic close (e.g. always
     trochaic) scores near 1.0; a chaotic mixture scores near 0.0.
     """
+    if _ff.text_v3():  # FEATURE_SET=3: fixed tail, four ending types
+        return _clausula_type_consistency_v3(doc)
     if doc.sentence_count < 3:
         return 0.5
     types: Counter = Counter()
@@ -174,6 +176,8 @@ def _breath_group_regularity(doc: TextDoc) -> float:
     Pause markers: , ; : — … (en/em dash, ellipsis).
     A writer with highly regular breath groups scores near 1.0.
     """
+    if _ff.text_v3():  # FEATURE_SET=3: sentence ends are pauses too
+        return _breath_group_regularity_v3(doc)
     pause_re = re.compile(r"[,;:—–…]")
     chunks = pause_re.split(doc.clean)
     # Measure token span length (words only) for each chunk
@@ -192,6 +196,8 @@ def _vowel_sonority_ratio(doc: TextDoc) -> float:
     ue, ew, oi, oy, au, aw), and vowels before silent-e positions.
     Higher ratio = more sonorous prose style.
     """
+    if _ff.text_v3():  # FEATURE_SET=3: long vowel sounds by phonics rules
+        return _vowel_sonority_ratio_v3(doc)
     long_re = re.compile(r"ee|ea|oo|ou|ow|ai|ay|oa|ie|ue|ew|oi|oy|au|aw|ui|igh", re.I)
     text_lower = doc.clean.lower()
     long_count = len(long_re.findall(text_lower))
@@ -208,6 +214,8 @@ def _arc_resolution_score(doc: TextDoc) -> float:
     (low → high → high → low) scores near 1.0; flat or monotone rising
     scores lower.  Returns the ratio: Q4_mean / max(Q1..Q3_mean).
     """
+    if _ff.text_v3():  # FEATURE_SET=3: last quarter against the mean of the rest
+        return _arc_resolution_score_v3(doc)
     sents = doc.sentences
     if len(sents) < 8:
         return 0.5
@@ -233,6 +241,8 @@ def _metric_flatness_score(doc: TextDoc) -> float:
 
     This is deliberately counterintuitive: HIGH score = more suspicious.
     """
+    if _ff.text_v3():  # FEATURE_SET=3: stress density from the fs3 stress rule
+        return _metric_flatness_score_v3(doc)
     if not doc.paragraphs:
         return 0.5
     densities: list[float] = []
@@ -275,6 +285,8 @@ def _clausula_shape_preference(doc: TextDoc) -> float:
         "velox": 0.9,
         "planus": 1.0,
     }
+    if _ff.text_v3():  # FEATURE_SET=3: stressed share of the last four syllables
+        return _clausula_shape_preference_v3(doc)
     if doc.sentence_count < 2:
         return 0.5
     scores = []
@@ -341,6 +353,8 @@ def _error_topology_consistency(doc: TextDoc) -> float:
     A writer who always puts splices at paragraph midpoints has LOW entropy
     → high consistency (near 1.0).  Random placement → near 0.0.
     """
+    if _ff.text_v3():  # FEATURE_SET=3: the fs3 splice rule, 4 placed splices
+        return _error_topology_consistency_v3(doc)
     positions: Counter = Counter()  # "early"/"mid"/"late"
     for para in doc.paragraphs:
         n = max(len(para), 1)
@@ -372,6 +386,8 @@ def _article_omission_rate(doc: TextDoc) -> float:
     """
     if doc.word_count < 10:
         return 0.0
+    if _ff.text_v3():  # FEATURE_SET=3: singular count nouns, whole paper
+        return _article_omission_rate_v3(doc)
 
     nlp = _get_nlp()
     if nlp:
@@ -535,6 +551,8 @@ def _semantic_field_concentration(doc: TextDoc) -> float:
     Falls back to: fraction of top-20 nouns sharing a common root/prefix
     (first 4 characters) as a crude lexical cluster proxy.
     """
+    if _ff.text_v3():  # FEATURE_SET=3: not measured (see below)
+        return 0.5
     nlp = _get_nlp()
 
     # Extract candidate nouns (lowercase alphabetic tokens, 4+ chars,
@@ -614,6 +632,8 @@ def _chiasmus_rate(doc: TextDoc) -> float:
 
     Rate normalised so 5 chiasms per 100 sentences → 1.0.
     """
+    if _ff.text_v3():  # FEATURE_SET=3: repeated words in reverse order (chiasmus_spans)
+        return _chiasmus_rate_v3(doc)
     nlp = _get_nlp()
     if not (nlp and _spacy_ok):
         # spaCy unavailable — return neutral to prevent false positives.
@@ -1680,3 +1700,945 @@ def latinate_spans(doc: TextDoc) -> list[Span]:
 def pronoun_ambiguity_spans(doc: TextDoc) -> list[Span]:
     """fs3: the unclear-pronoun habit marks nothing (see above)."""
     return []
+
+
+# ── Rhythm habits (fs3) ──────────────────────────────────────────────────────
+# The 2026-12-07 whole-paper review found the shared syllable and stress rule
+# (vowel groups as syllables, stress on the second-to-last, every one-syllable
+# word stressed) wrong on 54% of 65 common words, so every rhythm habit built on
+# it measured word length rather than stress. No pronouncing dictionary ships,
+# so the fs3 rules below are still spelling rules, written from the textbook
+# accounts: syllables from vowel groups with the usual silent-e, -ed and -es
+# repairs (y a vowel after a consonant); stress from the word's suffix class
+# (Fudge 1984, English Word-Stress; Chomsky & Halle 1968), two-syllable verbs
+# with a Latinate prefix on the second syllable and other two-syllable words on
+# the first; and every function word unstressed, since function words are not
+# stressed in running speech (Selkirk 1984, Phonology and Syntax, 7.2). They
+# are used only when ``feature_flags.text_v3()`` is on.
+
+_V3_VOWELS = "aeiouy"
+
+# Frequent words the spelling rule gets wrong (syllable count).
+_SYLLABLE_EXCEPTIONS = {
+    "everything": 3,
+    "everyone": 3,
+    "everybody": 4,
+    "business": 2,
+    "evening": 2,
+    "different": 3,
+    "interest": 2,
+    "interesting": 3,
+    "family": 3,
+    "people": 2,
+    "idea": 3,
+    "ideas": 3,
+    "area": 3,
+    "areas": 3,
+    "real": 1,
+    "really": 2,
+    "create": 2,
+    "created": 3,
+    "creates": 2,
+    "creation": 3,
+    "creature": 2,
+    "creatures": 2,
+    "theory": 3,
+    "being": 2,
+    "beings": 2,
+    "doing": 2,
+    "going": 2,
+    "quiet": 2,
+    "science": 2,
+    "society": 4,
+    "variety": 4,
+    "anxiety": 4,
+    "piety": 3,
+    "diet": 2,
+    "poem": 2,
+    "poet": 2,
+    "poetry": 3,
+    "poems": 2,
+    "hour": 2,
+    "hours": 2,
+    "our": 2,
+    "ours": 2,
+    "several": 2,
+    "interests": 2,
+    "eye": 1,
+    "eyes": 1,
+    "parliament": 3,
+    "sovereign": 2,
+    "naked": 2,
+    "wicked": 2,
+    "sacred": 2,
+    "beloved": 3,
+    "prayer": 1,
+    "prayers": 1,
+    "rhythm": 2,
+    "rhythms": 2,
+    "chocolate": 2,
+    "camera": 3,
+    "general": 3,
+    "naturally": 4,
+    "usually": 4,
+    "actually": 4,
+    "lion": 2,
+    "violence": 3,
+    "violent": 3,
+    "whole": 1,
+    "whose": 1,
+    "somewhere": 2,
+    "someone": 2,
+    "something": 2,
+    "sometimes": 2,
+    "themselves": 2,
+    "therefore": 2,
+    "wherever": 3,
+    "whatever": 3,
+    "however": 3,
+    "forever": 3,
+    "jesus": 2,
+    "israel": 3,
+    "europe": 2,
+    "fiery": 3,
+    "spirit": 2,
+    "spirits": 2,
+    "spiritual": 4,
+    "heaven": 2,
+    "heavenly": 3,
+    "even": 2,
+    "given": 2,
+    "seven": 2,
+    "eleven": 3,
+    "naive": 2,
+    "cooperate": 4,
+    "cooperation": 5,
+    "coordinate": 4,
+    "preeminent": 4,
+    "reality": 4,
+    "realize": 3,
+    "realized": 3,
+    "theology": 4,
+    "theological": 5,
+    "theologian": 4,
+    "theologians": 4,
+}
+
+_ED_SILENT = re.compile(r"[^aeioutd]ed$")
+_ES_SILENT = re.compile(r"(?:[^aeiouscxzhgl]|(?<=[aeiou])l)es$")
+# Vowel pairs usually said as two syllables (vi-a, cre-a, flu-id ...), unless
+# after c/s/t/x/g/n/l, where -ia/-io/-iu are one (so-cial, na-tion, re-gion,
+# u-nion).
+_HIATUS = re.compile(
+    r"(?<![cstxgqnl])i[aou]|eo(?!p)|(?<![qg])u[ai](?![a-z]*e$)|(?<![qg])ue(?=n|t|l)|uo"
+    r"|(?<![cstxg])ie(?=n[ct]|ty)"
+)
+# Endings after a silent e that keep it silent (like-ly, use-ful, safe-ty).
+_AFTER_SILENT_E = ("ly", "ful", "fully", "ment", "ments", "ness", "less", "ty", "some")
+
+
+def _syllables_v3(word: str) -> int:
+    """Spoken syllables in one word, by spelling (fs3). 0 for no letters."""
+    w = re.sub(r"[^a-z]", "", word.lower())
+    if not w:
+        return 0
+    if w in _SYLLABLE_EXCEPTIONS:
+        return _SYLLABLE_EXCEPTIONS[w]
+    for suf in _AFTER_SILENT_E:
+        stem = w[: -len(suf)]
+        if w.endswith(suf) and len(stem) > 2 and stem[-1] == "e" and stem[-2] not in _V3_VOWELS:
+            return _syllables_v3(stem) + (2 if suf == "fully" else 1)
+    # "y" before a vowel is a consonant (yes, beyond, saying, employed).
+    letters = re.sub(r"y(?=[aeiou])", "j", w)
+    groups = re.findall(r"[aeiouy]+", letters)
+    n = len(groups) + len(_HIATUS.findall(letters))
+    if n == 0:
+        return 1  # "hmm", "nth", "Mr" - one beat
+    # Silent final e (make, have, there), but not -le after a consonant
+    # (ta-ble) and not a word's only vowel (the, be).
+    if w.endswith("e") and len(w) > 2 and w[-2] not in _V3_VOWELS and n > 1:
+        if not (w.endswith("le") and w[-3] not in _V3_VOWELS):
+            n -= 1
+    elif _ED_SILENT.search(letters) and n > 1:
+        n -= 1  # walked, called, used, employed
+    elif _ES_SILENT.search(letters) and n > 1:
+        n -= 1  # makes, times, lives
+    if re.search(r"[^aeiou](ism|isms|thm|thms)$", w):
+        n += 1  # bap-tis-m, rhy-thm
+    if re.search(r"[^aeiou]les?$", w) and n == 1 and len(w) > 3:
+        n += 1  # a-ble
+    if re.search(r"[^aeiou]ire[sd]?$", w):
+        n += 1  # fi-re, re-qui-re (one vowel letter, two beats)
+    return max(n, 1)
+
+
+# Closed-class words: never stressed in running speech (Selkirk 1984), so all
+# their syllables count as unstressed.
+_FUNCTION_WORDS_V3 = frozenset(
+    """
+    a an the this that these those some any each every either neither no nor
+    all both few many much more most such what which whose whatever whichever
+    i me my mine myself we us our ours ourselves you your yours yourself
+    yourselves he him his himself she her hers herself it its itself they them
+    their theirs themselves one ones who whom whoever someone something
+    anything nothing everything anyone everyone nobody somebody anybody
+    everybody
+    of in on at by to for from with into onto upon about above across after
+    against along among amongst around as before behind below beneath beside
+    besides between beyond but despite down during except inside near off
+    out outside over past per since than through throughout till toward
+    towards under underneath unlike until up via within without
+    and or yet so if then because although though while whereas unless whether
+    when where how why whenever wherever however therefore thus hence
+    be am is are was were been being have has had having do does did doing
+    will would shall should can could may might must ought
+    not n't 's 'd 'll 're 've 'm there here also too very just only even
+    """.split()
+)
+
+# Suffix classes (Fudge 1984, ch. 3; Chomsky & Halle 1968, 3.1), as
+# (endings, stressed syllable counted from the end: 1 = last).
+_AUTO_STRESSED = ("ee", "eer", "ese", "ette", "esque", "ique", "oon", "oo")
+_PRE_STRESSED_1 = (
+    "tion",
+    "sion",
+    "cian",
+    "tial",
+    "cial",
+    "tious",
+    "cious",
+    "geous",
+    "ic",
+    "ics",
+    "ient",
+    "ience",
+)
+_PRE_STRESSED_2 = (
+    "ity",
+    "ities",
+    "ical",
+    "ically",
+    "logy",
+    "logies",
+    "graphy",
+    "nomy",
+    "sophy",
+    "pathy",
+    "cracy",
+    "metry",
+    "ify",
+    "ified",
+    "itude",
+    "ular",
+    "ulous",
+    "ian",
+    "ia",
+    "ial",
+    "ious",
+    "eous",
+    "itive",
+    "ional",
+    "ionally",
+    "ual",
+    "ually",
+    "uous",
+)
+# Endings that add syllables without moving the stem's stress.
+_NEUTRAL_SUFFIXES = (
+    "fulness",
+    "lessness",
+    "nesses",
+    "ingly",
+    "edly",
+    "ments",
+    "ment",
+    "ness",
+    "less",
+    "fully",
+    "ful",
+    "ship",
+    "ships",
+    "hood",
+    "ing",
+    "ings",
+    "ly",
+    "er",
+    "ers",
+    "ed",
+    "es",
+    "s",
+)
+# Two-syllable words whose first syllable is a weak prefix: stressed on the
+# second whatever their word class (be-LIEVE, de-CIDE, re-MAIN, a-BOUT).
+_WEAK_PREFIX = re.compile(
+    r"^(be|de|re|pre)(?=[bcdfgjklmnpqrstvwz])"
+    r"|^a(?=[bcdfgjklmnpqrstvwz][aeiou]|cc|ff|gg|ll|nn|pp|rr|ss|tt)"
+)
+# Latinate prefixes: a two-syllable VERB with one is stressed on the second
+# (con-FIRM, ex-PLAIN, ob-TAIN), a noun or adjective on the first.
+_STRONG_PREFIX = re.compile(
+    r"^(con|com|dis|ex|in|im|ob|per|pro|sub|sur|trans|ad|ac|ap|as|at|af|al|op|sup|sus|suc|en|em)"
+)
+# Frequent words the rules above get wrong: index of the stressed syllable.
+_STRESS_EXCEPTIONS: dict[str, int] = {
+    **dict.fromkeys(
+        """
+        able after any army answer even ever every enter empty engine envy early
+        easy evil equal other office open only order over often always also
+        almost anger angel agent apple absence access region record rescue
+        relative reference devil decent desert deity present presence precious
+        premise preface recent rather better beauty beautiful decade eminent
+        emphasis empire energy enemy entry england english necessary military
+        temporary ordinary legislative legislature criticism character actual
+        actually usually consequence excellent confidence evidence influence
+        instrument president providence interest interesting subject object
+        progress process context concept contract conflict content conduct
+        instance instant district distance index sometimes something someone
+        anything nothing everything
+        """.split(),
+        0,
+    ),
+    **dict.fromkeys(
+        """
+        indeed enough instead perhaps already together idea extent distinct
+        advice direct united unite until unless himself herself itself myself
+        yourself themselves however whatever important importance existence
+        appearance internal external establish established consider considered
+        remember deliver discover confederacy mankind
+        """.split(),
+        1,
+    ),
+    **dict.fromkeys(
+        """
+        understand understood understanding afternoon ourselves independent
+        individual fundamental constitution constitutions
+        """.split(),
+        2,
+    ),
+    **dict.fromkeys(
+        """
+        consideration considerations
+        """.split(),
+        3,
+    ),
+}
+
+
+def _strip_neutral(w: str) -> tuple[str, str]:
+    for suf in _NEUTRAL_SUFFIXES:
+        if w.endswith(suf) and len(w) - len(suf) >= 3 and re.search("[aeiouy]", w[: -len(suf)]):
+            return w[: -len(suf)], suf
+    return w, ""
+
+
+def _heavy_penult(w: str) -> bool | None:
+    """Whether the second-to-last spoken syllable is heavy (a vowel pair, or a
+    vowel followed by two consonants): the English (Latin) stress rule puts
+    the stress there when it is, else one syllable earlier (Chomsky & Halle
+    1968, 3.1). None when the spelling cannot say."""
+    letters = re.sub(r"y(?=[aeiou])", "j", w)
+    groups = list(re.finditer(r"[aeiouy]+", letters))
+    if _HIATUS.search(letters):
+        return None
+    # Drop a silent final e / -es / -ed vowel group.
+    if (
+        len(groups) >= 2
+        and groups[-1].end() >= len(letters) - 1
+        and letters[groups[-1].start()] == "e"
+    ):
+        if letters.endswith(("e", "es", "ed")) and len(groups[-1].group()) == 1:
+            if not (letters.endswith(("le", "les", "led")) and letters[-3:-2] not in _V3_VOWELS):
+                groups = groups[:-1]
+    if len(groups) < 3:
+        return None
+    pen, nxt = groups[-2], groups[-1]
+    if len(pen.group()) >= 2:
+        return True
+    between = letters[pen.end() : nxt.start()]
+    between = re.sub(r"(ch|sh|th|ph|gh|ck|qu|[bcdfgkpt][lr])$", "C", between)
+    return len(between) >= 2
+
+
+def _heavy_final(w: str) -> bool:
+    """A two-syllable word's last syllable is heavy: a vowel pair, a silent-e
+    long vowel, or a vowel closed by two consonants."""
+    m = re.search(
+        r"([aeiouy]+)([^aeiouy]*)$", re.sub(r"(e|es|ed)$", "", w) if w.endswith(("ed", "es")) else w
+    )
+    if m is None:
+        return False
+    if len(m.group(1)) >= 2 or (w.endswith("e") and len(m.group(2)) == 0):
+        return True
+    return len(re.sub(r"(ch|sh|th|ck|gh)", "C", m.group(2))) >= 2
+
+
+def _lexical_stress_v3(word: str, pos: str | None = None) -> list[int]:
+    """One primary stress per content word, by suffix class, syllable weight
+    and word class (fs3). ``pos`` is the spaCy coarse tag when there is a
+    parse."""
+    w = re.sub(r"[^a-z]", "", word.lower())
+    n = _syllables_v3(w)
+    if n <= 1:
+        return [1] * n
+    if w in _STRESS_EXCEPTIONS:
+        back = n - min(_STRESS_EXCEPTIONS[w], n - 1)
+        return [1 if i == n - back else 0 for i in range(n)]
+    for endings, k in ((_AUTO_STRESSED, 1), (_PRE_STRESSED_1, 2), (_PRE_STRESSED_2, 3)):
+        if w.endswith(endings):
+            return [1 if i == max(n - k, 0) else 0 for i in range(n)]
+    stem, suf = _strip_neutral(w)
+    if suf:
+        m = _syllables_v3(stem)
+        if 1 <= m <= n:
+            inner = _lexical_stress_v3(stem, pos if suf in ("s", "es", "ed", "ing") else "NOUN")
+            return (inner + [0] * n)[:n]
+    if n == 2:
+        if pos == "PROPN":
+            back = 2
+        elif _WEAK_PREFIX.match(w):
+            back = 1
+        elif _STRONG_PREFIX.match(w) and (pos in ("VERB", "AUX") or _heavy_final(w)):
+            back = 1  # con-CERN, sup-PORT, ef-FECT (but COM-mon, PROB-lem)
+        else:
+            back = 2
+    elif re.search(r"[^aeiou]y$", w):
+        back = 3  # -y is outside the stress domain: LIB-er-ty, so-CI-e-ty
+    elif re.search(r"(ary|ery|ory)$", w) and n >= 4:
+        back = 4  # NEC-es-sar-y, MIL-i-tar-y
+    else:
+        heavy = _heavy_penult(w)
+        back = 2 if heavy else 3
+    pos_i = max(n - back, 0)
+    return [1 if i == pos_i else 0 for i in range(n)]
+
+
+def _word_stress_v3(word: str, pos: str | None = None) -> list[int]:
+    """0/1 per syllable as the word sounds in a sentence: function words have
+    no stress, content words one primary stress (fs3)."""
+    n = _syllables_v3(word)
+    if n == 0:
+        return []
+    low = word.lower().replace("’", "'")
+    if low in _FUNCTION_WORDS_V3 or pos in ("DET", "ADP", "PRON", "AUX", "CCONJ", "SCONJ", "PART"):
+        return [0] * n
+    return _lexical_stress_v3(low, pos)
+
+
+def rhythm_sentences(doc: TextDoc) -> list[list[tuple[str, str | None]]]:
+    """fs3: each of the engine's sentences as (word, spaCy coarse tag) pairs,
+    words only. The tag is None without spaCy (no word-class rules then)."""
+    parsed = _parsed_sentences(doc)
+    if parsed is not None and len(parsed) == len(doc.sentences):
+        out = []
+        for _, _, toks in parsed:
+            words = []
+            for t in toks:
+                if t.is_punct or t.is_space or not re.search(r"[A-Za-z]", t.text):
+                    continue
+                words.append((t.text, t.pos_))
+            out.append(words)
+        return out
+    return [[(w, None) for w in _tokenize(s) if re.search(r"[A-Za-z]", w)] for s in doc.sentences]
+
+
+def sentence_stress_v3(words: list[tuple[str, str | None]]) -> list[int]:
+    """fs3: the 0/1 stress of every syllable of one sentence, in order."""
+    out: list[int] = []
+    for w, pos in words:
+        out.extend(_word_stress_v3(w, pos))
+    return out
+
+
+def sentence_syllables_v3(words: list[tuple[str, str | None]]) -> int:
+    return sum(_syllables_v3(w) for w, _ in words)
+
+
+def _paragraph_of_sentence(doc: TextDoc) -> list[int] | None:
+    """Paragraph index of each of ``doc.sentences``, or None when the two
+    splits do not line up."""
+    out: list[int] = []
+    for p, para in enumerate(doc.paragraphs):
+        out.extend([p] * len(para))
+    return out if len(out) == len(doc.sentences) else None
+
+
+# Sentence endings (fs3). A sentence's close is read from its last word: a
+# function word ends it unstressed; otherwise the ending type is where that
+# word's stress falls counted from its end (stressed last syllable, next to
+# last, or earlier): the masculine / feminine / dactylic endings of English
+# prosody (Fussell 1979, Poetic Meter and Poetic Form, ch. 7). The Latin cursus
+# names (planus, velox, tardus) are not used: they classify accent patterns over
+# the last two words of Latin prose, which a spelling rule cannot reproduce.
+_ENDING_TYPES = ("function", "final", "penult", "earlier")
+
+
+def sentence_ending_type_v3(words: list[tuple[str, str | None]]) -> str | None:
+    if not words:
+        return None
+    w, pos = words[-1]
+    stress = _word_stress_v3(w, pos)
+    if not stress:
+        return None
+    if 1 not in stress:
+        return "function"
+    back = len(stress) - stress.index(1)
+    return ("final", "penult")[back - 1] if back <= 2 else "earlier"
+
+
+def _clausula_type_consistency_v3(doc: TextDoc) -> float:
+    """fs3: how much sentences end the same way, 1 minus the entropy of the
+    four ending types over the FIXED log2(4) (so two types half and half is
+    0.5, not 0 as when divided by the number of types that happened to occur).
+    0.5 under 3 sentences."""
+    types = Counter(t for s in rhythm_sentences(doc) if (t := sentence_ending_type_v3(s)))
+    if sum(types.values()) < 3:
+        return 0.5
+    return float(np.clip(1.0 - _shannon_entropy(types) / math.log2(len(_ENDING_TYPES)), 0.0, 1.0))
+
+
+_CLOSE_SYLLABLES = 4
+
+
+def _clausula_shape_preference_v3(doc: TextDoc) -> float:
+    """fs3: how heavy sentence endings are: the share of stressed syllables
+    among each sentence's last four syllables, averaged over sentences (the
+    classical contrast of heavy and light cadences, Cicero, Orator 212-218,
+    read as stress density). 0.5 under 2 sentences of four syllables."""
+    shares = []
+    for s in rhythm_sentences(doc):
+        st = sentence_stress_v3(s)
+        if len(st) >= _CLOSE_SYLLABLES:
+            shares.append(sum(st[-_CLOSE_SYLLABLES:]) / _CLOSE_SYLLABLES)
+    if len(shares) < 2:
+        return 0.5
+    return float(np.clip(np.mean(shares), 0.0, 1.0))
+
+
+_FLATNESS_MIN_WORDS = 40
+_FLATNESS_MIN_PARAGRAPHS = 3
+_FLATNESS_CV_SCALE = 0.4
+
+
+def _metric_flatness_score_v3(doc: TextDoc) -> float:
+    """fs3: how alike paragraphs are in rhythm, the rhythm of a paragraph being
+    its share of stressed syllables (stress density, as the habit's own
+    description says). Paragraphs under 40 words are joined to the next so a
+    one-line paragraph is not read as a rhythm of its own. 1 minus the
+    coefficient of variation of the densities ÷ 0.4. 0.5 under 3 such
+    paragraphs."""
+    para_of = _paragraph_of_sentence(doc)
+    sents = rhythm_sentences(doc)
+    if para_of is None:
+        return 0.5
+    groups: list[list[int]] = []
+    words = 0
+    current: list[int] = []
+    last_p = None
+    for p, s in zip(para_of, sents, strict=True):
+        if last_p is not None and p != last_p and words >= _FLATNESS_MIN_WORDS:
+            groups.append(current)
+            current, words = [], 0
+        current.extend(sentence_stress_v3(s))
+        words += len(s)
+        last_p = p
+    if current:
+        if words >= _FLATNESS_MIN_WORDS or not groups:
+            groups.append(current)
+        else:
+            groups[-1].extend(current)
+    densities = [sum(g) / len(g) for g in groups if g]
+    if len(densities) < _FLATNESS_MIN_PARAGRAPHS:
+        return 0.5
+    arr = np.array(densities, dtype=float)
+    cv = float(arr.std() / arr.mean()) if arr.mean() > 0 else 0.0
+    return float(np.clip(1.0 - cv / _FLATNESS_CV_SCALE, 0.0, 1.0))
+
+
+# Long vowel sounds (fs3). A long vowel is one of the tense vowels and
+# diphthongs of "fleece, face, price, goat, goose, mouth, choice" (the
+# phonics "long" vowels plus /aʊ/ and /ɔɪ/; Wells 1982, Accents of English,
+# lexical sets). Without a pronouncing dictionary they are read from spelling
+# by the phonics rules (Moats 2010, Speech to Print, ch. 4): a vowel team that
+# spells a long vowel, a silent-e pattern, an open syllable at the end of a word
+# or before a single consonant when stressed, final -y after a consonant, and
+# i/o before -nd, -ld, -st. The denominator is every spoken vowel (the fs3
+# syllable count), so both counts are in the same unit.
+_LONG_TEAM_RE = re.compile(
+    r"igh|eigh|ai(?!r)|ay|ee(?!r)|ea(?!d|lth|th|ther|sur|ven|vy|ant|r)|oa(?!r)|oe(?!s$)|ow|ue(?=$|s$|d$|ly)"
+    r"|ew|ui(?=t)|oi|oy|ey|ei(?!r)|eu|ie(?![nr]d|r)|oo(?![kd]|t$|r)|^h?our|ou(?!ld|gh|r|ch|ntr|bl|ng|s$)"
+)
+_LONG_WORDS = frozenset(
+    "i a eye be he me we she the go no so to do who you my by why buy fly try "
+    "though through although".split()
+)
+_SHORT_WORDS = frozenset(
+    "the a of was what to do two once one done gone come some none love above dove "
+    "have give live are were there where been said says again against "
+    "does great break steak friend people women busy minute".split()
+)
+
+
+def long_vowels_v3(word: str) -> tuple[int, int]:
+    """fs3: (long vowel sounds, all vowel sounds) in one word, by spelling."""
+    w = re.sub(r"[^a-z]", "", word.lower())
+    n = _syllables_v3(w)
+    if n == 0:
+        return 0, 0
+    if w in _SHORT_WORDS:
+        k = 1 if w in ("great", "break", "steak", "people", "two", "do", "to") else 0
+        return min(k, n), n
+    if w in _LONG_WORDS:
+        return (0 if w in ("the", "a") else 1), n
+    letters = re.sub(r"y(?=[aeiou])", "j", w)
+    k = len(_LONG_TEAM_RE.findall(letters))
+    # Silent e after one consonant: make, time, hope, use, these; also inside
+    # a word before a suffix (lately, statement, hopeful).
+    # Before r only i and e stay long (fire, here; not more, care, sure).
+    k += len(
+        re.findall(
+            r"(?:[aeiou](?:[^aeiouyr]|th|ch|sh|ng)|[ie]r)e(?=$|ly|ment|ful|less|ness|s$|d$)",
+            letters,
+        )
+    )
+    # -ation, -otion, -ution: na-tion, mo-tion, so-lu-tion.
+    k += len(re.findall(r"[aou]tions?$|[aou]tional", letters))
+    # Open vowel ending the word: go, she, hero (not "the", "a").
+    if re.search(r"[^aeiouy][oiu]$", letters) and n >= 1:
+        k += 1
+    if re.search(r"^[^aeiouy]+e$", letters):
+        k += 1  # he, she, we, me
+    # Final -y after a consonant: my (/aɪ/ in one syllable), happy (/i/).
+    if re.search(r"[^aeiou]y$", letters):
+        k += 1
+    # i/o before -nd, -ld, -st, -lt in one syllable: find, child, old, most.
+    if (
+        n == 1
+        and re.search(r"(i(nd|ld)|o(ld|st|lt|ll))s?$", letters)
+        and not letters.endswith(("ost", "oll"))
+    ):
+        k += 1
+    if n == 1 and re.search(r"^(m|p|h)ost", letters):
+        k += 1  # most, post, host
+    return min(k, n), n
+
+
+def _vowel_sonority_ratio_v3(doc: TextDoc) -> float:
+    """fs3: share of vowel sounds that are long (see above). 0.5 with no
+    words."""
+    long_n = all_n = 0
+    for s in rhythm_sentences(doc):
+        for w, _ in s:
+            k, n = long_vowels_v3(w)
+            long_n += k
+            all_n += n
+    if all_n == 0:
+        return 0.5
+    return float(np.clip(long_n / all_n, 0.0, 1.0))
+
+
+# Breath groups (fs3). A breath group is the stretch of words between two
+# pauses, read here from punctuation (Chafe 1994, Discourse, Consciousness, and
+# Time, ch. 5, intonation units approximated by punctuation): every sentence end
+# is a pause, and so is each comma, semicolon, colon, dash (em or en dash, "--" or a
+# spaced hyphen), ellipsis or bracket inside a sentence. A comma inside a number
+# (1,000) is not a pause.
+_PAUSE_V3 = re.compile(r"(?<!\d),|,(?!\d)|[;:\u2014\u2013\u2026()\[\]]|--|\s-\s|\.{3}")
+_BREATH_MIN_GROUPS = 5
+
+
+def breath_groups_v3(doc: TextDoc) -> list[int]:
+    """fs3: words in each pause-to-pause stretch, in order."""
+    out = []
+    for sent in doc.sentences:
+        for piece in _PAUSE_V3.split(sent):
+            n = sum(1 for t in _tokenize(piece) if re.search(r"[A-Za-z]", t))
+            if n:
+                out.append(n)
+    return out
+
+
+def _breath_group_regularity_v3(doc: TextDoc) -> float:
+    """fs3: 1 / (1 + coefficient of variation) of the breath groups' word
+    counts. 0.5 under 5 groups."""
+    lengths = breath_groups_v3(doc)
+    if len(lengths) < _BREATH_MIN_GROUPS:
+        return 0.5
+    arr = np.array(lengths, dtype=float)
+    cv = float(arr.std() / arr.mean())
+    return float(np.clip(1.0 / (1.0 + cv), 0.0, 1.0))
+
+
+def _arc_resolution_score_v3(doc: TextDoc) -> float:
+    """fs3: whether sentences get shorter at the end: r = the last quarter's
+    mean words per sentence ÷ the MEAN of the first three quarters (v1 divided
+    by the longest quarter, so one long middle made any ending look short),
+    and the value is 1 − clip(r, 0, 2) / 2: 0.5 when the ending is as long as
+    the rest, above 0.5 when it is shorter (0.75 at half as long), 0 at twice
+    as long. (With the mean, v1's cap at 1.5× put 12% of dev papers on 0.) 0.5 under 8
+    sentences."""
+    sents = doc.sentences
+    if len(sents) < 8:
+        return 0.5
+    lengths = [sum(1 for t in _tokenize(s) if re.search(r"[A-Za-z]", t)) for s in sents]
+    q = len(lengths) // 4
+    head = float(np.mean(lengths[: 3 * q]))
+    tail = float(np.mean(lengths[3 * q :]))
+    ratio = tail / max(head, 1.0)
+    return float(np.clip(1.0 - float(np.clip(ratio, 0.0, 2.0)) / 2.0, 0.0, 1.0))
+
+
+# Chiasmus (fs3). Chiasmus is two words repeated in reverse order, A … B … B …
+# A ("Ask not what your country can do for you; ask what you can do for your
+# country"; "We eat to live. We do not live to eat."): Dubremetz & Nivre 2015,
+# "Rhetorical Figure Detection: the Case of Chiasmus", whose candidates are
+# exactly such lemma repetitions within a short window. The window here is a
+# sentence and the sentence after it, at most ``_CHIASMUS_SPAN`` words from the
+# first A to the second (the proposed ~15); A and B are different content-word
+# lemmas (noun, verb, adjective, adverb; not stop words), and B occurs exactly
+# twice between the two A's. Pronouns are not used as B: on the dev papers
+# they made most hits plain repetition ("slaves … he … he … slaves"), so the
+# pronoun form ("your country … you; you … your country") is missed. Even so
+# about half of what this counts on the dev papers is repetition rather than a
+# deliberate figure (Dubremetz & Nivre likewise found raw candidates mostly
+# false and rank them). v1 compared only word-class tags across a sentence
+# boundary, never words, and found 0 on 96% of papers.
+_CHIASMUS_SPAN = 15
+_CHIASMUS_POS = frozenset({"NOUN", "PROPN", "VERB", "ADJ", "ADV"})
+
+
+def _lemma(tok) -> str:
+    try:
+        from .spacy_model import shared_nlp
+
+        lemmas = shared_nlp().get_pipe("lemmatizer").rule_lemmatize(tok)
+        return (lemmas[0] if lemmas else tok.lower_).lower()
+    except Exception:  # no lemmatizer: the word itself
+        return tok.lower_
+
+
+def _chiasmus_items(toks) -> list[tuple[int, str]]:
+    """(word position, lemma) of the words a chiasmus can repeat."""
+    out = []
+    k = 0
+    for t in toks:
+        if not t.is_alpha:
+            continue
+        k += 1
+        if t.pos_ in _CHIASMUS_POS and not t.is_stop and len(t.lower_) >= 3:
+            out.append((k, _lemma(t)))
+    return out
+
+
+def _has_chiasmus(items: list[tuple[int, str]]) -> bool:
+    """A … B … B … A: for each A, its NEXT repetition closes the figure, and
+    some other word must occur twice in between."""
+    for a in range(len(items)):
+        pa, la = items[a]
+        for d in range(a + 1, len(items)):
+            pd, ld = items[d]
+            if pd - pa > _CHIASMUS_SPAN:
+                break
+            if ld != la:
+                continue
+            inner = [lem for _, lem in items[a + 1 : d]]
+            counts = Counter(inner)
+            if any(c == 2 for c in counts.values()):
+                return True  # a B said exactly twice (not "grace, grace, grace")
+            break  # only the next A closes the figure
+    return False
+
+
+def chiasmus_spans(doc: TextDoc) -> list[Span]:
+    """fs3: spans (in ``doc.clean``) of each sentence that opens a chiasmus,
+    alone or with the sentence after it."""
+    parsed = _parsed_sentences(doc)
+    if parsed is None:
+        return []
+    out: list[Span] = []
+    for j, (_, (a, b), toks) in enumerate(parsed):
+        items = _chiasmus_items(toks)
+        if _has_chiasmus(items):
+            out.append((a, b))
+            continue
+        if j + 1 < len(parsed):
+            _, (_, b2), toks2 = parsed[j + 1]
+            n1 = sum(1 for t in toks if t.is_alpha)
+            items2 = [(k + n1, lem) for k, lem in _chiasmus_items(toks2)]
+            both = items + items2
+            if _has_chiasmus(both) and not _has_chiasmus(items2):
+                # The figure must use both sentences: an A from the first.
+                out.append((a, b2))
+    return out
+
+
+def _chiasmus_rate_v3(doc: TextDoc) -> float:
+    """fs3: chiasmi per 100 sentences, ÷ 5 and capped at 1 (v1's scale).
+    0.0 under 4 sentences, as v1."""
+    if doc.sentence_count < 4:
+        return 0.0
+    rate = len(chiasmus_spans(doc)) / doc.sentence_count * 100
+    return float(np.clip(rate / 5.0, 0.0, 1.0))
+
+
+# Where comma splices fall (fs3). Positions come from the fs3 comma-splice rule
+# (``comma_splice_spans``), not the v1 word-pattern detector that mostly marked
+# correct sentences. A splice's place is the third of its paragraph it sits in
+# (by sentence); a paragraph of one or two sentences has no beginning, middle
+# and end, so a splice there is not placed. Fewer than 4 placed splices is too
+# few to call a habit: 0.5, as v1's neutral value.
+_SPLICE_MIN_PLACED = 4
+
+
+def splice_positions_v3(doc: TextDoc) -> list[str]:
+    para_of = _paragraph_of_sentence(doc)
+    if para_of is None:
+        return []
+    sizes = Counter(para_of)
+    first: dict[int, int] = {}
+    for i, p in enumerate(para_of):
+        first.setdefault(p, i)
+    starts = {span[0] for span in comma_splice_spans(doc)}
+    out = []
+    for i, (a, _b) in _located_sentences(doc):
+        if a not in starts:
+            continue
+        p = para_of[i]
+        n = sizes[p]
+        if n < 3:
+            continue
+        frac = (i - first[p]) / n
+        out.append("early" if frac < 1 / 3 else "mid" if frac < 2 / 3 else "late")
+    return out
+
+
+def _error_topology_consistency_v3(doc: TextDoc) -> float:
+    positions = Counter(splice_positions_v3(doc))
+    if sum(positions.values()) < _SPLICE_MIN_PLACED:
+        return 0.5
+    return float(np.clip(1.0 - _shannon_entropy(positions) / math.log2(3), 0.0, 1.0))
+
+
+# Missing articles (fs3). English needs a determiner before a singular count
+# noun ("I went to the store", not "I went to store"): Quirk et al. 1985, A
+# Comprehensive Grammar, 5.52; Biber et al. 1999, 4.4. So the rate is, of the
+# paper's singular count nouns (tag NN) heading a noun phrase in any position
+# (subject, object, after a preposition), the share with no determiner,
+# possessive, number or quantifier. Left out because they are correct bare:
+# plural, proper and mass nouns (``_MASS_NOUNS`` and abstract nouns by
+# suffix, ``_ABSTRACT_SUFFIXES``), a noun modifying another noun ("ice cream"), the second
+# of two joined nouns when the first has one ("the cat and dog"), fixed phrases
+# ("at night", "in fact", "by car", ``_BARE_PHRASES``), "day by day" pairs,
+# role nouns after "as" ("as president") and nouns after "kind/sort/type of".
+# v1 looked at the first 4,000 characters only but divided by the whole
+# paper's word count, so a longer paper read lower for the same writing.
+_MASS_NOUNS = frozenset(
+    """
+    information advice knowledge research evidence work money time water air
+    food education health society history nature life love music art science
+    language english literature culture power freedom liberty justice truth
+    faith grace god christ man mankind humanity religion philosophy theology
+    government politics law equipment furniture news homework progress
+    experience understanding behavior behaviour communication access attention
+    importance development support data trade commerce peace war property
+    labor labour slavery commerce wealth poverty heaven hell sin death birth
+    salvation redemption righteousness worship prayer scripture creation
+    nature reason virtue vice glory honor honour shame fear joy hope charity
+    mercy wisdom courage strength weakness authority safety security
+    independence violence order nature conduct revenue taxation commerce
+    advice traffic weather fun luck stuff help harm damage protection
+    ground land room space light darkness fire blood flesh bread wine
+    gold silver iron paper wood stone grass rain snow ice sand dust smoke cream
+    school church college home bed night day morning evening noon dinner
+    breakfast lunch supper town class office court sea prison hospital
+    conclusion contrast addition fact general particular course order case
+    sight hand foot purpose part turn mind heart person name place view
+    principle practice theory doctrine opinion respect regard consequence
+    interest benefit advantage influence character spirit
+    """.split()
+)
+_BARE_PHRASES = frozenset(
+    tuple(phrase.split())
+    for phrase in """
+    at night, in bed, by car, by bus, by train, by hand, in conclusion, in fact, on
+    time, at home, in order, of course, in general, at school, to school, at church,
+    to church, at work, to work, in turn, in place, in part, in effect, in question,
+    at length, by way, in case, in front, on purpose, in common, in mind, at heart,
+    in person, by name, on foot, at war, at sea, at hand, on account, in particular,
+    in short, in return, on behalf, in view, in charge, on board, at stake, in
+    touch, for example, for instance, in addition, in contrast, in comparison, by
+    contrast, at first, in response, with respect, in regard
+    """.split(",")
+)
+# Nouns derived with these suffixes are abstract and used without an article
+# as often as with one ("for cruelty and intemperance", "with prudence").
+_ABSTRACT_SUFFIXES = tuple(
+    "ness ism ship hood ing ity ety ence ance tion sion ment ure dom cy th ude age ery ry ice "
+    "lty".split()
+)
+_ARTICLE_DEPS = frozenset({"det", "poss", "nummod", "predet", "nmod:poss"})
+_ARTICLE_TAGS = frozenset({"PRP$", "WP$", "CD", "DT", "PDT", "WDT"})
+_PRE_ARTICLE = frozenset({"such", "what", "many", "quite", "rather"})
+_KIND_NOUNS = frozenset({"kind", "sort", "type", "manner", "form", "lack", "sense"})
+
+
+def _has_determiner(tok) -> bool:
+    return any(c.dep_ in _ARTICLE_DEPS or c.tag_ in _ARTICLE_TAGS for c in tok.children)
+
+
+def article_noun_sites(doc: TextDoc) -> tuple[list[Span], int]:
+    """fs3: (spans in ``doc.clean`` of bare singular count nouns, how many
+    singular count nouns could have carried an article)."""
+    sp = doc.spacy_doc
+    if sp is None:
+        return [], 0
+    bare: list[Span] = []
+    eligible = 0
+    for t in sp:
+        if t.tag_ != "NN" or not t.is_alpha or t.dep_ in ("compound", "npadvmod", "nmod", "ROOT"):
+            continue  # (a noun as the root is a heading or a misparsed verb)
+        low = t.lower_
+        if low in _MASS_NOUNS or low.endswith(_ABSTRACT_SUFFIXES):
+            continue
+        if t.i > 0 and t.text[:1].isupper() and not t.is_sent_start:
+            continue  # a capitalised name the tagger read as a noun
+        head = t.head
+        if t.dep_ == "pobj" and (head.lower_, low) in _BARE_PHRASES:
+            continue
+        if t.dep_ == "pobj" and head.lower_ == "as":
+            continue  # "as president"
+        if t.dep_ == "pobj" and head.head.lower_ in _KIND_NOUNS:
+            continue  # "a kind of person"
+        if t.dep_ == "pobj" and head.head.lower_ == low:
+            continue  # "day by day", "step by step"
+        eligible += 1
+        if _has_determiner(t):
+            continue
+        if t.dep_ == "conj" and (_has_determiner(t.head) or t.head.tag_ in ("NNS", "NNPS")):
+            continue  # "the cat and dog", "screens and stress"
+        if any(c.lower_ in _PRE_ARTICLE and c.i < t.i for c in t.subtree):
+            continue  # "such a man" (det on "such"), "many a time"
+        bare.append((t.idx, t.idx + len(t.text)))
+    return bare, eligible
+
+
+_ARTICLE_MIN_NOUNS = 10
+
+
+def _article_omission_rate_v3(doc: TextDoc) -> float:
+    """fs3: share of singular count nouns with no article or other
+    determiner, over the whole paper. 0.0 (v1's value for a text too short
+    to read) under 10 such nouns, about 200 words of prose."""
+    bare, eligible = article_noun_sites(doc)
+    if eligible < _ARTICLE_MIN_NOUNS:
+        return 0.0
+    return float(np.clip(len(bare) / eligible, 0.0, 1.0))
+
+
+# How related the main nouns are (fs3): NOT MEASURED. The habit needs a model
+# of word meaning (word vectors or a thesaurus such as WordNet) to tell that
+# ship, wave and sailor belong to one field. The installed en_core_web_sm has
+# no word vectors (``nlp.vocab.vectors.shape == (0, 0)``), so v1 always fell to
+# its fallback, the share of the 20 most frequent words sharing their first
+# four letters, which took 2-3 values on almost every paper and is not a
+# measure of meaning. Under FEATURE_SET=3 the habit returns v1's neutral 0.5
+# for every paper, like the unclear-pronoun habit, until a meaning model ships.

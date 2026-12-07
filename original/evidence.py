@@ -1801,7 +1801,7 @@ def _light_raw(text: str) -> dict[str, float]:
         tier2.extract_tier2,
         tier3.extract_tier3,
         tier4.extract_tier4,
-        tier6.extract_tier6,
+        lambda d: tier6.extract_tier6(d, citation_data),
         extract_tier7,
     ):
         raw.update(extract(doc))

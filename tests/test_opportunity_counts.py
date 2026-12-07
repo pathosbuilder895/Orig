@@ -125,3 +125,38 @@ def test_epistemic_counts_follow_the_word_list_version(monkeypatch):
     assert (hedges, asserts) == (len(v2.hedge_spans(doc)), len(v2.assertion_spans(doc)))
     total = hedges + asserts
     assert epistemic_certainty_ratio(doc) == (asserts / total if total else 0.5)
+
+
+_V3_TEXTS = [
+    "",
+    "One word.",
+    "I think so. It is fine.",
+    "According to Jones, the war ended. Jones argues it was costly (Jones 44). Lee notes "
+    "otherwise (Lee 3). Jones adds more (Jones 50).\n\nAs Smith argues, it matters (Smith 4).",
+    "Title Line\n\nThe first paragraph has a few sentences. It goes on. It ends here.\n\n"
+    "But the second one is left open? It may be. Perhaps it is.\n\n"
+    "A third paragraph closes the matter. It is done.",
+]
+
+
+@pytest.mark.parametrize("text", _V3_TEXTS)
+def test_fs3_below_floor_coincides_with_the_extractor_placeholder(text, monkeypatch):
+    """Under FEATURE_SET=3, every registered habit whose count is below its
+    floor returns exactly the registered placeholder."""
+    from original.features.pipeline import extract_raw_features
+
+    monkeypatch.setenv("FEATURE_SET", "3")
+    raw = extract_raw_features(text)
+    counts = opportunity_counts(text)
+    for code, spec in OPPORTUNITY_FEATURES.items():
+        if counts[code] < spec.floor:
+            assert raw[code] == pytest.approx(spec.placeholder, abs=1e-12), code
+
+
+def test_fs3_registers_the_whole_paper_habits(monkeypatch):
+    monkeypatch.setenv("FEATURE_SET", "3")
+    assert {"citation_density_cv", "catastrophe_index", "sentence_opener_variety"} <= set(
+        OPPORTUNITY_FEATURES
+    )
+    monkeypatch.delenv("FEATURE_SET")
+    assert "catastrophe_index" not in set(OPPORTUNITY_FEATURES)

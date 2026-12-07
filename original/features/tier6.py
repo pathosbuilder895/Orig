@@ -154,14 +154,19 @@ def _that_which_counts(doc: TextDoc) -> tuple[int, int]:
     return that_rel, which_rel
 
 
-def citation_style_consistency(doc: TextDoc) -> float:
+def citation_style_consistency(doc: TextDoc, citation_data=None) -> float:
     """
     Entropy of citation format variants used in the text.
 
     Low entropy = consistent citation habit (single style).
     High entropy = mixed citation formats (or no citations).
     Returns 0.0 when no citations are found (perfectly consistent = no citations).
+
+    Under FEATURE_SET=3: the share of citations in the writer's main format
+    (``citation_format_counts``); see the note at that function.
     """
+    if _ff.text_v3():
+        return citation_style_share(citation_format_counts(doc, citation_data))
     format_counts = Counter()
     for fmt_name, pattern in CITATION_PATTERNS.items():
         matches = len(pattern.findall(doc.raw))
@@ -196,7 +201,14 @@ def list_marker_preference(doc: TextDoc) -> float:
       0.6 = roman (i. ii. iii.)
       0.8 = bullet (- or *)
       1.0 = inline (first, second, third / firstly, secondly)
+
+    Under FEATURE_SET=3: the share of list items written in running text
+    ("First, ... Second, ...") rather than as formatted items (1. a) - *);
+    see ``list_item_counts``.
     """
+    if _ff.text_v3():
+        formatted, inline = list_item_counts(doc)
+        return inline / (formatted + inline) if formatted + inline else 0.0
     numbered = len(re.findall(r"^\s*\d+[.)]\s", doc.raw, re.MULTILINE))
     lettered = len(re.findall(r"^\s*[a-z][.)]\s", doc.raw, re.MULTILINE))
     roman = len(re.findall(r"^\s*(?:i{1,3}|iv|vi{0,3}|ix|x)[.)]\s", doc.raw, re.MULTILINE))
@@ -613,15 +625,185 @@ def _full_form_spans(doc: TextDoc) -> list[Span]:
     return sorted({m.span(1) for r in _FULL_RES for m in r.finditer(doc.clean)})
 
 
+# ── FEATURE_SET=3: list style and citation formats ───────────────────────────
+#
+# list_marker_preference. Two ways to make a list (Biber et al. 1999, 8.3.1 on
+# enumerative linking adverbials; a formatted list is their layout
+# equivalent):
+# * formatted items: at least two lines of one style that start with a
+#   number ("1." "2)"), a letter ("a." "b)"), a roman numeral ("i." "ii)")
+#   or a bullet ("-" "*" a bullet sign);
+# * running-text enumeration: an ordinal that opens a sentence or a clause
+#   (after ";" or ":") and is followed by a comma or a dash ("First, ..."
+#   "Secondly, ..." "Finally, ..." "In the first place, ..."), counted only
+#   when the paper uses at least two different ones. So "the first time",
+#   "at first", "the second Monday" and "I finally finished" are not lists.
+# The value is the share of list items written in running text: 1 = always
+# "First, ... Second, ...", 0 = always formatted items. A paper with no list
+# has nothing to measure and keeps the old 0.0 (opportunity mask: count =
+# formatted + inline items, ``list_item_counts``).
+_LIST_STYLES = {
+    "numbered": re.compile(r"^[ \t]*\(?\d{1,2}[.)][ \t]+\S", re.MULTILINE),
+    "lettered": re.compile(r"^[ \t]*\(?[a-hA-H][.)][ \t]+\S", re.MULTILINE),
+    "roman": re.compile(r"^[ \t]*\(?(?:i|ii|iii|iv|v|vi|vii|viii|ix|x)[.)][ \t]+\S",
+                        re.MULTILINE | re.IGNORECASE),
+    "bullet": re.compile("^[ \\t]*[-*\u2022\u25aa\u25e6\u2023][ \\t]+\\S", re.MULTILINE),
+}  # fmt: skip
+_ORDINALS = (
+    "first", "firstly", "second", "secondly", "third", "thirdly", "fourth",
+    "fourthly", "fifth", "fifthly", "finally", "lastly", "in the first place",
+    "in the second place", "in the third place", "in the last place",
+)  # fmt: skip
+_ORDINAL_RE = re.compile(
+    "(?:^|(?<=[.!?;:])[\"'\u201d\u2019)]?\\s+)[\"'\u201c\u2018(]?("
+    + "|".join(o.replace(" ", r"\s+") for o in sorted(_ORDINALS, key=len, reverse=True))
+    + ")\\s*(?:,|\u2014|--|\u2013)",
+    re.IGNORECASE,
+)
+_ORDINAL_RANK = {
+    "first": 1, "firstly": 1, "in the first place": 1, "second": 2, "secondly": 2,
+    "in the second place": 2, "third": 3, "thirdly": 3, "in the third place": 3,
+    "fourth": 4, "fourthly": 4, "fifth": 5, "fifthly": 5, "finally": 9, "lastly": 9,
+    "in the last place": 9,
+}  # fmt: skip
+
+
+def inline_list_spans(doc: TextDoc) -> list[tuple[int, int]]:
+    """Running-text enumerators in ``doc.clean`` (see the note above): the
+    ordinal word or phrase, when the paper uses two different ranks."""
+    found = [
+        (m.span(1), _ORDINAL_RANK[" ".join(m.group(1).lower().split())])
+        for m in _ORDINAL_RE.finditer(doc.clean)
+    ]
+    if len({rank for _, rank in found}) < 2:
+        return []
+    return [span for span, _ in found]
+
+
+def list_item_counts(doc: TextDoc) -> tuple[int, int]:
+    """(formatted list items, running-text enumerators). A formatted style
+    counts only with two or more items of that style."""
+    formatted = 0
+    roman = len(_LIST_STYLES["roman"].findall(doc.raw))
+    for style, rx in _LIST_STYLES.items():
+        n = len(rx.findall(doc.raw))
+        if style == "lettered" and roman:
+            n = max(0, n - roman)  # "i." "v." "x." are read as roman numerals
+        if n >= 2:
+            formatted += n
+    return formatted, len(inline_list_spans(doc))
+
+
+# citation_style_consistency. A citation format is one way of pointing to a
+# source (Chicago Manual of Style 17th ed., notes-bibliography vs
+# author-date; Swales 1990, integral vs non-integral citation):
+# * parenthetical: "(Smith, 2019)", "(Smith 2019, 44)", and scripture in
+#   parentheses "(John 3:16)" (``preprocess`` counts these before it strips
+#   them: ``CitationData.paren_citation_count``);
+# * footnote: a note number after a word, superscript-style "word.12" (also
+#   counted by ``preprocess``: ``footnote_marker_count``) or in brackets
+#   "word.[1]", which stays in the prose;
+# * narrative author-year: "Smith (2019)", "Smith (2019, 44)";
+# * page only: "(p. 45)", or "(45)" right after a quotation;
+# * signal phrase: a person's name as the subject of a reporting verb
+#   ("Calvin argues", "as Barth notes"; the academic reporting verbs of
+#   Hyland 1999, not "says" / "said", which report speech in a story); the
+#   name must be tagged a proper noun, so "This suggests", "It suggests",
+#   "Small states" are not citations;
+# * ibid. / idem / op. cit. / loc. cit.;
+# * a bare scripture reference: "John 3:16", "Rom. 5:8".
+# The value is the share of citations in the most used format: 1 = one
+# format throughout, lower = a mix. Under ``MIN_CITATIONS`` citations there
+# is nothing to measure and the old 0.0 is kept (opportunity mask: count =
+# total citations, floor ``MIN_CITATIONS``). Without ``citation_data`` (the
+# caller did not pass ``preprocess``'s data) the two stripped formats cannot
+# be seen and only the other five are counted.
+MIN_CITATIONS = 3
+_NARRATIVE_YEAR = re.compile(
+    r"\b[A-Z][A-Za-z'\u2019\-]+(?:\s+(?:and|&)\s+[A-Z][A-Za-z'\u2019\-]+|\s+et\s+al\.)?"
+    r"\s+\((?:1[5-9]|20)\d\d[a-z]?(?:[,:]\s*(?:pp?\.\s*)?\d+(?:[-\u2013]\d+)?)?\)"
+)
+_PAGE_ONLY = re.compile(
+    r"\(pp?\.\s*\d{1,4}(?:[-\u2013]\d{1,4})?\)|(?<=[\"\u201d])\s*\(\d{1,4}(?:[-\u2013]\d{1,4})?\)"
+)
+_BRACKET_NOTE = re.compile(r"(?<=[A-Za-z.,;:!?\"\u201d\u2019])\[\d{1,3}\]")
+_IBID = re.compile(r"\b(?:ibid|idem)\b\.?|\b(?:op|loc)\.\s*cit\.", re.IGNORECASE)
+_REPORTING = (
+    "argues|argued|writes|wrote|notes|noted|observes|observed|claims|claimed|contends|"
+    "contended|suggests|suggested|maintains|maintained|insists|insisted|states|stated|"
+    "remarks|remarked|asserts|asserted|explains|explained|concludes"
+)
+_SIGNAL = re.compile(
+    r"\b([A-Z][a-z\u00e0-\u00ff]+(?:'s)?)\s+(?:(?:also|rightly|famously|similarly)\s+)?(?:"
+    + _REPORTING
+    + r")\b"
+)
+#: Capitalised words that open a sentence before a reporting verb without
+#: naming a source.
+_NOT_A_NAME = frozenset(
+    "this it he she they that these those which one the a an small some many most "
+    "all who what there here such each every another other others someone everyone "
+    "nobody scripture history experience reason tradition".split()
+)
+
+
+def _signal_spans(doc: TextDoc) -> list[tuple[int, int]]:
+    toks = None
+    sp = doc.spacy_doc
+    if sp is not None:
+        toks = {t.idx: t for t in sp}
+    out = []
+    for m in _SIGNAL.finditer(doc.clean):
+        name = m.group(1)
+        if name.lower().removesuffix("'s") in _NOT_A_NAME:
+            continue
+        if toks is not None:
+            tok = toks.get(m.start(1))
+            if tok is None or tok.pos_ != "PROPN":
+                continue
+        out.append(m.span())
+    return out
+
+
+def citation_format_counts(doc: TextDoc, citation_data=None) -> dict[str, int]:
+    """{format: citations in that format} (see the note above)."""
+    from .tier3 import _SCRIPTURE_REF
+
+    text = doc.clean
+    counts = {
+        "narrative_year": len(_NARRATIVE_YEAR.findall(text)),
+        "page_only": len(_PAGE_ONLY.findall(text)),
+        "footnote": len(_BRACKET_NOTE.findall(text)),
+        "signal_phrase": len(_signal_spans(doc)),
+        "ibid": len(_IBID.findall(text)),
+        "scripture": len(_SCRIPTURE_REF.findall(text)),
+        "parenthetical": 0,
+    }
+    if citation_data is not None:
+        counts["parenthetical"] = int(citation_data.paren_citation_count)
+        counts["footnote"] += int(citation_data.footnote_marker_count)
+    return counts
+
+
+def citation_style_share(counts: dict[str, int]) -> float:
+    """Share of citations in the most used format; 0.0 under MIN_CITATIONS."""
+    total = sum(counts.values())
+    if total < MIN_CITATIONS:
+        return 0.0
+    return max(counts.values()) / total
+
+
 # ── Public extraction function ───────────────────────────────────────────────
 
 
-def extract_tier6(doc: TextDoc) -> dict[str, float]:
+def extract_tier6(doc: TextDoc, citation_data=None) -> dict[str, float]:
+    """``citation_data`` (``preprocess``'s, taken before in-text citations are
+    stripped) is read only under FEATURE_SET=3, by citation_style_consistency."""
     return {
         "contraction_rate": contraction_rate(doc),
         "sentence_initial_conjunction_rate": sentence_initial_conjunction_rate(doc),
         "that_which_ratio": that_which_ratio(doc),
-        "citation_style_consistency": citation_style_consistency(doc),
+        "citation_style_consistency": citation_style_consistency(doc, citation_data),
         "list_marker_preference": list_marker_preference(doc),
         "abbreviation_tendency": abbreviation_tendency(doc),
     }

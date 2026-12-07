@@ -124,6 +124,8 @@ def thematic_progression_score(doc: TextDoc) -> float:
     score = linear_count / max(1, pair_count)
     Higher = more linear (new information chaining).
     """
+    if _ff.text_v3():
+        return _thematic_progression_v3(doc)
     sents = doc.sentences
     if len(sents) < 2:
         return 0.5  # indeterminate
@@ -161,6 +163,8 @@ def thematic_progression_score(doc: TextDoc) -> float:
 
 def pronoun_reference_density(doc: TextDoc) -> float:
     """Anaphoric pronouns (he/she/it/they/this/that/these/those) per sentence."""
+    if _ff.text_v3():
+        return _pronoun_reference_v3(doc)
     if not doc.sentence_count:
         return 0.0
     anaphoric = {
@@ -192,6 +196,8 @@ def lexical_chain_density(doc: TextDoc) -> float:
     Mean Jaccard similarity of content-word sets in adjacent sentences.
     High = student reuses vocabulary across sentence boundaries (cohesion).
     """
+    if _ff.text_v3():
+        return _lexical_chain_v3(doc)
     sents = doc.sentences
     if len(sents) < 2:
         return 0.0
@@ -397,6 +403,8 @@ def _paragraph_fronted(para: list[str]) -> bool:
 
 def avg_paragraph_length(doc: TextDoc) -> float:
     """Mean sentences per paragraph."""
+    if _ff.text_v3():
+        return _avg_paragraph_length_v3(doc)
     paras = doc.paragraphs
     if not paras:  # pragma: no cover — unreachable: same guarantee as
         # paragraph_topic_position above — _split_paragraphs never returns [].
@@ -417,6 +425,8 @@ def sentence_opener_variety(doc: TextDoc) -> float:
 
     Normalised by log2(6) so 1.0 = perfectly uniform distribution.
     """
+    if _ff.text_v3():
+        return _sentence_opener_variety_v3(doc)
     PRONOUN_OPENERS = {"i", "we", "he", "she", "they", "it", "this", "that", "these", "those"}
     CONJUNCTION_OPENERS = {
         "although",
@@ -493,6 +503,8 @@ def cohesion_device_ratio(doc: TextDoc) -> float:
     (pronoun_tokens + discourse_marker_tokens + repeated_content_noun_tokens)
     / total word tokens.
     """
+    if _ff.text_v3():
+        return _cohesion_device_ratio_v3(doc)
     if not doc.word_count:
         return 0.0
 
@@ -555,6 +567,454 @@ def transition_density(doc: TextDoc) -> float:
         else:
             count += len(re.findall(r"\b" + re.escape(phrase) + r"\b", lower))
     return count / doc.word_count * 100
+
+
+# ── FEATURE_SET=3: structure habits (whole-paper numbers) ────────────────────
+#
+# The 2026-12-07 review of the whole-paper habits found these six counting
+# something other than their names (/tmp review "structure" group). Under
+# ``feature_flags.text_v3()`` each now counts what its name says, following a
+# published definition named at its function. With FEATURE_SET unset, 1 or 2
+# none of this runs. Word classes come from the paper's own spaCy parse
+# (``TextDoc.spacy_doc``); without spaCy each falls back to its old rule.
+
+#: Verbs too light to tie sentences together by repetition (Hoey 1991 leaves
+#: grammatical and delexical words out of lexical repetition).
+_LIGHT_VERBS = frozenset({"be", "have", "do", "say", "make", "go", "get"})
+_CONTENT_POS = frozenset({"NOUN", "PROPN", "VERB", "ADJ"})
+_lemmatizer = None
+
+
+def _lemma(tok) -> str:
+    """Lower-case base form. The shared pipeline runs without its lemmatizer,
+    so its rule lemmatizer is asked directly (``rule_lemmatize`` returns the
+    lemma and sets nothing on the token, so other habits reading the same
+    parse see no difference)."""
+    if tok.lemma_:
+        return tok.lemma_.lower()
+    global _lemmatizer
+    if _lemmatizer is None:
+        try:
+            from .spacy_model import shared_nlp
+
+            _lemmatizer = shared_nlp().get_pipe("lemmatizer")
+        except Exception:  # pragma: no cover - no model: suffix-free fallback
+            _lemmatizer = False
+    if _lemmatizer:
+        try:
+            forms = _lemmatizer.rule_lemmatize(tok)
+            if forms:
+                return forms[0].lower()
+        except Exception:  # pragma: no cover - defensive
+            pass
+    return tok.lower_
+
+
+def _content_lemmas(span) -> set[str]:
+    """Content words of a span (nouns, names, verbs, adjectives; not stop
+    words or light verbs), by lemma, so "dogs" and "dog" are one word."""
+    out = set()
+    for t in span:
+        if t.pos_ in _CONTENT_POS and t.is_alpha and not t.is_stop and len(t) > 1:
+            lem = _lemma(t)
+            if lem not in _LIGHT_VERBS and lem not in STOP_WORDS:
+                out.add(lem)
+    return out
+
+
+def _sentence_spans(doc: TextDoc, sentences: list[str] | None = None) -> list:
+    """The spaCy span of each sentence (``doc.sentences`` by default), found in
+    ``doc.clean`` in order; None where one cannot be found."""
+    sp = doc.spacy_doc
+    out: list = []
+    cursor = 0
+    for s in doc.sentences if sentences is None else sentences:
+        norm = " ".join(s.split())
+        i = doc.clean.find(norm, cursor)
+        if sp is None or i == -1:
+            out.append(None)
+            continue
+        cursor = i + len(norm)
+        out.append(sp.char_span(i, i + len(norm), alignment_mode="expand"))
+    return out
+
+
+def _paragraph_spans(doc: TextDoc) -> list[list]:
+    """``doc.paragraphs`` as lists of sentence spans (see ``_sentence_spans``)."""
+    flat = [s for para in doc.paragraphs for s in para]
+    spans = _sentence_spans(doc, flat)
+    out, k = [], 0
+    for para in doc.paragraphs:
+        out.append(spans[k : k + len(para)])
+        k += len(para)
+    return out
+
+
+# Reference words (Halliday & Hasan 1976, Cohesion in English, ch. 2):
+# personal reference in the third person and demonstrative reference.
+_PERSONAL_REF = frozenset(
+    "he him his himself she her hers herself it its itself"
+    " they them their theirs themselves".split()
+)
+_DEMONSTRATIVES = frozenset({"this", "these", "that", "those"})
+_EXPLETIVE_HEADS = frozenset({"be", "seem", "appear", "happen", "become", "remain", "take"})
+_FORMER_LATTER = re.compile(r"\bthe\s+(?:former|latter)\b", re.I)
+
+
+def _expletive_it(tok) -> bool:
+    """A dummy "it" that points at nothing: "It is important to ...", "It
+    seems that ...", "It was decided that ..." (Quirk et al. 1985, 18.23-18.36,
+    anticipatory "it"), or weather "it" ("it rained")."""
+    if tok.lower_ != "it":
+        return False
+    if tok.dep_ == "expl":
+        return True
+    if tok.dep_ not in {"nsubj", "nsubjpass"}:
+        return False
+    head = tok.head
+    lem = _lemma(head)
+    if lem in {"rain", "snow", "thunder"}:
+        return True
+    later = [t for t in head.subtree if t.i > head.i]
+    if lem in _EXPLETIVE_HEADS or tok.dep_ == "nsubjpass":
+        if any(c.dep_ in {"ccomp", "xcomp", "csubj"} and c.i > head.i for c in head.children):
+            return True
+        comp = [t for t in later if t.dep_ in {"acomp", "attr"}]
+        if comp:
+            after = [t for t in later if t.i > comp[0].i]
+            if any(t.lower_ in {"to", "that"} or t.dep_ in {"xcomp", "ccomp"} for t in after):
+                return True
+    return False
+
+
+def reference_tokens(doc: TextDoc) -> list:
+    """Words that point back to something already said: third-person
+    pronouns and possessives (he, it, they, their, themselves...), and
+    this / these / that / those used as a pronoun or a determiner. Left out:
+    "that" joining a clause ("I think that ...", a conjunction) or opening a
+    relative clause ("the book that I read"), and a dummy "it" ("It is
+    important to ..."). Shared by pronoun_reference_density and
+    cohesion_device_ratio under FEATURE_SET=3."""
+    sp = doc.spacy_doc
+    if sp is None:
+        return []
+    out = []
+    for t in sp:
+        w = t.lower_
+        if w in _PERSONAL_REF and t.pos_ in {"PRON", "DET"}:
+            if not _expletive_it(t):
+                out.append(t)
+        elif w in _DEMONSTRATIVES and t.tag_ == "DT" and t.dep_ != "mark":
+            out.append(t)
+    return out
+
+
+def _pronoun_reference_v3(doc: TextDoc) -> float:
+    """Pointing-back words per 100 words (``reference_tokens``, plus "the
+    former" / "the latter"). Halliday & Hasan 1976 ch. 2."""
+    if not doc.word_count:
+        return 0.0
+    if doc.spacy_doc is None:
+        return 0.0
+    n = len(reference_tokens(doc)) + len(_FORMER_LATTER.findall(doc.clean))
+    return n / doc.word_count * 100
+
+
+def _lexical_chain_v3(doc: TextDoc) -> float:
+    """Mean overlap of neighbouring sentences' content words, compared by
+    lemma (Jaccard: shared / all different). Lexical cohesion by repetition
+    (Halliday & Hasan 1976 ch. 6; Hoey 1991). 0.0 when no pair has content
+    words."""
+    spans = _sentence_spans(doc)
+    if len(spans) < 2 or doc.spacy_doc is None:
+        return 0.0
+    sets = [_content_lemmas(s) if s is not None else set() for s in spans]
+    vals = [len(a & b) / len(a | b) for a, b in zip(sets, sets[1:], strict=False) if a and b]
+    return sum(vals) / len(vals) if vals else 0.0
+
+
+#: Thematic progression is read only with this many sentence pairs.
+MIN_THEMATIC_PAIRS = 5
+_SUBJECT_DEPS = frozenset({"nsubj", "nsubjpass", "csubj", "csubjpass"})
+
+
+def _theme_tokens(sent) -> list:
+    """The sentence's theme: everything before its main verb (a fronted
+    phrase or clause and the subject, Halliday 1985's marked and unmarked
+    theme), plus the whole subject when part of it follows the verb."""
+    root = sent.root
+    out = [t for t in sent if t.i < root.i]
+    subj = [c for c in root.children if c.dep_ in _SUBJECT_DEPS]
+    if subj:
+        seen = {t.i for t in out}
+        out += [t for t in subj[0].subtree if t.i not in seen]
+    return out
+
+
+def _rheme_tokens(sent) -> list:
+    """The sentence's rheme: what comes after its main verb."""
+    root = sent.root
+    return [t for t in sent if t.i > root.i]
+
+
+def _plural(tok) -> bool:
+    return tok.tag_ in {"NNS", "NNPS"}
+
+
+def _picks_up(a, b) -> bool:
+    """Does sentence ``b`` start from what sentence ``a`` ended with (simple
+    linear progression, Danes 1974)? Yes when ``b``'s theme
+    * repeats a content word (by lemma) of ``a``'s rheme; or
+    * has a demonstrative subject summing ``a`` up: "This ...", "These
+      ideas ...", "That body ...", "Such a view ..." (Francis 1994,
+      encapsulating labels); or
+    * is "it" while ``a``'s subject cannot be what it points to and
+      ``a``'s rheme holds a singular noun that can (a pronoun is read as the
+      previous subject when it can be: Grosz, Joshi & Weinstein 1995).
+    "he", "she" and "they" are read as keeping the same theme (a person or a
+    group already being talked about), not as a pick-up."""
+    theme = _theme_tokens(b)
+    if not theme:
+        return False
+    rheme = _rheme_tokens(a)
+    if _content_lemmas(theme) & _content_lemmas(rheme):
+        return True
+    subj = [t for t in theme if t.dep_ in _SUBJECT_DEPS and t.head == b.root]
+    if not subj:
+        return False
+    head = subj[0]
+    if head.lower_ in _DEMONSTRATIVES and head.tag_ == "DT":
+        return True  # "This shows ...", "That certainly would ..."
+    if any(
+        c.dep_ in {"det", "predet", "amod"} and c.lower_ in _DEMONSTRATIVES | {"such"}
+        for c in head.children
+    ):
+        return True  # "This understanding ...", "That body ...", "Such a view ..."
+    if head.lower_ == "it" and not _expletive_it(head):
+        a_subj = [c for c in a.root.children if c.dep_ in _SUBJECT_DEPS]
+        if a_subj and (
+            (a_subj[0].pos_ in {"NOUN", "PROPN"} and not _plural(a_subj[0]))
+            or a_subj[0].lower_ in {"it", "this", "that"}
+        ):
+            return False  # "it" is read as the previous subject
+        return any(t.pos_ == "NOUN" and not _plural(t) for t in rheme)
+    return False
+
+
+def thematic_pairs(doc: TextDoc) -> list[tuple]:
+    """(sentence A, sentence B) spans, neighbours inside one paragraph."""
+    pairs = []
+    for para in _paragraph_spans(doc):
+        for a, b in zip(para, para[1:], strict=False):
+            if (
+                a is not None
+                and b is not None
+                and any(t.is_alpha for t in a)
+                and any(t.is_alpha for t in b)
+            ):
+                pairs.append((a, b))
+    return pairs
+
+
+def _thematic_progression_v3(doc: TextDoc) -> float:
+    """Share of neighbouring sentence pairs (within a paragraph) in which the
+    second sentence starts from what the first ended with (``_picks_up``).
+    0.5 (no reading) with fewer than ``MIN_THEMATIC_PAIRS`` pairs."""
+    if doc.spacy_doc is None:
+        return 0.5
+    pairs = thematic_pairs(doc)
+    if len(pairs) < MIN_THEMATIC_PAIRS:
+        return 0.5
+    return sum(1 for a, b in pairs if _picks_up(a, b)) / len(pairs)
+
+
+# avg_paragraph_length. A paragraph is a block between blank lines, or a run
+# of lines started by a paragraph-length line break (the line before ends a
+# sentence and is at least ``paragraphs.MIN_LINE_WORDS`` words, the shape of a
+# Word paste) or by an indented line after a line that ends a sentence (when
+# not every line is indented). Heading and title lines (short, no end
+# punctuation) and list items are not paragraphs. The paragraph as the unit
+# of composition: Bain 1866; sentences per paragraph is the plain unit.
+_LIST_LINE = re.compile(r"^\s*(?:\(?\d{1,2}[.)]|\(?[a-zA-Z][.)]|[-*•▪◦])\s+\S")
+_INDENTED = re.compile(r"^[ \t]+\S")
+_SENTENCE_END_LINE = re.compile("[.!?:][\"'”’)\\]]*\\s*$")
+
+
+def _split_block(block: str) -> list[str]:
+    from .paragraphs import _paragraph_length  # the Word-paste line rule
+    from .text_rules import _PROSE_END, HEADING_MAX_WORDS
+
+    lines = [ln for ln in block.split("\n") if ln.strip()]
+    # Leading title / heading lines glued to the block.
+    while len(lines) > 1 and (
+        len(lines[0].split()) <= HEADING_MAX_WORDS and not _PROSE_END.search(lines[0])
+    ):
+        lines.pop(0)
+    indent_marks = 0 < sum(1 for ln in lines if _INDENTED.match(ln)) < len(lines)
+    paras: list[list[str]] = []
+    for i, ln in enumerate(lines):
+        prev = lines[i - 1] if i else None
+        new = (
+            prev is None
+            or _paragraph_length(prev)
+            or (indent_marks and _INDENTED.match(ln) and _SENTENCE_END_LINE.search(prev))
+            or bool(_LIST_LINE.match(ln))
+            or bool(_LIST_LINE.match(prev))
+        )
+        if new:
+            paras.append([ln])
+        else:
+            paras[-1].append(ln)
+    return [" ".join(" ".join(p).split()) for p in paras if not _LIST_LINE.match(p[0])]
+
+
+def paragraph_sentence_counts(doc: TextDoc) -> list[int]:
+    """Sentences in each prose paragraph (see the note above)."""
+    from .text_rules import blocks, split_sentences
+
+    counts = []
+    for block in blocks(doc.raw):
+        for para in _split_block(block):
+            n = len([s for s in split_sentences(para) if re.search(r"[A-Za-z]", s)])
+            if n:
+                counts.append(n)
+    return counts
+
+
+def _avg_paragraph_length_v3(doc: TextDoc) -> float:
+    """Mean sentences per paragraph. A paper with one paragraph has nothing to
+    average: its sentence count is returned, as before (needs the
+    opportunity mask, count = paragraphs, floor 2)."""
+    counts = paragraph_sentence_counts(doc)
+    if not counts:
+        return float(doc.sentence_count)
+    return sum(counts) / len(counts)
+
+
+# sentence_opener_variety: how each sentence begins, sorted into the kinds of
+# opening a writing teacher names (sentence-combining and "vary your
+# openers" handbooks: Strong 1973; Christensen 1967 on free modifiers in
+# initial position). Variety = Shannon entropy of the kinds over its
+# maximum (Pielou 1966 evenness).
+OPENER_KINDS = (
+    "article_noun",  # The dog ..., A man ..., My dog ..., Many people ...
+    "pronoun",  # I ..., We ..., He ..., This is ...
+    "name",  # Sam ..., Paul ...
+    "prepositional",  # In the morning ..., Without a word ...
+    "adverb",  # However ..., Yesterday ..., Then ..., Clearly ...
+    "subordinate",  # When ..., Although ..., Because ..., If ...
+    "coordinator",  # And ..., But ..., So ..., Or ...
+    "verbal",  # Running fast, ... Excited, ... To win, ...
+    "there_it",  # There was ..., It is ... that
+    "question",  # Why ...?, Did ...?
+    "verb",  # Consider ..., Remember ... (command)
+)
+#: Opening variety is read only with this many sentences.
+MIN_OPENER_SENTENCES = 8
+_COORDINATORS = frozenset({"and", "but", "or", "nor", "yet", "so", "for"})
+
+
+def _opener_kinds(doc: TextDoc) -> list[str]:
+    return [k for s in _sentence_spans(doc) if s is not None and (k := opener_kind(s))]
+
+
+def opener_opportunities(doc: TextDoc) -> int:
+    """Sentences whose opening kind is read (opportunity mask; floor
+    ``MIN_OPENER_SENTENCES``). 0 without spaCy, where the habit reads 0.0."""
+    return 0 if doc.spacy_doc is None else len(_opener_kinds(doc))
+
+
+def opener_kind(sent) -> str | None:
+    """The kind of opening of one sentence span (``OPENER_KINDS``)."""
+    toks = [t for t in sent if not (t.is_punct or t.is_space)]
+    if not toks:
+        return None
+    t = toks[0]
+    w = t.lower_
+    if sent.text.rstrip().rstrip("\"'”’)").endswith("?") and (
+        t.tag_ in {"WDT", "WP", "WP$", "WRB"} or t.pos_ == "AUX"
+    ):
+        return "question"
+    if w in _COORDINATORS and (t.pos_ == "CCONJ" or t.dep_ == "cc" or w in {"so", "yet"}):
+        if w != "so" or t.dep_ in {"cc", "advmod"}:
+            return "coordinator"
+    if (
+        t.dep_ == "mark"
+        or t.pos_ == "SCONJ"
+        or (t.tag_ == "WRB" and t.head.dep_ in {"advcl", "ccomp"})
+    ):
+        return "subordinate"
+    if t.tag_ == "EX" or (w == "it" and _expletive_it(t)):
+        return "there_it"
+    if t.pos_ == "ADP" or (t.tag_ == "IN" and t.dep_ == "prep"):
+        return "prepositional"
+    if t.tag_ in {"VBG", "VBN"} or (t.tag_ == "TO" and len(toks) > 1 and toks[1].tag_ == "VB"):
+        return "verbal"
+    if (
+        t.pos_ == "ADJ"
+        and t.dep_ in {"advcl", "amod"}
+        and len(toks) > 1
+        and any(x.text == "," for x in toks[1:4])
+    ):
+        return "verbal"  # "Excited, we cheered."
+    if t.pos_ == "ADV" or t.dep_ in {"npadvmod", "advmod"}:
+        return "adverb"
+    if t.tag_ == "VB" and t.dep_ == "ROOT":
+        return "verb"
+    if t.pos_ == "PRON" and t.tag_ != "PRP$":
+        return "pronoun"
+    if t.pos_ == "PROPN":
+        return "name"
+    return "article_noun"
+
+
+def _sentence_opener_variety_v3(doc: TextDoc) -> float:
+    """Evenness of the opening kinds (``opener_kind``) over all sentences:
+    entropy / log2(number of kinds). 0.0 (no reading) under
+    ``MIN_OPENER_SENTENCES`` sentences."""
+    if doc.spacy_doc is None:
+        return 0.0
+    kinds = _opener_kinds(doc)
+    if len(kinds) < MIN_OPENER_SENTENCES:
+        return 0.0
+    counts = Counter(kinds)
+    n = len(kinds)
+    h = -sum((c / n) * math.log2(c / n) for c in counts.values())
+    # Miller (1955) correction: a short paper cannot show every kind it uses,
+    # so the plain entropy of a sample reads low; add (kinds seen - 1) / 2n
+    # (in nats), so variety does not simply grow with paper length.
+    h += (len(counts) - 1) / (2 * n * math.log(2))
+    return max(0.0, min(h / math.log2(len(OPENER_KINDS)), 1.0))
+
+
+def _cohesion_device_ratio_v3(doc: TextDoc) -> float:
+    """Cohesive ties per word (Halliday & Hasan 1976): reference words
+    (``reference_tokens``), linking words where they link, each use
+    (``lexicon_v2`` FEATURE_SET=3 rule, ch. 5), and content words repeating
+    one of the previous two sentences (by lemma; reiteration, ch. 6).
+    Substitution and ellipsis are not counted."""
+    if not doc.word_count:
+        return 0.0
+    if doc.spacy_doc is None:
+        return 0.0
+    from .lexicon_v2 import DISCOURSE_MARKERS_V3, _occurrences_v3
+
+    _share_parse(doc)
+    ties = len(reference_tokens(doc))
+    ties += len(_occurrences_v3(doc.clean, DISCOURSE_MARKERS_V3, "marker"))
+    window: list[set[str]] = []
+    for s in _sentence_spans(doc):
+        if s is None:
+            window = []
+            continue
+        prev = set().union(*window) if window else set()
+        for t in s:
+            if t.pos_ in _CONTENT_POS and t.is_alpha and not t.is_stop and len(t) > 1:
+                lem = _lemma(t)
+                if lem in prev and lem not in _LIGHT_VERBS:
+                    ties += 1
+        window = (window + [_content_lemmas(s)])[-2:]
+    return min(ties / doc.word_count, 1.0)
 
 
 # ── Cache marker ratios to avoid re-computing ────────────────────────────────

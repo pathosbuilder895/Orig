@@ -22,10 +22,13 @@ required for this tier.
 """
 
 import math
+import re
+from collections import Counter
 
 import numpy as np
 
 from ..constants import DISCOURSE_MARKERS
+from . import feature_flags as _ff
 from .tier1 import TextDoc
 
 # ── Rhetorical move labels ────────────────────────────────────────────────────
@@ -138,6 +141,8 @@ def extract_tier9_standalone(doc: TextDoc) -> dict[str, float]:
       Low diversity (few unique transitions) → high penalty → score near 1.0
       High diversity (many unique transitions) → low penalty → score near 0.0
     """
+    if _ff.text_v3():
+        return {"structural_centrist_penalty": _structural_repetition_v3(doc)}
     moves = _build_move_sequence(doc)
     if len(moves) < 3:
         return {"structural_centrist_penalty": 0.5}
@@ -147,6 +152,135 @@ def extract_tier9_standalone(doc: TextDoc) -> dict[str, float]:
     # Low unique_ratio (repetitive Q→C→E) → high centrist_penalty
     centrist_penalty = float(np.clip(1.0 - unique_ratio, 0.0, 1.0))
     return {"structural_centrist_penalty": centrist_penalty}
+
+
+# ── FEATURE_SET=3: argument steps, by whole words ────────────────────────────
+#
+# structural_centrist_penalty under FEATURE_SET=3 reads how predictable the
+# writer's sequence of argument steps is. Each sentence is one step (Toulmin
+# 1958; Swales 1990 move analysis), by cues matched as whole words and, for
+# words with an everyday sense, by their role in the sentence (spaCy):
+#   Q question   the sentence ends with "?"
+#   K contrast   but / yet / however / although / though / whereas /
+#                nevertheless / nonetheless / instead / on the other hand ...
+#                joining clauses. Not "contribute", "butterfly", "enthusiastic",
+#                "a while" (a noun), "but three" (= only), "as though",
+#                "however great"
+#   R conclusion therefore / thus / hence / consequently / accordingly at the
+#                start of a sentence or after , ; : (not "be thus engaged"),
+#                in conclusion / to sum up / as a result / for this reason ...
+#   E evidence   for example / for instance / according to / such as / a
+#                quotation / a scripture reference / "it is written" ...
+#   C claim      I think / I believe / in my opinion / I argue / the main point /
+#                this is why / this shows / it is clear that / the main verb
+#                carries should, must or ought
+#   N none of these
+# (first that applies, in that order). The value is 1 minus the conditional
+# entropy of the next step given this one, over its maximum log2(6) (Shannon
+# 1948): 1 = the next step is always the same one, 0 = steps follow each
+# other freely. Unlike the old "1 - distinct pairs / all pairs" it does not
+# rise with paper length. No reading (0.5) under ``MIN_MOVE_SENTENCES``
+# sentences, or when more than ``MAX_PLAIN_SHARE`` of sentences carry no cue
+# (then the sequence says little about argument steps).
+MIN_MOVE_SENTENCES = 10
+MAX_PLAIN_SHARE = 0.8
+_CONTRAST_WORDS = frozenset(
+    {"but", "yet", "however", "although", "though", "whereas", "nevertheless",
+     "nonetheless", "instead", "while", "whilst", "notwithstanding"}
+)  # fmt: skip
+_CONTRAST_PHRASES = re.compile(
+    r"\b(?:on the other hand|in contrast|by contrast|on the contrary|even so|"
+    r"at the same time|despite this|in spite of this)\b",
+    re.IGNORECASE,
+)
+_CONCLUDE_WORDS = frozenset({"therefore", "thus", "hence", "consequently", "accordingly"})
+_CONCLUDE_PHRASES = re.compile(
+    r"\b(?:in conclusion|to conclude|to sum up|to summ?ari[sz]e|in summary|in sum|in short|"
+    r"as a result|for this reason|it follows that|all in all)\b",
+    re.IGNORECASE,
+)
+_EVIDENCE = re.compile(
+    r"\b(?:for example|for instance|according to|such as|e\.g\.|studies show|research shows|"
+    r"data (?:suggest|show)s?|evidence (?:suggests|shows)|it is written|as (?:it is )?written|"
+    r"as recorded|the text states|scripture (?:states|says)|ibid|et al)\b"
+    r"|\b(?:[1-3]\s?)?[A-Z][a-z]+\.?\s+\d+:\d+"
+    r"|[\"“][^\"“”]{12,}[\"”]",
+)
+_CLAIM = re.compile(
+    r"\b(?:i (?:think|believe|argue|contend|maintain|would argue|am convinced)|"
+    r"in my (?:opinion|view)|the main point|my point|this is why|that is why|"
+    r"this (?:shows|demonstrates|proves|means|implies)|it is (?:clear|evident|obvious) that)\b",
+    re.IGNORECASE,
+)
+_DEONTIC = frozenset({"should", "must", "ought"})
+
+
+def _contrast_token(t) -> bool:
+    w = t.lower_
+    if w not in _CONTRAST_WORDS or t.pos_ not in {"CCONJ", "SCONJ", "ADV"}:
+        return False
+    if t.dep_ not in {"cc", "mark", "advmod", "preconj"}:
+        return False
+    nxt = t.nbor(1) if t.i + 1 < len(t.doc) else None
+    prv = t.nbor(-1) if t.i > 0 else None
+    if (
+        w == "but"
+        and nxt is not None
+        and (nxt.pos_ == "NUM" or nxt.lower_ in {"one", "few", "little"})
+    ):
+        return False  # "but three ways": only
+    if w == "though" and prv is not None and prv.lower_ == "as":
+        return False  # "as though": manner
+    if w == "however" and nxt is not None and nxt.pos_ in {"ADJ", "ADV"}:
+        return False  # "however great": degree
+    return True
+
+
+def _conclude_token(t, sent) -> bool:
+    if t.lower_ not in _CONCLUDE_WORDS:
+        return False
+    if t.i == sent.start:
+        return True
+    prv = t.nbor(-1)
+    return prv.text in {",", ";", ":"} or (prv.i == sent.start and prv.is_punct)
+
+
+def tag_move_v3(sent) -> str:
+    """One sentence span's argument step (see the note above)."""
+    text = sent.text.strip()
+    if text.rstrip("\"'”’)").endswith("?"):
+        return "Q"
+    if _CONTRAST_PHRASES.search(text) or any(_contrast_token(t) for t in sent):
+        return "K"
+    if _CONCLUDE_PHRASES.search(text) or any(_conclude_token(t, sent) for t in sent):
+        return "R"
+    if _EVIDENCE.search(text):
+        return "E"
+    root = sent.root
+    if _CLAIM.search(text) or any(c.dep_ == "aux" and c.lower_ in _DEONTIC for c in root.children):
+        return "C"
+    return "N"
+
+
+def move_sequence_v3(doc: TextDoc) -> list[str]:
+    """The step of each sentence (FEATURE_SET=3); [] without spaCy."""
+    from .tier2 import _sentence_spans
+
+    if doc.spacy_doc is None:
+        return []
+    return [tag_move_v3(s) for s in _sentence_spans(doc) if s is not None and len(s)]
+
+
+def _structural_repetition_v3(doc: TextDoc) -> float:
+    moves = move_sequence_v3(doc)
+    if len(moves) < MIN_MOVE_SENTENCES or moves.count("N") > MAX_PLAIN_SHARE * len(moves):
+        return 0.5
+    steps = list(zip(moves, moves[1:], strict=False))
+    pairs = Counter(steps)
+    firsts = Counter(a for a, _ in steps)
+    total = len(steps)
+    h = -sum((c / total) * math.log2(c / firsts[a]) for (a, _b), c in pairs.items())
+    return float(np.clip(1.0 - h / math.log2(len(_MOVE_LABELS)), 0.0, 1.0))
 
 
 # ── Profile extraction (for comparison at scoring time) ──────────────────────
