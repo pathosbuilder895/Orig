@@ -1,0 +1,159 @@
+"""Draw marked places for people (or two independent labellers) to check.
+
+For every habit whose counted places are quoted to teachers
+(``original.evidence.LOCATABLE``), this picks places the engine counted in
+papers from ``validation/corpus/`` and writes one line per place: the habit,
+what one place is meant to be, the marked words and the passage around them
+with the marked words in [[double brackets]].
+
+Each item's id is built from the paper, the habit and the stored-text offsets,
+which do not depend on the measurement version. So a label given once is
+reused when the same place is marked again after a fix, and only new places
+need labels.
+
+Authors are split once, by name, into ``dev`` (used while fixing rules) and
+``holdout`` (looked at only for the final before/after report), so a rule is
+never tuned on the papers it is judged on.
+
+    .venv/bin/python -m validation.habit_accuracy.sample --measurement v1 \\
+        --split dev --per-habit 40 --out /tmp/items_v1_dev.jsonl
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import random
+from pathlib import Path
+
+from original import evidence as ev
+from original.features import feature_flags as ff
+
+ROOT = Path(__file__).resolve().parents[2]
+CORPUS = ROOT / "validation" / "corpus"
+
+# Author of a corpus file, from its name. Files whose author is unknown or
+# mixed (ai_, ghost_, fed_disputed_, fed_joint_) are left out.
+_AUTHORS = {
+    "burke": "burke",
+    "douglass": "douglass",
+    "paine": "paine",
+    "lincoln": "lincoln",
+    "fed_hamilton": "hamilton",
+    "fed_madison": "madison",
+    "fed_jay": "jay",
+}
+HOLDOUT_AUTHORS = frozenset({"lincoln", "madison", "seminary_03", "seminary_07", "seminary_10"})
+PAPERS_PER_AUTHOR = 8  # so one prolific author cannot dominate a habit
+CONTEXT_CHARS = 220  # passage shown either side when the sentence is long
+
+
+def author_of(name: str) -> str | None:
+    if name.startswith("seminary_"):
+        return "_".join(name.split("_")[:2])
+    for prefix, author in _AUTHORS.items():
+        if name.startswith(prefix + "_"):
+            return author
+    return None
+
+
+def papers(split: str) -> list[Path]:
+    out = []
+    for path in sorted(CORPUS.glob("*.txt")):
+        author = author_of(path.name)
+        if author is None:
+            continue
+        if (author in HOLDOUT_AUTHORS) == (split == "holdout"):
+            out.append(path)
+    return out
+
+
+def item_id(paper: str, code: str, start: int, end: int) -> str:
+    key = f"{paper}|{code}|{start}|{end}".encode()
+    return hashlib.sha256(key).hexdigest()[:16]
+
+
+def passage(text: str, place: ev.Place) -> str:
+    a = max(place.sentence_start, place.start - CONTEXT_CHARS)
+    b = min(place.sentence_end, place.end + CONTEXT_CHARS)
+    marked = text[place.start : place.end]
+    shown = text[a : place.start] + "[[" + marked + "]]" + text[place.end : b]
+    return (
+        ("..." if a > place.sentence_start else "")
+        + " ".join(shown.split())
+        + ("..." if b < place.sentence_end else "")
+    )
+
+
+def draw(measurement: str, split: str, per_habit: int, seed: int, codes=None) -> list[dict]:
+    rng = random.Random(seed)
+    by_author: dict[str, list[Path]] = {}
+    for path in papers(split):
+        by_author.setdefault(author_of(path.name), []).append(path)
+    chosen = []
+    for author in sorted(by_author):  # the same number of papers from every author
+        rng.shuffle(by_author[author])
+        chosen.extend(by_author[author][:PAPERS_PER_AUTHOR])
+    pool: dict[str, list[dict]] = {}
+    with ff.measuring(measurement):
+        for path in chosen:
+            text = path.read_text()
+            for code, spec in ev.LOCATABLE.items():
+                if codes and code not in codes:
+                    continue
+                reading = ev.read_paper(text, code)
+                if reading is None or not reading.places:
+                    continue
+                for place in reading.places:
+                    pool.setdefault(code, []).append(
+                        {
+                            "id": item_id(path.name, code, place.start, place.end),
+                            "code": code,
+                            "what": spec.what,
+                            "paper": path.name,
+                            "author": author_of(path.name),
+                            "start": place.start,
+                            "end": place.end,
+                            "marked": text[place.start : place.end],
+                            "passage": passage(text, place),
+                        }
+                    )
+    items = []
+    for code in sorted(pool):
+        places = pool[code]
+        rng.shuffle(places)
+        # Round-robin over authors so the sample is not one prolific author.
+        by_author: dict[str, list[dict]] = {}
+        for p in places:
+            by_author.setdefault(p["author"], []).append(p)
+        picked: list[dict] = []
+        while len(picked) < per_habit and any(by_author.values()):
+            for author in sorted(by_author):
+                if by_author[author] and len(picked) < per_habit:
+                    picked.append(by_author[author].pop())
+        for p in picked:
+            p["measurement"] = measurement
+            p["marked_in_sample"] = len(places)
+        items.extend(picked)
+    return items
+
+
+def main(argv=None) -> None:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("--measurement", default="v1", choices=sorted(ff.MEASUREMENTS))
+    ap.add_argument("--split", default="dev", choices=["dev", "holdout"])
+    ap.add_argument("--per-habit", type=int, default=40)
+    ap.add_argument("--seed", type=int, default=20261207)
+    ap.add_argument("--code", action="append", help="only these habits (repeatable)")
+    ap.add_argument("--out", required=True)
+    args = ap.parse_args(argv)
+    items = draw(args.measurement, args.split, args.per_habit, args.seed, args.code)
+    with open(args.out, "w") as fh:
+        for item in items:
+            fh.write(json.dumps(item, ensure_ascii=False) + "\n")
+    print(f"{len(items)} places for {len({i['code'] for i in items})} habits -> {args.out}")
+
+
+if __name__ == "__main__":
+    main()
