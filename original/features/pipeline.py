@@ -401,6 +401,14 @@ def compute_full_features(
             baseline_texts[i] for i in baseline_indices if 0 <= i < len(baseline_texts)
         ]
 
+    # FEATURE_SET=3: the seven comparison habits count what their names say
+    # (features/comparison_v3.py). Off: the v1 path below, unchanged.
+    if baseline_texts and _ff.text_v3():
+        from .comparison_v3 import compare
+
+        features.update(compare(text, baseline_texts))
+        return features
+
     # If we have baseline texts, compute real comparison features
     if baseline_texts:
         sub_profiles = extract_profiles(text)

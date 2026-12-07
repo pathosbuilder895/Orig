@@ -1,0 +1,1698 @@
+{
+ "measurement": "fs3",
+ "split": "dev",
+ "trials_where_compute_full_features_raised": 0,
+ "folds": 42,
+ "authors": [
+  "burke",
+  "douglass",
+  "hamilton",
+  "jay",
+  "paine",
+  "seminary_01",
+  "seminary_02",
+  "seminary_04",
+  "seminary_05",
+  "seminary_06",
+  "seminary_08",
+  "seminary_09",
+  "seminary_11"
+ ],
+ "design": "7 papers per author, up to 4 folds of 3 past + 1 same-author paper, other author of the same kind, seed 20261207",
+ "habits": {
+  "argument_sequence_likelihood": {
+   "auc_same_vs_other": 0.5,
+   "no_reading_share": 1.0,
+   "raw_outside_norm_bounds": 0,
+   "raw_range": null,
+   "spearman_with_this_paper_words": null
+  },
+  "semantic_centroid_proximity": {
+   "auc_same_vs_other": 0.884,
+   "no_reading_share": 0.0,
+   "raw_outside_norm_bounds": 0,
+   "raw_range": [
+    0.1116,
+    0.5332
+   ],
+   "spearman_with_this_paper_words": 0.168,
+   "reference_spearman": 0.889,
+   "reference_auc": 0.883
+  },
+  "error_kl_divergence": {
+   "auc_same_vs_other": 0.5,
+   "no_reading_share": 1.0,
+   "raw_outside_norm_bounds": 0,
+   "raw_range": null,
+   "spearman_with_this_paper_words": null
+  },
+  "stumble_rate_consistency": {
+   "auc_same_vs_other": 0.45,
+   "no_reading_share": 0.548,
+   "raw_outside_norm_bounds": 0,
+   "raw_range": [
+    0.1933,
+    1.0
+   ],
+   "spearman_with_this_paper_words": -0.102
+  },
+  "punctuation_error_ratio": {
+   "auc_same_vs_other": 0.5,
+   "no_reading_share": 0.905,
+   "raw_outside_norm_bounds": 0,
+   "raw_range": [
+    0.1933,
+    1.0
+   ],
+   "spearman_with_this_paper_words": -0.251
+  },
+  "char_trigram_profile_divergence": {
+   "auc_same_vs_other": 0.842,
+   "no_reading_share": 0.0,
+   "raw_outside_norm_bounds": 0,
+   "raw_range": [
+    0.0165,
+    0.2274
+   ],
+   "spearman_with_this_paper_words": -0.326,
+   "reference_spearman": 0.983,
+   "reference_auc": 0.829
+  },
+  "function_word_profile_divergence": {
+   "auc_same_vs_other": 0.829,
+   "no_reading_share": 0.0,
+   "raw_outside_norm_bounds": 0,
+   "raw_range": [
+    0.0032,
+    0.2299
+   ],
+   "spearman_with_this_paper_words": -0.146,
+   "reference_spearman": 0.972,
+   "reference_auc": 0.802
+  }
+ },
+ "step_order_vs_shuffled": {
+  "folds": 42,
+  "mean_gain_nats_per_step": 0.001,
+  "sd": 0.1018,
+  "share_above_zero": 0.452
+ },
+ "trials": [
+  {
+   "author": "burke",
+   "kind": "same",
+   "paper": "burke_120.txt",
+   "past": [
+    "burke_069.txt",
+    "burke_114.txt",
+    "burke_045.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.3288,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 0.4754,
+    "punctuation_error_ratio": 0.5,
+    "char_trigram_profile_divergence": 0.025,
+    "function_word_profile_divergence": 0.047
+   }
+  },
+  {
+   "author": "burke",
+   "kind": "other",
+   "paper": "douglass_085.txt",
+   "past": [
+    "burke_069.txt",
+    "burke_114.txt",
+    "burke_045.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.1849,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 1.0,
+    "punctuation_error_ratio": 0.5,
+    "char_trigram_profile_divergence": 0.0432,
+    "function_word_profile_divergence": 0.0413
+   }
+  },
+  {
+   "author": "burke",
+   "kind": "same",
+   "paper": "burke_050.txt",
+   "past": [
+    "burke_114.txt",
+    "burke_045.txt",
+    "burke_120.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.2792,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 1.0,
+    "punctuation_error_ratio": 0.5,
+    "char_trigram_profile_divergence": 0.0228,
+    "function_word_profile_divergence": 0.0292
+   }
+  },
+  {
+   "author": "burke",
+   "kind": "other",
+   "paper": "douglass_063.txt",
+   "past": [
+    "burke_114.txt",
+    "burke_045.txt",
+    "burke_120.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.188,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 1.0,
+    "punctuation_error_ratio": 0.5,
+    "char_trigram_profile_divergence": 0.0382,
+    "function_word_profile_divergence": 0.05
+   }
+  },
+  {
+   "author": "burke",
+   "kind": "same",
+   "paper": "burke_076.txt",
+   "past": [
+    "burke_045.txt",
+    "burke_120.txt",
+    "burke_050.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.2533,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 1.0,
+    "punctuation_error_ratio": 0.5,
+    "char_trigram_profile_divergence": 0.0352,
+    "function_word_profile_divergence": 0.0224
+   }
+  },
+  {
+   "author": "burke",
+   "kind": "other",
+   "paper": "douglass_057.txt",
+   "past": [
+    "burke_045.txt",
+    "burke_120.txt",
+    "burke_050.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.1366,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 1.0,
+    "punctuation_error_ratio": 0.5,
+    "char_trigram_profile_divergence": 0.0473,
+    "function_word_profile_divergence": 0.0445
+   }
+  },
+  {
+   "author": "burke",
+   "kind": "same",
+   "paper": "burke_070.txt",
+   "past": [
+    "burke_120.txt",
+    "burke_050.txt",
+    "burke_076.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.2732,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 1.0,
+    "punctuation_error_ratio": 0.5,
+    "char_trigram_profile_divergence": 0.0263,
+    "function_word_profile_divergence": 0.047
+   }
+  },
+  {
+   "author": "burke",
+   "kind": "other",
+   "paper": "fed_hamilton_01.txt",
+   "past": [
+    "burke_120.txt",
+    "burke_050.txt",
+    "burke_076.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.3473,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 1.0,
+    "punctuation_error_ratio": 0.5,
+    "char_trigram_profile_divergence": 0.0232,
+    "function_word_profile_divergence": 0.02
+   }
+  },
+  {
+   "author": "douglass",
+   "kind": "same",
+   "paper": "douglass_057.txt",
+   "past": [
+    "douglass_004.txt",
+    "douglass_010.txt",
+    "douglass_110.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.3563,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 0.5,
+    "punctuation_error_ratio": 0.5,
+    "char_trigram_profile_divergence": 0.0212,
+    "function_word_profile_divergence": 0.0348
+   }
+  },
+  {
+   "author": "douglass",
+   "kind": "other",
+   "paper": "paine_046.txt",
+   "past": [
+    "douglass_004.txt",
+    "douglass_010.txt",
+    "douglass_110.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.1831,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 0.5,
+    "punctuation_error_ratio": 0.5,
+    "char_trigram_profile_divergence": 0.0401,
+    "function_word_profile_divergence": 0.0145
+   }
+  },
+  {
+   "author": "douglass",
+   "kind": "same",
+   "paper": "douglass_063.txt",
+   "past": [
+    "douglass_010.txt",
+    "douglass_110.txt",
+    "douglass_057.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.3461,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 0.5,
+    "punctuation_error_ratio": 0.5,
+    "char_trigram_profile_divergence": 0.0199,
+    "function_word_profile_divergence": 0.0255
+   }
+  },
+  {
+   "author": "douglass",
+   "kind": "other",
+   "paper": "paine_018.txt",
+   "past": [
+    "douglass_010.txt",
+    "douglass_110.txt",
+    "douglass_057.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.2142,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 0.5,
+    "punctuation_error_ratio": 0.5,
+    "char_trigram_profile_divergence": 0.0223,
+    "function_word_profile_divergence": 0.0335
+   }
+  },
+  {
+   "author": "douglass",
+   "kind": "same",
+   "paper": "douglass_064.txt",
+   "past": [
+    "douglass_110.txt",
+    "douglass_057.txt",
+    "douglass_063.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.3585,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 0.5,
+    "punctuation_error_ratio": 0.5,
+    "char_trigram_profile_divergence": 0.0169,
+    "function_word_profile_divergence": 0.017
+   }
+  },
+  {
+   "author": "douglass",
+   "kind": "other",
+   "paper": "fed_jay_64.txt",
+   "past": [
+    "douglass_110.txt",
+    "douglass_057.txt",
+    "douglass_063.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.2383,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 0.4308,
+    "punctuation_error_ratio": 0.5,
+    "char_trigram_profile_divergence": 0.0516,
+    "function_word_profile_divergence": 0.0797
+   }
+  },
+  {
+   "author": "douglass",
+   "kind": "same",
+   "paper": "douglass_085.txt",
+   "past": [
+    "douglass_057.txt",
+    "douglass_063.txt",
+    "douglass_064.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.3818,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 0.5,
+    "punctuation_error_ratio": 0.5,
+    "char_trigram_profile_divergence": 0.0183,
+    "function_word_profile_divergence": 0.0306
+   }
+  },
+  {
+   "author": "douglass",
+   "kind": "other",
+   "paper": "paine_018.txt",
+   "past": [
+    "douglass_057.txt",
+    "douglass_063.txt",
+    "douglass_064.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.1878,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 0.5,
+    "punctuation_error_ratio": 0.5,
+    "char_trigram_profile_divergence": 0.0248,
+    "function_word_profile_divergence": 0.0436
+   }
+  },
+  {
+   "author": "hamilton",
+   "kind": "same",
+   "paper": "fed_hamilton_67.txt",
+   "past": [
+    "fed_hamilton_01.txt",
+    "fed_hamilton_24.txt",
+    "fed_hamilton_78.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.3933,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 0.1933,
+    "punctuation_error_ratio": 0.1933,
+    "char_trigram_profile_divergence": 0.0141,
+    "function_word_profile_divergence": 0.0111
+   }
+  },
+  {
+   "author": "hamilton",
+   "kind": "other",
+   "paper": "douglass_010.txt",
+   "past": [
+    "fed_hamilton_01.txt",
+    "fed_hamilton_24.txt",
+    "fed_hamilton_78.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.242,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 0.5,
+    "punctuation_error_ratio": 0.5,
+    "char_trigram_profile_divergence": 0.0326,
+    "function_word_profile_divergence": 0.0397
+   }
+  },
+  {
+   "author": "hamilton",
+   "kind": "same",
+   "paper": "fed_hamilton_27.txt",
+   "past": [
+    "fed_hamilton_24.txt",
+    "fed_hamilton_78.txt",
+    "fed_hamilton_67.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.4779,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 1.0,
+    "punctuation_error_ratio": 1.0,
+    "char_trigram_profile_divergence": 0.0083,
+    "function_word_profile_divergence": 0.0111
+   }
+  },
+  {
+   "author": "hamilton",
+   "kind": "other",
+   "paper": "burke_050.txt",
+   "past": [
+    "fed_hamilton_24.txt",
+    "fed_hamilton_78.txt",
+    "fed_hamilton_67.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.2411,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 1.0,
+    "punctuation_error_ratio": 1.0,
+    "char_trigram_profile_divergence": 0.0161,
+    "function_word_profile_divergence": 0.0207
+   }
+  },
+  {
+   "author": "hamilton",
+   "kind": "same",
+   "paper": "fed_hamilton_25.txt",
+   "past": [
+    "fed_hamilton_78.txt",
+    "fed_hamilton_67.txt",
+    "fed_hamilton_27.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.4565,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 1.0,
+    "punctuation_error_ratio": 1.0,
+    "char_trigram_profile_divergence": 0.0149,
+    "function_word_profile_divergence": 0.011
+   }
+  },
+  {
+   "author": "hamilton",
+   "kind": "other",
+   "paper": "burke_069.txt",
+   "past": [
+    "fed_hamilton_78.txt",
+    "fed_hamilton_67.txt",
+    "fed_hamilton_27.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.2881,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 0.2486,
+    "punctuation_error_ratio": 1.0,
+    "char_trigram_profile_divergence": 0.0191,
+    "function_word_profile_divergence": 0.0419
+   }
+  },
+  {
+   "author": "hamilton",
+   "kind": "same",
+   "paper": "fed_hamilton_23.txt",
+   "past": [
+    "fed_hamilton_67.txt",
+    "fed_hamilton_27.txt",
+    "fed_hamilton_25.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.5063,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 1.0,
+    "punctuation_error_ratio": 1.0,
+    "char_trigram_profile_divergence": 0.01,
+    "function_word_profile_divergence": 0.0089
+   }
+  },
+  {
+   "author": "hamilton",
+   "kind": "other",
+   "paper": "paine_077.txt",
+   "past": [
+    "fed_hamilton_67.txt",
+    "fed_hamilton_27.txt",
+    "fed_hamilton_25.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.1516,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 1.0,
+    "punctuation_error_ratio": 1.0,
+    "char_trigram_profile_divergence": 0.0466,
+    "function_word_profile_divergence": 0.0713
+   }
+  },
+  {
+   "author": "jay",
+   "kind": "same",
+   "paper": "fed_jay_03.txt",
+   "past": [
+    "fed_jay_05.txt",
+    "fed_jay_04.txt",
+    "fed_jay_02.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.5332,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 0.5,
+    "punctuation_error_ratio": 0.5,
+    "char_trigram_profile_divergence": 0.0129,
+    "function_word_profile_divergence": 0.0218
+   }
+  },
+  {
+   "author": "jay",
+   "kind": "other",
+   "paper": "douglass_010.txt",
+   "past": [
+    "fed_jay_05.txt",
+    "fed_jay_04.txt",
+    "fed_jay_02.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.1988,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 0.5,
+    "punctuation_error_ratio": 0.5,
+    "char_trigram_profile_divergence": 0.0429,
+    "function_word_profile_divergence": 0.051
+   }
+  },
+  {
+   "author": "jay",
+   "kind": "same",
+   "paper": "fed_jay_64.txt",
+   "past": [
+    "fed_jay_04.txt",
+    "fed_jay_02.txt",
+    "fed_jay_03.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.5073,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 0.327,
+    "punctuation_error_ratio": 0.5,
+    "char_trigram_profile_divergence": 0.0164,
+    "function_word_profile_divergence": 0.0122
+   }
+  },
+  {
+   "author": "jay",
+   "kind": "other",
+   "paper": "douglass_057.txt",
+   "past": [
+    "fed_jay_04.txt",
+    "fed_jay_02.txt",
+    "fed_jay_03.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.1834,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 0.5,
+    "punctuation_error_ratio": 0.5,
+    "char_trigram_profile_divergence": 0.0344,
+    "function_word_profile_divergence": 0.0332
+   }
+  },
+  {
+   "author": "paine",
+   "kind": "same",
+   "paper": "paine_084.txt",
+   "past": [
+    "paine_021.txt",
+    "paine_018.txt",
+    "paine_077.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.228,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 0.5,
+    "punctuation_error_ratio": 0.5,
+    "char_trigram_profile_divergence": 0.0369,
+    "function_word_profile_divergence": 0.042
+   }
+  },
+  {
+   "author": "paine",
+   "kind": "other",
+   "paper": "fed_hamilton_67.txt",
+   "past": [
+    "paine_021.txt",
+    "paine_018.txt",
+    "paine_077.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.1919,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 0.4118,
+    "punctuation_error_ratio": 0.4118,
+    "char_trigram_profile_divergence": 0.0556,
+    "function_word_profile_divergence": 0.0531
+   }
+  },
+  {
+   "author": "paine",
+   "kind": "same",
+   "paper": "paine_065.txt",
+   "past": [
+    "paine_018.txt",
+    "paine_077.txt",
+    "paine_084.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.3127,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 0.5,
+    "punctuation_error_ratio": 0.5,
+    "char_trigram_profile_divergence": 0.0314,
+    "function_word_profile_divergence": 0.0321
+   }
+  },
+  {
+   "author": "paine",
+   "kind": "other",
+   "paper": "fed_jay_02.txt",
+   "past": [
+    "paine_018.txt",
+    "paine_077.txt",
+    "paine_084.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.2457,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 0.5,
+    "punctuation_error_ratio": 0.5,
+    "char_trigram_profile_divergence": 0.0549,
+    "function_word_profile_divergence": 0.0569
+   }
+  },
+  {
+   "author": "paine",
+   "kind": "same",
+   "paper": "paine_046.txt",
+   "past": [
+    "paine_077.txt",
+    "paine_084.txt",
+    "paine_065.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.3087,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 0.5,
+    "punctuation_error_ratio": 0.5,
+    "char_trigram_profile_divergence": 0.0435,
+    "function_word_profile_divergence": 0.0092
+   }
+  },
+  {
+   "author": "paine",
+   "kind": "other",
+   "paper": "fed_hamilton_27.txt",
+   "past": [
+    "paine_077.txt",
+    "paine_084.txt",
+    "paine_065.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.1583,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 0.5,
+    "punctuation_error_ratio": 0.5,
+    "char_trigram_profile_divergence": 0.0962,
+    "function_word_profile_divergence": 0.1309
+   }
+  },
+  {
+   "author": "paine",
+   "kind": "same",
+   "paper": "paine_111.txt",
+   "past": [
+    "paine_084.txt",
+    "paine_065.txt",
+    "paine_046.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.2485,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 0.5,
+    "punctuation_error_ratio": 0.5,
+    "char_trigram_profile_divergence": 0.0347,
+    "function_word_profile_divergence": 0.0271
+   }
+  },
+  {
+   "author": "paine",
+   "kind": "other",
+   "paper": "fed_hamilton_24.txt",
+   "past": [
+    "paine_084.txt",
+    "paine_065.txt",
+    "paine_046.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.1789,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 0.5,
+    "punctuation_error_ratio": 0.5,
+    "char_trigram_profile_divergence": 0.0723,
+    "function_word_profile_divergence": 0.0857
+   }
+  },
+  {
+   "author": "seminary_01",
+   "kind": "same",
+   "paper": "seminary_01_grace.txt",
+   "past": [
+    "seminary_01_prayer.txt",
+    "seminary_01_justification.txt",
+    "seminary_01_ecclesiology.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.2699,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 0.5,
+    "punctuation_error_ratio": 0.5,
+    "char_trigram_profile_divergence": 0.0347,
+    "function_word_profile_divergence": 0.0311
+   }
+  },
+  {
+   "author": "seminary_01",
+   "kind": "other",
+   "paper": "seminary_11_002.txt",
+   "past": [
+    "seminary_01_prayer.txt",
+    "seminary_01_justification.txt",
+    "seminary_01_ecclesiology.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.1631,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 0.5,
+    "punctuation_error_ratio": 0.5,
+    "char_trigram_profile_divergence": 0.061,
+    "function_word_profile_divergence": 0.0918
+   }
+  },
+  {
+   "author": "seminary_01",
+   "kind": "same",
+   "paper": "seminary_01_sin.txt",
+   "past": [
+    "seminary_01_justification.txt",
+    "seminary_01_ecclesiology.txt",
+    "seminary_01_grace.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.2236,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 0.5,
+    "punctuation_error_ratio": 0.5,
+    "char_trigram_profile_divergence": 0.027,
+    "function_word_profile_divergence": 0.0058
+   }
+  },
+  {
+   "author": "seminary_01",
+   "kind": "other",
+   "paper": "seminary_04_sin.txt",
+   "past": [
+    "seminary_01_justification.txt",
+    "seminary_01_ecclesiology.txt",
+    "seminary_01_grace.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.2337,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 0.5,
+    "punctuation_error_ratio": 0.5,
+    "char_trigram_profile_divergence": 0.0436,
+    "function_word_profile_divergence": 0.0242
+   }
+  },
+  {
+   "author": "seminary_02",
+   "kind": "same",
+   "paper": "seminary_02_prayer.txt",
+   "past": [
+    "seminary_02_justification.txt",
+    "seminary_02_ecclesiology.txt",
+    "seminary_02_grace.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.3012,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 0.5,
+    "punctuation_error_ratio": 0.5,
+    "char_trigram_profile_divergence": 0.0246,
+    "function_word_profile_divergence": 0.0201
+   }
+  },
+  {
+   "author": "seminary_02",
+   "kind": "other",
+   "paper": "seminary_05_grace.txt",
+   "past": [
+    "seminary_02_justification.txt",
+    "seminary_02_ecclesiology.txt",
+    "seminary_02_grace.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.205,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 0.5,
+    "punctuation_error_ratio": 0.5,
+    "char_trigram_profile_divergence": 0.0465,
+    "function_word_profile_divergence": 0.1327
+   }
+  },
+  {
+   "author": "seminary_02",
+   "kind": "same",
+   "paper": "seminary_02_sin.txt",
+   "past": [
+    "seminary_02_ecclesiology.txt",
+    "seminary_02_grace.txt",
+    "seminary_02_prayer.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.3098,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 0.5,
+    "punctuation_error_ratio": 0.5,
+    "char_trigram_profile_divergence": 0.0189,
+    "function_word_profile_divergence": 0.0021
+   }
+  },
+  {
+   "author": "seminary_02",
+   "kind": "other",
+   "paper": "seminary_09_001.txt",
+   "past": [
+    "seminary_02_ecclesiology.txt",
+    "seminary_02_grace.txt",
+    "seminary_02_prayer.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.1116,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 0.5,
+    "punctuation_error_ratio": 0.5,
+    "char_trigram_profile_divergence": 0.0807,
+    "function_word_profile_divergence": 0.1533
+   }
+  },
+  {
+   "author": "seminary_04",
+   "kind": "same",
+   "paper": "seminary_04_sin.txt",
+   "past": [
+    "seminary_04_prayer.txt",
+    "seminary_04_ecclesiology.txt",
+    "seminary_04_justification.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.336,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 0.5,
+    "punctuation_error_ratio": 0.5,
+    "char_trigram_profile_divergence": 0.0293,
+    "function_word_profile_divergence": 0.0071
+   }
+  },
+  {
+   "author": "seminary_04",
+   "kind": "other",
+   "paper": "seminary_09_001.txt",
+   "past": [
+    "seminary_04_prayer.txt",
+    "seminary_04_ecclesiology.txt",
+    "seminary_04_justification.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.1209,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 0.5,
+    "punctuation_error_ratio": 0.5,
+    "char_trigram_profile_divergence": 0.0856,
+    "function_word_profile_divergence": 0.1435
+   }
+  },
+  {
+   "author": "seminary_04",
+   "kind": "same",
+   "paper": "seminary_04_grace.txt",
+   "past": [
+    "seminary_04_ecclesiology.txt",
+    "seminary_04_justification.txt",
+    "seminary_04_sin.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.3386,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 0.5,
+    "punctuation_error_ratio": 0.5,
+    "char_trigram_profile_divergence": 0.0272,
+    "function_word_profile_divergence": 0.0073
+   }
+  },
+  {
+   "author": "seminary_04",
+   "kind": "other",
+   "paper": "seminary_02_prayer.txt",
+   "past": [
+    "seminary_04_ecclesiology.txt",
+    "seminary_04_justification.txt",
+    "seminary_04_sin.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.196,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 0.5,
+    "punctuation_error_ratio": 0.5,
+    "char_trigram_profile_divergence": 0.0361,
+    "function_word_profile_divergence": 0.0186
+   }
+  },
+  {
+   "author": "seminary_05",
+   "kind": "same",
+   "paper": "seminary_05_sin.txt",
+   "past": [
+    "seminary_05_justification.txt",
+    "seminary_05_grace.txt",
+    "seminary_05_prayer.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.3301,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 0.5,
+    "punctuation_error_ratio": 0.5,
+    "char_trigram_profile_divergence": 0.0324,
+    "function_word_profile_divergence": 0.0142
+   }
+  },
+  {
+   "author": "seminary_05",
+   "kind": "other",
+   "paper": "seminary_11_002.txt",
+   "past": [
+    "seminary_05_justification.txt",
+    "seminary_05_grace.txt",
+    "seminary_05_prayer.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.304,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 0.5,
+    "punctuation_error_ratio": 0.5,
+    "char_trigram_profile_divergence": 0.0452,
+    "function_word_profile_divergence": 0.0468
+   }
+  },
+  {
+   "author": "seminary_05",
+   "kind": "same",
+   "paper": "seminary_05_ecclesiology.txt",
+   "past": [
+    "seminary_05_grace.txt",
+    "seminary_05_prayer.txt",
+    "seminary_05_sin.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.2271,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 0.5,
+    "punctuation_error_ratio": 0.5,
+    "char_trigram_profile_divergence": 0.0532,
+    "function_word_profile_divergence": 0.0406
+   }
+  },
+  {
+   "author": "seminary_05",
+   "kind": "other",
+   "paper": "seminary_01_ecclesiology.txt",
+   "past": [
+    "seminary_05_grace.txt",
+    "seminary_05_prayer.txt",
+    "seminary_05_sin.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.2422,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 0.5,
+    "punctuation_error_ratio": 0.5,
+    "char_trigram_profile_divergence": 0.0496,
+    "function_word_profile_divergence": 0.0558
+   }
+  },
+  {
+   "author": "seminary_06",
+   "kind": "same",
+   "paper": "seminary_06_017.txt",
+   "past": [
+    "seminary_06_010.txt",
+    "seminary_06_013.txt",
+    "seminary_06_003.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.2563,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 0.4156,
+    "punctuation_error_ratio": 0.5,
+    "char_trigram_profile_divergence": 0.0455,
+    "function_word_profile_divergence": 0.014
+   }
+  },
+  {
+   "author": "seminary_06",
+   "kind": "other",
+   "paper": "seminary_09_013.txt",
+   "past": [
+    "seminary_06_010.txt",
+    "seminary_06_013.txt",
+    "seminary_06_003.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.2845,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 0.4061,
+    "punctuation_error_ratio": 0.5,
+    "char_trigram_profile_divergence": 0.0428,
+    "function_word_profile_divergence": 0.0278
+   }
+  },
+  {
+   "author": "seminary_06",
+   "kind": "same",
+   "paper": "seminary_06_009.txt",
+   "past": [
+    "seminary_06_013.txt",
+    "seminary_06_003.txt",
+    "seminary_06_017.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.2291,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 1.0,
+    "punctuation_error_ratio": 0.5,
+    "char_trigram_profile_divergence": 0.0379,
+    "function_word_profile_divergence": 0.0353
+   }
+  },
+  {
+   "author": "seminary_06",
+   "kind": "other",
+   "paper": "seminary_08_015.txt",
+   "past": [
+    "seminary_06_013.txt",
+    "seminary_06_003.txt",
+    "seminary_06_017.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.2199,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 1.0,
+    "punctuation_error_ratio": 0.5,
+    "char_trigram_profile_divergence": 0.0552,
+    "function_word_profile_divergence": 0.0688
+   }
+  },
+  {
+   "author": "seminary_06",
+   "kind": "same",
+   "paper": "seminary_06_018.txt",
+   "past": [
+    "seminary_06_003.txt",
+    "seminary_06_017.txt",
+    "seminary_06_009.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.2205,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 1.0,
+    "punctuation_error_ratio": 0.5,
+    "char_trigram_profile_divergence": 0.03,
+    "function_word_profile_divergence": 0.0501
+   }
+  },
+  {
+   "author": "seminary_06",
+   "kind": "other",
+   "paper": "seminary_08_013.txt",
+   "past": [
+    "seminary_06_003.txt",
+    "seminary_06_017.txt",
+    "seminary_06_009.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.1437,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 1.0,
+    "punctuation_error_ratio": 0.5,
+    "char_trigram_profile_divergence": 0.0619,
+    "function_word_profile_divergence": 0.0538
+   }
+  },
+  {
+   "author": "seminary_06",
+   "kind": "same",
+   "paper": "seminary_06_002.txt",
+   "past": [
+    "seminary_06_017.txt",
+    "seminary_06_009.txt",
+    "seminary_06_018.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.2153,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 0.4179,
+    "punctuation_error_ratio": 0.5,
+    "char_trigram_profile_divergence": 0.0441,
+    "function_word_profile_divergence": 0.0366
+   }
+  },
+  {
+   "author": "seminary_06",
+   "kind": "other",
+   "paper": "seminary_09_012.txt",
+   "past": [
+    "seminary_06_017.txt",
+    "seminary_06_009.txt",
+    "seminary_06_018.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.1849,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 1.0,
+    "punctuation_error_ratio": 0.5,
+    "char_trigram_profile_divergence": 0.064,
+    "function_word_profile_divergence": 0.0586
+   }
+  },
+  {
+   "author": "seminary_08",
+   "kind": "same",
+   "paper": "seminary_08_012.txt",
+   "past": [
+    "seminary_08_001.txt",
+    "seminary_08_015.txt",
+    "seminary_08_018.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.31,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 0.2304,
+    "punctuation_error_ratio": 0.5,
+    "char_trigram_profile_divergence": 0.0265,
+    "function_word_profile_divergence": 0.0064
+   }
+  },
+  {
+   "author": "seminary_08",
+   "kind": "other",
+   "paper": "seminary_05_justification.txt",
+   "past": [
+    "seminary_08_001.txt",
+    "seminary_08_015.txt",
+    "seminary_08_018.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.2355,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 0.5,
+    "punctuation_error_ratio": 0.5,
+    "char_trigram_profile_divergence": 0.0548,
+    "function_word_profile_divergence": 0.0587
+   }
+  },
+  {
+   "author": "seminary_08",
+   "kind": "same",
+   "paper": "seminary_08_013.txt",
+   "past": [
+    "seminary_08_015.txt",
+    "seminary_08_018.txt",
+    "seminary_08_012.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.3302,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 1.0,
+    "punctuation_error_ratio": 0.5,
+    "char_trigram_profile_divergence": 0.0324,
+    "function_word_profile_divergence": 0.0164
+   }
+  },
+  {
+   "author": "seminary_08",
+   "kind": "other",
+   "paper": "seminary_11_003.txt",
+   "past": [
+    "seminary_08_015.txt",
+    "seminary_08_018.txt",
+    "seminary_08_012.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.3149,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 1.0,
+    "punctuation_error_ratio": 0.5,
+    "char_trigram_profile_divergence": 0.051,
+    "function_word_profile_divergence": 0.0545
+   }
+  },
+  {
+   "author": "seminary_08",
+   "kind": "same",
+   "paper": "seminary_08_008.txt",
+   "past": [
+    "seminary_08_018.txt",
+    "seminary_08_012.txt",
+    "seminary_08_013.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.3598,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 0.4681,
+    "punctuation_error_ratio": 0.5,
+    "char_trigram_profile_divergence": 0.0299,
+    "function_word_profile_divergence": 0.0305
+   }
+  },
+  {
+   "author": "seminary_08",
+   "kind": "other",
+   "paper": "seminary_02_sin.txt",
+   "past": [
+    "seminary_08_018.txt",
+    "seminary_08_012.txt",
+    "seminary_08_013.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.1826,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 1.0,
+    "punctuation_error_ratio": 0.5,
+    "char_trigram_profile_divergence": 0.0785,
+    "function_word_profile_divergence": 0.0736
+   }
+  },
+  {
+   "author": "seminary_08",
+   "kind": "same",
+   "paper": "seminary_08_007.txt",
+   "past": [
+    "seminary_08_012.txt",
+    "seminary_08_013.txt",
+    "seminary_08_008.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.3393,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 1.0,
+    "punctuation_error_ratio": 0.5,
+    "char_trigram_profile_divergence": 0.0302,
+    "function_word_profile_divergence": 0.0427
+   }
+  },
+  {
+   "author": "seminary_08",
+   "kind": "other",
+   "paper": "seminary_09_013.txt",
+   "past": [
+    "seminary_08_012.txt",
+    "seminary_08_013.txt",
+    "seminary_08_008.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.2798,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 0.5418,
+    "punctuation_error_ratio": 0.5,
+    "char_trigram_profile_divergence": 0.0405,
+    "function_word_profile_divergence": 0.0496
+   }
+  },
+  {
+   "author": "seminary_09",
+   "kind": "same",
+   "paper": "seminary_09_002.txt",
+   "past": [
+    "seminary_09_012.txt",
+    "seminary_09_001.txt",
+    "seminary_09_003.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.304,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 0.5,
+    "punctuation_error_ratio": 0.5,
+    "char_trigram_profile_divergence": 0.0437,
+    "function_word_profile_divergence": 0.027
+   }
+  },
+  {
+   "author": "seminary_09",
+   "kind": "other",
+   "paper": "seminary_01_ecclesiology.txt",
+   "past": [
+    "seminary_09_012.txt",
+    "seminary_09_001.txt",
+    "seminary_09_003.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.1375,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 0.5,
+    "punctuation_error_ratio": 0.5,
+    "char_trigram_profile_divergence": 0.0586,
+    "function_word_profile_divergence": 0.0412
+   }
+  },
+  {
+   "author": "seminary_09",
+   "kind": "same",
+   "paper": "seminary_09_013.txt",
+   "past": [
+    "seminary_09_001.txt",
+    "seminary_09_003.txt",
+    "seminary_09_002.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.2907,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 0.2232,
+    "punctuation_error_ratio": 0.5,
+    "char_trigram_profile_divergence": 0.0391,
+    "function_word_profile_divergence": 0.0443
+   }
+  },
+  {
+   "author": "seminary_09",
+   "kind": "other",
+   "paper": "seminary_02_sin.txt",
+   "past": [
+    "seminary_09_001.txt",
+    "seminary_09_003.txt",
+    "seminary_09_002.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.1179,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 0.5,
+    "punctuation_error_ratio": 0.5,
+    "char_trigram_profile_divergence": 0.0817,
+    "function_word_profile_divergence": 0.0771
+   }
+  },
+  {
+   "author": "seminary_09",
+   "kind": "same",
+   "paper": "seminary_09_007.txt",
+   "past": [
+    "seminary_09_003.txt",
+    "seminary_09_002.txt",
+    "seminary_09_013.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.3097,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 1.0,
+    "punctuation_error_ratio": 0.5,
+    "char_trigram_profile_divergence": 0.0326,
+    "function_word_profile_divergence": 0.0474
+   }
+  },
+  {
+   "author": "seminary_09",
+   "kind": "other",
+   "paper": "seminary_06_013.txt",
+   "past": [
+    "seminary_09_003.txt",
+    "seminary_09_002.txt",
+    "seminary_09_013.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.271,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 1.0,
+    "punctuation_error_ratio": 0.5,
+    "char_trigram_profile_divergence": 0.0514,
+    "function_word_profile_divergence": 0.0676
+   }
+  },
+  {
+   "author": "seminary_09",
+   "kind": "same",
+   "paper": "seminary_09_006.txt",
+   "past": [
+    "seminary_09_002.txt",
+    "seminary_09_013.txt",
+    "seminary_09_007.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.2302,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 1.0,
+    "punctuation_error_ratio": 0.5,
+    "char_trigram_profile_divergence": 0.0328,
+    "function_word_profile_divergence": 0.028
+   }
+  },
+  {
+   "author": "seminary_09",
+   "kind": "other",
+   "paper": "seminary_02_justification.txt",
+   "past": [
+    "seminary_09_002.txt",
+    "seminary_09_013.txt",
+    "seminary_09_007.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.1217,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 1.0,
+    "punctuation_error_ratio": 0.5,
+    "char_trigram_profile_divergence": 0.0761,
+    "function_word_profile_divergence": 0.0641
+   }
+  },
+  {
+   "author": "seminary_11",
+   "kind": "same",
+   "paper": "seminary_11_010.txt",
+   "past": [
+    "seminary_11_013.txt",
+    "seminary_11_003.txt",
+    "seminary_11_002.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.3517,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 0.5,
+    "punctuation_error_ratio": 0.5,
+    "char_trigram_profile_divergence": 0.0358,
+    "function_word_profile_divergence": 0.0462
+   }
+  },
+  {
+   "author": "seminary_11",
+   "kind": "other",
+   "paper": "seminary_01_ecclesiology.txt",
+   "past": [
+    "seminary_11_013.txt",
+    "seminary_11_003.txt",
+    "seminary_11_002.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.1367,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 0.5,
+    "punctuation_error_ratio": 0.5,
+    "char_trigram_profile_divergence": 0.0676,
+    "function_word_profile_divergence": 0.0584
+   }
+  },
+  {
+   "author": "seminary_11",
+   "kind": "same",
+   "paper": "seminary_11_016.txt",
+   "past": [
+    "seminary_11_003.txt",
+    "seminary_11_002.txt",
+    "seminary_11_010.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.1919,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 0.5,
+    "punctuation_error_ratio": 0.5,
+    "char_trigram_profile_divergence": 0.0683,
+    "function_word_profile_divergence": 0.1045
+   }
+  },
+  {
+   "author": "seminary_11",
+   "kind": "other",
+   "paper": "seminary_02_sin.txt",
+   "past": [
+    "seminary_11_003.txt",
+    "seminary_11_002.txt",
+    "seminary_11_010.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.162,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 0.5,
+    "punctuation_error_ratio": 0.5,
+    "char_trigram_profile_divergence": 0.1137,
+    "function_word_profile_divergence": 0.1055
+   }
+  },
+  {
+   "author": "seminary_11",
+   "kind": "same",
+   "paper": "seminary_11_004.txt",
+   "past": [
+    "seminary_11_002.txt",
+    "seminary_11_010.txt",
+    "seminary_11_016.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.4319,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 0.5,
+    "punctuation_error_ratio": 0.5,
+    "char_trigram_profile_divergence": 0.0432,
+    "function_word_profile_divergence": 0.0451
+   }
+  },
+  {
+   "author": "seminary_11",
+   "kind": "other",
+   "paper": "seminary_09_006.txt",
+   "past": [
+    "seminary_11_002.txt",
+    "seminary_11_010.txt",
+    "seminary_11_016.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.2312,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 0.5,
+    "punctuation_error_ratio": 0.5,
+    "char_trigram_profile_divergence": 0.0617,
+    "function_word_profile_divergence": 0.0476
+   }
+  },
+  {
+   "author": "seminary_11",
+   "kind": "same",
+   "paper": "seminary_11_012.txt",
+   "past": [
+    "seminary_11_010.txt",
+    "seminary_11_016.txt",
+    "seminary_11_004.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.4387,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 0.5,
+    "punctuation_error_ratio": 0.5,
+    "char_trigram_profile_divergence": 0.0386,
+    "function_word_profile_divergence": 0.0684
+   }
+  },
+  {
+   "author": "seminary_11",
+   "kind": "other",
+   "paper": "seminary_08_013.txt",
+   "past": [
+    "seminary_11_010.txt",
+    "seminary_11_016.txt",
+    "seminary_11_004.txt"
+   ],
+   "value": {
+    "argument_sequence_likelihood": 0.5,
+    "semantic_centroid_proximity": 0.2717,
+    "error_kl_divergence": 0.5,
+    "stumble_rate_consistency": 0.5,
+    "punctuation_error_ratio": 0.5,
+    "char_trigram_profile_divergence": 0.0571,
+    "function_word_profile_divergence": 0.038
+   }
+  }
+ ]
+}
