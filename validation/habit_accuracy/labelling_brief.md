@@ -30,3 +30,12 @@ Every item in the chunk must get exactly one line. Use Python to write the file
 each passage; do not label with a keyword rule or script logic.
 Finish by reporting: items labelled, count of yes/no/unsure per habit, and the 3 most
 common reasons for "no" per habit. Do not edit any file other than your output file.
+
+## Decisions already made (apply them)
+- "must" of duty or instruction ("we must pray") is NOT a confidence word; epistemic "must"
+  ("must have been", "there must be sin somewhere") is.
+- "absolutely" as a degree word ("absolutely false") is not a confidence word.
+- An inflected Latinate word ("related", "codified") counts as Latinate vocabulary.
+- Punctuation inside a quotation in the paper still counts as punctuation in the paper.
+- Linking words count only where they link clauses or sentences, not inside a phrase
+  ("not X but Y" inside a noun phrase is not a link).

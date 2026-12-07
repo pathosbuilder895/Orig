@@ -86,7 +86,9 @@ def passage(text: str, place: ev.Place) -> str:
     )
 
 
-def draw(measurement: str, split: str, per_habit: int, seed: int, codes=None) -> list[dict]:
+def draw(
+    measurement: str, split: str, per_habit: int, seed: int, codes=None, per_author=None
+) -> list[dict]:
     rng = random.Random(seed)
     by_author: dict[str, list[Path]] = {}
     for path in papers(split):
@@ -94,7 +96,7 @@ def draw(measurement: str, split: str, per_habit: int, seed: int, codes=None) ->
     chosen = []
     for author in sorted(by_author):  # the same number of papers from every author
         rng.shuffle(by_author[author])
-        chosen.extend(by_author[author][:PAPERS_PER_AUTHOR])
+        chosen.extend(by_author[author][: per_author or PAPERS_PER_AUTHOR])
     pool: dict[str, list[dict]] = {}
     with ff.measuring(measurement):
         for path in chosen:
@@ -149,9 +151,12 @@ def main(argv=None) -> None:
     ap.add_argument("--per-habit", type=int, default=40)
     ap.add_argument("--seed", type=int, default=20261207)
     ap.add_argument("--code", action="append", help="only these habits (repeatable)")
+    ap.add_argument("--papers-per-author", type=int, default=PAPERS_PER_AUTHOR)
     ap.add_argument("--out", required=True)
     args = ap.parse_args(argv)
-    items = draw(args.measurement, args.split, args.per_habit, args.seed, args.code)
+    items = draw(
+        args.measurement, args.split, args.per_habit, args.seed, args.code, args.papers_per_author
+    )
     with open(args.out, "w") as fh:
         for item in items:
             fh.write(json.dumps(item, ensure_ascii=False) + "\n")
