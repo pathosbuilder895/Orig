@@ -63,6 +63,34 @@ NOT_SPLICES = [
     "This he had some thoughts of publishing early in the last spring; but the matter was dropped.",
     # Dialogue.
     "“Well, I guess he’s got a girl,” she said.",
+    # Round 2: a series of three clauses or predicates ending in ", and ...".
+    "My cart was upset and shattered, my oxen were entangled among the young trees, and "
+    "there was none to help me.",
+    "It cuts him off from his Maker, it hides from him the laws of God, and leaves him to "
+    "grope his way in the dark.",
+    "I saw nothing without seeing it, I heard nothing without hearing it, and felt nothing "
+    "without feeling it.",
+    # Round 2: "neither" joins the clauses, as "nor" would.
+    "Kings are not taken away by miracles, neither are changes in governments brought about "
+    "by any other means than such as are common and human.",
+    # Round 2: a long quotation removed in preprocessing left two pieces run
+    # together ("... to be the In most ...").
+    "The President is to be the In most of these particulars, the power of the President "
+    "will resemble equally that of the king of Great Britain.",
+]
+
+# Still splices in round 2: the third item is not a clause of the series.
+SPLICES_WITH_AND = [
+    # A relative clause after ", and which".
+    "They have a far deeper meaning, they refer to that which lasts throughout eternity, "
+    "and which will give its undertone to the humility of the ransomed.",
+    # A gapped clause carrying a "so ... that" result clause.
+    "A thousand motives will excite them thereto, the strength of one man is so unequal to "
+    "his wants, and his mind so unfitted for perpetual solitude, that he is soon obliged to "
+    "seek assistance.",
+    # A shared predicate whose subject the first two clauses do not repeat.
+    "The policeman attempted no analysis of his emotions, He opened a mouth that had looked "
+    "incapable of being opened, and shouted a single word.",
 ]
 
 
@@ -86,6 +114,66 @@ def test_comma_splice_value_is_counted_from_the_spans():
         n = len(prosodic.comma_splice_spans(doc))
         assert n == 2
         assert prosodic._comma_splice_rate(doc) == min(n / doc.sentence_count * 100 / 30, 1.0)
+
+
+@needs_spacy
+@pytest.mark.parametrize("text", SPLICES_WITH_AND)
+def test_comma_splice_before_a_non_series_and_is_counted(text):
+    assert _found(prosodic.comma_splice_spans, text) == [text]
+
+
+@needs_spacy
+def test_comma_splice_check_is_fast_on_a_very_long_sentence():
+    """A 2,000-word sentence of comma-joined clauses (score-safety review:
+    the old check grew faster than n squared and took 9.5 s on 2,299 words)."""
+    import time
+
+    clauses = ["the old horse ran home", "the young cow sat down", "my brother walked away"]
+    text = (", ".join(clauses[i % 3] for i in range(450))).capitalize() + "."
+    assert len(text.split()) >= 2000
+    with ff.measuring("fs3"):
+        doc = TextDoc(text)
+        prosodic._parsed_sentences(doc)  # parse outside the timed part
+        start = time.perf_counter()
+        prosodic.comma_splice_spans(doc)
+        assert time.perf_counter() - start < 0.25
+
+
+@needs_spacy
+def test_comma_splice_link_check_matches_every_comma_check():
+    """The linear check visits one comma per clause link; it must find the
+    same sentences as trying every comma, which ``_splice_at`` would refuse
+    anywhere but right before the right clause's subject."""
+
+    def every_comma(toks):
+        lo, hi = toks[0].i, toks[-1].i + 1
+        for comma in toks:
+            if comma.text != ",":
+                continue
+            for right in toks:
+                if right.i <= comma.i:
+                    continue
+                for left in (right.head, *[c for c in right.children if c.i < comma.i]):
+                    if left.i == right.i or not (lo <= left.i < comma.i):
+                        continue
+                    if left.head.i != right.i and right.head.i != left.i:
+                        continue
+                    link = left if left.head.i == right.i else right
+                    if link.dep_ in prosodic._CLAUSE_LINKS and prosodic._splice_at(
+                        left, right, comma, lo, hi
+                    ):
+                        return True
+        return False
+
+    text = " ".join(SPLICES + NOT_SPLICES[:9] + SPLICES_WITH_AND)
+    with ff.measuring("fs3"):
+        doc = TextDoc(text)
+        for _, _, toks in prosodic._parsed_sentences(doc):
+            if not toks or any(t.text in prosodic._QUOTES for t in toks):
+                continue
+            if prosodic._run_together(toks):
+                continue
+            assert prosodic._sentence_has_splice(toks) == every_comma(toks)
 
 
 def test_comma_splice_without_spacy_counts_nothing(no_spacy):
@@ -115,6 +203,8 @@ NOT_POLY = [
     "I really wanted to play with my brother and sisters, but they were strangers to me, "
     "and I was full of fear.",
     "A legislator ought to love and respect his kind, and to fear himself.",  # a pair in a pair
+    # Round 2: "between" takes a pair; the second "and" is inside its second member.
+    "We forbid any intercourse between British subjects and the Nabob and his family.",
 ]
 
 
@@ -211,6 +301,75 @@ def test_nominalization_value_is_counted_from_the_spans():
         n = len(prosodic.nominalization_spans(doc))
         assert n == 3
         assert prosodic._nominalization_density(doc) == min(n / doc.word_count * 100 / 15, 1.0)
+
+
+@needs_word_lists
+@pytest.mark.parametrize(
+    "text",
+    [
+        # Round 2: a thing or group, not an action or quality.
+        "Acts of power in the judicial department have legal validity.",
+        "The doctrine is not a stick with which to beat the congregation.",
+        # Round 2: part of a name or a title.
+        "Augsburg Confession Article II defines original sin as follows.",
+        "The Joint Declaration on the Doctrine of Justification was signed in 1999.",
+    ],
+)
+def test_round2_nominalization_false_positives(text):
+    found = _found(prosodic.nominalization_spans, text)
+    assert not {"department", "congregation", "Confession", "Justification"} & set(found)
+
+
+@needs_word_lists
+def test_capitalised_noun_after_a_reverent_pronoun_or_opening_word_is_counted():
+    text = "Live after Christ, as in His Presence. The Resurrection of the dead is near."
+    assert _found(prosodic.nominalization_spans, text) == ["Presence", "Resurrection"]
+
+
+def test_word_lists_failure_that_may_pass_is_not_remembered(monkeypatch):
+    """Score-safety review: one transient failure used to zero nominalizations
+    for the life of the process."""
+    from original.features import spacy_model
+
+    monkeypatch.setattr(prosodic, "_word_lists", None)
+
+    def boom():
+        raise RuntimeError("transient")
+
+    monkeypatch.setattr(spacy_model, "shared_nlp", boom)
+    assert prosodic._base_words() is None
+    assert prosodic._word_lists is None  # will be tried again
+
+
+def test_word_lists_missing_spacy_is_remembered(monkeypatch):
+    from original.features import spacy_model
+
+    monkeypatch.setattr(prosodic, "_word_lists", None)
+
+    def missing():
+        raise ImportError("no spacy")
+
+    monkeypatch.setattr(spacy_model, "shared_nlp", missing)
+    assert prosodic._base_words() is None
+    assert prosodic._word_lists is False
+
+
+def test_word_lists_os_error_is_remembered_only_without_the_model(monkeypatch):
+    import importlib.util
+
+    from original.features import spacy_model
+
+    def unreadable():
+        raise OSError("read failed")
+
+    monkeypatch.setattr(spacy_model, "shared_nlp", unreadable)
+    monkeypatch.setattr(prosodic, "_word_lists", None)
+    monkeypatch.setattr(importlib.util, "find_spec", lambda name: object())
+    assert prosodic._base_words() is None
+    assert prosodic._word_lists is None
+    monkeypatch.setattr(importlib.util, "find_spec", lambda name: None)
+    assert prosodic._base_words() is None
+    assert prosodic._word_lists is False
 
 
 def test_nominalization_without_word_lists_counts_nothing(monkeypatch):

@@ -51,7 +51,7 @@ MARKERS = [
     ("Besides, it is well known that he lied.", "additive", ["Besides"]),
     ("We may as well assert that it is true.", "additive", []),
     ("He understood it about as well as he did himself.", "additive", []),
-    ("The confessor acts as physician as well as judge.", "additive", ["as well as"]),
+    ("The confessor acts as physician as well as judge.", "additive", []),
     ("The colonel also kept a splendid riding equipage.", "additive", ["also"]),
     # adversative
     ("They have not buried Daniel yet: his influence is great.", "adversative", []),
@@ -80,7 +80,7 @@ MARKERS = [
     ("Second, the positive element of concupiscence is added.", "temporal", ["Second"]),
     ("Then he rose.", "temporal", ["Then"]),
     ("And then he sat down.", "temporal", ["then"]),
-    ("It suggests at first a radiance of some kind.", "temporal", ["at first"]),
+    ("It suggests at first a radiance of some kind.", "temporal", []),
 ]
 
 
@@ -156,7 +156,7 @@ TRANSITIONS = [
     ("The war has significantly shaped policy.", []),
     ("Clearly, it failed.", ["Clearly"]),
     ("That is the only story.", []),
-    ("Sin, that is, the absence of fear of God, remains.", ["that is"]),
+    ("Sin, that is, the absence of fear of God, remains.", []),
     ("That is why he insisted on it.", ["That is why"]),
     ("They went on very smoothly indeed.", []),
     ("Indeed, he was right.", ["Indeed"]),
@@ -254,3 +254,260 @@ def test_fs2_linking_rules_unchanged():
     with ff.measuring("fs2"):
         assert _markers("They have not buried Daniel yet.", "adversative") == ["yet"]
         assert _transitions("It would be clearly desirable.") == ["clearly"]
+
+
+# ── Round 2: places the fs3 answer key labelled wrong, and real uses kept ─────
+
+ROUND2_MARKERS = [
+    # additive: "as well as" joins words or phrases; "also" focusing one item
+    ("Each blow brought screams as well as blood.", "additive", []),
+    (
+        "Youth is the seed time of good habits, as well in nations as in individuals.",
+        "additive",
+        [],
+    ),
+    ("As well try to feed upon a cookery book.", "additive", []),
+    ("He would study the rules, and also the relations which bind men.", "additive", []),
+    ("If you cannot feel it, watch for it also indirectly.", "additive", []),
+    ('He had said, "I will do this thing also that thou hast spoken."', "additive", []),
+    ("He knew the difference; the difference also it made to the animal.", "additive", []),
+    ("Another word (also used in 2 Cor. vii.) is meant.", "additive", []),
+    ("Sit with Me, even as I also overcame.", "additive", []),
+    ("The organs also of the state, however shattered, existed.", "additive", []),
+    ("He came home late, and he was tired as well.", "additive", ["as well"]),
+    ("He also had the sense that the record matters.", "additive", ["also"]),
+    ("The relationship is also systematically important.", "additive", ["also"]),
+    # temporal: time adverbs inside one clause or before a participle
+    (
+        "Daniel did not have much influence in Babylon at first, but God gave him more.",
+        "temporal",
+        [],
+    ),
+    ("What at first was submitted to was afterwards claimed as a right.", "temporal", []),
+    ("It was refined by Aquinas and subsequently refined through the Reformation.", "temporal", []),
+    ("I mean continuing him in office for a time, and then excluding him from it.", "temporal", []),
+    ("He heard nothing more of it until two or three weeks afterwards.", "temporal", []),
+    ("After years of effort I finally succeeded in learning how to write.", "temporal", []),
+    ("If now and then intervals of felicity open, we rejoice.", "temporal", []),
+    ("He pulled out feathers, and then the sportsman turned around.", "temporal", ["then"]),
+    ("He does not make him righteous first and then declare it.", "temporal", ["first", "then"]),
+    ("They talked for months; and finally they presented a plan.", "temporal", ["finally"]),
+    # causal: "if ..., then" is a condition; "so that" meaning "provided that"
+    ("If the will is bound, then regeneration must precede faith.", "causal", []),
+    (
+        "It matters not how long it takes, so that the lands when sold be applied to it.",
+        "causal",
+        [],
+    ),
+    ("They held to that right; but, then, to all rules there are exceptions.", "causal", []),
+    ("It is twenty years since he started the story.", "causal", []),
+    ("He hid upon very iniquitous because very illogical principles.", "causal", []),
+    ("I recognize the difference, so wide, that one rejects the other.", "causal", []),
+    ("God changes the heart so that what was despised becomes desired.", "causal", ["so"]),
+    # adversative
+    ("I do not know but the basest man may believe it.", "adversative", []),
+    ("It seldom happens in treaties but that secrecy is needed.", "adversative", []),
+    ("The ice held it while it was fastened in the chains of winter.", "adversative", []),
+    ("I know that while He has put us in power, He never fails us.", "adversative", ["while"]),
+    ("Venial sin weakens but does not destroy the life of grace.", "adversative", ["but"]),
+]
+
+
+@pytest.mark.usefixtures("fs3")
+@needs_spacy
+@pytest.mark.parametrize("text,category,expected", ROUND2_MARKERS)
+def test_round2_marker_places(text, category, expected):
+    assert _markers(text, category) == expected
+
+
+ROUND2_TRANSITIONS = [
+    ("Justification and sanctification are distinguished but never separated.", []),
+    ("This approach does not abandon the categories but situates them anew.", []),
+    ("These had been brought home, and shown to neighbors, and then laid aside.", []),
+    ("Those temptations, not reaching the States, and consequently having little influence.", []),
+    ("This is not a claim about the act in general but about the act that merits.", []),
+    ("The confessor acts as physician as well as judge.", []),
+    ("The Carmelite tradition in particular has developed a phenomenology.", []),
+    ("Life is short, but we are different men.", ["but"]),
+    ("That is, the Lord himself will come.", ["That is"]),
+]
+
+
+@pytest.mark.usefixtures("fs3")
+@needs_spacy
+@pytest.mark.parametrize("text,expected", ROUND2_TRANSITIONS)
+def test_round2_transition_places(text, expected):
+    assert _transitions(text) == expected
+
+
+@pytest.mark.usefixtures("fs3", "no_spacy")
+@pytest.mark.parametrize(
+    "text,category,expected",
+    [
+        ("He was there at first, and left.", "temporal", []),
+        ("It was afterwards claimed as a right.", "temporal", []),
+        ("Finally, we went home.", "temporal", ["Finally"]),
+        ("Each blow brought screams as well as blood.", "additive", []),
+    ],
+)
+def test_round2_fallback_without_spacy(text, category, expected):
+    assert _markers(text, category) == expected
+
+
+@pytest.mark.parametrize("measurement", ["v1", "fs2"])
+def test_round2_old_measurements_unchanged(measurement):
+    """The round-2 rules live in ``_link_v3`` only: v1 and fs2 still count the
+    places the answer key now rejects."""
+    with ff.measuring(measurement):
+        assert _markers("If the will is bound, then regeneration must follow.", "temporal") == [
+            "then"
+        ]
+        assert _markers("He came home afterwards.", "temporal") == []  # not on the old list
+        assert _markers("Each blow brought screams as well as blood.", "additive") == ["as well"]
+
+
+# ── Round 2: paragraph openings ─────────────────────────────────────────────
+
+
+@pytest.mark.usefixtures("fs3")
+@pytest.mark.parametrize(
+    "block",
+    [
+        "He said he wouldn't like to do that.",
+        "Humility in the Teaching of Jesus.",
+        "To the growing interest and capital of the 1777 loan, five lacs.",
+        "This website includes information about Project Gutenberg, including how to make "
+        "donations to the Project Gutenberg Literary Archive Foundation and how to help.",
+        "And hear my prayer, O my Father! Keep me in Thy love. Make me holy.",
+    ],
+)
+def test_round2_non_paragraphs_left_out(block):
+    doc = TextDoc(block)
+    assert tier2.paragraph_topic_flags(doc) == [None]
+    assert tier2.paragraph_topic_position(doc) == 0.5
+
+
+@pytest.mark.usefixtures("fs3")
+@needs_spacy
+@pytest.mark.parametrize(
+    "block",
+    [
+        "Archie found Lord Seacliff seated on his bed. An aroma of drinks pervaded the room.",
+        "To his surprise, however, Bill did not embark upon his monologue. He hardly spoke.",
+        "A young man enlisted, and was sent to his regiment. He wrote home every week.",
+        "Archie’s voice had trailed off. He looked at the floor. The room was quiet.",
+    ],
+)
+def test_round2_narrative_paragraphs_left_out(block):
+    assert tier2.paragraph_topic_flags(TextDoc(block)) == [None]
+
+
+@pytest.mark.usefixtures("fs3")
+@needs_spacy
+@pytest.mark.parametrize(
+    "block",
+    [
+        "Divine grace is sovereign. It does not wait on the will. It goes before it.",
+        "The year at Mr. Freeland’s passed off very smoothly. Not a blow was given me.",
+        "My last paper assigned several reasons why the safety of the people would be best "
+        "secured by union.",
+    ],
+)
+def test_round2_prose_paragraphs_still_counted(block):
+    assert tier2.paragraph_topic_flags(TextDoc(block))[0] is not None
+
+
+# ── Round 2: OPPORTUNITY_MASK registry ──────────────────────────────────────
+
+
+def test_paragraph_topic_position_registered_only_under_fs3():
+    from original.features import opportunity as op
+
+    for measurement in ("v1", "fs2"):
+        with ff.measuring(measurement):
+            assert "paragraph_topic_position" not in op.OPPORTUNITY_FEATURES
+            assert len(op.OPPORTUNITY_FEATURES) == 14
+            assert "paragraph_topic_position" not in op.opportunity_counts("PUBLIUS.")
+    with ff.measuring("fs3"):
+        assert "paragraph_topic_position" in op.OPPORTUNITY_FEATURES
+        assert op.OPPORTUNITY_FEATURES["paragraph_topic_position"].placeholder == 0.5
+
+
+@pytest.mark.parametrize("measurement", ["v1", "fs2"])
+def test_old_measurements_mask_byte_identical(measurement):
+    """Under v1 and fs2 the mask is computed over exactly the old registry."""
+    import numpy as np
+
+    from original.features import opportunity as op
+
+    text = "PUBLIUS.\n\nII."
+    with ff.measuring(measurement):
+        counts = op.opportunity_counts(text)
+        assert set(counts) == set(op._BASE_FEATURES)
+        expected = np.zeros_like(op.mask_from_counts(counts))
+        for code, spec in op._BASE_FEATURES.items():
+            if counts[code] < spec.floor:
+                expected[op._INDEX[code]] = True
+        assert (op.mask_from_counts(counts) == expected).all()
+        assert (op.mask_from_counts(counts, min_count=5) >= expected).all()
+        assert not op.mask_from_counts(counts, min_count=5)[op._INDEX["paragraph_topic_position"]]
+
+
+def test_fs3_nothing_to_measure_is_masked():
+    from original.features import opportunity as op
+    from original.features.pipeline import _normalise, extract_features
+
+    idx = op._INDEX["paragraph_topic_position"]
+    with ff.measuring("fs3"):
+        empty = "PUBLIUS.\n\nII."
+        counts = op.opportunity_counts(empty)
+        assert counts["paragraph_topic_position"] == 0
+        assert op.unmeasured_mask(empty)[idx]
+        feats = extract_features(empty)
+        assert feats["paragraph_topic_position"] == pytest.approx(
+            _normalise(0.5, "paragraph_topic_position")
+        )
+        prose = (
+            "The union is the best defence of the states. It keeps the peace. "
+            "Its army is small and its people are free to trade with one another."
+        )
+        assert op.opportunity_counts(prose)["paragraph_topic_position"] == 1
+        assert not op.unmeasured_mask(prose)[idx]
+
+
+# ── Round 2: the parse cache is safe across threads ─────────────────────────
+
+
+def test_parse_cache_is_thread_safe():
+    """Scoring runs on several threads; the cache is read and evicted under a
+    lock, so concurrent use never raises (KeyError / dict changed size)."""
+    import threading
+
+    errors: list[BaseException] = []
+    start = threading.Barrier(8)
+
+    def hammer(k: int) -> None:
+        try:
+            start.wait()
+            for i in range(3000):
+                text = f"t{k}-{i % 7}"
+                lx.remember_parse(text, (k, i))
+                got = lx._cached_parse(text)
+                assert got is None or isinstance(got, tuple)
+        except BaseException as exc:  # noqa: BLE001 - collected and re-raised below
+            errors.append(exc)
+
+    threads = [threading.Thread(target=hammer, args=(k,)) for k in range(8)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert errors == []
+    assert len(lx._PARSES) <= lx._PARSE_KEEP
+
+
+def test_parse_reads_the_cache_first(monkeypatch):
+    sentinel = object()
+    lx.remember_parse("cached text", sentinel)
+    monkeypatch.setattr("original.features.tier5._get_nlp", lambda: pytest.fail("parsed again"))
+    assert lx._parse("cached text") is sentinel

@@ -65,7 +65,7 @@ def test_fs3_hedge_false_positives_not_counted(text):
         ("Protestants have generally maintained both elements.", "generally"),
         ("This is slow and sometimes frustrating.", "sometimes"),
         ("These proceedings may at first appear strange and difficult.", "appear"),
-        ("It could be argued that the claim fails.", "could"),
+        ("It could be thought that the claim fails.", "could"),
         ("I think the plan will work.", "think"),
     ],
 )
@@ -185,7 +185,8 @@ def test_fs3_authority_false_positives_not_counted(text):
     [
         ("If I recollect rightly, Aristotle observes, that a democracy is a tyranny.", "observes"),
         ("Rome claims that the fullness of the church subsists in Rome.", "claims"),
-        ("According to the plan of the convention, judges hold office.", "According to"),
+        ("The race came, according to Dr. Pickering, from Arabia.", "according to"),
+        ("In the first, according to the new Constitution, judges are chosen.", "according to"),
         ("Slavery, according to the scriptures, will end.", "according to"),
         ("Critics of the Reformed account argue that it is too cognitive.", "argue"),
         ("The study by Smith et al. found more.", "et al."),
@@ -218,7 +219,7 @@ def test_fs3_quoted_and_cited_sources_counted():
     text = (
         'The Augsburg Confession states that persons "are freely justified for Christ\'s sake." '
         "Several important elements of this formulation deserve systematic attention here. "
-        "Paul writes plainly in Romans 3:23 about the universal problem of human sin. "
+        "Paul writes in Romans 3:23 that all have sinned and fall short of glory. "
         "This verse shows that every single person needs divine grace and forgiveness."
     )
     with ff.measuring("fs3"):
@@ -302,6 +303,197 @@ def test_fs3_real_imperatives_still_counted(sentence):
         assert tier3._is_imperative(sentence)
 
 
+# ── round 2 (2026-12-07 fs3 labels) ──────────────────────────────────────────
+
+
+@needs_spacy
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Every man must answer, according to the best of his conscience, to himself.",
+        "They shall settle the same, according to the terms and stipulations of it.",
+        "According to the flesh, He was born of the seed of David.",
+        "According to the Spirit, He was the first begotten from the dead.",
+        "Goods come in small parcels, according to time and opportunity, by land.",
+        "According to this distribution, each confederacy would be large.",
+        "And, according to the practice of shifting names, the debt was raised.",
+        "To be sure, this was stealing, according to the law I heard preached.",
+    ],
+)
+def test_fs3_according_to_a_standard_is_not_an_appeal(text):
+    with ff.measuring("fs3"):
+        assert _marked(tier3.authority_spans, text) == []
+
+
+@needs_spacy
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Dan. 12:3.",
+        "The exegetical foundation is primarily Romans 5:12-21.",
+        "As Whittier says-- ...",
+        "Critics of the Reformed account argue that it makes prayer too cognitive.",
+        "This solution is sound, but its critics argue that it fails entirely.",
+        'Not until the soul says, "What will come if I obey?" does it see the light.',
+        "According to the Spirit, He was the first begotten from the dead.",
+        'And a mind sees that what he calls "the present constitution" is temporary.',
+    ],
+)
+def test_fs3_sentences_bringing_in_no_named_source(text):
+    follow = " The writer then explains carefully what this sentence really means for faith."
+    with ff.measuring("fs3"):
+        assert tier3._source_integration_parts(_doc(text + follow))[0] == []
+
+
+@needs_spacy
+@pytest.mark.parametrize(
+    "text",
+    [
+        "The race now seeks paternity, according to Dr. Pickering, in Arabia.",
+        '"To be," says Lotze, "is to be in relations."',
+        "Bunyan says that it is hard to get down into the valley of humiliation.",
+        'Augsburg Confession Article II defines original sin as follows: we are "born with sin."',
+        'Love is patient, as Paul wrote: "love suffereth long" (1 Cor. 13:4).',
+    ],
+)
+def test_fs3_named_sources_still_cited(text):
+    follow = " The writer then explains carefully what this sentence really means for faith."
+    with ff.measuring("fs3"):
+        assert tier3._source_integration_parts(_doc(text + follow)) == ([0], [0])
+
+
+@needs_spacy
+@pytest.mark.parametrize(
+    "text",
+    [
+        "If this was the case, the angel had assumed an effective disguise.",
+        "They see how much richer their entrance into the Holy Life might have been.",
+        "Any one intimately acquainted with us, might have seen that all was not well.",
+        "In a review of these transactions we may trace some of the causes.",
+        "My heart has often melted as I have looked at that.",
+        "In thinking of America, I sometimes find myself admiring her sky.",
+        "At that time, I almost agreed with him.",
+        "This acceptance of episcopal polity indicates that the tradition cares.",
+        "I amaze myself when I think how men go asking about these questions.",
+        "Let us listen to the lessons suggested by the passages we have quoted.",
+        "Shall I believe that he has nothing to do with that God?",
+        "It may be said that the government is too powerful.",
+        "He appeared to reach a decision.",
+        "I spoke a few moments, when I felt a degree of freedom.",
+        "She was a powerful woman, and could have mastered me very easily.",
+        "It is a gateway through which the peoples of the world may pass.",
+        "It is impossible to doubt that there is a remedy.",
+    ],
+)
+def test_fs3_round2_hedge_false_positives(text):
+    with ff.measuring("fs3"):
+        assert _marked(tier3.hedge_spans, text) == []
+
+
+@needs_spacy
+@pytest.mark.parametrize(
+    ("text", "word"),
+    [
+        ("I believe it may be regarded as a position warranted by history.", "may"),
+        ("This country and this people seem to have been made for each other.", "seem"),
+        ("Protestants have generally maintained both elements.", "generally"),
+        ("There is something almost melting in the way they speak.", "almost"),
+        ("I think that no one will dispute that.", "think"),
+        ("Several of my friends might punish them if they knew.", "might"),
+    ],
+)
+def test_fs3_round2_hedges_kept(text, word):
+    with ff.measuring("fs3"):
+        assert word in _marked(tier3.hedge_spans, text)
+
+
+@needs_spacy
+@pytest.mark.parametrize(
+    "text",
+    [
+        "But if all such necessarily resulted as this one did, I should be happy.",
+        "He repented and undertook another life, and knows certainly that the sin goes on.",
+        "Their evaluation must be both theologically serious and pastorally sensitive.",
+        "These are courts of justice, whose duty it must be to declare such acts void.",
+    ],
+)
+def test_fs3_round2_booster_false_positives(text):
+    with ff.measuring("fs3"):
+        assert _marked(tier3.assertion_spans, text) == []
+
+
+@needs_spacy
+@pytest.mark.parametrize(
+    ("text", "word"),
+    [
+        ("They proceed as if all who disapprove must of course be partisans.", "must"),
+        ("No wonder if we think of life as He must have thought of life.", "must"),
+        ("And if you think a moment, you will see how this is necessarily so.", "necessarily"),
+        ("He evidently was afraid to let me go.", "evidently"),
+    ],
+)
+def test_fs3_round2_boosters_kept(text, word):
+    with ff.measuring("fs3"):
+        assert word in _marked(tier3.assertion_spans, text)
+
+
+@needs_spacy
+@pytest.mark.parametrize(
+    "text",
+    [
+        "He was chained; and thus, without a moment's warning, he was snatched away.",
+        "When left thus, I used to spend the time in writing.",
+        "It might be difficult to form one government half a century hence.",
+    ],
+)
+def test_fs3_round2_claim_false_positives(text):
+    with ff.measuring("fs3"):
+        assert _marked(tier3.claim_spans, text) == []
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "Whilst the Parliaments existed, it was evident that the people might resort to them.",
+        "While thus engaged, I had a sudden presentiment.",
+        "But there come times when a man may exercise even",
+        "But the institutions savor of superstition.--This I do not mean to dispute.",
+        "He could distinguish no words, but, as it was succeeded by silence, he left.",
+    ],
+)
+def test_fs3_round2_contrast_false_positives(sentence):
+    with ff.measuring("fs3"):
+        assert not tier3._opens_with_contrast(sentence)
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "Let me begin by naming some processes in vogue already.",
+        "Be it so.",
+        "Let Britain wave her pretensions, and we should be at peace with France.",
+        "Let the noble teachers but dissent, it is no matter from whom.",
+        "Let me see you try it.\u201d",
+    ],
+)
+def test_fs3_round2_imperative_false_positives(sentence):
+    with ff.measuring("fs3"):
+        assert not tier3._is_imperative(sentence)
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "Let the pamphlet be bought by tens of thousands.",
+        "Let us build; if we want them not, we can sell.",
+        "Be content now to leave all your feebleness to Him.",
+    ],
+)
+def test_fs3_round2_imperatives_kept(sentence):
+    with ff.measuring("fs3"):
+        assert tier3._is_imperative(sentence)
+
+
 # ── v1 and fs2 unchanged ─────────────────────────────────────────────────────
 
 _SAMPLE = (
@@ -349,7 +541,9 @@ def test_fallback_without_spacy_is_conservative(monkeypatch):
         musts = _marked(tier3.assertion_spans, "We must pray. He must have been deaf.")
         assert musts == ["must"]
         assert _marked(tier3.claim_spans, "Thus early I learned. Thus the war ended.") == ["Thus"]
-        assert _marked(tier3.hedge_spans, "It may be altered by law. It may be said so.") == ["may"]
+        assert _marked(tier3.hedge_spans, "It may be altered by law. It may be thought so.") == [
+            "may"
+        ]
 
 
 # ── the extractor counts exactly the spans the evidence page will quote ──────
@@ -377,3 +571,18 @@ def test_fs3_values_rebuild_from_span_functions():
             ):
                 assert value == tier3._per_100(len(spans), doc.word_count)
                 assert all(0 <= a < b <= len(doc.clean) for a, b in spans)
+
+
+@needs_spacy
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Strange and unnatural as it may seem, I had been there but three days.",
+        "The longer he was married the more did the institution seem to him a good egg.",
+        "Finally, after having nearly reached the desired spot, they were taken.",
+        "Let us endeavour, if possible, to find out the very time.",
+    ],
+)
+def test_fs3_round2_more_hedge_false_positives(text):
+    with ff.measuring("fs3"):
+        assert _marked(tier3.hedge_spans, text) == []

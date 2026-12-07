@@ -997,6 +997,12 @@ def _splice_at(left, right, comma, lo: int, hi: int) -> bool:
             return False  # and / but / or joins them
     if any(t.text in _QUOTES for t in doc[lo:hi]):
         return False  # dialogue
+    # "..., neither are changes ...", "..., yet he ...": a coordinator joins
+    # the clauses, as "nor" or "but" would.
+    if doc[comma.i + 1].lower_ in _COORDINATORS:
+        return False
+    if _ends_in_coordinated_series(left, right, hi):
+        return False
     # An aside set off by commas ("..., it must be acknowledged, ..."): the
     # words after the comma reach another comma within five words. A cleft
     # ("It is to X, it is to Y, that ...") likewise goes on with ", that".
@@ -1014,26 +1020,104 @@ def _splice_at(left, right, comma, lo: int, hi: int) -> bool:
     return True
 
 
-def _sentence_has_splice(toks) -> bool:
-    if not toks:
-        return False
-    lo, hi = toks[0].i, toks[-1].i + 1
-    for comma in toks:
-        if comma.text != ",":
-            continue
-        for right in toks:
-            if right.i <= comma.i:
+# A series of three or more clauses or predicates whose last item is joined by
+# "and", "or" or "nor" after a comma ("My cart was upset, my oxen were
+# entangled, and there was none to help me"; "It cuts him off ..., it hides
+# ..., and leaves him ...") is ordinary series punctuation, not a splice
+# (Chicago Manual of Style 17th ed. 6.19 and 6.22; Quirk et al. 1985, 13.92).
+_COORDINATORS = frozenset({"and", "but", "or", "nor", "neither", "yet", "for", "so"})
+_SERIES_CONJUNCTIONS = frozenset({"and", "or", "nor"})
+
+
+def _ends_in_coordinated_series(left, right, hi: int) -> bool:
+    doc = right.doc
+    for head in (left, right):
+        for cc in head.children:
+            if cc.dep_ != "cc" or cc.lower_ not in _SERIES_CONJUNCTIONS or cc.i <= right.i:
                 continue
-            for left in (right.head, *[c for c in right.children if c.i < comma.i]):
-                if left.i == right.i or not (lo <= left.i < comma.i):
+            if cc.i >= hi or doc[cc.i - 1].text != ",":
+                continue
+            # The item this conjunction joins: the next conjunct after it,
+            # with no stronger mark between ("..., and to every shilling, in
+            # charity; nor perhaps ought it" is not a third clause).
+            later = [c for c in head.children if c.dep_ == "conj" and c.i > cc.i]
+            for c in later[:1]:
+                if not _is_finite(c) or _has_mark(c):
+                    continue  # "..., and his mind so unfitted ..., that he is obliged"
+                if any(t.text in (";", ":") for t in doc[cc.i : c.i]):
                     continue
-                link = left if left.head.i == right.i else right
-                if left.head.i != right.i and right.head.i != left.i:
-                    continue
-                if link.dep_ not in _CLAUSE_LINKS:
-                    continue
-                if _splice_at(left, right, comma, lo, hi):
+                subj = _subject(c)
+                if subj is not None:
+                    # A third clause of its own ("and there was none"), not a
+                    # relative one ("and which will give").
+                    if not any(
+                        t.tag_ in _WH_TAGS or t.lower_ in _RELATIVE_WORDS for t in subj.subtree
+                    ):
+                        return True
+                elif _subject(left).lower_ == _subject(right).lower_:
+                    # A third predicate sharing the subject the first two
+                    # repeat ("it cuts ..., it hides ..., and leaves ...").
                     return True
+    return False
+
+
+def _sentence_has_splice(toks) -> bool:
+    """True when some comma in the sentence ``toks`` joins two clauses alone.
+
+    A sentence longer than ``_MAX_SPLICE_TOKENS`` tokens is not read: the
+    longest sentence holding a splice in the dev corpus has 66 tokens, and
+    the check costs time in proportion to links times sentence length, so an
+    unpunctuated 2,000-word block would otherwise take seconds.
+
+    Work is linear in the clause links: a candidate is a head and dependent
+    joined as ``conj``/``ccomp``/``parataxis``, and the only comma that can
+    join them is the one right before the right clause's subject (that is
+    what ``_splice_at`` requires), so each link is checked at one comma
+    instead of at every comma of the sentence."""
+    if not toks or len(toks) > _MAX_SPLICE_TOKENS:
+        return False  # empty, or too long to read (not measured, never guessed)
+    lo, hi = toks[0].i, toks[-1].i + 1
+    doc = toks[0].doc
+    if any(t.text in _QUOTES for t in toks):
+        return False  # dialogue (``_splice_at`` refuses every comma here too)
+    if _run_together(toks):
+        return False
+    for dep in toks:
+        if dep.dep_ not in _CLAUSE_LINKS or dep.head.i == dep.i:
+            continue
+        left, right = sorted((dep, dep.head), key=lambda t: t.i)
+        if not (lo <= left.i and right.i < hi):
+            continue
+        subj = _subject(right)
+        if subj is None:
+            continue
+        c = subj.left_edge.i - 1
+        if not (left.i < c < right.i) or doc[c].text != ",":
+            continue
+        if _splice_at(left, right, doc[c], lo, hi):
+            return True
+    return False
+
+
+_MAX_SPLICE_TOKENS = 150
+
+# Words that open a sentence, written in capitals inside one right after
+# another word ("The President is to be the In most of these particulars"):
+# preprocessing removed a long quotation there and joined what was left, so
+# the "sentence" is two pieces run together and is not read.
+_FUNCTION_POS = frozenset({"ADP", "DET", "PRON", "ADV", "CCONJ", "SCONJ", "AUX", "PART"})
+
+
+def _run_together(toks) -> bool:
+    for prev, t in zip(toks, toks[1:], strict=False):
+        if (
+            t.text.istitle()
+            and t.text != "I"
+            and t.pos_ in _FUNCTION_POS
+            and prev.is_alpha
+            and not prev.text[:1].isupper()
+        ):
+            return True
     return False
 
 
@@ -1120,6 +1204,10 @@ def _series_kind(items, ccs) -> tuple[str, Span] | None:
         return None
     if any(_has_mark(t) for t in items):
         return None  # "... and that the Nabob may be ...": not an item of a list
+    if items[0].dep_ == "pobj" and items[0].head.lower_ == "between":
+        # "between British subjects and the Nabob and his family": "between"
+        # takes a pair, and the second "and" sits inside its second member.
+        return None
     doc = items[0].doc
     owns = [_own_ids(t, items) for t in items]
     for own in owns:
@@ -1300,8 +1388,24 @@ def _base_words() -> tuple[frozenset[str], frozenset[str]] | None:
 
             table = shared_nlp().get_pipe("lemmatizer").lookups.get_table("lemma_index")
             _word_lists = (frozenset(table["verb"]), frozenset(table["adj"]))
-        except Exception:  # model or table missing: count nothing (see above)
+        except (ImportError, KeyError, ValueError):
+            # spaCy, the lemmatizer or its word table is not there: a definite
+            # answer for this process, so remember it and count nothing.
             _word_lists = False
+        except OSError:
+            # spacy.load raises OSError both for a model that is not installed
+            # (definite) and for a failed read (transient); only the first is
+            # remembered.
+            import importlib.util
+
+            from .spacy_model import MODEL_NAME
+
+            if importlib.util.find_spec(MODEL_NAME) is None:
+                _word_lists = False
+            return None
+        except Exception:  # anything else may pass: count nothing now, retry next time
+            log.warning("nominalization word lists unavailable this call", exc_info=True)
+            return None
     return _word_lists or None
 
 
@@ -1396,6 +1500,59 @@ def _is_nominalization(word: str, lists) -> bool:
     return any(b in verbs or b in adjs for b in _nominal_bases(w))
 
 
+# Nouns with a nominal suffix that name a thing, place or group rather than
+# an action or quality (a "department" of government, the "congregation"):
+# the derivation is historical, not a process or state made into a noun
+# (Biber et al. 1999, 4.4.1; Halliday 1985 on grammatical metaphor).
+_CONCRETE_NOUNS = frozenset(
+    {
+        "department",
+        "departments",
+        "apartment",
+        "apartments",
+        "compartment",
+        "compartments",
+        "garment",
+        "garments",
+        "pavement",
+        "pavements",
+        "congregation",
+        "congregations",
+    }
+)
+# Little words inside a name or title ("the Doctrine of Justification").
+_NAME_JOINERS = frozenset({"of", "the", "on", "and", "for", "in", "to", "a", "an"})
+# Capitalised pronouns of reverence ("in His Presence") are not part of a name.
+_SENTENCE_OPENERS = frozenset(
+    {"the", "a", "an", "this", "that", "these", "those", "his", "her", "our", "their", "its"}
+    | {"my", "your", "but", "and", "for", "of", "to", "by", "with", "as", "at", "in", "on"}
+    | {"no", "every", "each", "all", "such", "some", "any", "true", "real", "it", "there"}
+)
+_REVERENT_PRONOUNS = frozenset({"He", "His", "Him", "Himself", "Thou", "Thy", "Thee", "I"})
+
+
+def _is_title_word(m) -> bool:
+    w = m.group(0)
+    return w[:1].isupper() and w.istitle() and w not in _REVERENT_PRONOUNS
+
+
+def _in_name(matches, k: int) -> bool:
+    """True when the capitalised word ``matches[k]`` belongs to a name or a
+    title, shown by a capitalised neighbour ("Augsburg Confession", "the
+    Joint Declaration on the Doctrine of Justification")."""
+    if not _is_title_word(matches[k]):
+        return False
+    for step in (-1, 1):
+        j = k + step
+        while 0 <= j < len(matches) and matches[j].group(0) in _NAME_JOINERS:
+            j += step
+        if 0 <= j < len(matches) and _is_title_word(matches[j]):
+            if j == 0 and matches[j].group(0).lower() in _SENTENCE_OPENERS:
+                continue  # "The Revolution ...": capitalised only to open the sentence
+            return True
+    return False
+
+
 def nominalization_spans(doc: TextDoc) -> list[Span]:
     """fs3: spans of nominalizations in the prose sentences of ``doc.clean``."""
     lists = _base_words()
@@ -1405,12 +1562,15 @@ def nominalization_spans(doc: TextDoc) -> list[Span]:
     out: list[Span] = []
     for a, b in _engine_sentence_spans(doc):  # prose sentences: headings left out
         prev = ""
-        for m in _text_rules._TOKEN.finditer(text, a, b):
+        matches = list(_text_rules._TOKEN.finditer(text, a, b))
+        for k, m in enumerate(matches):
             word = _text_rules.straight(m.group(0))
             low = word.lower()
             counted = (
                 _text_rules.is_word(word)
                 and not (len(word) > 1 and word.isupper())
+                and low not in _CONCRETE_NOUNS
+                and not _in_name(matches, k)
                 and _is_nominalization(word, lists)
                 # used as a verb: "to question", "we mention", "they experience"
                 and not (

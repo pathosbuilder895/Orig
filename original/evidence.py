@@ -963,7 +963,7 @@ LOCATABLE: dict[str, Locatable] = {
             "parenthetical_rate",
             "opening parenthesis",
             "per 100 words",
-            _chars("("),
+            _v3_or(_chars("("), tier4.parenthetical_spans),
             _per100,
             tier4.parenthetical_rate,
         ),

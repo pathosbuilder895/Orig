@@ -21,16 +21,17 @@ in docs/research/2026-11-10-opportunity-mask.md).
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass
 
 import numpy as np
 
 from ..constants import ALL_FEATURE_CODES, FEATURE_DIM
+from . import feature_flags as _ff
 from .preprocess import CitationData, preprocess
 from .prosodic import _polysyndeton_counts, _pronoun_ambiguity_counts
 from .tier1 import TextDoc
-from .tier2 import _find_discourse_markers
+from .tier2 import _find_discourse_markers, paragraph_topic_flags
 from .tier3 import _epistemic_counts, _personal_pronoun_count
 from .tier6 import _abbreviation_counts, _that_which_counts
 
@@ -54,7 +55,7 @@ def _marker_count(doc: TextDoc, _cd: CitationData) -> int:
     return len(_find_discourse_markers(doc.clean))
 
 
-OPPORTUNITY_FEATURES: dict[str, OpportunityFeature] = {
+_BASE_FEATURES: dict[str, OpportunityFeature] = {
     # Choices between two forms.
     "that_which_ratio": OpportunityFeature(lambda d, _c: sum(_that_which_counts(d)), 0.5),
     "epistemic_certainty_ratio": OpportunityFeature(lambda d, _c: sum(_epistemic_counts(d)), 0.5),
@@ -79,6 +80,43 @@ OPPORTUNITY_FEATURES: dict[str, OpportunityFeature] = {
     ),
     "citation_position_pref": OpportunityFeature(lambda _d, c: len(c.citation_positions), 0.5),
 }
+
+
+def _paragraphs_counted(doc: TextDoc, _cd: CitationData) -> int:
+    """Paragraphs ``tier2.paragraph_topic_share`` divides by under FEATURE_SET=3."""
+    return sum(1 for f in paragraph_topic_flags(doc) if f is not None)
+
+
+#: Shares that only have a "nothing to measure" case under FEATURE_SET=3.
+#: ``paragraph_topic_position`` there leaves out blocks that are not prose
+#: paragraphs (``tier2._not_a_prose_paragraph``) and returns 0.5 when none is
+#: left; under v1 and FEATURE_SET=2 it divides by every block, of which there
+#: is always at least one, so it is never a placeholder and is not registered.
+_V3_FEATURES: dict[str, OpportunityFeature] = {
+    "paragraph_topic_position": OpportunityFeature(_paragraphs_counted, 0.5),
+}
+
+
+class _Registry(Mapping):
+    """The registered features for the measurement in force: the base set,
+    plus ``_V3_FEATURES`` while ``feature_flags.text_v3()`` is on. Read at
+    every lookup, so ``feature_flags.measuring`` switches it, and under v1 and
+    FEATURE_SET=2 it is exactly the base set (byte-identical counts and mask)."""
+
+    def _current(self) -> dict[str, OpportunityFeature]:
+        return {**_BASE_FEATURES, **_V3_FEATURES} if _ff.text_v3() else _BASE_FEATURES
+
+    def __getitem__(self, code: str) -> OpportunityFeature:
+        return self._current()[code]
+
+    def __iter__(self) -> Iterator[str]:
+        return iter(self._current())
+
+    def __len__(self) -> int:
+        return len(self._current())
+
+
+OPPORTUNITY_FEATURES: Mapping[str, OpportunityFeature] = _Registry()
 
 _INDEX = {code: i for i, code in enumerate(ALL_FEATURE_CODES)}
 

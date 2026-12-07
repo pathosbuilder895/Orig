@@ -262,8 +262,79 @@ HEADING_LIKE_WORDS = 12
 MIN_PROSE_WORDS = 4
 
 
-def _not_a_prose_paragraph(para: list[str]) -> bool:
-    """A block that is not a paragraph of prose (see the note above)."""
+# Round 2 (answer key on fs3 places). Three more kinds of block are left out:
+# * a one-sentence block shorter than ``MIN_SINGLE_SENTENCE_WORDS`` words: a
+#   line of a story ("He said he wouldn't like to do that."), a heading the
+#   splitter kept ("Humility in the Teaching of Jesus."), an accounts line
+#   ("To the growing interest ..., five lacs."). A one-sentence paragraph has
+#   no rest to develop, so only a full-length one is read as a paragraph.
+# * a narrative paragraph: its first sentence reports what a named person, or
+#   "he" / "she", did, in the past tense ("Archie found Lord Seacliff seated
+#   on his bed."). A narrative clause reports an event in a sequence (Labov &
+#   Waletzky 1967) rather than stating a point for the paragraph to develop.
+# * licence boilerplate added by a text archive ("Project Gutenberg"), and a
+#   prayer addressed to God ("O my Father!"), which has no topic sentence.
+MIN_SINGLE_SENTENCE_WORDS = 15
+_NARRATIVE_PRONOUNS = frozenset({"he", "she"})
+_VOCATIVE = re.compile(r"\bO\s+(?:my\s+|our\s+)?(?:God|Lord|Father|Jesus|Christ)\b")
+_ARCHIVE_BOILERPLATE = re.compile(r"\bProject\s+Gutenberg\b", re.I)
+_PAST_FALLBACK = re.compile(
+    r"^(?:He|She|(?:Mr\.|Mrs\.|Miss|Lord|Lady)?\s*[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?)\s+"
+    r"(?:\w+ly\s+)?(?:was|were|had|did|said|found|went|came|saw|took|felt)\b"
+)
+
+
+def _narrative_opening(sentence: str, doc: TextDoc | None, alone: bool = False) -> bool:
+    """The sentence reports a past event in a story (see the note above). With
+    spaCy: the main verb (or its auxiliary) is in the past tense and its
+    subject is a person's name, he / she, a person's possession ("Archie's
+    voice"), or a character brought in with "a" ("A young man enlisted"); a
+    paragraph that is one past-tense sentence (``alone``) is a line of a story
+    whatever its subject, unless the writer speaks of their own work ("My last
+    paper assigned ..."). Without spaCy, a
+    short pattern for a name or he / she before a past-tense verb."""
+    parsed = None
+    if doc is not None:
+        norm = " ".join(sentence.split())
+        i = doc.clean.find(norm)
+        spacy_doc = doc.spacy_doc if i != -1 else None
+        if spacy_doc is not None:
+            parsed = spacy_doc.char_span(i, i + len(norm), alignment_mode="expand")
+    if parsed is None:
+        return bool(_PAST_FALLBACK.match(sentence.strip()))
+    root = parsed.root
+    if root.pos_ not in {"VERB", "AUX"}:
+        return False
+    aux = [c.tag_ for c in root.children if c.dep_ in {"aux", "auxpass"}]
+    tags = {root.tag_, *aux}
+    if root.tag_ == "VBN" and not aux:
+        tags.add("VBD")  # a finite past verb the tagger read as a participle
+    if "VBD" not in tags:
+        return False
+    subj = [c for c in root.children if c.dep_ in {"nsubj", "nsubjpass"}]
+    first_person = {"i", "we", "my", "our"}
+    if subj and (
+        subj[0].lower_ in first_person or any(c.lower_ in first_person for c in subj[0].children)
+    ):
+        return False  # "My last paper assigned ...": the writer looking back, not a story
+    if alone:
+        return True
+    if not subj:
+        return False
+    s = subj[0]
+    if s.pos_ == "PROPN" and s.ent_type_ in {"PERSON", ""}:
+        return True
+    if s.lower_ in _NARRATIVE_PRONOUNS:
+        return True
+    return any(
+        (c.dep_ == "det" and c.lower_ in {"a", "an"})  # "A young man enlisted"
+        or (c.dep_ == "poss" and c.pos_ == "PROPN" and c.ent_type_ in {"PERSON", ""})
+        for c in s.children
+    )  # or "Archie's voice had trailed off"
+
+
+def _not_a_prose_paragraph(para: list[str], doc: TextDoc | None = None) -> bool:
+    """A block that is not a paragraph of prose (see the notes above)."""
     first = para[0].strip()
     words = first.split()
     if _FOOTNOTE_OPEN.match(first) or first[:1] in _QUOTE_OPEN or _SPEECH_OPEN.search(first):
@@ -275,7 +346,15 @@ def _not_a_prose_paragraph(para: list[str]) -> bool:
     letters = [c for c in first if c.isalpha()]
     if letters and all(c.isupper() for c in letters):
         return True  # "BE YE HOLY, FOR I AM HOLY.", "PUBLIUS.", "II."
-    return len(para) == 1 and len(words) < MIN_PROSE_WORDS
+    if len(para) == 1 and len(words) < MIN_PROSE_WORDS:
+        return True
+    if len(para) == 1 and len(words) < MIN_SINGLE_SENTENCE_WORDS:
+        return True
+    if any(_ARCHIVE_BOILERPLATE.search(s) for s in para):
+        return True
+    if _VOCATIVE.search(first):
+        return True  # "And hear my prayer, O my Father!": a prayer, addressed
+    return _narrative_opening(first, doc, alone=len(para) == 1)
 
 
 def paragraph_topic_flags(doc: TextDoc) -> list[bool | None]:
@@ -283,7 +362,7 @@ def paragraph_topic_flags(doc: TextDoc) -> list[bool | None]:
     opens with its topic sentence, False when not, None when it is left out
     (``_not_a_prose_paragraph``). original/evidence.py quotes the True ones."""
     return [
-        None if _not_a_prose_paragraph(para) else _paragraph_fronted(para)
+        None if _not_a_prose_paragraph(para, doc) else _paragraph_fronted(para)
         for para in doc.paragraphs
     ]
 

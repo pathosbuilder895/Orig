@@ -13,6 +13,7 @@ import math
 import re
 from collections import Counter
 
+from . import feature_flags as _ff
 from .tier1 import TextDoc
 
 # ── Helpers ──────────────────────────────────────────────────────────────────
@@ -98,9 +99,112 @@ def parenthetical_rate(doc: TextDoc) -> float:
     """Parentheses pairs per 100 words. Strong stylistic marker."""
     if not doc.word_count:
         return 0.0
+    if _ff.text_v3():  # FEATURE_SET=3: side remarks only (parenthetical_spans)
+        return len(parenthetical_spans(doc)) / doc.word_count * 100
     # Count opening parens as proxy for pairs
     count = doc.raw.count("(")
     return count / doc.word_count * 100
+
+
+# ── FEATURE_SET=3: parentheses that hold a side remark ───────────────────────
+#
+# A parenthesis is a side remark (Quirk et al. 1985, A Comprehensive Grammar,
+# §15.53 and Appendix III.25, "parenthetical expressions"; Chicago Manual of
+# Style 17th ed. §6.95): words the writer sets aside from the sentence. The
+# same mark also carries reference apparatus that is not a remark: a page or
+# source reference ("(p. 52.)", "(Consultations, March 20, 1771.)"), a Bible
+# reference ("(John iv. 16)", "(1 Cor. iii. 14, vi. 19)"), a list letter or
+# number ("(c)", "(3)"), a year or sum, a web address, a capitals-only
+# publisher line, or an e-text's "(return)" footnote link. Only the opening
+# parenthesis of a closed remark is counted; an unclosed "(" is not, since
+# what it holds cannot be read (prefer not counting over counting wrong).
+
+_PAREN_MAX_CHARS = 600  # a remark closes within this many characters
+_ROMAN = re.compile(r"^[ivxlcdm]+\.$")  # "xiv." as in "(John xiv. 6)"
+_URL = re.compile(r"www\.|https?:|://|\.(?:org|com|net|edu|gov)\b", re.IGNORECASE)
+_REF_ABBREV = re.compile(
+    r"^(?:p|pp|vol|vols|ch|chap|sec|sect|art|fig|ed|edit|no|nos|cf|ibid|id|op|loc|"
+    r"ver|v|vv|l|ll|col|cols|bk|pt)\.?$",
+    re.IGNORECASE,
+)
+_MONTH = r"(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*\.?"
+# "Title, <date or number>": a source named, then where or when in it.
+_SOURCE_THEN_DATE = re.compile(
+    r"^[A-Z][\w.'’ ]{0,40}, (?:\d|" + _MONTH + r" \d|\d+(?:st|nd|rd|th) " + _MONTH + r")"
+)
+_WORD = re.compile(r"[A-Za-z][A-Za-z'’]*\.?")
+# "(see p. 130)", "(cf. ch. 2)": a pointer to a place in a source.
+_SEE_REF = re.compile(r"^(?:see|cf\.?|vide)\b.*\d", re.IGNORECASE)
+# "(Appendix to the Report, No. 65.)": a title that ends on a page, number or
+# chapter. A remark that names a source ("(the act of 1 William and Mary,
+# sess. 2, ch. 2)") starts in lower case and stays a remark.
+_ENDS_ON_LOCATOR = re.compile(
+    r"\b(?:p|pp|page|pages|no|nos|ch|chap|vol|sec|sect|art)\.? ?\d+[a-z]?[.,;]?$",
+    re.IGNORECASE,
+)
+
+
+def _is_reference(inner: str) -> bool:
+    """True when the parenthesis holds reference apparatus, not a remark."""
+    text = inner.strip().strip("_")
+    if text.lower() == "return":  # e-text footnote back-link
+        return True
+    if _URL.search(text):
+        return True
+    words = [w for w in _WORD.findall(text) if not _ROMAN.match(w)]
+    # No word of two or more letters: a list letter, number, year or sum.
+    if not any(len(w.rstrip(".")) >= 2 for w in words):
+        return True
+    letters = [c for c in text if c.isalpha()]
+    if len(letters) >= 2 and all(c.isupper() for c in letters):  # "(COSMOPOLITAN MAGAZINE)"
+        return True
+    if (
+        _SOURCE_THEN_DATE.match(text)
+        or _SEE_REF.match(text)
+        or (text[0].isupper() and _ENDS_ON_LOCATOR.search(text))
+    ):
+        return True
+    has_number = bool(re.search(r"\d", text)) or any(_ROMAN.match(w) for w in _WORD.findall(text))
+    if not has_number:
+        return False
+    # A reference: numbers plus abbreviations ("Cor.", "p.") and at most one
+    # full name ("John iv. 16", "Brev. Digest, 224", "Proverbs x. 1").
+    names = 0
+    for w in _WORD.findall(text):
+        if _ROMAN.match(w) or _REF_ABBREV.match(w):
+            continue
+        if w.endswith(".") and w[0].isupper() and len(w) <= 7:  # "Cor.", "Thess."
+            continue
+        if w[0].isupper():
+            names += 1
+            continue
+        return False  # a lower-case word: prose, so a remark
+    return names <= 1
+
+
+def parenthetical_spans(doc: TextDoc) -> list[tuple[int, int]]:
+    """Under FEATURE_SET=3, the opening parenthesis (over ``doc.clean``) of each
+    closed parenthesis that holds a side remark; ``parenthetical_rate`` counts
+    these and the evidence page shows these."""
+    text = doc.clean
+    spans = []
+    for mt in re.finditer(r"\(", text):
+        i = mt.start()
+        depth, j = 0, i
+        end = min(len(text), i + _PAREN_MAX_CHARS)
+        while j < end:
+            if text[j] == "(":
+                depth += 1
+            elif text[j] == ")":
+                depth -= 1
+                if depth == 0:
+                    break
+            j += 1
+        if j >= end:
+            continue  # never closed
+        if not _is_reference(text[i + 1 : j]):
+            spans.append((i, i + 1))
+    return spans
 
 
 def dash_rate(doc: TextDoc) -> float:

@@ -453,6 +453,22 @@ def _past_clause(tok) -> bool:
     return any(c.dep_ in {"aux", "auxpass"} and c.tag_ == "VBD" for c in head.children)
 
 
+def _first_person_clause(tok) -> bool:
+    """The clause of ``tok`` has the writer as subject ("I sometimes find",
+    "my heart has often melted")."""
+    head = tok.head
+    for _ in range(4):
+        if head.pos_ in {"VERB", "AUX"} or head.head is head:
+            break
+        head = head.head
+    for c in head.children:
+        if c.dep_ in {"nsubj", "nsubjpass"}:
+            if c.lower_ in {"i", "we"}:
+                return True
+            return any(p.dep_ == "poss" and p.lower_ in {"my", "our"} for p in c.children)
+    return False
+
+
 def _in_lemmas(tok, lemmas: frozenset) -> bool:
     """``tok`` is a form of one of ``lemmas``. The shared spaCy pipeline runs
     without a lemmatizer, so the base form is found by stripping endings."""
@@ -495,19 +511,38 @@ _COULD_EPISTEMIC = frozenset(
     }
 )  # fmt: skip
 #: A passive after "may" is permission or procedure ("may be altered"), except
-#: with a verb of saying or thinking ("it may be argued").
+#: with a verb of thinking ("it may be regarded as"). "It may be said / argued /
+#: objected that" introduces another's objection, not the writer's softening.
 _MAY_PASSIVE_HEDGE = frozenset(
     {
-        "said", "argued", "thought", "supposed", "expected", "considered", "regarded",
-        "seen", "described", "called", "termed", "doubted", "questioned", "objected",
+        "thought", "supposed", "expected", "considered", "regarded", "seen", "described",
+        "called", "termed", "doubted", "questioned",
     }
 )  # fmt: skip
+#: "might have seen", "could have known": what someone was able to do, a
+#: counterfactual of ability (Coates 1983), not a softened claim.
+_ABILITY_PARTICIPLES = frozenset(
+    {"seen", "known", "heard", "perceived", "observed", "noticed", "found", "discovered",
+     "foreseen", "learned", "learnt", "done", "made"}
+)  # fmt: skip
+#: "we may trace the causes": "may" meaning "can" with a verb of finding out.
+_MAY_ABILITY_VERBS = frozenset(
+    {"trace", "see", "observe", "find", "learn", "notice", "discover", "perceive", "gather",
+     "infer", "add", "remark", "read", "behold", "distinguish", "collect", "judge"}
+)  # fmt: skip
+#: Cognition verbs: in a question ("Shall I believe ...?") they ask, not soften.
+_COGNITION = frozenset(
+    {"think", "believe", "feel", "felt", "suppose", "guess", "suspect", "doubt", "assume"}
+)
+_THINK_NOT_HEDGE = frozenset(
+    {"of", "about", "how", "what", "why", "where", "who", "whom", "on", "upon", "over", "much"}
+)
 _WOULD_ANY_SUBJECT = frozenset({"seem", "appear", "suggest", "indicate"})
 _WOULD_OPINION_SUBJECTS = frozenset({"i", "we", "one"})
 _INVERTED_SUBJECTS = frozenset({"he", "she", "it", "they", "we", "i", "you", "thy", "his", "god"})
 #: Hyland's verbs of supposing hedge only the writer's own claim.
 _FIRST_PERSON_ONLY = frozenset(
-    {"suppose", "supposes", "assume", "assumes", "postulate", "postulates"}
+    {"suppose", "supposes", "assume", "assumes", "assumed", "postulate", "postulates"}
 )
 _PURPOSE_BEFORE = frozenset(
     {"lest", "what", "whatever", "however", "howsoever", "whoever", "wherever", "whatsoever"}
@@ -522,7 +557,9 @@ _EPISTEMIC_ADJECTIVES = frozenset(
     }
 )  # fmt: skip
 #: "quite" intensifies as often as it softens ("quite futile"): not counted.
-_DROPPED_HEDGES = frozenset({"quite"})
+#: "indicate" reports evidence ("this acceptance indicates that"): it points
+#: to a conclusion rather than withholding commitment from it.
+_DROPPED_HEDGES = frozenset({"quite", "indicate", "indicates", "indicated"})
 
 
 def hedge_spans(doc) -> list[tuple[int, int]]:
@@ -565,6 +602,8 @@ def _hedge_here(text: str, a: int, b: int, toks) -> bool:
         if _sentence_is_question(text, b) or "than" in before[-2:] or "as" in before[-2:]:
             return False
         rest = [x for x in after if not x.endswith("ly") and x not in {"well", "also"}]
+        if len(rest) >= 2 and rest[0] == "have" and rest[1] != "been":
+            return False  # "could have mastered me": was able to, not softening
         if tok is not None and _is_passive_participle(tok.head):
             return tok.head.lower_ in _MAY_PASSIVE_HEDGE  # "could be obtained": ability
         return bool(rest) and rest[0] in _COULD_EPISTEMIC
@@ -575,6 +614,26 @@ def _hedge_here(text: str, a: int, b: int, toks) -> bool:
     if w in {"may", "might"}:
         if _v2._at_sentence_start(text, a) or _sentence_is_question(text, b):
             return False  # "May He stir us": a wish; "May I ...?": a request
+        if re.search(r"\bhow\b", re.split(r"[,;:.!?]", text[max(0, a - 160) : a])[-1], re.I):
+            return False  # "how much richer it might have been": exclamation
+        if len(after) >= 2 and after[0] == "have" and after[1] in _ABILITY_PARTICIPLES:
+            return False  # "any one might have seen": could have, not softening
+        if w == "may" and prev in {"we", "i", "you", "ye"} and nxt in _MAY_ABILITY_VERBS:
+            return False  # "we may trace some of the causes": we can
+        if w == "may" and prev in {"you", "ye", "thou"}:
+            return False  # "You may bury the frail tenement ..., but": permission, concession
+        if re.search(
+            r"\b(?:through|by|in|into|with|from|to)\s+(?:which|whom)\b",
+            text[max(0, a - 80) : a].split(",")[-1],
+            re.I,
+        ):
+            return False  # "a gateway through which the peoples may pass": can
+        if (
+            tok is not None
+            and tok.head.dep_ == "advcl"
+            and any(c.dep_ == "mark" and c.lower_ in {"that", "lest"} for c in tok.head.children)
+        ):
+            return False  # "that the name of saint may be synonymous": purpose
         nxt_raw = text[b:].lstrip()
         if w == "may" and (nxt in _INVERTED_SUBJECTS or nxt_raw[:1].isupper()):
             return False  # "And may He stir us": a wish, subject after the modal
@@ -582,7 +641,7 @@ def _hedge_here(text: str, a: int, b: int, toks) -> bool:
         if any(x in _PURPOSE_BEFORE for x in wider) or "that" in wider or "as" in before[-2:]:
             return False  # purpose, wish or concession: "that all the world may see",
             # "however disgraceful it may be", "as we may think proper"
-        if w == "may" and re.match(r"\s+(?:at any time|from time to time)\b", text[b:], re.I):
+        if w == "may" and re.match(r"\s*,?\s+(?:at any time|from time to time)\b", text[b:], re.I):
             return False  # "he may at any time convene them": permission
         if w == "may":
             if tok is not None:
@@ -599,9 +658,19 @@ def _hedge_here(text: str, a: int, b: int, toks) -> bool:
             return False  # "very often": emphasis
         if tok is not None and _past_clause(tok):
             return False  # "we sometimes faltered": what happened, not a claim
+        if tok is not None and _first_person_clause(tok):
+            return False  # "My heart has often melted": the writer's own life
+        if tok is None and prev in {"i", "we"}:
+            return False
         return True
     if w in {"almost", "nearly"}:
+        if tok is not None and tok.head.i > tok.i and tok.head.tag_ in {"VBD", "VBN"}:
+            return False  # "I almost agreed with him", "having nearly reached": it happened
+        if tok is None and nxt.endswith("ed"):
+            return False
         return nxt not in _PREPOSITIONS  # "almost in the very moments": emphasis
+    if w == "possible" and prev == "if":
+        return False  # "endeavour, if possible, to find": a condition, not a softened claim
     if w == "possibly":
         return prev not in _MODALS and prev not in {"not", "can't", "couldn't", "cannot"}
     if w in _EPISTEMIC_ADJECTIVES:
@@ -609,24 +678,41 @@ def _hedge_here(text: str, a: int, b: int, toks) -> bool:
             return True  # "will likely"
         return nxt in {"that", "to", "whether", "if"}  # "it is possible that"
     if w in {"feel", "felt"}:
-        if tok is not None:
-            nt = tok.nbor(1) if tok.i + 1 < len(tok.doc) else None
-            return nt is None or nt.pos_ not in {"ADJ", "ADV", "ADP"}  # "I felt cold"
-        return nxt in {"that", "it", "this", "there"}
+        if tok is not None:  # Hyland: "I feel that ...": a clause follows
+            return nxt == "that" or any(c.dep_ == "ccomp" for c in tok.children)
+        return nxt == "that"  # not "I felt a degree of freedom", "I felt cold"
     if w == "rather":  # Hyland: "rather" softens only a following adjective or adverb
         return (
             tok is not None
             and tok.i + 1 < len(tok.doc)
             and tok.doc[tok.i + 1].pos_ in {"ADJ", "ADV"}
         )
-    if w == "seemed":
+    if w in _v2._APPEAR | {"seem", "seems", "seemed"}:
+        if before[-2:] and before[-1] in {"may", "might"} and "as" in before:
+            return False  # "Strange as it may seem": a concession
+        if after[:2] in (["to", "him"], ["to", "her"], ["to", "them"]):
+            return False  # "did the institution seem to him": a character's view
+    if w in {"seemed", "appeared"}:
         return prev in {"it", "there", "this", "that"}  # not a character's look in a story
+    if w in _COGNITION and _sentence_is_question(text, b):
+        return False  # "Shall I believe that ...?": a question, not a softened claim
+    if w in {"suggested", "indicated"} and nxt == "by":
+        return False  # "the lessons suggested by the passages": prompted
     if w in _v2.HEDGE_VERBS_V2 and tok is not None and _is_passive_participle(tok):
         return False  # "reasons have been suggested": proposed, not softened
     if w in _FIRST_PERSON_ONLY:
         return prev in {"i", "we", "us", "one"}  # "which supposes that": not the writer
     if w == "think":
-        return nxt not in {"of", "about"}
+        return nxt not in _THINK_NOT_HEDGE  # "when I think how men go": consider
+    if w == "doubt" and ("impossible" in before or prev in {"not", "cannot", "never"}):
+        return False  # "It is impossible to doubt that": certainty
+    if (
+        w in {"believe", "think"}
+        and prev == "i"
+        and len(before) >= 2
+        and before[-2] in {"what", "which"}
+    ):
+        return False  # "what I believe": the writer's conviction, not a softener
     if w == "doubt" and tok is not None:
         return tok.pos_ == "VERB"
     return True
@@ -682,6 +768,23 @@ def assertion_spans(doc) -> list[tuple[int, int]]:
     return sorted(out)
 
 
+#: Verbs a following "certainly" describes ("knows certainly"): how someone
+#: knows, not the writer's own certainty.
+_KNOWING_VERBS = frozenset(
+    {"know", "see", "feel", "believe", "tell", "say", "understand", "perceive", "remember"}
+)
+
+
+def _in_condition(text: str, a: int) -> bool:
+    """Offset ``a`` sits in an if-clause ("but if all such necessarily
+    resulted"): a hypothetical asserts nothing (Hyland 2005)."""
+    clause = re.split(r"[,;:.!?()\u2014]", text[max(0, a - 200) : a])[-1]
+    clause = re.sub(
+        r"\b(?:as|even)\s+if\b", " ", clause, flags=re.IGNORECASE
+    )  # "as if": a comparison
+    return bool(re.search(r"\b(?:if|unless|whether)\b", clause, re.IGNORECASE))
+
+
 def _booster_here(text: str, a: int, b: int, toks) -> bool:
     w = text[a:b].lower()
     if " " in w:
@@ -690,11 +793,17 @@ def _booster_here(text: str, a: int, b: int, toks) -> bool:
     prev = before[-1] if before else ""
     if w == "necessarily" and prev == "not":
         return False  # "not necessarily" is a hedge (Hyland 2005)
+    if _in_condition(text, a):
+        return False
+    tok = toks.get(a) if toks is not None else None
+    if tok is not None and tok.i > 0 and w in {"certainly", "surely"}:
+        p = tok.doc[tok.i - 1]
+        if p.pos_ == "VERB" and _in_lemmas(p, _KNOWING_VERBS):
+            return False  # "knows certainly that": how a character knows
     if w not in _MANNER_CAPABLE:
         return True  # "most evidently" is still a booster
     if prev in _DEGREE_BEFORE:
         return False  # "so clearly as to exclude": manner or degree
-    tok = toks.get(a) if toks is not None else None
     if tok is None:
         nxt = _words_after(text, b, 1)
         return not (nxt and nxt[0].endswith("ed"))  # "clearly defined"
@@ -721,6 +830,13 @@ def _epistemic_must_spans(text: str, toks) -> list[tuple[int, int]]:
 def _must_epistemic(text: str, a: int, b: int, toks) -> bool:
     if _sentence_is_question(text, b):
         return False
+    if _in_condition(text, a) and not re.match(r"\s+have\b", text[b:]):
+        return False  # "if he must go"; "if ... as He must have thought" still concludes
+    clause = re.split(r"[,;:.!?]", text[max(0, a - 80) : a])[-1].lower()
+    if re.search(r"\b(?:duty|obligation|office|business)\b", clause):
+        return False  # "whose duty it must be to declare": a duty
+    if re.match(r"\s+be\s+(?:both\b|\w+ly\s+\w+\s+and\b)", text[b : b + 60], re.IGNORECASE):
+        return False  # "must be both serious and sensitive": what it ought to be
     tok = toks.get(a) if toks is not None else None
     if tok is None:  # without a parse: only the two unmistakable frames
         tail = text[b : b + 60].lower()
@@ -806,11 +922,13 @@ def _claim_here(text: str, a: int, b: int, phrase: str, toks) -> bool:
     nxt = after[0] if after else ""
     tight = text[b : b + 1]  # the character right after the marker
     if phrase == "thus":
-        if tight in ".!?;:" and not _v2._at_sentence_start(text, a):
-            return False  # "Let him rejoice even thus!": in this way
+        if tight in ".!?;:," and not _v2._at_sentence_start(text, a) and prev not in {"and", "but"}:
+            return False  # "Let him rejoice even thus!", "When left thus,": in this way
         if nxt in _THUS_DEGREE:
             return False  # "thus far", "thus early"
         tok = toks.get(a) if toks is not None else None
+        if tok is not None and _past_clause(tok) and not _v2._at_sentence_start(text, a):
+            return False  # "and thus ended her life": by that means, in a narrative
         if tok is not None and tok.i + 1 < len(tok.doc):
             nt = tok.doc[tok.i + 1]
             if nt.tag_ == "VBN" or (nt.pos_ == "ADV" and nt.lower_.endswith("ly")):
@@ -821,6 +939,8 @@ def _claim_here(text: str, a: int, b: int, phrase: str, toks) -> bool:
             return False
         return True
     if phrase == "hence":
+        if tight in ".!?;:," and not _v2._at_sentence_start(text, a):
+            return False  # "half a century hence.": from now
         return nxt not in {"from", "forth", "forward", "away"} and prev != "from"
     if phrase in {"this means", "which means"}:
         return prev not in {"by", "if", "what"}  # "by this means": by this method
@@ -877,40 +997,97 @@ _AUTHORITY_FIXED = (
 def authority_spans(doc) -> list[tuple[int, int]]:
     """Appeals to an outside source appeal_to_authority_density counts under
     FEATURE_SET=3."""
+    return [(a, b) for a, b, _ in _authority_places(doc)]
+
+
+def _authority_places(doc) -> list[tuple[int, int, bool]]:
+    """(start, end, named) for every appeal; ``named`` is True when the
+    source is a named one (a person, a named work, a quoted page), which is
+    what source_integration_style takes as bringing in a source."""
     text = doc.clean
     toks = _tokens_by_offset(doc)
     used = bytearray(len(text))
-    out: list[tuple[int, int]] = []
+    out: list[tuple[int, int, bool]] = []
 
-    def take(a: int, b: int) -> None:
+    def take(a: int, b: int, named: bool) -> None:
         if not any(used[a:b]):
             used[a:b] = b"\x01" * (b - a)
-            out.append((a, b))
+            out.append((a, b, named))
 
     for a, b, _ in _v2._longest_first(text, _AUTHORITY_FIXED):
-        take(a, b)
+        take(a, b, True)
     for m in re.finditer(r"(?<![\w'])(?:et al\b\.?|cf\.)", text):
-        take(*m.span())
+        take(*m.span(), True)
     for m in _v2._pattern("according to").finditer(text):
         a, b = m.span()
-        nxt = _words_after(text, b, 1)
-        if (_v2._at_sentence_start(text, a) or _v2._after_pause(text, a)) and not (
-            nxt and nxt[0] in _POSSESSIVES
-        ):
-            take(a, b)  # "According to the plan", ", according to the scriptures,"
+        if not (_v2._at_sentence_start(text, a) or _v2._after_pause(text, a)):
+            continue  # "administered according to the Gospel": in keeping with
+        source = _according_source(text, b, toks)
+        if source:
+            take(a, b, source == "named")  # "according to Dr. Pickering"
     for m in _v2._pattern("in the words of").finditer(text):
         a, b = m.span()
         nxt = text[b:].lstrip()[:1]
         if nxt.isupper() or _words_after(text, b, 1)[:1] in (["the"], ["one"]):
-            take(a, b)  # not "the words of institution"
+            take(a, b, nxt.isupper())  # not "the words of institution"
     for m in _WORD_RE.finditer(text):
         a, b = m.span()
         w = m.group(0)
         if w.lower() not in _REPORTING_VERBS | _REPORTING_PLURAL or w[0].isupper():
             continue  # a capital "States" is the noun
-        if _reports_source(text, a, b, w.lower(), toks):
-            take(a, b)
+        how = _reports_source(text, a, b, w.lower(), toks)
+        if how:
+            take(a, b, how == "named")
     return sorted(out)
+
+
+# "according to" names a source only when what follows is one: a person or a
+# named work ("according to Dr. Pickering", "according to the new
+# Constitution", "according to the scriptures"). In keeping with a standard,
+# a plan or a manner ("according to the best of his conscience", "according to
+# the terms", "according to time and opportunity", "according to which") it
+# appeals to no one (OED "according to", sense 1 vs. sense 2; Hyland 1999 on
+# attribution).
+#: Capitalised words after "according to" that are not sources: the
+#: theological "according to the flesh / the Spirit" (Rom. 1:3-4).
+_ACCORDING_NOT_SOURCE = frozenset({"spirit", "flesh"})
+#: Common nouns naming a source only as a body of authoritative writing.
+_ACCORDING_SOURCE_NOUNS = frozenset(
+    SOURCE_NOUNS
+    - {"text", "passage", "verse", "letter", "essay", "survey", "source", "document",
+       "research", "report", "father", "book"}
+)  # fmt: skip
+_DETERMINERS = frozenset({"the", "a", "an", "this", "that", "these", "those"})
+
+
+def _according_source(text: str, b: int, toks) -> str:
+    """ "named", "unnamed" or "" for the object of "according to" at ``b``."""
+    if _words_after(text, b, 1)[:1] and _words_after(text, b, 1)[0] in _POSSESSIVES:
+        return ""  # "according to his kind"
+    to_tok = toks.get(b - 2) if toks is not None else None
+    if to_tok is not None and to_tok.lower_ == "to":
+        obj = next((c for c in to_tok.children if c.dep_ == "pobj"), None)
+        if obj is None or obj.lower_ in _ACCORDING_NOT_SOURCE:
+            return ""
+        if obj.pos_ == "PROPN" and obj.text[:1].isupper():
+            if any(c.lower_ in {"this", "these", "that", "those"} for c in obj.children):
+                return ""
+            return "named"
+        if obj.lower_ in _ACCORDING_SOURCE_NOUNS:
+            return "unnamed"  # "according to the scriptures": a source, not named
+        return ""
+    # without a parse: the first word after an article must be capitalised
+    m = re.match(
+        r"\s*(?:(?:the|a|an)\s+)?(?:(?:new|old|holy|late|learned)\s+)?([A-Za-z]+)", text[b:]
+    )
+    if not m:
+        return ""
+    word = m.group(1)
+    if word.lower() in _ACCORDING_NOT_SOURCE or word.lower() in _DETERMINERS:
+        return ""
+    if word[:1].isupper():
+        return "named"
+    return "unnamed" if word.lower() in _ACCORDING_SOURCE_NOUNS else ""
 
 
 def _introduces_report(text: str, b: int) -> bool:
@@ -923,31 +1100,49 @@ def _introduces_report(text: str, b: int) -> bool:
     return bool(nxt) and nxt[0] in {"that", "in", "of", "so"}
 
 
-def _reports_source(text: str, a: int, b: int, w: str, toks) -> bool:
+#: Singular source nouns that pick out one known source ("Scripture
+#: teaches", "the Confession states"); "a study argues" names no one.
+_UNIQUE_SOURCES = frozenset(
+    {
+        "scripture", "bible", "gospel", "confession", "catechism", "creed", "apostle",
+        "psalmist", "prophet", "evangelist", "narrator", "former", "latter",
+    }
+)  # fmt: skip
+
+
+def _reports_source(text: str, a: int, b: int, w: str, toks) -> str:
+    """ "named" / "unnamed" when the reporting verb at text[a:b] attributes a
+    claim to a source ("Aristotle observes", "critics argue"), else ""."""
     tok = toks.get(a) if toks is not None else None
     if tok is None:  # without a parse: only after a source noun ("scholars argue")
         prev = _words_before(text, a, 1)
         if not prev or prev[0] not in SOURCE_NOUNS:
-            return False
-        return (w in _REPORTING_VERBS) == (not prev[0].endswith("s") or prev[0] in {"its"})
+            return ""
+        if (w in _REPORTING_VERBS) != (not prev[0].endswith("s") or prev[0] in {"its"}):
+            return ""
+        return "named" if prev[0] in _UNIQUE_SOURCES else "unnamed"
     if tok.pos_ != "VERB" or tok.tag_ not in {"VBZ", "VBP"}:
-        return False
+        return ""
     if not _introduces_report(text, b):
-        return False  # "God declares the sinner righteous": an act, not a report
+        return ""  # "God declares the sinner righteous": an act, not a report
     if (tok.tag_ == "VBZ") != (w in _REPORTING_VERBS):
-        return False
+        return ""
     subj = next((c for c in tok.children if c.dep_ == "nsubj"), None)
     if subj is None:
-        return False
+        return ""
     if subj.pos_ == "PROPN":
-        return subj.lower_ not in {"states"}
+        return "named" if subj.lower_ not in {"states"} else ""
     if subj.lower_ in SOURCE_NOUNS:
-        return True
+        if subj.lower_ in _UNIQUE_SOURCES or any(
+            c.pos_ == "PROPN" and c.dep_ in {"compound", "poss"} for c in subj.children
+        ):
+            return "named"
+        return "unnamed"  # "critics argue": a source, but no one in particular
     if tok.tag_ == "VBP":
-        return False  # plural: only "scholars argue", "critics contend" (above)
+        return ""  # plural: only "scholars argue", "critics contend" (above)
     if subj.lower_ in _PERSON_PRONOUNS:
-        return w != "says"  # "he says" is usually a speech tag in a story
-    return False
+        return "named" if w != "says" else ""  # "he says": usually a speech tag
+    return ""
 
 
 # ── Sources followed by the writer's own comment ─────────────────────────────
@@ -973,7 +1168,7 @@ _SCRIPTURE_REF = re.compile(r"\b(?:[1-3]\s?)?(?:" + _BIBLE_BOOKS + r")\.?\s+\d+:
 _QUOTED = re.compile(r"[\"“]([^\"“”]+)[\"”]")
 _QUOTE_FRAMES = frozenset(
     _REPORTING_VERBS
-    | {"provides", "reads", "puts", "calls", "defines", "describes", "adds", "remarks",
+    | {"provides", "reads", "puts", "defines", "describes", "adds", "remarks",
        "records", "tells", "warns", "speaks", "prays", "commands", "enjoins", "directs"}
 )  # fmt: skip
 _AMBIGUOUS_FRAMES = frozenset({"states", "claims", "notes", "calls", "reads", "puts", "records"})
@@ -993,13 +1188,34 @@ def _sentence_offsets(doc) -> list[tuple[int, int] | None]:
     return out
 
 
+#: A sentence the splitter left joined to the next ("political.--In the
+#: first"): quoting it would show two sentences as one.
+_JOINED_SENTENCES = re.compile(r"[a-z][.!?](?:--|\u2014)\s*[A-Z]")
+_PAREN_REF = re.compile(
+    r"\(\s*(?:see\s+|cf\.\s+)?(?:[1-3]\s?)?(?:" + _BIBLE_BOOKS + r")\.?\s+\d+:\d+"
+)
+
+
 def _citing_sentences_v3(doc) -> list[int]:
+    """Sentences that bring in a source. Under FEATURE_SET=3 the source must be
+    named or quoted (the definition shown to teachers): a named appeal
+    ("Aristotle observes", "according to Dr. Pickering"), a quotation framed by
+    a named speaker, or a scripture reference given with the words quoted or in
+    parentheses. A bare reference line ("Dan. 12:3."), a lead-in whose
+    quotation is missing ("As Whittier says-- ..."), unnamed critics and
+    "according to" meaning "in keeping with" bring in no source."""
     text = doc.clean
     toks = _tokens_by_offset(doc)
-    appeals = authority_spans(doc)
+    appeals = [(a, b) for a, b, named in _authority_places(doc) if named]
     citing = []
     for i, (sent, where) in enumerate(zip(doc.sentences, _sentence_offsets(doc), strict=True)):
-        if _SCRIPTURE_REF.search(sent) or re.search(r"\bcf\.\s+[A-Z]", sent):
+        if len(_WORD_RE.findall(sent)) < 5 or _JOINED_SENTENCES.search(sent):
+            continue
+        quoted = any(len(q.split()) >= 3 for q in _QUOTED.findall(sent))
+        if _PAREN_REF.search(sent) or (quoted and _SCRIPTURE_REF.search(sent)):
+            citing.append(i)
+            continue
+        if re.search(r"\bcf\.\s+[A-Z]", sent):
             citing.append(i)
             continue
         if where is None:
@@ -1008,25 +1224,39 @@ def _citing_sentences_v3(doc) -> list[int]:
         if any(a <= s < b for s, _ in appeals):
             citing.append(i)
             continue
-        if any(len(q.split()) >= 3 for q in _QUOTED.findall(sent)) and _has_quote_frame(
-            text, a, b, toks
-        ):
+        if quoted and _has_quote_frame(text, a, b, toks):
             citing.append(i)
     return citing
 
 
 def _has_quote_frame(text: str, a: int, b: int, toks) -> bool:
-    """A present-tense reporting verb in text[a:b] ("The former provides")."""
+    """A present-tense reporting verb in text[a:b] with a named speaker ("The
+    former provides", "says Lotze"); "the soul says" frames no source."""
     for m in _WORD_RE.finditer(text, a, b):
         w = m.group(0).lower()
         if w not in _QUOTE_FRAMES:
             continue
         tok = toks.get(m.start()) if toks is not None else None
         if tok is None:
-            if w not in _AMBIGUOUS_FRAMES:
+            prev = _words_before(text, m.start(), 1)
+            before = text[max(a, m.start() - 40) : m.start()].split()
+            if w not in _AMBIGUOUS_FRAMES and (
+                (prev and prev[0] in _PERSON_PRONOUNS)
+                or (before and before[-1][:1].isupper() and len(before) > 1)
+            ):
                 return True
         elif tok.tag_ == "VBZ":
-            return True
+            subj = next((c for c in tok.children if c.dep_ == "nsubj"), None)
+            if subj is None:  # "Augsburg Confession Article II defines": misparsed name
+                subj = next(
+                    (c for c in tok.lefts if c.dep_ == "compound" and c.pos_ == "PROPN"), None
+                )
+            if subj is not None and (
+                subj.pos_ == "PROPN"
+                or subj.lower_ in _PERSON_PRONOUNS
+                or subj.lower_ in _UNIQUE_SOURCES
+            ):
+                return True
     return False
 
 
@@ -1087,12 +1317,21 @@ _WHILE_TEMPORAL = frozenset(
     {"a", "an", "yet", "still", "young", "here", "there", "in", "at", "on", "with", "under"}
 )
 _CONCESSION_CUES = re.compile(
-    r"\b(may|might|could|of course|certainly|to be sure|it is true|no doubt|admittedly|granted)\b",
+    r"\b(may|might|could be|of course|certainly|to be sure|it is true|no doubt|admittedly"
+    r"|granted)\b",
     re.IGNORECASE,
 )
 
 
+#: "Whilst the Parliaments existed", "While thus engaged": time, not contrast.
+_WHILE_PAST_STATE = frozenset(
+    {"was", "were", "existed", "lived", "remained", "stayed", "continued", "lasted", "thus", "so"}
+)
+
+
 def _opens_with_contrast_v3(sentence: str) -> bool:
+    if not re.search(r"[.!?:;][\"'”’)\]_*]*\s*$", sentence) or _JOINED_SENTENCES.search(sentence):
+        return False  # a fragment or two sentences joined: not one whole sentence
     s = sentence.lstrip(" \"'\u201c\u2018([\u2014-")
     m = _CONTRAST_START_RE.match(s)
     if m:
@@ -1105,6 +1344,11 @@ def _opens_with_contrast_v3(sentence: str) -> bool:
             return False  # "And yet once more"
         if word in {"while", "whilst"} and (nxt in _WHILE_TEMPORAL or nxt.endswith("ing")):
             return False  # "while a slave", "while walking": time
+        if word in {"while", "whilst"}:
+            clause = re.split(r"[,;:]", s[m.end() :], maxsplit=1)[0]
+            cw = _WORD_RE.findall(clause.lower())
+            if any(w in _WHILE_PAST_STATE for w in cw[:5]) and not ({"true", "not"} & set(cw)):
+                return False  # "Whilst the Parliaments existed": while = during the time
         return True
     words = list(re.finditer(r"\S+", s))
     head = s[: words[min(len(words), 8) - 1].end()] if words else ""
@@ -1139,6 +1383,16 @@ _NOT_VERB_S = frozenset(
 )  # fmt: skip
 
 
+#: "Be it so", "Be they ever so": a concessive subjunctive, subject after "be".
+_SUBJECT_PRONOUNS = frozenset({"it", "they", "he", "she", "this", "that", "i", "we", "ye"})
+#: "Let X ..., and we should be at peace": "let" meaning "if" (Quirk et al.
+#: 1985, §15.30 on imperative-like conditions).
+_LET_CONDITION = re.compile(
+    r"[,;]\s*(?:and|then)\s+(?:we|you|it|they|he|she|i|there)\s+(?:should|would|shall|will|must|might)\b",
+    re.IGNORECASE,
+)
+
+
 def _is_imperative_v3(sentence: str) -> bool:
     words = re.findall(r"[A-Za-z]+(?:['’][A-Za-z]+)?", sentence)
     if not words or not re.match(r"\s*[A-Za-z]", sentence):
@@ -1146,7 +1400,18 @@ def _is_imperative_v3(sentence: str) -> bool:
     first = words[0].lower()
     if first not in _IMPERATIVE_VERBS:
         return False
+    if re.search(r"[\"”’]\s*$", sentence) and not re.search(r"[“\"]", sentence[:-1].rstrip()):
+        return False  # "Let me see you try it.”": the close of a character's speech
     second = words[1].lower() if len(words) > 1 else ""
+    if first == "be" and second in _SUBJECT_PRONOUNS:
+        return False  # "Be it so.": a concession, not a command
+    if first == "let":
+        if second == "me":
+            return False  # "Let me begin by ...": the writer announcing a move
+        if second != "us" and (
+            "but" in [w.lower() for w in words[2:6]] or _LET_CONDITION.search(sentence)
+        ):
+            return False  # "Let the noble teachers but dissent, it is no matter"
     if second in _FINITE_AFTER:
         return False  # "Love is patient", "Rest was ..."
     if first in _NOUN_TOO and second.endswith("s") and second not in _NOT_VERB_S:
