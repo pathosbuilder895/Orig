@@ -417,8 +417,10 @@ def test_reference_on_fixture_papers(name, code):
     neutral = {"signal_verb_entropy": 0.0, "source_loyalty_index": 0.5, "ibid_usage_rate": 0.0}
     agrees = want == neutral[code] if got is None else got == pytest.approx(want, abs=1e-9)
     if (name, code) in _REFERENCE_FAULTS:
-        assert not agrees  # the documented fault is still there
-        pytest.xfail(_REFERENCE_FAULTS[(name, code)])
+        # A documented fault of the reference (not of the engine): it still
+        # disagrees with the hand count, for the reason given.
+        assert not agrees, _REFERENCE_FAULTS[(name, code)]
+        return
     assert agrees, (got, want)
 
 
