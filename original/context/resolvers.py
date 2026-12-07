@@ -167,6 +167,15 @@ def resolve_genre(text: str, citation_data: CitationData | None = None) -> dict[
     2026-08-08. See
     docs/superpowers/specs/2026-08-08-genre-resolution-design.md.
     """
+    from ..features import feature_flags as _ff
+
+    # The genre rules and model were built on the old text handling, and the
+    # label is stored with the paper, so FEATURE_SET=3 must not move it.
+    with _ff.without_text_v3():
+        return _resolve_genre(text, citation_data)
+
+
+def _resolve_genre(text: str, citation_data: CitationData | None) -> dict[str, Any]:
     from .genre_mode import resolve_mode
 
     mode = resolve_mode()

@@ -85,6 +85,10 @@ def test_stamp_format_per_measurement_id():
         "fs2+para": "p1",
         "matter+para": "m1.p1",
         "fs2+matter+para": "m1.p1",
+        "fs3": "t1",
+        "fs3+matter": "t1.m1",
+        "fs3+para": "t1.p1",
+        "fs3+matter+para": "t1.m1.p1",
     }
 
 

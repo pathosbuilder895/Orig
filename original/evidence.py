@@ -77,6 +77,7 @@ from .features import paragraphs as _para
 from .features import pdf_reflow as _reflow
 from .features import preprocess as _pp
 from .features import prosodic, tier1, tier2, tier3, tier4, tier6
+from .features import text_rules as _text_rules
 from .features.baseline_scope import NOT_COMPARED_WORDS
 from .features.tier1 import TextDoc, _tokenize
 
@@ -460,7 +461,7 @@ def engine_view(text: str) -> EngineView | None:
     m = _msub(m_q, _pp._DOUBLE_QUOTE_BLOCK, _quote)
     m = _drop(m, _pp._PAREN_CITATION)
     m = _drop(m, _pp._SCRIPTURE_PAREN)
-    m = _drop(m, _pp._FOOTNOTE_SUPERSCRIPT)
+    m = _drop(m, _pp._footnote_re())
     m = _collapse(m, re.compile(r" {2,}"))
     m_p = m
     m = _msub(
@@ -504,6 +505,13 @@ def _phrase_spans(lower: str, phrases: Iterable[str]) -> list[tuple[int, int]]:
 
 
 def _token_spans(clean: str, vocabulary: set[str]) -> list[tuple[int, int]]:
+    if _ff.text_v3():  # TextDoc.words under FEATURE_SET=3 (features/text_rules.py)
+        return [
+            mt.span()
+            for mt in _text_rules._TOKEN.finditer(clean)
+            if _text_rules.is_word(mt.group(0))
+            and _text_rules.straight(mt.group(0)).lower() in vocabulary
+        ]
     return [
         mt.span()
         for mt in re.finditer(r"\b\w+(?:'\w+)?\b", clean)
@@ -727,13 +735,22 @@ def _abbreviations(view: EngineView):
     return "clean", sorted(spans)
 
 
+def _engine_word_count(text: str) -> int:
+    """Words in ``text`` by the engine's own word rule (``TextDoc.words``)."""
+    if _ff.text_v3():
+        return sum(1 for t in _text_rules.tokenize(text) if _text_rules.is_word(t))
+    return sum(1 for t in _tokenize(text) if t.isalpha())
+
+
 def _latinate_words(view: EngineView):
     spans = []
-    for mt in re.finditer(r"\b\w+(?:'\w+)?\b", view.clean.text):  # TextDoc's own tokenizer
-        word = mt.group(0)
+    v3 = _ff.text_v3()
+    token = _text_rules._TOKEN if v3 else re.compile(r"\b\w+(?:'\w+)?\b")  # TextDoc's own tokenizer
+    for mt in token.finditer(view.clean.text):
+        word = _text_rules.straight(mt.group(0)) if v3 else mt.group(0)
         low = word.lower()
         if (
-            word.isalpha()
+            (_text_rules.is_word(word) if v3 else word.isalpha())
             and low not in FUNCTION_WORDS
             and len(low) >= 3
             and prosodic._LATINATE_SUFFIXES.search(low)
@@ -757,6 +774,8 @@ def _paragraph_openers(view: EngineView):
         pos = mt.end()
     segments.append((pos, len(prose)))
     segments = [(a, b) for a, b in segments if prose[a:b].strip()]
+    if _ff.text_v3():  # headings are not paragraphs (features/text_rules.py)
+        segments = [(a, b) for a, b in segments if not _text_rules.is_heading_block(prose[a:b])]
     paragraphs = view.doc.paragraphs
     if len(segments) != len(paragraphs):
         return "prose", None
@@ -1202,7 +1221,7 @@ def measured_coverage(text: str, *, max_ranges: int = 5, preview_chars: int = 80
     can see what the numbers were taken from.
     """
     view = engine_view(text)
-    stored_words = sum(1 for t in _tokenize(text) if t.isalpha())  # the engine's word count rule
+    stored_words = _engine_word_count(text)
     if view is None:
         prose, _ = _pp.preprocess(text)
         return {

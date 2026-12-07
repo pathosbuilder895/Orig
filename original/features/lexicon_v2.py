@@ -46,6 +46,10 @@ import re
 from collections.abc import Iterable
 
 from ..constants import ASSERTION_WORDS, DISCOURSE_MARKERS, MODAL_VERBS, TRANSITION_PHRASES
+from . import feature_flags as _ff
+from . import text_rules as _text_rules
+
+_OLD_TOKEN = re.compile(r"\b\w+(?:'\w+)?\b")
 
 Span = tuple[int, int]
 
@@ -279,9 +283,12 @@ def modal_spans(doc) -> list[Span]:
     text = doc.clean
     tags = _tags(doc)
     out = []
-    for m in re.finditer(r"\b\w+(?:'\w+)?\b", text):
-        word = m.group(0)
-        if not word.isalpha() or word.lower() not in MODAL_VERBS:
+    v3 = _ff.text_v3()
+    token = _text_rules._TOKEN if v3 else _OLD_TOKEN
+    for m in token.finditer(text):
+        word = _text_rules.straight(m.group(0)) if v3 else m.group(0)
+        is_word = _text_rules.is_word(word) if v3 else word.isalpha()
+        if not is_word or word.lower() not in MODAL_VERBS:
             continue
         a, b = m.span()
         if _prev_word(text, a) in _DETERMINERS:

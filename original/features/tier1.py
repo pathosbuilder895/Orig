@@ -10,6 +10,7 @@ import re
 
 from ..constants import FUNCTION_WORDS, MODAL_VERBS, PASSIVE_PATTERNS, STOP_WORDS
 from . import feature_flags as _ff
+from . import text_rules as _text_rules
 
 # ── TextDoc: lightweight NLP container ──────────────────────────────────────
 
@@ -21,10 +22,20 @@ class TextDoc:
         self.raw = text
         self.text = text  # alias — used by tension_arc via pipeline
         self.clean = _clean(text)
-        self.sentences: list[str] = _split_sentences(self.clean)
-        self.paragraphs: list[list[str]] = _split_paragraphs(text)
-        self.tokens: list[str] = _tokenize(self.clean)
-        self.words: list[str] = [t for t in self.tokens if t.isalpha()]
+        if _ff.text_v3():  # FEATURE_SET=3: corrected text handling
+            self.sentences: list[str] = _text_rules.sentences_of(text)
+            self.paragraphs: list[list[str]] = _text_rules.paragraphs_of(text)
+            self.tokens: list[str] = _text_rules.tokenize(self.clean)
+            # One spelling per word whichever apostrophe was typed ("don’t" is
+            # "don't"), so word lists match either.
+            self.words: list[str] = [
+                _text_rules.straight(t) for t in self.tokens if _text_rules.is_word(t)
+            ]
+        else:
+            self.sentences = _split_sentences(self.clean)
+            self.paragraphs = _split_paragraphs(text)
+            self.tokens = _tokenize(self.clean)
+            self.words = [t for t in self.tokens if t.isalpha()]
         self.lower_words: list[str] = [w.lower() for w in self.words]
         self.word_count: int = len(self.words)
         self.sentence_count: int = len(self.sentences)
@@ -107,7 +118,10 @@ def _split_paragraphs(text: str) -> list[list[str]]:
 
 
 def _tokenize(text: str) -> list[str]:
-    """Simple word-boundary tokenizer that preserves apostrophes."""
+    """Simple word-boundary tokenizer that preserves apostrophes (under
+    FEATURE_SET=3 a curly apostrophe too: features/text_rules.py)."""
+    if _ff.text_v3():
+        return _text_rules.tokenize(text)
     return re.findall(r"\b\w+(?:'\w+)?\b", text)
 
 
