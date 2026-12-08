@@ -106,6 +106,8 @@
   /* global: hide scrollbars */
 *::-webkit-scrollbar{width:0;height:0;display:none;}
 *{scrollbar-width:none;-ms-overflow-style:none;}
+  /* The fixed demo banner must not cover a heading reached by #side-by-side. */
+  #side-by-side{scroll-margin-top:calc(var(--demo-ribbon-h) + 1.2rem);}
 </style>
 </head>
 <body class="demo-paper">

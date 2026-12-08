@@ -209,7 +209,7 @@
   /* The paper, opened at an example */
   .mid.reading>*:not(#reader){display:none;}
   .reader{padding:0 1.5rem 1.6rem;}
-  .rd-top{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;position:sticky;top:-.6rem;z-index:2;margin:0 -1.5rem;padding:.9rem 1.5rem;background:rgba(10,16,36,.97);border-radius:18px 18px 0 0;border-bottom:1px solid var(--line-soft);}
+  .rd-top{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;position:sticky;top:-.6rem;z-index:2;margin:0 -1.5rem;padding:.9rem 1.5rem;background:#0a1024;box-shadow:0 6px 14px rgba(5,8,20,.65);border-radius:18px 18px 0 0;border-bottom:1px solid var(--line-soft);}
   .rd-back{border:1px solid rgba(201,160,40,.5);background:none;color:var(--gold-2);border-radius:16px;padding:.35rem .95rem;font-family:var(--body);font-size:.9rem;cursor:pointer;}
   .rd-meta{font-size:.82rem;color:var(--dim);}
   .rd-title{font-family:var(--display);font-weight:500;font-size:1.4rem;color:var(--cream);margin-top:1rem;}
@@ -585,12 +585,12 @@
       $('show-right-sub').textContent=''; return;
     }
     const row=(h,i,kind)=>{const t=tierOf(h.code);
-      return '<li class="gl-row" data-code="'+h.code+'"><a class="gl-link" tabindex="0" role="button" data-code="'+h.code+'" aria-label="'+(kind==='diff'?'Looks different: ':'Still like them: ')+esc(h.name)+'">'+
+      return '<li class="gl-row" data-code="'+h.code+'"><a class="gl-link" tabindex="0" role="button" data-code="'+h.code+'" aria-label="'+(kind==='diff'?'Looks different: ':'Still like him: ')+esc(h.name)+'">'+
         (kind==='diff'?'<span class="gl-ic q" aria-hidden="true">?</span>':'<span class="gl-ic ok" aria-hidden="true">✓</span>')+
         '<span class="gl-txt"><span class="gl-nm">'+esc(h.name)+'</span><span class="gl-sub">'+esc(t.word)+' · this paper '+h.T+' · past '+(h.LO===h.HI?h.LO:h.LO+' to '+h.HI)+' '+esc(h.unit)+'</span></span></a></li>';};
     body.innerHTML='<div class="hl-bal"><span class="d">'+DIFF.length+' habits on the list</span><span class="s">'+SAME.length+' held steady</span></div>'+
       '<h3 class="d">LOOKS DIFFERENT</h3><ul class="gl-list">'+DIFF.map((h,i)=>row(h,i,'diff')).join('')+'</ul>'+
-      '<h3 class="s">STILL LIKE THEM</h3><ul class="gl-list">'+SAME.map((h,i)=>row(h,i,'same')).join('')+'</ul>'+
+      '<h3 class="s">STILL LIKE HIM</h3><ul class="gl-list">'+SAME.map((h,i)=>row(h,i,'same')).join('')+'</ul>'+
       '<p class="hl-foot">Original found '+nDiff+' of the '+OF.compared+' habits it compared outside James’s usual range; these five are furthest from it. Click a tier on the left to see any of the others.</p>';
     $('show-right-sub').textContent=DIFF.length+' ? · '+SAME.length+' ✓';
   })();
