@@ -20,6 +20,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+from collections.abc import Mapping
 from pathlib import Path
 from types import MappingProxyType
 from typing import Any
@@ -53,11 +54,48 @@ def load(path: Path = DATA_PATH) -> tuple[dict[str, tuple[float, float]], dict[s
     return out, doc.get("provenance", {})
 
 
-# A missing file means "no fs3 bounds yet" (every habit keeps NORM_BOUNDS), so
-# the calibration script can run before its first output exists. The file is
-# committed, and tests/test_norm_bounds_fs3.py fails if it is not there.
-_BOUNDS, PROVENANCE = load() if DATA_PATH.exists() else ({}, {})
-NORM_BOUNDS_V3: MappingProxyType[str, tuple[float, float]] = MappingProxyType(_BOUNDS)
+# The table is read on first fs3 use, not at import: pipeline imports this
+# module for every measurement, so a broken file must not break v1 or fs2
+# extraction. A missing file means "no fs3 bounds yet" (every habit keeps
+# NORM_BOUNDS), so the calibration script can run before its first output
+# exists. The file is committed, and tests/test_norm_bounds_fs3.py fails if it
+# is not there. ``NORM_BOUNDS_V3`` and ``PROVENANCE`` stay module attributes
+# (served by ``__getattr__`` below); a test may still monkeypatch
+# ``NORM_BOUNDS_V3``, and the functions here read the patched value.
+_CACHE: tuple[MappingProxyType[str, tuple[float, float]], dict[str, Any]] | None = None
+
+
+def _loaded() -> tuple[MappingProxyType[str, tuple[float, float]], dict[str, Any]]:
+    """(table, provenance), read from ``DATA_PATH`` once and cached. Raises
+    ValueError naming the file when it is not a valid fs3 bounds file."""
+    global _CACHE
+    if _CACHE is None:
+        path = DATA_PATH
+        if path.exists():
+            try:
+                found, provenance = load(path)
+            except (ValueError, KeyError, TypeError) as exc:
+                raise ValueError(
+                    f"fs3 bounds file {path} could not be read ({type(exc).__name__}: {exc}); "
+                    "FEATURE_SET=3 cannot measure without it"
+                ) from exc
+        else:
+            found, provenance = {}, {}
+        _CACHE = (MappingProxyType(found), provenance)
+    return _CACHE
+
+
+def _table() -> Mapping[str, tuple[float, float]]:
+    patched = globals().get("NORM_BOUNDS_V3")
+    return patched if patched is not None else _loaded()[0]
+
+
+def __getattr__(name: str) -> Any:
+    if name == "NORM_BOUNDS_V3":
+        return _loaded()[0]
+    if name == "PROVENANCE":
+        return _loaded()[1]
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
 def bounds_digest() -> str:
@@ -72,7 +110,7 @@ def bounds_digest() -> str:
     result keeps every stored fs3 measurement current. ``NORM_BOUNDS`` itself
     is not in it because it never changes (constants.py)."""
     canon = json.dumps(
-        {code: [float(lo), float(hi)] for code, (lo, hi) in sorted(NORM_BOUNDS_V3.items())},
+        {code: [float(lo), float(hi)] for code, (lo, hi) in sorted(_table().items())},
         sort_keys=True,
         separators=(",", ":"),
     )
@@ -82,7 +120,7 @@ def bounds_digest() -> str:
 def bounds_for(code: str, v3: bool) -> tuple[float, float] | None:
     """The bounds of ``code`` under fs3 (``v3``) or not; None when it has none."""
     if v3:
-        found = NORM_BOUNDS_V3.get(code)
+        found = _table().get(code)
         if found is not None:
             return found
     return NORM_BOUNDS.get(code)
@@ -91,7 +129,7 @@ def bounds_for(code: str, v3: bool) -> tuple[float, float] | None:
 def bounds(code: str) -> tuple[float, float]:
     """The bounds of ``code`` for the measurement in force (KeyError if none)."""
     if _ff.text_v3():
-        found = NORM_BOUNDS_V3.get(code)
+        found = _table().get(code)
         if found is not None:
             return found
     return NORM_BOUNDS[code]
