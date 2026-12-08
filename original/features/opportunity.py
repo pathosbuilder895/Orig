@@ -203,13 +203,28 @@ OPPORTUNITY_FEATURES: Mapping[str, OpportunityFeature] = _Registry()
 _INDEX = {code: i for i, code in enumerate(ALL_FEATURE_CODES)}
 
 
-def opportunity_counts(text: str) -> dict[str, int]:
-    """{feature code: opportunities in this text} for every registered feature."""
-    prose, citation_data = preprocess(text)
-    doc = TextDoc(prose)
+def counts_for(doc: TextDoc, citation_data: CitationData) -> dict[str, int]:
+    """{feature code: opportunities} for every registered feature, read from an
+    already prepared paper (``preprocess``'s prose as a ``TextDoc`` and its
+    citation data), so a caller that has them does not parse the text again."""
     return {
         code: int(spec.count(doc, citation_data)) for code, spec in OPPORTUNITY_FEATURES.items()
     }
+
+
+def opportunity_counts(text: str) -> dict[str, int]:
+    """{feature code: opportunities in this text} for every registered feature."""
+    prose, citation_data = preprocess(text)
+    return counts_for(TextDoc(prose), citation_data)
+
+
+def below_floor(counts: Mapping[str, int]) -> frozenset[str]:
+    """The registered features ``counts`` gives fewer opportunities than their
+    floor (at least 1): the ones whose extractor returned its placeholder.
+    The same rule as ``mask_from_counts`` at its default ``min_count=1``."""
+    return frozenset(
+        code for code, spec in OPPORTUNITY_FEATURES.items() if counts[code] < max(1, spec.floor)
+    )
 
 
 def mask_from_counts(counts: dict[str, int], min_count: int = 1) -> np.ndarray:

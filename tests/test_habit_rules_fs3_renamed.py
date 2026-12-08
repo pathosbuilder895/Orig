@@ -393,15 +393,25 @@ def test_evidence_quotes_exactly_the_counted_pronouns():
 
 @needs_spacy
 def test_fs3_values_inside_their_bounds():
-    from original.constants import NORM_BOUNDS
+    """On the scale of the bounds in force under fs3 (features/norm_v3.py: the
+    fs3 table where a habit has an entry, NORM_BOUNDS otherwise).
+
+    The fs3 table's bounds are the calibration corpus's P05/P95 with a 5%
+    margin, so a real paper can sit past either end and is clipped there:
+    this 93-word paper has no article omissions (0.0, under lo = P05) and,
+    with few nouns, a high noun concentration (above hi). What must hold is
+    the scale: every value within one bound width of its bounds, which a
+    units slip (a share read as a rate per 100 words) would break."""
+    from original.features import norm_v3
 
     with ff.measuring("fs3"):
         raw = extract_raw_features(PAPER)
-    for code in (
-        "article_omission_rate",
-        "semantic_field_concentration",
-        "structural_centrist_penalty",
-        "pronoun_ambiguity_rate",
-    ):
-        lo, hi = NORM_BOUNDS[code]
-        assert lo <= raw[code] <= hi, code
+        for code in (
+            "article_omission_rate",
+            "semantic_field_concentration",
+            "structural_centrist_penalty",
+            "pronoun_ambiguity_rate",
+        ):
+            lo, hi = norm_v3.bounds(code)
+            width = hi - lo
+            assert lo - width <= raw[code] <= hi + width, code

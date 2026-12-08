@@ -197,3 +197,130 @@ def test_script_clipped_share():
     cal = _script()
     values = np.array([0.0, 0.5, 1.0, 2.0])
     assert cal.clipped_share(values, 0.1, 1.5) == 0.5
+
+
+# ── Nothing to measure: the bounds midpoint under fs3 only ─────────────────
+
+#: Too short for most registered habits: no citations, no hedges, one paragraph.
+SHORT = "I think so. It is fine."
+
+
+def test_fs3_unmeasured_habits_read_the_middle_of_the_scale():
+    from original.features.opportunity import OPPORTUNITY_FEATURES, opportunity_counts
+
+    with ff.measuring("fs3"):
+        counts = opportunity_counts(SHORT)
+        raw, unmeasured = pipeline.extract_raw_and_unmeasured(SHORT)
+        feats = pipeline.extract_features(SHORT)
+        want = {c for c, s in OPPORTUNITY_FEATURES.items() if counts[c] < max(1, s.floor)}
+        assert unmeasured == want
+        # The two the calibration found reading off the middle before.
+        assert {"transition_predictability", "filler_hedge_cluster_rate"} <= unmeasured
+        for code in unmeasured:
+            lo, hi = norm_v3.bounds(code)
+            assert raw[code] == (lo + hi) / 2, code
+            assert feats[code] == pytest.approx(0.5, abs=1e-12), code
+        assert pipeline.extract_raw_features(SHORT) == raw
+
+
+def test_fs3_measured_habits_are_not_touched(monkeypatch):
+    """A habit with enough opportunities keeps the extractor's own value."""
+    with ff.measuring("fs3"):
+        raw, unmeasured = pipeline.extract_raw_and_unmeasured(TEXT)
+        monkeypatch.setattr(pipeline, "_below_floor", lambda _counts: frozenset())
+        own = pipeline.extract_raw_features(TEXT)
+    assert unmeasured
+    for code in own:
+        if code not in unmeasured:
+            assert raw[code] == own[code], code
+
+
+@pytest.mark.parametrize("measurement", ["v1", "fs2", "fs2+matter+para"])
+def test_not_fs3_never_reads_opportunities(monkeypatch, measurement):
+    """v1 and fs2 keep the extractors' placeholders: the opportunity counts
+    are never even computed there, so their vectors are unchanged."""
+
+    def boom(*_a, **_k):
+        raise AssertionError("opportunity counts read outside fs3")
+
+    with ff.measuring(measurement):
+        before = pipeline.extract_features(SHORT)
+        monkeypatch.setattr(pipeline, "_counts_for", boom)
+        monkeypatch.setattr(pipeline, "_below_floor", boom)
+        raw, unmeasured = pipeline.extract_raw_and_unmeasured(SHORT)
+        assert unmeasured == frozenset()
+        assert pipeline.extract_features(SHORT) == before
+        # transition_predictability's 0.5 "nothing to compare" placeholder,
+        # through NORM_BOUNDS as before.
+        assert raw["transition_predictability"] == 0.5
+
+
+def test_evidence_says_nothing_to_measure_under_fs3_only():
+    code = "ibid_usage_rate"  # whole-text, plain unit, no citations in SHORT
+    past = [("past paper 1", TEXT), ("past paper 2", SHORT)]
+    for fast in (False, True):
+        ev._light_raw.cache_clear()
+        ev._paper_values.cache_clear()
+        with ff.measuring("fs3"):
+            kw = {}
+            if fast:
+                vec = [pipeline.extract_features(t) for t in (SHORT, TEXT, SHORT)]
+                kw = {"submission_vector": vec[0], "baseline_vectors": vec[1:]}
+            entry = {e["code"]: e for e in ev.build_all_features(SHORT, past, **kw)}[code]
+        assert entry["kind"] == "whole_text", fast
+        assert entry["plain_note"] == ev.NOTHING_TO_MEASURE_NOTE, fast
+        assert "plain" not in entry, fast
+        assert entry["engine_scale"]["this_paper"] == pytest.approx(0.5), fast
+    ev._light_raw.cache_clear()
+    ev._paper_values.cache_clear()
+    with ff.measuring("v1"):
+        entry = {e["code"]: e for e in ev.build_all_features(SHORT, past)}[code]
+    assert entry.get("plain_note") != ev.NOTHING_TO_MEASURE_NOTE
+    assert "plain" in entry
+
+
+# ── Anything keyed or stamped on an fs3 vector follows the bounds ──────────
+
+
+def test_bounds_digest_follows_lo_and_hi_only(monkeypatch):
+    digest = norm_v3.bounds_digest()
+    assert len(digest) == 64
+    same = {c: (float(lo), float(hi)) for c, (lo, hi) in norm_v3.NORM_BOUNDS_V3.items()}
+    monkeypatch.setattr(norm_v3, "NORM_BOUNDS_V3", same)
+    assert norm_v3.bounds_digest() == digest
+    lo, hi = same[ANY_V3]
+    monkeypatch.setattr(norm_v3, "NORM_BOUNDS_V3", {**same, ANY_V3: (lo, hi * 2 + 1)})
+    assert norm_v3.bounds_digest() != digest
+
+
+def test_vector_cache_key_holds_the_bounds_under_fs3_only(monkeypatch):
+    from validation import vector_cache
+
+    keys = {}
+    for measurement in ("v1", "fs2", "fs3"):
+        with ff.measuring(measurement):
+            keys[measurement] = vector_cache.vector_cache_key("a", "tfidf")
+    lo, hi = norm_v3.NORM_BOUNDS_V3[ANY_V3]
+    monkeypatch.setattr(
+        norm_v3, "NORM_BOUNDS_V3", {**norm_v3.NORM_BOUNDS_V3, ANY_V3: (lo, hi * 2 + 1)}
+    )
+    for measurement in ("v1", "fs2"):
+        with ff.measuring(measurement):
+            assert vector_cache.vector_cache_key("a", "tfidf") == keys[measurement]
+    with ff.measuring("fs3"):
+        assert vector_cache.vector_cache_key("a", "tfidf") != keys["fs3"]
+
+
+# ── The minimum-papers rule ────────────────────────────────────────────────
+
+
+def test_script_needs_100_measured_papers():
+    cal = _script()
+    assert cal.MIN_PAPERS == 100
+
+
+def test_committed_table_rests_on_enough_papers():
+    doc = json.loads(norm_v3.DATA_PATH.read_text())
+    for code, entry in doc["bounds"].items():
+        assert entry["n"] >= _script().MIN_PAPERS, code
+    assert "citation_style_consistency" not in doc["bounds"]

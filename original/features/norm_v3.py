@@ -17,6 +17,7 @@ edited.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 from pathlib import Path
@@ -57,6 +58,25 @@ def load(path: Path = DATA_PATH) -> tuple[dict[str, tuple[float, float]], dict[s
 # committed, and tests/test_norm_bounds_fs3.py fails if it is not there.
 _BOUNDS, PROVENANCE = load() if DATA_PATH.exists() else ({}, {})
 NORM_BOUNDS_V3: MappingProxyType[str, tuple[float, float]] = MappingProxyType(_BOUNDS)
+
+
+def bounds_digest() -> str:
+    """SHA-256 (hex) of the fs3 bounds in force: every habit's (lo, hi) from
+    ``NORM_BOUNDS_V3``, in a canonical order and spelling. A stored or cached
+    fs3 vector holds values normalised through these bounds, so anything that
+    keys or stamps one carries this digest (``rules_stamp.stamp``,
+    ``validation/vector_cache.py``) and goes stale when a bound moves.
+
+    Only lo and hi enter it: the file's provenance, percentiles and paper
+    counts change no measurement, so re-running the calibration with the same
+    result keeps every stored fs3 measurement current. ``NORM_BOUNDS`` itself
+    is not in it because it never changes (constants.py)."""
+    canon = json.dumps(
+        {code: [float(lo), float(hi)] for code, (lo, hi) in sorted(NORM_BOUNDS_V3.items())},
+        sort_keys=True,
+        separators=(",", ":"),
+    )
+    return hashlib.sha256(canon.encode("utf-8")).hexdigest()
 
 
 def bounds_for(code: str, v3: bool) -> tuple[float, float] | None:

@@ -35,6 +35,8 @@ from ..constants import (
 from . import feature_flags as _ff
 from .baseline_scope import NOT_COMPUTED_FOR_BASELINES
 from .norm_v3 import bounds as _bounds
+from .opportunity import below_floor as _below_floor
+from .opportunity import counts_for as _counts_for
 from .preprocess import preprocess  # backmatter strip + citation data
 from .prosodic import extract_prosodic  # Tiers 13–15
 from .tier1 import TextDoc, extract_tier1
@@ -139,12 +141,36 @@ def extract_raw_features(
     keystroke_data: dict | None = None,
 ) -> dict[str, float]:
     """
-    Every base feature's raw extractor value, before ``NORM_BOUNDS``.
+    Every base feature's raw value, before ``NORM_BOUNDS``.
 
     ``extract_features`` is exactly ``_normalise`` over this dict plus the
     comparison placeholders, so the two can never drift apart. The staff
     evidence pages (ADR-013) use the raw values to show plain units.
+
+    Not every value is a measurement. A habit that is switched off (Tier 17
+    without keystroke data, Tier 18 while disabled) holds the midpoint of its
+    bounds, which reads 0.5 on the 0-1 scale. Under ``FEATURE_SET=3`` so does
+    every habit registered in ``opportunity.OPPORTUNITY_FEATURES`` whose paper
+    gave it fewer opportunities than its floor ("nothing to measure"), instead
+    of the extractor's own placeholder: that placeholder mapped through the
+    fs3 bounds could read anywhere on the scale (0.5 for
+    ``transition_predictability`` read 1.0; 0.0 for
+    ``filler_hedge_cluster_rate`` read 0). ``extract_raw_and_unmeasured``
+    also says which habits those are; under v1 and FEATURE_SET=2 nothing
+    changes and that set is always empty.
     """
+    return extract_raw_and_unmeasured(text, keystroke_data)[0]
+
+
+def extract_raw_and_unmeasured(
+    text: str,
+    keystroke_data: dict | None = None,
+) -> tuple[dict[str, float], frozenset[str]]:
+    """``(extract_raw_features(text), unmeasured)``: ``unmeasured`` names the
+    habits set to their bounds midpoint because the paper gave them nothing to
+    measure (under ``FEATURE_SET=3`` only; empty otherwise). The opportunity
+    counts are read from the same ``preprocess`` output and ``TextDoc`` as the
+    extraction, so the text is not prepared or parsed twice."""
     # ── Preprocessing: strip back-matter + clean citations from prose ─────────
     prose, citation_data = preprocess(text)
 
@@ -165,6 +191,16 @@ def extract_raw_features(
     raw["catastrophe_index"] = _extract_catastrophe_index(doc)  # Tier 12
     raw.update(extract_prosodic(doc))  # Tiers 13–15 (15 features)
     raw.update(extract_tier16(citation_data))  # Tier 16 — Citation Fingerprint
+
+    # FEATURE_SET=3: a registered habit with nothing to measure gets the
+    # midpoint of its bounds (0.5 after normalisation), as Tier 17/18 below do
+    # when off, never the extractor's placeholder (features/opportunity.py).
+    unmeasured: frozenset[str] = frozenset()
+    if _ff.text_v3():
+        unmeasured = _below_floor(_counts_for(doc, citation_data))
+        for code in unmeasured:
+            lo, hi = _bounds(code)
+            raw[code] = (lo + hi) / 2
 
     # Tier 18 — Uniformity (second-moment generation-artifact signal)
     # Disabled by default pending gates G2b/G6 (design spec §8). When
@@ -190,7 +226,7 @@ def extract_raw_features(
             lo, hi = _bounds(code)
             raw[code] = (lo + hi) / 2  # midpoint → 0.5 after normalisation
 
-    return raw
+    return raw, unmeasured
 
 
 def extract_features(

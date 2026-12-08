@@ -73,6 +73,7 @@ def _sample(text="paper", extra=None, rules=None):
 
 
 def test_stamp_format_per_measurement_id():
+    bounds = f"b{rs.bounds_tag()}"  # the fs3 bounds digest (features/norm_v3.py)
     assert paragraphs.RULES_VERSION == paragraphs.UNSTAMPED_RULES_VERSION == 1
     assert rs.stamp("v1") is None and rs.stamp("fs2") is None
     assert rs.stamp("matter") == rs.stamp("fs2+matter") == 1  # as stored before
@@ -85,10 +86,10 @@ def test_stamp_format_per_measurement_id():
         "fs2+para": "p1",
         "matter+para": "m1.p1",
         "fs2+matter+para": "m1.p1",
-        "fs3": "t1",
-        "fs3+matter": "t1.m1",
-        "fs3+para": "t1.p1",
-        "fs3+matter+para": "t1.m1.p1",
+        "fs3": f"t1.{bounds}",
+        "fs3+matter": f"t1.{bounds}.m1",
+        "fs3+para": f"t1.{bounds}.p1",
+        "fs3+matter+para": f"t1.{bounds}.m1.p1",
     }
 
 

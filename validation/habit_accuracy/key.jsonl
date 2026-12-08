@@ -8806,3 +8806,1197 @@
 {"id": "5c4046b98ac16e6e", "label": "no", "by": "resolved", "why": "tie broken by the rules in labelling_brief.md"}
 {"id": "fcf49b78aee38359", "label": "no", "by": "resolved", "why": "tie broken by the rules in labelling_brief.md"}
 {"id": "45cb874b00dac3b2", "label": "no", "by": "resolved", "why": "tie broken by the rules in labelling_brief.md"}
+{"id": "c15955cfe4051fd5", "label": "yes", "by": "A", "why": "additive also adds to prior point"}
+{"id": "78b0ee69e12132a4", "label": "yes", "by": "A", "why": "similarity link adding parallel point"}
+{"id": "3f7ff020efe60d5a", "label": "no", "by": "A", "why": "idiom it will be as well = advisable"}
+{"id": "f233d42760d91d9c", "label": "yes", "by": "A", "why": "and also/moreover links clauses, adding point"}
+{"id": "9142ce653a9b7b90", "label": "yes", "by": "A", "why": "additive also at clause level"}
+{"id": "091a5f4c2c5b3cf1", "label": "yes", "by": "A", "why": "and also/moreover links clauses, adding point"}
+{"id": "5ae011ead5a0bf8d", "label": "yes", "by": "A", "why": "additive also adds to prior point"}
+{"id": "5fc6088fcd2878ab", "label": "yes", "by": "A", "why": "also as sentence-level additive adverb"}
+{"id": "d46481db12bb5b30", "label": "yes", "by": "A", "why": "additive also adds to prior point"}
+{"id": "491895e449c25152", "label": "no", "by": "A", "why": "inside coordinated object phrase, not a link"}
+{"id": "316033cf5554841d", "label": "no", "by": "A", "why": "likewise = similarly, manner adverb, not a link"}
+{"id": "28d310940d414f16", "label": "yes", "by": "A", "why": "moreover adds a point"}
+{"id": "a4395a053c488924", "label": "yes", "by": "A", "why": "additive also adds to prior point"}
+{"id": "0d2259b5f3300173", "label": "no", "by": "A", "why": "not only/but also inside a noun phrase"}
+{"id": "0d483cf0f46fcc26", "label": "yes", "by": "A", "why": "moreover adds a point"}
+{"id": "c1f4510e660331e2", "label": "yes", "by": "A", "why": "moreover adds a point"}
+{"id": "ad376cbb3d71dd22", "label": "yes", "by": "A", "why": "additive also adds to prior point"}
+{"id": "35f73ec1d1d16e93", "label": "yes", "by": "A", "why": "moreover adds a point"}
+{"id": "6ff625239c6cda63", "label": "yes", "by": "A", "why": "additive also adds to prior point"}
+{"id": "dbafd0270005afa3", "label": "yes", "by": "A", "why": "also as sentence-level additive adverb"}
+{"id": "1450377074e9d3cc", "label": "yes", "by": "A", "why": "as well = too, adds to elliptical clause"}
+{"id": "0b0bd7cdaa53278e", "label": "no", "by": "A", "why": "such as well beseemeth = befits well, not additive"}
+{"id": "05b20c5f06aac9ec", "label": "yes", "by": "A", "why": "similarity link adding parallel point"}
+{"id": "af57c8a02b4d62ad", "label": "yes", "by": "A", "why": "additive also at clause level"}
+{"id": "97ec67c03c9dcc5c", "label": "yes", "by": "A", "why": "additive also adds to prior point"}
+{"id": "ec8e35230af98f4c", "label": "yes", "by": "A", "why": "similarity link adding parallel point"}
+{"id": "f4d642033a029b4a", "label": "yes", "by": "A", "why": "and also/moreover links clauses, adding point"}
+{"id": "2590d0cdadb56a75", "label": "yes", "by": "A", "why": "additive also at clause level"}
+{"id": "fc16a070fa61d95f", "label": "yes", "by": "A", "why": "moreover adds a point"}
+{"id": "547e2c29c0d77085", "label": "yes", "by": "A", "why": "not only/but also linking two clauses"}
+{"id": "5930e5128221bba2", "label": "no", "by": "A", "why": "moreover inside a list noun phrase"}
+{"id": "3f08c29e206655b6", "label": "yes", "by": "A", "why": "additive also at clause level"}
+{"id": "501836b6f9daccd2", "label": "yes", "by": "A", "why": "similarity link adding parallel point"}
+{"id": "87bde6dbbaf59671", "label": "yes", "by": "A", "why": "and also/moreover links clauses, adding point"}
+{"id": "9878b3696ac12143", "label": "yes", "by": "A", "why": "additive also adds to prior point"}
+{"id": "146d36e0cea3dab4", "label": "yes", "by": "A", "why": "additive also adds to prior point"}
+{"id": "5425cf426c86c556", "label": "yes", "by": "A", "why": "additive also adds to prior point"}
+{"id": "4ba4d78a5210cc8e", "label": "yes", "by": "A", "why": "additive also at clause level"}
+{"id": "5b4b1f01e54a9836", "label": "yes", "by": "A", "why": "moreover adds a point"}
+{"id": "b7ecbf03cdcc08fd", "label": "yes", "by": "A", "why": "additive also adds to prior point"}
+{"id": "90ef070da3da6b06", "label": "yes", "by": "A", "why": "but/yet contrast linking clauses"}
+{"id": "51b150fab0e4958b", "label": "no", "by": "A", "why": "even so = likewise, comparison not contrast"}
+{"id": "90ff50ead7f26885", "label": "yes", "by": "A", "why": "whereas contrasts clauses"}
+{"id": "db84314ed435fdff", "label": "yes", "by": "A", "why": "concessive however = no matter how, links clauses"}
+{"id": "5e6b50b48be25a09", "label": "yes", "by": "A", "why": "concessive though/although links clauses"}
+{"id": "32c8af6bc6a01639", "label": "yes", "by": "A", "why": "concessive though/although links clauses"}
+{"id": "80c6042c10bc3f8a", "label": "yes", "by": "A", "why": "but/yet contrast linking clauses"}
+{"id": "8498cf87925bb2de", "label": "yes", "by": "A", "why": "however marks contrast"}
+{"id": "70c6fb2601cff207", "label": "yes", "by": "A", "why": "however marks contrast"}
+{"id": "0f28977c868fadfa", "label": "yes", "by": "A", "why": "but/yet contrast linking clauses"}
+{"id": "6b7d3022e1df0c4d", "label": "no", "by": "A", "why": "temporal while"}
+{"id": "1bafda7ce0847e9f", "label": "yes", "by": "A", "why": "but/yet contrast linking clauses"}
+{"id": "ed5b655ca572c4cb", "label": "yes", "by": "A", "why": "but/yet contrast linking clauses"}
+{"id": "35c855b544c6929c", "label": "no", "by": "A", "why": "but = except, inside phrase"}
+{"id": "60c04570db618ca6", "label": "yes", "by": "A", "why": "but/yet contrast linking clauses"}
+{"id": "b15774a114c85f9c", "label": "yes", "by": "A", "why": "concessive though/although links clauses"}
+{"id": "2e34cf59fc443c74", "label": "yes", "by": "A", "why": "concessive though/although links clauses"}
+{"id": "ced606fa8b9206f8", "label": "yes", "by": "A", "why": "contrastive connective phrase"}
+{"id": "adb499959fd0130b", "label": "yes", "by": "A", "why": "concessive though/although links clauses"}
+{"id": "a403705be532cb69", "label": "yes", "by": "A", "why": "nevertheless contrasts clauses"}
+{"id": "51661a709dafe4fb", "label": "yes", "by": "A", "why": "yet contrasts with prior statement"}
+{"id": "5c22a14198af4d77", "label": "yes", "by": "A", "why": "but/yet contrast linking clauses"}
+{"id": "5d23691dc9e617c1", "label": "yes", "by": "A", "why": "contrastive connective phrase"}
+{"id": "4793b4673c15ef0f", "label": "yes", "by": "A", "why": "yet correlative with though, contrast"}
+{"id": "7b53aeb0ceaba36a", "label": "yes", "by": "A", "why": "but/yet contrast linking clauses"}
+{"id": "db2c5602facf4f3a", "label": "yes", "by": "A", "why": "contrastive connective phrase"}
+{"id": "1228595a9ca0d779", "label": "no", "by": "A", "why": "even so = in that way, not contrast"}
+{"id": "5e9f6a046bf30239", "label": "yes", "by": "A", "why": "however marks contrast"}
+{"id": "4a99ca98954db475", "label": "yes", "by": "A", "why": "contrastive connective phrase"}
+{"id": "487e3dbbce84d83d", "label": "no", "by": "A", "why": "though inside appositive phrase"}
+{"id": "3b3aace12d85fc53", "label": "yes", "by": "A", "why": "however marks contrast"}
+{"id": "0ed9c05d9f698b90", "label": "yes", "by": "A", "why": "concessive though/although links clauses"}
+{"id": "395c3691fc082670", "label": "yes", "by": "A", "why": "but/yet contrast linking clauses"}
+{"id": "841c36aefa50e4b5", "label": "yes", "by": "A", "why": "concessive however = no matter how, links clauses"}
+{"id": "8ea4ef91f200fa11", "label": "yes", "by": "A", "why": "but/yet contrast linking clauses"}
+{"id": "a8c693ae7d95bc34", "label": "yes", "by": "A", "why": "whereas contrasts clauses"}
+{"id": "5d49309023d795f2", "label": "no", "by": "A", "why": "while = whilst, circumstantial not contrastive"}
+{"id": "c4ebc83d1fd40870", "label": "yes", "by": "A", "why": "concessive though/although links clauses"}
+{"id": "d5447d4d1ab4f08b", "label": "yes", "by": "A", "why": "whereas contrasts clauses"}
+{"id": "92620a559bf97821", "label": "yes", "by": "A", "why": "but/yet contrast linking clauses"}
+{"id": "85b7bc899a2e70ec", "label": "yes", "by": "A", "why": "cites words of scripture text"}
+{"id": "526bce6781b4fd5b", "label": "no", "by": "A", "why": "agree is ordinary verb, no source"}
+{"id": "c01799899f4b3973", "label": "yes", "by": "A", "why": "according to names a source"}
+{"id": "5ae094ab2bb3352f", "label": "yes", "by": "A", "why": "attributes words to named source"}
+{"id": "6a678a4f5c6c3f3b", "label": "yes", "by": "A", "why": "brings in Shakespeare as source"}
+{"id": "b69747100ade12cc", "label": "yes", "by": "A", "why": "attributes words to named source"}
+{"id": "f5271a8089b64868", "label": "yes", "by": "A", "why": "attributes words to named source"}
+{"id": "d5725ecf9b9b049e", "label": "no", "by": "A", "why": "hypothetical speaker, not a source"}
+{"id": "ce998ce14c81764a", "label": "yes", "by": "A", "why": "attributes words to named source"}
+{"id": "cda300306476ee6b", "label": "no", "by": "A", "why": "personified Reason in dialogue, not a source"}
+{"id": "b2787c5720329d6e", "label": "yes", "by": "A", "why": "according to names a source"}
+{"id": "1d84db415d8a05fc", "label": "yes", "by": "A", "why": "cites words of scripture text"}
+{"id": "a23b0a6c290de990", "label": "yes", "by": "A", "why": "attributes term to outside usage"}
+{"id": "a139c48a2ba2c5fc", "label": "yes", "by": "A", "why": "attributes words to named source"}
+{"id": "4d3ec96fad44128e", "label": "yes", "by": "A", "why": "attributes words to named source"}
+{"id": "85498b1bbb6c5b10", "label": "yes", "by": "A", "why": "attributes words to named source"}
+{"id": "3d325694b50fa445", "label": "no", "by": "A", "why": "internal cross-reference"}
+{"id": "3bdb71ef45068670", "label": "no", "by": "A", "why": "hypothetical speaker, not a source"}
+{"id": "37acf949fe21568c", "label": "no", "by": "A", "why": "say is inside quoted scripture"}
+{"id": "6833665249ab64d4", "label": "no", "by": "A", "why": "teaches not attributing to a source"}
+{"id": "56abc62f3585eed4", "label": "yes", "by": "A", "why": "according to names a source"}
+{"id": "7d18cac6c0f2c48b", "label": "no", "by": "A", "why": "hypothetical speaker, not a source"}
+{"id": "fface9c003ef84a4", "label": "yes", "by": "A", "why": "according to names a source"}
+{"id": "1735bcf06d4881d6", "label": "yes", "by": "A", "why": "attributes words to named source"}
+{"id": "fbdb8683b0b7f5b7", "label": "yes", "by": "A", "why": "cites words of scripture text"}
+{"id": "d98e132936fd8b96", "label": "yes", "by": "A", "why": "attributes words to named source"}
+{"id": "bd364cfe668ad43b", "label": "no", "by": "A", "why": "straw-figure professor position, not authority"}
+{"id": "76fd2f6dd0367a2b", "label": "yes", "by": "A", "why": "attributes words to named source"}
+{"id": "ba0ea01dae7c8e3e", "label": "yes", "by": "A", "why": "according to names a source"}
+{"id": "9060ede6c9f812b8", "label": "yes", "by": "A", "why": "attributes words to named source"}
+{"id": "0065994d7f79be3b", "label": "unsure", "by": "A", "why": "he unidentified; may be source or hypothetical figure"}
+{"id": "abd0f66c60a58ddc", "label": "yes", "by": "A", "why": "according to names a source"}
+{"id": "ca4e32f7fdc3b859", "label": "yes", "by": "A", "why": "attributes words to named source"}
+{"id": "238367cc84906cbe", "label": "no", "by": "A", "why": "straw-figure professor position, not authority"}
+{"id": "f8362c14652e3b15", "label": "no", "by": "A", "why": "hypothetical speaker, not a source"}
+{"id": "6b774722e2a9f479", "label": "yes", "by": "A", "why": "attributes words to named source"}
+{"id": "bdd4fa2db88d6d40", "label": "yes", "by": "A", "why": "attributes words to named source"}
+{"id": "e5c6e73be2a19cce", "label": "yes", "by": "A", "why": "attributes words to named source"}
+{"id": "069e43874e95e6f2", "label": "yes", "by": "A", "why": "attributes words to named source"}
+{"id": "75e06c91e3e69dfe", "label": "no", "by": "A", "why": "describes subject's narrative, not citing claim"}
+{"id": "5382f710b4dec4da", "label": "no", "by": "A", "why": "necessarily = unavoidably, not writer confidence"}
+{"id": "09fe708c82e8dd65", "label": "no", "by": "A", "why": "necessity discussed as topic, not stance"}
+{"id": "00b54e359a224e49", "label": "yes", "by": "A", "why": "epistemic must, confident inference"}
+{"id": "48a9935e0a91228e", "label": "yes", "by": "A", "why": "confidence adverb/phrase on claim"}
+{"id": "50cc78fd92381f04", "label": "yes", "by": "A", "why": "confidence adverb/phrase on claim"}
+{"id": "20ba0d57613d0b51", "label": "yes", "by": "A", "why": "epistemic must, confident inference"}
+{"id": "b68e5bee3a00b953", "label": "yes", "by": "A", "why": "confidence adverb/phrase on claim"}
+{"id": "1fc1f7e988c98842", "label": "no", "by": "A", "why": "certainly inside hedged for-aught-we-know"}
+{"id": "71c1e7173e4cb4e2", "label": "yes", "by": "A", "why": "confidence adverb/phrase on claim"}
+{"id": "ec8279276dcea268", "label": "yes", "by": "A", "why": "confidence adverb/phrase on claim"}
+{"id": "986a75b206bf20d1", "label": "no", "by": "A", "why": "must of divine necessity, not epistemic"}
+{"id": "1626aa01bb122d69", "label": "yes", "by": "A", "why": "necessarily as confident logical conclusion"}
+{"id": "7b1a193d8a3ae908", "label": "yes", "by": "A", "why": "confidence adverb/phrase on claim"}
+{"id": "eea29e39afeb2440", "label": "yes", "by": "A", "why": "confidence adverb/phrase on claim"}
+{"id": "d408205ec7ee2e9b", "label": "no", "by": "A", "why": "deontic must, requirement"}
+{"id": "d00fc70c5a0d4ca9", "label": "yes", "by": "A", "why": "epistemic must, confident inference"}
+{"id": "64b0aae18195c26a", "label": "no", "by": "A", "why": "clearly as manner adverb"}
+{"id": "00c39bd8067e1d0f", "label": "no", "by": "A", "why": "deontic must, requirement"}
+{"id": "1fea797129978c6f", "label": "yes", "by": "A", "why": "confidence adverb/phrase on claim"}
+{"id": "bf3f621f64cb7480", "label": "no", "by": "A", "why": "necessarily = unavoidably, not writer confidence"}
+{"id": "396948743403fbdf", "label": "yes", "by": "A", "why": "confidence adverb/phrase on claim"}
+{"id": "0d23b2679a9abdcb", "label": "no", "by": "A", "why": "necessity discussed as topic, not stance"}
+{"id": "6b56885a07b52619", "label": "yes", "by": "A", "why": "confidence adverb/phrase on claim"}
+{"id": "b852a72bf112c47d", "label": "yes", "by": "A", "why": "confidence adverb/phrase on claim"}
+{"id": "208f023a754eb4c5", "label": "no", "by": "A", "why": "must = eternal necessity, not epistemic"}
+{"id": "30af8012f349e405", "label": "yes", "by": "A", "why": "epistemic must within reported assumption"}
+{"id": "bcc39d4cf1c2d628", "label": "yes", "by": "A", "why": "confidence adverb/phrase on claim"}
+{"id": "9dbafedddf015fc3", "label": "no", "by": "A", "why": "no question = not at issue"}
+{"id": "0f423d28debd3534", "label": "yes", "by": "A", "why": "necessarily as confident logical conclusion"}
+{"id": "3c6c5548afe69d81", "label": "no", "by": "A", "why": "must of precondition, not confidence"}
+{"id": "26e98ed78c81f4d1", "label": "yes", "by": "A", "why": "confidence adverb/phrase on claim"}
+{"id": "4af1436dcc42b677", "label": "yes", "by": "A", "why": "confidence adverb/phrase on claim"}
+{"id": "a39561244057aee1", "label": "yes", "by": "A", "why": "confidence adverb/phrase on claim"}
+{"id": "72043173a9252ee7", "label": "yes", "by": "A", "why": "epistemic must, confident inference"}
+{"id": "63bf8e451875fad5", "label": "yes", "by": "A", "why": "epistemic must, confident inference"}
+{"id": "16a82dcfa313340b", "label": "yes", "by": "A", "why": "epistemic must within reported assumption"}
+{"id": "49c7b9adecaf75b1", "label": "no", "by": "A", "why": "must = inevitable, not epistemic"}
+{"id": "4a00adb70cdca071", "label": "yes", "by": "A", "why": "confidence adverb/phrase on claim"}
+{"id": "8bfc198d4bd360ad", "label": "yes", "by": "A", "why": "confidence adverb/phrase on claim"}
+{"id": "6af8b98121df3e8a", "label": "yes", "by": "A", "why": "confidence adverb/phrase on claim"}
+{"id": "092cc739083ba4b4", "label": "yes", "by": "A", "why": "two independent clauses joined by comma"}
+{"id": "367c340677220fbd", "label": "yes", "by": "A", "why": "two independent clauses joined by comma"}
+{"id": "ac4581a59bf7f5dc", "label": "yes", "by": "A", "why": "two independent clauses joined by comma"}
+{"id": "4dba6bdafb9ceefb", "label": "no", "by": "A", "why": "fronted object, single clause"}
+{"id": "44b8a57720b51c2d", "label": "no", "by": "A", "why": "it is true parenthetical; rest semicolons"}
+{"id": "896c9fe64a3b296b", "label": "no", "by": "A", "why": "correlative the more...the more"}
+{"id": "b09c33b7e0eaa0a0", "label": "yes", "by": "A", "why": "two independent clauses joined by comma"}
+{"id": "75d2ef4fd51f4415", "label": "no", "by": "A", "why": "we must all allow is parenthetical"}
+{"id": "4e40b8e9e21eaa2e", "label": "yes", "by": "A", "why": "two independent clauses joined by comma"}
+{"id": "76c60a9c4dadbe20", "label": "yes", "by": "A", "why": "two independent clauses joined by comma"}
+{"id": "1da7e91aca511e5c", "label": "yes", "by": "A", "why": "asyndetic independent clauses joined by commas"}
+{"id": "c27561d19af64556", "label": "yes", "by": "A", "why": "two independent clauses joined by comma"}
+{"id": "2c033e14b16c2442", "label": "yes", "by": "A", "why": "two independent clauses joined by comma"}
+{"id": "7c3dd6c7ab5b8c33", "label": "yes", "by": "A", "why": "two independent clauses joined by comma"}
+{"id": "6fbdd412bb99950e", "label": "no", "by": "A", "why": "second part is appositive noun phrase"}
+{"id": "007ad7d1ebff0f5b", "label": "yes", "by": "A", "why": "two independent clauses joined by comma"}
+{"id": "4e4452dab50286d4", "label": "yes", "by": "A", "why": "two independent clauses joined by comma"}
+{"id": "a55c698543a7fff9", "label": "yes", "by": "A", "why": "two independent clauses joined by comma"}
+{"id": "9dcf83f6c95c80bd", "label": "yes", "by": "A", "why": "two independent clauses joined by comma"}
+{"id": "53bee8dfff253bdc", "label": "yes", "by": "A", "why": "two independent clauses joined by comma"}
+{"id": "515bae5bbc59976f", "label": "yes", "by": "A", "why": "two independent clauses joined by comma"}
+{"id": "9813b0ccd49d0942", "label": "yes", "by": "A", "why": "two independent clauses joined by comma"}
+{"id": "f7fe5d0a1844a282", "label": "yes", "by": "A", "why": "two independent clauses joined by comma"}
+{"id": "e8d9dc26dcb87cfb", "label": "yes", "by": "A", "why": "two independent clauses joined by comma"}
+{"id": "f9b495219b95accf", "label": "yes", "by": "A", "why": "two independent clauses joined by comma"}
+{"id": "166a00a1086ed2a9", "label": "yes", "by": "A", "why": "two independent clauses joined by comma"}
+{"id": "756bc93e25b14891", "label": "yes", "by": "A", "why": "two independent clauses joined by comma"}
+{"id": "386137563b3edbeb", "label": "yes", "by": "A", "why": "two independent clauses joined by comma"}
+{"id": "08e01cc63fc7cc4c", "label": "yes", "by": "A", "why": "two independent clauses joined by comma"}
+{"id": "bf637399dac16b15", "label": "yes", "by": "A", "why": "two independent clauses joined by comma"}
+{"id": "b8090199c3330a9a", "label": "yes", "by": "A", "why": "two independent clauses joined by comma"}
+{"id": "adda7dd883484288", "label": "yes", "by": "A", "why": "two independent clauses joined by comma"}
+{"id": "c582a994974a4b60", "label": "yes", "by": "A", "why": "two independent clauses joined by comma"}
+{"id": "d0ac5d2dc72038e2", "label": "yes", "by": "A", "why": "two independent clauses joined by comma"}
+{"id": "d5e3a5e3cb471ce2", "label": "yes", "by": "A", "why": "two independent clauses joined by comma"}
+{"id": "7839a61bf8fcbfda", "label": "yes", "by": "A", "why": "two independent clauses joined by comma"}
+{"id": "2d3026a36ba8f909", "label": "yes", "by": "A", "why": "two independent clauses joined by comma"}
+{"id": "6bf85a1266f4dd57", "label": "yes", "by": "A", "why": "genuine contraction"}
+{"id": "3411b075ef4051e9", "label": "yes", "by": "A", "why": "genuine contraction"}
+{"id": "689344a9194676f1", "label": "yes", "by": "A", "why": "genuine contraction"}
+{"id": "ad3d4f5aa44cb293", "label": "yes", "by": "A", "why": "genuine contraction"}
+{"id": "b756ca0d7df111f8", "label": "yes", "by": "A", "why": "genuine contraction"}
+{"id": "4ee66e149f18844c", "label": "yes", "by": "A", "why": "genuine contraction"}
+{"id": "129acb1857ada47e", "label": "no", "by": "A", "why": "possessive nobody's, not contraction"}
+{"id": "7388cb2d84b0e5dc", "label": "yes", "by": "A", "why": "genuine contraction"}
+{"id": "85d138329a803016", "label": "yes", "by": "A", "why": "genuine contraction"}
+{"id": "17689e08834c828e", "label": "yes", "by": "A", "why": "genuine contraction"}
+{"id": "f9af1ff39db0cdcd", "label": "yes", "by": "A", "why": "genuine contraction"}
+{"id": "1214df4b89964c37", "label": "yes", "by": "A", "why": "genuine contraction"}
+{"id": "9ffd047b877e3548", "label": "yes", "by": "A", "why": "genuine contraction"}
+{"id": "5620058659938598", "label": "yes", "by": "A", "why": "genuine contraction"}
+{"id": "8bc41a1943d501af", "label": "yes", "by": "A", "why": "genuine contraction"}
+{"id": "e77fb7946794cd13", "label": "yes", "by": "A", "why": "genuine contraction"}
+{"id": "0977fc35e8f2fbf9", "label": "yes", "by": "A", "why": "genuine contraction"}
+{"id": "888f411e5ee752c6", "label": "yes", "by": "A", "why": "genuine contraction"}
+{"id": "7d8b992be630cddb", "label": "yes", "by": "A", "why": "genuine contraction"}
+{"id": "542279650d45a3e4", "label": "yes", "by": "A", "why": "genuine contraction"}
+{"id": "0cbce3b2306dd553", "label": "yes", "by": "A", "why": "genuine contraction"}
+{"id": "b7f2dbccf71ab12e", "label": "yes", "by": "A", "why": "genuine contraction"}
+{"id": "634eef9a53946f07", "label": "yes", "by": "A", "why": "genuine contraction"}
+{"id": "8d0d3184ecaab14f", "label": "yes", "by": "A", "why": "genuine contraction"}
+{"id": "cea7365cd34a105a", "label": "yes", "by": "A", "why": "genuine contraction"}
+{"id": "186d68c72f20f9a0", "label": "yes", "by": "A", "why": "genuine contraction"}
+{"id": "92845e887c021bed", "label": "yes", "by": "A", "why": "genuine contraction"}
+{"id": "64208a78f17686a5", "label": "yes", "by": "A", "why": "genuine contraction"}
+{"id": "ece098cdefc0abed", "label": "yes", "by": "A", "why": "genuine contraction"}
+{"id": "78388f0889e8935b", "label": "yes", "by": "A", "why": "genuine contraction"}
+{"id": "28520a60d1f2f872", "label": "yes", "by": "A", "why": "genuine contraction"}
+{"id": "f249ad7dc65776ec", "label": "yes", "by": "A", "why": "genuine contraction"}
+{"id": "e8615c226eb0b56f", "label": "yes", "by": "A", "why": "genuine contraction"}
+{"id": "b0485f4f6dfd4923", "label": "yes", "by": "A", "why": "genuine contraction"}
+{"id": "4c52de7679f39b60", "label": "yes", "by": "A", "why": "genuine contraction"}
+{"id": "503793b3c41464cd", "label": "yes", "by": "A", "why": "genuine contraction"}
+{"id": "48eda65c5f841e06", "label": "yes", "by": "A", "why": "genuine contraction"}
+{"id": "31df8bc2f21ad24f", "label": "yes", "by": "A", "why": "genuine contraction"}
+{"id": "b5aa11bdaafc3859", "label": "yes", "by": "A", "why": "genuine contraction"}
+{"id": "2aa054c6cfbccf5f", "label": "yes", "by": "A", "why": "genuine contraction"}
+{"id": "90fca3d5e0a753a6", "label": "yes", "by": "A", "why": "confidence word on claim"}
+{"id": "bc8ca5e531caf23f", "label": "yes", "by": "A", "why": "confidence word on claim"}
+{"id": "192d93b366167f9f", "label": "yes", "by": "A", "why": "confidence word on claim"}
+{"id": "239f4ac0d51d4373", "label": "yes", "by": "A", "why": "confidence word on claim"}
+{"id": "fd9cb29affb8916b", "label": "no", "by": "A", "why": "must = eternal necessity, not epistemic"}
+{"id": "04c244a5a31eb6bd", "label": "yes", "by": "A", "why": "epistemic must"}
+{"id": "92cfdbf05c6ba893", "label": "no", "by": "A", "why": "must of destiny, not epistemic"}
+{"id": "c8725d29216f0afc", "label": "no", "by": "A", "why": "not necessarily, a hedge"}
+{"id": "978e4d46a6ed2f8c", "label": "yes", "by": "A", "why": "confidence word on claim"}
+{"id": "d54a7512be0d1d96", "label": "yes", "by": "A", "why": "confidence word on claim"}
+{"id": "2eac702660a5176d", "label": "yes", "by": "A", "why": "confidence word on claim"}
+{"id": "bff27f27fd0a23cc", "label": "yes", "by": "A", "why": "necessarily as confident conclusion"}
+{"id": "eafe105b5ea286a1", "label": "yes", "by": "A", "why": "confidence word on claim"}
+{"id": "e12e6952ffc8fae6", "label": "yes", "by": "A", "why": "confidence word on claim"}
+{"id": "daf621d2f7330df0", "label": "yes", "by": "A", "why": "epistemic must"}
+{"id": "205ec973b6708e6b", "label": "yes", "by": "A", "why": "confidence word on claim"}
+{"id": "db5d0817101b7b65", "label": "no", "by": "A", "why": "clearly as manner adverb"}
+{"id": "ac55a20900d518de", "label": "yes", "by": "A", "why": "not certainly = certainly not, confident"}
+{"id": "fd8a76f104583c9f", "label": "yes", "by": "A", "why": "confidence word on claim"}
+{"id": "cee11eacbdf04dff", "label": "no", "by": "A", "why": "must of precondition"}
+{"id": "5d5aa1b45e764c44", "label": "yes", "by": "A", "why": "epistemic must"}
+{"id": "4dddd16c367abce4", "label": "yes", "by": "A", "why": "confidence word on claim"}
+{"id": "62cd4b5c9f466f49", "label": "no", "by": "A", "why": "not certainly = not definitely, hedge"}
+{"id": "da7f8d206202fc84", "label": "yes", "by": "A", "why": "confidence word on claim"}
+{"id": "42d51321fcc6861d", "label": "yes", "by": "A", "why": "confidence word on claim"}
+{"id": "cd97bbb244dbd7e0", "label": "yes", "by": "A", "why": "epistemic must"}
+{"id": "57bbd2e675904def", "label": "yes", "by": "A", "why": "confidence word on claim"}
+{"id": "f47236df080df220", "label": "yes", "by": "A", "why": "confidence word on claim"}
+{"id": "72117174b9cc7a2b", "label": "yes", "by": "A", "why": "epistemic must"}
+{"id": "e77899c2d9dab68d", "label": "no", "by": "A", "why": "necessarily = unavoidably, not stance"}
+{"id": "11fdc904a8da4135", "label": "yes", "by": "A", "why": "confidence word on claim"}
+{"id": "5476dc55f593ccae", "label": "yes", "by": "A", "why": "epistemic must"}
+{"id": "5c7ee0edf3d6967c", "label": "yes", "by": "A", "why": "epistemic must"}
+{"id": "c93c628bee7f2fae", "label": "yes", "by": "A", "why": "confidence word on claim"}
+{"id": "743be20e4d0a330f", "label": "yes", "by": "A", "why": "epistemic must"}
+{"id": "fa9663549025e921", "label": "yes", "by": "A", "why": "confidence word on claim"}
+{"id": "2fcf66837227446e", "label": "yes", "by": "A", "why": "confidence word on claim"}
+{"id": "fc37e948576c1c48", "label": "yes", "by": "A", "why": "necessarily asserts certainty of claim"}
+{"id": "57261358242db8af", "label": "yes", "by": "A", "why": "confidence word on claim"}
+{"id": "69aeaa75b0334a0f", "label": "yes", "by": "A", "why": "confidence word on claim"}
+{"id": "cab51ea6ac4a344b", "label": "no", "by": "A", "why": "frequency in question, not softening"}
+{"id": "75d26ed3c1fe4361", "label": "no", "by": "A", "why": "rather = instead"}
+{"id": "a4a499b617e8793e", "label": "no", "by": "A", "why": "hypothetical might, not softening"}
+{"id": "9233ebb720f9adff", "label": "no", "by": "A", "why": "concessive may"}
+{"id": "b6614abd45b32f6e", "label": "no", "by": "A", "why": "somewhat = something, archaic noun"}
+{"id": "802cfff6662958ca", "label": "yes", "by": "A", "why": "may of possibility softens claim"}
+{"id": "5923dfe297d17373", "label": "yes", "by": "A", "why": "frequency word limits general claim"}
+{"id": "30e72224d0fc1dc8", "label": "yes", "by": "A", "why": "approximator softens universal"}
+{"id": "2a48c68c5241b713", "label": "yes", "by": "A", "why": "I suppose/believe/feel softens claim"}
+{"id": "bf1169bf8e1aab8a", "label": "yes", "by": "A", "why": "I suppose/believe/feel softens claim"}
+{"id": "fe7682b10dffcf34", "label": "yes", "by": "A", "why": "approximator softens universal"}
+{"id": "bb57c4a5af1ab6d8", "label": "yes", "by": "A", "why": "seem/appear softens claim"}
+{"id": "037f9ffe19b2750f", "label": "yes", "by": "A", "why": "modal hedge softening claim"}
+{"id": "e9959bbdd7ecfa24", "label": "yes", "by": "A", "why": "modal hedge softening claim"}
+{"id": "822ed11427f6d1b0", "label": "yes", "by": "A", "why": "seem/appear softens claim"}
+{"id": "d875ab42c204e375", "label": "yes", "by": "A", "why": "probability word softens claim"}
+{"id": "a334a8e63ecc3603", "label": "no", "by": "A", "why": "frequency in imperative"}
+{"id": "cafb7987e7f61ee7", "label": "yes", "by": "A", "why": "seem/appear softens claim"}
+{"id": "53eaf828b4db397f", "label": "yes", "by": "A", "why": "may of possibility softens claim"}
+{"id": "3e48c09175267068", "label": "yes", "by": "A", "why": "probability word softens claim"}
+{"id": "1cd968cebd76b76a", "label": "no", "by": "A", "why": "may = can, ability"}
+{"id": "a51f552fa756e9e7", "label": "yes", "by": "A", "why": "seem/appear softens claim"}
+{"id": "7bdb1119245ad635", "label": "yes", "by": "A", "why": "may or may not, hedged"}
+{"id": "9aac0fd294f2412c", "label": "no", "by": "A", "why": "factual frequency, not softening"}
+{"id": "79189f4d438714d8", "label": "yes", "by": "A", "why": "seem/appear softens claim"}
+{"id": "96c0ce36584970e0", "label": "no", "by": "A", "why": "phrase mentioned as noun"}
+{"id": "7930bad2d0211aa5", "label": "no", "by": "A", "why": "optative may, a wish"}
+{"id": "bbbca38953c6ca5d", "label": "no", "by": "A", "why": "factual frequency, not softening"}
+{"id": "0d4f771c349eea05", "label": "yes", "by": "A", "why": "probability word softens claim"}
+{"id": "b403d3b7c7793d73", "label": "no", "by": "A", "why": "concessive may"}
+{"id": "dad01a9be22d8d15", "label": "yes", "by": "A", "why": "may tentatively licenses the naming"}
+{"id": "858a9d021d4c5dd7", "label": "yes", "by": "A", "why": "modal hedge softening claim"}
+{"id": "d766508b49d2fd47", "label": "no", "by": "A", "why": "could describes range of meaning"}
+{"id": "7a48714afff5e421", "label": "yes", "by": "A", "why": "partly limits the claim"}
+{"id": "0e694633415f46af", "label": "yes", "by": "A", "why": "I suppose/believe/feel softens claim"}
+{"id": "b229dc74b500e5e2", "label": "yes", "by": "A", "why": "on the whole qualifies claim"}
+{"id": "205cb3b6750bbc12", "label": "yes", "by": "A", "why": "frequency word limits general claim"}
+{"id": "5bf8b2e00bb3b440", "label": "yes", "by": "A", "why": "modal hedge softening claim"}
+{"id": "db46a3334e5b6f68", "label": "yes", "by": "A", "why": "modal hedge softening claim"}
+{"id": "65fea0f8ec735fa8", "label": "yes", "by": "A", "why": "modal hedge softening claim"}
+{"id": "3a8dde780488b0e7", "label": "yes", "by": "A", "why": "Latinate -ate word, inflected form counts"}
+{"id": "c6b8be6991981c5b", "label": "yes", "by": "A", "why": "Latinate -ity noun"}
+{"id": "72ea3212434f7fec", "label": "yes", "by": "A", "why": "Latinate -tion/-sion noun"}
+{"id": "cbb40b22e9ec5fa8", "label": "yes", "by": "A", "why": "Latinate -ence/-ance noun"}
+{"id": "4457a761ba1698ad", "label": "yes", "by": "A", "why": "Latinate -ate word, inflected form counts"}
+{"id": "e9232fdbbd4c5735", "label": "yes", "by": "A", "why": "Latinate -ate word, inflected form counts"}
+{"id": "4c4c9810d3531b2b", "label": "yes", "by": "A", "why": "Latinate -ate adjective"}
+{"id": "2972e72577737748", "label": "yes", "by": "A", "why": "Latinate -ate adjective"}
+{"id": "74d02b99e063897e", "label": "yes", "by": "A", "why": "Latinate -ence/-ance noun"}
+{"id": "1193c225f0eed48b", "label": "yes", "by": "A", "why": "Latinate -ence/-ance noun"}
+{"id": "6c70638cb493db8f", "label": "yes", "by": "A", "why": "Latinate -ity noun"}
+{"id": "8d20b9449d2b19f7", "label": "yes", "by": "A", "why": "Latinate -ous adjective"}
+{"id": "d37d4e08bb5c5f48", "label": "yes", "by": "A", "why": "Latinate/French -ment noun"}
+{"id": "1b3082f5e09e4786", "label": "yes", "by": "A", "why": "Latinate -tion/-sion noun"}
+{"id": "14e2a7c8baead4c6", "label": "yes", "by": "A", "why": "Latinate -ity noun"}
+{"id": "14dee8ed126baad0", "label": "yes", "by": "A", "why": "Latinate -ence/-ance noun"}
+{"id": "1b9b6477a249a4ce", "label": "yes", "by": "A", "why": "Latinate -tion/-sion noun"}
+{"id": "3f3af86a025604a4", "label": "yes", "by": "A", "why": "Latinate -ous adjective"}
+{"id": "a32eff01fa49801c", "label": "yes", "by": "A", "why": "Latinate -tion/-sion noun"}
+{"id": "a298dcdaf458d209", "label": "yes", "by": "A", "why": "Latinate -ate word, inflected form counts"}
+{"id": "4634da7d4fe0d5a0", "label": "yes", "by": "A", "why": "Latinate -ence/-ance noun"}
+{"id": "6d37cb48cca53cb7", "label": "yes", "by": "A", "why": "Latinate/French -ment noun"}
+{"id": "895c13b5236ebca1", "label": "yes", "by": "A", "why": "Latinate -ism formal noun"}
+{"id": "3a345e46ef1d1d3e", "label": "yes", "by": "A", "why": "Latinate -ate word, inflected form counts"}
+{"id": "18475ce42221868e", "label": "yes", "by": "A", "why": "Latinate -ence/-ance noun"}
+{"id": "cc8f728086f29814", "label": "yes", "by": "A", "why": "Latinate -ence/-ance noun"}
+{"id": "82166aae620a4be7", "label": "yes", "by": "A", "why": "Latinate/French -ment noun"}
+{"id": "7be043463c0c7b29", "label": "yes", "by": "A", "why": "Latinate -ence/-ance noun"}
+{"id": "4a3f0aee85e703bc", "label": "yes", "by": "A", "why": "Latinate -tion/-sion noun"}
+{"id": "6ed81f159bdc1bf1", "label": "yes", "by": "A", "why": "Latinate/French -ment noun"}
+{"id": "9f010fd6f43022c1", "label": "yes", "by": "A", "why": "Latinate/French -ment noun"}
+{"id": "e8fa7cc490b69b8d", "label": "yes", "by": "A", "why": "Latinate -ous adjective"}
+{"id": "a54504de0c0b72df", "label": "yes", "by": "A", "why": "Latinate -ence/-ance noun"}
+{"id": "7b51d5b82e198634", "label": "yes", "by": "A", "why": "Latinate -tion/-sion noun"}
+{"id": "f001db5c03ea4559", "label": "yes", "by": "A", "why": "Latinate -tion/-sion noun"}
+{"id": "1c0df4fc794602ad", "label": "yes", "by": "A", "why": "Latinate -ity noun"}
+{"id": "2b6a1c69c76071bb", "label": "yes", "by": "A", "why": "Latinate -tion/-sion noun"}
+{"id": "54b1e7c852d372f4", "label": "yes", "by": "A", "why": "Latinate/French -ment noun"}
+{"id": "ca5da7766fcd0085", "label": "yes", "by": "A", "why": "Latinate -ence/-ance noun"}
+{"id": "6dab94a1adb6b73b", "label": "yes", "by": "A", "why": "Latinate -ence/-ance noun"}
+{"id": "c05ae3b8b0774480", "label": "yes", "by": "A", "why": "whole opening sentence stating the paragraph's point"}
+{"id": "77e2692141b93867", "label": "no", "by": "A", "why": "footnote label/note, not a paragraph topic sentence"}
+{"id": "00e905b983bb4bec", "label": "yes", "by": "A", "why": "whole opening sentence stating the paragraph's point"}
+{"id": "3f2a835a01f26432", "label": "yes", "by": "A", "why": "whole opening sentence stating the paragraph's point"}
+{"id": "5e19b5c96672beba", "label": "yes", "by": "A", "why": "whole opening sentence stating the paragraph's point"}
+{"id": "41677169461ab6a8", "label": "yes", "by": "A", "why": "whole opening sentence stating the paragraph's point"}
+{"id": "097b397f48111612", "label": "yes", "by": "A", "why": "whole opening sentence stating the paragraph's point"}
+{"id": "4374a69b1e81a1e5", "label": "yes", "by": "A", "why": "whole opening sentence stating the paragraph's point"}
+{"id": "59ab15c758249435", "label": "yes", "by": "A", "why": "whole opening sentence stating the paragraph's point"}
+{"id": "d06fb7abde312346", "label": "yes", "by": "A", "why": "whole opening sentence stating the paragraph's point"}
+{"id": "11b12e802279cfd2", "label": "no", "by": "A", "why": "footnote label/note, not a paragraph topic sentence"}
+{"id": "e1b9b43e29ca4d18", "label": "yes", "by": "A", "why": "whole opening sentence stating the paragraph's point"}
+{"id": "4f74aa787e66270e", "label": "yes", "by": "A", "why": "whole opening sentence stating the paragraph's point"}
+{"id": "366cebf5e64f9d9b", "label": "yes", "by": "A", "why": "whole opening sentence stating the paragraph's point"}
+{"id": "1d25ff24c8b4a1ec", "label": "no", "by": "A", "why": "two sentences marked as one; wrong split"}
+{"id": "536303c71ec9dc13", "label": "yes", "by": "A", "why": "author's own verbless sentence, whole; introduces paragraph point"}
+{"id": "f210cd40844a0f7f", "label": "yes", "by": "A", "why": "whole opening sentence stating the paragraph's point"}
+{"id": "208aca78cc2289f2", "label": "yes", "by": "A", "why": "whole opening sentence stating the paragraph's point"}
+{"id": "3a7a4f18d36f98df", "label": "yes", "by": "A", "why": "whole opening sentence stating the paragraph's point"}
+{"id": "892ce2bb62143ee9", "label": "yes", "by": "A", "why": "whole opening sentence stating the paragraph's point"}
+{"id": "7d9b3b2f97881afb", "label": "yes", "by": "A", "why": "whole opening sentence stating the paragraph's point"}
+{"id": "89baba58caead159", "label": "yes", "by": "A", "why": "whole opening sentence stating the paragraph's point"}
+{"id": "ed6ce198a0e9e75c", "label": "yes", "by": "A", "why": "whole opening sentence stating the paragraph's point"}
+{"id": "e86eab88a24f4614", "label": "yes", "by": "A", "why": "whole opening sentence stating the paragraph's point"}
+{"id": "372b3d200b14141e", "label": "yes", "by": "A", "why": "whole opening sentence stating the paragraph's point"}
+{"id": "ae5c1a6d60247129", "label": "yes", "by": "A", "why": "whole opening sentence stating the paragraph's point"}
+{"id": "0ce1a54062b7d7a7", "label": "yes", "by": "A", "why": "whole opening sentence stating the paragraph's point"}
+{"id": "a16cb5ac345766d1", "label": "yes", "by": "A", "why": "whole opening sentence stating the paragraph's point"}
+{"id": "011c25ddd24e5828", "label": "yes", "by": "A", "why": "whole opening sentence stating the paragraph's point"}
+{"id": "f1a8e696bd0071cc", "label": "yes", "by": "A", "why": "whole opening sentence stating the paragraph's point"}
+{"id": "520154487fedebbd", "label": "yes", "by": "A", "why": "whole opening sentence stating the paragraph's point"}
+{"id": "1831d0609ce9c7a2", "label": "yes", "by": "A", "why": "whole opening sentence stating the paragraph's point"}
+{"id": "7e7d53abbda12776", "label": "yes", "by": "A", "why": "whole opening sentence stating the paragraph's point"}
+{"id": "9ea586af7e7be822", "label": "yes", "by": "A", "why": "whole opening sentence stating the paragraph's point"}
+{"id": "8e4c52c71a79e938", "label": "yes", "by": "A", "why": "whole opening sentence stating the paragraph's point"}
+{"id": "b62f890e24f8643e", "label": "yes", "by": "A", "why": "whole opening sentence stating the paragraph's point"}
+{"id": "15d6a8c42fb99f92", "label": "yes", "by": "A", "why": "whole opening sentence stating the paragraph's point"}
+{"id": "df23cdf7da3a5aa7", "label": "yes", "by": "A", "why": "whole opening sentence stating the paragraph's point"}
+{"id": "3ece3685701f06e6", "label": "yes", "by": "A", "why": "whole opening sentence stating the paragraph's point"}
+{"id": "7dd62cf131cb1617", "label": "yes", "by": "A", "why": "whole opening sentence stating the paragraph's point"}
+{"id": "a1a48052f8716093", "label": "yes", "by": "A", "why": "series with repeated conjunction between items"}
+{"id": "7bbf468c4727c077", "label": "yes", "by": "A", "why": "series with repeated conjunction between items"}
+{"id": "ef21b9746a639c6b", "label": "yes", "by": "A", "why": "series with repeated conjunction between items"}
+{"id": "e9ae36da55c47b4d", "label": "yes", "by": "A", "why": "series with repeated conjunction between items"}
+{"id": "f8a46bbca909063b", "label": "yes", "by": "A", "why": "series with repeated conjunction between items"}
+{"id": "5f95bbdb9b6a7eab", "label": "yes", "by": "A", "why": "series with repeated conjunction between items"}
+{"id": "1db03c54bed3e7df", "label": "yes", "by": "A", "why": "repeated and joining verbs; stray footnote mark only"}
+{"id": "bd942493d2cb1b1a", "label": "yes", "by": "A", "why": "series with repeated conjunction between items"}
+{"id": "9c8dfe872ddcc75e", "label": "yes", "by": "A", "why": "series with repeated conjunction between items"}
+{"id": "baa1863e05656dc5", "label": "no", "by": "A", "why": "repeated antithetic pairs, not a list joined by and"}
+{"id": "96bba192d7c7858c", "label": "yes", "by": "A", "why": "series with repeated conjunction between items"}
+{"id": "441193cdf466cf5a", "label": "yes", "by": "A", "why": "series with repeated conjunction between items"}
+{"id": "6968f9ec844d3b75", "label": "yes", "by": "A", "why": "series with repeated conjunction between items"}
+{"id": "a4514901673900d2", "label": "yes", "by": "A", "why": "series with repeated conjunction between items"}
+{"id": "ab077a24a251d766", "label": "yes", "by": "A", "why": "series with repeated conjunction between items"}
+{"id": "547b92974f93d3dd", "label": "yes", "by": "A", "why": "series with repeated conjunction between items"}
+{"id": "f0e4197f86c20f48", "label": "yes", "by": "A", "why": "series with repeated conjunction between items"}
+{"id": "4ba9e40c804fca91", "label": "yes", "by": "A", "why": "series with repeated conjunction between items"}
+{"id": "d18a22f0aadd640e", "label": "yes", "by": "A", "why": "series with repeated conjunction between items"}
+{"id": "99a65a7bcaf283bd", "label": "yes", "by": "A", "why": "series with repeated conjunction between items"}
+{"id": "a75ff7a2e7006ac9", "label": "yes", "by": "A", "why": "series with repeated conjunction between items"}
+{"id": "bd9ad28d8151daa5", "label": "yes", "by": "A", "why": "series with repeated conjunction between items"}
+{"id": "11e47977f7634b37", "label": "yes", "by": "A", "why": "series with repeated conjunction between items"}
+{"id": "7186fff65aaf8678", "label": "yes", "by": "A", "why": "series with repeated conjunction between items"}
+{"id": "28cde1989a4ffd80", "label": "yes", "by": "A", "why": "series with repeated conjunction between items"}
+{"id": "93f777ca887acf31", "label": "yes", "by": "A", "why": "series with repeated conjunction between items"}
+{"id": "175ca9658f92d45e", "label": "yes", "by": "A", "why": "series with repeated conjunction between items"}
+{"id": "497c32d138bd2874", "label": "yes", "by": "A", "why": "series with repeated conjunction between items"}
+{"id": "a5774fd27b19ae73", "label": "yes", "by": "A", "why": "series with repeated conjunction between items"}
+{"id": "1a414b78aa17038d", "label": "yes", "by": "A", "why": "series with repeated conjunction between items"}
+{"id": "9131f463685c8a54", "label": "yes", "by": "A", "why": "series with repeated conjunction between items"}
+{"id": "e22a47088592770d", "label": "yes", "by": "A", "why": "series with repeated conjunction between items"}
+{"id": "6c41e0e3d7d96b8d", "label": "yes", "by": "A", "why": "series with repeated conjunction between items"}
+{"id": "0142d3b6967bc2a1", "label": "yes", "by": "A", "why": "series with repeated conjunction between items"}
+{"id": "804d2afd1ecb9fa6", "label": "yes", "by": "A", "why": "series of clauses each joined by repeated and"}
+{"id": "57afef8b60d69f60", "label": "yes", "by": "A", "why": "series with repeated conjunction between items"}
+{"id": "db0fed96ff5c23a3", "label": "yes", "by": "A", "why": "series with repeated conjunction between items"}
+{"id": "8ee91be146764e3e", "label": "yes", "by": "A", "why": "series with repeated conjunction between items"}
+{"id": "653001570f52475d", "label": "yes", "by": "A", "why": "series with repeated conjunction between items"}
+{"id": "d3ce8882de1c8bd5", "label": "yes", "by": "A", "why": "series with repeated conjunction between items"}
+{"id": "75b031f1de55f21e", "label": "no", "by": "A", "why": "unattributed dialogue speech, not a cited source"}
+{"id": "7712ec0933526774", "label": "yes", "by": "A", "why": "sentence brings in a named source by quote or attribution"}
+{"id": "6be64fa1b7e20909", "label": "yes", "by": "A", "why": "sentence brings in a named source by quote or attribution"}
+{"id": "25c9d095594653c3", "label": "no", "by": "A", "why": "passing allusion to Shakespeare, no quotation or citation"}
+{"id": "b3547afec71c81f3", "label": "yes", "by": "A", "why": "sentence brings in a named source by quote or attribution"}
+{"id": "3a24d4fe752089dd", "label": "yes", "by": "A", "why": "sentence brings in a named source by quote or attribution"}
+{"id": "3bada8d0b4805f1f", "label": "yes", "by": "A", "why": "sentence brings in a named source by quote or attribution"}
+{"id": "b33690ef1a57f580", "label": "yes", "by": "A", "why": "sentence brings in a named source by quote or attribution"}
+{"id": "c8843533a126c4a3", "label": "no", "by": "A", "why": "hypothetical speaker, not a cited source"}
+{"id": "d2bb00080dbc10c5", "label": "no", "by": "A", "why": "hypothetical speaker, not a cited source"}
+{"id": "370cba0b2c4e1bc5", "label": "yes", "by": "A", "why": "sentence brings in a named source by quote or attribution"}
+{"id": "507e17caafd2bedb", "label": "no", "by": "A", "why": "not citing a source; describes a person's effect"}
+{"id": "ffec2d2f0463cd8a", "label": "yes", "by": "A", "why": "sentence brings in a named source by quote or attribution"}
+{"id": "3a39335dd37aa103", "label": "yes", "by": "A", "why": "quotation followed by writer's own comment"}
+{"id": "38edd5557cc06b5d", "label": "no", "by": "A", "why": "spans two sentences; trailing one still reports Paley"}
+{"id": "5913ebd3047da00b", "label": "no", "by": "A", "why": "hypothetical speaker, not a cited source"}
+{"id": "c6a2d3839eb3c3c6", "label": "yes", "by": "A", "why": "sentence brings in a named source by quote or attribution"}
+{"id": "565c08f868fa09e2", "label": "no", "by": "A", "why": "'as the Germans say' is an idiom, not a source"}
+{"id": "556d88c9655c2e0f", "label": "yes", "by": "A", "why": "sentence brings in a named source by quote or attribution"}
+{"id": "358d3fcf9a190503", "label": "no", "by": "A", "why": "hypothetical speaker, not a cited source"}
+{"id": "5ad7295d6080c542", "label": "yes", "by": "A", "why": "sentence brings in a named source by quote or attribution"}
+{"id": "fabb4f66787799ce", "label": "yes", "by": "A", "why": "sentence brings in a named source by quote or attribution"}
+{"id": "d341c6d3463bbd95", "label": "yes", "by": "A", "why": "sentence brings in a named source by quote or attribution"}
+{"id": "16464504e5ec548d", "label": "no", "by": "A", "why": "spans two sentences; second is unrelated new point"}
+{"id": "356a45b3ac053d6a", "label": "no", "by": "A", "why": "hypothetical speaker, not a cited source"}
+{"id": "26cbb7bf9ecfac05", "label": "yes", "by": "A", "why": "cites Davidson then comments in same sentence"}
+{"id": "aebc98a66249b965", "label": "no", "by": "A", "why": "fragment starting with verse number; wrong split"}
+{"id": "cc243a886e43a303", "label": "no", "by": "A", "why": "sentence fragment; quote cut off mid-sentence"}
+{"id": "c9713ad7f874ce8e", "label": "yes", "by": "A", "why": "quotes source then writer comments"}
+{"id": "ae3a26592d87ea8d", "label": "no", "by": "A", "why": "'according to Christianity' is not a quoted or cited source"}
+{"id": "0f5ed64549b04c9e", "label": "yes", "by": "A", "why": "sentence brings in a named source by quote or attribution"}
+{"id": "43494097dc9b47e5", "label": "yes", "by": "A", "why": "sentence brings in a named source by quote or attribution"}
+{"id": "8630cd2ca0e3eed4", "label": "yes", "by": "A", "why": "sentence brings in a named source by quote or attribution"}
+{"id": "c6cd8231b1ad823e", "label": "no", "by": "A", "why": "hypothetical speaker, not a cited source"}
+{"id": "cb67d97d4d338dc2", "label": "no", "by": "A", "why": "announces a source; no quotation or citation yet"}
+{"id": "673779b158f67d0d", "label": "no", "by": "A", "why": "spans two sentences, both citation, no own comment"}
+{"id": "02145144374876c5", "label": "no", "by": "A", "why": "'according to Christianity' is not a quoted or cited source"}
+{"id": "436c721767318b97", "label": "yes", "by": "A", "why": "sentence brings in a named source by quote or attribution"}
+{"id": "3bff2706183d5219", "label": "yes", "by": "A", "why": "quotation followed by writer's own comment"}
+{"id": "1ebfa1a9f7ef9112", "label": "yes", "by": "A", "why": "quotes source term and glosses it"}
+{"id": "e7d9ba16eed28084", "label": "yes", "by": "A", "why": "time/sequence link between clauses or sentences"}
+{"id": "c26a6ea7fbd529a7", "label": "yes", "by": "A", "why": "time/sequence link between clauses or sentences"}
+{"id": "e2127a4ac01c5ad0", "label": "yes", "by": "A", "why": "time/sequence link between clauses or sentences"}
+{"id": "d433802594191325", "label": "yes", "by": "A", "why": "time/sequence link between clauses or sentences"}
+{"id": "95875cdbaf086f4b", "label": "yes", "by": "A", "why": "time/sequence link between clauses or sentences"}
+{"id": "6e2f45495e7f1a13", "label": "no", "by": "A", "why": "'first' means priority within clause, not a link"}
+{"id": "3f717524b34993ac", "label": "no", "by": "A", "why": "'first' means priority within clause, not a link"}
+{"id": "94c5a4d2e3c0f6fc", "label": "yes", "by": "A", "why": "time/sequence link between clauses or sentences"}
+{"id": "52caa51d6da0b2cc", "label": "yes", "by": "A", "why": "time/sequence link between clauses or sentences"}
+{"id": "8e98d1ae5be19332", "label": "yes", "by": "A", "why": "time/sequence link between clauses or sentences"}
+{"id": "d734038d8ef3a2b9", "label": "yes", "by": "A", "why": "time/sequence link between clauses or sentences"}
+{"id": "376e871b6e0c9c52", "label": "yes", "by": "A", "why": "time/sequence link between clauses or sentences"}
+{"id": "a3730511831bb231", "label": "yes", "by": "A", "why": "time/sequence link between clauses or sentences"}
+{"id": "3e336e4182a4e2a0", "label": "yes", "by": "A", "why": "time/sequence link between clauses or sentences"}
+{"id": "735cc9451aef96a0", "label": "yes", "by": "A", "why": "time/sequence link between clauses or sentences"}
+{"id": "daab2f4832d8b9b8", "label": "yes", "by": "A", "why": "time/sequence link between clauses or sentences"}
+{"id": "347eda9b13c019ed", "label": "no", "by": "A", "why": "'first' means priority within clause, not a link"}
+{"id": "c9a2d87679668541", "label": "yes", "by": "A", "why": "time/sequence link between clauses or sentences"}
+{"id": "a54ebf0f0a1141e9", "label": "yes", "by": "A", "why": "time/sequence link between clauses or sentences"}
+{"id": "e2bbaab6401dc2f2", "label": "yes", "by": "A", "why": "time/sequence link between clauses or sentences"}
+{"id": "d45ecd892c527ba0", "label": "yes", "by": "A", "why": "time/sequence link between clauses or sentences"}
+{"id": "483745d5868f67be", "label": "yes", "by": "A", "why": "time/sequence link between clauses or sentences"}
+{"id": "a9be7246d8bb43b6", "label": "yes", "by": "A", "why": "time/sequence link between clauses or sentences"}
+{"id": "1012230cc4ce6cf2", "label": "yes", "by": "A", "why": "time/sequence link between clauses or sentences"}
+{"id": "15edbd206d9ee940", "label": "yes", "by": "A", "why": "time/sequence link between clauses or sentences"}
+{"id": "307768a0b9743bc7", "label": "no", "by": "A", "why": "'and then' is additive 'besides', not sequence"}
+{"id": "31bb0b1d4a412e9a", "label": "yes", "by": "A", "why": "time/sequence link between clauses or sentences"}
+{"id": "cd4fa5dfdaf56d98", "label": "yes", "by": "A", "why": "time/sequence link between clauses or sentences"}
+{"id": "6f8a5786ede4c9d1", "label": "no", "by": "A", "why": "'and then' is additive 'besides', not sequence"}
+{"id": "2d85ca512d420730", "label": "yes", "by": "A", "why": "time/sequence link between clauses or sentences"}
+{"id": "2c97d53831715348", "label": "yes", "by": "A", "why": "time/sequence link between clauses or sentences"}
+{"id": "ae43db18f7de0e83", "label": "yes", "by": "A", "why": "time/sequence link between clauses or sentences"}
+{"id": "5d45e1d4c942deca", "label": "yes", "by": "A", "why": "time/sequence link between clauses or sentences"}
+{"id": "c9991291611465db", "label": "yes", "by": "A", "why": "time/sequence link between clauses or sentences"}
+{"id": "0b7391af0d90a6ad", "label": "no", "by": "A", "why": "'then' means 'in that case', not time"}
+{"id": "eefcde9ab594cc9d", "label": "yes", "by": "A", "why": "time/sequence link between clauses or sentences"}
+{"id": "9d1d6b37fa6afaab", "label": "yes", "by": "A", "why": "time/sequence link between clauses or sentences"}
+{"id": "e89d2a0396101477", "label": "yes", "by": "A", "why": "time/sequence link between clauses or sentences"}
+{"id": "dff48e17608aee94", "label": "no", "by": "A", "why": "'then' means 'in that case', not time"}
+{"id": "98699cb9a32310f1", "label": "yes", "by": "A", "why": "time/sequence link between clauses or sentences"}
+{"id": "0327c1c63df86c6c", "label": "yes", "by": "A", "why": "relative pronoun 'that' introducing a relative clause"}
+{"id": "13d7aad568d16f37", "label": "yes", "by": "A", "why": "relative pronoun 'that' introducing a relative clause"}
+{"id": "bd0edce8d191ac99", "label": "yes", "by": "A", "why": "relative pronoun 'that' introducing a relative clause"}
+{"id": "f64751be32a5938a", "label": "yes", "by": "A", "why": "relative pronoun 'that' introducing a relative clause"}
+{"id": "5ec5264c7734fb87", "label": "yes", "by": "A", "why": "relative pronoun 'that' introducing a relative clause"}
+{"id": "fc28b3dbdc57c3a4", "label": "no", "by": "A", "why": "complementizer 'that' after 'assumes', not relative"}
+{"id": "f1f72c44ee9c044d", "label": "yes", "by": "A", "why": "relative pronoun 'that' introducing a relative clause"}
+{"id": "38d0d50a56779606", "label": "yes", "by": "A", "why": "relative pronoun 'that' introducing a relative clause"}
+{"id": "aad401ef9e1bccac", "label": "yes", "by": "A", "why": "relative pronoun 'that' introducing a relative clause"}
+{"id": "5020a3af68ebfff2", "label": "yes", "by": "A", "why": "relative pronoun 'that' introducing a relative clause"}
+{"id": "945f5a61ed977179", "label": "yes", "by": "A", "why": "relative pronoun 'that' introducing a relative clause"}
+{"id": "b4332eaa3924b1c2", "label": "no", "by": "A", "why": "cleft 'it is X that', not an ordinary relative clause"}
+{"id": "b1aaf1613345b209", "label": "yes", "by": "A", "why": "relative pronoun 'that' introducing a relative clause"}
+{"id": "a6c890998bcbaeee", "label": "yes", "by": "A", "why": "relative pronoun 'that' introducing a relative clause"}
+{"id": "64ddd256cbe506d4", "label": "yes", "by": "A", "why": "relative pronoun 'that' introducing a relative clause"}
+{"id": "5a5337195e1f290e", "label": "yes", "by": "A", "why": "relative pronoun 'that' introducing a relative clause"}
+{"id": "dcd83a443ab7a092", "label": "no", "by": "A", "why": "purpose 'that' (so that), not relative"}
+{"id": "688e2b0c9531aab5", "label": "no", "by": "A", "why": "cleft 'it is X that', not an ordinary relative clause"}
+{"id": "d12b85e61880b792", "label": "yes", "by": "A", "why": "relative pronoun 'that' introducing a relative clause"}
+{"id": "b28e372e438a4d38", "label": "yes", "by": "A", "why": "relative pronoun 'that' introducing a relative clause"}
+{"id": "0d220e029a0e6386", "label": "yes", "by": "A", "why": "relative pronoun 'that' introducing a relative clause"}
+{"id": "c3d4dbb9b1e8673c", "label": "no", "by": "A", "why": "cleft 'it is X that', not an ordinary relative clause"}
+{"id": "f061a405f9d9907c", "label": "yes", "by": "A", "why": "relative pronoun 'that' introducing a relative clause"}
+{"id": "9dfdeed75477b5e6", "label": "yes", "by": "A", "why": "relative pronoun 'that' introducing a relative clause"}
+{"id": "14516f4f82f2eb12", "label": "yes", "by": "A", "why": "relative pronoun 'that' introducing a relative clause"}
+{"id": "c49a695bebaaec6d", "label": "yes", "by": "A", "why": "relative pronoun 'that' introducing a relative clause"}
+{"id": "e4d7f9f920340a5c", "label": "yes", "by": "A", "why": "relative pronoun 'that' introducing a relative clause"}
+{"id": "9d0fb99c70fcd7ad", "label": "yes", "by": "A", "why": "relative pronoun 'that' introducing a relative clause"}
+{"id": "bed5d55fe891781c", "label": "yes", "by": "A", "why": "relative pronoun 'that' introducing a relative clause"}
+{"id": "8951834a22b4c965", "label": "yes", "by": "A", "why": "relative pronoun 'that' introducing a relative clause"}
+{"id": "9216360743cee3cf", "label": "yes", "by": "A", "why": "relative pronoun 'that' introducing a relative clause"}
+{"id": "fdd6a3b35aca6300", "label": "no", "by": "A", "why": "result clause 'so happy ... that', not relative"}
+{"id": "3b6f6d57880034e5", "label": "yes", "by": "A", "why": "relative pronoun 'that' introducing a relative clause"}
+{"id": "7140f4783eb250f7", "label": "yes", "by": "A", "why": "relative pronoun 'that' introducing a relative clause"}
+{"id": "20596b11148b25f4", "label": "yes", "by": "A", "why": "relative pronoun 'that' introducing a relative clause"}
+{"id": "710dae49c0094190", "label": "yes", "by": "A", "why": "relative pronoun 'that' introducing a relative clause"}
+{"id": "d96141c8674da6bd", "label": "no", "by": "A", "why": "'what is man that ... him': not a relative clause"}
+{"id": "f10748fa85e09dd4", "label": "yes", "by": "A", "why": "relative pronoun 'that' introducing a relative clause"}
+{"id": "b3f28ee05217cd3b", "label": "yes", "by": "A", "why": "relative pronoun 'that' introducing a relative clause"}
+{"id": "9f3c5d9191a7a9b3", "label": "yes", "by": "A", "why": "relative pronoun 'that' introducing a relative clause"}
+{"id": "4aa6bebccfe39080", "label": "yes", "by": "A", "why": "connective linking clauses or sentences"}
+{"id": "a7570c5100b2f228", "label": "yes", "by": "A", "why": "connective linking clauses or sentences"}
+{"id": "204e67b5d60ee1e6", "label": "yes", "by": "A", "why": "connective linking clauses or sentences"}
+{"id": "c4b116d607113a08", "label": "yes", "by": "A", "why": "connective linking clauses or sentences"}
+{"id": "57903908664378c3", "label": "yes", "by": "A", "why": "connective linking clauses or sentences"}
+{"id": "4a043f2d9d317051", "label": "yes", "by": "A", "why": "'in addition to' opens sentence as additive transition"}
+{"id": "558922cde6d06c76", "label": "yes", "by": "A", "why": "connective linking clauses or sentences"}
+{"id": "fa9fd7cc549e4892", "label": "yes", "by": "A", "why": "connective linking clauses or sentences"}
+{"id": "ce9452771bd55400", "label": "yes", "by": "A", "why": "connective linking clauses or sentences"}
+{"id": "abe1f03699a1740e", "label": "yes", "by": "A", "why": "connective linking clauses or sentences"}
+{"id": "d07ce8fd01377647", "label": "yes", "by": "A", "why": "connective linking clauses or sentences"}
+{"id": "cf63314104a7fc9c", "label": "yes", "by": "A", "why": "connective linking clauses or sentences"}
+{"id": "892afdcdd1948bef", "label": "yes", "by": "A", "why": "connective linking clauses or sentences"}
+{"id": "02b38347adea932b", "label": "yes", "by": "A", "why": "connective linking clauses or sentences"}
+{"id": "0f74c47510163c19", "label": "yes", "by": "A", "why": "connective linking clauses or sentences"}
+{"id": "d0f3269c31e087bb", "label": "yes", "by": "A", "why": "connective linking clauses or sentences"}
+{"id": "4bbc91fcda6a25ab", "label": "yes", "by": "A", "why": "connective linking clauses or sentences"}
+{"id": "763817e5742b0096", "label": "yes", "by": "A", "why": "connective linking clauses or sentences"}
+{"id": "6d9063a25d534a82", "label": "yes", "by": "A", "why": "connective linking clauses or sentences"}
+{"id": "0f2050a004eb8364", "label": "yes", "by": "A", "why": "connective linking clauses or sentences"}
+{"id": "68e2089602ff6ca5", "label": "yes", "by": "A", "why": "connective linking clauses or sentences"}
+{"id": "ed36b826d3901f0a", "label": "yes", "by": "A", "why": "connective linking clauses or sentences"}
+{"id": "8cb5473c571bec1d", "label": "yes", "by": "A", "why": "connective linking clauses or sentences"}
+{"id": "69e2a8265bece117", "label": "yes", "by": "A", "why": "connective linking clauses or sentences"}
+{"id": "875e0c7b71533d6c", "label": "yes", "by": "A", "why": "connective linking clauses or sentences"}
+{"id": "e9a83bfac6ac3051", "label": "yes", "by": "A", "why": "connective linking clauses or sentences"}
+{"id": "b16f740c91b0d4d1", "label": "yes", "by": "A", "why": "connective linking clauses or sentences"}
+{"id": "8bc98e8fe039b99b", "label": "yes", "by": "A", "why": "connective linking clauses or sentences"}
+{"id": "89a8bf2e2d62e6db", "label": "yes", "by": "A", "why": "connective linking clauses or sentences"}
+{"id": "3960f883c91e17da", "label": "yes", "by": "A", "why": "connective linking clauses or sentences"}
+{"id": "8912bf3c19ef8ae3", "label": "yes", "by": "A", "why": "connective linking clauses or sentences"}
+{"id": "37448334be721e9b", "label": "yes", "by": "A", "why": "connective linking clauses or sentences"}
+{"id": "7e42bbefaa6db8e8", "label": "yes", "by": "A", "why": "connective linking clauses or sentences"}
+{"id": "0fb5ac031f85b82a", "label": "yes", "by": "A", "why": "connective linking clauses or sentences"}
+{"id": "870e52ca2992be05", "label": "yes", "by": "A", "why": "connective linking clauses or sentences"}
+{"id": "992be75a9171c09e", "label": "no", "by": "A", "why": "'so' is part of the word 'so-called'"}
+{"id": "2ea7cac87753462f", "label": "yes", "by": "A", "why": "connective linking clauses or sentences"}
+{"id": "e0aafec2dcfc1ccc", "label": "yes", "by": "A", "why": "connective linking clauses or sentences"}
+{"id": "d41fedf5845e4aba", "label": "yes", "by": "A", "why": "'of course' as sentence-level discourse marker"}
+{"id": "d5c1c244cf9ac64c", "label": "yes", "by": "A", "why": "inferential 'therefore' in quoted text; quotes still count"}
+{"id": "c15955cfe4051fd5", "label": "yes", "by": "B", "why": "adds Alypius to the previous point"}
+{"id": "78b0ee69e12132a4", "label": "yes", "by": "B", "why": "parallel additive link between sentences"}
+{"id": "3f7ff020efe60d5a", "label": "no", "by": "B", "why": "idiom 'it will be as well' means advisable"}
+{"id": "f233d42760d91d9c", "label": "yes", "by": "B", "why": "and also links added clause"}
+{"id": "9142ce653a9b7b90", "label": "yes", "by": "B", "why": "also adds clause point"}
+{"id": "091a5f4c2c5b3cf1", "label": "yes", "by": "B", "why": "moreover links added clause"}
+{"id": "5ae011ead5a0bf8d", "label": "yes", "by": "B", "why": "also adds consequence clause"}
+{"id": "5fc6088fcd2878ab", "label": "yes", "by": "B", "why": "also adds sentence-level point"}
+{"id": "d46481db12bb5b30", "label": "yes", "by": "B", "why": "also adds student as additional breather"}
+{"id": "491895e449c25152", "label": "no", "by": "B", "why": "also inside a coordinated object phrase, not a link"}
+{"id": "316033cf5554841d", "label": "yes", "by": "B", "why": "likewise means also, adding parallel"}
+{"id": "28d310940d414f16", "label": "yes", "by": "B", "why": "sentence-initial Moreover"}
+{"id": "a4395a053c488924", "label": "yes", "by": "B", "why": "also adds clause point"}
+{"id": "0d2259b5f3300173", "label": "yes", "by": "B", "why": "not only... but also links clauses"}
+{"id": "0d483cf0f46fcc26", "label": "yes", "by": "B", "why": "parenthetical moreover adds point"}
+{"id": "c1f4510e660331e2", "label": "yes", "by": "B", "why": "sentence-initial Moreover"}
+{"id": "ad376cbb3d71dd22", "label": "yes", "by": "B", "why": "also adds another vain thing"}
+{"id": "35f73ec1d1d16e93", "label": "yes", "by": "B", "why": "moreover adds participial clause"}
+{"id": "6ff625239c6cda63", "label": "yes", "by": "B", "why": "also adds consequence"}
+{"id": "dbafd0270005afa3", "label": "yes", "by": "B", "why": "also adds another occasion"}
+{"id": "1450377074e9d3cc", "label": "yes", "by": "B", "why": "as well adds in elliptical clause"}
+{"id": "0b0bd7cdaa53278e", "label": "no", "by": "B", "why": "'such as well beseemeth' is not additive"}
+{"id": "05b20c5f06aac9ec", "label": "yes", "by": "B", "why": "Similarly adds parallel point"}
+{"id": "af57c8a02b4d62ad", "label": "yes", "by": "B", "why": "also = too, additive"}
+{"id": "97ec67c03c9dcc5c", "label": "yes", "by": "B", "why": "also adds clause point"}
+{"id": "ec8e35230af98f4c", "label": "yes", "by": "B", "why": "Similarly adds parallel point"}
+{"id": "f4d642033a029b4a", "label": "yes", "by": "B", "why": "furthermore adds petition clause"}
+{"id": "2590d0cdadb56a75", "label": "yes", "by": "B", "why": "also adds clause point"}
+{"id": "fc16a070fa61d95f", "label": "yes", "by": "B", "why": "moreover adds point in relative clause"}
+{"id": "547e2c29c0d77085", "label": "yes", "by": "B", "why": "not only... but also links clauses"}
+{"id": "5930e5128221bba2", "label": "no", "by": "B", "why": "moreover inside a list phrase, not a link"}
+{"id": "3f08c29e206655b6", "label": "yes", "by": "B", "why": "also adds conclusion"}
+{"id": "501836b6f9daccd2", "label": "yes", "by": "B", "why": "In the same way links sentences"}
+{"id": "87bde6dbbaf59671", "label": "yes", "by": "B", "why": "and likewise adds clause"}
+{"id": "9878b3696ac12143", "label": "yes", "by": "B", "why": "also adds clause point"}
+{"id": "146d36e0cea3dab4", "label": "yes", "by": "B", "why": "also adds knowledge as further property"}
+{"id": "5425cf426c86c556", "label": "yes", "by": "B", "why": "also = too, additive"}
+{"id": "4ba4d78a5210cc8e", "label": "yes", "by": "B", "why": "also adds another argument"}
+{"id": "5b4b1f01e54a9836", "label": "yes", "by": "B", "why": "sentence-initial Moreover"}
+{"id": "b7ecbf03cdcc08fd", "label": "yes", "by": "B", "why": "also adds clause point"}
+{"id": "90ef070da3da6b06", "label": "yes", "by": "B", "why": "and yet signals contrast"}
+{"id": "51b150fab0e4958b", "label": "no", "by": "B", "why": "'even so' here is comparison (likewise)"}
+{"id": "90ff50ead7f26885", "label": "yes", "by": "B", "why": "whereas contrasts clauses"}
+{"id": "db84314ed435fdff", "label": "yes", "by": "B", "why": "concessive however clause with yet"}
+{"id": "5e6b50b48be25a09", "label": "yes", "by": "B", "why": "although concessive clause"}
+{"id": "32c8af6bc6a01639", "label": "yes", "by": "B", "why": "although concessive reduced clause"}
+{"id": "80c6042c10bc3f8a", "label": "yes", "by": "B", "why": "but contrasts clauses"}
+{"id": "8498cf87925bb2de", "label": "yes", "by": "B", "why": "however contrastive"}
+{"id": "70c6fb2601cff207", "label": "yes", "by": "B", "why": "however contrastive"}
+{"id": "0f28977c868fadfa", "label": "yes", "by": "B", "why": "Yet contrastive sentence link"}
+{"id": "6b7d3022e1df0c4d", "label": "no", "by": "B", "why": "while is temporal here"}
+{"id": "1bafda7ce0847e9f", "label": "yes", "by": "B", "why": "But contrastive sentence link"}
+{"id": "ed5b655ca572c4cb", "label": "yes", "by": "B", "why": "But contrastive sentence link"}
+{"id": "35c855b544c6929c", "label": "no", "by": "B", "why": "but means except"}
+{"id": "60c04570db618ca6", "label": "yes", "by": "B", "why": "Yet contrastive"}
+{"id": "b15774a114c85f9c", "label": "yes", "by": "B", "why": "though concessive clause"}
+{"id": "2e34cf59fc443c74", "label": "yes", "by": "B", "why": "Although concessive clause"}
+{"id": "ced606fa8b9206f8", "label": "yes", "by": "B", "why": "on the other hand contrastive"}
+{"id": "adb499959fd0130b", "label": "yes", "by": "B", "why": "although concessive clause"}
+{"id": "a403705be532cb69", "label": "yes", "by": "B", "why": "nevertheless contrastive"}
+{"id": "51661a709dafe4fb", "label": "yes", "by": "B", "why": "Yet again contrasts previous view"}
+{"id": "5c22a14198af4d77", "label": "yes", "by": "B", "why": "and yet contrastive"}
+{"id": "5d23691dc9e617c1", "label": "yes", "by": "B", "why": "On the other hand contrastive"}
+{"id": "4793b4673c15ef0f", "label": "yes", "by": "B", "why": "yet correlative with though, concessive"}
+{"id": "7b53aeb0ceaba36a", "label": "yes", "by": "B", "why": "But contrastive"}
+{"id": "db2c5602facf4f3a", "label": "yes", "by": "B", "why": "on the contrary contrastive"}
+{"id": "1228595a9ca0d779", "label": "no", "by": "B", "why": "'as... even so' is comparison"}
+{"id": "5e9f6a046bf30239", "label": "yes", "by": "B", "why": "however contrastive"}
+{"id": "4a99ca98954db475", "label": "yes", "by": "B", "why": "On the contrary contrastive"}
+{"id": "487e3dbbce84d83d", "label": "no", "by": "B", "why": "though inside appositive noun phrase"}
+{"id": "3b3aace12d85fc53", "label": "yes", "by": "B", "why": "however contrastive"}
+{"id": "0ed9c05d9f698b90", "label": "yes", "by": "B", "why": "even though concessive clause"}
+{"id": "395c3691fc082670", "label": "yes", "by": "B", "why": "but links contrasting clauses"}
+{"id": "841c36aefa50e4b5", "label": "yes", "by": "B", "why": "concessive however clause"}
+{"id": "8ea4ef91f200fa11", "label": "yes", "by": "B", "why": "But contrastive"}
+{"id": "a8c693ae7d95bc34", "label": "yes", "by": "B", "why": "whereas contrasts clauses"}
+{"id": "5d49309023d795f2", "label": "no", "by": "B", "why": "while here is temporal/causal, not contrast"}
+{"id": "c4ebc83d1fd40870", "label": "yes", "by": "B", "why": "even though concessive"}
+{"id": "d5447d4d1ab4f08b", "label": "yes", "by": "B", "why": "whereas contrasts clauses"}
+{"id": "92620a559bf97821", "label": "yes", "by": "B", "why": "but contrasts clauses"}
+{"id": "85b7bc899a2e70ec", "label": "yes", "by": "B", "why": "cites the Psalm as source"}
+{"id": "526bce6781b4fd5b", "label": "no", "by": "B", "why": "narrative agreement, not citing authority"}
+{"id": "c01799899f4b3973", "label": "yes", "by": "B", "why": "according to Christianity cites doctrine"}
+{"id": "5ae094ab2bb3352f", "label": "yes", "by": "B", "why": "as the apostle observes cites source"}
+{"id": "6a678a4f5c6c3f3b", "label": "yes", "by": "B", "why": "brings in Shakespeare as source"}
+{"id": "b69747100ade12cc", "label": "yes", "by": "B", "why": "As the Bhagavad-Gita says"}
+{"id": "f5271a8089b64868", "label": "yes", "by": "B", "why": "quotes the Secretary as source"}
+{"id": "d5725ecf9b9b049e", "label": "no", "by": "B", "why": "hypothetical speaker, not a source"}
+{"id": "ce998ce14c81764a", "label": "yes", "by": "B", "why": "A Western writer says"}
+{"id": "cda300306476ee6b", "label": "no", "by": "B", "why": "personified Reason in argument, not a source"}
+{"id": "b2787c5720329d6e", "label": "yes", "by": "B", "why": "According to most philosophers"}
+{"id": "1d84db415d8a05fc", "label": "yes", "by": "B", "why": "cites words of the text"}
+{"id": "a23b0a6c290de990", "label": "yes", "by": "B", "why": "attributes term to the Germans"}
+{"id": "a139c48a2ba2c5fc", "label": "yes", "by": "B", "why": "As Sabatier says"}
+{"id": "4d3ec96fad44128e", "label": "yes", "by": "B", "why": "Bacon observes, cited source"}
+{"id": "85498b1bbb6c5b10", "label": "yes", "by": "B", "why": "One writer says, cited source"}
+{"id": "3d325694b50fa445", "label": "no", "by": "B", "why": "internal cross-reference, not an authority"}
+{"id": "3bdb71ef45068670", "label": "no", "by": "B", "why": "hypothetical dialogue figure"}
+{"id": "37acf949fe21568c", "label": "no", "by": "B", "why": "verb inside quoted scripture, not attribution"}
+{"id": "6833665249ab64d4", "label": "no", "by": "B", "why": "describes what a figure teaches, not cited authority"}
+{"id": "56abc62f3585eed4", "label": "yes", "by": "B", "why": "according to Spinoza"}
+{"id": "7d18cac6c0f2c48b", "label": "no", "by": "B", "why": "hypothetical speaker, not a source"}
+{"id": "fface9c003ef84a4", "label": "yes", "by": "B", "why": "according to Paley"}
+{"id": "1735bcf06d4881d6", "label": "yes", "by": "B", "why": "Marcus Aurelius insists, cited source"}
+{"id": "fbdb8683b0b7f5b7", "label": "yes", "by": "B", "why": "cites words of the text"}
+{"id": "d98e132936fd8b96", "label": "yes", "by": "B", "why": "Boehme writes, cited source"}
+{"id": "bd364cfe668ad43b", "label": "no", "by": "B", "why": "described hypothetical professor, not a cited source"}
+{"id": "76fd2f6dd0367a2b", "label": "yes", "by": "B", "why": "Howitt says, quoted source"}
+{"id": "ba0ea01dae7c8e3e", "label": "yes", "by": "B", "why": "According to Christianity"}
+{"id": "9060ede6c9f812b8", "label": "yes", "by": "B", "why": "anarchist poet writes, quoted source"}
+{"id": "0065994d7f79be3b", "label": "unsure", "by": "B", "why": "cannot tell if 'he' is a cited authority"}
+{"id": "abd0f66c60a58ddc", "label": "yes", "by": "B", "why": "According to Mrs. Besant"}
+{"id": "ca4e32f7fdc3b859", "label": "yes", "by": "B", "why": "Dr. Bucke says"}
+{"id": "238367cc84906cbe", "label": "yes", "by": "B", "why": "reports a philosopher's maintained view"}
+{"id": "f8362c14652e3b15", "label": "no", "by": "B", "why": "hypothetical fairy-tale speaker"}
+{"id": "6b774722e2a9f479", "label": "yes", "by": "B", "why": "Rodriguez writes, quoted source"}
+{"id": "bdd4fa2db88d6d40", "label": "yes", "by": "B", "why": "Stevenson writes, quoted source"}
+{"id": "e5c6e73be2a19cce", "label": "yes", "by": "B", "why": "As Tennyson writes"}
+{"id": "069e43874e95e6f2", "label": "yes", "by": "B", "why": "Spinoza says, quoted"}
+{"id": "75e06c91e3e69dfe", "label": "no", "by": "B", "why": "'of which he writes' is not an attribution"}
+{"id": "5382f710b4dec4da", "label": "no", "by": "B", "why": "causal necessity in description, not confidence"}
+{"id": "09fe708c82e8dd65", "label": "no", "by": "B", "why": "necessity of the event is the topic"}
+{"id": "00b54e359a224e49", "label": "yes", "by": "B", "why": "epistemic must"}
+{"id": "48a9935e0a91228e", "label": "yes", "by": "B", "why": "as is evident, confident"}
+{"id": "50cc78fd92381f04", "label": "yes", "by": "B", "why": "undoubtedly confident"}
+{"id": "20ba0d57613d0b51", "label": "yes", "by": "B", "why": "epistemic must conclusion"}
+{"id": "b68e5bee3a00b953", "label": "yes", "by": "B", "why": "without doubt confident"}
+{"id": "1fc1f7e988c98842", "label": "no", "by": "B", "why": "'can certainly know' within a hedging clause"}
+{"id": "71c1e7173e4cb4e2", "label": "yes", "by": "B", "why": "Certainly as affirmation"}
+{"id": "ec8279276dcea268", "label": "yes", "by": "B", "why": "certainly not, emphatic"}
+{"id": "986a75b206bf20d1", "label": "no", "by": "B", "why": "must of necessity/ordinance, not epistemic"}
+{"id": "1626aa01bb122d69", "label": "yes", "by": "B", "why": "necessarily marks confident inference"}
+{"id": "7b1a193d8a3ae908", "label": "yes", "by": "B", "why": "certainly confident"}
+{"id": "eea29e39afeb2440", "label": "yes", "by": "B", "why": "undoubtedly confident"}
+{"id": "d408205ec7ee2e9b", "label": "no", "by": "B", "why": "deontic must"}
+{"id": "d00fc70c5a0d4ca9", "label": "yes", "by": "B", "why": "must see, confident inference"}
+{"id": "64b0aae18195c26a", "label": "no", "by": "B", "why": "clearly is manner adverb"}
+{"id": "00c39bd8067e1d0f", "label": "no", "by": "B", "why": "deontic must"}
+{"id": "1fea797129978c6f", "label": "yes", "by": "B", "why": "Certainly concessive stance"}
+{"id": "bf3f621f64cb7480", "label": "no", "by": "B", "why": "necessarily means inevitably by circumstance"}
+{"id": "396948743403fbdf", "label": "yes", "by": "B", "why": "certainly confident"}
+{"id": "0d23b2679a9abdcb", "label": "no", "by": "B", "why": "necessity is the topic of argument"}
+{"id": "6b56885a07b52619", "label": "yes", "by": "B", "why": "certainly confident"}
+{"id": "b852a72bf112c47d", "label": "yes", "by": "B", "why": "evidently confident stance"}
+{"id": "208f023a754eb4c5", "label": "no", "by": "B", "why": "must be of metaphysical necessity"}
+{"id": "30af8012f349e405", "label": "yes", "by": "B", "why": "epistemic must"}
+{"id": "bcc39d4cf1c2d628", "label": "yes", "by": "B", "why": "plainly appear, confident"}
+{"id": "9dbafedddf015fc3", "label": "no", "by": "B", "why": "'no question about' means not at issue"}
+{"id": "0f423d28debd3534", "label": "no", "by": "B", "why": "causal necessity, hedged by I conceive"}
+{"id": "3c6c5548afe69d81", "label": "no", "by": "B", "why": "must of requirement"}
+{"id": "26e98ed78c81f4d1", "label": "yes", "by": "B", "why": "plainly confident inference"}
+{"id": "4af1436dcc42b677", "label": "yes", "by": "B", "why": "certainly not, confident"}
+{"id": "a39561244057aee1", "label": "yes", "by": "B", "why": "obviously confident"}
+{"id": "72043173a9252ee7", "label": "yes", "by": "B", "why": "epistemic must"}
+{"id": "63bf8e451875fad5", "label": "yes", "by": "B", "why": "epistemic must have"}
+{"id": "16a82dcfa313340b", "label": "yes", "by": "B", "why": "epistemic must"}
+{"id": "49c7b9adecaf75b1", "label": "no", "by": "B", "why": "must of necessity, not epistemic"}
+{"id": "4a00adb70cdca071", "label": "yes", "by": "B", "why": "certainly confident"}
+{"id": "8bfc198d4bd360ad", "label": "yes", "by": "B", "why": "certainly confident"}
+{"id": "6af8b98121df3e8a", "label": "yes", "by": "B", "why": "undoubtedly confident"}
+{"id": "092cc739083ba4b4", "label": "yes", "by": "B", "why": "independent clauses joined by comma"}
+{"id": "367c340677220fbd", "label": "yes", "by": "B", "why": "two clauses joined by comma"}
+{"id": "ac4581a59bf7f5dc", "label": "yes", "by": "B", "why": "second half comma-spliced clauses"}
+{"id": "4dba6bdafb9ceefb", "label": "no", "by": "B", "why": "fronted object, one clause"}
+{"id": "44b8a57720b51c2d", "label": "no", "by": "B", "why": "parenthetical it is true; no splice"}
+{"id": "896c9fe64a3b296b", "label": "no", "by": "B", "why": "correlative the more... the more"}
+{"id": "b09c33b7e0eaa0a0", "label": "yes", "by": "B", "why": "two clauses joined by comma"}
+{"id": "75d2ef4fd51f4415", "label": "no", "by": "B", "why": "we must all allow is parenthetical"}
+{"id": "4e40b8e9e21eaa2e", "label": "yes", "by": "B", "why": "two clauses joined by comma"}
+{"id": "76c60a9c4dadbe20", "label": "yes", "by": "B", "why": "independent clauses joined by comma"}
+{"id": "1da7e91aca511e5c", "label": "yes", "by": "B", "why": "clauses joined by commas only"}
+{"id": "c27561d19af64556", "label": "yes", "by": "B", "why": "two clauses joined by comma"}
+{"id": "2c033e14b16c2442", "label": "yes", "by": "B", "why": "two clauses joined by comma"}
+{"id": "7c3dd6c7ab5b8c33", "label": "yes", "by": "B", "why": "two clauses joined by comma"}
+{"id": "6fbdd412bb99950e", "label": "no", "by": "B", "why": "appositive phrase, not a clause"}
+{"id": "007ad7d1ebff0f5b", "label": "yes", "by": "B", "why": "two clauses joined by comma"}
+{"id": "4e4452dab50286d4", "label": "yes", "by": "B", "why": "two clauses joined by comma"}
+{"id": "a55c698543a7fff9", "label": "yes", "by": "B", "why": "two clauses joined by comma"}
+{"id": "9dcf83f6c95c80bd", "label": "yes", "by": "B", "why": "two clauses joined by comma"}
+{"id": "53bee8dfff253bdc", "label": "yes", "by": "B", "why": "two clauses joined by comma"}
+{"id": "515bae5bbc59976f", "label": "yes", "by": "B", "why": "clauses joined by comma"}
+{"id": "9813b0ccd49d0942", "label": "yes", "by": "B", "why": "two clauses joined by comma"}
+{"id": "f7fe5d0a1844a282", "label": "yes", "by": "B", "why": "two clauses joined by comma"}
+{"id": "e8d9dc26dcb87cfb", "label": "yes", "by": "B", "why": "two clauses joined by comma"}
+{"id": "f9b495219b95accf", "label": "yes", "by": "B", "why": "two clauses joined by comma"}
+{"id": "166a00a1086ed2a9", "label": "yes", "by": "B", "why": "two clauses joined by comma"}
+{"id": "756bc93e25b14891", "label": "yes", "by": "B", "why": "two clauses joined by comma"}
+{"id": "386137563b3edbeb", "label": "yes", "by": "B", "why": "clauses joined by commas only"}
+{"id": "08e01cc63fc7cc4c", "label": "yes", "by": "B", "why": "two clauses joined by comma"}
+{"id": "bf637399dac16b15", "label": "yes", "by": "B", "why": "two clauses joined by comma"}
+{"id": "b8090199c3330a9a", "label": "yes", "by": "B", "why": "clauses joined by comma"}
+{"id": "adda7dd883484288", "label": "yes", "by": "B", "why": "two clauses joined by comma"}
+{"id": "c582a994974a4b60", "label": "yes", "by": "B", "why": "clauses joined by commas"}
+{"id": "d0ac5d2dc72038e2", "label": "yes", "by": "B", "why": "two clauses joined by comma"}
+{"id": "d5e3a5e3cb471ce2", "label": "yes", "by": "B", "why": "two clauses joined by comma"}
+{"id": "7839a61bf8fcbfda", "label": "yes", "by": "B", "why": "two clauses joined by comma"}
+{"id": "2d3026a36ba8f909", "label": "no", "by": "B", "why": "series of clauses closed with and"}
+{"id": "6bf85a1266f4dd57", "label": "yes", "by": "B", "why": "'tis contraction"}
+{"id": "3411b075ef4051e9", "label": "yes", "by": "B", "why": "it's contraction"}
+{"id": "689344a9194676f1", "label": "yes", "by": "B", "why": "'Tis contraction"}
+{"id": "ad3d4f5aa44cb293", "label": "yes", "by": "B", "why": "There's contraction"}
+{"id": "b756ca0d7df111f8", "label": "yes", "by": "B", "why": "we'd contraction"}
+{"id": "4ee66e149f18844c", "label": "yes", "by": "B", "why": "'tis contraction"}
+{"id": "129acb1857ada47e", "label": "yes", "by": "B", "why": "nobody's contraction of is"}
+{"id": "7388cb2d84b0e5dc", "label": "yes", "by": "B", "why": "won't contraction"}
+{"id": "85d138329a803016", "label": "yes", "by": "B", "why": "'tis contraction"}
+{"id": "17689e08834c828e", "label": "yes", "by": "B", "why": "can't contraction"}
+{"id": "f9af1ff39db0cdcd", "label": "yes", "by": "B", "why": "don't contraction"}
+{"id": "1214df4b89964c37", "label": "yes", "by": "B", "why": "she'd contraction"}
+{"id": "9ffd047b877e3548", "label": "yes", "by": "B", "why": "don't contraction"}
+{"id": "5620058659938598", "label": "yes", "by": "B", "why": "'tis contraction"}
+{"id": "8bc41a1943d501af", "label": "yes", "by": "B", "why": "doesn't contraction"}
+{"id": "e77fb7946794cd13", "label": "yes", "by": "B", "why": "don't contraction"}
+{"id": "0977fc35e8f2fbf9", "label": "yes", "by": "B", "why": "you'll contraction"}
+{"id": "888f411e5ee752c6", "label": "yes", "by": "B", "why": "You've contraction"}
+{"id": "7d8b992be630cddb", "label": "yes", "by": "B", "why": "'tis contraction"}
+{"id": "542279650d45a3e4", "label": "yes", "by": "B", "why": "didn't contraction"}
+{"id": "0cbce3b2306dd553", "label": "yes", "by": "B", "why": "'Tis contraction"}
+{"id": "b7f2dbccf71ab12e", "label": "yes", "by": "B", "why": "hasn't contraction"}
+{"id": "634eef9a53946f07", "label": "yes", "by": "B", "why": "there's contraction"}
+{"id": "8d0d3184ecaab14f", "label": "yes", "by": "B", "why": "'Tis contraction"}
+{"id": "cea7365cd34a105a", "label": "yes", "by": "B", "why": "didn't contraction"}
+{"id": "186d68c72f20f9a0", "label": "yes", "by": "B", "why": "'tis contraction"}
+{"id": "92845e887c021bed", "label": "yes", "by": "B", "why": "I've contraction"}
+{"id": "64208a78f17686a5", "label": "yes", "by": "B", "why": "don't contraction"}
+{"id": "ece098cdefc0abed", "label": "yes", "by": "B", "why": "'Tis contraction"}
+{"id": "78388f0889e8935b", "label": "yes", "by": "B", "why": "isn't contraction"}
+{"id": "28520a60d1f2f872", "label": "yes", "by": "B", "why": "don't contraction"}
+{"id": "f249ad7dc65776ec", "label": "yes", "by": "B", "why": "haven't contraction"}
+{"id": "e8615c226eb0b56f", "label": "yes", "by": "B", "why": "'tis contraction"}
+{"id": "b0485f4f6dfd4923", "label": "yes", "by": "B", "why": "don't contraction"}
+{"id": "4c52de7679f39b60", "label": "yes", "by": "B", "why": "'tis contraction"}
+{"id": "503793b3c41464cd", "label": "yes", "by": "B", "why": "don't contraction"}
+{"id": "48eda65c5f841e06", "label": "yes", "by": "B", "why": "couldn't contraction"}
+{"id": "31df8bc2f21ad24f", "label": "yes", "by": "B", "why": "don't contraction"}
+{"id": "b5aa11bdaafc3859", "label": "yes", "by": "B", "why": "didn't contraction"}
+{"id": "2aa054c6cfbccf5f", "label": "yes", "by": "B", "why": "isn't contraction"}
+{"id": "90fca3d5e0a753a6", "label": "yes", "by": "B", "why": "Certainly confident"}
+{"id": "bc8ca5e531caf23f", "label": "yes", "by": "B", "why": "certainly not, confident"}
+{"id": "192d93b366167f9f", "label": "yes", "by": "B", "why": "obviously as stance"}
+{"id": "239f4ac0d51d4373", "label": "yes", "by": "B", "why": "undoubtedly confident"}
+{"id": "fd9cb29affb8916b", "label": "no", "by": "B", "why": "must of metaphysical necessity"}
+{"id": "04c244a5a31eb6bd", "label": "yes", "by": "B", "why": "epistemic must"}
+{"id": "92cfdbf05c6ba893", "label": "no", "by": "B", "why": "must of destiny, not epistemic"}
+{"id": "c8725d29216f0afc", "label": "no", "by": "B", "why": "not necessarily is cautious"}
+{"id": "978e4d46a6ed2f8c", "label": "yes", "by": "B", "why": "it is certain that"}
+{"id": "d54a7512be0d1d96", "label": "yes", "by": "B", "why": "undoubtedly confident"}
+{"id": "2eac702660a5176d", "label": "yes", "by": "B", "why": "most truly and certainly, confident"}
+{"id": "bff27f27fd0a23cc", "label": "yes", "by": "B", "why": "necessarily marks confident inference"}
+{"id": "eafe105b5ea286a1", "label": "yes", "by": "B", "why": "quite obviously confident"}
+{"id": "e12e6952ffc8fae6", "label": "no", "by": "B", "why": "evidently describes the glory, degree not stance"}
+{"id": "daf621d2f7330df0", "label": "yes", "by": "B", "why": "It must be that, epistemic"}
+{"id": "205ec973b6708e6b", "label": "yes", "by": "B", "why": "unquestionably confident"}
+{"id": "db5d0817101b7b65", "label": "no", "by": "B", "why": "clearly is manner adverb"}
+{"id": "ac55a20900d518de", "label": "yes", "by": "B", "why": "certainly not, emphatic"}
+{"id": "fd8a76f104583c9f", "label": "yes", "by": "B", "why": "certainly confident"}
+{"id": "cee11eacbdf04dff", "label": "no", "by": "B", "why": "must of requirement"}
+{"id": "5d5aa1b45e764c44", "label": "yes", "by": "B", "why": "epistemic/logical must"}
+{"id": "4dddd16c367abce4", "label": "yes", "by": "B", "why": "it is clear that"}
+{"id": "62cd4b5c9f466f49", "label": "no", "by": "B", "why": "'not certainly' means not necessarily"}
+{"id": "da7f8d206202fc84", "label": "yes", "by": "B", "why": "without doubt confident"}
+{"id": "42d51321fcc6861d", "label": "yes", "by": "B", "why": "undoubtedly confident"}
+{"id": "cd97bbb244dbd7e0", "label": "yes", "by": "B", "why": "epistemic must"}
+{"id": "57bbd2e675904def", "label": "yes", "by": "B", "why": "plainly appear, confident"}
+{"id": "f47236df080df220", "label": "yes", "by": "B", "why": "Undoubtedly confident"}
+{"id": "72117174b9cc7a2b", "label": "yes", "by": "B", "why": "epistemic must"}
+{"id": "e77899c2d9dab68d", "label": "no", "by": "B", "why": "necessarily means inevitably by circumstance"}
+{"id": "11fdc904a8da4135", "label": "yes", "by": "B", "why": "plainly appear, confident"}
+{"id": "5476dc55f593ccae", "label": "yes", "by": "B", "why": "logical-epistemic must"}
+{"id": "5c7ee0edf3d6967c", "label": "yes", "by": "B", "why": "epistemic must"}
+{"id": "c93c628bee7f2fae", "label": "yes", "by": "B", "why": "without doubt confident"}
+{"id": "743be20e4d0a330f", "label": "yes", "by": "B", "why": "epistemic must have been"}
+{"id": "fa9663549025e921", "label": "yes", "by": "B", "why": "undoubtedly confident"}
+{"id": "2fcf66837227446e", "label": "yes", "by": "B", "why": "without doubt confident"}
+{"id": "fc37e948576c1c48", "label": "no", "by": "B", "why": "necessarily inside a hypothetical premise"}
+{"id": "57261358242db8af", "label": "yes", "by": "B", "why": "certainly confident"}
+{"id": "69aeaa75b0334a0f", "label": "yes", "by": "B", "why": "evidently confident"}
+{"id": "cab51ea6ac4a344b", "label": "no", "by": "B", "why": "often reports frequency, no softening"}
+{"id": "75d26ed3c1fe4361", "label": "no", "by": "B", "why": "rather means instead"}
+{"id": "a4a499b617e8793e", "label": "no", "by": "B", "why": "hypothetical might of action, not hedge"}
+{"id": "9233ebb720f9adff", "label": "no", "by": "B", "why": "concessive may, not hedge"}
+{"id": "b6614abd45b32f6e", "label": "no", "by": "B", "why": "archaic somewhat = something"}
+{"id": "802cfff6662958ca", "label": "yes", "by": "B", "why": "may marks possibility, softens"}
+{"id": "5923dfe297d17373", "label": "yes", "by": "B", "why": "often qualifies generalisation"}
+{"id": "30e72224d0fc1dc8", "label": "yes", "by": "B", "why": "nearly softens everything"}
+{"id": "2a48c68c5241b713", "label": "yes", "by": "B", "why": "I suppose hedges"}
+{"id": "bf1169bf8e1aab8a", "label": "yes", "by": "B", "why": "I believe hedges"}
+{"id": "fe7682b10dffcf34", "label": "yes", "by": "B", "why": "almost qualifies all"}
+{"id": "bb57c4a5af1ab6d8", "label": "yes", "by": "B", "why": "appear in tentative sense"}
+{"id": "037f9ffe19b2750f", "label": "yes", "by": "B", "why": "might conceivably hedges"}
+{"id": "e9959bbdd7ecfa24", "label": "yes", "by": "B", "why": "It may be hedges"}
+{"id": "822ed11427f6d1b0", "label": "yes", "by": "B", "why": "would seem hedges"}
+{"id": "d875ab42c204e375", "label": "yes", "by": "B", "why": "more probable, tentative"}
+{"id": "a334a8e63ecc3603", "label": "no", "by": "B", "why": "frequency in an instruction"}
+{"id": "cafb7987e7f61ee7", "label": "yes", "by": "B", "why": "seems hedges"}
+{"id": "53eaf828b4db397f", "label": "yes", "by": "B", "why": "may marks possibility"}
+{"id": "3e48c09175267068", "label": "yes", "by": "B", "why": "probably hedges"}
+{"id": "1cd968cebd76b76a", "label": "no", "by": "B", "why": "may means can (ability)"}
+{"id": "a51f552fa756e9e7", "label": "yes", "by": "B", "why": "it seems hedges"}
+{"id": "7bdb1119245ad635", "label": "yes", "by": "B", "why": "may or may not, tentative"}
+{"id": "9aac0fd294f2412c", "label": "no", "by": "B", "why": "often reports frequency"}
+{"id": "79189f4d438714d8", "label": "yes", "by": "B", "why": "It would seem hedges"}
+{"id": "96c0ce36584970e0", "label": "no", "by": "B", "why": "phrase mentioned, not used"}
+{"id": "7930bad2d0211aa5", "label": "no", "by": "B", "why": "optative may in prayer"}
+{"id": "bbbca38953c6ca5d", "label": "no", "by": "B", "why": "usually reports custom in a question"}
+{"id": "0d4f771c349eea05", "label": "yes", "by": "B", "why": "not likely hedges"}
+{"id": "b403d3b7c7793d73", "label": "unsure", "by": "B", "why": "may could be concessive or possibility"}
+{"id": "dad01a9be22d8d15", "label": "yes", "by": "B", "why": "may not absurdly be called, tentative"}
+{"id": "858a9d021d4c5dd7", "label": "yes", "by": "B", "why": "may with perhaps, tentative"}
+{"id": "d766508b49d2fd47", "label": "no", "by": "B", "why": "could of possible meaning, not hedge"}
+{"id": "7a48714afff5e421", "label": "yes", "by": "B", "why": "partly limits the claim"}
+{"id": "0e694633415f46af", "label": "yes", "by": "B", "why": "we feel = tentative belief"}
+{"id": "b229dc74b500e5e2", "label": "yes", "by": "B", "why": "on the whole hedges"}
+{"id": "205cb3b6750bbc12", "label": "yes", "by": "B", "why": "sometimes qualifies generalisation"}
+{"id": "5bf8b2e00bb3b440", "label": "yes", "by": "B", "why": "may have been, tentative"}
+{"id": "db46a3334e5b6f68", "label": "yes", "by": "B", "why": "may in granted claim, tentative"}
+{"id": "65fea0f8ec735fa8", "label": "yes", "by": "B", "why": "may omit, tentative"}
+{"id": "3a8dde780488b0e7", "label": "yes", "by": "B", "why": "Latinate -ate verb form, inflected counts"}
+{"id": "c6b8be6991981c5b", "label": "yes", "by": "B", "why": "word with Latinate ending or Latinate root form"}
+{"id": "72ea3212434f7fec", "label": "yes", "by": "B", "why": "word with Latinate ending or Latinate root form"}
+{"id": "cbb40b22e9ec5fa8", "label": "yes", "by": "B", "why": "word with Latinate ending or Latinate root form"}
+{"id": "4457a761ba1698ad", "label": "yes", "by": "B", "why": "Latinate -ate verb form, inflected counts"}
+{"id": "e9232fdbbd4c5735", "label": "yes", "by": "B", "why": "Latinate -ate verb form, inflected counts"}
+{"id": "4c4c9810d3531b2b", "label": "yes", "by": "B", "why": "Latinate -ate adjective"}
+{"id": "2972e72577737748", "label": "yes", "by": "B", "why": "Latinate -ate adjective"}
+{"id": "74d02b99e063897e", "label": "yes", "by": "B", "why": "word with Latinate ending or Latinate root form"}
+{"id": "1193c225f0eed48b", "label": "yes", "by": "B", "why": "word with Latinate ending or Latinate root form"}
+{"id": "6c70638cb493db8f", "label": "yes", "by": "B", "why": "word with Latinate ending or Latinate root form"}
+{"id": "8d20b9449d2b19f7", "label": "yes", "by": "B", "why": "word with Latinate ending or Latinate root form"}
+{"id": "d37d4e08bb5c5f48", "label": "yes", "by": "B", "why": "word with Latinate ending or Latinate root form"}
+{"id": "1b3082f5e09e4786", "label": "yes", "by": "B", "why": "word with Latinate ending or Latinate root form"}
+{"id": "14e2a7c8baead4c6", "label": "yes", "by": "B", "why": "word with Latinate ending or Latinate root form"}
+{"id": "14dee8ed126baad0", "label": "yes", "by": "B", "why": "word with Latinate ending or Latinate root form"}
+{"id": "1b9b6477a249a4ce", "label": "yes", "by": "B", "why": "word with Latinate ending or Latinate root form"}
+{"id": "3f3af86a025604a4", "label": "yes", "by": "B", "why": "word with Latinate ending or Latinate root form"}
+{"id": "a32eff01fa49801c", "label": "yes", "by": "B", "why": "word with Latinate ending or Latinate root form"}
+{"id": "a298dcdaf458d209", "label": "yes", "by": "B", "why": "Latinate -ate verb form, inflected counts"}
+{"id": "4634da7d4fe0d5a0", "label": "yes", "by": "B", "why": "word with Latinate ending or Latinate root form"}
+{"id": "6d37cb48cca53cb7", "label": "yes", "by": "B", "why": "word with Latinate ending or Latinate root form"}
+{"id": "895c13b5236ebca1", "label": "yes", "by": "B", "why": "word with Latinate ending or Latinate root form"}
+{"id": "3a345e46ef1d1d3e", "label": "yes", "by": "B", "why": "Latinate -ate verb form, inflected counts"}
+{"id": "18475ce42221868e", "label": "yes", "by": "B", "why": "word with Latinate ending or Latinate root form"}
+{"id": "cc8f728086f29814", "label": "yes", "by": "B", "why": "word with Latinate ending or Latinate root form"}
+{"id": "82166aae620a4be7", "label": "yes", "by": "B", "why": "word with Latinate ending or Latinate root form"}
+{"id": "7be043463c0c7b29", "label": "yes", "by": "B", "why": "word with Latinate ending or Latinate root form"}
+{"id": "4a3f0aee85e703bc", "label": "yes", "by": "B", "why": "word with Latinate ending or Latinate root form"}
+{"id": "6ed81f159bdc1bf1", "label": "yes", "by": "B", "why": "word with Latinate ending or Latinate root form"}
+{"id": "9f010fd6f43022c1", "label": "yes", "by": "B", "why": "word with Latinate ending or Latinate root form"}
+{"id": "e8fa7cc490b69b8d", "label": "yes", "by": "B", "why": "word with Latinate ending or Latinate root form"}
+{"id": "a54504de0c0b72df", "label": "yes", "by": "B", "why": "word with Latinate ending or Latinate root form"}
+{"id": "7b51d5b82e198634", "label": "yes", "by": "B", "why": "word with Latinate ending or Latinate root form"}
+{"id": "f001db5c03ea4559", "label": "yes", "by": "B", "why": "word with Latinate ending or Latinate root form"}
+{"id": "1c0df4fc794602ad", "label": "yes", "by": "B", "why": "word with Latinate ending or Latinate root form"}
+{"id": "2b6a1c69c76071bb", "label": "yes", "by": "B", "why": "word with Latinate ending or Latinate root form"}
+{"id": "54b1e7c852d372f4", "label": "yes", "by": "B", "why": "word with Latinate ending or Latinate root form"}
+{"id": "ca5da7766fcd0085", "label": "yes", "by": "B", "why": "word with Latinate ending or Latinate root form"}
+{"id": "6dab94a1adb6b73b", "label": "yes", "by": "B", "why": "word with Latinate ending or Latinate root form"}
+{"id": "c05ae3b8b0774480", "label": "yes", "by": "B", "why": "whole sentence opening paragraph, states its point"}
+{"id": "77e2692141b93867", "label": "no", "by": "B", "why": "footnote text, not a paragraph topic sentence"}
+{"id": "00e905b983bb4bec", "label": "yes", "by": "B", "why": "whole sentence opening paragraph, states its point"}
+{"id": "3f2a835a01f26432", "label": "yes", "by": "B", "why": "whole sentence opening paragraph, states its point"}
+{"id": "5e19b5c96672beba", "label": "yes", "by": "B", "why": "whole sentence opening paragraph, states its point"}
+{"id": "41677169461ab6a8", "label": "yes", "by": "B", "why": "whole sentence opening paragraph, states its point"}
+{"id": "097b397f48111612", "label": "yes", "by": "B", "why": "whole sentence opening paragraph, states its point"}
+{"id": "4374a69b1e81a1e5", "label": "yes", "by": "B", "why": "whole sentence opening paragraph, states its point"}
+{"id": "59ab15c758249435", "label": "yes", "by": "B", "why": "whole sentence opening paragraph, states its point"}
+{"id": "d06fb7abde312346", "label": "yes", "by": "B", "why": "whole sentence opening paragraph, states its point"}
+{"id": "11b12e802279cfd2", "label": "no", "by": "B", "why": "footnote text, not a paragraph topic sentence"}
+{"id": "e1b9b43e29ca4d18", "label": "yes", "by": "B", "why": "whole sentence opening paragraph, states its point"}
+{"id": "4f74aa787e66270e", "label": "yes", "by": "B", "why": "rhetorical question/exclamation framing paragraph topic"}
+{"id": "366cebf5e64f9d9b", "label": "yes", "by": "B", "why": "whole sentence opening paragraph, states its point"}
+{"id": "1d25ff24c8b4a1ec", "label": "no", "by": "B", "why": "two sentences marked with footnote marker, wrong split"}
+{"id": "536303c71ec9dc13", "label": "yes", "by": "B", "why": "author-punctuated fragment that announces the paragraph topic"}
+{"id": "f210cd40844a0f7f", "label": "yes", "by": "B", "why": "whole sentence opening paragraph, states its point"}
+{"id": "208aca78cc2289f2", "label": "yes", "by": "B", "why": "whole sentence opening paragraph, states its point"}
+{"id": "3a7a4f18d36f98df", "label": "yes", "by": "B", "why": "whole sentence opening paragraph, states its point"}
+{"id": "892ce2bb62143ee9", "label": "yes", "by": "B", "why": "whole sentence opening paragraph, states its point"}
+{"id": "7d9b3b2f97881afb", "label": "yes", "by": "B", "why": "whole sentence opening paragraph, states its point"}
+{"id": "89baba58caead159", "label": "yes", "by": "B", "why": "whole sentence opening paragraph, states its point"}
+{"id": "ed6ce198a0e9e75c", "label": "yes", "by": "B", "why": "whole sentence opening paragraph, states its point"}
+{"id": "e86eab88a24f4614", "label": "yes", "by": "B", "why": "whole sentence opening paragraph, states its point"}
+{"id": "372b3d200b14141e", "label": "no", "by": "B", "why": "transitional plea, not the paragraph main point"}
+{"id": "ae5c1a6d60247129", "label": "yes", "by": "B", "why": "whole sentence opening paragraph, states its point"}
+{"id": "0ce1a54062b7d7a7", "label": "yes", "by": "B", "why": "whole sentence opening paragraph, states its point"}
+{"id": "a16cb5ac345766d1", "label": "yes", "by": "B", "why": "whole sentence opening paragraph, states its point"}
+{"id": "011c25ddd24e5828", "label": "yes", "by": "B", "why": "whole sentence opening paragraph, states its point"}
+{"id": "f1a8e696bd0071cc", "label": "yes", "by": "B", "why": "whole sentence opening paragraph, states its point"}
+{"id": "520154487fedebbd", "label": "unsure", "by": "B", "why": "reply continuing argument; cannot tell if it is main point"}
+{"id": "1831d0609ce9c7a2", "label": "yes", "by": "B", "why": "rhetorical question/exclamation framing paragraph topic"}
+{"id": "7e7d53abbda12776", "label": "yes", "by": "B", "why": "whole sentence opening paragraph, states its point"}
+{"id": "9ea586af7e7be822", "label": "yes", "by": "B", "why": "rhetorical question/exclamation framing paragraph topic"}
+{"id": "8e4c52c71a79e938", "label": "yes", "by": "B", "why": "whole sentence opening paragraph, states its point"}
+{"id": "b62f890e24f8643e", "label": "yes", "by": "B", "why": "whole sentence opening paragraph, states its point"}
+{"id": "15d6a8c42fb99f92", "label": "yes", "by": "B", "why": "whole sentence opening paragraph, states its point"}
+{"id": "df23cdf7da3a5aa7", "label": "yes", "by": "B", "why": "whole sentence opening paragraph, states its point"}
+{"id": "3ece3685701f06e6", "label": "yes", "by": "B", "why": "rhetorical question/exclamation framing paragraph topic"}
+{"id": "7dd62cf131cb1617", "label": "yes", "by": "B", "why": "whole sentence opening paragraph, states its point"}
+{"id": "a1a48052f8716093", "label": "yes", "by": "B", "why": "list items joined by repeated and/or/nor"}
+{"id": "7bbf468c4727c077", "label": "yes", "by": "B", "why": "repeated conjunction list; span boundary slightly off but list inside"}
+{"id": "ef21b9746a639c6b", "label": "yes", "by": "B", "why": "list items joined by repeated and/or/nor"}
+{"id": "e9ae36da55c47b4d", "label": "yes", "by": "B", "why": "repeated conjunction list; span boundary slightly off but list inside"}
+{"id": "f8a46bbca909063b", "label": "yes", "by": "B", "why": "list items joined by repeated and/or/nor"}
+{"id": "5f95bbdb9b6a7eab", "label": "yes", "by": "B", "why": "list items joined by repeated and/or/nor"}
+{"id": "1db03c54bed3e7df", "label": "yes", "by": "B", "why": "repeated and in verb series; trailing footnote junk in span"}
+{"id": "bd942493d2cb1b1a", "label": "yes", "by": "B", "why": "list items joined by repeated and/or/nor"}
+{"id": "9c8dfe872ddcc75e", "label": "yes", "by": "B", "why": "list items joined by repeated and/or/nor"}
+{"id": "baa1863e05656dc5", "label": "no", "by": "B", "why": "paired antitheses joined by dashes, not an and-list"}
+{"id": "96bba192d7c7858c", "label": "yes", "by": "B", "why": "repeated conjunction list; span boundary slightly off but list inside"}
+{"id": "441193cdf466cf5a", "label": "yes", "by": "B", "why": "list items joined by repeated and/or/nor"}
+{"id": "6968f9ec844d3b75", "label": "yes", "by": "B", "why": "list items joined by repeated and/or/nor"}
+{"id": "a4514901673900d2", "label": "yes", "by": "B", "why": "list items joined by repeated and/or/nor"}
+{"id": "ab077a24a251d766", "label": "yes", "by": "B", "why": "list items joined by repeated and/or/nor"}
+{"id": "547b92974f93d3dd", "label": "yes", "by": "B", "why": "list items joined by repeated and/or/nor"}
+{"id": "f0e4197f86c20f48", "label": "yes", "by": "B", "why": "list items joined by repeated and/or/nor"}
+{"id": "4ba9e40c804fca91", "label": "yes", "by": "B", "why": "list items joined by repeated and/or/nor"}
+{"id": "d18a22f0aadd640e", "label": "yes", "by": "B", "why": "list items joined by repeated and/or/nor"}
+{"id": "99a65a7bcaf283bd", "label": "yes", "by": "B", "why": "list items joined by repeated and/or/nor"}
+{"id": "a75ff7a2e7006ac9", "label": "yes", "by": "B", "why": "list items joined by repeated and/or/nor"}
+{"id": "bd9ad28d8151daa5", "label": "yes", "by": "B", "why": "list items joined by repeated and/or/nor"}
+{"id": "11e47977f7634b37", "label": "yes", "by": "B", "why": "repeated conjunction list; span boundary slightly off but list inside"}
+{"id": "7186fff65aaf8678", "label": "yes", "by": "B", "why": "list items joined by repeated and/or/nor"}
+{"id": "28cde1989a4ffd80", "label": "yes", "by": "B", "why": "list items joined by repeated and/or/nor"}
+{"id": "93f777ca887acf31", "label": "yes", "by": "B", "why": "list items joined by repeated and/or/nor"}
+{"id": "175ca9658f92d45e", "label": "no", "by": "B", "why": "span misreads items; \"the day\" is not an alternative"}
+{"id": "497c32d138bd2874", "label": "yes", "by": "B", "why": "list items joined by repeated and/or/nor"}
+{"id": "a5774fd27b19ae73", "label": "yes", "by": "B", "why": "list items joined by repeated and/or/nor"}
+{"id": "1a414b78aa17038d", "label": "yes", "by": "B", "why": "list items joined by repeated and/or/nor"}
+{"id": "9131f463685c8a54", "label": "yes", "by": "B", "why": "list items joined by repeated and/or/nor"}
+{"id": "e22a47088592770d", "label": "yes", "by": "B", "why": "list items joined by repeated and/or/nor"}
+{"id": "6c41e0e3d7d96b8d", "label": "yes", "by": "B", "why": "list items joined by repeated and/or/nor"}
+{"id": "0142d3b6967bc2a1", "label": "yes", "by": "B", "why": "list items joined by repeated and/or/nor"}
+{"id": "804d2afd1ecb9fa6", "label": "yes", "by": "B", "why": "three clauses joined by repeated and (polysyndeton)"}
+{"id": "57afef8b60d69f60", "label": "yes", "by": "B", "why": "list items joined by repeated and/or/nor"}
+{"id": "db0fed96ff5c23a3", "label": "yes", "by": "B", "why": "list items joined by repeated and/or/nor"}
+{"id": "8ee91be146764e3e", "label": "yes", "by": "B", "why": "list items joined by repeated and/or/nor"}
+{"id": "653001570f52475d", "label": "yes", "by": "B", "why": "list items joined by repeated and/or/nor"}
+{"id": "d3ce8882de1c8bd5", "label": "yes", "by": "B", "why": "list items joined by repeated and/or/nor"}
+{"id": "75b031f1de55f21e", "label": "no", "by": "B", "why": "character dialogue in narrative, not a cited source"}
+{"id": "7712ec0933526774", "label": "yes", "by": "B", "why": "cites source and comments in same sentence"}
+{"id": "6be64fa1b7e20909", "label": "yes", "by": "B", "why": "sentence brings in a quoted or cited source"}
+{"id": "25c9d095594653c3", "label": "yes", "by": "B", "why": "sentence brings in a quoted or cited source"}
+{"id": "b3547afec71c81f3", "label": "yes", "by": "B", "why": "sentence brings in a quoted or cited source"}
+{"id": "3a24d4fe752089dd", "label": "yes", "by": "B", "why": "sentence brings in a quoted or cited source"}
+{"id": "3bada8d0b4805f1f", "label": "yes", "by": "B", "why": "sentence brings in a quoted or cited source"}
+{"id": "b33690ef1a57f580", "label": "yes", "by": "B", "why": "sentence brings in a quoted or cited source"}
+{"id": "c8843533a126c4a3", "label": "no", "by": "B", "why": "hypothetical supposition, no source cited"}
+{"id": "d2bb00080dbc10c5", "label": "no", "by": "B", "why": "hypothetical speaker, not a real source"}
+{"id": "370cba0b2c4e1bc5", "label": "yes", "by": "B", "why": "sentence brings in a quoted or cited source"}
+{"id": "507e17caafd2bedb", "label": "unsure", "by": "B", "why": "reports what \"he\" teaches; source unclear from passage"}
+{"id": "ffec2d2f0463cd8a", "label": "yes", "by": "B", "why": "sentence brings in a quoted or cited source"}
+{"id": "3a39335dd37aa103", "label": "yes", "by": "B", "why": "quotation followed by writer's own comment"}
+{"id": "38edd5557cc06b5d", "label": "yes", "by": "B", "why": "sentence brings in a quoted or cited source"}
+{"id": "5913ebd3047da00b", "label": "no", "by": "B", "why": "hypothetical speaker, not a real source"}
+{"id": "c6a2d3839eb3c3c6", "label": "yes", "by": "B", "why": "sentence brings in a quoted or cited source"}
+{"id": "565c08f868fa09e2", "label": "no", "by": "B", "why": "idiom gloss \"as the Germans say\", not a source"}
+{"id": "556d88c9655c2e0f", "label": "yes", "by": "B", "why": "sentence brings in a quoted or cited source"}
+{"id": "358d3fcf9a190503", "label": "no", "by": "B", "why": "hypothetical speaker, not a real source"}
+{"id": "5ad7295d6080c542", "label": "yes", "by": "B", "why": "sentence brings in a quoted or cited source"}
+{"id": "fabb4f66787799ce", "label": "yes", "by": "B", "why": "sentence brings in a quoted or cited source"}
+{"id": "d341c6d3463bbd95", "label": "yes", "by": "B", "why": "sentence brings in a quoted or cited source"}
+{"id": "16464504e5ec548d", "label": "yes", "by": "B", "why": "quotation followed by writer's own comment"}
+{"id": "356a45b3ac053d6a", "label": "no", "by": "B", "why": "imagined physician, not a real source"}
+{"id": "26cbb7bf9ecfac05", "label": "yes", "by": "B", "why": "cites source and comments in same sentence"}
+{"id": "aebc98a66249b965", "label": "no", "by": "B", "why": "fragment split at verse number, not whole sentence"}
+{"id": "cc243a886e43a303", "label": "no", "by": "B", "why": "truncated sentence ending mid-quotation"}
+{"id": "c9713ad7f874ce8e", "label": "yes", "by": "B", "why": "cites source and comments in same sentence"}
+{"id": "ae3a26592d87ea8d", "label": "no", "by": "B", "why": "\"according to Christianity\" is doctrine, not a source citation"}
+{"id": "0f5ed64549b04c9e", "label": "yes", "by": "B", "why": "sentence brings in a quoted or cited source"}
+{"id": "43494097dc9b47e5", "label": "yes", "by": "B", "why": "sentence brings in a quoted or cited source"}
+{"id": "8630cd2ca0e3eed4", "label": "yes", "by": "B", "why": "sentence brings in a quoted or cited source"}
+{"id": "c6cd8231b1ad823e", "label": "no", "by": "B", "why": "hypothetical speaker, not a real source"}
+{"id": "cb67d97d4d338dc2", "label": "yes", "by": "B", "why": "sentence brings in a quoted or cited source"}
+{"id": "673779b158f67d0d", "label": "yes", "by": "B", "why": "sentence brings in a quoted or cited source"}
+{"id": "02145144374876c5", "label": "no", "by": "B", "why": "\"according to Christianity\" is doctrine, not a source citation"}
+{"id": "436c721767318b97", "label": "yes", "by": "B", "why": "sentence brings in a quoted or cited source"}
+{"id": "3bff2706183d5219", "label": "yes", "by": "B", "why": "quotation followed by writer's own comment"}
+{"id": "1ebfa1a9f7ef9112", "label": "yes", "by": "B", "why": "cites source and comments in same sentence"}
+{"id": "e7d9ba16eed28084", "label": "yes", "by": "B", "why": "time/sequence word linking clauses or sentences"}
+{"id": "c26a6ea7fbd529a7", "label": "yes", "by": "B", "why": "enumerative sequence marker opening a point"}
+{"id": "e2127a4ac01c5ad0", "label": "yes", "by": "B", "why": "enumerative sequence marker opening a point"}
+{"id": "d433802594191325", "label": "yes", "by": "B", "why": "enumerative sequence marker opening a point"}
+{"id": "95875cdbaf086f4b", "label": "yes", "by": "B", "why": "time/sequence word linking clauses or sentences"}
+{"id": "6e2f45495e7f1a13", "label": "no", "by": "B", "why": "\"go first\" adverb inside clause, not a link"}
+{"id": "3f717524b34993ac", "label": "no", "by": "B", "why": "\"first of all\" means priority inside clause, not a link"}
+{"id": "94c5a4d2e3c0f6fc", "label": "yes", "by": "B", "why": "\"then\" sequencing successive predicates/events"}
+{"id": "52caa51d6da0b2cc", "label": "yes", "by": "B", "why": "time/sequence word linking clauses or sentences"}
+{"id": "8e98d1ae5be19332", "label": "yes", "by": "B", "why": "time/sequence word linking clauses or sentences"}
+{"id": "d734038d8ef3a2b9", "label": "yes", "by": "B", "why": "\"then\" sequencing successive predicates/events"}
+{"id": "376e871b6e0c9c52", "label": "yes", "by": "B", "why": "time/sequence word linking clauses or sentences"}
+{"id": "a3730511831bb231", "label": "yes", "by": "B", "why": "time/sequence word linking clauses or sentences"}
+{"id": "3e336e4182a4e2a0", "label": "yes", "by": "B", "why": "enumerative sequence marker opening a point"}
+{"id": "735cc9451aef96a0", "label": "yes", "by": "B", "why": "\"then\" sequencing successive predicates/events"}
+{"id": "daab2f4832d8b9b8", "label": "yes", "by": "B", "why": "enumerative sequence marker opening a point"}
+{"id": "347eda9b13c019ed", "label": "no", "by": "B", "why": "\"first of all\" means priority inside clause, not a link"}
+{"id": "c9a2d87679668541", "label": "yes", "by": "B", "why": "time/sequence word linking clauses or sentences"}
+{"id": "a54ebf0f0a1141e9", "label": "yes", "by": "B", "why": "time/sequence word linking clauses or sentences"}
+{"id": "e2bbaab6401dc2f2", "label": "yes", "by": "B", "why": "enumerative sequence marker opening a point"}
+{"id": "d45ecd892c527ba0", "label": "yes", "by": "B", "why": "\"then\" sequencing successive predicates/events"}
+{"id": "483745d5868f67be", "label": "yes", "by": "B", "why": "time/sequence word linking clauses or sentences"}
+{"id": "a9be7246d8bb43b6", "label": "yes", "by": "B", "why": "time/sequence word linking clauses or sentences"}
+{"id": "1012230cc4ce6cf2", "label": "yes", "by": "B", "why": "\"then\" sequencing successive predicates/events"}
+{"id": "15edbd206d9ee940", "label": "yes", "by": "B", "why": "time/sequence word linking clauses or sentences"}
+{"id": "307768a0b9743bc7", "label": "unsure", "by": "B", "why": "\"And then\" in exclamation; temporal vs additive unclear"}
+{"id": "31bb0b1d4a412e9a", "label": "yes", "by": "B", "why": "time/sequence word linking clauses or sentences"}
+{"id": "cd4fa5dfdaf56d98", "label": "yes", "by": "B", "why": "time/sequence word linking clauses or sentences"}
+{"id": "6f8a5786ede4c9d1", "label": "yes", "by": "B", "why": "time/sequence word linking clauses or sentences"}
+{"id": "2d85ca512d420730", "label": "yes", "by": "B", "why": "time/sequence word linking clauses or sentences"}
+{"id": "2c97d53831715348", "label": "yes", "by": "B", "why": "enumerative sequence marker opening a point"}
+{"id": "ae43db18f7de0e83", "label": "yes", "by": "B", "why": "time/sequence word linking clauses or sentences"}
+{"id": "5d45e1d4c942deca", "label": "yes", "by": "B", "why": "enumerative sequence marker opening a point"}
+{"id": "c9991291611465db", "label": "yes", "by": "B", "why": "time/sequence word linking clauses or sentences"}
+{"id": "0b7391af0d90a6ad", "label": "no", "by": "B", "why": "\"Then\" marks consequence, not time sequence"}
+{"id": "eefcde9ab594cc9d", "label": "yes", "by": "B", "why": "enumerative sequence marker opening a point"}
+{"id": "9d1d6b37fa6afaab", "label": "yes", "by": "B", "why": "time/sequence word linking clauses or sentences"}
+{"id": "e89d2a0396101477", "label": "yes", "by": "B", "why": "enumerative sequence marker opening a point"}
+{"id": "dff48e17608aee94", "label": "no", "by": "B", "why": "conditional-consequence \"then\", not time sequence"}
+{"id": "98699cb9a32310f1", "label": "yes", "by": "B", "why": "time/sequence word linking clauses or sentences"}
+{"id": "0327c1c63df86c6c", "label": "yes", "by": "B", "why": "\"that\" introduces a relative clause on a noun"}
+{"id": "13d7aad568d16f37", "label": "yes", "by": "B", "why": "\"that\" introduces a relative clause on a noun"}
+{"id": "bd0edce8d191ac99", "label": "yes", "by": "B", "why": "\"that\" introduces a relative clause on a noun"}
+{"id": "f64751be32a5938a", "label": "yes", "by": "B", "why": "\"that\" introduces a relative clause on a noun"}
+{"id": "5ec5264c7734fb87", "label": "yes", "by": "B", "why": "\"that\" introduces a relative clause on a noun"}
+{"id": "fc28b3dbdc57c3a4", "label": "no", "by": "B", "why": "complement clause after hypothesis, not relative"}
+{"id": "f1f72c44ee9c044d", "label": "yes", "by": "B", "why": "\"that\" introduces a relative clause on a noun"}
+{"id": "38d0d50a56779606", "label": "yes", "by": "B", "why": "\"that\" introduces a relative clause on a noun"}
+{"id": "aad401ef9e1bccac", "label": "yes", "by": "B", "why": "\"that\" introduces a relative clause on a noun"}
+{"id": "5020a3af68ebfff2", "label": "yes", "by": "B", "why": "\"that\" introduces a relative clause on a noun"}
+{"id": "945f5a61ed977179", "label": "yes", "by": "B", "why": "\"that\" introduces a relative clause on a noun"}
+{"id": "b4332eaa3924b1c2", "label": "no", "by": "B", "why": "cleft \"it is X that\", not an ordinary relative"}
+{"id": "b1aaf1613345b209", "label": "yes", "by": "B", "why": "\"that\" introduces a relative clause on a noun"}
+{"id": "a6c890998bcbaeee", "label": "yes", "by": "B", "why": "\"that\" introduces a relative clause on a noun"}
+{"id": "64ddd256cbe506d4", "label": "yes", "by": "B", "why": "\"that\" introduces a relative clause on a noun"}
+{"id": "5a5337195e1f290e", "label": "yes", "by": "B", "why": "\"that\" introduces a relative clause on a noun"}
+{"id": "dcd83a443ab7a092", "label": "no", "by": "B", "why": "\"that\" means in order that (purpose)"}
+{"id": "688e2b0c9531aab5", "label": "no", "by": "B", "why": "cleft \"it is X that\", not an ordinary relative"}
+{"id": "d12b85e61880b792", "label": "yes", "by": "B", "why": "\"that\" introduces a relative clause on a noun"}
+{"id": "b28e372e438a4d38", "label": "yes", "by": "B", "why": "\"that\" introduces a relative clause on a noun"}
+{"id": "0d220e029a0e6386", "label": "yes", "by": "B", "why": "\"that\" introduces a relative clause on a noun"}
+{"id": "c3d4dbb9b1e8673c", "label": "no", "by": "B", "why": "cleft \"it is X that\", not an ordinary relative"}
+{"id": "f061a405f9d9907c", "label": "yes", "by": "B", "why": "\"that\" introduces a relative clause on a noun"}
+{"id": "9dfdeed75477b5e6", "label": "yes", "by": "B", "why": "\"that\" introduces a relative clause on a noun"}
+{"id": "14516f4f82f2eb12", "label": "yes", "by": "B", "why": "\"that\" introduces a relative clause on a noun"}
+{"id": "c49a695bebaaec6d", "label": "yes", "by": "B", "why": "\"that\" introduces a relative clause on a noun"}
+{"id": "e4d7f9f920340a5c", "label": "yes", "by": "B", "why": "\"that\" introduces a relative clause on a noun"}
+{"id": "9d0fb99c70fcd7ad", "label": "yes", "by": "B", "why": "\"that\" introduces a relative clause on a noun"}
+{"id": "bed5d55fe891781c", "label": "yes", "by": "B", "why": "\"that\" introduces a relative clause on a noun"}
+{"id": "8951834a22b4c965", "label": "yes", "by": "B", "why": "\"that\" introduces a relative clause on a noun"}
+{"id": "9216360743cee3cf", "label": "yes", "by": "B", "why": "\"that\" introduces a relative clause on a noun"}
+{"id": "fdd6a3b35aca6300", "label": "no", "by": "B", "why": "\"so ... that\" result clause, not relative"}
+{"id": "3b6f6d57880034e5", "label": "yes", "by": "B", "why": "\"that\" introduces a relative clause on a noun"}
+{"id": "7140f4783eb250f7", "label": "yes", "by": "B", "why": "\"that\" introduces a relative clause on a noun"}
+{"id": "20596b11148b25f4", "label": "yes", "by": "B", "why": "\"that\" introduces a relative clause on a noun"}
+{"id": "710dae49c0094190", "label": "yes", "by": "B", "why": "\"that\" introduces a relative clause on a noun"}
+{"id": "d96141c8674da6bd", "label": "no", "by": "B", "why": "\"what is man that\" consecutive clause, not relative"}
+{"id": "f10748fa85e09dd4", "label": "yes", "by": "B", "why": "\"that\" introduces a relative clause on a noun"}
+{"id": "b3f28ee05217cd3b", "label": "yes", "by": "B", "why": "\"that\" introduces a relative clause on a noun"}
+{"id": "9f3c5d9191a7a9b3", "label": "yes", "by": "B", "why": "\"that\" introduces a relative clause on a noun"}
+{"id": "4aa6bebccfe39080", "label": "yes", "by": "B", "why": "\"because\" links a reason clause"}
+{"id": "a7570c5100b2f228", "label": "yes", "by": "B", "why": "transition linking clauses or sentences"}
+{"id": "204e67b5d60ee1e6", "label": "yes", "by": "B", "why": "transition linking clauses or sentences"}
+{"id": "c4b116d607113a08", "label": "yes", "by": "B", "why": "transition linking clauses or sentences"}
+{"id": "57903908664378c3", "label": "yes", "by": "B", "why": "transition linking clauses or sentences"}
+{"id": "4a043f2d9d317051", "label": "yes", "by": "B", "why": "\"in addition to these\" transitional, links to prior ideas"}
+{"id": "558922cde6d06c76", "label": "yes", "by": "B", "why": "\"also\" adds a parallel clause"}
+{"id": "fa9fd7cc549e4892", "label": "yes", "by": "B", "why": "transition linking clauses or sentences"}
+{"id": "ce9452771bd55400", "label": "yes", "by": "B", "why": "concessive linker joining clauses"}
+{"id": "abe1f03699a1740e", "label": "yes", "by": "B", "why": "\"because\" links a reason clause"}
+{"id": "d07ce8fd01377647", "label": "yes", "by": "B", "why": "\"so\" of \"so that\" links result clause"}
+{"id": "cf63314104a7fc9c", "label": "yes", "by": "B", "why": "transition linking clauses or sentences"}
+{"id": "892afdcdd1948bef", "label": "yes", "by": "B", "why": "transition linking clauses or sentences"}
+{"id": "02b38347adea932b", "label": "yes", "by": "B", "why": "transition linking clauses or sentences"}
+{"id": "0f74c47510163c19", "label": "yes", "by": "B", "why": "transition linking clauses or sentences"}
+{"id": "d0f3269c31e087bb", "label": "yes", "by": "B", "why": "transition linking clauses or sentences"}
+{"id": "4bbc91fcda6a25ab", "label": "yes", "by": "B", "why": "transition linking clauses or sentences"}
+{"id": "763817e5742b0096", "label": "yes", "by": "B", "why": "transition linking clauses or sentences"}
+{"id": "6d9063a25d534a82", "label": "yes", "by": "B", "why": "transition linking clauses or sentences"}
+{"id": "0f2050a004eb8364", "label": "yes", "by": "B", "why": "transition linking clauses or sentences"}
+{"id": "68e2089602ff6ca5", "label": "yes", "by": "B", "why": "transition linking clauses or sentences"}
+{"id": "ed36b826d3901f0a", "label": "yes", "by": "B", "why": "transition linking clauses or sentences"}
+{"id": "8cb5473c571bec1d", "label": "yes", "by": "B", "why": "\"because\" links a reason clause"}
+{"id": "69e2a8265bece117", "label": "yes", "by": "B", "why": "transition linking clauses or sentences"}
+{"id": "875e0c7b71533d6c", "label": "yes", "by": "B", "why": "transition linking clauses or sentences"}
+{"id": "e9a83bfac6ac3051", "label": "yes", "by": "B", "why": "concessive linker joining clauses"}
+{"id": "b16f740c91b0d4d1", "label": "yes", "by": "B", "why": "transition linking clauses or sentences"}
+{"id": "8bc98e8fe039b99b", "label": "yes", "by": "B", "why": "concessive linker joining clauses"}
+{"id": "89a8bf2e2d62e6db", "label": "yes", "by": "B", "why": "transition linking clauses or sentences"}
+{"id": "3960f883c91e17da", "label": "yes", "by": "B", "why": "transition linking clauses or sentences"}
+{"id": "8912bf3c19ef8ae3", "label": "yes", "by": "B", "why": "\"because\" links a reason clause"}
+{"id": "37448334be721e9b", "label": "yes", "by": "B", "why": "transition linking clauses or sentences"}
+{"id": "7e42bbefaa6db8e8", "label": "yes", "by": "B", "why": "transition linking clauses or sentences"}
+{"id": "0fb5ac031f85b82a", "label": "yes", "by": "B", "why": "concessive linker joining clauses"}
+{"id": "870e52ca2992be05", "label": "yes", "by": "B", "why": "transition linking clauses or sentences"}
+{"id": "992be75a9171c09e", "label": "no", "by": "B", "why": "\"so\" is part of the compound \"so-called\""}
+{"id": "2ea7cac87753462f", "label": "yes", "by": "B", "why": "\"because\" links a reason clause"}
+{"id": "e0aafec2dcfc1ccc", "label": "yes", "by": "B", "why": "transition linking clauses or sentences"}
+{"id": "d41fedf5845e4aba", "label": "yes", "by": "B", "why": "\"of course\" stance transition linking to prior claim"}
+{"id": "d5c1c244cf9ac64c", "label": "yes", "by": "B", "why": "\"therefore\" links to preceding, inside quotation"}

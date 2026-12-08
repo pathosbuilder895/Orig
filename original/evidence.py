@@ -1753,6 +1753,13 @@ PLAIN_UNREADABLE_NOTE = (
     "Compared in words only: a paper sits at an end of the range Original expects for "
     "this habit, where its value in plain units is not kept."
 )
+#: Under FEATURE_SET=3, for a habit a paper gave nothing to measure (fewer
+#: opportunities than its floor, features/opportunity.py): the engine sets it
+#: to the middle of its scale, which is not a value in plain units.
+NOTHING_TO_MEASURE_NOTE = (
+    "Compared in words only: at least one paper gave this habit nothing to measure, so "
+    "Original sets it to the middle of its range there and it has no value in plain units."
+)
 #: For a habit whose extractor returns a score of its own, with no everyday unit.
 OWN_SCORE_NOTE = "Original measures this as a score of its own, with no everyday unit."
 #: The documented order of the full list.
@@ -1783,26 +1790,36 @@ KIND_WORDS = {
 
 
 @_ff.text_cache(maxsize=32)
-def _paper_values(text: str) -> tuple[tuple[float, ...], tuple[float, ...]]:
-    """(raw, 0–1) values for every code in ``ALL_FEATURE_CODES``, one paper.
+def _paper_values(
+    text: str,
+) -> tuple[tuple[float, ...], tuple[float, ...], frozenset[str]]:
+    """(raw, 0-1, unmeasured) for every code in ``ALL_FEATURE_CODES``, one paper.
 
     The 0–1 values are ``extract_features`` itself; raw values come from the
     same extraction before ``NORM_BOUNDS`` (NaN for comparison codes, which
-    have no raw value in default scoring).
+    have no raw value in default scoring). ``unmeasured`` names the habits the
+    paper gave nothing to measure (FEATURE_SET=3 only): their 0-1 value is the
+    middle of the scale and their raw value is NaN, since the bounds midpoint
+    the extraction holds for them is not a value in plain units.
     """
-    from .features.pipeline import _normalise, extract_raw_features
+    from .features.pipeline import _normalise, extract_raw_and_unmeasured
 
-    raw = extract_raw_features(text)
-    raw_row = tuple(float(raw.get(c, float("nan"))) for c in ALL_FEATURE_CODES)
+    raw, unmeasured = extract_raw_and_unmeasured(text)
+    raw_row = tuple(
+        float("nan") if c in unmeasured else float(raw.get(c, float("nan")))
+        for c in ALL_FEATURE_CODES
+    )
     norm_row = tuple(
         _normalise(raw[c], c) if c in BASE_FEATURE_CODES else 0.5 for c in ALL_FEATURE_CODES
     )
-    return raw_row, norm_row
+    return raw_row, norm_row, unmeasured
 
 
 @_ff.text_cache(maxsize=64)
-def _light_raw(text: str) -> dict[str, float]:
-    """Raw values for the habits the pages show in plain units, and no others.
+def _light_raw(text: str) -> tuple[dict[str, float], frozenset[str]]:
+    """Raw values for the habits the pages show in plain units, and no others,
+    with the habits the paper gave nothing to measure (FEATURE_SET=3 only,
+    ``opportunity.below_floor`` on the same ``TextDoc``; empty otherwise).
 
     A whole-text habit is shown in plain units only when it has a unit
     (``evidence_features``), and every such habit comes from Tiers 1 to 7 or
@@ -1832,7 +1849,12 @@ def _light_raw(text: str) -> dict[str, float]:
     ):
         raw.update(extract(doc))
     raw.update(extract_tier16(citation_data))
-    return raw
+    unmeasured: frozenset[str] = frozenset()
+    if _ff.text_v3():
+        from .features.opportunity import below_floor, counts_for
+
+        unmeasured = below_floor(counts_for(doc, citation_data))
+    return raw, unmeasured
 
 
 def _unnormalise(value: float, code: str) -> float:
@@ -1857,8 +1879,8 @@ def _unnormalise(value: float, code: str) -> float:
 
 def _paper_values_from_vector(
     text: str, vector: Any
-) -> tuple[tuple[float, ...], tuple[float, ...]]:
-    """(raw, 0–1) for one paper when the engine's own vector is at hand.
+) -> tuple[tuple[float, ...], tuple[float, ...], frozenset[str]]:
+    """(raw, 0-1, unmeasured) for one paper when the engine's own vector is at hand.
 
     The 0–1 row is that vector. Raw values come from ``_light_raw``; every
     other code (Tier 5's seven plain-unit habits among them) is read back from
@@ -1868,12 +1890,16 @@ def _paper_values_from_vector(
     memory (a 502 for every page until it restarted, 2026-11-17).
     """
     norm = _as_row(vector)
-    light = _light_raw(text)
+    light, unmeasured = _light_raw(text)
     raw = tuple(
-        float(light[code]) if code in light else _unnormalise(norm[d], code)
+        float("nan")
+        if code in unmeasured
+        else float(light[code])
+        if code in light
+        else _unnormalise(norm[d], code)
         for d, code in enumerate(ALL_FEATURE_CODES)
     )
-    return raw, tuple(norm)
+    return raw, tuple(norm), unmeasured
 
 
 def recency_weighted_mean(vectors: Sequence[Sequence[float]]) -> list[float]:
@@ -2049,9 +2075,9 @@ def build_all_features(
     # With the engine's own vectors (the API), no paper is parsed whole again:
     # see _paper_values_from_vector. Without them (scripts), the full extraction.
     if submission_vector is not None:
-        sub_raw, sub_norm = _paper_values_from_vector(submission_text, submission_vector)
+        sub_values = _paper_values_from_vector(submission_text, submission_vector)
     else:
-        sub_raw, sub_norm = _paper_values(submission_text)
+        sub_values = _paper_values(submission_text)
     if baseline_vectors is not None:
         past_raw_norm = [
             _paper_values_from_vector(text, vector)
@@ -2059,8 +2085,10 @@ def build_all_features(
         ]
     else:
         past_raw_norm = [_paper_values(text) for _, text in baselines]
+    sub_raw, sub_norm, sub_unmeasured = sub_values
     this_row = list(sub_norm)
-    past_rows = [list(n) for _, n in past_raw_norm]
+    past_rows = [list(n) for _, n, _ in past_raw_norm]
+    unmeasured_any = sub_unmeasured.union(*(u for _, _, u in past_raw_norm))
     avg_row = (
         _as_row(past_average) if past_average is not None else recency_weighted_mean(past_rows)
     )
@@ -2115,8 +2143,12 @@ def build_all_features(
             kind = "located" if located["locatable"] else "whole_text"
         elif kind == "measured":
             kind = "whole_text"
-            raw_past = [r[d] for r, _ in past_raw_norm]
-            if meta["unit"] is not None and any(v != v for v in (sub_raw[d], *raw_past)):
+            raw_past = [r[d] for r, _, _ in past_raw_norm]
+            if meta["unit"] is not None and code in unmeasured_any:
+                # A paper gave it nothing to measure (FEATURE_SET=3): the
+                # engine holds the middle of its scale there, not a plain value.
+                entry["plain_note"] = NOTHING_TO_MEASURE_NOTE
+            elif meta["unit"] is not None and any(v != v for v in (sub_raw[d], *raw_past)):
                 # A paper sits at an end of the engine's scale, where its plain
                 # value was not read back (_unnormalise): numbers on that scale only.
                 entry["plain_note"] = PLAIN_UNREADABLE_NOTE

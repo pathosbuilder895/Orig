@@ -42,6 +42,13 @@ char_trigram_entropy at 8.8..9.2 of 6..12), and NO_WORSE (a habit whose old
 bounds were only too tight keeps them when the new ones would clip at least
 as many papers; thematic_progression_score and subordination_ratio did).
 
+A third rule was added on 2026-12-08, after the second run: MIN_PAPERS. A
+habit measured on fewer than 100 papers (the rest had nothing to measure)
+gets no fs3 bounds and keeps NORM_BOUNDS, because at that size each of P05
+and P95 rests on fewer than 5 papers. It was 20, which let
+citation_style_consistency in on 25 papers with hi = 1.05, above that
+share's natural maximum of 1. paraphrase_density (115 papers) still passes.
+
 Deterministic: papers are read in sorted order, raw values are cached on disk
 keyed by the text, the measurement and a digest of the feature code, so a
 re-run after a code change re-measures and a re-run without one is quick.
@@ -91,7 +98,10 @@ SPREAD_RATIO = (2 / 3, 3 / 2)
 LOOSE_HI = 0.40
 LOOSE_LO = 3.0
 NARROW_SPREAD = 0.40  # SPREAD_TOO_NARROW: P05..P95 under this share of hi - lo
-MIN_PAPERS = 20  # fewer measured papers than this: report only, no bounds
+#: Fewer measured papers than this: report only, no bounds (rule 3 below).
+#: At 100 papers P05 and P95 each rest on the 5 most extreme papers of their
+#: side; at the earlier 20 they rested on one or two.
+MIN_PAPERS = 100
 
 #: Never calibrated here: keystroke habits (no text) and the disabled
 #: uniformity tier (its values are the bound midpoints when disabled).
@@ -123,7 +133,10 @@ def source_digest() -> str:
     files = sorted(
         p
         for p in (ROOT / "original" / "features").rglob("*.py")
-        if p.name != "norm_v3.py"  # bounds only; raw values never read it
+        # Bounds only. Under fs3 a habit with nothing to measure holds its
+        # bounds midpoint in the raw values (pipeline.extract_raw_features),
+        # but such a value is left out of every statistic here.
+        if p.name != "norm_v3.py"
     )
     files += [
         ROOT / "original" / "constants.py",

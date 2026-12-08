@@ -56,13 +56,6 @@
       "p05": 8.755405,
       "p95": 9.191738
     },
-    "citation_style_consistency": {
-      "hi": 1.05,
-      "lo": 0.6587,
-      "n": 25,
-      "p05": 0.693333,
-      "p95": 1.0
-    },
     "claim_density": {
       "hi": 0.2765,
       "lo": 0.0,
@@ -128,9 +121,9 @@
     },
     "discourse_marker_density": {
       "hi": 0.9231,
-      "lo": 0.1687,
+      "lo": 0.1696,
       "n": 619,
-      "p05": 0.177549,
+      "p05": 0.178476,
       "p95": 0.879098
     },
     "filler_hedge_cluster_rate": {
@@ -275,9 +268,9 @@
     },
     "transition_density": {
       "hi": 1.661,
-      "lo": 0.2788,
+      "lo": 0.2822,
       "n": 619,
-      "p05": 0.293524,
+      "p05": 0.297075,
       "p95": 1.581695
     },
     "transition_predictability": {
@@ -307,11 +300,11 @@
     "corpus": "validation/corpus/ dev authors (validation/habit_accuracy/sample.py papers('dev'))",
     "date": "2026-12-08",
     "features_tree_dirty": true,
-    "git_sha": "d29902a5fdaac6d333a6ad47ad964541de14ec11",
+    "git_sha": "cd934c52a26b754d999b849fc506c701af11e20b",
     "method": "lo = P05 x (1 - 0.05), floored at 0; hi = P95 x (1 + 0.05); papers below a habit's opportunity floor left out; only habits whose fs3 value changed from v1 and whose old bounds misfit (scripts/calibrate_fs3_bounds.py)",
     "papers": 619,
     "script": "scripts/calibrate_fs3_bounds.py",
-    "source_digest": "07803e9e2fa751c9bd50d5f7f5072bcfdc420b84687131811ec75b11e4c202a2",
+    "source_digest": "92790e2503201a8e3a5ef4d0790ead320572ba8bb68d92a31ffd99b032bef7d9",
     "spacy_model": "en_core_web_sm 3.8.0"
   },
   "schema": 1

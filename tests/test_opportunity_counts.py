@@ -142,15 +142,23 @@ _V3_TEXTS = [
 @pytest.mark.parametrize("text", _V3_TEXTS)
 def test_fs3_below_floor_coincides_with_the_extractor_placeholder(text, monkeypatch):
     """Under FEATURE_SET=3, every registered habit whose count is below its
-    floor returns exactly the registered placeholder."""
-    from original.features.pipeline import extract_raw_features
+    floor returns exactly the registered placeholder from its extractor, and
+    ``extract_raw_features`` then holds the midpoint of its bounds instead."""
+    from original.features import norm_v3, pipeline
 
     monkeypatch.setenv("FEATURE_SET", "3")
-    raw = extract_raw_features(text)
     counts = opportunity_counts(text)
+    raw, unmeasured = pipeline.extract_raw_and_unmeasured(text)
+    assert unmeasured == {c for c, s in OPPORTUNITY_FEATURES.items() if counts[c] < s.floor}
+    for code in unmeasured:
+        lo, hi = norm_v3.bounds(code)
+        assert raw[code] == (lo + hi) / 2, code
+    # The extractors' own values, before the midpoint is put in their place.
+    monkeypatch.setattr(pipeline, "_below_floor", lambda _counts: frozenset())
+    own = pipeline.extract_raw_features(text)
     for code, spec in OPPORTUNITY_FEATURES.items():
         if counts[code] < spec.floor:
-            assert raw[code] == pytest.approx(spec.placeholder, abs=1e-12), code
+            assert own[code] == pytest.approx(spec.placeholder, abs=1e-12), code
 
 
 def test_fs3_registers_the_whole_paper_habits(monkeypatch):

@@ -171,21 +171,34 @@ def test_switch():
 
 
 @pytest.mark.parametrize(
-    ("mid", "stamp"),
-    [
-        ("fs3", "t1"),
-        ("fs3+matter", "t1.m1"),
-        ("fs3+para", "t1.p1"),
-        ("fs3+matter+para", "t1.m1.p1"),
-    ],
+    ("mid", "rest"),
+    [("fs3", ""), ("fs3+matter", ".m1"), ("fs3+para", ".p1"), ("fs3+matter+para", ".m1.p1")],
 )
-def test_fs3_stamps(monkeypatch, mid, stamp):
+def test_fs3_stamps(monkeypatch, mid, rest):
+    from original.features import norm_v3
+
+    stamp = f"t1.b{norm_v3.bounds_digest()[:8]}{rest}"
     assert rs.uses_rules(mid)
     assert rs.stamp(mid) == stamp
     assert rs.current(mid, stamp)
     assert not rs.current(mid, None)  # fs3 never existed unstamped
+    assert not rs.current(mid, "t1" + rest)  # no bounds digest: not current
     monkeypatch.setattr(tr, "RULES_VERSION", 2)
     assert not rs.current(mid, stamp)  # a rule change makes it stale
+
+
+def test_fs3_stamp_goes_stale_when_a_bound_moves(monkeypatch):
+    from original.features import norm_v3
+
+    stamp = rs.stamp("fs3")
+    assert rs.current("fs3", stamp)
+    moved = dict(norm_v3.NORM_BOUNDS_V3)
+    code = sorted(moved)[0]
+    moved[code] = (moved[code][0], moved[code][1] * 1.5 + 1.0)
+    monkeypatch.setattr(norm_v3, "NORM_BOUNDS_V3", moved)
+    assert rs.stamp("fs3") != stamp and not rs.current("fs3", stamp)
+    # Old ids carry no bounds part, and the fs3 table never moves them.
+    assert rs.stamp("matter") == 1 and rs.stamp("fs2+matter+para") == "m1.p1"
 
 
 def test_old_stamps_unchanged():
@@ -193,6 +206,8 @@ def test_old_stamps_unchanged():
     assert rs.stamp("matter") == 1 and rs.stamp("fs2+para") == "p1"
     assert rs.parse("m1.p1") == {"m": 1, "p": 1}
     assert rs.parse("t1.m1.p1") == {"t": 1, "m": 1, "p": 1}
+    assert rs.parse("t1.b0123abcd.m1") == {"t": 1, "b": "0123abcd", "m": 1}
+    assert rs.parse("t1.m1.b0123abcd") is None and rs.parse("t1.bXYZ") is None
     assert rs.parse("t1.p1.m1") is None and rs.parse("t0") is None
 
 
