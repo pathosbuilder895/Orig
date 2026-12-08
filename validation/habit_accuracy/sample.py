@@ -76,6 +76,14 @@ FRESH_AUTHORS = frozenset(
 # "riddell_juola/<participant>/<file>" and the author is "rj_<participant>".
 FRESH3_CORPUS = ROOT / "validation" / "adversarial" / "corpus" / "riddell_juola" / "baselines"
 FRESH3_PREFIX = "riddell_juola/"
+# Split ``fresh5``: once fresh3's writers were used up for the strict
+# confidence-word and source rules, the next check reads the eight
+# public-domain authors fetched for the 2026-08 genre work
+# (validation/genre_2026-08/corpus/: austen, cellini, doyle, franklin, grant,
+# keller, twain, washington), never read while the habit rules were written.
+# Paper names are "genre/<author>/<file>".
+FRESH5_CORPUS = ROOT / "validation" / "genre_2026-08" / "corpus"
+FRESH5_PREFIX = "genre/"
 PAPERS_PER_AUTHOR = 8  # so one prolific author cannot dominate a habit
 CONTEXT_CHARS = 220  # passage shown either side when the sentence is long
 
@@ -83,6 +91,8 @@ CONTEXT_CHARS = 220  # passage shown either side when the sentence is long
 def author_of(name: str) -> str | None:
     if name.startswith(FRESH3_PREFIX):
         return "rj_" + name.split("/")[1]
+    if name.startswith(FRESH5_PREFIX):
+        return "g_" + name.split("/")[1]
     if "/" in name:
         return name.split("/", 1)[0]
     if name.startswith("seminary_"):
@@ -97,12 +107,16 @@ def paper_path(name: str) -> Path:
     """Where a paper named in an item lives."""
     if name.startswith(FRESH3_PREFIX):
         return FRESH3_CORPUS / name[len(FRESH3_PREFIX) :]
+    if name.startswith(FRESH5_PREFIX):
+        return FRESH5_CORPUS / name[len(FRESH5_PREFIX) :]
     return (FRESH_CORPUS if "/" in name else CORPUS) / name
 
 
 def papers(split: str) -> list[Path]:
     if split == "fresh3":
         return sorted(FRESH3_CORPUS.glob("*/*.txt"))
+    if split == "fresh5":
+        return sorted(FRESH5_CORPUS.glob("*/*.txt"))
     if split == "fresh":
         return [
             path
@@ -124,6 +138,8 @@ def paper_name(path: Path) -> str:
     """A paper's name in items: the file name, or "<author>/<file>" for fresh writers."""
     if path.parent.parent == FRESH3_CORPUS:
         return f"{FRESH3_PREFIX}{path.parent.name}/{path.name}"
+    if path.parent.parent == FRESH5_CORPUS:
+        return f"{FRESH5_PREFIX}{path.parent.name}/{path.name}"
     if path.parent.parent == FRESH_CORPUS:
         return f"{path.parent.name}/{path.name}"
     return path.name
@@ -216,7 +232,9 @@ def draw(
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--measurement", default="v1", choices=sorted(ff.MEASUREMENTS))
-    ap.add_argument("--split", default="dev", choices=["dev", "holdout", "fresh", "fresh3"])
+    ap.add_argument(
+        "--split", default="dev", choices=["dev", "holdout", "fresh", "fresh3", "fresh5"]
+    )
     ap.add_argument("--per-habit", type=int, default=40)
     ap.add_argument("--seed", type=int, default=20261207)
     ap.add_argument("--code", action="append", help="only these habits (repeatable)")
