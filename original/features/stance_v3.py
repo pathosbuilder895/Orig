@@ -21,6 +21,15 @@ The modal rules follow Coates (*The Semantics of the Modal Auxiliaries*,
 1983): root (permission, ability, duty) "may" and "must" go with an agentive
 subject and an action verb; epistemic ones with a stative verb, "be", or a
 perfect.
+
+The fourth round (sections marked "Fourth round") adds, from the answer
+key's misses: root "must" of a goal, a precondition, a purpose or fate;
+"necessarily" of an unavoidable event or with necessity as the topic;
+negated, purposive and "for aught we know" boosters; frequency words in a
+question or an instruction; antithetic "rather"; archaic "somewhat"; dynamic
+"could" after a superlative; a modal sharing the sense of a concessive or
+purposive one it is coordinated with; and phrases mentioned in quotation
+marks rather than used.
 """
 
 from __future__ import annotations
@@ -120,10 +129,16 @@ def hedge_rejected(text: str, a: int, b: int, toks) -> bool:
     tok = toks.get(a) if toks is not None else None
     after = _after(text, b, 3)
     nxt = after[0] if after else ""
+    if _mentioned(text, a, b):
+        return True  # "on the whole"-ness: the phrase is named, not used
+    if w in {"may", "might", "could"} and _modal_fourth_round(text, a, b, w, tok, toks):
+        return True
     if w in {"may", "might"}:
         return _modal_not_hedge(text, a, b, w, tok, after)
     if w in _FREQUENCY:
-        return _frequency_correlative(text, a, b)
+        return _frequency_correlative(text, a, b) or _frequency_not_hedge(text, a, b, tok)
+    if w == "somewhat" and _somewhat_pronoun(text, a, b, tok):
+        return True
     if w == "nearly":
         return nxt in _NEARLY_CLOSELY
     if w in {"probable", "likely"} and _before(text, a, 2) == ["more", "than"]:
@@ -156,7 +171,9 @@ def hedge_rejected(text: str, a: int, b: int, toks) -> bool:
     if w == "rather":
         # "rather dangerous than friendly": a preference between two, not a
         # softened degree.
-        return "than" in after
+        if "than" in after:
+            return True
+        return _rather_instead(text, a)
     if w == "fairly":
         # Hyland's "fairly" softens a degree ("fairly large"); before a verb
         # it means honestly ("than fairly appeared").
@@ -176,6 +193,241 @@ def hedge_rejected(text: str, a: int, b: int, toks) -> bool:
         # of a word, not a softener.
         return nxt in {"that", "which", "of", "in"}
     return False
+
+
+# ── Fourth round: hedges ─────────────────────────────────────────────────────
+
+#: Quotation marks around a phrase that is named rather than used.
+_QUOTES = "\"'“”‘’«»"
+
+
+def _mentioned(text: str, a: int, b: int) -> bool:
+    """``text[a:b]`` stands inside its own quotation marks ("“on the
+    whole”-ness"): the writer names the phrase, so it neither softens nor
+    boosts a claim (the use/mention distinction; Hyland 2005 counts only
+    markers the writer uses about a proposition)."""
+    before = text[a - 1 : a] if a > 0 else ""
+    after = text[b : b + 1]
+    return bool(before) and before in _QUOTES and bool(after) and after in _QUOTES
+
+
+#: "the very least that they could mean": a relative clause after a
+#: superlative sets out the range of what is possible (Coates 1983, dynamic
+#: "could"), not the writer's doubt.
+_SUPERLATIVE_RELATIVE = re.compile(
+    r"\b(?:least|most|best|worst|utmost|uttermost|\w+est)\s+(?:that|which)\s+(?:[\w'’]+\s+){0,2}$",
+    re.IGNORECASE,
+)
+#: "might seek the strangest lands and still find": the modal sets up a
+#: concession that the rest of the sentence overrides (Quirk et al. 1985,
+#: 15.40, concessive conditions), not a softened claim.
+_AND_STILL = re.compile(r"^[^,.;:!?]{0,100}?\b(?:and|but)\s+(?:still|yet)\b", re.IGNORECASE)
+_MODAL_WORD = re.compile(r"(?<![\w'’])(?:may|might)(?![\w'’])", re.IGNORECASE)
+
+
+def _modal_fourth_round(text: str, a: int, b: int, w: str, tok, toks) -> bool:
+    """Senses of "may", "might" and "could" that are not epistemic."""
+    if _SUPERLATIVE_RELATIVE.search(text[max(0, a - 60) : a]):
+        return True  # "the very least that they could mean"
+    if w == "could":
+        return False
+    if _AND_STILL.match(text[b : b + 200]):
+        return True  # "The soul might seek ... and still find"
+    if tok is not None:
+        head = tok.head
+        subj = [
+            c
+            for c in head.children
+            if c.dep_ in {"nsubj", "nsubjpass"} and c.left_edge.i == tok.i + 1 and c.i < head.i
+        ]
+        if subj:
+            # "by this then may the soul ... understand": the subject follows
+            # the modal after a fronted adverbial; inversion marks ability or
+            # wish ("may" = can), not a hedge (Coates 1983).
+            if any(t.i < tok.i for t in tok.sent if not t.is_punct):
+                return True
+    return _coordinated_with_rejected(text, a, b, toks)
+
+
+def _sentence_start_offset(text: str, a: int) -> int:
+    return max(text.rfind(c, 0, a) for c in ".!?\n") + 1
+
+
+def _question_after(text: str, b: int) -> bool:
+    m = re.search(r"[.!?]", text[b:])
+    return bool(m) and m.group(0) == "?"
+
+
+#: Openers of a concessive, purpose, wish or conditional clause, whose sense
+#: a coordinated modal shares.
+_SHARED_SENSE = re.compile(
+    r"\b(?:that|lest|though|although|however(?!\s*,)|whatever|whatsoever|if|albeit)\b",
+    re.IGNORECASE,
+)
+
+
+def _coordinated(toks, pa: int, a: int, opener: str) -> bool:
+    """The modal at ``a`` continues the clause of the modal at ``pa``: its
+    verb is a conjunct of that modal's verb ("however you may have reformed
+    ..., and may have had"), or, under one "that", a further clause with its
+    own subject ("that my faith may grow ..., and my charity ... may never
+    fail"). Without a parse, only the plain text decides."""
+    if toks is None:
+        return True
+    t, p = toks.get(a), toks.get(pa)
+    if t is None or p is None:
+        return False
+    head = t.head
+    for _ in range(6):
+        if head.i == p.head.i:
+            return True
+        if head.dep_ != "conj" or head.head.i == head.i:
+            break
+        head = head.head
+    own_subject = any(c.dep_ in {"nsubj", "nsubjpass"} for c in t.head.children)
+    return opener in {"that", "lest"} and own_subject
+
+
+def _coordinated_with_rejected(text: str, a: int, b: int, toks) -> bool:
+    """A modal coordinated with an earlier one in the same sentence shares its
+    sense: "however you may have reformed ..., and may have had ..., and may
+    keep up" is concessive throughout; "that my faith may grow ..., and my
+    charity ... may never fail" is one prayer. The chain is followed back to
+    the modal whose own clause opens with a concession, purpose or wish; if
+    that one is not counted as a hedge, neither is this one."""
+    from . import tier3 as _t3  # tier3 imports this module; deferred to avoid a cycle
+
+    start = _sentence_start_offset(text, a)
+    cur = a
+    for _ in range(6):
+        prev = None
+        for m in _MODAL_WORD.finditer(text, max(start, cur - 240), cur):
+            prev = m
+        if prev is None:
+            return False
+        between = text[prev.end() : cur]
+        if (
+            re.search(r"[;:(\[\])]", between)
+            or not re.search(r"\b(?:and|or|nor)\b", between, re.I)
+            or re.search(r"\bbut\b", between, re.I)  # "not only may ..., but may": a new claim
+        ):
+            return False
+        pa, pb = prev.span()
+        openers = list(_SHARED_SENSE.finditer(text, start, pa))
+        opener = openers[-1] if openers else None
+        governs = opener is not None and not re.search(r"[,;:]", text[opener.end() : pa])
+        if not _coordinated(toks, pa, cur, opener.group(0).lower() if governs else ""):
+            return False
+        if governs:
+            ptok = toks.get(pa) if toks is not None else None
+            pw = text[pa:pb].lower()
+            return not _t3._hedge_here(text, pa, pb, toks) or _modal_not_hedge(
+                text, pa, pb, pw, ptok, _after(text, pb, 3)
+            )
+        cur = pa
+    return False
+
+
+#: The writer and the reader: a perfect-tense frequency report about them
+#: ("you and they have been often together") tells what happened to them,
+#: not a general claim.
+_PERSONAL_SUBJECTS = frozenset({"i", "we", "you", "ye", "thou"})
+
+
+def _frequency_not_hedge(text: str, a: int, b: int, tok) -> bool:
+    """Hyland (2005) counts a frequency word as a hedge where it limits a
+    general claim ("they often make a man lay to heart"). In a question it
+    asks, in an instruction it tells the reader what to do, and in a
+    perfect-tense report about named people it records what happened; none
+    of these withholds commitment from a claim."""
+    if _question_after(text, b) and (
+        _INTERROGATIVE_OPEN.match(re.sub(r"\([^()]*\)", " ", text[_clause_start(text, a) : a]))
+        or _INTERROGATIVE_OPEN.match(_clause_before(text, a))
+    ):
+        return True  # "what is usually done by persons of my station?"
+    if tok is None:
+        return False
+    doc = tok.doc
+    if tok.i + 1 < len(doc):
+        nt = doc[tok.i + 1]
+        lead = text[_clause_start(text, a) : a]
+        if (
+            nt.tag_ in {"VB", "VBP"}
+            and nt.pos_ == "VERB"
+            and not re.search(r"(?:eth|est|st)$", nt.lower_)
+            and _IMPERATIVE_LEAD.match(lead)
+            and not any(t.pos_ in {"VERB", "AUX"} and t.idx >= a - len(lead) for t in doc[: tok.i])
+        ):
+            # "In the midst of temptation often seek counsel": nothing but a
+            # fronted phrase before a plain verb, so the verb is an imperative
+            # (Quirk et al. 1985, 11.24).
+            return True
+    # "you and they have been ... or have been often together": the perfect
+    # is on the frequency word's own verb, the subject may sit on the first
+    # conjunct.
+    head = tok.head
+    if not any(
+        c.dep_ == "aux" and c.lower_ in {"have", "has", "had", "hath"} for c in head.children
+    ):
+        return False
+    return _subject_up(head) in _PERSONAL_SUBJECTS
+
+
+#: A clause that opens as a question: a wh-word or an auxiliary first
+#: ("whence is it that often ...?", "Does a belief cease ... as soon as it is
+#: generally received?"), not a statement that reports one ("It is
+#: sometimes asked, ..., what inducements could ...?").
+_INTERROGATIVE_OPEN = re.compile(
+    r"^\W*(?:(?:and|or|but|for|o)\W+)?(?:what|which|who|whom|whose|why|how|where|when|whence|"
+    r"whither|whether|is|are|was|were|do|does|did|doth|can|could|shall|should|will|would|may|"
+    r"might|have|has|had|hath|art|wilt|canst|shalt)\b",
+    re.IGNORECASE,
+)
+#: What may stand before an imperative in its sentence: nothing, or one
+#: prepositional phrase with no verb in it.
+_IMPERATIVE_LEAD = re.compile(
+    r"^\s*(?:(?:and|but|or|then|so)\s+)?(?:(?:in|at|on|by|with|under|amid|amidst|during|after|"
+    r"before|for|from|among|amongst|upon)\s+[^,;:]*?,?\s*)?$",
+    re.IGNORECASE,
+)
+
+
+def _clause_start(text: str, a: int) -> int:
+    """Start of the sentence, or of the part after the last semicolon or
+    colon, holding offset ``a``."""
+    return max(text.rfind(c, 0, a) for c in ".!?;:\n") + 1
+
+
+def _subject_up(head) -> str:
+    for _ in range(4):
+        subj = [c for c in head.children if c.dep_ in {"nsubj", "nsubjpass"}]
+        if subj:
+            return subj[0].lower_
+        if head.dep_ != "conj" or head.head.i == head.i:
+            return ""
+        head = head.head
+    return ""
+
+
+def _somewhat_pronoun(text: str, a: int, b: int, tok) -> bool:
+    """Archaic "somewhat" as a pronoun, "something" ("there is not somewhat
+    corresponding", "somewhat else"): Hyland's "somewhat" is a downtoner
+    before an adjective, adverb or verb, which "not" cannot precede."""
+    prev = _before(text, a, 1)
+    nxt = _after(text, b, 1)
+    if (prev and prev[0] == "not") or (nxt and nxt[0] == "else"):
+        return True
+    return tok is not None and tok.dep_ in {"nsubj", "dobj", "attr", "pobj"}
+
+
+def _rather_instead(text: str, a: int) -> bool:
+    """Antithetic "rather" ("whereas pity is rather due to the criminal"):
+    rather = instead, setting one claim against another (Quirk et al. 1985, 8.137,
+    antithetic "rather"), not a downtoner."""
+    prev = _before(text, a, 1)
+    if prev and prev[0] in {"or", "but"}:
+        return True  # "or rather", "but rather": a correction or contrast
+    return bool(re.search(r"\b(?:whereas|instead|contrary)\b", _clause_before(text, a)))
 
 
 def _modal_not_hedge(text: str, a: int, b: int, w: str, tok, after: list[str]) -> bool:
@@ -328,7 +580,7 @@ _CLEAR_PERSONS = frozenset({"he", "she", "i", "you", "they", "we", "thou", "who"
 _MUST_DUTY_COMPLEMENTS = frozenset(
     {
         "able", "ready", "willing", "prepared", "careful", "honest", "faithful", "patient",
-        "humble", "diligent", "watchful", "forthcoming", "present", "absolute", "sure",
+        "humble", "diligent", "watchful", "forthcoming", "present", "absolute", "sure", "free",
         "made", "kept", "done", "given", "obeyed", "allowed",
     }
 )  # fmt: skip
@@ -346,6 +598,15 @@ def booster_rejected(text: str, a: int, b: int, toks) -> bool:
     """True when the booster at ``text[a:b]`` does not assert the writer's
     certainty (Hyland 2005)."""
     w = text[a:b].lower()
+    if _mentioned(text, a, b):
+        return True
+    if w == "there is no question":
+        # Hyland's "there is no question that" asserts; "there is no question
+        # here about restricting" says the matter is not at issue.
+        nxt = _after(text, b, 1)
+        return not (nxt and nxt[0] in {"that", "but"}) and not re.match(r"\s*[.;:!,]", text[b:])
+    if w in _ADVERB_BOOSTERS and _booster_not_asserted(text, a, b, w, toks):
+        return True
     if w in {"is clear", "is evident"}:
         prev = _before(text, a, 1)
         return w == "is clear" and bool(prev) and prev[0] in _CLEAR_PERSONS
@@ -360,6 +621,109 @@ def booster_rejected(text: str, a: int, b: int, toks) -> bool:
     if tok is None:
         return False
     return _manner_use(tok)
+
+
+# ── Fourth round: boosters ───────────────────────────────────────────────────
+
+#: The adverbs on the booster list (``constants.ASSERTION_WORDS``).
+_ADVERB_BOOSTERS = frozenset(
+    {
+        "clearly", "obviously", "certainly", "undoubtedly", "undeniably", "necessarily",
+        "inevitably", "definitely", "unquestionably", "evidently", "plainly", "manifestly",
+        "demonstrably", "conclusively", "decisively", "unmistakably", "indisputably",
+        "incontrovertibly",
+    }
+)  # fmt: skip
+#: Negators that put a following booster inside their scope.
+_NEGATORS = frozenset({"not", "n't", "never", "neither", "nor", "no", "cannot", "hardly"})
+#: Verbs a "necessarily" can modify and still mark a logical conclusion
+#: ("the faith necessarily follows", "necessarily depends on", "necessarily
+#: connected with").
+_LOGICAL_VERBS = frozenset(
+    {
+        "follow", "depend", "imply", "involve", "mean", "entail", "require", "include",
+        "exclude", "contain", "presuppose", "rest", "belong", "connect", "relate",
+        "attend", "accompany", "flow", "arise", "lead", "be", "become", "remain",
+        "suppose", "assume", "infer", "exist", "hold", "obtain", "consist", "apply",
+    }
+)  # fmt: skip
+_NECESSITY_TOPIC = re.compile(r"\b(?:necessity|necessities)\b")
+#: "that they may truly acknowledge and clearly make proof": a purpose or
+#: wish clause states what is wanted, not what the writer asserts.
+_PURPOSE_CLAUSE = re.compile(
+    r"\b(?:that|lest)\s+(?:[\w'’]+\s+){1,4}(?:may|might)\b(?:\s+[\w'’]+){0,4}\s+(?:and|or)\s*$"
+    r"|\b(?:so|in\s+order)\s+that\b",
+    re.IGNORECASE,
+)
+
+
+def _booster_not_asserted(text: str, a: int, b: int, w: str, toks) -> bool:
+    """An adverb booster that does not assert the writer's certainty."""
+    clause = _clause_before(text, a)
+    words = _WORD_RE.findall(clause.lower())
+    near = words[-4:]
+    if near[-1:] == ["only"]:
+        near = near[:-2]  # "It not only certainly taught me": additive, not negation
+    if any(x in _NEGATORS or x.endswith("n't") for x in near):
+        # "It is not certainly un-Christian", "Neither was that notion
+        # necessarily disturbed": a negated booster withholds certainty, as
+        # Hyland's "not necessarily" does. The elliptical denial "Not
+        # certainly to X" opens its sentence and keeps the booster.
+        if not (words == ["not"] and _clause_is_sentence_start(text, a, clause)):
+            return True
+    if _PURPOSE_CLAUSE.search(clause):
+        return True  # "that they may truly acknowledge and clearly make proof"
+    if w in {"certainly", "surely"}:
+        if re.search(r"\bfor\s+(?:aught|all)\b", clause):
+            return True  # "for aught we can certainly know": as far as we know
+        prev = words[-1:] if words else []
+        nxt = _after(text, b, 1)
+        if prev and prev[0] in {"can", "could", "cannot"} and nxt and nxt[0] in _KNOWING:
+            return True  # "we can certainly know": know with certainty
+    if w == "necessarily":
+        return _necessarily_not_inference(text, a, b, toks)
+    return False
+
+
+_KNOWING = frozenset({"know", "tell", "say", "determine", "foresee", "predict", "judge", "affirm"})
+
+
+def _clause_is_sentence_start(text: str, a: int, clause: str) -> bool:
+    start = _sentence_start_offset(text, a)
+    return not text[start : a - len(clause)].strip()
+
+
+def _necessarily_not_inference(text: str, a: int, b: int, toks) -> bool:
+    """Hyland's "necessarily" marks a logical conclusion ("he is necessarily
+    more wretched", "the faith necessarily follows"). Where necessity is
+    itself the topic ("it is not the necessity ..., yet it will necessarily
+    happen") or the word says an event happens unavoidably ("a man situated
+    as I am necessarily meets it", "necessarily occasioned by"), it describes
+    the world rather than the writer's confidence (Quirk et al. 1985, 8.127:
+    the same adverb as process adjunct)."""
+    sent = _sentence_around(text, a, b)
+    rest = sent.replace("necessarily", " ", 1)
+    if _NECESSITY_TOPIC.search(rest) or "necessarily" in rest:
+        return True
+    tok = toks.get(a) if toks is not None else None
+    if tok is None:
+        return False
+    doc = tok.doc
+    j = tok.i + 1
+    while j < len(doc) and doc[j].lower_ in {"to", "be", "been"} and doc[j].pos_ != "VERB":
+        if doc[j].lower_ in {"be", "been"}:
+            nt = doc[j + 1] if j + 1 < len(doc) else None
+            if nt is None or nt.tag_ != "VBN":
+                return False  # "must necessarily be supreme": a conclusion
+        j += 1
+    if j >= len(doc):
+        return False
+    v = doc[j]
+    if v.pos_ != "VERB" or v.tag_ in {"VBG"}:
+        return False
+    return not _in_forms(v, _LOGICAL_VERBS) and not any(
+        v.lower_.startswith(x) for x in ("connect", "relat", "involv", "impl", "attend", "bound")
+    )
 
 
 def _manner_use(tok) -> bool:
@@ -389,9 +753,57 @@ def _manner_use(tok) -> bool:
     return False
 
 
+#: Verbs of showing, telling or asking whose wh-clause object is an indirect
+#: question ("I will show him what great things he must suffer").
+_ASKING_VERBS = re.compile(
+    r"\b(?:show|shew|tell|teach|ask|asks|asked|inquire|enquire|know|learn|consider|declare|"
+    r"shows|showed|shewed|tells|told|taught|knows|knew|learned|learnt|considered|declared)\b"
+)
+_WH_OPEN = re.compile(r"^\s*(?:what|how|which|whom|whither|whence|where|when|why|whether)\b")
+#: Goals and preconditions: "in order to die you must first have lived",
+#: "If the teachers ... are to be cognisant ..., everything must be free".
+_GOAL_BEFORE = re.compile(
+    r"\b(?:in\s+order\s+to|so\s+as\s+to)\b"
+    r"|\bif\s+(?:[\w'’]+\s+){1,6}(?:is|are|was|were|be|am)\s+to\s+\w+"
+)
+#: "that the approved may be made manifest": a purpose after the necessity.
+_PURPOSE_AFTER = re.compile(
+    r"^[^.;:!?]*?,\s*(?:that|lest|so\s+that|in\s+order\s+that)\s+(?:[\w'’]+\s+){1,5}"
+    r"(?:may|might|should|shall)\b",
+    re.IGNORECASE,
+)
+
+
+def _must_root_fourth_round(text: str, a: int, b: int, after: list[str]) -> bool:
+    """Root "must" (Coates 1983: necessity imposed by a duty, a goal, a
+    purpose or fate) that tier3's frames read as a conclusion."""
+    prev = _before(text, a, 2)
+    if prev and prev[-1] in {"ever", "always", "forever", "eternally"}:
+        return True  # "that which he knows was always and always must be"
+    if after and after[0] == "first":
+        return True  # "you must first have lived": a precondition
+    sent_before = text[_sentence_start_offset(text, a) : a].lower()
+    if _GOAL_BEFORE.search(sent_before):
+        return True  # necessity relative to a goal, not an inference
+    if _PURPOSE_AFTER.match(text[b : b + 240]):
+        return True  # "there must also be heresies, that the approved may be made manifest"
+    if re.search(r"\b(?:this|that|so|thus)\s+it\s*$", sent_before) and re.match(
+        r"\s+be\s*[;:.!,]", text[b : b + 10]
+    ):
+        return True  # "This it must be; and there is no means of escaping": fate accepted
+    clause = _clause_before(text, a)
+    if _WH_OPEN.match(clause) and _ASKING_VERBS.search(
+        sent_before[: len(sent_before) - len(clause)]
+    ):
+        return True  # "I will show him ... what great things he must suffer": what is in store
+    return False
+
+
 def _must_duty(text: str, a: int, b: int, toks) -> bool:
     """``must`` that tier3 judged epistemic but that states a requirement."""
     after = _after(text, b, 3)
+    if _must_root_fourth_round(text, a, b, after):
+        return True
     if after and after[0] in {"ever", "always", "forever", "invariably"}:
         # "reflections which must ever precede the formation of a government":
         # a standing requirement, not a conclusion about this case (Coates

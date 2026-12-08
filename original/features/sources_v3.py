@@ -1,0 +1,260 @@
+"""FEATURE_SET=3: when a reporting verb or "according to" brings in a real source.
+
+Used only by the fs3 source rules in ``tier3`` (``appeal_to_authority_density``
+and ``source_integration_style``); nothing here runs under FEATURE_SET 1 or 2.
+
+A source is a named or identifiable person or text the writer cites as
+evidence: Swales (1990, *Genre Analysis*, ch. 7) on integral and non-integral
+citation, and Hyland (1999, "Academic attribution"; 2002, "Activity and
+evaluation: reporting practices in academic writing") on reporting verbs, whose
+subject is the cited author. So these do not cite anyone:
+
+* a speaker the writer imagines: a reporting verb inside an "if" clause ("if
+  the Antiquarian says"), or under "suppose", "imagine" or "it is possible
+  that" ("Suppose that Reason maintains", "It is possible that God says");
+* a type of person rather than a person: "the Evolutionist says", "the man of
+  science says", and "he" when the nearest earlier subject is such a type or
+  an indefinite one ("a physician may tell you ... He distinctly says");
+* a verb inside a quotation the writer is quoting ("17, \"The Spirit and the
+  bride say, Come.\""), or inside a character's speech in a narrative;
+* "the time of which he writes": the verb is in a relative clause about a
+  thing, not a report of anyone's words;
+* a pointer to another part of the same book ("See also below").
+
+And some appeals are to a body of thought or a people rather than to a named
+source ("according to Christianity", "as the Germans say"): still an appeal,
+but no source is named, so ``source_integration_style`` does not take the
+sentence as bringing a source in.
+"""
+
+from __future__ import annotations
+
+import re
+
+#: Words that open a clause the writer only imagines.
+_CONDITION_MARKS = frozenset({"if", "unless", "lest"})
+#: Verbs that set up a supposition ("Suppose that Reason maintains").
+_SUPPOSE_HEADS = frozenset(
+    {"suppose", "supposing", "imagine", "imagining", "fancy", "pretend", "assume", "grant"}
+)
+#: "It is possible that God says": an adjective of possibility over the clause.
+_POSSIBLE_WORDS = frozenset({"possible", "conceivable", "imaginable", "thinkable"})
+#: Common nouns that name a kind of person, not one person.
+_GENERIC_PERSONS = frozenset(
+    {"man", "men", "woman", "women", "person", "persons", "people", "one", "someone",
+     "somebody", "anyone", "anybody", "everyone", "everybody", "fellow", "child"}
+)  # fmt: skip
+#: A kind of person "he" or "she" can stand for ("the man of science").
+_ONE_PERSON = frozenset({"man", "woman", "person", "fellow"})
+_DEMONSTRATIVES = frozenset({"this", "that", "these", "those"})
+_INDEFINITE_DETS = frozenset({"a", "an", "any", "every", "each", "some", "no"})
+#: Endings of a noun naming a follower of a school or a profession ("the
+#: Evolutionist", "the Antiquarian").
+_TYPE_ENDINGS = ("ist", "ists", "ian", "ians")
+#: Endings of a noun naming a person by what they do ("a physician", "a
+#: professor", "a Political Economist").
+_PERSON_ENDINGS = ("er", "or", "ist", "ian", "man")
+#: Where a name stands when it mentions a person.
+_NAME_DEPS = frozenset({"nsubj", "nsubjpass", "pobj", "poss", "dobj", "appos", "compound"})
+#: Opening words of a supposed scene, for text without a parse.
+_SUPPOSE_OPENING = re.compile(
+    r"^\W*(?:suppose|supposing|imagine|let us suppose|it is possible that|perhaps)\b",
+    re.IGNORECASE,
+)
+_OPENING_MARKS = "\"'\u201c\u2018"
+_SENTENCE_END = re.compile(r"[.!?][\"'”’)\]]*\s")
+_OF_WHICH = re.compile(
+    r"\b(?:of|about|on|upon)\s+(?:which|whom)\s+[\w'\u2019]+(?:\s+\w+)?\s*$",
+    re.IGNORECASE,
+)
+_REPORT_FOLLOWS = re.compile(r"[\w'\u2019]*\s*[:\"\u201c]")
+_INTERNAL_REF = re.compile(
+    r"\s*,?\s*(?:below|above|infra|supra|ante|post|later|earlier)\b", re.IGNORECASE
+)
+
+
+def sentence_start(text: str, pos: int, tok=None) -> int:
+    """Where the sentence holding ``pos`` starts: spaCy's sentence when there is
+    a parse, else the last sentence end within 600 characters."""
+    start = None
+    if tok is not None:
+        try:
+            start = tok.sent.start_char
+        except (AttributeError, ValueError):
+            start = None
+    if start is None:
+        lo = max(0, pos - 600)
+        start = lo
+        for m in _SENTENCE_END.finditer(text, lo, pos):
+            start = m.end()
+    # an opening quotation mark the parse left on the sentence before
+    if start > 0 and text[start - 1] in _OPENING_MARKS and (start < 2 or text[start - 2].isspace()):
+        start -= 1
+    return start
+
+
+def inside_quotation(text: str, start: int, pos: int) -> bool:
+    """``pos`` sits inside a quotation opened after ``start`` and not yet closed.
+
+    Double quotes: curly ones open and close; a straight one toggles. Single
+    quotes: an opening mark comes after a space, a dash or the start and before
+    a letter; a closing one after a letter or a stop and before a space or a
+    stop. An apostrophe between letters ("Crusoe's") is neither."""
+    double = False
+    single = False
+    for i in range(start, pos):
+        ch = text[i]
+        if ch == "“":
+            double = True
+        elif ch == "”":
+            double = False
+        elif ch == '"':
+            double = not double
+        elif ch in "'‘’":
+            before = text[i - 1] if i > start else " "
+            after = text[i + 1] if i + 1 < len(text) else " "
+            if ch == "‘" or (
+                ch == "'" and not before.isalnum() and after.isalpha() and before not in ".,;:!?"
+            ):
+                single = True
+            elif single and not after.isalnum() and (before.isalpha() or before in ".,;:!?"):
+                single = False
+    return double or single
+
+
+def _ancestors(tok, limit: int = 8):
+    seen = 0
+    cur = tok
+    while seen < limit:
+        yield cur
+        if cur.head is cur:
+            return
+        cur = cur.head
+        seen += 1
+
+
+def hypothetical(tok, text: str, start: int, a: int) -> bool:
+    """The reporting verb at text[a:] (token ``tok``, or None without a parse)
+    is said by a speaker the writer imagines: under "if"/"unless", or under
+    "suppose", "imagine", "it is possible that"."""
+    if _SUPPOSE_OPENING.match(text[start:a]):
+        return True
+    if tok is None:
+        clause = re.split(r"[,;:\u2014]", text[start:a])[-1].lower().split()
+        return any(w in _CONDITION_MARKS for w in clause[:-1][-4:])
+    for i, anc in enumerate(_ancestors(tok)):
+        if any(c.dep_ == "mark" and c.lower_ in _CONDITION_MARKS for c in anc.children):
+            return True
+        if i > 0 and anc.lower_ in _SUPPOSE_HEADS and anc.tag_ in {"VB", "VBG"}:
+            return True
+        if any(c.dep_ in {"acomp", "attr"} and c.lower_ in _POSSIBLE_WORDS for c in anc.children):
+            return True
+    return False
+
+
+def type_of_person(subj, unique_sources: frozenset) -> bool:
+    """``subj`` names a kind of person, not one: "the Evolutionist", "the man
+    of science", "a professor". A source noun ("a Western writer", "the
+    apostle") is judged by the caller's own rules."""
+    low = subj.lower_
+    if low in unique_sources:
+        return False
+    dets = {c.lower_ for c in subj.children if c.dep_ == "det"}
+    named_part = any(
+        c.dep_ in {"compound", "poss", "flat", "appos"} and c.pos_ == "PROPN" for c in subj.children
+    )
+    if low in _GENERIC_PERSONS:
+        return not named_part
+    if dets & _INDEFINITE_DETS and subj.pos_ != "PROPN":
+        return True
+    # singular only: "the Vedantists say" is a school, judged as a people
+    return (
+        "the" in dets
+        and not named_part
+        and subj.tag_ in {"NN", "NNP"}
+        and low.endswith(_TYPE_ENDINGS)
+    )
+
+
+def people_or_doctrine(tok) -> bool:
+    """A people ("the Germans", tagged as a plural proper noun) or a body of
+    thought ("Christianity", "Judaism"): an appeal, but to no named source."""
+    if tok.tag_ == "NNPS":
+        return True
+    low = tok.lower_
+    has_det = any(c.dep_ == "det" for c in tok.children)
+    return not has_det and tok.text[:1].isupper() and low.endswith(("ity", "ism"))
+
+
+def doctrine_word(word: str) -> bool:
+    """Without a parse: "Christianity", "Calvinism"."""
+    return word[:1].isupper() and word.lower().endswith(("ity", "ism"))
+
+
+def pronoun_unidentified(pron) -> bool:
+    """For "he"/"she" as the subject of a reporting verb: the nearest earlier
+    mention of a person is a kind of person or an indefinite one ("a physician
+    may tell you ... He distinctly says"; "a professor is found ... as he
+    himself maintains"; "The man of science says ... but he says it calmly"),
+    not a name. With a name nearer ("Nietzsche ... He says"), or no person
+    mentioned in the last 200 words, the source counts as identified."""
+    doc = pron.doc
+    for j in range(pron.i - 1, max(-1, pron.i - 201), -1):
+        t = doc[j]
+        dets = {c.lower_ for c in t.children if c.dep_ == "det"}
+        if t.pos_ == "PROPN" and t.tag_ == "NNP" and not dets and t.dep_ in _NAME_DEPS:
+            return False
+        if t.dep_ not in {"nsubj", "nsubjpass"} or t.pos_ not in {"NOUN", "PROPN"}:
+            continue
+        if t.lower_ in _ONE_PERSON:
+            # "this distinguished person": one person the writer has named
+            return not (dets & _DEMONSTRATIVES or any(c.dep_ == "poss" for c in t.children))
+        if dets & _INDEFINITE_DETS and t.lower_.endswith(_PERSON_ENDINGS):
+            return True
+    return False
+
+
+def about_a_thing(text: str, a: int) -> bool:
+    """ "the time of which he writes": the verb at ``a`` closes a relative
+    clause on "which"/"whom" after a preposition."""
+    if _REPORT_FOLLOWS.match(text, a):
+        return False  # "of which he says: \u201c...": the words follow
+    return bool(_OF_WHICH.search(text[max(0, a - 60) : a]))
+
+
+def internal_reference(text: str, b: int) -> bool:
+    """ "See also below": a pointer to another part of the same book."""
+    return bool(_INTERNAL_REF.match(text, b))
+
+
+def broken_sentence(sentence: str) -> bool:
+    """A sentence the splitter cut wrongly, so quoting it would show a piece
+    of one: it starts at a bare verse number ("17, \"The Spirit ...") or stops
+    on a comma, a semicolon, a colon or a dash ("“...is not,” Dr.
+    Bucke says,")."""
+    s = sentence.strip()
+    if re.match(r"^\d+\s*[,:]", s):
+        return True
+    return bool(s) and s[-1] in ",;:\u2014-"
+
+
+def imagined_or_quoted(text: str, a: int, tok) -> bool:
+    """The reporting verb at ``a`` cites no one: it is inside a quotation, said
+    by an imagined speaker, or closes "of which he writes"."""
+    start = sentence_start(text, a, tok)
+    return (
+        inside_quotation(text, start, a)
+        or hypothetical(tok, text, start, a)
+        or about_a_thing(text, a)
+    )
+
+
+def nearest_subject(verb):
+    """The verb's subject. When the parse gives it two ("Those Christians ...
+    dwelt ...; as the apostle observes"), the one nearest before the verb is
+    the one the verb reports."""
+    subjects = [c for c in verb.children if c.dep_ == "nsubj"]
+    before = [c for c in subjects if c.i < verb.i]
+    if before:
+        return before[-1]
+    return subjects[0] if subjects else None

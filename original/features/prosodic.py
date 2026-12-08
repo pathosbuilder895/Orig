@@ -1011,6 +1011,12 @@ def _splice_at(left, right, comma, lo: int, hi: int) -> bool:
     # "His memory was weak, he knew; ...": a short reporting aside.
     if right.lower_ in _REPORTING_VERBS and right.i - comma.i <= 3:
         return False
+    if _is_comment_clause(right, comma):
+        return False
+    if _is_proportional_pair(doc, min(left_ids), comma.i + 1):
+        return False
+    if _is_postposed_participle(right, subj, left):
+        return False
     # "Mankind being originally equals ...": an absolute phrase, not a clause.
     if any(doc[i].lower_ in ("being", "having") for i in left_ids if left_subj.i < i < left.i):
         return False
@@ -1059,7 +1065,15 @@ _SERIES_CONJUNCTIONS = frozenset({"and", "or", "nor"})
 
 def _ends_in_coordinated_series(left, right, hi: int) -> bool:
     doc = right.doc
-    for head in (left, right):
+    # The parse may chain the clauses of a series one under the next ("A,
+    # B, C, and D" as A under B under C), so the closing "and" can hang on a
+    # clause above the pair; look at those too.
+    heads = [left, right]
+    up = right
+    while up.dep_ in _CLAUSE_LINKS and up.head.i != up.i and up.head.i > up.i:
+        up = up.head
+        heads.append(up)
+    for head in heads:
         for cc in head.children:
             if cc.dep_ != "cc" or cc.lower_ not in _SERIES_CONJUNCTIONS or cc.i <= right.i:
                 continue
@@ -1087,6 +1101,76 @@ def _ends_in_coordinated_series(left, right, hi: int) -> bool:
                     # repeat ("it cuts ..., it hides ..., and leaves ...").
                     return True
     return False
+
+
+# Comment clauses (Quirk et al. 1985 §15.53-15.54; Biber et al. 1999 §10.2.1
+# on comment clauses): a short clause after the main one that comments on it
+# ("She had some public instincts, it is true;", "It is excellent, we must
+# all allow;") is a parenthesis, not a second statement. Two shapes: a verb
+# of saying, knowing or granting with its object left out, or "it" + "be" /
+# "seem" + an adjective or participle and nothing more. At the start of a
+# sentence ("It is true, I went off secretly") the same words are the left
+# clause and are not affected.
+_COMMENT_VERBS = _REPORTING_VERBS | frozenset(
+    {"allow", "allowed", "own", "owned", "confess", "confessed", "admit", "admitted",
+     "grant", "trust", "presume", "presumed", "conceive", "believe", "suspect",
+     "understand", "remember", "acknowledge", "acknowledged", "doubt", "assure", "think"}
+)  # fmt: skip
+_COMMENT_COPULAS = frozenset({"is", "was", "seems", "seemed", "be"})
+_COMPLEMENT_DEPS = frozenset({"dobj", "ccomp", "xcomp", "attr", "oprd", "dative", "prep", "agent"})
+
+
+def _is_comment_clause(right, comma) -> bool:
+    doc = right.doc
+    end = right.i + 1  # the aside runs from the comma to the next mark
+    while end < len(doc) and not doc[end].is_punct:
+        end += 1
+    if end >= len(doc) or doc[end].text in _QUOTES:
+        return False
+    words = doc[comma.i + 1 : end]
+    if sum(1 for t in words if t.is_alpha) > _PARENTHETICAL_MAX_WORDS:
+        return False
+    if any(t.head.i != right.i and t.i != right.i for t in words):
+        return False  # a phrase of its own inside: more than a bare comment
+    inside = [c for c in right.children if comma.i < c.i < end]
+    if right.lower_ in _COMMENT_VERBS:
+        return not any(c.dep_ in _COMPLEMENT_DEPS for c in inside)
+    if right.lower_ not in _COMMENT_COPULAS:
+        return False
+    subj = _subject(right)
+    if subj is None or subj.lower_ != "it":
+        return False
+    comps = [c for c in inside if c.dep_ not in ("nsubj", "neg", "advmod", "aux")]
+    return len(comps) == 1 and comps[0].dep_ == "acomp"
+
+
+# Proportional clauses (Quirk et al. 1985 §15.68; Biber et al. 1999
+# §10.2.7, correlative comparatives): "The more violence thou dost unto
+# thyself, the more thou shalt profit" is one construction whose two halves
+# each open with "the" and a comparative, not two clauses spliced together.
+def _is_proportional_pair(doc, left_start: int, right_start: int) -> bool:
+    def opens(i: int) -> bool:
+        return i + 1 < len(doc) and doc[i].lower_ == "the" and doc[i + 1].tag_ in ("JJR", "RBR")
+
+    return opens(left_start) and opens(right_start)
+
+
+# A participle placed after its noun ("her faith unfeigned") is an adjective
+# on that noun (Quirk et al. 1985 §7.21, postposed adjectives), so "...,
+# the testimony of her good conversation and her faith unfeigned." is a noun
+# phrase in apposition, not a clause. The parser can read the participle as
+# the verb of a clause; it is that misreading when the "verb" has no
+# auxiliary, no object, complement or modifier, and stands right after a
+# later noun of its own subject phrase instead of after the subject's head.
+def _is_postposed_participle(right, subj, left) -> bool:
+    if right.tag_ not in ("VBN", "VBD") or not right.lower_.endswith(("ed", "en")):
+        return False
+    if any(c.dep_ not in ("nsubj", "nsubjpass", "punct") and c.i != left.i for c in right.children):
+        return False
+    prev = right.doc[right.i - 1]
+    if prev.i == subj.i or prev.i not in _subtree_ids(subj):
+        return False
+    return prev.pos_ in ("NOUN", "PROPN")
 
 
 def _sentence_has_splice(toks) -> bool:

@@ -22,6 +22,7 @@ from ..constants import (
 )
 from . import feature_flags as _ff
 from . import lexicon_v2 as _v2
+from . import sources_v3 as _src3
 from . import stance_v3 as _stance3
 from .tier1 import TextDoc, _tokenize
 
@@ -1184,7 +1185,8 @@ def _authority_places(doc) -> list[tuple[int, int, bool]]:
             out.append((a, b, named))
 
     for a, b, _ in _v2._longest_first(text, _AUTHORITY_FIXED):
-        take(a, b, True)
+        if not _src3.internal_reference(text, b):  # "See also below": the same book
+            take(a, b, True)
     for m in re.finditer(r"(?<![\w'])(?:et al\b\.?|cf\.)", text):
         take(*m.span(), True)
     for m in _v2._pattern("according to").finditer(text):
@@ -1241,6 +1243,8 @@ def _according_source(text: str, b: int, toks) -> str:
         if obj.pos_ == "PROPN" and obj.text[:1].isupper():
             if any(c.lower_ in {"this", "these", "that", "those"} for c in obj.children):
                 return ""
+            if _src3.people_or_doctrine(obj):
+                return "unnamed"  # "according to Christianity": no one named
             return "named"
         if obj.lower_ in _ACCORDING_SOURCE_NOUNS:
             return "unnamed"  # "according to the scriptures": a source, not named
@@ -1255,7 +1259,7 @@ def _according_source(text: str, b: int, toks) -> str:
     if word.lower() in _ACCORDING_NOT_SOURCE or word.lower() in _DETERMINERS:
         return ""
     if word[:1].isupper():
-        return "named"
+        return "unnamed" if _src3.doctrine_word(word) else "named"
     return "unnamed" if word.lower() in _ACCORDING_SOURCE_NOUNS else ""
 
 
@@ -1283,6 +1287,8 @@ def _reports_source(text: str, a: int, b: int, w: str, toks) -> str:
     """ "named" / "unnamed" when the reporting verb at text[a:b] attributes a
     claim to a source ("Aristotle observes", "critics argue"), else ""."""
     tok = toks.get(a) if toks is not None else None
+    if _src3.imagined_or_quoted(text, a, tok):
+        return ""  # "if the Antiquarian says", a verb inside a quotation
     if tok is None:  # without a parse: only after a source noun ("scholars argue")
         prev = _words_before(text, a, 1)
         if not prev or prev[0] not in SOURCE_NOUNS:
@@ -1296,11 +1302,15 @@ def _reports_source(text: str, a: int, b: int, w: str, toks) -> str:
         return ""  # "God declares the sinner righteous": an act, not a report
     if (tok.tag_ == "VBZ") != (w in _REPORTING_VERBS):
         return ""
-    subj = next((c for c in tok.children if c.dep_ == "nsubj"), None)
+    subj = _src3.nearest_subject(tok)
     if subj is None:
         return ""
     if subj.pos_ == "PROPN":
-        return "named" if subj.lower_ not in {"states"} else ""
+        if subj.lower_ in {"states"} or _src3.type_of_person(subj, _UNIQUE_SOURCES):
+            return ""  # "the Evolutionist says": a kind of person, not a source
+        return "unnamed" if _src3.people_or_doctrine(subj) else "named"
+    if _src3.type_of_person(subj, _UNIQUE_SOURCES) and subj.lower_ not in SOURCE_NOUNS:
+        return ""  # "the man of science says"
     if subj.lower_ in SOURCE_NOUNS:
         if subj.lower_ in _UNIQUE_SOURCES or any(
             c.pos_ == "PROPN" and c.dep_ in {"compound", "poss"} for c in subj.children
@@ -1310,6 +1320,8 @@ def _reports_source(text: str, a: int, b: int, w: str, toks) -> str:
     if tok.tag_ == "VBP":
         return ""  # plural: only "scholars argue", "critics contend" (above)
     if subj.lower_ in _PERSON_PRONOUNS:
+        if _src3.pronoun_unidentified(subj):
+            return ""  # "a physician may tell you ... He distinctly says"
         return "named" if w != "says" else ""  # "he says": usually a speech tag
     return ""
 
@@ -1378,7 +1390,11 @@ def _citing_sentences_v3(doc) -> list[int]:
     appeals = [(a, b) for a, b, named in _authority_places(doc) if named]
     citing = []
     for i, (sent, where) in enumerate(zip(doc.sentences, _sentence_offsets(doc), strict=True)):
-        if len(_WORD_RE.findall(sent)) < 5 or _JOINED_SENTENCES.search(sent):
+        if (
+            len(_WORD_RE.findall(sent)) < 5
+            or _JOINED_SENTENCES.search(sent)
+            or _src3.broken_sentence(sent)
+        ):
             continue
         quoted = any(len(q.split()) >= 3 for q in _QUOTED.findall(sent))
         if _PAREN_REF.search(sent) or (quoted and _SCRIPTURE_REF.search(sent)):
@@ -1406,6 +1422,8 @@ def _has_quote_frame(text: str, a: int, b: int, toks) -> bool:
         if w not in _QUOTE_FRAMES:
             continue
         tok = toks.get(m.start()) if toks is not None else None
+        if _src3.imagined_or_quoted(text, m.start(), tok):
+            continue  # "If Cinderella says", "It is possible that God says"
         if tok is None:
             prev = _words_before(text, m.start(), 1)
             before = text[max(a, m.start() - 40) : m.start()].split()
@@ -1415,16 +1433,20 @@ def _has_quote_frame(text: str, a: int, b: int, toks) -> bool:
             ):
                 return True
         elif tok.tag_ == "VBZ":
-            subj = next((c for c in tok.children if c.dep_ == "nsubj"), None)
+            subj = _src3.nearest_subject(tok)
             if subj is None:  # "Augsburg Confession Article II defines": misparsed name
                 subj = next(
                     (c for c in tok.lefts if c.dep_ == "compound" and c.pos_ == "PROPN"), None
                 )
-            if subj is not None and (
-                subj.pos_ == "PROPN"
-                or subj.lower_ in _PERSON_PRONOUNS
-                or subj.lower_ in _UNIQUE_SOURCES
+            if subj is None:
+                continue
+            if subj.pos_ == "PROPN" and not (
+                _src3.type_of_person(subj, _UNIQUE_SOURCES) or _src3.people_or_doctrine(subj)
             ):
+                return True
+            if subj.lower_ in _PERSON_PRONOUNS and not _src3.pronoun_unidentified(subj):
+                return True
+            if subj.lower_ in _UNIQUE_SOURCES:
                 return True
     return False
 

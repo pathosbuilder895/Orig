@@ -491,7 +491,9 @@ _CONTENT_CLAUSE_NOUNS = frozenset(
      "confidence", "consciousness", "awareness", "demand", "proposal", "recommendation",
      "assertion", "contention", "presumption", "premise", "teaching", "doctrine", "truth",
      "joy", "faith", "trust", "reminder", "warning", "message", "point", "question",
-     "observation", "admission", "concern", "decision", "rule", "law", "provision"}
+     "observation", "admission", "concern", "decision", "rule", "law", "provision",
+     "hypothesis", "presupposition", "postulate", "inference", "implication",
+     "intimation", "foreboding", "persuasion", "presentiment"}
 )  # fmt: skip
 _NONRESTRICTIVE_BEFORE = re.compile("[,;:(\\u2014\\u2013-]\\s*$")
 
@@ -582,9 +584,114 @@ def _not_a_relative_pronoun(sp, t, relcl) -> bool:
         and noun.sent.text.rstrip(" \"'\u201d\u2019)").endswith("!")
     ):
         return True
-    if _is_it_cleft(noun, t):
+    if _is_it_cleft(noun, t) or _closes_it_cleft_focus(t, relcl):
+        return True
+    if _no_gap_role(t, relcl) or _result_clause(t, relcl):
         return True
     return _fills_no_gap(t)
+
+
+#: Nouns a relative "that" may follow as a relative adverb, standing for
+#: "when", "where", "why" or "how" ("the day that he died", "the way that
+#: she spoke"): Biber et al. 1999 §8.7 and Quirk et al. 1985 §17.15 limit
+#: this use to nouns of time, place, reason and manner.
+_ADVERBIAL_RELATIVE_NOUNS = frozenset(
+    {"time", "times", "day", "days", "night", "nights", "morning", "evening", "week",
+     "weeks", "month", "months", "year", "years", "hour", "hours", "minute", "minutes",
+     "moment", "moments", "instant", "age", "ages", "era", "period", "season", "date",
+     "century", "occasion", "while", "place", "places", "spot", "way", "ways", "manner",
+     "reason", "reasons", "extent", "degree"}
+)  # fmt: skip
+
+
+def _closes_it_cleft_focus(t, relcl) -> bool:
+    """``t`` opens the second part of an it-cleft whose focus is a longer
+    phrase than one word ("Is it the glitter of gems that allures the eye?",
+    "it is in a great measure the opposition of the other that keeps each",
+    "it is only the virtue of those who exercise them that pleases"): Biber
+    et al. 1999 §11.4 and Quirk et al. 1985 §18.25, "it" + "be" + focus +
+    that-clause. The parser then hangs the clause on the last noun of the
+    focus, so ``_is_it_cleft`` (which reads the word before "that") does not
+    see the cleft. Here the focus is the complement of "be" whose subject is
+    "it", the word before "that" belongs to it, and nothing of the focus
+    follows the that-clause. An indefinite or superlative focus, or an
+    indefinite noun right before the clause ("It is the difference between
+    a gospel that saves and a gospel that enslaves"), reads as an ordinary
+    relative clause and is kept, as in ``_is_it_cleft``."""
+    focus = relcl.head
+    # Up from the noun the clause hangs on, through the focus phrase only
+    # ("of"-phrases, coordination, apposition), never through a verb.
+    while focus.dep_ in {"pobj", "prep", "conj", "appos"} and focus.head.i != focus.i:
+        focus = focus.head
+    be = focus.head
+    if focus.dep_ not in {"attr", "prep", "npadvmod", "advmod"} or be.i == focus.i:
+        return False
+    if be.lower_ not in _BE_FORMS or not any(
+        c.dep_ in {"nsubj", "expl"} and c.lower_ in {"it", "'t", "\u2019t"} for c in be.children
+    ):
+        return False
+    if focus.dep_ == "prep" and t.dep_ in {"nsubj", "nsubjpass"}:
+        # After a phrase focus ("It was from the love of God that ...") the
+        # cleft's clause is complete, so "that" as a subject is a relative
+        # pronoun on the noun ("the love of God that saw no excellency").
+        return False
+    span = {x.i for x in focus.subtree}
+    clause = {x.i for x in t.head.subtree}
+    if focus.i > t.i or (t.i - 1) not in span:
+        return False
+    if any(i > t.i and i not in clause for i in span):
+        return False  # the focus goes on after the clause: a relative inside it
+    for word in (focus, relcl.head):
+        if word.lower_ in _INDEFINITE or word.tag_ == "JJS":
+            return False
+        if any(c.lower_ in _INDEFINITE or c.tag_ == "JJS" for c in word.children):
+            return False
+    return True
+
+
+def _no_gap_role(t, relcl) -> bool:
+    """The parser gave "that" no role a relative pronoun can fill in its
+    clause, and the clause has a subject of its own, so "that" is a
+    conjunction (Quirk et al. 1985 §17.15: a relative pronoun is subject,
+    object, complement or prepositional object of its clause; Biber et al.
+    1999 §8.2):
+      - "object" of a word that is no preposition ("the word that thou
+        mayest appear more learned": purpose "that", in order that);
+      - an adverb of its clause after a noun that is not one of time, place,
+        reason or manner (``_ADVERBIAL_RELATIVE_NOUNS``), where "that" cannot
+        stand for "when"/"where"/"why"/"how" ("what is man that Thou art
+        mindful of him"; "the day that he died" is kept)."""
+    if t.dep_ == "pobj":
+        if t.head.pos_ == "ADP" or t.head.tag_ in {"IN", "RP", "TO"}:
+            return False  # a stranded preposition ("this earth that I tread upon")
+        if any(
+            x.tag_ in {"IN", "RP"} and not any(c.dep_ in {"pobj", "pcomp"} for c in x.children)
+            for x in relcl.children
+            if x.i > t.i
+        ):
+            return False  # "the first thing that they were seeking after"
+        return any(c.i != t.i and c.dep_ in {"nsubj", "nsubjpass", "expl"} for c in relcl.children)
+    if t.dep_ in {"advmod", "npadvmod"}:
+        return relcl.head.lower_ not in _ADVERBIAL_RELATIVE_NOUNS
+    return False
+
+
+def _result_clause(t, relcl) -> bool:
+    """A result clause after "so ... " or "such ...", not a relative clause
+    (Quirk et al. 1985 §15.50; Biber et al. 1999 §10.2.6): "one of so happy a
+    character that God and man alike agree in their judgments about him",
+    "such a storm that we stayed indoors". The noun carries "so" (on its
+    adjective) or "such", the clause has a subject of its own and "that" is
+    not it ("so great a cause that moves us" stays a relative clause)."""
+    if t.dep_ in {"nsubj", "nsubjpass"}:
+        return False
+    noun = relcl.head
+    marked = any(c.lower_ == "such" for c in noun.children) or any(
+        c.dep_ == "amod" and any(g.lower_ == "so" for g in c.children) for c in noun.children
+    )
+    if not marked:
+        return False
+    return any(c.i != t.i and c.dep_ in {"nsubj", "nsubjpass", "expl"} for c in relcl.children)
 
 
 def _fills_no_gap(t) -> bool:
