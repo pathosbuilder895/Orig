@@ -190,6 +190,11 @@ def set_measurement(measurement: str) -> None:
     _OVERRIDE.set(MEASUREMENTS[measurement])
 
 
+def is_text_v3(measurement: str) -> bool:
+    """Is ``measurement`` a FEATURE_SET=3 id ("fs3", "fs3+matter", ...)?"""
+    return MEASUREMENTS.get(measurement, (1, False, False))[0] >= 3
+
+
 def upload_also_measure() -> str | None:
     """UPLOAD_ALSO_MEASURE: a measurement to store next to the default one on
     every new past paper (e.g. "fs2+matter"). Unset, empty, "v1" or unknown:

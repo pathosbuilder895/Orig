@@ -758,6 +758,8 @@ UNIT_OFF_ARMS: dict[str, dict[str, Any]] = {
     "authentic_fidelities": {"authentic_fidelities": None},
     "genre_stats": {"genre_stats": None},
     "tuned_action_thresholds": {"tuned_action_thresholds": None},
+    # Not an env flag: the measurement the score route used (plan.used).
+    "measurement": {"measurement": "v1"},
 }
 
 

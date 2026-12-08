@@ -13,10 +13,14 @@ comparison for a paper that gave it no chance to occur, instead of comparing
 the placeholder with the student's real past values.
 
 Each count comes from the same helper the extractor itself divides by, so the
-two cannot drift apart. Only the paper being scored is covered: past-paper
-vectors are stored without their counts, so a placeholder inside a student's
-history still enters that student's mean and spread (a known limit, recorded
-in docs/research/2026-11-10-opportunity-mask.md).
+two cannot drift apart. Under v1 and FEATURE_SET=2 only the paper being scored
+is covered: past-paper vectors are stored without their counts, so a
+placeholder inside a student's history still enters that student's mean and
+spread (a known limit, recorded in docs/research/2026-11-10-opportunity-mask.md).
+Under a FEATURE_SET=3 measurement both sides are covered, always: the score
+route applies the mask whatever OPPORTUNITY_MASK says, and each stored fs3
+measurement carries its ``below_floor`` habits (``BaselineSample.extra_unmeasured``),
+which ``original/measurement.py`` leaves out of the past-paper mean and spread.
 """
 
 from __future__ import annotations

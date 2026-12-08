@@ -29,6 +29,11 @@ Safety
   existed (taken as ``UNSTAMPED_RULES_VERSION``) and still current is only
   stamped, never measured again. Every such measurement it writes carries
   the stamp.
+* FEATURE_SET=3 measurements ("fs3", "fs3+matter", ...) are stored with the
+  habits each one found nothing to measure in (``extra_unmeasured``, and
+  ``choice_unmeasured`` for a teacher's choice), read from the text once
+  more (``original/measurement.py`` ``unmeasured_of``). An fs3 measurement
+  stored without that list counts as missing and is measured again.
 * Never changes ``vector``, any score, any setting, or any paper's text.
 * Before each write the student is read again; if their past papers changed
   meanwhile (a paper added or removed) that student is skipped and reported,
@@ -195,7 +200,8 @@ def backfill(
             continue
         report.students += 1
         new: dict[int, np.ndarray] = {}
-        chosen: dict[int, tuple[dict, np.ndarray]] = {}
+        new_unmeasured: dict[int, list[str]] = {}
+        chosen: dict[int, tuple[dict, np.ndarray, list[str] | None]] = {}
         stamp: dict[int, tuple[bool, bool]] = {}  # (rules', choice's) stamp only
         for i, sample in enumerate(state.samples):
             report.papers += 1
@@ -235,13 +241,23 @@ def backfill(
             try:
                 if not has_rules:
                     new[i] = _measure(str(sample.text), measurement, extract)
+                    # FEATURE_SET=3: the habits it found nothing to measure in
+                    # (original/measurement.py unmeasured_of), stored beside it.
+                    unmeasured = _measurement.unmeasured_of(str(sample.text), measurement)
+                    if unmeasured is not None:
+                        new_unmeasured[i] = unmeasured
                 if needs_choice:
                     vector = part_overrides.measure_stored_choice(sample, measurement, extract)
-                    chosen[i] = (sample.part_overrides, _checked(vector))
+                    chosen[i] = (
+                        sample.part_overrides,
+                        _checked(vector),
+                        part_overrides.unmeasured_of_stored_choice(sample, measurement),
+                    )
             except Exception as exc:
                 log.warning("%s paper %d: measurement failed: %s", student_id, i, exc)
                 report.failed.append(f"{student_id}#{i}")
                 new.pop(i, None)
+                new_unmeasured.pop(i, None)
         if not apply or not (new or chosen or stamp):
             continue
         fresh = repo.get(student_id)
@@ -253,12 +269,21 @@ def backfill(
             sample.extra_vectors = {**(sample.extra_vectors or {}), measurement: vector}
             if versioned:
                 _stamp_rules(sample, measurement)
-        for i, (doc, vector) in chosen.items():
+            if i in new_unmeasured:
+                sample.extra_unmeasured = {
+                    **(sample.extra_unmeasured or {}),
+                    measurement: new_unmeasured[i],
+                }
+        for i, (doc, vector, unmeasured) in chosen.items():
             sample = fresh.samples[i]
             if sample.part_overrides != doc:  # the teacher changed the choice meanwhile
                 report.changed.append(f"{student_id}#{i}")
                 continue
-            sample.part_overrides = part_overrides.with_choice_vectors(doc, {measurement: vector})
+            sample.part_overrides = part_overrides.with_choice_vectors(
+                doc,
+                {measurement: vector},
+                {measurement: unmeasured} if unmeasured is not None else None,
+            )
         for i, (rules_only, choice_only) in stamp.items():
             # Only a stamp: written only over exactly what was read (another
             # writer's change meanwhile is reported and left alone).
