@@ -496,6 +496,113 @@ _CONTENT_CLAUSE_NOUNS = frozenset(
 _NONRESTRICTIVE_BEFORE = re.compile("[,;:(\\u2014\\u2013-]\\s*$")
 
 
+#: Forms of "be" that open an it-cleft ("It is the diagnosis that ...").
+_BE_FORMS = frozenset(
+    {"is", "was", "are", "were", "be", "been", "being", "am", "'s", "\u2019s", "tis", "'tis",
+     "\u2019tis"}
+)  # fmt: skip
+
+
+#: A focus that reads as an ordinary predicate noun: "It is a book that I
+#: love", "It was something that I must not expect again".
+_INDEFINITE = frozenset(
+    {"a", "an", "some", "any", "something", "anything", "everything", "one", "someone",
+     "anyone", "somebody", "anybody"}
+)  # fmt: skip
+#: Objects and complements; a verb that has one has no object gap left.
+_OBJECT_DEPS = frozenset({"dobj", "ccomp", "xcomp", "attr", "acomp", "oprd"})
+
+
+def _other_subject(t) -> bool:
+    """The clause verb above ``t`` has a subject that is not ``t`` (a
+    reflexive, "a government that must itself depend", is not a subject)."""
+    return any(
+        c.i != t.i
+        and c.dep_ in {"nsubj", "nsubjpass", "expl"}
+        and not c.lower_.endswith(("self", "selves"))
+        for c in t.head.children
+    )
+
+
+def _is_it_cleft(focus, t) -> bool:
+    """``focus`` (the word the parser hung the clause on) is the focus of an
+    it-cleft (Biber et al. 1999 §11.4; Quirk et al. 1985 §18.25): it stands
+    directly before "that"/"which" and is the complement of "be" whose
+    subject is "it", on its own ("It is the diagnosis that makes ...") or
+    inside a phrase ("It was at the Jordan that ...", "It was not for nothing
+    that ..."). The "that" then opens the cleft's second part, not a relative
+    clause on the noun. An indefinite focus ("It was some unique infliction
+    that they must bear", "It was something that I must not expect again")
+    or a superlative one ("It is the best expedient which can be devised")
+    reads as an ordinary relative clause and is kept."""
+    if focus.i != t.i - 1:
+        return False
+    if (
+        focus.lower_ in _INDEFINITE
+        or focus.tag_ == "JJS"
+        or any(c.lower_ in _INDEFINITE or c.tag_ == "JJS" for c in focus.children)
+    ):
+        return False
+    up = focus.head if focus.dep_ == "pobj" else focus  # the preposition
+    if up.dep_ not in {"attr", "prep", "npadvmod", "advmod", "acomp"}:
+        return False
+    be = up.head
+    return be.lower_ in _BE_FORMS and any(
+        c.dep_ in {"nsubj", "expl"} and c.lower_ in {"it", "'t", "\u2019t"} for c in be.children
+    )
+
+
+def _not_a_relative_pronoun(sp, t, relcl) -> bool:
+    """The parser's "relative clause" is another construction (Biber et al.
+    1999 ch. 8 counts only relative pronouns):
+      - demonstrative "that" before "which"/"who" ("that which makes the
+        angels humble"); and "which" after it, since "that that" is impossible
+        there, so the writer had no choice;
+      - demonstrative subject of an exclamation, whose verb's object is the
+        fronted noun ("what a difference that makes", "A lot of good that
+        would have done!"): the noun carries "what"/"how", or it is the
+        sentence's root, the sentence ends "!", and "that" is the subject of a
+        verb with no object of its own;
+      - an it-cleft (``_is_it_cleft``);
+      - a content clause: the clause already has its own subject, so "that"
+        fills no gap ("their purpose that, in such cases, men may be held";
+        ``_fills_no_gap``)."""
+    nxt = sp[t.i + 1] if t.i + 1 < len(sp) else None
+    if t.lower_ == "that" and nxt is not None and nxt.lower_ in {"which", "who", "whom"}:
+        return True
+    if t.lower_ == "which" and sp[t.i - 1].lower_ == "that":
+        return True
+    noun = relcl.head
+    if any(c.lower_ in {"what", "how"} for c in noun.children):
+        return True
+    if (
+        noun.dep_ == "ROOT"
+        and t.dep_ == "nsubj"
+        and not any(c.dep_ in _OBJECT_DEPS for c in t.head.children)
+        and noun.sent.text.rstrip(" \"'\u201d\u2019)").endswith("!")
+    ):
+        return True
+    if _is_it_cleft(noun, t):
+        return True
+    return _fills_no_gap(t)
+
+
+def _fills_no_gap(t) -> bool:
+    """A content clause, not a relative one: the clause verb already has its
+    own subject and either its own object or complement, or is passive (no
+    object slot), so "that"/"which" has no role to fill ("their purpose that,
+    in such cases, men may be held"). An object relative whose pronoun the
+    parser labelled a subject ("not one which she enjoyed") keeps its object
+    gap and is still counted."""
+    if t.dep_ in {"dobj", "pobj", "dative"} or not _other_subject(t):
+        return False
+    verb = t.head
+    return any(
+        c.i != t.i and (c.dep_ in _OBJECT_DEPS or c.dep_ in {"auxpass", "nsubjpass"})
+        for c in verb.children
+    )
+
+
 def _relative_spans(doc: TextDoc) -> tuple[list[Span], list[Span]]:
     sp = doc.spacy_doc
     if sp is None:
@@ -527,6 +634,8 @@ def _relative_spans(doc: TextDoc) -> tuple[list[Span], list[Span]]:
                 continue  # "the prayer that God might use ...": a content clause
             if any(c.i != t.i and c.dep_ in {"dobj", "ccomp"} for c in t.head.children):
                 continue  # no gap left for "that" to fill (a cleft or content clause)
+        if _not_a_relative_pronoun(sp, t, relcl):
+            continue
         if low == "which":
             if _NONRESTRICTIVE_BEFORE.search(text[max(0, t.idx - 3) : t.idx]):
                 continue

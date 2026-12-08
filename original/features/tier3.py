@@ -22,6 +22,7 @@ from ..constants import (
 )
 from . import feature_flags as _ff
 from . import lexicon_v2 as _v2
+from . import stance_v3 as _stance3
 from .tier1 import TextDoc, _tokenize
 
 # ── Helpers ──────────────────────────────────────────────────────────────────
@@ -746,7 +747,8 @@ def hedge_spans(doc) -> list[tuple[int, int]]:
                 and tok.doc[tok.i + 1].pos_ == "ADJ"
             ):
                 out.append((tok.idx, tok.idx + len(tok.text)))
-    return sorted(out)
+    # Third round (features/stance_v3.py): senses that are not epistemic.
+    return sorted((a, b) for a, b in out if not _stance3.hedge_rejected(text, a, b, toks))
 
 
 def _hedge_here(text: str, a: int, b: int, toks) -> bool:
@@ -931,7 +933,8 @@ def assertion_spans(doc) -> list[tuple[int, int]]:
         if _booster_here(text, a, b, toks)
     ]
     out += _epistemic_must_spans(text, toks)
-    return sorted(out)
+    # Third round (features/stance_v3.py): senses that are not epistemic.
+    return sorted((a, b) for a, b in out if not _stance3.booster_rejected(text, a, b, toks))
 
 
 #: Verbs a following "certainly" describes ("knows certainly"): how someone

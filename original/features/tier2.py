@@ -9,6 +9,7 @@ offline deployment, so thematic progression uses sentence-level
 subject-word overlap as a proxy for linear vs. constant-theme chaining.
 """
 
+import functools
 import math
 import re
 from collections import Counter
@@ -290,6 +291,120 @@ _PAST_FALLBACK = re.compile(
 )
 
 
+# Round 3 (answer key on fs3 places, holdout misses read as kinds, tuned on
+# the dev split only). Four more kinds of block are left out:
+# * a one-sentence paragraph, whatever its length. A topic sentence states the
+#   point the rest of its paragraph develops (Braddock 1974); a paragraph with
+#   no rest cannot show the habit either way. On the dev papers the one-
+#   sentence blocks the rule still counted were mostly list items ("1st,
+#   Whether ..."), extract headers, lines of accounts, a line of verse and
+#   lead-ins ending in "viz." or ":".
+# * a first sentence of fewer than ``MIN_PROSE_WORDS`` words ("First.",
+#   "Secondly."): an enumerator split off as a sentence.
+# * a first sentence that is not a clause: no finite main verb ("Captain Silas
+#   H. Stringharn, now on the retired list, for distinguished services in the
+#   capture of Forts Hatteras and Clark."), or that ends with a colon or
+#   "viz." (it introduces a list or quotation), or that ends at a scripture
+#   or section reference ("The Apostle Paul writes in Rom. viii."), where the
+#   sentence was cut at the reference.
+# * more narrative openings (Labov & Waletzky 1967): the writer telling a
+#   story in the first person ("Not long after, one Sunday night I saw another
+#   man ..."), unless the verb is about the writer's own text ("I argued",
+#   "we showed"); and a past-tense opening followed by a past-tense sentence
+#   about "he" / "she" ("The valet seemed to disapprove of this levity. He
+#   shook his head ...").
+_LEAD_IN_END = re.compile(
+    r"(?::|\bviz\.|\b[ivxlc]+\.|\b(?:[Cc]h|[Cc]hap|[Vv]er|[Vv]ol|pp?|[Ss]ect)\.(?:\s*\d+\.?)?)"
+    r"[\"'\u201d\u2019)]*$"
+)  # a lower-case numeral: "Rom. viii.", not "John Paul II."
+#: Past-tense verbs by which a writer reports their own text, not a story
+#: (Hyland 2005 on endophoric and frame markers).
+_TEXT_VERBS = frozenset(
+    {"argued", "showed", "shown", "noted", "observed", "mentioned", "stated",
+     "suggested", "explained", "discussed", "considered", "remarked", "proposed",
+     "endeavored", "endeavoured", "attempted", "promised", "assigned", "pointed",
+     "concluded", "examined", "described", "defined"}
+)  # fmt: skip
+
+
+def _sentence_span(sentence: str, doc: TextDoc | None):
+    """``sentence`` parsed on its own by the shared spaCy pipeline, or None
+    (no ``doc``, or spaCy unavailable). On its own, because in the paper's
+    parse a clause can hang from a word of the sentence before."""
+    if doc is None or doc.spacy_doc is None:
+        return None
+    parsed = _parse_sentence(" ".join(sentence.split()))
+    return parsed[:] if parsed is not None else None
+
+
+@functools.lru_cache(maxsize=512)
+def _parse_sentence(sentence: str):
+    from .tier5 import _get_nlp  # deferred, as in tier1.TextDoc.spacy_doc
+
+    nlp = _get_nlp()
+    return None if nlp == "unavailable" else nlp(sentence)
+
+
+def _finite_main_verb(parsed) -> bool:
+    """The span has a finite verb outside a relative clause, or is a command
+    ("Let each colony be divided ..."). Read from the tags rather than the
+    tree alone: the small parser often hangs an old sentence's main verb from
+    a noun, so a finite verb anywhere but a relative clause counts."""
+    root = parsed.root
+    if root.tag_ == "VB" and root.pos_ == "VERB" and root.i == parsed.start:
+        return True  # a command
+    for t in parsed:
+        head = t if t.dep_ not in {"aux", "auxpass"} else t.head
+        if head.dep_ == "relcl":
+            continue
+        if t.tag_ in {"VBD", "VBZ", "VBP", "MD"}:
+            return True
+        # A verb with its own subject that the tagger read as a participle or
+        # a bare form ("a second opportunity offered", "the causes arise").
+        if (
+            t.pos_ in {"VERB", "AUX"}
+            and t.tag_ in {"VBN", "VB"}
+            and any(c.dep_ in {"nsubj", "nsubjpass"} for c in t.children)
+            and not any(c.tag_ == "TO" for c in t.children)
+        ):
+            return True
+    return False
+
+
+def _past_about_he_she(parsed) -> bool:
+    root = parsed.root
+    tags = {root.tag_} | {c.tag_ for c in root.children if c.dep_ in {"aux", "auxpass"}}
+    subj = [c for c in root.children if c.dep_ in {"nsubj", "nsubjpass"}]
+    return "VBD" in tags and bool(subj) and subj[0].lower_ in _NARRATIVE_PRONOUNS
+
+
+def _not_a_clause_opening(para: list[str], doc: TextDoc | None) -> bool:
+    """Round 3 (see the note above): the first sentence is an enumerator, a
+    lead-in or a fragment, or the paragraph tells a story."""
+    first = " ".join(para[0].split())
+    if len(first.split()) < MIN_PROSE_WORDS or _LEAD_IN_END.search(first):
+        return True
+    parsed = _sentence_span(first, doc)
+    if parsed is None:
+        return False
+    if not _finite_main_verb(parsed):
+        return True
+    root = parsed.root
+    tags = {root.tag_} | {c.tag_ for c in root.children if c.dep_ in {"aux", "auxpass"}}
+    if root.tag_ == "VBN" and not (tags - {"VBN"}):
+        tags.add("VBD")
+    if "VBD" not in tags:
+        return False
+    subj = [c for c in root.children if c.dep_ in {"nsubj", "nsubjpass"}]
+    if subj and subj[0].lower_ in {"i", "we"} and root.lower_ not in _TEXT_VERBS:
+        return True  # "one Sunday night I saw another man ...": a story told
+    if len(para) > 1:
+        second = _sentence_span(para[1], doc)
+        if second is not None and _past_about_he_she(second):
+            return True  # "The valet seemed to disapprove. He shook his head."
+    return False
+
+
 def _narrative_opening(sentence: str, doc: TextDoc | None, alone: bool = False) -> bool:
     """The sentence reports a past event in a story (see the note above). With
     spaCy: the main verb (or its auxiliary) is in the past tense and its
@@ -360,6 +475,10 @@ def _not_a_prose_paragraph(para: list[str], doc: TextDoc | None = None) -> bool:
         return True
     if _VOCATIVE.search(first):
         return True  # "And hear my prayer, O my Father!": a prayer, addressed
+    if len(para) == 1:
+        return True  # round 3: a one-sentence paragraph has no rest to develop
+    if _not_a_clause_opening(para, doc):
+        return True
     return _narrative_opening(first, doc, alone=len(para) == 1)
 
 

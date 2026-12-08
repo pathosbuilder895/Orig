@@ -808,13 +808,13 @@ def display_info(code: str) -> dict[str, Any]:
 
 @cache
 def _display_info(code: str, v3: bool) -> dict[str, Any]:
-    from .constants import NORM_BOUNDS
+    from .features.norm_v3 import bounds_for
 
     percent = {**_PERCENT, **_PERCENT_V3} if v3 else _PERCENT
     units = {**_UNIT, **_UNIT_V3} if v3 else _UNIT
     whole = {**WHOLE_PAPER, **_WHOLE_PAPER_V3} if v3 else WHOLE_PAPER
     neutral = _NEUTRAL | _NEUTRAL_V3 if v3 else _NEUTRAL
-    out: dict[str, Any] = {"engine_is_raw": tuple(NORM_BOUNDS.get(code, ())) == (0.0, 1.0)}
+    out: dict[str, Any] = {"engine_is_raw": tuple(bounds_for(code, v3) or ()) == (0.0, 1.0)}
     if code in HIDDEN_CODES:
         out["style"] = "hidden"
     elif code in percent:

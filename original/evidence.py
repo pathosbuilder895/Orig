@@ -1836,15 +1836,17 @@ def _light_raw(text: str) -> dict[str, float]:
 
 
 def _unnormalise(value: float, code: str) -> float:
-    """The raw value behind a 0–1 value, read back through ``NORM_BOUNDS``.
+    """The raw value behind a 0-1 value, read back through ``NORM_BOUNDS``
+    (the fs3 bounds of ``features/norm_v3.py`` under FEATURE_SET=3, the same
+    ones ``_normalise`` used).
 
     ``_normalise`` is a straight line clipped at 0 and 1, so a value strictly
     inside (0, 1) gives the raw value back exactly. At either end the raw value
     could be anywhere beyond that bound, so it is unknown (NaN), never guessed.
     """
-    from .constants import NORM_BOUNDS
+    from .features.norm_v3 import bounds_for
 
-    bounds = NORM_BOUNDS.get(code)
+    bounds = bounds_for(code, _ff.text_v3())
     if bounds is None:
         return float("nan")
     lo, hi = bounds

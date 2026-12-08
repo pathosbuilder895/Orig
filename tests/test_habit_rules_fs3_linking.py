@@ -208,14 +208,17 @@ def test_non_paragraphs_are_left_out_of_both_counts():
 
 
 @pytest.mark.usefixtures("fs3")
-def test_one_sentence_prose_paragraph_still_counts():
+def test_one_sentence_paragraph_left_out_round3():
+    # Round 3: a one-sentence paragraph has no rest for a topic sentence to
+    # govern, so it is left out however long it is (the multi-sentence case is
+    # in test_round2_prose_paragraphs_still_counted).
     text = (
         "My last paper assigned several reasons why the safety of the people "
         "would be best secured by union.\n\nII."
     )
     doc = TextDoc(text)
-    assert tier2.paragraph_topic_flags(doc) == [True, None]
-    assert tier2.paragraph_topic_position(doc) == 1.0
+    assert tier2.paragraph_topic_flags(doc) == [None, None]
+    assert tier2.paragraph_topic_position(doc) == 0.5
 
 
 @pytest.mark.usefixtures("fs3")
@@ -410,7 +413,7 @@ def test_round2_narrative_paragraphs_left_out(block):
         "Divine grace is sovereign. It does not wait on the will. It goes before it.",
         "The year at Mr. Freeland’s passed off very smoothly. Not a blow was given me.",
         "My last paper assigned several reasons why the safety of the people would be best "
-        "secured by union.",
+        "secured by union. Those reasons show that such causes would be more rarely given.",
     ],
 )
 def test_round2_prose_paragraphs_still_counted(block):

@@ -1663,22 +1663,86 @@ def _is_latinate_v3(low: str) -> bool:
     return False
 
 
+# Names are not vocabulary. An etymology is a property of a common word; a
+# proper noun or a word made from one is the name of a person, place, body or
+# movement, whatever its ending (Quirk et al. 1985, 5.60-5.66 on proper nouns
+# and proper adjectives). So two kinds of capitalised word inside a sentence
+# are not counted: a word standing next to another capitalised content word,
+# which makes it part of a name ("War Department", "Supreme Court", "Holy
+# Communion"), and a word made from a name with -ist or -ism ("Calvinist",
+# "Baptist", "Darwinism"; not "Abolitionism", whose stem is itself a Latinate
+# word). A capitalised common noun on its own ("the
+# Constitution", "this Parliament") is still the common word and counts.
+# Capitals that open a sentence, line or quotation carry no information and
+# are read as lower case; a word in all capitals (emphasis, a heading) is
+# judged by its letters alone.
+_OPENERS = " \t\"'\u201c\u2018([_*"
+_NAME_SUFFIXES = ("ist", "ism")
+
+
+def _capitalised(word: str) -> bool:
+    return word[:1].isupper() and not word.isupper()
+
+
+def _opens_sentence(text: str, start: int) -> bool:
+    before = text[max(0, start - 40) : start]
+    tail = before.rstrip(_OPENERS)
+    return (
+        tail == "" or tail.endswith((".", "!", "?", ":", ";", "\n")) or "\n" in before[len(tail) :]
+    )
+
+
+def _name_or_from_name(text: str, tokens: list, k: int, function_words) -> bool:
+    """Token ``k`` (a capitalised word inside a sentence) is part of a name or
+    made from one."""
+    word = _text_rules.straight(tokens[k].group(0))
+    low = word.lower()
+    for form in _uninflected(low):
+        if form.endswith(_NAME_SUFFIXES) and not _is_latinate_v3(form[:-3]):
+            return True  # Calvin-ist, Protestant-ism; not Abolition-ism
+    for j in (k - 1, k + 1):
+        if not 0 <= j < len(tokens):
+            continue
+        a, b = sorted((tokens[j].span(), tokens[k].span()))
+        if text[a[1] : b[0]] not in {" ", "-"}:
+            continue  # only words directly beside it
+        other = _text_rules.straight(tokens[j].group(0))
+        if (
+            _text_rules.is_word(other)
+            and _capitalised(other)
+            and other.lower() not in function_words
+            and not (j < k and _opens_sentence(text, tokens[j].start()))
+        ):
+            return True
+    return False
+
+
 def latinate_spans(doc: TextDoc) -> list[Span]:
     """fs3: spans of the content words with a Latinate suffix, over ``doc.clean``
-    (the words ``TextDoc.words`` holds; the share's denominator is unchanged)."""
+    (the words ``TextDoc.words`` holds; the share's denominator is unchanged).
+    Names and words made from names are left out (see above)."""
     from ..constants import FUNCTION_WORDS
 
+    text = doc.clean
+    tokens = list(_text_rules._TOKEN.finditer(text))
     out: list[Span] = []
-    for m in _text_rules._TOKEN.finditer(doc.clean):
+    for k, m in enumerate(tokens):
         word = _text_rules.straight(m.group(0))
         low = word.lower()
-        if (
+        if not (
             _text_rules.is_word(word)
             and low not in FUNCTION_WORDS
             and len(low) >= 3
             and _is_latinate_v3(low)
         ):
-            out.append(m.span())
+            continue
+        if (
+            _capitalised(word)
+            and not _opens_sentence(text, m.start())
+            and _name_or_from_name(text, tokens, k, FUNCTION_WORDS)
+        ):
+            continue
+        out.append(m.span())
     return out
 
 

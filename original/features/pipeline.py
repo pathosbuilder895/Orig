@@ -2,7 +2,8 @@
 features/pipeline.py — Feature extraction orchestrator.
 
 Runs all twelve tiers and normalises raw values to [0, 1] using
-the per-feature bounds in constants.NORM_BOUNDS.
+the per-feature bounds in constants.NORM_BOUNDS (under FEATURE_SET=3, the
+fs3 bounds of features/norm_v3.py where a habit has one).
 
 Returns a FeatureVector: an ordered dict of normalised values
 keyed by the exact feature codes used in the frontend.
@@ -27,12 +28,13 @@ from ..constants import (
     ALL_FEATURE_CODES,
     BASE_FEATURE_CODES,
     DISABLED_FEATURE_GROUPS,
-    NORM_BOUNDS,
+    NORM_BOUNDS,  # noqa: F401  (the dict norm_v3.bounds reads; tests patch it here)
     TIER17_CODES,
     TIER18_CODES,
 )
 from . import feature_flags as _ff
 from .baseline_scope import NOT_COMPUTED_FOR_BASELINES
+from .norm_v3 import bounds as _bounds
 from .preprocess import preprocess  # backmatter strip + citation data
 from .prosodic import extract_prosodic  # Tiers 13–15
 from .tier1 import TextDoc, extract_tier1
@@ -52,7 +54,7 @@ from .uniformity import extract_uniformity  # Tier 18 — Uniformity
 
 
 def _normalise(raw: float, code: str) -> float:
-    lo, hi = NORM_BOUNDS[code]
+    lo, hi = _bounds(code)
     if hi <= lo:
         return 0.0
     return float(np.clip((raw - lo) / (hi - lo), 0.0, 1.0))
@@ -172,7 +174,7 @@ def extract_raw_features(
         raw.update(extract_uniformity(doc))
     else:
         for code in TIER18_CODES:
-            lo, hi = NORM_BOUNDS[code]
+            lo, hi = _bounds(code)
             raw[code] = (lo + hi) / 2  # midpoint → 0.5 after normalisation
 
     # Tier 17 — Behavioral Biometrics (keystroke data from Bbook)
@@ -185,7 +187,7 @@ def extract_raw_features(
         raw.update(extract_tier17(keystroke_data))
     else:
         for code in TIER17_CODES:
-            lo, hi = NORM_BOUNDS[code]
+            lo, hi = _bounds(code)
             raw[code] = (lo + hi) / 2  # midpoint → 0.5 after normalisation
 
     return raw
