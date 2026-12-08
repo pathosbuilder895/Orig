@@ -382,9 +382,11 @@ def test_argument_step_score_does_not_grow_with_length():
 
 
 @needs_spacy
-def test_argument_steps_abstain_when_almost_no_cues():
+def test_argument_steps_share_is_zero_when_no_sentence_has_a_cue():
+    # fs3 reads the share of sentences that signal an argument step.
     text = " ".join(f"The dog number {i} ran home." for i in range(12))
-    assert _v(_structural, text) == 0.5
+    assert _v(_structural, text) == 0.0
+    assert _v(_structural, "The dog ran home. However, it rained.") == 0.5  # under 10 sentences
 
 
 # ── Sentence spread ──────────────────────────────────────────────────────────

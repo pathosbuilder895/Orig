@@ -431,6 +431,9 @@ def _article_omission_rate(doc: TextDoc) -> float:
 def _pronoun_ambiguity_rate(doc: TextDoc) -> float:
     """Fraction of third-person pronouns with potentially ambiguous antecedents.
 
+    FEATURE_SET=3: the share of third-person pronouns with two or more
+    possible earlier nouns (``pronoun_ambiguity_spans``); 0.5 with none.
+
     A pronoun is flagged as ambiguous when the two preceding sentences
     contain ≥ 2 same-gender noun phrases, making the referent unclear.
 
@@ -448,8 +451,13 @@ def _pronoun_ambiguity_counts(doc: TextDoc) -> tuple[int, int]:
     """(flagged sentences, sentences with a third-person pronoun).
 
     Shared with features/opportunity.py, which reports the second number as
-    the chances this text gave the rate to be measured.
+    the chances this text gave the rate to be measured. Under FEATURE_SET=3:
+    (pronouns with two or more possible earlier nouns, third-person pronouns
+    read), from ``pronoun_ambiguity_spans``'s own list.
     """
+    if _ff.text_v3():
+        flagged, total = _pronoun_sites_v3(doc)
+        return len(flagged), total
     pronoun_sets = {
         "m": {"he", "him", "his", "himself"},
         "f": {"she", "her", "hers", "herself"},
@@ -469,7 +477,7 @@ def _pronoun_ambiguity_flags(doc: TextDoc, pronoun_map: dict[str, str] | None = 
     """[(sentence index, flagged)] for each sentence holding a third-person
     pronoun, in order. The rule behind _pronoun_ambiguity_counts; shared with
     original/evidence.py, which quotes the flagged sentences."""
-    if _ff.text_v3():  # FEATURE_SET=3: not measured (see pronoun_ambiguity_spans)
+    if _ff.text_v3():  # FEATURE_SET=3: counted per pronoun (pronoun_ambiguity_spans)
         return []
     if pronoun_map is None:
         pronoun_map = {
@@ -551,8 +559,8 @@ def _semantic_field_concentration(doc: TextDoc) -> float:
     Falls back to: fraction of top-20 nouns sharing a common root/prefix
     (first 4 characters) as a crude lexical cluster proxy.
     """
-    if _ff.text_v3():  # FEATURE_SET=3: not measured (see below)
-        return 0.5
+    if _ff.text_v3():  # FEATURE_SET=3: Simpson's index over noun lemmas (see below)
+        return _noun_repetition_v3(doc)
     nlp = _get_nlp()
 
     # Extract candidate nouns (lowercase alphabetic tokens, 4+ chars,
@@ -1674,32 +1682,162 @@ def latinate_spans(doc: TextDoc) -> list[Span]:
     return out
 
 
-# ── Unclear pronouns (fs3): not measured ────────────────────────────────────
-# A pronoun is ambiguous when two earlier nouns could both be its antecedent,
-# both agreeing with it in number and gender (Quirk et al. 1985, 6.17 and
-# 12.8; Hacker, A Writer's Reference, G3-a: "Tom told Sam that he was late").
-# The old rule flagged a sentence whenever the two sentences before it held
-# four capitalised words or "the/a + word"; the 2026-12-07 labels found none
-# of its places unclear (clear referents, a dummy "it is said", or no
-# pronoun at all). A conservative replacement was built and read on the dev
-# papers: flag he/him/his or she/her/hers only where a verb before it has
-# two people of that gender attached (its subject and an object or a person
-# after to/with/by/from/for: the textbook case), with "it", "they",
-# reflexives and the reverent He/His left out, and an object "him"/"her"
-# never taken for its own clause's subject. It flagged 30 sentences in 619
-# dev papers and about 3 of them were unclear to a reader: who a pronoun
-# means is settled by meaning ("Louis hated the Cardinal; but his support of
-# that minister ..."), by names whose gender a parser cannot see ("Esther
-# was courted by Ned Roberts, and he ..."), or by places parsed as people,
-# none of which a word-and-parse rule can read. No rule tried came near the
-# 90% bar, so under FEATURE_SET=3 this habit is not measured: no sentence is
-# judged, the value is the "nothing to measure" 0.5, and the staff page
-# shows no places.
+# ── Pronouns with more than one possible earlier noun (fs3) ─────────────────
+# Whether a reader finds a pronoun unclear is settled by meaning, which no
+# word-and-parse rule reads (the 2026-12-07 review tried several and none came
+# near the 90% bar). So under FEATURE_SET=3 the habit counts something it can
+# read exactly, the textbook precondition of ambiguity (Quirk et al. 1985,
+# 6.17 and 12.8; Hacker, A Writer's Reference, G3-a: "Tom told Sam that he
+# was late"): of the third-person pronouns (he, him, his, she, her, hers, it,
+# its, they, them, their, theirs), the share for which two or more different
+# nouns that agree with it appear earlier in the same sentence or anywhere in
+# the sentence before. Agreement:
+#   they/them/their/theirs  a plural noun (tag NNS or NNPS)
+#   it/its                  a singular common noun that is not a person noun
+#   he/him/his              a singular person noun (``_PERSON_NOUNS``) or name
+#                           that is not known to be female (``_FEMALE_NOUNS``)
+#   she/her/hers            the same, not known to be male (``_MALE_NOUNS``)
+# A name is a proper noun, except one after in/at/from/to/into (a place). A
+# noun counts once however often it is repeated (two mentions of "the king"
+# are one candidate), and a noun inside a compound counts as its head ("ice
+# cream" is one noun, "Ned Roberts" one name). Left out as not referring to an
+# earlier noun: reflexives, a dummy "it" ("it is clear that ...", "it seems
+# to ...") and the reverent capitalised He/His/Him inside a sentence. It is a
+# count of possible antecedents, not a judgment that a reader would be
+# confused. Without spaCy nothing is counted (the "nothing to measure" 0.5).
+_PRONOUN_AGREEMENT = {
+    "he": "m", "him": "m", "his": "m",
+    "she": "f", "her": "f", "hers": "f",
+    "it": "n", "its": "n",
+    "they": "pl", "them": "pl", "their": "pl", "theirs": "pl",
+}  # fmt: skip
+_MALE_NOUNS = frozenset(
+    """
+    man boy king father brother son husband lord prince uncle nephew gentleman
+    sir monk emperor duke earl baron grandfather bridegroom groom widower
+    patriarch fellow lad master mister
+    """.split()
+)
+_FEMALE_NOUNS = frozenset(
+    """
+    woman girl queen mother sister daughter wife lady princess aunt niece madam
+    nun empress duchess countess grandmother bride widow mistress maid maiden
+    actress heroine
+    """.split()
+)
+_PERSON_NOUNS = (
+    frozenset(
+        """
+        person child baby infant adult friend enemy neighbour neighbor stranger
+        student pupil teacher professor scholar author writer reader poet
+        speaker listener audience narrator character hero villain leader ruler
+        president governor senator minister pastor priest bishop preacher
+        apostle prophet disciple saint sinner believer servant slave owner
+        slaveholder soldier officer general captain colonel sailor farmer
+        worker labourer laborer merchant doctor lawyer judge witness citizen
+        member partner parent spouse cousin relative ancestor descendant
+        individual human youth stranger guest host visitor traveller traveler
+        companion colleague opponent rival critic historian theologian
+        philosopher scientist artist author editor publisher clerk secretary
+        chief commander statesman politician candidate voter official
+        """.split()
+    )
+    | _MALE_NOUNS
+    | _FEMALE_NOUNS
+)
+_PLACE_PREPOSITIONS = frozenset({"in", "at", "from", "to", "into"})
+_BE_FORMS = frozenset({"is", "was", "be", "been", "being", "'s", "\u2019s"})
+_DUMMY_IT_HEADS = frozenset({"be", "seem", "appear", "follow", "happen", "remain", "matter"})
+_MIN_AMBIGUOUS_NOUNS = 2
+
+
+def _noun_kind(tok) -> tuple[str, str] | None:
+    """(number "sg" | "pl", noun lemma) of a noun that can stand as an
+    antecedent, else None. A compound part is its head's, so it is skipped."""
+    if tok.pos_ not in ("NOUN", "PROPN") or not tok.is_alpha or tok.dep_ == "compound":
+        return None
+    if tok.tag_ in ("NNS", "NNPS"):
+        return "pl", tok.lower_
+    if tok.tag_ in ("NN", "NNP"):
+        return "sg", tok.lower_
+    return None
+
+
+def _is_name(tok) -> bool:
+    """A proper noun that may be a person (not a place after in/at/from ...)."""
+    if tok.pos_ != "PROPN":
+        return False
+    return not (tok.dep_ == "pobj" and tok.head.lower_ in _PLACE_PREPOSITIONS)
+
+
+def _agrees(tok, number: str, low: str, kind: str) -> bool:
+    if kind == "pl":
+        return number == "pl"
+    if number != "sg":
+        return False
+    if kind == "n":
+        return tok.pos_ == "NOUN" and low not in _PERSON_NOUNS
+    person = low in _PERSON_NOUNS or _is_name(tok)
+    if kind == "m":
+        return person and low not in _FEMALE_NOUNS
+    return person and low not in _MALE_NOUNS
+
+
+def _is_dummy_it(tok) -> bool:
+    """A dummy "it" with nothing to point back to: "it is clear that", "it seems to"."""
+    if tok.dep_ == "expl":
+        return True
+    if tok.dep_ not in ("nsubj", "nsubjpass"):
+        return False
+    head = tok.head
+    if head.pos_ not in ("AUX", "VERB"):
+        return False
+    if head.lower_ not in _BE_FORMS and _lemma(head) not in _DUMMY_IT_HEADS:
+        return False
+    return any(
+        c.i > tok.i and c.dep_ in ("ccomp", "xcomp", "csubj")
+        for c in list(head.children) + [g for c in head.children for g in c.children]
+    )
+
+
+def _pronoun_sites_v3(doc: TextDoc) -> tuple[list[Span], int]:
+    """fs3: (spans in ``doc.clean`` of pronouns with two or more possible
+    earlier nouns, how many third-person pronouns were read). Cached on the
+    TextDoc, which the rate, its opportunity count and the evidence page share."""
+    cached = getattr(doc, "_pronoun_sites_v3", None)
+    if cached is not None:
+        return cached
+    parsed = _parsed_sentences(doc)
+    flagged: list[Span] = []
+    total = 0
+    previous: list = []
+    for _i, _span, toks in parsed or []:
+        for k, tok in enumerate(toks):
+            kind = _PRONOUN_AGREEMENT.get(tok.lower_)
+            if kind is None or tok.pos_ != "PRON":
+                continue
+            if kind == "m" and tok.text[:1] == "H" and not tok.is_sent_start and k > 0:
+                continue  # reverent He/His/Him
+            if kind == "n" and tok.lower_ == "it" and _is_dummy_it(tok):
+                continue
+            total += 1
+            nouns = set()
+            for cand in previous + toks[:k]:
+                nk = _noun_kind(cand)
+                if nk is not None and _agrees(cand, nk[0], nk[1], kind):
+                    nouns.add(nk[1])
+            if len(nouns) >= _MIN_AMBIGUOUS_NOUNS:
+                flagged.append((tok.idx, tok.idx + len(tok.text)))
+        previous = list(toks)
+    result = (flagged, total)
+    doc._pronoun_sites_v3 = result
+    return result
 
 
 def pronoun_ambiguity_spans(doc: TextDoc) -> list[Span]:
-    """fs3: the unclear-pronoun habit marks nothing (see above)."""
-    return []
+    """fs3: the pronouns with two or more possible earlier nouns (see above).
+    The extractor counts from this same list."""
+    return list(_pronoun_sites_v3(doc)[0])
 
 
 # ── Rhythm habits (fs3) ──────────────────────────────────────────────────────
@@ -2634,11 +2772,36 @@ def _article_omission_rate_v3(doc: TextDoc) -> float:
     return float(np.clip(len(bare) / eligible, 0.0, 1.0))
 
 
-# How related the main nouns are (fs3): NOT MEASURED. The habit needs a model
-# of word meaning (word vectors or a thesaurus such as WordNet) to tell that
-# ship, wave and sailor belong to one field. The installed en_core_web_sm has
-# no word vectors (``nlp.vocab.vectors.shape == (0, 0)``), so v1 always fell to
-# its fallback, the share of the 20 most frequent words sharing their first
-# four letters, which took 2-3 values on almost every paper and is not a
-# measure of meaning. Under FEATURE_SET=3 the habit returns v1's neutral 0.5
-# for every paper, like the unclear-pronoun habit, until a meaning model ships.
+# How often the same main nouns come back (fs3). How *related* the main nouns
+# are needs a model of word meaning (word vectors or a thesaurus such as
+# WordNet) to tell that ship, wave and sailor belong to one field. The
+# installed en_core_web_sm has no word vectors (``nlp.vocab.vectors.shape ==
+# (0, 0)``), so v1 always fell to its fallback, the share of the 20 most
+# frequent words sharing their first four letters, which took 2-3 values on
+# almost every paper and is not a measure of meaning. Under FEATURE_SET=3 the
+# habit measures instead what a parse can read exactly: Simpson's index of
+# concentration (Simpson 1949, "Measurement of diversity", Nature 163, 688)
+# over the paper's common nouns in dictionary form,
+#     D = sum n_i (n_i - 1) / (N (N - 1)),
+# the chance that two different noun uses picked at random are the same noun
+# (n_i uses of noun i, N noun uses in all). It is an unbiased estimate, so it
+# does not drift with paper length the way a top-20 share does. 1 = one noun
+# throughout, near 0 = a new noun every time. 0.5 (nothing to measure) under
+# ``MIN_SIMPSON_NOUNS`` noun uses or without spaCy.
+MIN_SIMPSON_NOUNS = 20
+
+
+def noun_lemma_counts(doc: TextDoc) -> Counter:
+    """fs3: dictionary-form counts of the paper's common nouns (spaCy NOUN)."""
+    sp = doc.spacy_doc
+    if sp is None:
+        return Counter()
+    return Counter(_lemma(t) for t in sp if t.pos_ == "NOUN" and t.is_alpha)
+
+
+def _noun_repetition_v3(doc: TextDoc) -> float:
+    counts = noun_lemma_counts(doc)
+    n = sum(counts.values())
+    if n < MIN_SIMPSON_NOUNS:
+        return 0.5
+    return float(sum(c * (c - 1) for c in counts.values()) / (n * (n - 1)))

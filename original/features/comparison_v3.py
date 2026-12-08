@@ -78,15 +78,19 @@ and any run of two marks, which on the dev papers was almost always an
 abbreviation's period ("viz.,", "&c.,", "Mr. B.,") or a number the old
 preprocessing broke ("1,,000").
 
-argument_sequence_likelihood ("usual order of argument steps")
-    NOT MEASURED under fs3: always 0.5 (no reading). The fs3 step tagger
-    (``tier9.move_sequence_v3``) was tested on the dev papers: a paper's
-    real order of steps is no more likely under the transition model learned
+argument_sequence_likelihood ("mix of argument steps compared with past papers")
+    How alike this paper's mix of argument steps is to the past papers' mix:
+    1 minus the Jensen-Shannon divergence in bits (Lin 1991) between the
+    shares of each step the fs3 tagger gives a sentence (``tier9.move_sequence_v3``:
+    question, contrast, conclusion, evidence, claim, none) in this paper and
+    in the past papers pooled. 1 = the same mix, 0 = no step in common. No
+    reading (0.5) unless each side has ``tier9.MIN_MOVE_SENTENCES`` tagged
+    sentences. The ORDER of steps is not measured: on the dev papers a
+    paper's real order was no more likely under the transition model learned
     from the same author's three past papers than the same steps shuffled
     (mean gain 0.001 nats per step, sd 0.10, 19 of 42 folds above 0; see
-    ``validation/habit_accuracy/comparison_check.py``). The old value
-    therefore reflected which steps a paper uses (and 70% of sentences are
-    "none of these"), not their order.
+    ``validation/habit_accuracy/comparison_check.py``), so a sequence model
+    read which steps a paper uses anyway. The mix is that, measured directly.
 """
 
 from __future__ import annotations
@@ -174,6 +178,13 @@ def doubled_punctuation_spans(doc: TextDoc) -> list[Span]:
     return out
 
 
+def move_counts(doc: TextDoc) -> Counter:
+    """How many sentences carry each fs3 argument step (``tier9.move_sequence_v3``)."""
+    from .tier9 import move_sequence_v3
+
+    return Counter(move_sequence_v3(doc))
+
+
 def mistake_counts(doc: TextDoc) -> dict[str, int]:
     from .prosodic import comma_splice_spans
 
@@ -218,6 +229,7 @@ def paper_profile(text: str) -> dict[str, object]:
         "function_words": function_word_counts(doc),
         "content": content_counts(doc),
         "mistakes": mistake_counts(doc),
+        "moves": move_counts(doc),
         "n_words": doc.word_count,
     }
 
@@ -336,10 +348,22 @@ def mistake_rate_consistency(this: dict, past: list[dict], types=MISTAKE_TYPES) 
     return equal_rate_p_value(k1, this["n_words"], k2, sum(p["n_words"] for p in past))
 
 
+def step_mix_similarity(this: dict, past: list[dict]) -> float | None:
+    """1 - JSD (bits) of this paper's argument-step shares and the past
+    papers' pooled shares; None under ``tier9.MIN_MOVE_SENTENCES`` a side."""
+    from .tier9 import MIN_MOVE_SENTENCES
+
+    mine = this["moves"]
+    theirs = _pooled(past, "moves")
+    if sum(mine.values()) < MIN_MOVE_SENTENCES or sum(theirs.values()) < MIN_MOVE_SENTENCES:
+        return None
+    return 1.0 - jensen_shannon_bits(dict(mine), dict(theirs))
+
+
 def raw_comparisons(this: dict, past: list[dict]) -> dict[str, float | None]:
     """Raw fs3 values (None = no reading) for the seven comparison codes."""
     return {
-        "argument_sequence_likelihood": None,  # not measured: see the module note
+        "argument_sequence_likelihood": step_mix_similarity(this, past),
         "semantic_centroid_proximity": topic_proximity(this, past),
         "error_kl_divergence": mistake_mix_similarity(this, past),
         "stumble_rate_consistency": mistake_rate_consistency(this, past),

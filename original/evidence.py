@@ -68,8 +68,14 @@ from .constants import (
     TIER_WEIGHTS,
     TRANSITION_PHRASES,
 )
-from .evidence_features import WHOLE_PAPER, display_info, feature_info
-from .explainer import FEATURE_PLAIN_NAMES
+from .evidence_features import (
+    WHOLE_PAPER,  # noqa: F401  (re-exported; tests read ev.WHOLE_PAPER)
+    display_info,
+    feature_info,
+    whole_paper_note,
+)
+from .explainer import FEATURE_PLAIN_NAMES_V3 as _FEATURE_PLAIN_NAMES_V3
+from .explainer import plain_names
 from .features import feature_flags as _ff
 from .features import lexicon_v2 as _lex2
 from .features import matter as _matter
@@ -124,7 +130,7 @@ def whole_text_note(code: str) -> str:
     """The plain note for a measured habit with no located places: the
     whole-paper sentence when no single sentence can show it, else the
     numbers-only note."""
-    return WHOLE_PAPER.get(code, NOT_POINTED_NOTE)
+    return whole_paper_note(code) or NOT_POINTED_NOTE
 
 
 #: Why a quotable habit has no places in some paper, by design (not a mismatch).
@@ -342,17 +348,21 @@ def _descriptions() -> dict[str, tuple[str, str]]:
 
 
 def plain_name(code: str) -> str:
-    """The habit's teacher-facing name: its plain name (``FEATURE_PLAIN_NAMES``)
-    with the first letter capitalised, which is exactly what feature-data.js
-    carries. The engine's own label (``FEATURE_NAMES``), then the code, only
-    for a code with no plain name."""
-    plain = FEATURE_PLAIN_NAMES.get(code)
+    """The habit's teacher-facing name: its plain name (``FEATURE_PLAIN_NAMES``,
+    or ``FEATURE_PLAIN_NAMES_V3`` under FEATURE_SET=3) with the first letter
+    capitalised, which is exactly what feature-data.js carries for v1. The
+    engine's own label (``FEATURE_NAMES``), then the code, only for a code
+    with no plain name."""
+    plain = plain_names().get(code)
     if plain:
         return plain[0].upper() + plain[1:]
     return FEATURE_NAMES.get(code, code)
 
 
 def describe(code: str) -> tuple[str, str]:
+    if _ff.text_v3() and code in _FEATURE_PLAIN_NAMES_V3:
+        # Renamed under FEATURE_SET=3: feature-data.js carries the v1 name and text.
+        return plain_name(code), feature_info()[code]["description"] or ""
     name, desc = _descriptions().get(code, (plain_name(code), ""))
     return name, desc
 
@@ -674,12 +684,24 @@ def _first_person_share(n, doc):
 @dataclass(frozen=True)
 class Locatable:
     code: str
-    what: str  # what one located place is, in plain words
-    unit: str  # unit of the plain value
+    what_text: str  # what one located place is, in plain words
+    unit_text: str  # unit of the plain value
     locate: Callable[[EngineView], tuple[str, list[tuple[int, int]] | None]] | None
     formula: Callable[[int, TextDoc], float] | None  # rebuilds the value from the count
     value: Callable[[TextDoc], float]  # the extractor's own function
     sentence_length: str | None = None  # "mean" | "spread" for the two length habits
+    #: ``what_text`` / ``unit_text`` under FEATURE_SET=3, for a habit whose fs3
+    #: rule counts something else (None: the same words under every measurement).
+    what_v3: str | None = None
+    unit_v3: str | None = None
+
+    @property
+    def what(self) -> str:
+        return self.what_v3 if self.what_v3 is not None and _ff.text_v3() else self.what_text
+
+    @property
+    def unit(self) -> str:
+        return self.unit_v3 if self.unit_v3 is not None and _ff.text_v3() else self.unit_text
 
 
 def _ratio(category):
@@ -1062,9 +1084,13 @@ LOCATABLE: dict[str, Locatable] = {
             "pronoun_ambiguity_rate",
             "sentence whose he, she, it or they follows two busy sentences",
             "share of sentences with a third-person pronoun",
-            _sentence_indices(_ambiguous_sentences),
-            lambda n, doc: _share_or_half(n, len(prosodic._pronoun_ambiguity_flags(doc))),
+            _v3_or(_sentence_indices(_ambiguous_sentences), prosodic.pronoun_ambiguity_spans),
+            # Under v1 the second count is len(_pronoun_ambiguity_flags(doc)), as
+            # before; under FEATURE_SET=3 it is the third-person pronouns read.
+            lambda n, doc: _share_or_half(n, prosodic._pronoun_ambiguity_counts(doc)[1]),
             prosodic._pronoun_ambiguity_rate,
+            what_v3="he, she, it or they with two or more possible earlier nouns",
+            unit_v3="share of third-person pronouns",
         ),
         Locatable(
             "comma_splice_rate",

@@ -5,6 +5,7 @@ Transforms quantitative authorship signals into human-readable verdicts
 for professors and instructors, emphasizing the "why" behind the score.
 """
 
+from .features import feature_flags as _ff
 from .quantum.scoring import Layer7Output
 
 # ── Feature code → plain English name (comprehensive) ──────────────────────────
@@ -140,6 +141,27 @@ FEATURE_PLAIN_NAMES: dict[str, str] = {
     "function_word_profile_divergence": "drift in small everyday words",
 }
 
+#: Under FEATURE_SET=3 (``feature_flags.text_v3()``) these habits measure
+#: something other than their old names said, so each is named for what it
+#: counts. v1 and FEATURE_SET=2 keep ``FEATURE_PLAIN_NAMES`` exactly.
+FEATURE_PLAIN_NAMES_V3: dict[str, str] = {
+    "theological_register_score": "theology words per 100 words",
+    "perplexity_proxy": "word rarity against the 200 most common words",
+    "article_omission_rate": "singular nouns without a, an or the",
+    "semantic_field_concentration": "how often the same main nouns come back",
+    "structural_centrist_penalty": "share of sentences that signal an argument step",
+    "argument_sequence_likelihood": "mix of argument steps compared with past papers",
+    "pronoun_ambiguity_rate": "pronouns with more than one possible earlier noun",
+}
+
+
+def plain_names() -> dict[str, str]:
+    """The plain names for the measurement in force: ``FEATURE_PLAIN_NAMES``,
+    with ``FEATURE_PLAIN_NAMES_V3`` over it under FEATURE_SET=3."""
+    if _ff.text_v3():
+        return {**FEATURE_PLAIN_NAMES, **FEATURE_PLAIN_NAMES_V3}
+    return FEATURE_PLAIN_NAMES
+
 
 def _delta_intensity(delta: float) -> str:
     """Convert feature delta (submission - baseline) to intensity description."""
@@ -224,7 +246,7 @@ def explain(result: Layer7Output) -> dict:
     )[:3]
 
     for feature in destructive:
-        plain_name = FEATURE_PLAIN_NAMES.get(
+        plain_name = plain_names().get(
             feature.code,
             feature.name.lower(),
         )

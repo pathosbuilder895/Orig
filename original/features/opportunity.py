@@ -28,7 +28,7 @@ import numpy as np
 
 from ..constants import ALL_FEATURE_CODES, FEATURE_DIM
 from . import feature_flags as _ff
-from . import prosodic, tier6, tier7, tier10, tier16
+from . import prosodic, tier6, tier7, tier9, tier10, tier16
 from . import tier2 as tier2_mod
 from .preprocess import CitationData, preprocess
 from .prosodic import _polysyndeton_counts, _pronoun_ambiguity_counts
@@ -161,6 +161,20 @@ _V3_FEATURES: dict[str, OpportunityFeature] = {
     ),
     "article_omission_rate": OpportunityFeature(
         lambda d, _c: prosodic.article_noun_sites(d)[1], 0.0, 10
+    ),
+    # Renamed under FEATURE_SET=3 to what each one measures (2026-12-08).
+    # Pronouns: the third-person pronouns read (the base entry's count is
+    # the same helper, which switches to them under FEATURE_SET=3).
+    "pronoun_ambiguity_rate": OpportunityFeature(
+        lambda d, _c: prosodic._pronoun_ambiguity_counts(d)[1], 0.5
+    ),
+    "semantic_field_concentration": OpportunityFeature(
+        lambda d, _c: sum(prosodic.noun_lemma_counts(d).values()),
+        0.5,
+        prosodic.MIN_SIMPSON_NOUNS,
+    ),
+    "structural_centrist_penalty": OpportunityFeature(
+        lambda d, _c: tier9.move_opportunities(d), 0.5, tier9.MIN_MOVE_SENTENCES
     ),
 }
 

@@ -23,7 +23,6 @@ required for this tier.
 
 import math
 import re
-from collections import Counter
 
 import numpy as np
 
@@ -175,15 +174,16 @@ def extract_tier9_standalone(doc: TextDoc) -> dict[str, float]:
 #                this is why / this shows / it is clear that / the main verb
 #                carries should, must or ought
 #   N none of these
-# (first that applies, in that order). The value is 1 minus the conditional
-# entropy of the next step given this one, over its maximum log2(6) (Shannon
-# 1948): 1 = the next step is always the same one, 0 = steps follow each
-# other freely. Unlike the old "1 - distinct pairs / all pairs" it does not
-# rise with paper length. No reading (0.5) under ``MIN_MOVE_SENTENCES``
-# sentences, or when more than ``MAX_PLAIN_SHARE`` of sentences carry no cue
-# (then the sequence says little about argument steps).
+# (first that applies, in that order). The value is the share of sentences
+# that signal an argument step: tagged anything but N. An earlier fs3 rule
+# read how predictable the order of steps was (1 minus the conditional
+# entropy of the next step), but with about 70% of sentences carrying no cue
+# that number mostly restated how many sentences did, and the order itself
+# was no more predictable than the same steps shuffled
+# (validation/habit_accuracy/comparison_check.py). The share is what the
+# tagger reads exactly, and it does not rise with paper length. No reading
+# (0.5) under ``MIN_MOVE_SENTENCES`` sentences or without spaCy.
 MIN_MOVE_SENTENCES = 10
-MAX_PLAIN_SHARE = 0.8
 _CONTRAST_WORDS = frozenset(
     {"but", "yet", "however", "although", "though", "whereas", "nevertheless",
      "nonetheless", "instead", "while", "whilst", "notwithstanding"}
@@ -271,16 +271,17 @@ def move_sequence_v3(doc: TextDoc) -> list[str]:
     return [tag_move_v3(s) for s in _sentence_spans(doc) if s is not None and len(s)]
 
 
+def move_opportunities(doc: TextDoc) -> int:
+    """fs3: sentences the step tagger read (``features/opportunity.py``)."""
+    return len(move_sequence_v3(doc))
+
+
 def _structural_repetition_v3(doc: TextDoc) -> float:
+    """fs3: share of sentences that signal an argument step (see above)."""
     moves = move_sequence_v3(doc)
-    if len(moves) < MIN_MOVE_SENTENCES or moves.count("N") > MAX_PLAIN_SHARE * len(moves):
+    if len(moves) < MIN_MOVE_SENTENCES:
         return 0.5
-    steps = list(zip(moves, moves[1:], strict=False))
-    pairs = Counter(steps)
-    firsts = Counter(a for a, _ in steps)
-    total = len(steps)
-    h = -sum((c / total) * math.log2(c / firsts[a]) for (a, _b), c in pairs.items())
-    return float(np.clip(1.0 - h / math.log2(len(_MOVE_LABELS)), 0.0, 1.0))
+    return sum(1 for m in moves if m != "N") / len(moves)
 
 
 # ── Profile extraction (for comparison at scoring time) ──────────────────────

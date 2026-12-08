@@ -382,9 +382,12 @@ def test_article_rate_needs_ten_nouns():
 # ── Not measured / rare ──────────────────────────────────────────────────────
 
 
-def test_semantic_field_concentration_not_measured_under_fs3():
+@needs_spacy
+def test_semantic_field_concentration_counts_returning_nouns_under_fs3():
+    # Renamed under fs3 (tests/test_habit_rules_fs3_renamed.py): Simpson's index
+    # over noun lemmas. Five nouns, each used 5 times: 5 * (5*4) / (25*24).
     text = "The beach, the ocean, the sand and the waves filled the summer. " * 5
-    assert _fs3(prosodic._semantic_field_concentration, text) == 0.5
+    assert _fs3(prosodic._semantic_field_concentration, text) == pytest.approx(100 / 600)
 
 
 @needs_spacy

@@ -282,14 +282,14 @@ def test_mistake_mix_needs_mistakes():
     assert cv3.mistake_mix_similarity(many, [other]) == 0.0
 
 
-# ── Order of argument steps: not measured under fs3 ─────────────────────────
+# ── Mix of argument steps (fs3) ──────────────────────────────────────────────
 
 
-def test_argument_order_has_no_reading_under_fs3():
-    # The fs3 step order in a held-out paper is no more likely than the same
-    # steps shuffled (validation/habit_accuracy/comparison_check.py), so a
-    # value would describe which steps are used, not their order.
-    assert _fs3(FARM, [FARM, FARM, FARM])["argument_sequence_likelihood"] == 0.5
+def test_argument_steps_are_compared_by_their_mix_under_fs3():
+    # The order of fs3 steps is no more likely than the same steps shuffled
+    # (validation/habit_accuracy/comparison_check.py), so fs3 compares the mix:
+    # the same paper as its own past papers is the same mix.
+    assert _fs3(FARM, [FARM, FARM, FARM])["argument_sequence_likelihood"] == 1.0
     # v1 read FARM and PHYSICS (all "neutral" sentences) as equally "usual".
     with ff.measuring("v1"):
         a = pipeline.compute_full_features(FARM, [FARM])["argument_sequence_likelihood"]

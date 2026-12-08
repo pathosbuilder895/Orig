@@ -443,20 +443,22 @@ def prosodic_function_words():
     return FUNCTION_WORDS
 
 
-# ── Unclear pronouns: not measured under fs3 ─────────────────────────────────
+# ── Pronouns with more than one possible earlier noun (fs3) ──────────────────
 
 
-def test_pronoun_ambiguity_is_not_measured_under_fs3():
+@needs_spacy
+def test_pronoun_with_several_possible_nouns_is_counted_under_fs3():
+    # Renamed under fs3 (tests/test_habit_rules_fs3_renamed.py has the rest).
     text = (
         "The minister met the king and the bishop. The bishop spoke to the king. "
         "Then he left the hall."
     )
     with ff.measuring("fs3"):
         doc = TextDoc(text)
-        assert prosodic._pronoun_ambiguity_flags(doc) == []
-        assert prosodic._pronoun_ambiguity_counts(doc) == (0, 0)
-        assert prosodic._pronoun_ambiguity_rate(doc) == 0.5
-        assert prosodic.pronoun_ambiguity_spans(doc) == []
+        assert prosodic._pronoun_ambiguity_flags(doc) == []  # the v1 sentence rule is off
+        assert prosodic._pronoun_ambiguity_counts(doc) == (1, 1)
+        assert prosodic._pronoun_ambiguity_rate(doc) == 1.0
+        assert [doc.clean[a:b] for a, b in prosodic.pronoun_ambiguity_spans(doc)] == ["he"]
 
 
 # ── v1 and fs2 unchanged ─────────────────────────────────────────────────────
