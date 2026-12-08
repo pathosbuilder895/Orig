@@ -748,6 +748,10 @@ def hedge_spans(doc) -> list[tuple[int, int]]:
                 and tok.doc[tok.i + 1].pos_ == "ADJ"
             ):
                 out.append((tok.idx, tok.idx + len(tok.text)))
+    # Fifth round: "some" loosening a number ("some fifty years"), an
+    # approximator (Hyland 2005; decision 1 of 2026-12-08).
+    taken = {a for a, _ in out}
+    out += [(a, b) for a, b in _stance3.approximator_spans(text) if a not in taken]
     # Third round (features/stance_v3.py): senses that are not epistemic.
     return sorted((a, b) for a, b in out if not _stance3.hedge_rejected(text, a, b, toks))
 
@@ -1397,6 +1401,10 @@ def _citing_sentences_v3(doc) -> list[int]:
         ):
             continue
         quoted = any(len(q.split()) >= 3 for q in _QUOTED.findall(sent))
+        if not quoted and _ff.text_v3():
+            # a quotation that opens here and closes in a later sentence
+            spans, still_open = _src3.quotation_spans(sent)
+            quoted = still_open and len(sent[spans[-1][0] :].split()) >= 3
         if _PAREN_REF.search(sent) or (quoted and _SCRIPTURE_REF.search(sent)):
             citing.append(i)
             continue
@@ -1406,12 +1414,39 @@ def _citing_sentences_v3(doc) -> list[int]:
         if where is None:
             continue
         a, b = where
-        if any(a <= s < b for s, _ in appeals):
+        if any(a <= s < b and (quoted or not _allusion(text, a, s)) for s, _ in appeals):
             citing.append(i)
             continue
         if quoted and _has_quote_frame(text, a, b, toks):
             citing.append(i)
     return citing
+
+
+#: "..., as Dante says, ...": a name dropped in passing inside the writer's
+#: own sentence; "All that Shakspeare says of the king", "what she says":
+#: the source's words as a whole, not one claim brought in.
+_IN_PASSING = re.compile(r"[,;(\u2014-]\s*as\s+(?:[A-Z][\w.'\u2019-]*\s+){1,4}$")
+_ALL_HE_SAYS = re.compile(
+    r"\b(?i:what|all\s+that|whatever|everything\s+that)\s+(?:[A-Z][\w.'\u2019-]*\s+){0,3}"
+    r"(?:(?:he|she|they)\s+)?$"
+)
+
+
+#: "Thou didst maintain": in a dialogue, the writer reminds the listener what
+#: the listener said; no source is named.
+_ADDRESSED = re.compile(r"\b(?:thou|ye|you)\s+(?:\w+\s+){0,2}$", re.IGNORECASE)
+
+
+def _allusion(text: str, a: int, s: int) -> bool:
+    """The appeal at ``s`` (in a sentence starting at ``a`` that quotes
+    nothing) only alludes to a source. Owner decision 2026-12-08
+    (labelling_brief.md, decision 5): an allusion with no quotation is not a
+    place. Swales (1990, ch. 7) counts a citation where a source is brought
+    in as the origin of a claim; a name in passing brings in none."""
+    before = text[max(a, s - 80) : s]
+    return bool(
+        _IN_PASSING.search(before) or _ALL_HE_SAYS.search(before) or _ADDRESSED.search(before)
+    )
 
 
 def _has_quote_frame(text: str, a: int, b: int, toks) -> bool:
@@ -1453,20 +1488,290 @@ def _has_quote_frame(text: str, a: int, b: int, toks) -> bool:
 
 def _source_integration_parts_v3(doc) -> tuple[list[int], list[int]]:
     """_source_integration_parts under FEATURE_SET=3: citing sentences by the
-    rule above; a comment is the next sentence when it cites nothing and has
-    at least four content words (the old comment rule)."""
+    rule above, and of those the ones the writer then comments on (see
+    source_integration_places_v3)."""
+    places = source_integration_places_v3(doc)
+    return _citing_sentences_v3(doc), [first for first, _ in places]
+
+
+# ── The writer's own comment after a source ──────────────────────────────────
+# Owner decision 2026-12-08 (labelling_brief.md, decision 5): a place counts
+# only where the writer brings a source in AND then comments on it in their
+# own words. Research basis, in plain words:
+# * Petric (2007) and Swales (1990, ch. 7): integrating a source means the
+#   writer does something with it after citing it (explains it, applies it,
+#   agrees or disagrees, draws a conclusion), not just reports it.
+# * Hyland (1999, "Academic attribution"): a reporting verb whose subject is
+#   the cited author ("he says", "he gives", "he proceeds") hands the floor to
+#   the source, so a clause opening that way is still the source talking.
+# * Hyland (2005, "Metadiscourse"): the writer's own voice shows in self
+#   mention (I, we, our), attitude and booster words (surely, mistaken, true),
+#   and in pointers back to what was cited (this, such, "his words").
+#   Halliday & Hasan (1976): "this"/"such" and "so"/"thus"/"therefore" tie
+#   a sentence back to the one before, which is how a comment attaches.
+# A comment sits after the source: either in the same sentence, after the
+# quotation or after a semicolon ("Christ says, “...”; and our business
+# is just to lift up Christ"), or in the next sentence. Words inside a
+# quotation are the source's, never the writer's comment.
+
+#: Verbs that report what a source says or does with words (Hyland 1999),
+#: with the continuing ones ("he proceeds", "he goes on", "he dwells upon").
+_SOURCE_REPORTS_V3 = frozenset(
+    _QUOTE_FRAMES
+    | {
+        "say", "said", "thinks", "thought", "gives", "gave", "added", "continues",
+        "continued", "proceeds", "proceeded", "goes", "went", "told", "wrote", "stated",
+        "declared", "observed", "remarked", "maintained", "insisted", "described", "spoke",
+        "holds", "held", "believes", "believed", "taught", "affirmed", "noted", "asserted",
+        "claimed", "suggested", "argued", "explained", "points", "pointed", "dwells",
+        "dwelt", "mentions", "mentioned", "quotes", "quoted", "cites", "cited", "called",
+        "replies", "replied", "answers", "answered", "asks", "asked", "urges", "urged",
+        "warned", "concluded", "shows", "showed", "demonstrated", "provided", "directed",
+        "defined", "recorded", "informs", "informed", "assures", "assured", "reminds",
+        "reminded", "exhorts", "exhorted", "begins", "began", "ends", "ended", "repeats",
+        "repeated", "lays", "laid", "considers", "considered", "regards", "regarded",
+        "reckons", "supposes", "supposed", "allows", "allowed", "admits", "admitted",
+        "denies", "denied", "grants", "granted", "represents", "represented", "compares",
+        "compared", "ascribes", "attributes", "traces", "relates", "related", "narrates",
+        "recounts", "notices", "noticed", "touches", "touched",
+    }
+)  # fmt: skip
+#: Words that may come before the subject of a clause that still reports the
+#: source ("and accordingly he thinks", "then he explains").
+_REPORT_LEADS_V3 = (
+    r"(?:(?:and|but|or|then|so|thus|accordingly|again|further|also|now|later|elsewhere"
+    r"|afterwards|moreover|furthermore|here|there|finally|lastly"
+    r"|(?:after|in|on|of|at|from|with|for|to)\s+(?:this|that|these|those|it|which|another"
+    r"\s+\w+|the\s+\w+|his\s+\w+|her\s+\w+|their\s+\w+))\s*,?\s+)*"
+)
+_SOURCE_NOUN_SUBJECT = (
+    r"the\s+(?:author|apostle|prophet|psalmist|poet|evangelist"
+    r"|preacher|speaker|text|passage|verse|book|confession|catechism|creed|scripture"
+    r"|bible|gospel|saint|doctor|professor|investigator|traveller|traveler|historian"
+    r"|philosopher|lord)"
+)
+#: A clause opening on the source as subject with a reporting verb, up to three
+#: words apart ("he distinctly says", "the apostle then adds").
+_SOURCE_REPORT_OPENING = re.compile(
+    r"^(?i:" + _REPORT_LEADS_V3 + r")(?P<subj>(?i:he|she|they|it|" + _SOURCE_NOUN_SUBJECT
+    + r")|[A-Z][\w.'\u2019-]*(?:\s+[A-Z][\w.'\u2019-]*){0,3})"
+    r"(?P<mid>(?:\s+[a-z]+){0,3}?)\s+(?P<verb>"
+    + "|".join(sorted(_SOURCE_REPORTS_V3, key=len, reverse=True))
+    + r")\b"
+)  # fmt: skip
+#: A clause that carries on the source's indirect speech ("Bunyan says that it
+#: is steep; but that it is fruitful") or opens on the verb ("adds he").
+_REPORT_CONTINUES = re.compile(r"^(?:(?:and|but|or)\s+)?that\b", re.IGNORECASE)
+#: "as he maintains" inside a clause: the clause is the source's view.
+_AS_HE_SAYS = re.compile(
+    r"\bas\s+(?:he|she|they|[A-Z][\w.'\u2019-]*(?:\s+[A-Z][\w.'\u2019-]*){0,2})"
+    r"(?:\s+[a-z]+)?\s+([a-z]+)\b"
+)
+#: Capitalised words that cannot be the source's name as a subject.
+_NOT_A_NAME = frozenset(
+    {"this", "these", "that", "those", "such", "here", "there", "it", "i", "we", "the",
+     "a", "an", "thus", "so", "but", "and", "or", "yet", "then", "later", "now", "what",
+     "which", "who", "how", "why", "when", "where", "our", "my", "you", "one", "all",
+     "no", "not", "if", "in", "on", "at", "of", "to", "for", "by", "with", "as"}
+)  # fmt: skip
+#: Self mention (Hyland 2005): the writer speaking. "I" only in capitals.
+_SELF_MENTION = re.compile(
+    r"\bI\b|\b(?:we|us|our|ours|ourselves|me|my|mine|myself)\b", re.IGNORECASE
+)
+#: A pointer back to what was cited (Halliday & Hasan 1976 reference and
+#: conjunction): "this", "these", "such", "here", "thus", "therefore", "hence",
+#: and "so" only where it opens a clause ("so depressed that" is degree).
+_BACK_REFERENCE = re.compile(
+    r"^\W*(?:this|these|such)\b"
+    r"|\b(?:this|these|such)\s+(?!(?:is|are|was|were|be|been|being|has|have|had|may|might"
+    r"|can|could|will|would|shall|should|must|do|does|did|that|as)\b)[a-z]"
+    r"|\b(?:here|thus|therefore|hence|consequently|because|in other words"
+    r"|that is to say|that is why|which is why|i\.\s?e\.)\b"
+    r"|(?:^|[;:,]\s*)(?:and\s+)?so\b",
+    re.IGNORECASE,
+)
+#: The cited words named as such ("his observations", "the words").
+_CITED_WORDS = re.compile(
+    r"\b(?:his|her|their|its|the|this|that|these|those|such)\s+(?:\w+\s+)?"
+    r"(?:words?|views?|point|observations?|arguments?|claims?|meaning|remarks?|statements?"
+    r"|sayings?|teaching|doctrine|position|account|testimony|language|phrase|definition"
+    r"|thought|idea|principle|maxim|advice|counsel|answer|reply|description|conclusions?"
+    r"|sentence|expression|metaphor|image|lesson|verdict|opinion|judgment|judgement)\b",
+    re.IGNORECASE,
+)
+#: Attitude markers and boosters (Hyland 2005): the writer judging.
+_WRITER_JUDGES = re.compile(
+    r"\b(?:surely|obviously|plainly|clearly|evidently|certainly|indeed|of course|true|truly"
+    r"|false|falsely|wrong|wrongly|rightly|mistaken|mistake|error|misstatement"
+    r"|contradiction|absurd|absurdity|nonsense|wise|wisely|foolish|important|significant"
+    r"|remarkable|striking|admirable|excellent|profound|valid|correct|incorrect|fair|unfair"
+    r"|strange|curious|interesting|unfortunately|fortunately|justly|confirms?|confirmed"
+    r"|agree|agrees|disagree|doubt|doubtless|undoubtedly)\b",
+    re.IGNORECASE,
+)
+
+
+#: Where one clause of the writer's ends and the next begins: a semicolon, a
+#: colon or a long dash.
+_CLAUSE_BREAK = re.compile(r"\s*(?:[;:]|\u2014|--)\s*")
+
+
+def _writer_voice(clause: str) -> bool:
+    """The clause shows the writer speaking: self mention, a pointer back to
+    the source, the cited words named, or a judgment (Hyland 2005)."""
+    return bool(
+        _SELF_MENTION.search(clause)
+        or _BACK_REFERENCE.search(clause)
+        or _CITED_WORDS.search(clause)
+        or _WRITER_JUDGES.search(clause)
+    )
+
+
+def _reports_the_source(clause: str, names: frozenset) -> bool:
+    """The clause is the source still talking: its subject is the source
+    (he, she, they, the author, a name from the citing sentence) with a
+    reporting verb (Hyland 1999), or it carries on the source's "that" clause."""
+    s = clause.lstrip(" \t\n,;:.!?)]}\u2014-\u2013\"'“”‘’")
+    if _REPORT_CONTINUES.match(s):
+        return True
+    first = _WORD_RE.match(s)
+    if first and first.group(0).lower() in _SOURCE_REPORTS_V3:
+        return True  # "adds he", "says the apostle"
+    m = _SOURCE_REPORT_OPENING.match(s)
+    if not m:
+        return False
+    subj = m.group("subj")
+    if subj[:1].isupper() and subj.split()[0].lower() not in {"he", "she", "they", "it"}:
+        if not re.match(r"(?i)the\s", subj):
+            words = subj.split()
+            if words[0].lower() in _NOT_A_NAME or not any(w in names for w in words):
+                return False  # "This shows", "Later botanists confirm"
+    return not any(w in {"i", "we"} for w in m.group("mid").lower().split())
+
+
+def _content_words(text: str) -> int:
+    return sum(1 for w in _tokenize(text) if w.lower() not in STOP_WORDS and len(w) > 3)
+
+
+#: A lead-in to the next quotation ("Let me quote from some typical cases"):
+#: the writer brings in another source rather than commenting on this one.
+_ANNOUNCES_QUOTE = re.compile(
+    r"\b(?:let\s+(?:me|us)|I\s+(?:will|shall|now|may))\s+(?:quote|cite|give|read|turn)\b"
+    r"|\bas\s+follows\b",
+    re.IGNORECASE,
+)
+
+
+def _writer_comment(text: str, names: frozenset, min_words: int) -> bool:
+    """``text`` (quotations already removed) holds a clause that is the
+    writer's own comment: not the source still talking, not a lead-in to the
+    next quotation, in the writer's voice, with ``min_words`` content words."""
+    for clause in re.split(_CLAUSE_BREAK, text):
+        if _content_words(clause) < min_words or _reports_the_source(clause, names):
+            continue
+        if _ANNOUNCES_QUOTE.search(clause):
+            continue
+        if _writer_voice(clause):
+            return True
+    return False
+
+
+def _without_quotations(text: str, spans: list[tuple[int, int]]) -> list[str]:
+    """The pieces of ``text`` outside its quotations, in order."""
+    out, cursor = [], 0
+    for a, b in spans:
+        out.append(text[cursor:a])
+        cursor = b
+    out.append(text[cursor:])
+    return out
+
+
+def _is_frame(piece: str) -> bool:
+    """A piece between two quotations that only says who is speaking
+    (", says Saint Teresa,", ", he says elsewhere,")."""
+    words = _WORD_RE.findall(piece)
+    return (
+        0 < len(words) <= 8
+        and ";" not in piece
+        and any(w.lower() in _SOURCE_REPORTS_V3 for w in words)
+    )
+
+
+def _source_names(sentence: str) -> frozenset:
+    """Capitalised words of the citing sentence: the source's name, if named."""
+    return frozenset(
+        w for w in re.findall(r"[A-Z][\w'’-]*", sentence) if w.lower() not in _NOT_A_NAME
+    )
+
+
+def _comment_in_sentence(sentence: str, names: frozenset) -> bool:
+    """The writer comments on the source in the citing sentence itself, after
+    it: after a quotation ("..., “All chairs are quite different,” he
+    utters not merely a misstatement"), or, with no quotation, after a
+    semicolon or colon ("Marcus Aurelius insists upon small things; it is
+    because he has not hate or love enough")."""
+    spans, _ = _src3.quotation_spans(sentence)
+    spans = [(a, b) for a, b in spans if len(sentence[a:b].split()) >= 1]
+    if spans:
+        pieces = _without_quotations(sentence, spans)[1:]  # after the first quotation
+        tail = " ".join(p for p in pieces if not _is_frame(p))
+        return _writer_comment(tail, names, 2)
+    m = re.search(r"[;:]", sentence)
+    return bool(m) and _writer_comment(sentence[m.end() :], names, 3)
+
+
+def _comment_in_next(sentence: str, nxt: str, names: frozenset) -> bool:
+    """The next sentence is the writer's own comment on the source: not the
+    source's words (a quotation still open, or a sentence that opens on a
+    quotation mark), not the source still talking, and in the writer's voice."""
+    if _src3.quotation_spans(sentence)[1]:
+        return False  # the quotation runs on: the next sentence is still the source's
+    if nxt.lstrip()[:1] in "\"“‘'":
+        return False
+    spans, _ = _src3.quotation_spans(nxt)
+    own = " ".join(_without_quotations(nxt, spans))
+    first = re.split(_CLAUSE_BREAK, own, maxsplit=1)[0]
+    if _reports_the_source(first, names):
+        return False  # "And he gives a large number of examples"
+    return _content_words(own) >= 4 and _writer_comment(own, names, 2)
+
+
+#: How many sentences a quotation may run on past the citing sentence before
+#: the run is taken as an unclosed mark rather than a block quotation.
+_QUOTATION_RUNS_ON_MAX = 8
+
+
+def source_integration_places_v3(doc) -> list[tuple[int, int]]:
+    """(citing sentence, last sentence of its comment) for each source the
+    writer comments on, as sentence indices. The source runs on to the
+    sentence where its quotation closes (a block quotation of several
+    sentences is one source); the comment is either in that sentence after
+    the quotation, or the sentence after it. A teacher shown a place should
+    see both the source and the comment, so the place covers both."""
     sents = doc.sentences
     citing_list = _citing_sentences_v3(doc)
     citing = set(citing_list)
-    commented = []
+    places = []
     for idx in citing_list:
-        if idx + 1 < len(sents) and (idx + 1) not in citing:
-            cw = [
-                w for w in _tokenize(sents[idx + 1]) if w.lower() not in STOP_WORDS and len(w) > 3
-            ]
-            if len(cw) >= 4:
-                commented.append(idx)
-    return citing_list, commented
+        names = _source_names(sents[idx])
+        last, source = idx, sents[idx]
+        while (
+            _src3.quotation_spans(source)[1]
+            and last + 1 < len(sents)
+            and last - idx < _QUOTATION_RUNS_ON_MAX
+            and (last + 1) not in citing
+        ):
+            last += 1
+            source = source + " " + sents[last]
+        if _comment_in_sentence(source, names):
+            places.append((idx, last))
+        elif (
+            last + 1 < len(sents)
+            and (last + 1) not in citing
+            and _comment_in_next(source, sents[last + 1], names)
+        ):
+            places.append((idx, last + 1))
+    return places
 
 
 # ── Contrast and concession at the opening of a sentence ─────────────────────

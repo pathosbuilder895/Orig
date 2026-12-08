@@ -131,12 +131,18 @@ def hedge_rejected(text: str, a: int, b: int, toks) -> bool:
     nxt = after[0] if after else ""
     if _mentioned(text, a, b):
         return True  # "on the whole"-ness: the phrase is named, not used
+    if _hedge_fifth_round(text, a, b, w, tok, after):
+        return True
     if w in {"may", "might", "could"} and _modal_fourth_round(text, a, b, w, tok, toks):
         return True
     if w in {"may", "might"}:
         return _modal_not_hedge(text, a, b, w, tok, after)
     if w in _FREQUENCY:
-        return _frequency_correlative(text, a, b) or _frequency_not_hedge(text, a, b, tok)
+        return (
+            _frequency_correlative(text, a, b)
+            or _frequency_not_hedge(text, a, b, tok)
+            or (tok is not None and _narrative_or_own(tok))
+        )
     if w == "somewhat" and _somewhat_pronoun(text, a, b, tok):
         return True
     if w == "nearly":
@@ -600,6 +606,8 @@ def booster_rejected(text: str, a: int, b: int, toks) -> bool:
     w = text[a:b].lower()
     if _mentioned(text, a, b):
         return True
+    if w in _ADVERB_BOOSTERS and _adverb_manner_fifth_round(text, a, b, w, toks):
+        return True
     if w == "there is no question":
         # Hyland's "there is no question that" asserts; "there is no question
         # here about restricting" says the matter is not at issue.
@@ -765,6 +773,16 @@ _WH_OPEN = re.compile(r"^\s*(?:what|how|which|whom|whither|whence|where|when|why
 _GOAL_BEFORE = re.compile(
     r"\b(?:in\s+order\s+to|so\s+as\s+to)\b"
     r"|\bif\s+(?:[\w'’]+\s+){1,6}(?:is|are|was|were|be|am)\s+to\s+\w+"
+    # Fifth round (decision 3): an if-clause of wanting or of "would" names a
+    # goal, so the "must" after it states what the goal requires (Coates
+    # 1983, root "must"): "If the change-worshipper wishes to estimate his own
+    # progress, he must be loyal", "if it would be pleasant, Thy grace must
+    # be there", "as you would not have your counsels ineffectual, there must
+    # be government".
+    r"|\bif\s+(?:[\w'’-]+\s+){1,6}(?:wish|wishes|wished|want|wants|wanted|desire|desires|"
+    r"desired|intend|intends|intended|mean|means|hope|hopes)\s+to\b"
+    r"|\bif\s+(?:[\w'’]+\s+){1,4}would\s+(?:be|have)\b"
+    r"|\bas\s+(?:[\w'’]+\s+){1,3}would\s+not\s+have\b"
 )
 #: "that the approved may be made manifest": a purpose after the necessity.
 _PURPOSE_AFTER = re.compile(
@@ -811,6 +829,11 @@ def _must_duty(text: str, a: int, b: int, toks) -> bool:
         return True
     if len(after) >= 2 and after[0] == "be" and after[1] in _MUST_DUTY_COMPLEMENTS:
         return True  # "he must be able", "he felt he must be honest"
+    # Fifth round (decision 3): an adverb between "must" and its "be" does not
+    # change the requirement ("they must equally be free", Coates 1983).
+    plain = [x for x in _after(text, b, 5) if not x.endswith("ly")]
+    if len(plain) >= 2 and plain[0] == "be" and plain[1] in _MUST_DUTY_COMPLEMENTS:
+        return True
     if len(after) >= 2 and after[0] == "be" and after[1:3] in (["as", "little"], ["as", "few"]):
         return True  # "there must be as little display about it as possible"
     tok = toks.get(a) if toks is not None else None
@@ -827,4 +850,235 @@ def _must_duty(text: str, a: int, b: int, toks) -> bool:
         nt = head.doc[head.i + 1]
         if nt.pos_ == "ADV" and nt.lower_.endswith("ly") and nt.lower_ not in _MANNER_ADVERBS:
             return True
+    return False
+
+
+# ── Fifth round (decisions of 2026-12-08) ────────────────────────────────────
+# The answer key's seven label decisions (validation/habit_accuracy/
+# labelling_brief.md) made rules; numbers below refer to those decisions.
+
+#: Number words an approximator can loosen ("some fifty years"). "one" is left
+#: out: "some one" is the old spelling of "someone".
+_APPROX_NUMBERS = frozenset(
+    {
+        "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
+        "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen",
+        "eighteen", "nineteen", "twenty", "thirty", "forty", "fifty", "sixty", "seventy",
+        "eighty", "ninety", "hundred", "hundreds", "thousand", "thousands", "dozen",
+        "dozens", "score", "million", "millions",
+    }
+)  # fmt: skip
+_SOME_NUMBER = re.compile(r"(?<![\w'’])some(?=\s+(?:\d|([A-Za-z]+)\b))", re.IGNORECASE)
+
+
+def approximator_spans(text: str) -> list[tuple[int, int]]:
+    """Decision 1. Hyland (2005) lists approximators of quantity as hedges:
+    a word that loosens a number ("some fifty years") withholds commitment
+    to the exact figure. "about", "around", "almost", "nearly", "roughly"
+    and "approximately" are already on the FEATURE_SET=2 list; "some" before
+    a number is added here."""
+    out = []
+    for m in _SOME_NUMBER.finditer(text):
+        word = m.group(1)
+        if word is None or word.lower() in _APPROX_NUMBERS:
+            out.append(m.span())
+    return out
+
+
+#: Determiners and nouns that name someone other than the writer after
+#: "seem to" or "appear to" ("although it appear to a man right and good").
+_EXPERIENCER_OPENERS = frozenset(
+    {"a", "an", "the", "any", "every", "some", "many", "most", "all", "men", "others", "one"}
+)
+_APPEAR_SEEM = frozenset(
+    {"appear", "appears", "appeared", "seem", "seems", "seemed", "it appears", "it seems"}
+)
+#: "the hour when it appears": "appear" in a time clause means "come into
+#: view" or "be published", not "seem".
+_TEND = frozenset({"tend", "tends", "tended", "tending"})
+#: "Nothing could be more truly thought out": a negated comparison states the
+#: highest degree, so "could" there is emphatic, not tentative.
+_COULD_EMPHATIC_AFTER = re.compile(r"\s+be\s+(?:\w+\s+)?(?:more|less|better|worse|\w+er)\b", re.I)
+_NEGATIVE_SUBJECT = re.compile(r"\b(?:nothing|nobody|none|no\s+one|no|never)\b")
+#: "A chemist may tell his secrets to a carpenter, and he shall be never the
+#: wiser": the "may" grants a case that the rest of the sentence makes no
+#: difference (Quirk et al. 1985, 15.40, concessive conditions).
+_AND_NONE_THE = re.compile(
+    r"^[^.;:!?]{0,120}?,\s*(?:and|but)\s+(?:[\w'’]+\s+){0,3}(?:never|none)\s+the\s+"
+    r"(?:wiser|better|worse|less|more)\b",
+    re.IGNORECASE,
+)
+#: "I might easily, if the time allowed, multiply": what the writer could do,
+#: not how sure the writer is (Coates 1983, root possibility).
+_ABILITY_ADVERBS = frozenset({"easily", "readily"})
+#: "May God in his mercy grant that ...": an optative "may" opening the
+#: sentence, or a verb of praying before "that", makes the sentence a prayer.
+_OPTATIVE_OPEN = re.compile(r"^\W*(?:and\s+|o\s+)?may\s+(?:[A-Z]\w*|he|she|it|they|we|you|thy)\b")
+#: "grant" not after "I" or "we": "I grant, then, that ... may" concedes a
+#: claim the writer then softens, it does not pray.
+_PRAYER_THAT = re.compile(
+    r"\b(?:pray|prays|prayed|beseech|entreat|entreats|wish|wishes|(?<!\bi\s)(?<!\bwe\s)grants?)\s*"
+    r"(?:,[^,;.]{1,40},\s*)?that\b",
+    re.IGNORECASE,
+)
+#: "might easily, if the time allowed": the writer's own unrealised ability.
+_TIME_ALLOWED = re.compile(
+    r"^\W*(?:\w+\W+){0,2}if\s+(?:the\s+)?(?:time|space|occasion|leisure)\s+"
+    r"(?:allowed|permitted|served)\b",
+    re.IGNORECASE,
+)
+#: "the hour when it appears": a time clause with a pronoun subject.
+_TIME_CLAUSE = re.compile(
+    r"\b(?:when|whenever|until|till|before|after|once)\s+(?:it|he|she|they|this|that)\s*$",
+    re.IGNORECASE,
+)
+_DO_OR_PREP = frozenset(
+    {"do", "does", "did", "doth", "done", "doing", "of", "for", "with", "into", "upon", "to"}
+)
+
+
+def _hedge_fifth_round(text: str, a: int, b: int, w: str, tok, after: list[str]) -> bool:
+    """Senses of hedge words that the 2026-12-08 decisions (and the
+    remaining answer-key misses) put outside softening."""
+    nxt = after[0] if after else ""
+    prev = _before(text, a, 1)
+    prev = prev[0] if prev else ""
+    if w in _TEND and nxt == "to":
+        # Hyland's "tend to" softens a following verb ("students tend to
+        # agree"); with a noun after "to" it means "lead to" ("such as tended
+        # to a wise conduct").
+        if tok is not None and tok.i + 2 < len(tok.doc):
+            nt = tok.doc[tok.i + 2]
+            return nt.pos_ not in {"VERB", "AUX", "ADV"}
+        return len(after) >= 2 and after[1] in {"a", "an", "the", "his", "her", "their", "its"}
+    if w in _APPEAR_SEEM:
+        if len(after) >= 2 and nxt == "to" and after[1] in _EXPERIENCER_OPENERS:
+            # "although it appear to a man right and good": how it looks to
+            # someone else, not the writer's softening (Hyland counts the
+            # writer's own tentativeness).
+            return not (after[1] == "the" and len(after) >= 3 and after[2] in {"writer", "author"})
+        if w in {"appears", "appear", "it appears"}:
+            lead = text[max(0, a - 40) : a] + ("it" if w == "it appears" else "")
+            if _TIME_CLAUSE.search(lead.rstrip() if w != "it appears" else lead):
+                return True  # "the hour when it appears": is published, comes into view
+    if w in {"may", "might"}:
+        if after[:3] == ["just", "as", "well"]:
+            return True  # "might just as well do things slowly": equally well
+        if nxt in _ABILITY_ADVERBS and (
+            prev in {"i", "we"} or _TIME_ALLOWED.match(text[b : b + 80])
+        ):
+            return True  # "I might easily, if the time allowed, multiply": could easily
+        if _AND_NONE_THE.match(text[b : b + 200]):
+            return True  # "may tell his secrets ..., and he shall be never the wiser"
+        sent_before = text[_sentence_start_offset(text, a) : a]
+        if _OPTATIVE_OPEN.match(sent_before) or _PRAYER_THAT.search(sent_before):
+            # Decision 7: a wishing "may" in a prayer ("May God grant that
+            # you may have means which may have a new effect") does not soften.
+            return True
+    if w == "could":
+        if nxt in _ABILITY_ADVERBS and prev in {"i", "we"}:
+            return True
+        if _COULD_EMPHATIC_AFTER.match(text[b : b + 40]) and _NEGATIVE_SUBJECT.search(
+            _clause_before(text, a)
+        ):
+            return True  # "Nothing could be more truly thought out": emphatic
+    if w == "somewhat" and prev in _DO_OR_PREP and tok is not None and tok.i + 1 < len(tok.doc):
+        # "the power to do somewhat unique": archaic pronoun "something"
+        # with an adjective after it; the downtoner would grade a word
+        # ("do somewhat better"), which a plain adjective after "do" is not.
+        return tok.doc[tok.i + 1].tag_ == "JJ"
+    return False
+
+
+def _narrative_or_own(tok) -> bool:
+    """Decision 2. A frequency word whose verb is joined to a past-tense verb
+    ("he began to greet me, come sometimes into my lecture room") reports
+    what happened in a story; one whose clause has the writer as subject
+    ("I find myself often almost overcome") reports the writer's own life.
+    Neither limits a general claim, which is where Hyland (2005) counts a
+    frequency word as a hedge."""
+    head = tok.head
+    for _ in range(4):
+        subj = [c for c in head.children if c.dep_ in {"nsubj", "nsubjpass"}]
+        if subj and subj[0].lower_ in {"myself", "ourselves"}:
+            return True
+        if head.tag_ == "VBD" and head.i != tok.head.i:
+            return True
+        if head.dep_ not in {"conj", "xcomp"} or head.head.i == head.i:
+            return False
+        head = head.head
+    return False
+
+
+#: Booster adverbs that can say how something is done or known (decision 6).
+_HOW_ADVERBS = frozenset(
+    {"clearly", "certainly", "plainly", "surely", "distinctly", "definitely", "evidently",
+     "inevitably", "manifestly"}
+)  # fmt: skip
+#: Participles and infinitives of knowing: "shall be certainly known", "able
+#: certainly to know".
+_KNOWN_FORMS = frozenset(
+    {"known", "seen", "shown", "proved", "proven", "understood", "perceived", "recognized",
+     "recognised", "ascertained", "demonstrated", "revealed",
+     "know", "see", "tell", "say", "determine", "ascertain", "discern", "judge", "understand"}
+)  # fmt: skip
+_BE_FORMS = frozenset({"be", "is", "are", "was", "were", "am", "been", "being", "art"})
+
+
+def _adverb_manner_fifth_round(text: str, a: int, b: int, w: str, toks) -> bool:
+    """Decision 6. A degree or manner adverb says how something is done or
+    known, not how sure the writer is. Quirk et al. (1985, 8.88-8.92 and
+    8.127) separate the manner or process adjunct, which sits inside the
+    verb phrase, from the stance disjunct, which comments on the whole
+    clause; Hyland (2005) counts only the second as a booster."""
+    if w not in _HOW_ADVERBS:
+        return False
+    tok = toks.get(a) if toks is not None else None
+    if tok is None:
+        return False
+    doc = tok.doc
+    head = tok.head
+    # "most surely and clearly judge", "finally and inevitably settle": an
+    # adverb coordinated with another adverb before the same verb. Adjuncts
+    # coordinate freely; a stance disjunct does not pair with a time or
+    # manner adverb.
+    verb_after = (head.pos_ == "VERB" and head.i > tok.i) or (
+        tok.i + 1 < len(doc) and doc[tok.i + 1].pos_ == "VERB"
+    )
+    if verb_after:
+        if tok.i >= 2 and doc[tok.i - 1].lower_ in {"and", "or"}:
+            first = doc[tok.i - 2]
+            if first.pos_ == "ADV" and first.lower_.endswith("ly"):
+                return True
+        if tok.i + 2 < len(doc) and doc[tok.i + 1].lower_ in {"and", "or"}:
+            second = doc[tok.i + 2]
+            if second.pos_ == "ADV" and second.lower_.endswith("ly") and second.head.i == head.i:
+                return True
+    # "shall be certainly known": inside a passive of knowing, between the
+    # auxiliary and the participle.
+    if (
+        head.tag_ == "VBN"
+        and head.i > tok.i
+        and head.lower_ in _KNOWN_FORMS
+        and any(c.dep_ == "auxpass" and c.i < tok.i for c in head.children)
+    ):
+        return True
+    # "able certainly to know": a split infinitive of knowing.
+    if (
+        tok.i + 2 < len(doc)
+        and doc[tok.i + 1].lower_ == "to"
+        and doc[tok.i + 2].lower_ in _KNOWN_FORMS
+        and not (tok.i > 0 and doc[tok.i - 1].lower_ in _BE_FORMS)
+    ):
+        return True
+    # "sees any one evidently preparing", "most evidently distinguishing
+    # glory": a participle with no finite verb of its own describes how the
+    # action looks or goes; "he is evidently preparing" keeps its "is".
+    if (
+        head.tag_ == "VBG"
+        and head.i > tok.i
+        and head.dep_ in {"acl", "amod", "conj", "advcl", "xcomp", "dobj", "pobj"}
+        and not any(c.dep_ in {"aux", "auxpass"} for c in head.children)
+    ):
+        return True
     return False

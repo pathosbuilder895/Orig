@@ -258,3 +258,44 @@ def nearest_subject(verb):
     if before:
         return before[-1]
     return subjects[0] if subjects else None
+
+
+# ── Where the source's words end and the writer's own begin ──────────────────
+# A writer's comment on a source is in the writer's own words (Petric 2007,
+# "Rhetorical functions of citations in high- and low-rated master's
+# theses"): so a quotation never counts as the comment, however it reads.
+
+
+def quotation_spans(text: str) -> tuple[list[tuple[int, int]], bool]:
+    """(spans of the quotations in ``text``, marks included; whether the last
+    one is still open at the end). Same quotation marks as inside_quotation:
+    double quotes open and close (a straight one toggles); a single quote
+    opens after a space or a dash and before a letter, and closes after a
+    letter or a stop. An apostrophe between letters is neither."""
+    spans: list[tuple[int, int]] = []
+    kind = ""  # "", "d" (double) or "s" (single)
+    start = 0
+    for i, ch in enumerate(text):
+        before = text[i - 1] if i > 0 else " "
+        after = text[i + 1] if i + 1 < len(text) else " "
+        if kind == "":
+            if ch in '“"':
+                kind, start = "d", i
+            elif ch == "‘" or (
+                ch == "'" and not before.isalnum() and after.isalpha() and before not in ".,;:!?"
+            ):
+                kind, start = "s", i
+        elif kind == "d" and ch in '”"':
+            spans.append((start, i + 1))
+            kind = ""
+        elif (
+            kind == "s"
+            and ch in "'’"
+            and not after.isalnum()
+            and (before.isalpha() or before in ".,;:!?")
+        ):
+            spans.append((start, i + 1))
+            kind = ""
+    if kind:
+        spans.append((start, len(text)))
+    return spans, bool(kind)

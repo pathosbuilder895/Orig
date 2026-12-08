@@ -751,6 +751,11 @@ def _commented_citations(view: EngineView):
     spans = _sentence_spans(view)
     if spans is None:
         return "clean", None
+    if _ff.text_v3():
+        # fs3 (decision of 2026-12-08): the example shows the source together
+        # with the writer's own comment on it, so a teacher can see both.
+        places = tier3.source_integration_places_v3(view.doc)
+        return "clean", [(spans[a][0], spans[b][1]) for a, b in places]
     return "clean", [spans[i] for i in commented]
 
 

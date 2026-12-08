@@ -39,3 +39,26 @@ common reasons for "no" per habit. Do not edit any file other than your output f
 - Punctuation inside a quotation in the paper still counts as punctuation in the paper.
 - Linking words count only where they link clauses or sentences, not inside a phrase
   ("not X but Y" inside a noun phrase is not a link).
+- Decisions of 2026-12-08 (Andrew accepted the recommended answers to the seven label
+  questions; research basis in brackets):
+  1. A rough-number word that loosens a quantity ("about fifty years", "almost all",
+     "nearly a third") IS a softening word [Hyland 2005 lists approximators as hedges].
+     "almost" before a verb of a reported event ("I almost agreed") is not.
+  2. "generally", "often", "usually", "sometimes" soften only when they limit a general
+     claim ("Protestants have generally maintained..."). Reporting how often something
+     happened, in a question or an instruction, they are not softening words.
+  3. "must" stating a requirement or precondition ("Thy grace must be there", "in order to
+     die you must first have lived") is NOT a confidence word, like "must" of duty.
+     "must" of logical conclusion ("this must be the highest good") still is [Coates 1983].
+  4. A paragraph opening with a rhetorical question, an exclamation, an apostrophe or a
+     prayer ("O memorable time!", "Who can recount...?") does NOT open with its topic
+     sentence [Braddock 1974].
+  5. Source integration keeps its strict meaning: a place counts only where the writer
+     brings a source in AND then comments on it in their own words (explains, applies,
+     agrees or disagrees). Reporting more of what the source says is not a comment. A
+     sentence with no named or quoted source is not a place.
+  6. A degree or manner adverb ("judge clearly", "shall be certainly known", "evidently
+     preparing", "inevitably settle") is NOT a confidence word; it says how something is
+     done, not how sure the writer is.
+  7. Concessive "may" ("Though they may obstruct us...", "may be hard in many respects,
+     but...") and wishing "may" ("may it never fail") are NOT softening words.

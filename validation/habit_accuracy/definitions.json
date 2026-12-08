@@ -57,7 +57,7 @@
  },
  "source_integration_style": {
   "meaning": "When the writer brings in a source (a quotation or a citation), do they follow it with their own explanation, or just drop it and move on?",
-  "one_place": "citing sentence followed by the writer's own comment"
+  "one_place": "a named or quoted source together with the writer's own comment on it"
  },
  "counter_argument_ratio": {
   "meaning": "How often sentences concede a point or set up a contrast (however, but, although, one might argue), i.e. the writer engaging the other side.",

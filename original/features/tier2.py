@@ -255,7 +255,9 @@ def paragraph_topic_position(doc: TextDoc) -> float:
 # left out by ``text_rules.paragraphs_of``. Which sentence carries the point
 # is read as before (``_paragraph_fronted``).
 
-_FOOTNOTE_OPEN = re.compile(r"^\s*(?:\[\d+\]|\(\d+\)|\d+[.)]?\s)")
+# Round 4: a note may be labelled by a letter as well as a number ("[F] This
+# solves the third.", the editor's notes in a Gutenberg Boethius).
+_FOOTNOTE_OPEN = re.compile(r"^\s*(?:\[(?:\d+|[A-Z])\]|\(\d+\)|\d+[.)]?\s)")
 _QUOTE_OPEN = "\"'\u201c\u2018"
 _SPEECH_OPEN = re.compile(
     r"\b(?:said|says|replied|asked|cried|answered|exclaimed)\b[^\"\u201c.!?]{0,30}?"
@@ -482,14 +484,108 @@ def _not_a_prose_paragraph(para: list[str], doc: TextDoc | None = None) -> bool:
     return _narrative_opening(first, doc, alone=len(para) == 1)
 
 
+# Round 4 (labelling brief, decision 4 of 2026-12-08). A topic sentence is an
+# assertion: it states the point the rest of the paragraph develops (Braddock
+# 1974). A paragraph that opens with a rhetorical question, an exclamation, an
+# address to someone (apostrophe) or a prayer or plea, or a lament, opens with
+# something that asserts nothing, so it does NOT open with its topic sentence.
+# Such a paragraph is still a paragraph of prose with a point somewhere (later,
+# or implied), as Braddock counted it, so it stays in the measure and counts as
+# "not topic first" (False), rather than being left out (None) like the blocks
+# above that are not prose paragraphs at all. The kinds, each a plain rule:
+# * a question or an exclamation: the first sentence ends with "?" or "!"
+#   (closing quotes, brackets and note marks such as "(1)" are looked past).
+#   Sentence types by end mark follow Quirk et al. 1985 (questions and
+#   exclamations, as against statements).
+# * an opening interjection: "O", "Oh", "Ah", "Alas" or "Lo" at the start
+#   ("O memorable time, ...", "O Thou, my hope ..."), the classic mark of
+#   apostrophe and exclamation (Quirk et al. 1985 on interjections).
+# * an address (vocative): a name for the one addressed ("Lord", "God",
+#   "Father", "brethren", "children", "friends", "reader", "thou hellish
+#   torrent") at the start or set off by commas ("Yet, Lord, to Thee ..."),
+#   in a sentence that speaks to that person: it holds a second-person word
+#   ("you", "thou", "thee", "thy") or opens with a command ("Permit me, Lord,
+#   to seek further."). A vocative names the one spoken to and sits outside
+#   the clause (Quirk et al. 1985); without the second-person check "In 1520,
+#   God, according to Luther, ..." would read as an address.
+# * a lament: "alas", "woe is me", "poor wretch" ("but I, poor wretch, foamed
+#   like a troubled sea"). It voices grief rather than stating a point.
+# * a "For" of reason: the first sentence opens with "For" joining a clause
+#   ("For so doth pride imitate exaltedness", "For we know that ..."). Causal
+#   "for" gives the ground of what was said before (Halliday & Hasan 1976 on
+#   causal conjunction; Quirk et al. 1985), so the paragraph opens by
+#   supporting an earlier point, not by stating its own. "For" before a noun
+#   phrase ("For the Catholic pastor, ...", "For this reason ...") is a
+#   preposition and is not matched.
+_TRAILING_MARKS = re.compile(r"(?:\s|[\"'\u201d\u2019)\]]|\(\d+\)|\[\d+\])+$")
+_INTERJECTION_OPEN = re.compile(
+    r"^(?:(?:And|But|Yet|Now|Nay)\s*,?\s+)?(?:O|Oh|Ah|Alas|Lo)(?=[\s,!])"
+)
+_ADDRESS_HEAD = (
+    r"(?:O\s+)?(?:(?:[Mm]y|[Oo]ur|[Dd]ear|[Gg]ood|[Hh]oly|[Bb]lessed|[Bb]eloved|[Mm]ost\s+\w+)\s+)*"
+    r"(?:Lord|God|Father|Jesus|Christ|Saviou?r|Master|[Bb]rethren|[Bb]rothers|[Ss]isters"
+    r"|[Cc]hildren|[Ff]riends|[Rr]eader|[Hh]earers|[Tt]hou(?:\s+[a-z]+){0,3})"
+)
+_ADDRESS = re.compile(
+    r"(?:^(?:(?:And|But|Yet|Now|Nay)(?:\s+yet)?\s*,?\s+)?|,\s*)" + _ADDRESS_HEAD + r"\s*[,!]"
+)
+_SECOND_PERSON = re.compile(
+    r"\b(?:you|your|yours|yourself|yourselves|ye|thou|thee|thy|thine|thyself)\b", re.I
+)
+#: Verbs of a plea or prayer, read as a command when spaCy is unavailable.
+_PLEA_VERBS = frozenset(
+    {"permit", "grant", "give", "let", "hear", "forgive", "help", "teach", "remember",
+     "deliver", "save", "suffer", "behold", "look", "have", "bless", "keep", "show"}
+)  # fmt: skip
+_LAMENT = re.compile(
+    r"\b(?:alas|woe\s+is\s+me|woe\s+(?:to|unto)\s+(?:me|us)|poor\s+wretch"
+    r"|wretch(?:ed)?\s+(?:man\s+)?that\s+I)\b",
+    re.I,
+)
+_CAUSAL_FOR = re.compile(
+    r"^For\s+(?:so|if|as|though|although|when|since|it|we|he|she|they|I|thou|ye|you|there)"
+    r"\b(?!,)"
+)
+
+
+def _opens_with_command(sentence: str, doc: TextDoc | None) -> bool:
+    """The sentence opens with a verb in its base form ("Permit me, Lord")."""
+    parsed = _sentence_span(sentence, doc)
+    if parsed is not None and len(parsed):
+        first = parsed[0]
+        return first.tag_ == "VB" and first.pos_ == "VERB"
+    word = re.match(r"[A-Za-z]+", sentence)
+    return bool(word) and word.group(0).lower() in _PLEA_VERBS
+
+
+def _not_a_statement_opening(sentence: str, doc: TextDoc | None) -> bool:
+    """FEATURE_SET=3, round 4 (see the note above): the paragraph opens with a
+    question, an exclamation, an address, a prayer or plea, a lament, or a
+    "For" giving the reason for something said before."""
+    first = " ".join(sentence.split())
+    end = _TRAILING_MARKS.sub("", first)
+    if end[-1:] in {"?", "!"}:
+        return True
+    if _INTERJECTION_OPEN.match(first) or _LAMENT.search(first) or _CAUSAL_FOR.match(first):
+        return True
+    if _ADDRESS.search(first):
+        return bool(_SECOND_PERSON.search(first)) or _opens_with_command(first, doc)
+    return False
+
+
 def paragraph_topic_flags(doc: TextDoc) -> list[bool | None]:
     """FEATURE_SET=3, one entry per ``doc.paragraphs``: True when the paragraph
     opens with its topic sentence, False when not, None when it is left out
     (``_not_a_prose_paragraph``). original/evidence.py quotes the True ones."""
-    return [
-        None if _not_a_prose_paragraph(para, doc) else _paragraph_fronted(para)
-        for para in doc.paragraphs
-    ]
+    flags: list[bool | None] = []
+    for para in doc.paragraphs:
+        if _not_a_prose_paragraph(para, doc):
+            flags.append(None)
+        elif _not_a_statement_opening(para[0], doc):
+            flags.append(False)  # a prose paragraph that does not open with its point
+        else:
+            flags.append(_paragraph_fronted(para))
+    return flags
 
 
 def paragraph_topic_share(n: int, doc: TextDoc) -> float:
