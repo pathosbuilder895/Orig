@@ -126,8 +126,13 @@ class Report:
 
 
 def _rules_label(measurement: str, versions: bool) -> str:
-    """ "splitter rules", "paragraph rules" or both, with today's versions."""
-    names = {"m": "splitter rules", "p": "paragraph rules"}
+    """ "text rules", "bounds", "splitter rules", "paragraph rules", with today's versions."""
+    names = {
+        "t": "text rules",
+        "b": "bounds",
+        "m": "splitter rules",
+        "p": "paragraph rules",
+    }
     parts = rules_stamp.parse(rules_stamp.stamp(measurement)) or {}
     return " and ".join(
         f"{names[k]} v{v}" if versions else names[k] for k, v in sorted(parts.items())
