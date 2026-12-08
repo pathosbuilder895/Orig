@@ -133,6 +133,8 @@ def hedge_rejected(text: str, a: int, b: int, toks) -> bool:
         return True  # "on the whole"-ness: the phrase is named, not used
     if _hedge_fifth_round(text, a, b, w, tok, after):
         return True
+    if _hedge_sixth_round(text, a, b, w, tok, after):
+        return True
     if w in {"may", "might", "could"} and _modal_fourth_round(text, a, b, w, tok, toks):
         return True
     if w in {"may", "might"}:
@@ -608,6 +610,8 @@ def booster_rejected(text: str, a: int, b: int, toks) -> bool:
         return True
     if w in _ADVERB_BOOSTERS and _adverb_manner_fifth_round(text, a, b, w, toks):
         return True
+    if _booster_sixth_round(text, a, b, w, toks):
+        return True
     if w == "there is no question":
         # Hyland's "there is no question that" asserts; "there is no question
         # here about restricting" says the matter is not at issue.
@@ -1081,4 +1085,141 @@ def _adverb_manner_fifth_round(text: str, a: int, b: int, w: str, toks) -> bool:
         and not any(c.dep_ in {"aux", "auxpass"} for c in head.children)
     ):
         return True
+    return False
+
+
+# ── Sixth round (modern writers) ─────────────────────────────────────────────
+# Misses the answer key found on modern student and essay writing
+# (items_fs3_fresh3): modals of ability, hypotheses and reported argument,
+# frequency words in instructions and in progressive reports, concessive
+# "may seem", "may or may not", "doubt" of other people, negated and
+# narrative boosters, ironic "Obviously ..., right?" and more "must" of duty.
+
+#: "could" saying what someone said or argued in a hypothetical argument:
+#: "if Sola Fide is true, then one could say": the consequence of a
+#: condition someone else proposes (Coates 1983, hypothetical "could").
+_IF_THEN_BEFORE = re.compile(r"\bif\b[^.;:!?]*,\s*then\s+(?:[\w'’]+\s+){0,2}$", re.IGNORECASE)
+#: "how things could be easier": "could" inside a wh-clause of manner or
+#: degree names a hypothetical possibility, not a softened claim.
+_HOW_CLAUSE = re.compile(r"\bhow\s+(?:[\w'’-]+\s+){1,4}$", re.IGNORECASE)
+#: Instruction frames: "you should aim for", "you need to", "make sure".
+_INSTRUCTION = re.compile(
+    r"\b(?:you|ye)\s+(?:should|must|need\s+to|ought\s+to|have\s+to|will\s+want\s+to)\b",
+    re.IGNORECASE,
+)
+_FREQUENCY_6 = frozenset(
+    {"sometimes", "often", "frequently", "usually", "generally", "typically", "normally"}
+)
+#: Concessive "while"/"although" before "may seem" or "might appear":
+#: "while they may seem a hazard, they are anything but" (decision 7).
+_CONCESSIVE_MAY = re.compile(
+    r"\b(?:while|whilst|although|though|even\s+if)\s+(?:[\w'’]+\s+){1,4}(?:may|might)\s+$",
+    re.IGNORECASE,
+)
+_SUBORDINATORS = re.compile(
+    r"\b(?:that|which|who|whom|whose|because|if|when|whenever|unless|since|although|though|"
+    r"while|where)\b"
+)
+#: Ironic tag at the end of a sentence: "Obviously, if you can't see it, it
+#: cannot exist, right?" A tag question asks the reader to agree with a view
+#: the writer is mocking; it does not assert the writer's certainty.
+_IRONIC_TAG = re.compile(
+    r"^[^.!?]*,\s*(?:right|correct|eh|huh|no|isn['’]t\s+it|don['’]t\s+you\s+think)\s*\?",
+    re.IGNORECASE,
+)
+#: Adjectives of attitude or conduct after root "must be": "the worker must
+#: be aware", "the church must also be intentional" (Coates 1983: root
+#: "must" with an agentive subject states a requirement).
+_MUST_CONDUCT = frozenset(
+    {
+        "aware", "intentional", "mindful", "vigilant", "cautious", "attentive", "responsible",
+        "accountable", "committed", "deliberate", "proactive", "sensitive", "transparent",
+        "respectful", "flexible", "involved", "engaged", "supportive", "alert", "considerate",
+        "generous", "obedient",
+    }
+)  # fmt: skip
+#: Words that may stand between "must" and "be" without changing its sense.
+_MUST_GAP = frozenset({"also", "still", "therefore", "then", "thus", "too"})
+_NEGATING_PREPS = frozenset({"without"})
+
+
+def _hedge_sixth_round(text: str, a: int, b: int, w: str, tok, after: list[str]) -> bool:
+    before = text[max(0, a - 200) : a]
+    sent_before = text[_sentence_start_offset(text, a) : a]
+    if w in {"may", "might"} and after[:3] == ["or", w, "not"]:
+        # "may or may not": one expression of uncertainty, counted once, on
+        # its second modal (Hyland 2005 counts the hedge, not its words).
+        return True
+    if w in {"seem", "seems", "appear", "appears"} and _CONCESSIVE_MAY.search(before):
+        return True  # "while they may seem a hazard, they are anything but"
+    if w == "could":
+        if _IF_THEN_BEFORE.search(sent_before):
+            return True  # "if Sola Fide is true, then one could say": hypothetical
+        if _HOW_CLAUSE.search(_clause_before(text, a) + " "):
+            return True  # "suggesting how things could be easier"
+        if tok is not None:
+            root = tok.sent.root
+            subj = [c.lower_ for c in root.children if c.dep_ in {"nsubj", "nsubjpass"}]
+            if root.tag_ == "VBD" and root.i < tok.i and subj and subj[0] in {"i", "we"}:
+                # "I decided that I would search for documentation that could
+                # help": the past of "can" in the writer's own story.
+                return True
+    if w == "doubt" and tok is not None and tok.pos_ == "VERB":
+        # Hyland counts the writer's doubt ("I may well doubt"), not what
+        # other people doubt ("media that doubt his ability").
+        subj = [c for c in tok.children if c.dep_ == "nsubj"]
+        if subj and subj[0].lower_ not in {"i", "we", "one"}:
+            return True
+    if w in _FREQUENCY_6:
+        lead = text[_clause_start(text, a) : a]
+        opening = re.match(r"^\W*(?:(?:and|but|so|then)\W+)?$", lead, re.IGNORECASE)
+        if _INSTRUCTION.search(lead) or (
+            opening and _INSTRUCTION.match(re.sub(r"^\s*,?\s*", "", text[b : b + 40]))
+        ):
+            # Decision 2: "Typically, you should aim for about 30 minutes",
+            # "you should usually rest": inside an instruction a frequency
+            # word is advice, not a claim.
+            return True
+        if re.match(r"\s+being\s+\w+(?:ed|en)\b", text[b : b + 40]):
+            return True  # "are frequently being disciplined": events reported as they happen
+        prev = _before(text, a, 1)
+        if prev and prev[0] in {"and", "but", "or"}:
+            clause = _CLAUSE_BREAK.split(re.sub(r"\([^()]*\)", " ", sent_before))[-1].lower()
+            if re.match(
+                r"^\s*(?:(?:and|but|so|yet)\s+)?(?:i|we)\s+\w+", clause
+            ) and not _SUBORDINATORS.search(clause):
+                return True  # "but I say things less directly and often in the background"
+    return False
+
+
+def _booster_sixth_round(text: str, a: int, b: int, w: str, toks) -> bool:
+    sent = text[_sentence_start_offset(text, a) :]
+    if w in _ADVERB_BOOSTERS and _IRONIC_TAG.match(sent):
+        return True  # "Obviously, if you can't see it, it cannot exist, right?"
+    if w in _ADVERB_BOOSTERS:
+        near = [x.replace("’", "'") for x in _WORD_RE.findall(_clause_before(text, a))[-3:]]
+        if any(x in _NEGATING_PREPS or x.endswith("n't") for x in near):
+            # "without necessarily knowing", "aren’t necessarily good": the
+            # negated booster withholds certainty (Hyland 2005, "not
+            # necessarily"), also with a curly apostrophe.
+            return True
+    tok = toks.get(a) if toks is not None else None
+    if w == "inevitably" and tok is not None:
+        head = tok.head
+        if head.pos_ == "VERB" and head.tag_ == "VBD" and head.i > tok.i:
+            return True  # "contemporaries they inevitably met": what happened in the story
+        prev = _before(text, a, 1)
+        if prev and prev[0] in {"almost", "nearly"} and head.pos_ == "VERB":
+            # "they're almost inevitably interviewed by": almost always, a
+            # frequency, unless a modal makes it a prediction ("will almost
+            # inevitably be full of pride").
+            if not any(c.tag_ == "MD" for c in head.children):
+                return True
+    if w == "must":
+        words = [x for x in _after(text, b, 4) if x not in _MUST_GAP]
+        if len(words) >= 2 and words[0] == "be" and words[1] in _MUST_CONDUCT:
+            # "The worker must be aware", "must also be intentional"; not
+            # "it must be obvious", where no one is asked to act.
+            subj = _before(text, a, 1)
+            return not (subj and subj[0] in {"it", "there", "this", "that"})
     return False

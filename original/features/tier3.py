@@ -1287,6 +1287,11 @@ _UNIQUE_SOURCES = frozenset(
 )  # fmt: skip
 
 
+#: The person addressed ("Thou didst maintain, also, that ..."): in a dialogue
+#: the writer reminds the listener what the listener said; no one is cited.
+_ADDRESSEES = frozenset({"thou", "ye", "you"})
+
+
 def _reports_source(text: str, a: int, b: int, w: str, toks) -> str:
     """ "named" / "unnamed" when the reporting verb at text[a:b] attributes a
     claim to a source ("Aristotle observes", "critics argue"), else ""."""
@@ -1306,10 +1311,14 @@ def _reports_source(text: str, a: int, b: int, w: str, toks) -> str:
         return ""  # "God declares the sinner righteous": an act, not a report
     if (tok.tag_ == "VBZ") != (w in _REPORTING_VERBS):
         return ""
+    if _src3.relative_on_a_thing(tok) or _src3.shown_by_doing(tok):
+        return ""  # "the things Trump says"; "In sending ..., X demonstrates"
     subj = _src3.nearest_subject(tok)
-    if subj is None:
-        return ""
-    if subj.pos_ == "PROPN":
+    if subj is None or subj.lower_ in _ADDRESSEES:
+        return ""  # "Thou didst maintain": the listener, not a cited source
+    # a lower-case word the parser took for a name ("gender schema") is a
+    # common noun: a concept, judged by the common-noun rules below
+    if subj.pos_ == "PROPN" and subj.text[:1].isupper():
         if subj.lower_ in {"states"} or _src3.type_of_person(subj, _UNIQUE_SOURCES):
             return ""  # "the Evolutionist says": a kind of person, not a source
         return "unnamed" if _src3.people_or_doctrine(subj) else "named"
@@ -1326,6 +1335,8 @@ def _reports_source(text: str, a: int, b: int, w: str, toks) -> str:
     if subj.lower_ in _PERSON_PRONOUNS:
         if _src3.pronoun_unidentified(subj):
             return ""  # "a physician may tell you ... He distinctly says"
+        if _src3.speaks_of_self(tok, subj):
+            return ""  # "She states that she does not visit": no source cited
         return "named" if w != "says" else ""  # "he says": usually a speech tag
     return ""
 
@@ -1414,7 +1425,7 @@ def _citing_sentences_v3(doc) -> list[int]:
         if where is None:
             continue
         a, b = where
-        if any(a <= s < b and (quoted or not _allusion(text, a, s)) for s, _ in appeals):
+        if any(a <= s < b and _brings_in(text, a, s, quoted, toks) for s, _ in appeals):
             citing.append(i)
             continue
         if quoted and _has_quote_frame(text, a, b, toks):
@@ -1447,6 +1458,24 @@ def _allusion(text: str, a: int, s: int) -> bool:
     return bool(
         _IN_PASSING.search(before) or _ALL_HE_SAYS.search(before) or _ADDRESSED.search(before)
     )
+
+
+def _brings_in(text: str, a: int, s: int, quoted: bool, toks) -> bool:
+    """The named appeal at ``s`` (in a sentence starting at ``a``) brings a
+    source into the sentence. Not: an allusion with no quotation (above); a
+    source known only as "he"/"she" with no quotation, since the sentence
+    then names no one and quotes nothing ("He argues that many people will
+    buy insurance": decision 5, a sentence with no named or quoted source
+    is not a place); a source that reports the writer's own experience
+    ("According to Jane, we were visibly shaking")."""
+    if not quoted and _allusion(text, a, s):
+        return False
+    tok = toks.get(s) if toks is not None else None
+    if tok is None:
+        return True
+    if not quoted and tok.pos_ == "VERB" and _src3.pronoun_speaker(tok):
+        return False
+    return not _src3.reports_the_writer(tok)
 
 
 def _has_quote_frame(text: str, a: int, b: int, toks) -> bool:
@@ -1534,6 +1563,10 @@ _SOURCE_REPORTS_V3 = frozenset(
         "denies", "denied", "grants", "granted", "represents", "represented", "compares",
         "compared", "ascribes", "attributes", "traces", "relates", "related", "narrates",
         "recounts", "notices", "noticed", "touches", "touched",
+        # what a study or a book does with its claims ("Sinfield's history makes
+        # the further distinction", "the report found")
+        "makes", "made", "draws", "drew", "offers", "offered", "presents", "presented",
+        "proposes", "proposed", "posits", "posited", "finds", "found", "reports", "reported",
     }
 )  # fmt: skip
 #: Words that may come before the subject of a clause that still reports the
@@ -1541,6 +1574,7 @@ _SOURCE_REPORTS_V3 = frozenset(
 _REPORT_LEADS_V3 = (
     r"(?:(?:and|but|or|then|so|thus|accordingly|again|further|also|now|later|elsewhere"
     r"|afterwards|moreover|furthermore|here|there|finally|lastly"
+    r"|therefore|hence|consequently|similarly|likewise|however|additionally|in\s+addition"
     r"|(?:after|in|on|of|at|from|with|for|to)\s+(?:this|that|these|those|it|which|another"
     r"\s+\w+|the\s+\w+|his\s+\w+|her\s+\w+|their\s+\w+))\s*,?\s+)*"
 )
@@ -1549,6 +1583,10 @@ _SOURCE_NOUN_SUBJECT = (
     r"|preacher|speaker|text|passage|verse|book|confession|catechism|creed|scripture"
     r"|bible|gospel|saint|doctor|professor|investigator|traveller|traveler|historian"
     r"|philosopher|lord)"
+    # a study or a report the writer cites, also pointed back to ("This report
+    # went on to say"); "This verse shows" stays the writer reading the verse
+    r"|(?:the|this|that|these|those)\s+(?:report|reports|article|study|studies|survey"
+    r"|researchers?|scholars?|critics?|authors|organi[sz]ation|website)"
 )
 #: A clause opening on the source as subject with a reporting verb, up to three
 #: words apart ("he distinctly says", "the apostle then adds").
@@ -1575,9 +1613,8 @@ _NOT_A_NAME = frozenset(
      "no", "not", "if", "in", "on", "at", "of", "to", "for", "by", "with", "as"}
 )  # fmt: skip
 #: Self mention (Hyland 2005): the writer speaking. "I" only in capitals.
-_SELF_MENTION = re.compile(
-    r"\bI\b|\b(?:we|us|our|ours|ourselves|me|my|mine|myself)\b", re.IGNORECASE
-)
+#: "us" only in lower case or as "Us": "the US" is the country.
+_SELF_MENTION = re.compile(r"\bI\b|\b(?i:we|our|ours|ourselves|me|my|mine|myself)\b|\b(?:us|Us)\b")
 #: A pointer back to what was cited (Halliday & Hasan 1976 reference and
 #: conjunction): "this", "these", "such", "here", "thus", "therefore", "hence",
 #: and "so" only where it opens a clause ("so depressed that" is degree).
@@ -1642,9 +1679,11 @@ def _reports_the_source(clause: str, names: frozenset) -> bool:
         return False
     subj = m.group("subj")
     if subj[:1].isupper() and subj.split()[0].lower() not in {"he", "she", "they", "it"}:
-        if not re.match(r"(?i)the\s", subj):
-            words = subj.split()
-            if words[0].lower() in _NOT_A_NAME or not any(w in names for w in words):
+        if not re.match(r"(?i)(?:the|this|that|these|those)\s", subj):
+            # "Sinfield's history": the name with its possessive ending
+            words = [re.sub(r"['\u2019]s$", "", w) for w in subj.split()]
+            bare = {re.sub(r"['\u2019]s$", "", n) for n in names}
+            if words[0].lower() in _NOT_A_NAME or not any(w in bare for w in words):
                 return False  # "This shows", "Later botanists confirm"
     return not any(w in {"i", "we"} for w in m.group("mid").lower().split())
 
@@ -1710,6 +1749,8 @@ def _comment_in_sentence(sentence: str, names: frozenset) -> bool:
     utters not merely a misstatement"), or, with no quotation, after a
     semicolon or colon ("Marcus Aurelius insists upon small things; it is
     because he has not hate or love enough")."""
+    if _src3.attribution_at_end(sentence):
+        return False  # "..., according to the Foundation.": all the source's
     spans, _ = _src3.quotation_spans(sentence)
     spans = [(a, b) for a, b in spans if len(sentence[a:b].split()) >= 1]
     if spans:
@@ -1753,6 +1794,8 @@ def source_integration_places_v3(doc) -> list[tuple[int, int]]:
     citing = set(citing_list)
     places = []
     for idx in citing_list:
+        if _src3.unmarked_block_quote(sents[idx], _SOURCE_REPORTS_V3):
+            continue  # "Grossman writes: Grendal fights ...": unmarked words
         names = _source_names(sents[idx])
         last, source = idx, sents[idx]
         while (

@@ -973,6 +973,12 @@ def _splice_at(left, right, comma, lo: int, hi: int) -> bool:
         return False
     if subj.lower_ in _REFLEXIVES:
         return False  # "..., himself ideally united to ..." (no clause)
+    if _is_appositive_with_contact_clause(subj):
+        return False  # "..., one Bakhtin thought was antithetical to ..."
+    if _restarts_after_comma(doc[comma.i + 1]):
+        return False  # "... of her people, This shows how ...": two pieces joined
+    if _predicate_joined_by_conjunction(right, subj):
+        return False  # "..., many of these deaths occurring after ... and cannot cope"
     if any(t.tag_ in _WH_TAGS or t.lower_ in _RELATIVE_WORDS for t in subj.subtree):
         return False  # a relative clause ("..., that could ...", "..., the whole of which is ...")
     if left_subj.i > left.i or left_subj.pos_ not in ("NOUN", "PROPN", "PRON", "DET", "NUM"):
@@ -1011,6 +1017,12 @@ def _splice_at(left, right, comma, lo: int, hi: int) -> bool:
     # "His memory was weak, he knew; ...": a short reporting aside.
     if right.lower_ in _REPORTING_VERBS and right.i - comma.i <= 3:
         return False
+    if _is_reporting_aside(right, comma):
+        return False  # "That would not have worked, the poet informs us later ..."
+    if _opens_with_time_subordinator(left, left_subj):
+        return False  # "By the time the police arrived, ...": a subordinate clause
+    if _coordinated_after_fronted_adverbial(doc, min(left_ids), comma.i):
+        return False  # "... performance and in the future, it will ...": "and" joins them
     if _is_comment_clause(right, comma):
         return False
     if _is_proportional_pair(doc, min(left_ids), comma.i + 1):
@@ -1100,6 +1112,76 @@ def _ends_in_coordinated_series(left, right, hi: int) -> bool:
                     # A third predicate sharing the subject the first two
                     # repeat ("it cuts ..., it hides ..., and leaves ...").
                     return True
+    return _series_closes_later(left, right, heads, hi)
+
+
+# Round 5 (modern-writer answer key): the closing conjunction of a series of
+# clauses is not always where the parse puts it, and the comma before it is
+# optional ("The story is highly original, the characters are compelling and
+# the mix ... is done very well": Chicago Manual of Style 17th ed. 6.19 calls
+# the serial comma optional; Quirk et al. 1985 §13.92 on lists). So a series
+# is also read from the words: an "and", "or" or "nor" later in the sentence,
+# hanging on one of the series' clauses or on a clause coordinated with the
+# right one, that opens a further clause of its own.
+def _series_closes_later(left, right, heads, hi: int) -> bool:
+    doc = right.doc
+    owners = {h.i for h in heads}
+    owners |= {c.i for c in right.subtree if c.dep_ == "conj" and c.pos_ in ("VERB", "AUX")}
+    # A clause already joined by a comma before the left one ("A, B, C, and
+    # D" read at the pair B, C) makes three clauses before the conjunction.
+    three = len(heads) >= 3 or any(
+        c.dep_ in _CLAUSE_LINKS
+        and c.i < left.i
+        and _is_finite(c)
+        and _subject(c) is not None
+        and doc[c.right_edge.i + 1].text == ","
+        for c in left.children
+        if c.right_edge.i + 1 < len(doc)
+    )
+    for cc in doc[right.i + 1 : hi]:
+        if cc.dep_ != "cc" or cc.lower_ not in _SERIES_CONJUNCTIONS or cc.head.i not in owners:
+            continue
+        if any(t.text in (";", ":") or _is_dash(t.text) for t in doc[right.i : cc.i]):
+            return False  # a stronger mark ends the series before it
+        if any(
+            t.pos_ == "CCONJ" and t.lower_ not in _SERIES_CONJUNCTIONS for t in doc[right.i : cc.i]
+        ):
+            return False  # "A, B, C, but D, and E": "but" closed the series
+        comma = doc[cc.i - 1].text == ","
+        # The stretch after the conjunction up to the next mark, past an
+        # opening adverb set off by commas ("or lastly, the family ...").
+        k = cc.i + 1
+        while k < hi and (doc[k].pos_ == "ADV" or doc[k].text == ","):
+            k += 1
+        stretch = []
+        while k < hi and doc[k].text not in (",", ";", ":", ".", "!", "?"):
+            stretch.append(doc[k])
+            k += 1
+        if comma:
+            if (
+                stretch
+                and stretch[0].pos_ in ("DET", "PRON", "PROPN", "NOUN", "ADJ", "NUM")
+                and stretch[0].tag_ not in _WH_TAGS
+                and stretch[0].lower_ not in _RELATIVE_WORDS
+            ):
+                for t in stretch[1:]:
+                    if t.tag_ in _WH_TAGS or t.lower_ in _RELATIVE_WORDS:
+                        break  # "..., and the regulations ... that seeks": a relative clause
+                    if t.tag_ in _FINITE_TAGS:
+                        return True  # "..., and strange smells may be observed"
+            if three:
+                return True  # "A, B, C, and D": a series whatever D's parse
+            continue
+        # No comma: the item must be a clause with its own subject, and the
+        # last two clauses must not be a matched pair set against the first
+        # ("decided to split the peninsula, the USSR controlled north and
+        # the USA controlled south": the pair restates the first clause, so
+        # the comma still joins two statements).
+        for s in stretch:
+            if s.dep_ in _SUBJ_DEPS and s.head.i > s.i and _is_finite(s.head):
+                if s.head.i in {t.i for t in stretch} and s.head.lower_ != right.lower_:
+                    return True
+                break
     return False
 
 
@@ -1171,6 +1253,130 @@ def _is_postposed_participle(right, subj, left) -> bool:
     if prev.i == subj.i or prev.i not in _subtree_ids(subj):
         return False
     return prev.pos_ in ("NOUN", "PROPN")
+
+
+# Round 5 (modern-writer answer key, items_fs3_fresh3). Each rule below names
+# a shape the labellers read as "not a comma splice" because what follows or
+# precedes the comma is not an independent clause.
+
+
+# An appositive noun phrase carrying a contact relative clause ("Neutrality is
+# a stifling concept, one Bakhtin thought was antithetical to ...", "...,
+# something Ray demonstrates was a product of ...") renames the noun before
+# the comma; it is not a second clause (Quirk et al. 1985 §17.65 on
+# apposition, §17.15 on relative clauses with no relative word). The parser
+# reads the verb inside the relative clause as the main verb's subject, or
+# hangs a subjectful relative clause on the "subject" noun.
+def _is_appositive_with_contact_clause(subj) -> bool:
+    if subj.pos_ in ("VERB", "AUX"):
+        return True  # "one Bakhtin thought was ...": the parse took "thought" as a subject
+    for c in subj.children:
+        if c.dep_ == "relcl" and c.i > subj.i and _subject(c) is not None:
+            if not any(t.tag_ in _WH_TAGS or t.lower_ in _RELATIVE_WORDS for t in c.subtree):
+                return True
+    return False
+
+
+# A capitalised function word right after a comma ("of her people, This shows
+# how ...") is where two pieces were joined: in the paper a block quotation
+# stood on the lines between them and was dropped, so the comma never met
+# this sentence. It is not read (same reason as ``_run_together``).
+_RESTART_WORDS = frozenset({"This", "That", "These", "Those", "The", "A", "An"})
+
+
+def _restarts_after_comma(tok) -> bool:
+    # Only articles and demonstratives: a capitalised "He" or "His" after a
+    # comma is how some writers mark the second clause of a real splice.
+    return tok.text in _RESTART_WORDS
+
+
+# "..., many of these deaths occurring after a member returns home and cannot
+# cope ...": the "verb" the parse found after the comma is the second
+# predicate of a coordination ("returns home and cannot cope") inside an
+# absolute phrase (Quirk et al. 1985 §15.58), so no subject and predicate
+# stand after the comma. Read from the word before the verb's own auxiliaries
+# or negation: a coordinating conjunction there means the predicate is joined
+# to something else.
+def _predicate_joined_by_conjunction(right, subj) -> bool:
+    first = min([c.i for c in right.children if c.dep_ in ("aux", "auxpass", "neg")] + [right.i])
+    if first - 1 <= subj.i:
+        return False
+    return right.doc[first - 1].pos_ == "CCONJ"
+
+
+# A reporting clause after the reported words ("That would not have worked,
+# the poet informs us later ...") is parenthetical, not a second statement:
+# the clause before the comma is what is reported (Quirk et al. 1985 §15.53,
+# comment and reporting clauses; Biber et al. 1999 §11.2.1 on reporting
+# clauses). Its verb is a verb of saying with nothing reported after it of its
+# own: no clause, and as object at most a personal pronoun ("informs us").
+_REPORTING_ASIDE_LEMMAS = frozenset(
+    {"say", "tell", "inform", "write", "note", "explain", "argue", "claim", "state",
+     "insist", "remind", "assure", "report", "recall", "suggest", "contend",
+     "maintain", "assert", "declare", "admit", "reply", "observe", "add", "warn"}
+)  # fmt: skip
+# The shared parse carries no lemmas, so the verb's own forms are listed.
+_REPORTING_ASIDE_VERBS = frozenset(
+    {w + e for w in _REPORTING_ASIDE_LEMMAS for e in ("", "s")}
+    | {(w[:-1] if w.endswith("e") else w) + "ed" for w in _REPORTING_ASIDE_LEMMAS}
+    | {"says", "said", "tells", "told", "writes", "wrote", "replies", "replied", "admitted"}
+)
+
+
+def _is_reporting_aside(right, comma) -> bool:
+    if right.lower_ not in _REPORTING_ASIDE_VERBS or right.i - comma.i > 4:
+        return False
+    doc = right.doc
+    end = right.i
+    while end < len(doc) and doc[end].text not in (";", ":", ".", "!", "?"):
+        end += 1
+    for c in right.children:
+        if c.i < right.i or c.i >= end:
+            continue  # what follows a colon is another statement ("informs us ...: Beowulf had")
+        if c.dep_ in ("ccomp", "xcomp", "attr"):
+            return False
+        if c.dep_ in ("dobj", "dative") and c.tag_ != "PRP":
+            return False
+    return True
+
+
+# "By the time the police breached his room, ...", "From the moment we meet
+# him, ...": a preposition with a time noun followed directly by a clause is
+# a complex subordinator (Quirk et al. 1985 §14.12, "the moment (that)",
+# "by the time (that)"); the clause is subordinate, not independent.
+_TIME_NOUNS = frozenset({"time", "times", "moment", "minute", "second", "instant", "day", "hour"})
+
+
+def _opens_with_time_subordinator(left, left_subj) -> bool:
+    for c in left.children:
+        if c.dep_ != "prep" or c.i > left_subj.i:
+            continue
+        objs = [o for o in c.children if o.dep_ == "pobj" and o.lower_ in _TIME_NOUNS]
+        if objs and objs[0].i + 1 == left_subj.left_edge.i:
+            return True
+    return False
+
+
+# "Google keeps their clients by providing outstanding performance and in
+# the future, it will only get better": the "and" joins the two clauses, and
+# the comma only closes the adverbial that opens the second one. So the left
+# side is not a clause standing alone before the comma when a coordinating
+# conjunction followed by a preposition or adverb leads, with no verb, up to
+# the comma (Quirk et al. 1985 §13.5 on clause coordination).
+def _coordinated_after_fronted_adverbial(doc, first: int, comma_i: int) -> bool:
+    for k in range(comma_i - 1, first, -1):
+        t = doc[k]
+        if t.pos_ in ("VERB", "AUX"):
+            return False
+        if t.pos_ == "CCONJ":
+            nxt = doc[k + 1]
+            # "more or less divine": the conjunction joins two adverbs, not clauses
+            return (
+                k + 1 < comma_i
+                and nxt.pos_ in ("ADP", "ADV")
+                and nxt.head.pos_ not in ("ADV", "ADJ")
+            )
+    return False
 
 
 def _sentence_has_splice(toks) -> bool:
@@ -1367,11 +1573,106 @@ def _series_kind(items, ccs) -> tuple[str, Span] | None:
             return None
         if any(t.tag_ == "MD" for t in items):
             return None
+    if not _one_level_series(items, owns, kind, family):
+        return None
     start = doc[min(owns[0])]
     end = doc[max(owns[-1])]
     if any(t.text in ("(", ")", ";", ":") or _is_dash(t.text) for t in doc[start.i : end.i + 1]):
         return None
     return kind, (start.idx, end.idx + len(end.text))
+
+
+# Round 5 (modern-writer answer key, items_fs3_fresh3): polysyndeton is one
+# list of three or more items at one level (Quirk et al. 1985 §13.6, §13.92;
+# Biber et al. 1999 §2.4.7). "X and Y and Z" read off the parse is not one
+# when:
+# * the last "item" starts the next clause ("related to rainfall and runoff
+#   and dams can be overwhelmed": a finite verb that does not govern the
+#   series follows it, while the series hangs on a word before it);
+# * the last item is the first word of a longer noun phrase ("psychoeducation
+#   and exposure and response prevention": a noun follows it), so the span
+#   cuts a fixed term;
+# * the last item is really the next verb ("cases for widows and orphans and
+#   gloats about giving", "and assists in reducing": a plural-looking word
+#   that is an English verb with a preposition after it);
+# * only the last verb carries a modal ("he loved and respected his friends
+#   and family and would do nearly anything"): the modal predicate is joined
+#   to the pair "loved and respected", which shares one object (Quirk et
+#   al. 1985 §13.82), so the "and"s stand at two levels;
+# * four items whose determiners pair them off ("his dark hair and eyes and
+#   a natural confidence and warmth": two pairs, not one list);
+# * an item opens with a capitalised article mid-sentence ("Road to Perdition
+#   and The Diving Bell and the Butterfly": a title);
+# * the first verb is "try" right before "and" ("to try and save
+#   lives and prevent disasters"): pseudo-coordination meaning "try to"
+#   (Quirk et al. 1985 §13.98), so only two real items remain.
+_PSEUDO_COORDINATING = frozenset({"try"})
+
+
+def _one_level_series(items, owns, kind: str, family: str) -> bool:
+    doc = items[0].doc
+    end = max(owns[-1])
+    after = doc[end + 1] if end + 1 < len(doc) else None
+    for own in owns:
+        first = doc[min(own)]
+        if (
+            first.text in ("The", "A", "An")
+            and not first.is_sent_start
+            and first.i > 0
+            and doc[first.i - 1].is_alpha
+        ):
+            return False
+    if family == "verbal":
+        if (
+            kind == "poly"
+            and items[0].lower_ in _PSEUDO_COORDINATING
+            and doc[items[0].i + 1].lower_ == "and"
+        ):
+            return False
+
+        def modal(t) -> bool:
+            return any(c.tag_ == "MD" for c in t.children)
+
+        if modal(items[-1]) and not any(modal(t) for t in items[:-1]):
+            return False  # "loved and respected his friends ... and would do": two levels
+        return True
+    if family != "nominal" or after is None:
+        return True
+    if items[0].dep_ != "conj" and after.tag_ in _FINITE_TAGS:
+        verb = after.head if after.dep_ in ("aux", "auxpass") else after
+        if not any(a.i == verb.i for a in items[0].ancestors):
+            # The verb does not govern the series ("People in finance and
+            # securities and electronics had ..." still counts).
+            return False
+    if after.pos_ in ("NOUN", "PROPN") and not after.is_punct:
+        return False
+    last = items[-1]
+    if (
+        last.tag_ == "NNS"
+        and last.lower_.endswith("s")
+        and after.pos_ == "ADP"
+        and after.lower_ != "of"
+        and not any(c.i < last.i for c in last.children)
+    ):
+        lists = _base_words()
+        if lists is not None and last.lower_[:-1] in lists[0]:
+            return False
+
+    def has_det(tok) -> bool:
+        return any(c.dep_ in ("det", "poss") for c in tok.children if c.i < tok.i)
+
+    # Four items whose determiners pair them off ("his dark hair and eyes and
+    # a natural confidence and warmth") are two pairs. Three items in that
+    # shape ("a Christian minister and his church and congregation") are
+    # read as one list by the answer key and stay counted.
+    # The same shape is caught when the parse hands over only the last three
+    # of the four (``_series_spans`` tries the series from its second item).
+    return not (
+        (len(items) >= 4 or (items[0].dep_ == "conj" and has_det(items[0].head)))
+        and has_det(items[-2])
+        and not has_det(last)
+        and not has_det(items[-3])
+    )
 
 
 def _series_spans(doc: TextDoc) -> tuple[list[Span], list[Span]]:

@@ -62,7 +62,7 @@ _SUPPOSE_OPENING = re.compile(
     re.IGNORECASE,
 )
 _OPENING_MARKS = "\"'\u201c\u2018"
-_SENTENCE_END = re.compile(r"[.!?][\"'”’)\]]*\s")
+_SENTENCE_END = re.compile(r"[.!?][\"'\u201d\u2019)\]]*\s")
 _OF_WHICH = re.compile(
     r"\b(?:of|about|on|upon)\s+(?:which|whom)\s+[\w'\u2019]+(?:\s+\w+)?\s*$",
     re.IGNORECASE,
@@ -299,3 +299,132 @@ def quotation_spans(text: str) -> tuple[list[tuple[int, int]], bool]:
     if kind:
         spans.append((start, len(text)))
     return spans, bool(kind)
+
+
+# ── Round 5: reporting verbs that report no cited source ─────────────────────
+# Hyland (1999, "Academic attribution") and Swales (1990, ch. 7): a citation
+# brings in someone's claim as evidence. These verbs bring in no claim, or no
+# one cited for it.
+
+#: "In sending the asteroid, Mazzucchelli demonstrates": a means phrase.
+_MEANS_PREPS = frozenset({"in", "by"})
+#: Verbs that read as "shows by what he does" when a means phrase goes with
+#: them (Hyland 1999 counts "demonstrate" as a factive verb: the writer's own
+#: acceptance, not the source's words).
+_SHOWING_VERBS = frozenset({"demonstrates", "demonstrate"})
+#: Pronouns that point back to the same person as "he" / "she".
+_SAME_PERSON = {
+    "he": frozenset({"he", "him", "his", "himself"}),
+    "she": frozenset({"she", "her", "hers", "herself"}),
+}
+
+
+def relative_on_a_thing(verb) -> bool:
+    """ "all the things Trump says", "the dialect that he writes of", "One
+    thing he teaches": the verb sits in a relative clause on a noun, so it
+    names what someone talks about; no claim is reported. "All that
+    Shakspeare says" (on a pronoun) is judged by the other rules."""
+    return verb.dep_ == "relcl" and verb.head.pos_ == "NOUN"
+
+
+def shown_by_doing(verb) -> bool:
+    """ "In sending the asteroid, Mazzucchelli demonstrates that ...": what an
+    author shows by a choice in the story is the writer's own reading of the
+    work, not a claim the author makes (a means phrase "in"/"by" + -ing)."""
+    if verb.lower_ not in _SHOWING_VERBS:
+        return False
+    return any(
+        c.dep_ == "prep"
+        and c.lower_ in _MEANS_PREPS
+        and any(g.dep_ == "pcomp" and g.tag_ == "VBG" for g in c.children)
+        for c in verb.children
+    )
+
+
+def speaks_of_self(verb, subj) -> bool:
+    """ "She states that she does not visit family", "he argues that his
+    family couldn't be corrupted", "he explains that everything he did was for
+    Ireland": a person known only as "he"/"she" says something about
+    themselves. That is a character, an interviewee or the person being
+    discussed speaking for themselves, not a source cited for a claim
+    (Hyland 1999). A named source speaking of his own method ("Descartes says
+    that he never had to think") is not judged here."""
+    same = _SAME_PERSON.get(subj.lower_)
+    if same is None:
+        return False
+    for clause in (c for c in verb.children if c.dep_ == "ccomp"):
+        for s in (c for c in clause.children if c.dep_ in {"nsubj", "nsubjpass"}):
+            if any(t.lower_ in same for t in s.subtree):
+                return True
+    return False
+
+
+#: Past forms that cannot be read as a present ("we put" can).
+_IRREGULAR_PAST = frozenset(
+    {"was", "were", "had", "did", "went", "came", "saw", "felt", "knew", "got", "took",
+     "made", "said", "told", "thought", "began", "ran", "sat", "stood", "left", "met",
+     "found", "heard", "kept", "won", "lost", "became", "gave", "spent", "drove", "wrote"}
+)  # fmt: skip
+
+
+def _plainly_past(tok) -> bool:
+    """A past tense whose form shows it: -ed, or an irregular past form."""
+    return tok.tag_ == "VBD" and (tok.lower_.endswith("ed") or tok.lower_ in _IRREGULAR_PAST)
+
+
+def reports_the_writer(tok) -> bool:
+    """The source at ``tok`` (a reporting verb, or "According" of "according
+    to") reports the writer's own experience: "According to Jane, we were
+    visibly shaking", "Mr. Smith states that here I will learn". The person is
+    a witness in the writer's own story, not a source cited as evidence
+    (Swales 1990, ch. 7). "I" is always the writer; "we" only with a verb in
+    the past, a particular event (a generic "we" in the present, "according
+    to the Fable, we put our shoulder to the wheel", is everyone)."""
+    if tok.lower_ == "according":
+        clauses = [tok.head]
+    else:
+        clauses = [c for c in tok.children if c.dep_ == "ccomp"]
+    for clause in clauses:
+        for s in (c for c in clause.children if c.dep_ in {"nsubj", "nsubjpass"}):
+            if s.text == "I":
+                return True
+            if s.lower_ == "we" and (
+                _plainly_past(clause)
+                or any(c.dep_ in {"aux", "auxpass"} and _plainly_past(c) for c in clause.children)
+            ):
+                return True
+    return False
+
+
+def pronoun_speaker(tok) -> bool:
+    """The reporting verb at ``tok`` has only "he"/"she" as its subject, so
+    the sentence names no source ("He argues that many people will buy
+    insurance")."""
+    subj = nearest_subject(tok)
+    return subj is not None and subj.lower_ in _SAME_PERSON
+
+
+#: "...because diabetes develops in children, according to the Diabetes
+#: Research Institute Foundation.": the attribution closes the sentence.
+_ACCORDING_AT_END = re.compile(
+    r",\s*according\s+to\s+[^,;:]+[.!?][\"'\u201d\u2019)\]]*\s*$", re.IGNORECASE
+)
+
+
+def attribution_at_end(sentence: str) -> bool:
+    """The sentence ends on ", according to X.": the whole sentence is the
+    source's claim (Swales 1990: a non-integral citation attributes the
+    proposition before it), so nothing in it is the writer's comment."""
+    return bool(_ACCORDING_AT_END.search(sentence))
+
+
+def unmarked_block_quote(sentence: str, verbs: frozenset) -> bool:
+    """ "Grossman writes: Grendal fights inhumanly, ...": a reporting verb and
+    a colon followed straight away by words with no quotation mark. The
+    source's words follow unmarked, so where they end and the writer's begin
+    cannot be told. A colon followed by nothing or only a reference ("states:
+    (USA Today).", where the quotation itself was set aside) is not judged."""
+    for m in re.finditer(r"\b([a-z]+)\s*:\s*(?:\u2014|--)?\s*", sentence):
+        if m.group(1) in verbs and sentence[m.end() : m.end() + 1].isalpha():
+            return True
+    return False

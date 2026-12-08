@@ -858,6 +858,35 @@ def _time_adverb_links(text: str, a: int, b: int, toks, prv: str, start: bool) -
     return False
 
 
+# Verbs reporting what someone else assumes, believes or says (not factive:
+# the writer does not vouch for the clause; Quirk et al. 1985, 16.33).
+_OPINION_VERBS = frozenset(
+    {w + e for w in ("assume", "believe", "suppose", "imagine", "presume", "claim")
+     for e in ("", "s", "d")}
+    | {"think", "thinks", "thought", "say", "says", "said", "feel", "feels", "felt",
+       "expect", "expects", "expected", "guess", "guesses", "guessed"}
+)  # fmt: skip
+
+
+def _in_embedded_clause(tok) -> bool:
+    """``tok`` (an adverb) sits in a clause that is the object of a verb of
+    saying, thinking or finding out ("assume they also practice", "determine
+    if these were also in force"), not in a clause of the writer's own: a
+    clause opened by "if" / "whether", or the complement clause of a verb of
+    assuming, believing or saying placed before it, whose subject is not the
+    writer ("I" / "we")."""
+    verb = tok.head
+    if any(c.dep_ == "mark" and c.lower_ in {"if", "whether"} for c in verb.children):
+        return True
+    if verb.dep_ != "ccomp" or verb.head.i >= verb.i:
+        return False  # not a complement clause, or the verb comes after it
+    gov = verb.head
+    if gov.lower_ not in _OPINION_VERBS:
+        return False  # "tales show us it is also not merely ...": the writer's own point
+    subj = next((c for c in gov.children if c.dep_ in _SUBJECT_DEPS), None)
+    return subj is None or subj.lower_ not in {"i", "we"}
+
+
 def _also_links(text: str, a: int, b: int, toks, prv: str, nxt: str) -> bool:
     """ "also" adds a clause ("He also had the sense", "is also important").
     Left out where it only focuses one item inside a clause: inside brackets,
@@ -897,6 +926,21 @@ def _also_links(text: str, a: int, b: int, toks, prv: str, nxt: str) -> bool:
         # (Quirk et al. 1985, 13.38 on correlative coordination).
         return _finite_clause_follows(text, b, toks)
     joined = prv in {"and", "but", "or"} or _prev_char(text, a) in "\u2014\u2013"
+    if joined and t is not None and t.tag_ == "VBG":
+        # Round 5: "saving us, sanctifying us but also sending us": "also"
+        # adds one more participle phrase to a list inside a clause, not a
+        # clause (Halliday & Hasan 1976, 5.3: additive conjunction relates
+        # clauses and sentences; the labelling brief: links inside a phrase
+        # do not count).
+        return False
+    if own is not None and _in_embedded_clause(own):
+        # Round 5: "assume they also practice those mannerisms", "to
+        # determine if these properties were also in force": "also" inside a
+        # reported or embedded clause focuses a word of that clause ("too");
+        # the writer is not adding a point of their own (Quirk et al. 1985,
+        # 8.116 on additive subjuncts; Biber et al. 1999, 10.2 on "also" as
+        # a focus adverb).
+        return False
     if joined and t is not None:
         if t.pos_ in {"DET", "NOUN", "PROPN", "ADJ", "NUM", "ADP"} and t.dep_ not in _SUBJECT_DEPS:
             # "and also the relations ...", "and likewise in two others"
@@ -1304,6 +1348,15 @@ def _link_v3(text: str, a: int, b: int, phrase: str, toks, purpose: str) -> bool
 
     if p in {"also", "likewise"}:
         return _also_links(text, a, b, toks, prv, nxt)
+
+    if p == "similarly" and not (start or _linked_pause(text, a)):
+        # Round 5: "are similarly chosen", "to similarly ask", "who are
+        # similarly able": inside its clause, with no pause before it,
+        # "similarly" says how ("in a similar way"), a manner adjunct, not
+        # the additive conjunct that opens a clause ("Similarly, ...";
+        # Halliday & Hasan 1976, 5.3 on comparison; Quirk et al. 1985, ch. 8
+        # on adjuncts vs conjuncts).
+        return False
 
     if p in {"in the same way", "similarly"} and nxt in {"that", "as", "to"} and nch != ",":
         # Round 3: "received it in the same way that we receive ours": a
