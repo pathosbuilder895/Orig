@@ -914,12 +914,15 @@ _MANNER_VERBS = frozenset(
     }
 )  # fmt: skip
 #: Verbs after "must" that draw a conclusion rather than impose a duty.
+#: "happen" and "occur" are left out (seventh round): "conclusions that must
+#: occur" names what has to take place, a necessity of events, not an
+#: inference (Coates 1983, 3.1).
 _MUST_EPISTEMIC_VERBS = frozenset(
     {
         "feel", "perceive", "know", "see", "realize", "realise", "recognize", "recognise",
         "depend", "point", "demand", "precede", "follow", "mean", "imply", "involve",
         "lead", "result", "seem", "appear", "belong", "contain", "exist", "lie", "swell",
-        "arise", "strike", "happen", "occur", "fail", "suffer",
+        "arise", "strike", "fail", "suffer",
     }
 )  # fmt: skip
 _DUTY_SUBJECTS = frozenset({"i", "we", "you", "ye", "thou", "us"})
@@ -1051,9 +1054,12 @@ def _must_epistemic(text: str, a: int, b: int, toks) -> bool:
             return False  # "there must be no force": a prohibition
         if nxt.pos_ == "ADP" and not any(c.dep_ in {"acomp", "attr"} for c in v.children):
             return False  # "religion must be for all": a requirement, no conclusion
-        return subj not in _DUTY_SUBJECTS
+        if subj in _DUTY_SUBJECTS:
+            return False
+        # Seventh round: count only the forms of a conclusion (stance_v3).
+        return _stance3.must_be_inference(text, a, b, tok, v, nxt)
     if v.pos_ == "VERB" and _in_lemmas(v, _MUST_EPISTEMIC_VERBS):
-        return subj not in _DUTY_SUBJECTS
+        return subj not in _DUTY_SUBJECTS and not _stance3.must_goal_after(text, b)
     return False
 
 
@@ -1189,8 +1195,12 @@ def _authority_places(doc) -> list[tuple[int, int, bool]]:
             out.append((a, b, named))
 
     for a, b, _ in _v2._longest_first(text, _AUTHORITY_FIXED):
-        if not _src3.internal_reference(text, b):  # "See also below": the same book
-            take(a, b, True)
+        if _src3.internal_reference(text, b):  # "See also below": the same book
+            continue
+        by_tok = toks.get(b - 2) if toks is not None and text[a:b].endswith(" by") else None
+        if by_tok is not None and _src3.not_a_source_agent(by_tok, SOURCE_NOUNS):
+            continue  # "as suggested by the creation of groups": no one cited
+        take(a, b, True)
     for m in re.finditer(r"(?<![\w'])(?:et al\b\.?|cf\.)", text):
         take(*m.span(), True)
     for m in _v2._pattern("according to").finditer(text):
@@ -1307,6 +1317,8 @@ def _reports_source(text: str, a: int, b: int, w: str, toks) -> str:
         return "named" if prev[0] in _UNIQUE_SOURCES else "unnamed"
     if tok.pos_ != "VERB" or tok.tag_ not in {"VBZ", "VBP"}:
         return ""
+    if _src3.in_a_scene(text, _src3.sentence_start(text, a, tok), a):
+        return ""  # "a moment in The Stranger where ... he explains": a character
     if not _introduces_report(text, b):
         return ""  # "God declares the sinner righteous": an act, not a report
     if (tok.tag_ == "VBZ") != (w in _REPORTING_VERBS):
@@ -1316,6 +1328,8 @@ def _reports_source(text: str, a: int, b: int, w: str, toks) -> str:
     subj = _src3.nearest_subject(tok)
     if subj is None or subj.lower_ in _ADDRESSEES:
         return ""  # "Thou didst maintain": the listener, not a cited source
+    if subj.lower_ in _src3.WORK_VOICES:
+        return ""  # "the narrator says": a voice inside the work analysed
     # a lower-case word the parser took for a name ("gender schema") is a
     # common noun: a concept, judged by the common-noun rules below
     if subj.pos_ == "PROPN" and subj.text[:1].isupper():
@@ -1669,6 +1683,7 @@ def _reports_the_source(clause: str, names: frozenset) -> bool:
     (he, she, they, the author, a name from the citing sentence) with a
     reporting verb (Hyland 1999), or it carries on the source's "that" clause."""
     s = clause.lstrip(" \t\n,;:.!?)]}\u2014-\u2013\"'“”‘’")
+    s = re.sub(r"^\(?\d{1,3}\)\s*", "", s)  # a note number left after a quotation: "(14) And he"
     if _REPORT_CONTINUES.match(s):
         return True
     first = _WORD_RE.match(s)
@@ -1701,16 +1716,37 @@ _ANNOUNCES_QUOTE = re.compile(
 )
 
 
-def _writer_comment(text: str, names: frozenset, min_words: int) -> bool:
+_PRONOUNS_3 = frozenset({"he", "she", "they", "it"})
+
+
+def _another_source(clause: str) -> bool:
+    """The clause opens on a named source of its own with a reporting verb
+    ("York aptly offers a missiological understanding"): the writer has
+    moved on to another source, so the clause is that source's report."""
+    s = clause.lstrip(" \t\n,;:.!?)]}\u2014-\u2013\"'“”‘’")
+    m = _SOURCE_REPORT_OPENING.match(s)
+    if not m:
+        return False
+    first = m.group("subj").split()[0]
+    # a name, not a capitalised opening word ("While it may be said")
+    return first[:1].isupper() and first.lower() not in _NOT_A_NAME | STOP_WORDS | _PRONOUNS_3
+
+
+def _writer_comment(text: str, names: frozenset, min_words: int, source: str = "") -> bool:
     """``text`` (quotations already removed) holds a clause that is the
-    writer's own comment: not the source still talking, not a lead-in to the
-    next quotation, in the writer's voice, with ``min_words`` content words."""
+    writer's own comment: not the source still talking, not another source,
+    not a lead-in to the next quotation, with ``min_words`` content words, and
+    with a plain sign of the writer's own voice (round 6: accepted only on
+    such a sign, ``sources_v3.plain_writer_voice``). ``source`` is the citing
+    sentence."""
     for clause in re.split(_CLAUSE_BREAK, text):
         if _content_words(clause) < min_words or _reports_the_source(clause, names):
             continue
-        if _ANNOUNCES_QUOTE.search(clause):
+        if _ANNOUNCES_QUOTE.search(clause) or _another_source(clause):
             continue
-        if _writer_voice(clause):
+        if _src3.plain_writer_voice(clause, source) or _src3.reading_here(
+            clause, _SOURCE_REPORTS_V3
+        ):
             return True
     return False
 
@@ -1743,6 +1779,14 @@ def _source_names(sentence: str) -> frozenset:
     )
 
 
+#: A clause that brings the source in: a reporting verb or "according to".
+_BRINGS_SOURCE = re.compile(
+    r"\b(?i:according\s+to|as\s+\w+\s+by)\b|\b(?:"
+    + "|".join(sorted(_SOURCE_REPORTS_V3, key=len, reverse=True))
+    + r")\b"
+)
+
+
 def _comment_in_sentence(sentence: str, names: frozenset) -> bool:
     """The writer comments on the source in the citing sentence itself, after
     it: after a quotation ("..., “All chairs are quite different,” he
@@ -1756,9 +1800,18 @@ def _comment_in_sentence(sentence: str, names: frozenset) -> bool:
     if spans:
         pieces = _without_quotations(sentence, spans)[1:]  # after the first quotation
         tail = " ".join(p for p in pieces if not _is_frame(p))
-        return _writer_comment(tail, names, 2)
-    m = re.search(r"[;:]", sentence)
-    return bool(m) and _writer_comment(sentence[m.end() :], names, 3)
+        # the source is what runs up to the end of its last quotation
+        return _writer_comment(tail, names, 2, sentence[: spans[-1][1]])
+    # with no quotation: the clauses after the one that brings the source in,
+    # past a semicolon, a colon or a dash ("His tendency to rely on memory, a
+    # dash, Ignazio notes that ..., a dash, make it difficult for him to admit
+    # that he might be wrong")
+    clauses = re.split(_CLAUSE_BREAK, sentence)
+    for i, clause in enumerate(clauses[:-1]):
+        if _BRINGS_SOURCE.search(clause):
+            source = " ".join(clauses[: i + 1])
+            return _writer_comment(" ; ".join(clauses[i + 1 :]), names, 3, source)
+    return False
 
 
 def _comment_in_next(sentence: str, nxt: str, names: frozenset) -> bool:
@@ -1772,9 +1825,38 @@ def _comment_in_next(sentence: str, nxt: str, names: frozenset) -> bool:
     spans, _ = _src3.quotation_spans(nxt)
     own = " ".join(_without_quotations(nxt, spans))
     first = re.split(_CLAUSE_BREAK, own, maxsplit=1)[0]
-    if _reports_the_source(first, names):
-        return False  # "And he gives a large number of examples"
-    return _content_words(own) >= 4 and _writer_comment(own, names, 2)
+    if _reports_the_source(first, names) or _src3.pronoun_for_the_source(first):
+        return False  # "And he gives a large number of examples"; "It pushes us"
+    return _content_words(own) >= 4 and _writer_comment(own, names, 2, sentence)
+
+
+_CONCESSIVE_MARKS = frozenset({"although", "though", "while", "whereas"})
+
+
+def _comment_after_concession(doc, where, toks) -> bool:
+    """ "Although, according to Fanon, violence is the key to decolonization,
+    its true importance is questionable": the source sits in a concessive
+    clause and the writer's own main clause answers it (Halliday & Hasan
+    1976, concessive conjunction; Hyland 2005 on the writer conceding a
+    source's point before taking a position). The main clause after the
+    concessive one is judged as a comment."""
+    if toks is None or where is None:
+        return False
+    a, b = where
+    first = toks.get(a)
+    if first is None:
+        return False
+    mark = first
+    if first.lower_ == "even" and first.i + 1 < len(first.doc):
+        mark = first.doc[first.i + 1]
+    if mark.lower_ not in _CONCESSIVE_MARKS or mark.dep_ != "mark" or mark.head.dep_ != "advcl":
+        return False
+    sub = list(mark.head.subtree)
+    end = sub[-1].idx + len(sub[-1].text)
+    if end >= b or not _BRINGS_SOURCE.search(doc.clean[a:end]):
+        return False
+    tail = doc.clean[end:b]
+    return _writer_comment(tail, _source_names(doc.clean[a:end]), 3, doc.clean[a:b])
 
 
 #: How many sentences a quotation may run on past the citing sentence before
@@ -1792,6 +1874,8 @@ def source_integration_places_v3(doc) -> list[tuple[int, int]]:
     sents = doc.sentences
     citing_list = _citing_sentences_v3(doc)
     citing = set(citing_list)
+    offsets = _sentence_offsets(doc)
+    toks = _tokens_by_offset(doc)
     places = []
     for idx in citing_list:
         if _src3.unmarked_block_quote(sents[idx], _SOURCE_REPORTS_V3):
@@ -1806,7 +1890,9 @@ def source_integration_places_v3(doc) -> list[tuple[int, int]]:
         ):
             last += 1
             source = source + " " + sents[last]
-        if _comment_in_sentence(source, names):
+        if _comment_in_sentence(source, names) or (
+            last == idx and _comment_after_concession(doc, offsets[idx], toks)
+        ):
             places.append((idx, last))
         elif (
             last + 1 < len(sents)

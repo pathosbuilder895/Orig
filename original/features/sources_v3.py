@@ -428,3 +428,245 @@ def unmarked_block_quote(sentence: str, verbs: frozenset) -> bool:
         if m.group(1) in verbs and sentence[m.end() : m.end() + 1].isalpha():
             return True
     return False
+
+
+# ── Round 6: a comment counts only where the writer's own voice is plain ─────
+# Rounds of rules that took a follow-up as a comment unless it looked like more
+# reporting did not converge: new papers kept bringing follow-ups that report
+# more of the source in new ways. So a comment clause is now taken only when it
+# carries at least one clear sign of the writer (Hyland 2005, "Metadiscourse",
+# on the writer's stance; Petric 2007 on what a writer does with a citation):
+# self mention, an attitude, booster or hedge word, a pointer back to the
+# source's words, or a conclusion drawn from them.
+
+#: First person singular: always the writer outside a quotation.
+_FIRST_SINGULAR = re.compile(r"\bI\b|\b(?i:me|my|mine|myself)\b")
+#: First person plural; "US" in capitals is the country (Hyland 2005).
+_FIRST_PLURAL = re.compile(r"\b(?i:we|our|ours|ourselves)\b|\b(?:us|Us)\b")
+
+#: Attitude markers, boosters and hedges (Hyland 2005, appendix lists, kept to
+#: words that judge or weigh a claim). Left out: frequency words ("often"),
+#: the plain "possible" and "apparent", and "would", which a source's own
+#: claims carry as often as the writer's comment does.
+STANCE_WORDS = frozenset(
+    {
+        # attitude markers
+        "admittedly", "amazing", "amazingly", "appropriate", "appropriately",
+        "inappropriate", "astonishing", "astonishingly", "correct", "correctly",
+        "incorrect", "incorrectly", "curious", "curiously", "desirable", "disappointing",
+        "fortunately", "unfortunately", "hopefully", "important", "importantly",
+        "interesting", "interestingly", "preferable", "remarkable", "remarkably",
+        "shocking", "shockingly", "striking", "strikingly", "surprising", "surprisingly",
+        "surprise", "unbelievable", "understandable", "understandably", "unexpected",
+        "unexpectedly", "unusual", "unusually", "significant", "significantly",
+        "convincing", "convincingly", "unconvincing", "flawed", "problematic",
+        "questionable", "valid", "invalid", "persuasive", "persuasively", "compelling",
+        "insightful", "accurate", "accurately", "inaccurate", "misleading", "mistaken",
+        "wrong", "wrongly", "rightly", "apt", "aptly", "unfair", "naive", "simplistic",
+        "absurd", "fascinating", "troubling", "disturbing", "ironic", "ironically",
+        "notably", "noteworthy", "crucial", "agree", "agrees", "disagree", "disagrees",
+        "wisely", "foolish", "admirable", "excellent", "profound", "fantastic",
+        # evaluative nouns: the writer judging the claim
+        "contradiction", "mistake", "misstatement", "absurdity", "flaw",
+        # boosters
+        "actually", "certainly", "clearly", "decidedly", "definitely", "evidently",
+        "indeed", "indisputably", "obviously", "obvious", "surely", "undeniably",
+        "undoubtedly", "doubtless", "unquestionably",
+        # hedges
+        "perhaps", "probably", "likely", "unlikely", "possibly", "presumably",
+        "arguably", "seemingly", "apparently", "may", "might", "could", "seems", "seem",
+    }
+)  # fmt: skip
+#: The writer's own recommendation ("Applications should only be trusted
+#: ones"). It is the writer's only when the source recommended nothing: after
+#: "a reform needs to be simpler", "A reform must also apply to Congress ...
+#: they should not be exempt" carries on the source's recommendation.
+_RECOMMENDS = frozenset({"should", "ought"})
+_SOURCE_RECOMMENDS = re.compile(r"\b(?i:should|ought|must|needs?\s+to|has\s+to|have\s+to)\b")
+_STANCE_PHRASES = re.compile(
+    r"\b(?i:of\s+course|in\s+fact|it\s+is\s+safe\s+to\s+say"
+    # endophoric markers (Hyland 2005): the writer pointing within the paper
+    r"|as\s+(?:will\s+be\s+|was\s+|is\s+)?(?:shown|seen|discussed|mentioned|noted)"
+    r"\s+(?:above|below|earlier|later|in|before))\b"
+)
+
+#: Nouns that name the cited words themselves ("this quote", "these figures").
+_CITED_NOUNS = (
+    r"quote|quotes|quotation|claim|claims|statement|statements|idea|ideas|passage|finding"
+    r"|findings|argument|arguments|view|views|worldview|point|points|notion|concept|theory"
+    r"|statistic|statistics|number|numbers|figure|figures|data|evidence|example|observation"
+    r"|assertion|description|definition|belief|beliefs|perspective|reasoning|logic|line"
+    r"|lines|sentence|phrase|words?|excerpt|analysis|conclusion|interpretation|explanation"
+    r"|suggestion|approach|message|thought|thoughts|reading|insight|question|image|vow"
+    r"|promise|remark|comment|response|answer|advice|warning|lesson|verse|metaphor|symbol"
+    r"|(?:type|kind|sort)\s+of\s+[a-z]+"
+)
+#: Verbs a writer uses to say what the cited words do ("this shows").
+_POINTER_VERBS = (
+    r"shows?|showed|means?|meant|suggests?|suggested|implies|imply|implied|demonstrates?"
+    r"|proves?|illustrates?|indicates?|reveals?|explains?|highlights?|emphasi[sz]es?"
+    r"|reflects?|supports?|makes?|made|helps?|leads?|led|raises?|ties|relates?|connects?"
+    r"|(?:is|was|are|were|does|do|did|can|could|may|might|would|will|should|has|have)"
+    r"(?:n['’]t)?|isn['’]t|seems?|appears?"
+)
+#: A pointer back to the source's words as the subject of the writer's verb
+#: (Halliday & Hasan 1976, demonstrative reference), at the clause opening or
+#: after a fronted phrase: "This shows", "These statistics show", "This
+#: quote", "of the two mentioned here, this is"; anywhere: "which means",
+#: "in other words", "that is,", "meaning that"; and a noun phrase in
+#: apposition renaming the quotation ("..." A message that Chanticleer
+#: ignores).
+_POINTER_BACK = re.compile(
+    r"(?:^\W*|,\s*)(?i:(?:and|but|so|yet|while|although|though)\s+)?(?i:this|these|such)\s+"
+    r"(?:(?i:[a-z'’-]+\s+)?(?i:" + _CITED_NOUNS + r")s?\b"
+    r"|(?:[a-z]+ly\s+)?(?i:" + _POINTER_VERBS + r")\b)"
+    r"|\b(?i:which)\s+(?:[a-z]+ly\s+)?"
+    r"(?i:shows|means|suggests|implies|demonstrates|proves|illustrates|indicates|reveals)\b"
+    r"|\b(?i:in\s+other\s+words|that\s+is\s+to\s+say|that\s+is\s*,|meaning\s+that)"
+    r"|^\W*(?i:a|an)\s+(?:[a-z]+\s+)?(?i:" + _CITED_NOUNS + r")s?\s+(?:that|which)\b"
+    # the writer explaining it: "it is because he has not hate or love enough"
+    r"|^\W*(?i:(?:and|but)\s+)?(?i:it|this|that)\s+is\s+(?:(?:partly|simply|only)\s+)?"
+    r"(?i:because|why)\b"
+    # the source's words as the object of the writer's verb: "Later botanists
+    # more than confirm his observations"
+    # "explains what this sentence really means", "supports this claim"
+    r"|\b(?i:what|how|why)\s+(?i:this|that|these|those)\s+(?i:" + _CITED_NOUNS + r")s?\b"
+    r"|\b[a-z]+(?:s|ed)\s+(?i:this|these|those)\s+(?i:" + _CITED_NOUNS + r")s?\b"
+    r"|\b(?!(?:and|but|or|nor|of|in|on|to|with|that|for|by|from|as|at|about|through)\b)"
+    r"[a-z]+\s+(?i:his|her|their)\s+(?i:" + _CITED_NOUNS + r")s?\b"
+)
+#: The writer naming what the source means: "Lang's point here is that",
+#: "his argument is that".
+_SOURCE_POINT_IS = re.compile(
+    r"\b(?:[Hh]is|[Hh]er|[Tt]heir|[A-Z][\w-]*['’]s?)\s+(?:main\s+|central\s+|real\s+)?"
+    r"(?i:point|argument|claim|message|idea|meaning|purpose|intent)\s+(?:here\s+)?is\s+that\b"
+)
+#: A conclusion drawn by the writer, opening the clause (Halliday & Hasan
+#: 1976, causal conjunction).
+_CONCLUSION_OPENING = re.compile(
+    r"^\W*(?i:thus|therefore|so|hence|consequently|as\s+a\s+result|accordingly)\b"
+)
+#: "according to Ray", "..., he tells us,": the clause is attributed to a
+#: source, so it is the source's, not the writer's.
+_ATTRIBUTED = re.compile(
+    r"\b(?i:according\s+to)\s+[A-Z]"
+    # "..., he tells us, ...": a reporting frame set off inside the clause
+    r"|,\s*(?:he|she|they|[A-Z][\w.'\u2019-]*)\s+(?:also\s+)?"
+    r"(?:says|said|tells\s+us|told\s+us|adds|added|writes|wrote|argues|argued|insists"
+    r"|maintains|observes|notes|explains|continues|claims)\s*(?:,|$)"
+    # "the income which he considered to be $1,500": the source's own view
+    r"|\b(?:which|that|whom|what)\s+(?:he|she|they)\s+(?:also\s+)?(?:considers?|considered"
+    r"|calls?|called|describes?|described|says?|said|believes?|believed|thinks?|thought"
+    r"|sees?|saw|regards?|regarded|deems?|deemed)\b"
+)
+
+
+def first_person_plural(text: str) -> bool:
+    return bool(_FIRST_PLURAL.search(text))
+
+
+def plain_writer_voice(clause: str, source: str) -> bool:
+    """``clause`` (outside any quotation) shows the writer plainly: "I"/"my";
+    "we"/"our"/"us" when the source itself did not speak of "we" (a source
+    saying "our actions give us a starting point" makes a following "we" the
+    source's generic "we", not the writer's); a word of attitude or stance;
+    "should"/"ought" when the source recommended nothing; a pointer back to
+    the cited words; or a conclusion marker opening the clause. ``source`` is
+    the citing sentence, quotations included."""
+    if _ATTRIBUTED.search(clause):
+        return False  # "..., according to Ray": still the source's claim
+    if _FIRST_SINGULAR.search(clause):
+        return True
+    if _FIRST_PLURAL.search(clause) and not first_person_plural(source):
+        return True
+    words = {w.lower() for w in re.findall(r"[A-Za-z]+", clause)}
+    if words & STANCE_WORDS or _STANCE_PHRASES.search(clause):
+        return True
+    if words & _RECOMMENDS and not _SOURCE_RECOMMENDS.search(source):
+        return True
+    return bool(
+        _POINTER_BACK.search(clause)
+        or _SOURCE_POINT_IS.search(clause)
+        or _CONCLUSION_OPENING.match(clause)
+    )
+
+
+#: Pronouns that, opening a follow-up, stand for the source or what it
+#: describes ("It pushes us to earn our own living", "He follows this up").
+_PRONOUN_SUBJECT = re.compile(
+    r"^\W*(?i:(?:and|but|then|also)\s+)?(?:He|She|They|he|she|they)\s+[a-z]"
+    r"|^\W*(?i:(?:and|but|then|also)\s+)?(?:It|it)\s+(?!(?:is|was|would|will|may|might|can"
+    r"|could|should|must|seems|seemed|appears|appeared|becomes|became|has|had|makes)\b)"
+    r"[a-z]+(?:s|ed)\b"
+)
+
+
+def pronoun_for_the_source(clause: str) -> bool:
+    """The clause opens on "he"/"she"/"they", or on "it" with a verb of its
+    own ("It pushes"), standing for the source or what it describes. An
+    "it" opening "it is likely", "it would be" is the writer's frame."""
+    return bool(_PRONOUN_SUBJECT.match(clause))
+
+
+#: "Here he equates morality with sacrifice", "Here Paul is showing": the
+#: writer reading what the source does in the passage just quoted (Halliday &
+#: Hasan 1976, "here" as reference back), as long as the verb is not one more
+#: reporting verb ("Here he says").
+_HERE_READING = re.compile(
+    r"^\W*(?i:here|in\s+this\s+(?:passage|quote|quotation|verse|line|statement))\s*,?\s+"
+    r"(?:he|she|they|[A-Z][\w.'’-]*(?:\s+[A-Z][\w.'’-]*){0,2})\s+"
+    r"(?:(?:is|was|are|were)\s+)?(?:[a-z]+ly\s+)?(?P<verb>[a-z]+)"
+)
+
+
+def reading_here(clause: str, reporting: frozenset) -> bool:
+    """``clause`` opens "Here he equates ...": the writer's reading of the
+    passage, unless its verb is one of the ``reporting`` verbs."""
+    m = _HERE_READING.match(clause)
+    return (
+        bool(m)
+        and m.group("verb") not in reporting
+        and not m.group("verb").endswith(
+            ("says", "saying", "writes", "writing", "states", "stating")
+        )
+    )
+
+
+# ── Round 6: appeals that cite no outside source ─────────────────────────────
+# Hyland (1999) and Swales (1990, ch. 7): an appeal brings in someone outside
+# the writer's text as the origin of a claim. In a paper about a story, poem or
+# film, the people inside the work (its characters, its narrator) speak in the
+# work being analysed; quoting them is reading the work, not appealing to an
+# authority (Genette 1980, "Narrative Discourse", on the narrator as a voice
+# inside the narrative).
+
+#: "There is a moment in The Strange where Maria offers ... and he explains":
+#: a scene of the work, so whoever speaks in it is a character.
+_SCENE = re.compile(
+    r"\b(?i:moment|scene|episode)\s+(?:(?i:in|of)\s+[^,;:.!?]{1,60}?\s+)?"
+    r"(?i:where|when|in\s+which)\b"
+)
+#: Nouns for a voice inside the work being analysed.
+WORK_VOICES = frozenset({"narrator", "narrators"})
+
+
+def in_a_scene(text: str, start: int, a: int) -> bool:
+    """The reporting verb at ``a`` (in a sentence starting at ``start``) is
+    said in a scene of the work the writer describes ("a moment in X where
+    ... he explains")."""
+    return bool(_SCENE.search(text[start:a]))
+
+
+def not_a_source_agent(by_tok, source_nouns: frozenset) -> bool:
+    """ "as suggested by the creation of groups": the agent after "as ... by"
+    is a common noun naming an event or a thing, not a person, a named work
+    or a source noun, so no one is cited (an appeal needs a source as its
+    agent, Hyland 1999)."""
+    obj = next((c for c in by_tok.children if c.dep_ == "pobj"), None)
+    if obj is None or obj.pos_ != "NOUN":
+        return False
+    if obj.lower_ in source_nouns or obj.lower_.endswith(_PERSON_ENDINGS):
+        return False
+    return not any(
+        c.pos_ == "PROPN" and c.dep_ in {"compound", "poss", "nmod"} for c in obj.children
+    )

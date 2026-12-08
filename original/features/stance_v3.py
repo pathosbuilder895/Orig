@@ -612,6 +612,8 @@ def booster_rejected(text: str, a: int, b: int, toks) -> bool:
         return True
     if _booster_sixth_round(text, a, b, w, toks):
         return True
+    if _booster_seventh_round(text, a, b, w, toks):
+        return True
     if w == "there is no question":
         # Hyland's "there is no question that" asserts; "there is no question
         # here about restricting" says the matter is not at issue.
@@ -1222,4 +1224,161 @@ def _booster_sixth_round(text: str, a: int, b: int, w: str, toks) -> bool:
             # "it must be obvious", where no one is asked to act.
             subj = _before(text, a, 1)
             return not (subj and subj[0] in {"it", "there", "this", "that"})
+    return False
+
+
+# ── Seventh round: count only forms that carry the writer's certainty ──────
+# Five rounds of rejecting known misses did not converge on "must": every new
+# sample brought another "must" of requirement. So for "must be" the rule is
+# now positive (``must_be_inference``, called from tier3): it counts only the
+# forms in which Coates (1983, ch. 3) and Palmer (*Mood and Modality*, 2001,
+# 2.2) find epistemic "must", a conclusion the writer draws, and drops the
+# rest. The adverb rules below (``_booster_seventh_round``) remove the
+# places where a booster adverb grades a word instead of commenting on the
+# whole clause (Quirk et al. 1985, 8.88-8.92: subjunct of degree versus
+# disjunct).
+
+#: Subjects with which "must be" + complement is a conclusion about a state of
+#: affairs, not a duty laid on someone: "it must be history", "there must be
+#: sin somewhere", "this must be the highest good" (Coates 1983, 3.2: the
+#: epistemic "must" of an inanimate or existential subject). "" is a "must"
+#: with no subject of its own ("Ahh, must be a problem with the sensor").
+_INFERENCE_SUBJECTS = frozenset({"it", "there", "this", "that", "these", "those", ""})
+#: A goal named after the "must": "the former must be familiar with systems if
+#: they are to assist the latter", "a data journalist must be conscious of it
+#: if they want to portray the truth". The necessity is relative to the goal,
+#: root "must" (Coates 1983, 3.1; decision 3).
+_GOAL_AFTER = re.compile(
+    r"^[^.;:!?]*?\b(?:"
+    r"if\s+(?:[\w'’-]+\s+){1,5}(?:is|are|was|were|am|be)\s+to\s+\w+"
+    r"|if\s+(?:[\w'’-]+\s+){1,5}(?:want|wants|wanted|wish|wishes|wished|hope|hopes|"
+    r"intend|intends|mean|means|desire|desires)\s+to\b"
+    r"|in\s+order\s+to\b|so\s+as\s+to\b)",
+    re.IGNORECASE,
+)
+#: A frame that marks the clause as reasoning: a verb of believing or
+#: concluding, or "clear/sure that" (Palmer 2001, 2.2.1: epistemic "must" is
+#: a deduction, and the deduction is often framed this way): "assumes as a
+#: hypothesis that the dependence must be complete", "'tis clear that all
+#: the good must be happy", "what, it is evident, must be the results".
+_INFERENCE_FRAME = re.compile(
+    r"\b(?:assumes?|assumed|assuming|believes?|believed|believing|think|thinks|thought|"
+    r"supposes?|supposed|supposing|concludes?|concluded|concluding|infers?|inferred|"
+    r"reason\s+thus|takes?\s+it\s+on\s+faith|of\s+course|"
+    r"(?:clear|evident|obvious|certain|sure|plain)\s*(?:,|,?\s+that\b))",
+    re.IGNORECASE,
+)
+#: A reason given for the conclusion: "must be happy for the very reason
+#: that they are good", "must be the other because she has no choice".
+_REASON_AFTER = re.compile(
+    r"^[^.;:!?]*?\b(?:because|since|for\s+the\s+(?:very\s+)?reason)\b", re.IGNORECASE
+)
+#: Degree words before the adjective: "her district must be very proud". A
+#: requirement is met or not; a degree of a state is inferred (Coates 1983).
+_DEGREE_BEFORE_ADJ = frozenset(
+    {"very", "quite", "extremely", "truly", "really", "deeply", "terribly", "awfully", "most"}
+)
+#: "how miserable those must be": an exclamation about a state.
+_HOW_EXCLAIM = re.compile(r"\bhow\s+\w+\s+(?:[\w'’]+\s+){0,3}$", re.IGNORECASE)
+
+
+def must_goal_after(text: str, b: int) -> bool:
+    """A goal clause follows the "must" in its sentence (root "must")."""
+    return bool(_GOAL_AFTER.match(text[b : b + 240]))
+
+
+def must_be_inference(text: str, a: int, b: int, modal, be, comp) -> bool:
+    """Whether "must be" + ``comp`` (the first word after "be" that is not
+    an adverb) concludes something, Coates' and Palmer's epistemic "must".
+
+    Counted: a progressive ("must be joking"); an it/there/this/that subject
+    ("it must be history", "there must be sin somewhere"); a noun phrase
+    that identifies the subject ("Kuzmich must be the prolific author", "the
+    government must be a weak one"); an adjective with a degree word ("must
+    be very proud"), inside a frame of reasoning ("assuming that the deity
+    must be non-existent") or with a reason after it ("must be happy for the
+    very reason that"). Not counted: anything else, so a third-person
+    subject with a plain adjective ("allegory must be unequivocal") states
+    what is required of it, and a goal after the "must" ("must be familiar
+    with systems if they are to assist") makes it a requirement too."""
+    if must_goal_after(text, b):
+        return False
+    if comp.tag_ == "VBG":
+        return True  # "she must be joking"
+    # The subject nearest before the modal: a parse can hang two subjects
+    # on one "be" ("this treatment ..., for momentous it must be, ...").
+    subjects = [
+        c
+        for c in (*be.children, *modal.head.children)
+        if c.dep_ in {"nsubj", "nsubjpass", "expl"} and c.i < modal.i
+    ]
+    subj = max(subjects, key=lambda c: c.i) if subjects else None
+    if (subj.lower_ if subj is not None else "") in _INFERENCE_SUBJECTS:
+        return True
+    doc = comp.doc
+    nxt = doc[comp.i + 1] if comp.i + 1 < len(doc) else None
+    if comp.pos_ in {"NOUN", "PROPN"} and nxt is not None and nxt.tag_ == "VBN":
+        return False  # "the plane must now be emergency landed": a passive
+    if comp.pos_ in {"DET", "NOUN", "PROPN", "PRON", "NUM"}:
+        return True  # identifies the subject: "must be the ecological other"
+    if comp.i > 0 and doc[comp.i - 1].lower_ in _DEGREE_BEFORE_ADJ:
+        return True
+    sent_before = text[_sentence_start_offset(text, a) : a]
+    if _INFERENCE_FRAME.search(sent_before) or _HOW_EXCLAIM.search(sent_before):
+        return True
+    return bool(_REASON_AFTER.match(text[b : b + 240]))
+
+
+#: Booster adverbs that also grade a word ("clearly present", "almost
+#: certainly").
+_CLAUSE_ADVERBS = frozenset(
+    {"clearly", "obviously", "evidently", "certainly", "surely", "undoubtedly", "definitely",
+     "plainly", "manifestly"}
+)  # fmt: skip
+#: "almost certainly", "nearly certainly": the approximator lowers the
+#: certainty, so the pair is a hedged form (both labellers; Hyland 2005
+#: counts approximators as hedges).
+_APPROXIMATING = frozenset({"almost", "nearly", "virtually", "practically"})
+#: Frequency adverbs: "a property sometimes clearly present" describes how
+#: often and how plainly a property shows, not how sure the writer is.
+_FREQUENCY_BEFORE = frozenset(
+    {"sometimes", "usually", "often", "always", "seldom", "rarely", "occasionally", "never"}
+)
+#: "it is clear whether students are meeting them": "clear" means
+#: determinable, an indirect question follows, and nothing is asserted.
+_INDIRECT_QUESTION = frozenset({"whether", "if", "how"})
+#: "the trauma that is evident throughout the sections": in a relative
+#: clause with a place after it, "evident" means visible there.
+_PLACE_PREPS = frozenset({"throughout", "in", "within", "across", "among", "on"})
+
+
+def _booster_seventh_round(text: str, a: int, b: int, w: str, toks) -> bool:
+    if w in _CLAUSE_ADVERBS:
+        prev = _before(text, a, 1)
+        if prev and prev[0] in _APPROXIMATING:
+            return True  # "you've almost certainly seen one"
+        if prev and prev[0] in _FREQUENCY_BEFORE:
+            return True  # "a property sometimes clearly present"
+        # "for clearly pleasant or unpleasant stimuli": the adverb grades a
+        # choice between two adjectives (a degree subjunct, Quirk et al.
+        # 1985, 8.104); it cannot assert one of them.
+        nxt = _after(text, b, 3)
+        if len(nxt) >= 3 and nxt[1] == "or":
+            tok = toks.get(a) if toks is not None else None
+            if tok is None:
+                return nxt[2].startswith(("un", "in", "non", "dis")) and nxt[2].endswith(nxt[0])
+            doc = tok.doc
+            if (
+                tok.i + 3 < len(doc)
+                and doc[tok.i + 1].pos_ == "ADJ"
+                and doc[tok.i + 3].pos_ == "ADJ"
+            ):
+                return True
+    if w == "is clear":
+        nxt = _after(text, b, 1)
+        return bool(nxt) and nxt[0] in _INDIRECT_QUESTION
+    if w == "is evident":
+        prev = _before(text, a, 1)
+        nxt = _after(text, b, 1)
+        return bool(prev and nxt) and prev[0] in {"that", "which"} and nxt[0] in _PLACE_PREPS
     return False
