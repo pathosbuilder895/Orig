@@ -1,0 +1,177 @@
+[
+ {
+  "code": "additive_ratio",
+  "drawn": 40,
+  "right": 37,
+  "wrong": 3,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.925,
+  "interval": [
+   0.801,
+   0.974
+  ],
+  "verdict": "pass",
+  "wrong_examples": [
+   "Ingram Micro Citrix technician Robert, whom is [[also]] our Juniper lead, had mentioned on how he has had a recent demand on both his Citrix and Juniper lines for clustered virtual VPN appliances.",
+   "[[Besides]] niche films, the most popular indie films are made by the directors already named: Coens, Sayles, and Soderbergh.",
+   "The 2018 Crosstrek was on fire in April [[as well]] being one of the five hottest selling new cars in America."
+  ]
+ },
+ {
+  "code": "appeal_to_authority_density",
+  "drawn": 40,
+  "right": 35,
+  "wrong": 4,
+  "unsure": 0,
+  "split": 1,
+  "unlabelled": 0,
+  "rate": 0.8974358974358975,
+  "interval": [
+   0.764,
+   0.959
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "There is a moment in The Strange where Maria offers to marry Meursault and he [[explains]], “that it had no importance really, but, if it would give her pleasure, we could get married right away.",
+   "Wiglaf [[explains]] that they will be wiped from the face of the earth by their enemies because of the willfulness of Beowulf: Against Grendal and his mother, Beowulf had to fight alone.",
+   "The wilderness isn’t a space where Connie can go, and [[as suggested by]] the creation of groups like the Camp Fire Girls and the Fresh Air Charity, all interactions of urban children and the wilderness need to be monitored and have the goal of developing the subjects as environmentalists, ot..."
+  ]
+ },
+ {
+  "code": "assertion_density",
+  "drawn": 40,
+  "right": 31,
+  "wrong": 9,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.775,
+  "interval": [
+   0.625,
+   0.877
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "Although there is a lack of clear citation and consensus among the writings of the early church fathers, the identification of James, the brother of Jesus, as the author was \"almost [[certainly]]\" the reason for the early church's canonization of the epistle.",
+   "These benchmarks are aligned with the activities during the curriculum in such a way that it [[is clear]] whether students are meeting them or not.",
+   "Cultural trauma takes prevalence in decolonization, and this trauma leads to the psychological trauma that [[is evident]] throughout the “On Violence” and “Colonial War and Mental Disorders” sections of The Wretched of the Earth."
+  ]
+ },
+ {
+  "code": "comma_splice_rate",
+  "drawn": 2,
+  "right": 1,
+  "wrong": 1,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.5,
+  "interval": [
+   0.095,
+   0.905
+  ],
+  "verdict": "too few",
+  "wrong_examples": [
+   "[[There are many variables at play and reasonably-speaking, there’s no real way to know how many hours the critics are actually working and whether or not they are utilizing all of the resources available to make it worth their while.]]"
+  ]
+ },
+ {
+  "code": "epistemic_certainty_ratio",
+  "drawn": 40,
+  "right": 29,
+  "wrong": 10,
+  "unsure": 0,
+  "split": 1,
+  "unlabelled": 0,
+  "rate": 0.7435897435897436,
+  "interval": [
+   0.589,
+   0.854
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "These benchmarks are aligned with the activities during the curriculum in such a way that it [[is clear]] whether students are meeting them or not.",
+   "Cultural trauma takes prevalence in decolonization, and this trauma leads to the psychological trauma that [[is evident]] throughout the “On Violence” and “Colonial War and Mental Disorders” sections of The Wretched of the Earth.",
+   "In general, technological training is important for staff as well as users — the former [[must]] be familiar with systems if they are to assist the latter."
+  ]
+ },
+ {
+  "code": "hedging_density",
+  "drawn": 40,
+  "right": 36,
+  "wrong": 3,
+  "unsure": 0,
+  "split": 1,
+  "unlabelled": 0,
+  "rate": 0.9230769230769231,
+  "interval": [
+   0.797,
+   0.973
+  ],
+  "verdict": "pass",
+  "wrong_examples": [
+   "Not all accounts that [[seem]] to contradict do.",
+   "They insist that since the Pact was the only thing “which had previously joined Pridnestrovie with Moldova, the country's declaration of independence implicitly ruled out any claim it [[might]] have to Pridnestrovian territory under international law.”.",
+   "A cylinder of large, even, white blocks [[partially]] encircles its glass exterior and visually divides the base of the rotunda from the dome."
+  ]
+ },
+ {
+  "code": "paragraph_topic_position",
+  "drawn": 40,
+  "right": 38,
+  "wrong": 2,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.95,
+  "interval": [
+   0.835,
+   0.986
+  ],
+  "verdict": "pass",
+  "wrong_examples": [
+   "[[Everyone enjoys a good movie, book, or song from time to time.]]",
+   "[[I could tell Mikhailo was home by the small mound of Turkish coffee grounds on the plate next to a spent cigarette butt.]]"
+  ]
+ },
+ {
+  "code": "polysyndeton_ratio",
+  "drawn": 6,
+  "right": 5,
+  "wrong": 1,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.8333333333333334,
+  "interval": [
+   0.436,
+   0.97
+  ],
+  "verdict": "too few",
+  "wrong_examples": [
+   "The scenes with Damon and Driver are shot expertly and capture the ins and [[outs and ups and downs]] of a relationship expertly."
+  ]
+ },
+ {
+  "code": "source_integration_style",
+  "drawn": 40,
+  "right": 26,
+  "wrong": 10,
+  "unsure": 1,
+  "split": 3,
+  "unlabelled": 0,
+  "rate": 0.7222222222222222,
+  "interval": [
+   0.56,
+   0.842
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "[[In The Hero Within, Carol Pearson explains that the warrior archetype drives us toward our own competence and power. It pushes us to be able to earn our own living, stand our own ground, and take pride in our achievements.]]",
+   "[[History.com states that one of the lesser-known roles women played in the war effort was provided by the Women’s Airforce Service Pilots, or WASPs. These women, each of whom had obtained their pilot’s license prior to service beforehand, became the first women to fly American military aircraft.]]",
+   "[[Ray demonstrates how the ecological subject, “whose aim is to save the world from ecological crisis,” discriminates against ecological others, who are in contrast “often those from whose poor decisions and reckless activities the world ostensibly needs to be saved”. These kinds of defiant ideologies are embodied by people with disabilities, Native American, and immigrants according to Ray because their ideas about the environment and how they relate to it don’t align with the motivations of traditional environmentalism, which wants to preserve the wilderness in order to recreate “the experience of the frontier encounter”.]]"
+  ]
+ }
+]
