@@ -45,11 +45,23 @@ _AUTHORS = {
     "fed_jay": "jay",
 }
 HOLDOUT_AUTHORS = frozenset({"lincoln", "madison", "seminary_03", "seminary_07", "seminary_10"})
+# Writers never looked at while the rules were written (split ``fresh``): the
+# public-domain authors of validation/public_authors/ who are not also in
+# validation/corpus/. The holdout above was used once for the 2026-12-07
+# report, so fixes made after it are judged on these instead. Their file
+# names are "<author>/<file>", read from FRESH_CORPUS.
+FRESH_CORPUS = ROOT / "validation" / "public_authors" / "corpus"
+FRESH_AUTHORS = frozenset(
+    {"augustine", "boethius", "chesterton", "edwards", "emerson", "james", "kempis", "mill",
+     "newman", "thoreau"}
+)
 PAPERS_PER_AUTHOR = 8  # so one prolific author cannot dominate a habit
 CONTEXT_CHARS = 220  # passage shown either side when the sentence is long
 
 
 def author_of(name: str) -> str | None:
+    if "/" in name:
+        return name.split("/", 1)[0]
     if name.startswith("seminary_"):
         return "_".join(name.split("_")[:2])
     for prefix, author in _AUTHORS.items():
@@ -58,7 +70,19 @@ def author_of(name: str) -> str | None:
     return None
 
 
+def paper_path(name: str) -> Path:
+    """Where a paper named in an item lives."""
+    return (FRESH_CORPUS if "/" in name else CORPUS) / name
+
+
 def papers(split: str) -> list[Path]:
+    if split == "fresh":
+        return [
+            path
+            for author in sorted(FRESH_AUTHORS)
+            for path in sorted((FRESH_CORPUS / author).glob("*.txt"))
+            if not path.name.startswith("_")
+        ]
     out = []
     for path in sorted(CORPUS.glob("*.txt")):
         author = author_of(path.name)
@@ -67,6 +91,13 @@ def papers(split: str) -> list[Path]:
         if (author in HOLDOUT_AUTHORS) == (split == "holdout"):
             out.append(path)
     return out
+
+
+def paper_name(path: Path) -> str:
+    """A paper's name in items: the file name, or "<author>/<file>" for fresh writers."""
+    if path.parent.parent == FRESH_CORPUS:
+        return f"{path.parent.name}/{path.name}"
+    return path.name
 
 
 def item_id(paper: str, code: str, start: int, end: int) -> str:
@@ -92,7 +123,7 @@ def draw(
     rng = random.Random(seed)
     by_author: dict[str, list[Path]] = {}
     for path in papers(split):
-        by_author.setdefault(author_of(path.name), []).append(path)
+        by_author.setdefault(author_of(paper_name(path)), []).append(path)
     chosen = []
     for author in sorted(by_author):  # the same number of papers from every author
         rng.shuffle(by_author[author])
@@ -101,6 +132,7 @@ def draw(
     with ff.measuring(measurement):
         for path in chosen:
             text = path.read_text()
+            name = paper_name(path)
             for code, spec in ev.LOCATABLE.items():
                 if codes and code not in codes:
                     continue
@@ -110,11 +142,11 @@ def draw(
                 for place in reading.places:
                     pool.setdefault(code, []).append(
                         {
-                            "id": item_id(path.name, code, place.start, place.end),
+                            "id": item_id(name, code, place.start, place.end),
                             "code": code,
                             "what": spec.what,
-                            "paper": path.name,
-                            "author": author_of(path.name),
+                            "paper": name,
+                            "author": author_of(name),
                             "start": place.start,
                             "end": place.end,
                             "marked": text[place.start : place.end],
@@ -147,7 +179,7 @@ def draw(
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--measurement", default="v1", choices=sorted(ff.MEASUREMENTS))
-    ap.add_argument("--split", default="dev", choices=["dev", "holdout"])
+    ap.add_argument("--split", default="dev", choices=["dev", "holdout", "fresh"])
     ap.add_argument("--per-habit", type=int, default=40)
     ap.add_argument("--seed", type=int, default=20261207)
     ap.add_argument("--code", action="append", help="only these habits (repeatable)")

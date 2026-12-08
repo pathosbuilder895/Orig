@@ -19,7 +19,7 @@ from collections import defaultdict
 from original import evidence as ev
 from original.features import feature_flags as ff
 
-from .sample import CORPUS
+from .sample import paper_path
 from .score import load_key
 
 
@@ -27,7 +27,7 @@ def marked_places(measurement: str, papers: set[str], codes: set[str]) -> set[tu
     out = set()
     with ff.measuring(measurement):
         for name in sorted(papers):
-            text = (CORPUS / name).read_text()
+            text = paper_path(name).read_text()
             for code in codes:
                 reading = ev.read_paper(text, code)
                 for place in (reading.places or ()) if reading else ():
