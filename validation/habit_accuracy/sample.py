@@ -118,11 +118,19 @@ def passage(text: str, place: ev.Place) -> str:
 
 
 def draw(
-    measurement: str, split: str, per_habit: int, seed: int, codes=None, per_author=None
+    measurement: str,
+    split: str,
+    per_habit: int,
+    seed: int,
+    codes=None,
+    per_author=None,
+    exclude_papers=frozenset(),
 ) -> list[dict]:
     rng = random.Random(seed)
     by_author: dict[str, list[Path]] = {}
     for path in papers(split):
+        if paper_name(path) in exclude_papers:
+            continue
         by_author.setdefault(author_of(paper_name(path)), []).append(path)
     chosen = []
     for author in sorted(by_author):  # the same number of papers from every author
@@ -184,10 +192,26 @@ def main(argv=None) -> None:
     ap.add_argument("--seed", type=int, default=20261207)
     ap.add_argument("--code", action="append", help="only these habits (repeatable)")
     ap.add_argument("--papers-per-author", type=int, default=PAPERS_PER_AUTHOR)
+    ap.add_argument(
+        "--exclude-papers-in",
+        action="append",
+        default=[],
+        help="items file whose papers are left out, so a re-check reads unseen papers",
+    )
     ap.add_argument("--out", required=True)
     args = ap.parse_args(argv)
+    seen = set()
+    for path in args.exclude_papers_in:
+        with open(path) as fh:
+            seen.update(json.loads(line)["paper"] for line in fh if line.strip())
     items = draw(
-        args.measurement, args.split, args.per_habit, args.seed, args.code, args.papers_per_author
+        args.measurement,
+        args.split,
+        args.per_habit,
+        args.seed,
+        args.code,
+        args.papers_per_author,
+        frozenset(seen),
     )
     with open(args.out, "w") as fh:
         for item in items:
