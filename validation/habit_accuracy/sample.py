@@ -13,7 +13,9 @@ need labels.
 
 Authors are split once, by name, into ``dev`` (used while fixing rules) and
 ``holdout`` (looked at only for the final before/after report), so a rule is
-never tuned on the papers it is judged on.
+never tuned on the papers it is judged on. ``fresh`` and ``fresh3`` are later
+sources of writers no rule was developed on (see FRESH_AUTHORS and
+FRESH3_CORPUS).
 
     .venv/bin/python -m validation.habit_accuracy.sample --measurement v1 \\
         --split dev --per-habit 40 --out /tmp/items_v1_dev.jsonl
@@ -52,14 +54,35 @@ HOLDOUT_AUTHORS = frozenset({"lincoln", "madison", "seminary_03", "seminary_07",
 # names are "<author>/<file>", read from FRESH_CORPUS.
 FRESH_CORPUS = ROOT / "validation" / "public_authors" / "corpus"
 FRESH_AUTHORS = frozenset(
-    {"augustine", "boethius", "chesterton", "edwards", "emerson", "james", "kempis", "mill",
-     "newman", "thoreau"}
+    {
+        "augustine",
+        "boethius",
+        "chesterton",
+        "edwards",
+        "emerson",
+        "james",
+        "kempis",
+        "mill",
+        "newman",
+        "thoreau",
+    }
 )
+# Writers for split ``fresh3``: the ``fresh`` split was used up (rules were
+# developed on items_fs3_fresh.jsonl and items_fs3_fresh2.jsonl), so the next
+# check reads the Riddell-Juola participants' own earlier writing (CC0 1.0,
+# validation/adversarial/corpus/riddell_juola/PROVENANCE.md): 65 present-day
+# writers, many of them course essays that quote and cite sources, never read
+# while the habit rules were written. Paper names are
+# "riddell_juola/<participant>/<file>" and the author is "rj_<participant>".
+FRESH3_CORPUS = ROOT / "validation" / "adversarial" / "corpus" / "riddell_juola" / "baselines"
+FRESH3_PREFIX = "riddell_juola/"
 PAPERS_PER_AUTHOR = 8  # so one prolific author cannot dominate a habit
 CONTEXT_CHARS = 220  # passage shown either side when the sentence is long
 
 
 def author_of(name: str) -> str | None:
+    if name.startswith(FRESH3_PREFIX):
+        return "rj_" + name.split("/")[1]
     if "/" in name:
         return name.split("/", 1)[0]
     if name.startswith("seminary_"):
@@ -72,10 +95,14 @@ def author_of(name: str) -> str | None:
 
 def paper_path(name: str) -> Path:
     """Where a paper named in an item lives."""
+    if name.startswith(FRESH3_PREFIX):
+        return FRESH3_CORPUS / name[len(FRESH3_PREFIX) :]
     return (FRESH_CORPUS if "/" in name else CORPUS) / name
 
 
 def papers(split: str) -> list[Path]:
+    if split == "fresh3":
+        return sorted(FRESH3_CORPUS.glob("*/*.txt"))
     if split == "fresh":
         return [
             path
@@ -95,6 +122,8 @@ def papers(split: str) -> list[Path]:
 
 def paper_name(path: Path) -> str:
     """A paper's name in items: the file name, or "<author>/<file>" for fresh writers."""
+    if path.parent.parent == FRESH3_CORPUS:
+        return f"{FRESH3_PREFIX}{path.parent.name}/{path.name}"
     if path.parent.parent == FRESH_CORPUS:
         return f"{path.parent.name}/{path.name}"
     return path.name
@@ -187,7 +216,7 @@ def draw(
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--measurement", default="v1", choices=sorted(ff.MEASUREMENTS))
-    ap.add_argument("--split", default="dev", choices=["dev", "holdout", "fresh"])
+    ap.add_argument("--split", default="dev", choices=["dev", "holdout", "fresh", "fresh3"])
     ap.add_argument("--per-habit", type=int, default=40)
     ap.add_argument("--seed", type=int, default=20261207)
     ap.add_argument("--code", action="append", help="only these habits (repeatable)")
