@@ -13319,3 +13319,215 @@
 {"id": "c252e11493ab2e86", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
 {"id": "52eb0209e839021e", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
 {"id": "2e9583910be3ff9b", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
+{"id": "ce2f1963a68ae7aa", "label": "yes", "by": "A", "why": "two independent clauses joined by comma only"}
+{"id": "41d8fc98d7825184", "label": "yes", "by": "A", "why": "two independent clauses joined by comma only"}
+{"id": "d31b0f6de7fba926", "label": "no", "by": "A", "why": "one clause plus absolute phrase and parenthetical"}
+{"id": "317e6a1ad5bfb412", "label": "yes", "by": "A", "why": "two independent clauses joined by comma only"}
+{"id": "adead3a7d505b1b3", "label": "no", "by": "A", "why": "second part is absolute/participial phrase, not a clause"}
+{"id": "9c39fc6b4692126e", "label": "no", "by": "A", "why": "second part is absolute/participial phrase, not a clause"}
+{"id": "90cab304018c9bf2", "label": "yes", "by": "A", "why": "two independent clauses joined by comma only"}
+{"id": "c474949e96719e0b", "label": "yes", "by": "A", "why": "two independent clauses joined by comma only"}
+{"id": "828cf421315b8fc5", "label": "no", "by": "A", "why": "'only' acts as conjunction meaning 'but'; acceptable"}
+{"id": "def87283edcb21f8", "label": "yes", "by": "A", "why": "two independent clauses joined by comma only"}
+{"id": "81f1a9803d902a02", "label": "yes", "by": "A", "why": "two independent clauses joined by comma only"}
+{"id": "02425809d40d624c", "label": "yes", "by": "A", "why": "two independent clauses joined by comma only"}
+{"id": "84e5d17530078ca1", "label": "yes", "by": "A", "why": "two independent clauses joined by comma only"}
+{"id": "e59b08700145b603", "label": "no", "by": "A", "why": "second part shares subject; compound predicate"}
+{"id": "ee90ea201cfa876d", "label": "no", "by": "A", "why": "second part is absolute/participial phrase, not a clause"}
+{"id": "68f3918222d381bf", "label": "yes", "by": "A", "why": "two independent clauses joined by comma only"}
+{"id": "788ca9466be212db", "label": "yes", "by": "A", "why": "two independent clauses joined by comma only"}
+{"id": "13d045034ce8e4e6", "label": "no", "by": "A", "why": "'only' acts as conjunction meaning 'but'; acceptable"}
+{"id": "4ff08d9586ec339e", "label": "yes", "by": "A", "why": "two independent clauses joined by comma only"}
+{"id": "44e43af745fdfb26", "label": "yes", "by": "A", "why": "two independent clauses joined by comma only"}
+{"id": "62ea304473dc6b67", "label": "yes", "by": "A", "why": "two independent clauses joined by comma only"}
+{"id": "080a27c69a9bb08e", "label": "yes", "by": "A", "why": "two independent clauses joined by comma only"}
+{"id": "35ca939fe2882c1c", "label": "no", "by": "A", "why": "first part is a verbless fragment, not a sentence"}
+{"id": "af657b19d7d185fd", "label": "no", "by": "A", "why": "second part is absolute/participial phrase, not a clause"}
+{"id": "e4fba706d536100c", "label": "yes", "by": "A", "why": "two independent clauses joined by comma only"}
+{"id": "61a3e33bc3a41aa3", "label": "no", "by": "A", "why": "'only' acts as conjunction meaning 'but'; acceptable"}
+{"id": "bc51c6deb81b60b1", "label": "yes", "by": "A", "why": "two independent clauses joined by comma only"}
+{"id": "2ba8a0042f41e801", "label": "yes", "by": "A", "why": "two independent clauses joined by comma only"}
+{"id": "8e92661f1030ff57", "label": "yes", "by": "A", "why": "two independent clauses joined by comma only"}
+{"id": "bf5d46085fe7514a", "label": "yes", "by": "A", "why": "two independent clauses joined by comma only"}
+{"id": "7ee222a2ff41161c", "label": "no", "by": "A", "why": "second part is absolute/participial phrase, not a clause"}
+{"id": "70c8336d60140ba6", "label": "yes", "by": "A", "why": "two independent clauses joined by comma only"}
+{"id": "14c867647a78b381", "label": "yes", "by": "A", "why": "two independent clauses joined by comma only"}
+{"id": "13eae8730e73adb0", "label": "yes", "by": "A", "why": "two independent clauses joined by comma only"}
+{"id": "36af6fee2b956d49", "label": "no", "by": "A", "why": "thought plus reporting tag, like dialogue attribution"}
+{"id": "d6941702ff60621e", "label": "yes", "by": "A", "why": "two independent clauses joined by comma only"}
+{"id": "bcaa43e953c5bab7", "label": "no", "by": "A", "why": "second part is absolute/participial phrase, not a clause"}
+{"id": "7512aab834af6fa6", "label": "no", "by": "A", "why": "second part is absolute/participial phrase, not a clause"}
+{"id": "39ab88b5d98922fd", "label": "yes", "by": "A", "why": "two independent clauses joined by comma only"}
+{"id": "a4cfb64d138daea4", "label": "yes", "by": "A", "why": "two independent clauses joined by comma only"}
+{"id": "abd772fd8952563f", "label": "yes", "by": "A", "why": "two independent clauses joined by comma only"}
+{"id": "21d1acc5fe1c1e21", "label": "yes", "by": "A", "why": "two independent clauses joined by comma only"}
+{"id": "3fde36f043c6fa16", "label": "no", "by": "A", "why": "second part is absolute/participial phrase, not a clause"}
+{"id": "3ebfbe734ccb4b59", "label": "yes", "by": "A", "why": "two independent clauses joined by comma only"}
+{"id": "1776ae55992838c2", "label": "yes", "by": "A", "why": "two independent clauses joined by comma only"}
+{"id": "2e32b410c9c4b2da", "label": "yes", "by": "A", "why": "two independent clauses joined by comma only"}
+{"id": "66749ab413ccfa34", "label": "yes", "by": "A", "why": "two independent clauses joined by comma only"}
+{"id": "cfa02930da38eb50", "label": "no", "by": "A", "why": "second part is absolute/participial phrase, not a clause"}
+{"id": "f881960a5aec358f", "label": "yes", "by": "A", "why": "two independent clauses joined by comma only"}
+{"id": "2479db510486d425", "label": "yes", "by": "A", "why": "two independent clauses joined by comma only"}
+{"id": "4eca52ae78ffe6da", "label": "yes", "by": "A", "why": "two independent clauses joined by comma only"}
+{"id": "330e5751a2771b7a", "label": "yes", "by": "A", "why": "two independent clauses joined by comma only"}
+{"id": "b398fc64888637db", "label": "yes", "by": "A", "why": "two independent clauses joined by comma only"}
+{"id": "d8f20f1bae7a9cda", "label": "yes", "by": "A", "why": "two independent clauses joined by comma only"}
+{"id": "ef6a66efac7c14a7", "label": "yes", "by": "A", "why": "two independent clauses joined by comma only"}
+{"id": "d607265bc3a53264", "label": "yes", "by": "A", "why": "two independent clauses joined by comma only"}
+{"id": "eeb8a259772a722a", "label": "yes", "by": "A", "why": "two independent clauses joined by comma only"}
+{"id": "0c1c0c9c0e7b588a", "label": "yes", "by": "A", "why": "two independent clauses joined by comma only"}
+{"id": "346997676de37fd5", "label": "yes", "by": "A", "why": "two independent clauses joined by comma only"}
+{"id": "a5b89dc9269f6f33", "label": "yes", "by": "A", "why": "two independent clauses joined by comma only"}
+{"id": "a3497201fd2517cc", "label": "yes", "by": "A", "why": "two independent clauses joined by comma only"}
+{"id": "9aac6f470188b003", "label": "yes", "by": "A", "why": "two independent clauses joined by comma only"}
+{"id": "4255c2556e57eb0e", "label": "yes", "by": "A", "why": "two independent clauses joined by comma only"}
+{"id": "30f39bb43c588302", "label": "yes", "by": "A", "why": "two independent clauses joined by comma only"}
+{"id": "85c69f6feed254f3", "label": "yes", "by": "A", "why": "two independent clauses joined by comma only"}
+{"id": "b123bb02221bd12e", "label": "yes", "by": "A", "why": "two independent clauses joined by comma only"}
+{"id": "4925cfac0a52389b", "label": "yes", "by": "A", "why": "two independent clauses joined by comma only"}
+{"id": "47921b1b1d3c9d49", "label": "yes", "by": "A", "why": "two independent clauses joined by comma only"}
+{"id": "31a70bce4050616b", "label": "yes", "by": "A", "why": "two independent clauses joined by comma only"}
+{"id": "bd9ff0f2eaa77ffc", "label": "yes", "by": "A", "why": "two independent clauses joined by comma only"}
+{"id": "777d2757985ff18c", "label": "yes", "by": "A", "why": "series of three+ items joined by repeated and/or"}
+{"id": "a78d27cd3bad3ab6", "label": "yes", "by": "A", "why": "series of three+ items joined by repeated and/or"}
+{"id": "d8c4cdc50739045b", "label": "yes", "by": "A", "why": "series of three+ items joined by repeated and/or"}
+{"id": "1c4daedde4eaa25b", "label": "yes", "by": "A", "why": "series of three+ items joined by repeated and/or"}
+{"id": "67e4604c6421dc09", "label": "yes", "by": "A", "why": "series of three+ items joined by repeated and/or"}
+{"id": "9ed7bb309d891f1c", "label": "yes", "by": "A", "why": "series of three+ items joined by repeated and/or"}
+{"id": "199a5822999e68aa", "label": "yes", "by": "A", "why": "series of three+ items joined by repeated and/or"}
+{"id": "139b02417c4c416c", "label": "yes", "by": "A", "why": "series of three+ items joined by repeated and/or"}
+{"id": "dc8cb3c4b634c60e", "label": "yes", "by": "A", "why": "series of three+ items joined by repeated and/or"}
+{"id": "5209300b129bf6b2", "label": "yes", "by": "A", "why": "series of three+ items joined by repeated and/or"}
+{"id": "dbabaf5d2bff92be", "label": "yes", "by": "A", "why": "series of three+ items joined by repeated and/or"}
+{"id": "b20927403db325b2", "label": "no", "by": "A", "why": "'Bait and Tackle' is a name; only two items"}
+{"id": "24a0cd1c703abc61", "label": "yes", "by": "A", "why": "series of three+ items joined by repeated and/or"}
+{"id": "cecd3dd2806bb8dd", "label": "yes", "by": "A", "why": "series of three+ items joined by repeated and/or"}
+{"id": "17e5f39604ba1cf4", "label": "yes", "by": "A", "why": "series of three+ items joined by repeated and/or"}
+{"id": "8dc8ec2271b32ba3", "label": "yes", "by": "A", "why": "series of three+ items joined by repeated and/or"}
+{"id": "ba5eea1e92ae9010", "label": "yes", "by": "A", "why": "series of three+ items joined by repeated and/or"}
+{"id": "9798d2d6e341ad8a", "label": "yes", "by": "A", "why": "series of three+ items joined by repeated and/or"}
+{"id": "1ac5894201afb125", "label": "yes", "by": "A", "why": "series of three+ items joined by repeated and/or"}
+{"id": "c7b64bcb52aa17e7", "label": "yes", "by": "A", "why": "series of three+ items joined by repeated and/or"}
+{"id": "bd61025872c88c7b", "label": "yes", "by": "A", "why": "series of three+ items joined by repeated and/or"}
+{"id": "33565c089e8ea845", "label": "yes", "by": "A", "why": "series of three+ items joined by repeated and/or"}
+{"id": "4dbf1cf697d9db6a", "label": "yes", "by": "A", "why": "series of three+ items joined by repeated and/or"}
+{"id": "f810190ba28ba780", "label": "yes", "by": "A", "why": "series of three+ items joined by repeated and/or"}
+{"id": "12de57ef9042279f", "label": "yes", "by": "A", "why": "series of three+ items joined by repeated and/or"}
+{"id": "959687de8e9bbc08", "label": "no", "by": "A", "why": "spans dialogue and narration; clauses, not a list"}
+{"id": "7c4e87c62398e98b", "label": "no", "by": "A", "why": "garbled clauses at different levels; not a list"}
+{"id": "641cae2d2a517112", "label": "yes", "by": "A", "why": "series of three+ items joined by repeated and/or"}
+{"id": "11a176482c72ac7b", "label": "yes", "by": "A", "why": "series of three+ items joined by repeated and/or"}
+{"id": "be35b27f8973cae5", "label": "no", "by": "A", "why": "mixed comma/and clause chain, not repeated-and list"}
+{"id": "198c80c467f279db", "label": "no", "by": "A", "why": "spans dialogue and narration; clauses, not a list"}
+{"id": "8a73911e0783a209", "label": "yes", "by": "A", "why": "series of three+ items joined by repeated and/or"}
+{"id": "71c1b165f691eac5", "label": "no", "by": "A", "why": "'Bait and Tackle' is a name; only two items"}
+{"id": "d12a67a1b94bab05", "label": "no", "by": "A", "why": "mixed comma/and clause chain, not repeated-and list"}
+{"id": "8d1721b970e6cc65", "label": "no", "by": "A", "why": "mixed comma/and clause chain, not repeated-and list"}
+{"id": "451098dfcc798b5a", "label": "no", "by": "A", "why": "spans dialogue and narration; clauses, not a list"}
+{"id": "ce2f1963a68ae7aa", "label": "yes", "by": "B", "why": "two independent clauses joined by comma only"}
+{"id": "41d8fc98d7825184", "label": "yes", "by": "B", "why": "two independent clauses joined by comma only"}
+{"id": "d31b0f6de7fba926", "label": "no", "by": "B", "why": "second part is absolute/participial phrase, not a clause"}
+{"id": "317e6a1ad5bfb412", "label": "yes", "by": "B", "why": "two independent clauses joined by comma only"}
+{"id": "adead3a7d505b1b3", "label": "no", "by": "B", "why": "second part is absolute/participial phrase, not a clause"}
+{"id": "9c39fc6b4692126e", "label": "no", "by": "B", "why": "second part is absolute phrase, no finite verb"}
+{"id": "90cab304018c9bf2", "label": "yes", "by": "B", "why": "two independent clauses joined by comma only"}
+{"id": "c474949e96719e0b", "label": "yes", "by": "B", "why": "two independent clauses joined by comma only"}
+{"id": "828cf421315b8fc5", "label": "no", "by": "B", "why": "'only' acts as conjunction meaning 'but'"}
+{"id": "def87283edcb21f8", "label": "yes", "by": "B", "why": "two independent clauses joined by comma only"}
+{"id": "81f1a9803d902a02", "label": "yes", "by": "B", "why": "two independent clauses joined by comma only"}
+{"id": "02425809d40d624c", "label": "yes", "by": "B", "why": "two independent clauses joined by comma only"}
+{"id": "84e5d17530078ca1", "label": "yes", "by": "B", "why": "two independent clauses joined by comma only"}
+{"id": "e59b08700145b603", "label": "no", "by": "B", "why": "compound predicate with elided subject"}
+{"id": "ee90ea201cfa876d", "label": "no", "by": "B", "why": "second part is absolute/participial phrase, not a clause"}
+{"id": "68f3918222d381bf", "label": "yes", "by": "B", "why": "two independent clauses joined by comma only"}
+{"id": "788ca9466be212db", "label": "yes", "by": "B", "why": "two independent clauses joined by comma only"}
+{"id": "13d045034ce8e4e6", "label": "no", "by": "B", "why": "'only' acts as conjunction meaning 'but'"}
+{"id": "4ff08d9586ec339e", "label": "yes", "by": "B", "why": "two independent clauses joined by comma only"}
+{"id": "44e43af745fdfb26", "label": "yes", "by": "B", "why": "two independent clauses joined by comma only"}
+{"id": "62ea304473dc6b67", "label": "yes", "by": "B", "why": "two independent clauses joined by comma only"}
+{"id": "080a27c69a9bb08e", "label": "yes", "by": "B", "why": "two independent clauses joined by comma only"}
+{"id": "35ca939fe2882c1c", "label": "no", "by": "B", "why": "second part is absolute/participial phrase, not a clause"}
+{"id": "af657b19d7d185fd", "label": "no", "by": "B", "why": "second part is absolute/participial phrase, not a clause"}
+{"id": "e4fba706d536100c", "label": "yes", "by": "B", "why": "two independent clauses joined by comma only"}
+{"id": "61a3e33bc3a41aa3", "label": "no", "by": "B", "why": "'only' acts as conjunction meaning 'but'"}
+{"id": "bc51c6deb81b60b1", "label": "yes", "by": "B", "why": "two independent clauses joined by comma only"}
+{"id": "2ba8a0042f41e801", "label": "yes", "by": "B", "why": "two independent clauses joined by comma only"}
+{"id": "8e92661f1030ff57", "label": "yes", "by": "B", "why": "two independent clauses joined by comma only"}
+{"id": "bf5d46085fe7514a", "label": "yes", "by": "B", "why": "two independent clauses joined by comma only"}
+{"id": "7ee222a2ff41161c", "label": "no", "by": "B", "why": "absolute phrase then 'and'-joined clause, no splice"}
+{"id": "70c8336d60140ba6", "label": "yes", "by": "B", "why": "two independent clauses joined by comma only"}
+{"id": "14c867647a78b381", "label": "yes", "by": "B", "why": "two independent clauses joined by comma only"}
+{"id": "13eae8730e73adb0", "label": "yes", "by": "B", "why": "two independent clauses joined by comma only"}
+{"id": "36af6fee2b956d49", "label": "no", "by": "B", "why": "reporting clause after thought, like dialogue tag"}
+{"id": "d6941702ff60621e", "label": "yes", "by": "B", "why": "two independent clauses joined by comma only"}
+{"id": "bcaa43e953c5bab7", "label": "no", "by": "B", "why": "second part is absolute/participial phrase, not a clause"}
+{"id": "7512aab834af6fa6", "label": "no", "by": "B", "why": "second part is absolute/participial phrase, not a clause"}
+{"id": "39ab88b5d98922fd", "label": "yes", "by": "B", "why": "two independent clauses joined by comma only"}
+{"id": "a4cfb64d138daea4", "label": "yes", "by": "B", "why": "two independent clauses joined by comma only"}
+{"id": "abd772fd8952563f", "label": "yes", "by": "B", "why": "two independent clauses joined by comma only"}
+{"id": "21d1acc5fe1c1e21", "label": "yes", "by": "B", "why": "two independent clauses joined by comma only"}
+{"id": "3fde36f043c6fa16", "label": "unsure", "by": "B", "why": "'his gaze bent' could be absolute phrase or clause"}
+{"id": "3ebfbe734ccb4b59", "label": "yes", "by": "B", "why": "two independent clauses joined by comma only"}
+{"id": "1776ae55992838c2", "label": "yes", "by": "B", "why": "two independent clauses joined by comma only"}
+{"id": "2e32b410c9c4b2da", "label": "yes", "by": "B", "why": "two independent clauses joined by comma only"}
+{"id": "66749ab413ccfa34", "label": "yes", "by": "B", "why": "two independent clauses joined by comma only"}
+{"id": "cfa02930da38eb50", "label": "no", "by": "B", "why": "second part is absolute/participial phrase, not a clause"}
+{"id": "f881960a5aec358f", "label": "yes", "by": "B", "why": "two independent clauses joined by comma only"}
+{"id": "2479db510486d425", "label": "yes", "by": "B", "why": "two independent clauses joined by comma only"}
+{"id": "4eca52ae78ffe6da", "label": "yes", "by": "B", "why": "two independent clauses joined by comma only"}
+{"id": "330e5751a2771b7a", "label": "yes", "by": "B", "why": "two independent clauses joined by comma only"}
+{"id": "b398fc64888637db", "label": "yes", "by": "B", "why": "two independent clauses joined by comma only"}
+{"id": "d8f20f1bae7a9cda", "label": "yes", "by": "B", "why": "two independent clauses joined by comma only"}
+{"id": "ef6a66efac7c14a7", "label": "yes", "by": "B", "why": "two independent clauses joined by comma only"}
+{"id": "d607265bc3a53264", "label": "yes", "by": "B", "why": "two independent clauses joined by comma only"}
+{"id": "eeb8a259772a722a", "label": "yes", "by": "B", "why": "two independent clauses joined by comma only"}
+{"id": "0c1c0c9c0e7b588a", "label": "yes", "by": "B", "why": "two independent clauses joined by comma only"}
+{"id": "346997676de37fd5", "label": "yes", "by": "B", "why": "two independent clauses joined by comma only"}
+{"id": "a5b89dc9269f6f33", "label": "yes", "by": "B", "why": "two independent clauses joined by comma only"}
+{"id": "a3497201fd2517cc", "label": "yes", "by": "B", "why": "two independent clauses joined by comma only"}
+{"id": "9aac6f470188b003", "label": "yes", "by": "B", "why": "two independent clauses joined by comma only"}
+{"id": "4255c2556e57eb0e", "label": "yes", "by": "B", "why": "two independent clauses joined by comma only"}
+{"id": "30f39bb43c588302", "label": "yes", "by": "B", "why": "two independent clauses joined by comma only"}
+{"id": "85c69f6feed254f3", "label": "yes", "by": "B", "why": "two independent clauses joined by comma only"}
+{"id": "b123bb02221bd12e", "label": "yes", "by": "B", "why": "two independent clauses joined by comma only"}
+{"id": "4925cfac0a52389b", "label": "yes", "by": "B", "why": "two independent clauses joined by comma only"}
+{"id": "47921b1b1d3c9d49", "label": "yes", "by": "B", "why": "two independent clauses joined by comma only"}
+{"id": "31a70bce4050616b", "label": "yes", "by": "B", "why": "two independent clauses joined by comma only"}
+{"id": "bd9ff0f2eaa77ffc", "label": "yes", "by": "B", "why": "two independent clauses joined by comma only"}
+{"id": "777d2757985ff18c", "label": "yes", "by": "B", "why": "series of three items joined by repeated and/or"}
+{"id": "a78d27cd3bad3ab6", "label": "yes", "by": "B", "why": "series of three items joined by repeated and/or"}
+{"id": "d8c4cdc50739045b", "label": "yes", "by": "B", "why": "series of three items joined by repeated and/or"}
+{"id": "1c4daedde4eaa25b", "label": "yes", "by": "B", "why": "series of three items joined by repeated and/or"}
+{"id": "67e4604c6421dc09", "label": "yes", "by": "B", "why": "series of three items joined by repeated and/or"}
+{"id": "9ed7bb309d891f1c", "label": "yes", "by": "B", "why": "series of three items joined by repeated and/or"}
+{"id": "199a5822999e68aa", "label": "yes", "by": "B", "why": "series of actions joined by repeated 'and'"}
+{"id": "139b02417c4c416c", "label": "yes", "by": "B", "why": "series of actions joined by repeated 'and'"}
+{"id": "dc8cb3c4b634c60e", "label": "yes", "by": "B", "why": "series of three items joined by repeated and/or"}
+{"id": "5209300b129bf6b2", "label": "yes", "by": "B", "why": "series of actions joined by repeated 'and'"}
+{"id": "dbabaf5d2bff92be", "label": "yes", "by": "B", "why": "series of actions joined by repeated 'and'"}
+{"id": "b20927403db325b2", "label": "no", "by": "B", "why": "'Bait and Tackle' is one name; only two items"}
+{"id": "24a0cd1c703abc61", "label": "yes", "by": "B", "why": "series of three items joined by repeated and/or"}
+{"id": "cecd3dd2806bb8dd", "label": "yes", "by": "B", "why": "series of three items joined by repeated and/or"}
+{"id": "17e5f39604ba1cf4", "label": "yes", "by": "B", "why": "series of three items joined by repeated and/or"}
+{"id": "8dc8ec2271b32ba3", "label": "yes", "by": "B", "why": "series of actions joined by repeated 'and'"}
+{"id": "ba5eea1e92ae9010", "label": "yes", "by": "B", "why": "series of three items joined by repeated and/or"}
+{"id": "9798d2d6e341ad8a", "label": "yes", "by": "B", "why": "series of three items joined by repeated and/or"}
+{"id": "1ac5894201afb125", "label": "yes", "by": "B", "why": "series of actions joined by repeated 'and'"}
+{"id": "c7b64bcb52aa17e7", "label": "yes", "by": "B", "why": "series of three items joined by repeated and/or"}
+{"id": "bd61025872c88c7b", "label": "yes", "by": "B", "why": "series of actions joined by repeated 'and'"}
+{"id": "33565c089e8ea845", "label": "yes", "by": "B", "why": "series of three items joined by repeated and/or"}
+{"id": "4dbf1cf697d9db6a", "label": "yes", "by": "B", "why": "series of actions joined by repeated 'and'"}
+{"id": "f810190ba28ba780", "label": "yes", "by": "B", "why": "series of three items joined by repeated and/or"}
+{"id": "12de57ef9042279f", "label": "yes", "by": "B", "why": "series of three items joined by repeated and/or"}
+{"id": "959687de8e9bbc08", "label": "no", "by": "B", "why": "clauses across quotation boundary, not a list"}
+{"id": "7c4e87c62398e98b", "label": "no", "by": "B", "why": "marked span misgroups verbs; not a coordinate series"}
+{"id": "641cae2d2a517112", "label": "yes", "by": "B", "why": "series of three items joined by repeated and/or"}
+{"id": "11a176482c72ac7b", "label": "yes", "by": "B", "why": "series of three items joined by repeated and/or"}
+{"id": "be35b27f8973cae5", "label": "no", "by": "B", "why": "clause sequence mixing commas and 'and', not repeated-and list"}
+{"id": "198c80c467f279db", "label": "no", "by": "B", "why": "clauses across quotation boundary, not a list"}
+{"id": "8a73911e0783a209", "label": "yes", "by": "B", "why": "series of three items joined by repeated and/or"}
+{"id": "71c1b165f691eac5", "label": "no", "by": "B", "why": "'Bait and Tackle' is one name; only two items"}
+{"id": "d12a67a1b94bab05", "label": "no", "by": "B", "why": "clause sequence mixing commas and 'and', not repeated-and list"}
+{"id": "8d1721b970e6cc65", "label": "no", "by": "B", "why": "clause sequence mixing commas and 'and', not repeated-and list"}
+{"id": "451098dfcc798b5a", "label": "no", "by": "B", "why": "clauses across quotation boundary, not a list"}

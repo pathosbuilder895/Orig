@@ -84,6 +84,14 @@ FRESH3_PREFIX = "riddell_juola/"
 # Paper names are "genre/<author>/<file>".
 FRESH5_CORPUS = ROOT / "validation" / "genre_2026-08" / "corpus"
 FRESH5_PREFIX = "genre/"
+# Split ``fresh7``: the PAN 2020 cross-fandom fan fiction committed for the
+# rebind study (validation/pan20_cross_fandom/corpus/: 12 present-day
+# writers, 6 texts of 2,500 words each), never read while the habit rules
+# were written. Casual modern prose, so it has the comma splices and "and
+# ... and" runs the other unread sources lacked. Paper names are
+# "pan20/<writer>/<file>" and the author is "p_<writer>".
+FRESH7_CORPUS = ROOT / "validation" / "pan20_cross_fandom" / "corpus"
+FRESH7_PREFIX = "pan20/"
 PAPERS_PER_AUTHOR = 8  # so one prolific author cannot dominate a habit
 CONTEXT_CHARS = 220  # passage shown either side when the sentence is long
 
@@ -93,6 +101,8 @@ def author_of(name: str) -> str | None:
         return "rj_" + name.split("/")[1]
     if name.startswith(FRESH5_PREFIX):
         return "g_" + name.split("/")[1]
+    if name.startswith(FRESH7_PREFIX):
+        return "p_" + name.split("/")[1]
     if "/" in name:
         return name.split("/", 1)[0]
     if name.startswith("seminary_"):
@@ -109,6 +119,8 @@ def paper_path(name: str) -> Path:
         return FRESH3_CORPUS / name[len(FRESH3_PREFIX) :]
     if name.startswith(FRESH5_PREFIX):
         return FRESH5_CORPUS / name[len(FRESH5_PREFIX) :]
+    if name.startswith(FRESH7_PREFIX):
+        return FRESH7_CORPUS / name[len(FRESH7_PREFIX) :]
     return (FRESH_CORPUS if "/" in name else CORPUS) / name
 
 
@@ -117,6 +129,8 @@ def papers(split: str) -> list[Path]:
         return sorted(FRESH3_CORPUS.glob("*/*.txt"))
     if split == "fresh5":
         return sorted(FRESH5_CORPUS.glob("*/*.txt"))
+    if split == "fresh7":
+        return sorted(FRESH7_CORPUS.glob("pan20_*/*.txt"))
     if split == "fresh":
         return [
             path
@@ -140,6 +154,8 @@ def paper_name(path: Path) -> str:
         return f"{FRESH3_PREFIX}{path.parent.name}/{path.name}"
     if path.parent.parent == FRESH5_CORPUS:
         return f"{FRESH5_PREFIX}{path.parent.name}/{path.name}"
+    if path.parent.parent == FRESH7_CORPUS:
+        return f"{FRESH7_PREFIX}{path.parent.name}/{path.name}"
     if path.parent.parent == FRESH_CORPUS:
         return f"{path.parent.name}/{path.name}"
     return path.name
@@ -233,7 +249,7 @@ def main(argv=None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--measurement", default="v1", choices=sorted(ff.MEASUREMENTS))
     ap.add_argument(
-        "--split", default="dev", choices=["dev", "holdout", "fresh", "fresh3", "fresh5"]
+        "--split", default="dev", choices=["dev", "holdout", "fresh", "fresh3", "fresh5", "fresh7"]
     )
     ap.add_argument("--per-habit", type=int, default=40)
     ap.add_argument("--seed", type=int, default=20261207)

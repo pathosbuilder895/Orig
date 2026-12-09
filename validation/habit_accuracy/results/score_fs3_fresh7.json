@@ -1,0 +1,42 @@
+[
+ {
+  "code": "comma_splice_rate",
+  "drawn": 70,
+  "right": 54,
+  "wrong": 15,
+  "unsure": 0,
+  "split": 1,
+  "unlabelled": 0,
+  "rate": 0.782608695652174,
+  "interval": [
+   0.672,
+   0.864
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "[[He watched his jaw clench, his hands wring - a nervous habit of Will\"s, he\"d noticed - as the realization slowly set in.]]",
+   "[[Alia was sitting on the floor beside a burning torch, her black wings all huddled up to her.]]",
+   "[[Gabriel looked at Selene, disbelief etched on his face.]]"
+  ]
+ },
+ {
+  "code": "polysyndeton_ratio",
+  "drawn": 36,
+  "right": 27,
+  "wrong": 9,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.75,
+  "interval": [
+   0.589,
+   0.862
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "\"But next to [[a Bait and Tackle and the basketball section of a Dick\"s Sporting Goods]], I have to admit: it\"s up there.\"",
+   "[[I had to tell him, and I did-\" his voice caught, and his fingers fisted in Sebastian\"s Dalton hoodie]].",
+   "Luckily, before it started raining, Raymond was able to take the jewelry [[they had found and sold it a pawn shop and get a good chuck of money]]."
+  ]
+ }
+]

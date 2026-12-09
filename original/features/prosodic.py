@@ -1047,6 +1047,14 @@ def _splice_at(left, right, comma, lo: int, hi: int) -> bool:
     # the clauses, as "nor" or "but" would.
     if doc[comma.i + 1].lower_ in _COORDINATORS:
         return False
+    if _only_as_conjunction(doc[comma.i + 1], left_all):
+        return False  # "..., only this one was different": "only" means "but"
+    if _not_a_word(left_subj) or _not_a_word(subj):
+        return False  # "didn"t want ...": a contraction misread as a subject
+    if _is_participle_form(left) or _is_participle_form(right):
+        return False  # "Bodies strewn carelessly, ...": no finite verb
+    if _is_absolute_phrase(left, left_subj, right, subj, hi):
+        return False  # "..., anger etched on his visage": an absolute phrase
     if _ends_in_coordinated_series(left, right, hi):
         return False
     # An aside set off by commas ("..., it must be acknowledged, ..."): the
@@ -1313,7 +1321,8 @@ def _predicate_joined_by_conjunction(right, subj) -> bool:
 _REPORTING_ASIDE_LEMMAS = frozenset(
     {"say", "tell", "inform", "write", "note", "explain", "argue", "claim", "state",
      "insist", "remind", "assure", "report", "recall", "suggest", "contend",
-     "maintain", "assert", "declare", "admit", "reply", "observe", "add", "warn"}
+     "maintain", "assert", "declare", "admit", "reply", "observe", "add", "warn",
+     "comment", "remark", "mutter", "murmur", "whisper", "mumble"}
 )  # fmt: skip
 # The shared parse carries no lemmas, so the verb's own forms are listed.
 _REPORTING_ASIDE_VERBS = frozenset(
@@ -1377,6 +1386,120 @@ def _coordinated_after_fronted_adverbial(doc, first: int, comma_i: int) -> bool:
                 and nxt.head.pos_ not in ("ADV", "ADJ")
             )
     return False
+
+
+# Round 7 (modern fan fiction, items_fs3_fresh7). Each rule asks for
+# positive evidence that the words after the comma are a clause of their own.
+
+# "Only" right after the comma, as a conjunction meaning "but" or "except
+# that" ("..., only this one was different": Quirk et al. 1985 §13.6 on
+# "only" among the conjunct-like words; Merriam-Webster, "only", conjunction
+# 1) joins the clauses, as "but" would. After a negated clause ("No wind
+# stirred the surface, only the mist dulled the lake") it is the focusing
+# adverb of a correction, "not X, only Y", and the clauses stay spliced.
+_NEGATORS = frozenset({"no", "not", "n't", "never", "nothing", "none", "nobody", "neither"})
+
+
+def _only_as_conjunction(tok, left_all) -> bool:
+    if tok.lower_ != "only":
+        return False
+    doc = tok.doc
+    return not any(doc[i].dep_ == "neg" or doc[i].lower_ in _NEGATORS for i in left_all)
+
+
+# A token holding a quotation mark inside a word ("didn"t", "he"d") is a
+# contraction typed with the wrong mark; the parser may read it as a name and
+# so as a subject. It is not one.
+def _not_a_word(tok) -> bool:
+    return len(tok.text) > 1 and any(q in tok.text for q in '"\u201c\u201d')
+
+
+# Tagged as a past tense but spelled as a past participle only ("strewn",
+# "shaken", "drawn", "torn"): no English past tense ends in -en or -wn
+# except "been", which is never a past tense either. Without an auxiliary
+# such a word is not a finite verb, so it heads no clause.
+# The parser misreads an archaic auxiliary as the subject ("Thou hast broken
+# my bonds": "hast" as a noun), so a clause whose subject is one keeps its
+# finite verb.
+_ARCHAIC_AUXILIARIES = frozenset(
+    {"hast", "hath", "art", "wast", "wert", "shalt", "wilt", "dost", "doth", "didst", "hadst"}
+)
+
+
+def _is_participle_form(verb) -> bool:
+    if verb.tag_ != "VBD" or not verb.lower_.endswith(("en", "wn")):
+        return False
+    if any(c.lower_ in _ARCHAIC_AUXILIARIES for c in verb.children):
+        return False
+    return not any(c.dep_ in ("aux", "auxpass") for c in verb.children)
+
+
+# An absolute phrase (Quirk et al. 1985 §15.58; Biber et al. 1999 §10.3.4)
+# is a noun phrase with a participle, adjective or phrase after it, attached
+# to the clause before the comma and describing its subject, most often a
+# part or a feeling of that subject: "He left the room, anger etched on his
+# visage", "They spiraled into darkness, their hands still clutched
+# together". The parser reads the participle as a past tense, so the phrase
+# looks like a clause. It is read as an absolute phrase when every one of
+# these holds:
+# * its "verb" is a past form (or, after a past-tense clause, a bare
+#   present form: "He watched his jaw clench, his hands wring") with no
+#   auxiliary and no object, and is not "be", "have" or "do", which are
+#   always finite;
+# * its subject is a common noun, not a pronoun or a name ("he was", "Peter
+#   moaned" are clauses);
+# * it holds a possessive that refers back to the subject before the comma
+#   ("He ..., his"; "Nina ..., her"; "They ..., their"). A possessive the
+#   left clause already uses for someone else ("The blood in her veins
+#   sang, her skin erupted") does not refer back to its subject.
+# A genuine splice of this shape whose second subject belongs to the first
+# speaker ("I gazed towards Charlie and Amy, my heart ached at ...") is lost:
+# the words alone cannot tell "my heart ached" from "my heart broken".
+_NOT_PARTICIPLES = frozenset(
+    {"was", "were", "had", "did", "is", "are", "has", "does", "am", "'s", "'re", "'m", "'ve"}
+)
+_POSSESSIVE_OF = {
+    "i": {"my"}, "we": {"our"}, "you": {"your"}, "he": {"his"}, "she": {"her"},
+    "it": {"its"}, "they": {"their"},
+}  # fmt: skip
+_THIRD_SINGULAR_POSSESSIVES = frozenset({"his", "her", "its"})
+
+
+def _is_absolute_phrase(left, left_subj, right, subj, hi: int) -> bool:
+    if right.lower_ in _NOT_PARTICIPLES:
+        return False
+    if right.tag_ in ("VBP", "VBZ"):
+        if left.tag_ != "VBD":
+            return False
+    elif right.tag_ not in ("VBD", "VBN"):
+        return False
+    doc = right.doc
+    # What a dash sets off ("his hands wring - a nervous habit of his -") is a
+    # parenthesis, not the verb's object.
+    stop = next((t.i for t in doc[subj.i : hi] if _is_dash(t.text) or t.text == "-"), hi)
+    if any(
+        c.dep_ in ("aux", "auxpass", "dobj", "dative", "ccomp") and subj.i < c.i < stop
+        for c in right.children
+    ):
+        return False  # (the left clause itself may hang on the right verb)
+    if subj.pos_ != "NOUN":
+        return False
+    lower = left_subj.lower_
+    if left_subj.pos_ == "PRON":
+        wanted = _POSSESSIVE_OF.get(lower)
+        if wanted is None:
+            return False
+    elif left_subj.tag_ in ("NNS", "NNPS"):
+        wanted = {"their"}
+    else:
+        wanted = set(_THIRD_SINGULAR_POSSESSIVES)
+    before = doc[left.left_edge.i : subj.left_edge.i]  # the left clause, up to the comma
+    used_left = {t.lower_ for t in before if t.tag_ == "PRP$"}
+    if left_subj.pos_ != "PRON":
+        wanted -= used_left
+    end = right.right_edge.i + 1
+    right_poss = [t for t in doc[subj.left_edge.i : min(end, hi)] if t.tag_ == "PRP$"]
+    return bool(right_poss) and right_poss[0].lower_ in wanted
 
 
 def _sentence_has_splice(toks) -> bool:
@@ -1573,13 +1696,122 @@ def _series_kind(items, ccs) -> tuple[str, Span] | None:
             return None
         if any(t.tag_ == "MD" for t in items):
             return None
+        if kind == "poly" and not _one_verb_form(items):
+            return None
+    if _name_with_and(items):
+        return None  # "a Bait and Tackle and the basketball section": a shop's name
     if not _one_level_series(items, owns, kind, family):
         return None
     start = doc[min(owns[0])]
     end = doc[max(owns[-1])]
     if any(t.text in ("(", ")", ";", ":") or _is_dash(t.text) for t in doc[start.i : end.i + 1]):
         return None
+    if _crosses_quotation(doc[start.i : end.i + 1]):
+        return None  # "I did-" his voice caught, and ...": speech and narration, not one list
     return kind, (start.idx, end.idx + len(end.text))
+
+
+# A series lies inside one quotation or wholly outside it: a closing mark
+# with no opening one before it in the span ("and I did-" his voice caught,
+# and ...") or an opening one never closed means the span runs from speech
+# into narration. A quoted item inside the list ("tired and "angry" and
+# afraid") opens and closes within it and is fine. The tagger tells an
+# opening straight quote (``) from a closing one ('').
+_OPENING_QUOTES = frozenset({"\u201c", "\u2018", "``"})
+_CLOSING_QUOTES = frozenset({"\u201d", "\u2019", "''"})
+
+
+def _crosses_quotation(span) -> bool:
+    depth = 0
+    for t in span:
+        if t.text not in _QUOTES:
+            continue
+        if t.text in _OPENING_QUOTES or t.tag_ == "``":
+            depth += 1
+        elif t.text in _CLOSING_QUOTES or t.tag_ == "''":
+            if depth == 0:
+                return True
+            depth -= 1
+    return depth != 0
+
+
+# Round 7 (modern fan fiction, items_fs3_fresh7): the items of one series of
+# verbs are one kind of predicate (Quirk et al. 1985 §13.6, §13.92). A past
+# tense and a bare verb with nothing of its own to license it (no "to", no
+# auxiliary or modal) are not: "they had found and sold it a pawn shop and
+# get a good chuck of money" is a garbled sentence, and "nothing broke, ...,
+# and Sebastian didn"t ask" (the contraction misread, so "ask" stands bare)
+# is a chain of clauses, not one list. Not evidence of a mix:
+# * a bare verb after present-tense items ("we live and move and have our
+#   being");
+# * a modal or "do" on the first item, which the later bare verbs share
+#   ("didn't sit down and whine and groan");
+# * a word whose past tense and bare form are spelled alike, which the
+#   tagger may read either way ("struck Viney and kicked her and hurt her";
+#   "read", "beat" tagged as past): verbs with an unchanged past form are a
+#   closed class (Quirk et al. 1985 §3.16), and a past tag on any other bare
+#   verb in WordNet's list is no evidence either. Without the word lists
+#   nothing is rejected here.
+_UNCHANGED_PAST = frozenset(
+    {"bet", "bid", "burst", "cast", "cost", "cut", "fit", "hit", "hurt", "let", "put",
+     "quit", "read", "rid", "set", "shed", "shut", "slit", "split", "spread", "thrust",
+     "upset", "beat", "broadcast", "forecast"}
+)  # fmt: skip
+_SHARED_AUXILIARIES = frozenset({"do", "does", "did", "don't", "doesn't", "didn't"})
+
+
+def _one_verb_form(items) -> bool:
+    lists = _base_words()
+    if lists is None:
+        return True
+    first_aux = [c for c in items[0].children if c.dep_ in ("aux", "auxpass")]
+    if any(c.tag_ == "MD" or c.lower_ in _SHARED_AUXILIARIES for c in first_aux):
+        return True
+
+    def is_past(t) -> bool:
+        if t.tag_ == "VBD" and t.lower_ not in lists[0]:
+            return True
+        return any(c.dep_ in ("aux", "auxpass") and c.tag_ == "VBD" for c in t.children)
+
+    def is_bare(t) -> bool:
+        if t.tag_ != "VB" or t.lower_ in _UNCHANGED_PAST:
+            return False
+        return not any(c.dep_ in ("aux", "auxpass") for c in t.children)
+
+    return not (any(is_past(t) for t in items) and any(is_bare(t) for t in items))
+
+
+# A name that holds "and" ("a Bait and Tackle", "a Bed and Breakfast") is
+# one item, not two: two capitalised words inside the sentence, joined by
+# "and", the first carrying "a" or "an" and the second no article. An
+# indefinite article before a capitalised word marks a name used as a common
+# noun, one shop of that name (Quirk et al. 1985 §5.66). "The" is not enough
+# ("the Prophets and Apostles and other teachers", "the South and East and
+# West" are lists), and a list of people's names ("Peter and Susan and
+# Edmund") has no article at all.
+def _name_with_and(items) -> bool:
+    doc = items[0].doc
+
+    def capitalised(t) -> bool:
+        return t.text[:1].isupper() and t.text != "I" and not t.is_sent_start
+
+    def article(t):
+        return next((c for c in t.children if c.dep_ == "det" and c.i < t.i), None)
+
+    for a, b in zip(items, items[1:], strict=False):
+        between = doc[a.i + 1 : b.i]
+        if len(between) != 1 or between[0].lower_ != "and":
+            continue
+        art = article(a)
+        if (
+            capitalised(a)
+            and capitalised(b)
+            and art is not None
+            and art.lower_ in ("a", "an")
+            and article(b) is None
+        ):
+            return True
+    return False
 
 
 # Round 5 (modern-writer answer key, items_fs3_fresh3): polysyndeton is one
