@@ -5,8 +5,11 @@ A measurement id with the paragraph bit ("para", "fs2+para") is stamped with
 the paragraph version; one with the splitter bit too ("matter+para",
 "fs2+matter+para") with both, so a bump of either makes it stale. Stamps
 stored before the paragraph rule was versioned (an int on a splitter id) and
-unstamped entries are still served as current. The default "v1" measurement
-never reads any of this.
+unstamped entries are still served as current while the splitter's own
+version is 1. Since version 2 of the splitter (.docx block quotes) they are
+stale for that reason alone, so the tests of how they are read take the
+splitter at version 1 (``matter_v1``). The default "v1" measurement never
+reads any of this.
 """
 
 from __future__ import annotations
@@ -58,6 +61,12 @@ def _vec(x: float) -> np.ndarray:
     return np.full(FEATURE_DIM, x)
 
 
+@pytest.fixture
+def matter_v1(monkeypatch):
+    """The splitter's rules before .docx block quotes (version 1)."""
+    monkeypatch.setattr(matter, "RULES_VERSION", 1)
+
+
 def _sample(text="paper", extra=None, rules=None):
     return BaselineSample(
         text=text,
@@ -74,17 +83,18 @@ def _sample(text="paper", extra=None, rules=None):
 
 def test_stamp_format_per_measurement_id():
     assert paragraphs.RULES_VERSION == paragraphs.UNSTAMPED_RULES_VERSION == 1
+    assert matter.RULES_VERSION == 2
     assert rs.stamp("v1") is None and rs.stamp("fs2") is None
-    assert rs.stamp("matter") == rs.stamp("fs2+matter") == 1  # as stored before
+    assert rs.stamp("matter") == rs.stamp("fs2+matter") == 2  # an int, as stored before
     assert rs.stamp("para") == rs.stamp("fs2+para") == "p1"
-    assert rs.stamp("matter+para") == rs.stamp("fs2+matter+para") == "m1.p1"
+    assert rs.stamp("matter+para") == rs.stamp("fs2+matter+para") == "m2.p1"
     assert m.rules_stamps({k: _vec(0) for k in ff.MEASUREMENTS if k != "v1"}) == {
-        "matter": 1,
-        "fs2+matter": 1,
+        "matter": 2,
+        "fs2+matter": 2,
         "para": "p1",
         "fs2+para": "p1",
-        "matter+para": "m1.p1",
-        "fs2+matter+para": "m1.p1",
+        "matter+para": "m2.p1",
+        "fs2+matter+para": "m2.p1",
     }
 
 
@@ -116,7 +126,7 @@ def test_a_para_entry_goes_stale_on_a_paragraph_bump(monkeypatch):
 
 
 @pytest.mark.parametrize("bumped", [matter, paragraphs])
-def test_a_matter_para_entry_goes_stale_on_either_bump(monkeypatch, bumped):
+def test_a_matter_para_entry_goes_stale_on_either_bump(monkeypatch, matter_v1, bumped):
     for rules in ({"matter+para": "m1.p1"}, {"matter+para": 1}, None):
         paper = _sample(extra={"matter+para": _vec(0.1)}, rules=rules)
         assert np.allclose(m.vector_for(paper, "matter+para"), 0.1)
@@ -129,7 +139,7 @@ def test_a_matter_para_entry_goes_stale_on_either_bump(monkeypatch, bumped):
     assert np.allclose(m.vector_for(both, "matter+para"), 0.2)
 
 
-def test_existing_matter_stamps_and_unstamped_entries_are_current():
+def test_existing_matter_stamps_and_unstamped_entries_are_current(matter_v1):
     paper = _sample(
         extra={"matter": _vec(0.1), "fs2+matter": _vec(0.2), "matter+para": _vec(0.3)},
         rules={"matter": 1, "fs2+matter": 1},
@@ -139,7 +149,7 @@ def test_existing_matter_stamps_and_unstamped_entries_are_current():
     assert np.allclose(m.vector_for(paper, "matter+para"), 0.3)
 
 
-def test_choice_vectors_with_the_paragraph_bit_are_stamped_and_checked(monkeypatch):
+def test_choice_vectors_with_the_paragraph_bit_are_stamped_and_checked(monkeypatch, matter_v1):
     choice = po.validate(
         MLA, [[MLA.index("Wendell Berry writes"), MLA.index("Critics have")]], None
     )
@@ -221,7 +231,7 @@ def test_the_backfill_refills_a_stale_para_entry(store_reset, monkeypatch):
     reset_repository()
 
 
-def test_the_backfill_refills_matter_para_after_either_bump(store_reset, monkeypatch):
+def test_the_backfill_refills_matter_para_after_either_bump(store_reset, monkeypatch, matter_v1):
     from original.repository import get_repository, reset_repository
 
     reset_repository()

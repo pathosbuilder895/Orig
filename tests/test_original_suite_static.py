@@ -291,6 +291,8 @@ VERSIONED = (
     "js/evidence-view.js",
     "js/evidence-cards.js",
     "js/paper-profile.js",
+    "js/paper-reader.js",
+    "js/tier-panel.js",
     "suite.css",
     "fonts.css",
 )
@@ -2920,7 +2922,7 @@ def test_writing_state_has_one_testing_label_and_it_sits_under_the_answer():
 # The answer, why, how sure and what next come first and always show; every
 # other part of the reading sits in a closed <details class="deep"> below.
 
-DEEP_SECTIONS = ("deep-habits", "deep-tiers", "deep-pattern", "deep-math", "deep-cal")
+DEEP_SECTIONS = ("deep-habits", "deep-pattern", "deep-math", "deep-cal")
 
 
 def test_writing_state_puts_the_essentials_first_and_folds_the_rest():
@@ -2937,10 +2939,12 @@ def test_writing_state_puts_the_essentials_first_and_folds_the_rest():
     folds = re.findall(r'<details class="deep"( open)? id="([a-z-]+)">', page)
     assert [name for _, name in folds] == list(DEEP_SECTIONS)
     assert not any(flag for flag, _ in folds), "a deep section ships open"
-    # The left rail keeps only the analyse card: the radar moved into a fold.
+    # The left rail holds the analyse card and, under it, the tier profile, always in
+    # view (Andrew, 2026-12-05: tier profile on the left, its three families open and close).
     aside = page[page.index('<aside class="left">') : page.index("</aside>")]
-    assert "radar-canvas" not in aside and 'id="an-card"' in aside
-    assert page.index('id="radar-canvas"') > page.index('id="deep-tiers"')
+    assert 'id="an-card"' in aside and "radar-canvas" in aside and 'id="tier-chips"' in aside
+    assert aside.index('id="an-card"') < aside.index('id="tier-side"')
+    assert 'id="deep-tiers"' not in page
 
 
 def test_writing_state_band_words_are_the_suites_one_copy_and_inconclusive_shows_none():
@@ -2983,6 +2987,19 @@ def test_writing_state_not_measured_sentence_and_band_words_match_the_server():
     assert words == BAND_WORDS
     assert re.search(r"var BAND_INNOCENT_CLAUSE = '([^']*)';", live).group(1) == BAND_INNOCENT_CLAUSE
     assert re.search(r"var BAND_RATE_NOT_MEASURED = '([^']*)';", live).group(1) == BAND_RATE_NOT_MEASURED
+
+
+def test_the_pages_fact_line_length_is_the_one_the_server_writes():
+    """``evidence-view.js`` finds counted words moved back by whole .docx fact
+    lines; its length must be the one ``features.docx_facts`` writes."""
+    from original.evidence import FACT_LINE_CHARS
+    from original.features.docx_facts import FACT_PREFIX, N_BITS, ParagraphFacts, encode
+
+    view = (SUITE / "js" / "evidence-view.js").read_text(encoding="utf-8")
+    pinned = int(re.search(r"var FACT_LINE_CHARS = (\d+);", view).group(1))
+    assert pinned == FACT_LINE_CHARS == len(FACT_PREFIX) + N_BITS + 1
+    zero = ParagraphFacts(False, 0, False, False, False, False, False)
+    assert pinned == len(encode(zero) + "\n")
 
 
 def test_writing_state_says_a_listed_habit_is_among_the_furthest_not_that_it_is_outside_the_range():

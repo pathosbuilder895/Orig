@@ -29,6 +29,7 @@ import io
 import pytest
 
 import original.student_auth as student_auth
+from original.features.matter import DOCX_TAG
 
 GOOD_TEXT = (
     "The doctrine of vocation, as articulated in the letters, situates daily labor "
@@ -346,7 +347,8 @@ class TestUploadFileArms:
 
         assert r.status_code == 200, r.text
         body = r.json()
-        assert body["text"] == "First paragraph.\n\nSecond paragraph."
+        # A .docx ends with its tag (matter.DOCX_TAG), invisible in the box.
+        assert body["text"] == "First paragraph.\n\nSecond paragraph." + DOCX_TAG
 
     def test_pdf_extension_extracts_text(self, live_client, store_reset):
         raw = _blank_pdf_bytes()

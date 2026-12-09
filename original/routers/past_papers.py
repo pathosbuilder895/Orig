@@ -139,7 +139,7 @@ def share_past_paper(
                 status_code=422,
                 detail="We could not read that file. Use a PDF, DOCX or TXT file, or paste the text.",
             ) from None
-        body = strip_upload(body)  # keeps a PDF's tag
+        body = strip_upload(body)  # keeps a PDF's or a .docx's tag, and a first fact line
     else:
         body = pasted
     if not body:
