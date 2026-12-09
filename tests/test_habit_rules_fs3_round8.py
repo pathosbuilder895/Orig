@@ -87,8 +87,7 @@ SPLICES = [
     "Mary sold the house, Anna bought a farm.",
     "I swam slowly, it seemed like a long swim with the high tide.",
     "Two men came early, three stayed late.",
-    # "It is true," at the start of a sentence stays the left clause
-    "It is true, I went off secretly; but that was more your fault than mine.",
+    # ("It is true, I went off ..." moved to round 9: a comment clause there)
     "One ball had torn through her right lung, another had shattered the artery.",
 ]
 

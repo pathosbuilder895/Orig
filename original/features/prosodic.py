@@ -1617,6 +1617,172 @@ def _is_speaking_disjunct(doc, k: int) -> bool:
     return j >= 0 and doc[j].pos_ == "ADV"
 
 
+# Round 9: only unmistakable splices count. Rule by rule the splice reading
+# kept fitting each new answer key and missing on the next one (unread
+# novels, 2026-12-09: 25 of 33 places right), so the rules above now only
+# propose a place, and a place counts only when it has the plainest shape a
+# comma splice has (Quirk et al. 1985, App. III.8; Hacker, "A Writer's
+# Reference", G6), the approach that made confidence words hold on unread
+# papers. Recall is given up for precision. All of these must hold:
+#  - the left clause starts the sentence (after at most one adverb or one
+#    "and", "but" or "yet"), so no subordinator, preposition or participle
+#    opens it, and its verb is not one of saying, knowing or thinking;
+#  - each clause opens on its own subject, a personal pronoun, "this" or
+#    "these", an existential "there", or a noun phrase headed by a noun or a
+#    name with no verb inside it, and that subject is followed at once by a
+#    finite verb or a modal (one adverb may stand between: "he surely was");
+#  - the left clause is not "it is true", "it is clear" and the like, a
+#    comment clause whose "that" was left out (Quirk et al. 1985 §15.54);
+#  - the right subject comes right after the comma and starts with a small
+#    letter (or is "I" or a name), so the comma is not the end of a sentence
+#    whose full stop was lost;
+#  - the right clause is not a tag: not a verb of saying or thinking with
+#    nothing said in it ("..., he decided"), and not a subject and a bare
+#    auxiliary repeating the left one ("..., Mame was");
+#  - no dash, semicolon, colon or ellipsis stands between the left clause's
+#    start and the right clause's verb.
+
+_SPLICE_PRONOUNS = frozenset({"i", "you", "he", "she", "it", "we", "they", "thou", "ye"})
+#: Pronouns standing for a noun phrase ("The one encourages ..., the other
+#: creates ..."; "Some call it a crime, others call it human").
+_SPLICE_NOMINALS = frozenset(
+    {"this", "these", "one", "other", "another", "others", "some", "each", "both", "all",
+     "none", "many", "most", "few", "something", "nothing", "everything", "anything",
+     "someone", "everyone", "anyone", "nobody", "somebody", "everybody"}
+)  # fmt: skip
+#: Demonstratives that are a subject only at the very start of the sentence:
+#: after a comma "that" is far more often a relative ("..., that could ...").
+_SPLICE_LEFT_ONLY = frozenset({"that", "those"})
+_SPLICE_OPENERS = frozenset({"and", "but", "yet"})
+_TRUTH_ADJECTIVES = frozenset(
+    {"true", "evident", "clear", "plain", "obvious", "certain", "possible", "probable",
+     "likely", "manifest", "apparent", "undeniable", "unquestionable", "doubtless",
+     "sure", "granted", "known", "said", "agreed", "allowed", "admitted"}
+)  # fmt: skip
+_ELLIPSIS = frozenset({"...", "\u2026", ". . ."})
+#: Between a subject and its finite verb: at most two adverbs ("Her brown
+#: hair now almost touched ...", "he surely was").
+_MAX_ADVERBS_BEFORE_VERB = 2
+
+
+def _plain_subject(subj, left_side: bool) -> bool:
+    """A personal pronoun, a pronoun standing for a noun phrase, an
+    existential "there", or a noun phrase headed by a noun, a name or a
+    number (or by an adjective after "the": "the serviceable") with no finite
+    verb in it."""
+    if subj.dep_ == "expl":
+        return subj.lower_ == "there"
+    low = subj.lower_
+    if low in _SPLICE_PRONOUNS:
+        return True
+    if not (
+        low in _SPLICE_NOMINALS
+        or (left_side and low in _SPLICE_LEFT_ONLY)
+        or subj.pos_ in ("NOUN", "PROPN", "NUM")
+        or (subj.pos_ == "ADJ" and any(c.dep_ == "det" for c in subj.children))
+    ):
+        return False
+    return not any(t.tag_ in _FINITE_TAGS or t.text == "," for t in subj.subtree)
+
+
+def _finite_right_after(subj, verb) -> bool:
+    """The token right after the subject (past at most two adverbs) is the
+    clause's finite verb or its finite auxiliary or modal."""
+    doc = subj.doc
+    k = subj.right_edge.i + 1
+    n_adverbs = 0
+    while k < verb.i and doc[k].pos_ == "ADV" and n_adverbs < _MAX_ADVERBS_BEFORE_VERB:
+        k += 1
+        n_adverbs += 1
+    if k >= len(doc):
+        return False
+    t = doc[k]
+    if t.i == verb.i:
+        return verb.tag_ in _FINITE_TAGS
+    return t.head.i == verb.i and t.dep_ in ("aux", "auxpass") and t.tag_ in _FINITE_TAGS
+
+
+def _opens_a_clause(doc, lo: int, start: int) -> bool:
+    """The left clause, starting at ``start``, opens the sentence (``lo``) or
+    follows a semicolon or colon, after at most a bracket, one adverb or one
+    "and", "but" or "yet" (with its comma)."""
+    k = start - 1
+    while k >= lo and doc[k].text == ",":
+        k -= 1
+    if k >= lo and (doc[k].lower_ in _SPLICE_OPENERS or doc[k].pos_ == "ADV"):
+        k -= 1
+    while k >= lo and doc[k].text in ("(", "["):
+        k -= 1
+    return k < lo or doc[k].text in (";", ":")
+
+
+def _series_goes_on(left, right, hi: int) -> bool:
+    """A later ", and" / ", or" joined to the two clauses' verbs opens one
+    more item ("A, B, and the f2 ...", "A, B, and his mind so unfitted ..."):
+    the commas list a series of clauses (Quirk et al. 1985 §13.92), even
+    when the last item leaves its verb out."""
+    doc = right.doc
+    for k in range(right.i + 1, hi - 1):
+        t = doc[k]
+        if t.text in (";", ":") or (t.pos_ == "CCONJ" and t.lower_ not in _SERIES_CONJUNCTIONS):
+            return False  # a stronger mark, or "but", closes what came before
+        if (
+            t.lower_ in _SERIES_CONJUNCTIONS
+            and doc[k - 1].text == ","
+            and t.head.i in (left.i, right.i)
+        ):
+            nxt = doc[k + 1]
+            if nxt.pos_ in ("DET", "PRON", "PROPN", "NOUN", "NUM") and nxt.tag_ not in _WH_TAGS:
+                return nxt.lower_ not in _RELATIVE_WORDS
+    return False
+
+
+def _unmistakable_splice(left, right, comma, lo: int, hi: int) -> bool:
+    doc = comma.doc
+    left_subj, subj = _subject(left), _subject(right)
+    if left_subj is None or subj is None:
+        return False
+    for v in (left, right):
+        if sum(1 for c in v.children if c.dep_ in _SUBJ_DEPS) > 1:
+            return False  # two subjects on one verb: the parse is not to be trusted
+    if not _opens_a_clause(doc, lo, left_subj.left_edge.i):
+        return False
+    if not (_plain_subject(left_subj, True) and _plain_subject(subj, False)):
+        return False
+    if not (_finite_right_after(left_subj, left) and _finite_right_after(subj, right)):
+        return False
+    # A verb of saying, knowing or thinking with no object of its own takes
+    # the clause after the comma as what is said ("I knew, he was lying").
+    if (left.lower_ in _MENTAL_VERBS or left.lower_ in _REPORTING_ASIDE_VERBS) and not any(
+        c.dep_ in _VERB_OBJECT_DEPS for c in left.children
+    ):
+        return False
+    # "It is true, the Imitation could not ...": a comment clause.
+    if left.lower_ in _TRUTH_ADJECTIVES or (
+        left_subj.lower_ in ("it", "this", "that")
+        and any(c.lower_ in _TRUTH_ADJECTIVES for c in left.children if c.i > left.i)
+    ):
+        return False
+    first = doc[comma.i + 1]
+    if (
+        first.text[:1].isupper()
+        and first.lower_ not in _SPLICE_PRONOUNS
+        and first.tag_ not in ("PRP$", "NNP", "NNPS")
+    ):
+        return False  # "..., Whites of lower social standing had to ...": a lost full stop
+    # A tag, not a clause: "..., he decided", "..., Mame was".
+    if (right.lower_ in _MENTAL_VERBS or right.lower_ in _REPORTING_ASIDE_VERBS) and not any(
+        c.dep_ in _VERB_OBJECT_DEPS for c in right.children
+    ):
+        return False
+    if right.pos_ == "AUX" and not any(c.i > right.i and not c.is_punct for c in right.children):
+        return False
+    for t in doc[left_subj.left_edge.i : right.i + 1]:
+        if t.text in (";", ":") or _is_dash(t.text) or t.text in _ELLIPSIS:
+            return False
+    return not _series_goes_on(left, right, hi)
+
+
 def _sentence_has_splice(toks) -> bool:
     """True when some comma in the sentence ``toks`` joins two clauses alone.
 
@@ -1650,7 +1816,9 @@ def _sentence_has_splice(toks) -> bool:
         c = subj.left_edge.i - 1
         if not (left.i < c < right.i) or doc[c].text != ",":
             continue
-        if _splice_at(left, right, doc[c], lo, hi):
+        if _splice_at(left, right, doc[c], lo, hi) and _unmistakable_splice(
+            left, right, doc[c], lo, hi
+        ):
             return True
     return False
 

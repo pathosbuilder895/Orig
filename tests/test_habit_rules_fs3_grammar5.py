@@ -78,9 +78,9 @@ SPLICES = [
     "Some call it a crime, others call it human.",
     "He did not stop, he did not speak.",
     "The drill sergeants started screaming, recruits started crying.",
-    # a matched pair restating the first clause is not a series of three
-    "The country was split into two sides, the north controlled one half and the south "
-    "controlled the other.",
+    # ("The country was split into two sides, the north controlled one half
+    # and the south controlled the other." moved to round 9: the parse puts a
+    # finite verb inside the right subject, so the place is not unmistakable)
     # "more or less" is not a conjunction joining clauses; "but" closes no series
     "Things are more or less divine, states of mind are more or less religious, but the "
     "boundaries are misty.",

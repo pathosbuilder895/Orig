@@ -739,3 +739,76 @@ def in_a_turn_of_speech(text: str, pos: int) -> bool:
                 continue  # "wasn"t": an apostrophe
             inside = before.isspace() or before in "([\u2014-" or i == 0
     return inside
+
+
+# ── Round 9: a paper that reads as a story ───────────────────────────────────
+# In a story, "X says", "So Hatch says:", "Dorothy says that" are its
+# characters speaking (Biber et al. 1999 §11.2.1 on reporting clauses in
+# fiction), whether or not quotation marks are typed. Rule-by-rule repairs
+# kept missing new novels (unread fresh9, 2026-12-09: authority right in 15
+# of 15 essay places, 0 of 13 in novels), so the whole paper is read once:
+# a story is not measured for appeals to authority at all.
+#
+# Two kinds of evidence, both from the whole paper, each paired with a low
+# rate of nominalisations, the plainest sign of expository prose (Biber 1988,
+# dimension 1; abstract nouns in -tion, -ment, -ness, -ity, -ism, -ance,
+# -ence); every essay, sermon and paper of argument in the development
+# corpora has more of them than the bars below once it has dialogue:
+#  1. dialogue: a share of the sentences open with a quotation mark, the
+#     turns of a conversation, as fiction is written;
+#  2. narration in the present tense with bare speech tags ("He says We
+#     aren't getting ...", "So I says I would ...").
+# A paper under 1,000 words is not judged: a single anecdote in a sermon or
+# a short scene quoted in an essay can look like either, and a paper the
+# test cannot judge is measured as before.
+# Narration alone (past tense, third person, names) was tried and dropped:
+# autobiography and travel writing (Douglass, Thoreau) read the same way.
+
+STORY_MIN_WORDS = 1000
+#: Share of sentences that open with a quotation mark.
+STORY_MIN_DIALOGUE_SHARE = 0.15
+#: Nominalisations per 1,000 words allowed alongside dialogue.
+STORY_MAX_NOMINALS_DIALOGUE = 28.0
+#: Bare "<name or pronoun> says" per 1,000 words.
+STORY_MIN_SAYS_RATE = 4.0
+#: Nominalisations per 1,000 words allowed alongside "says" narration.
+STORY_MAX_NOMINALS_SAYS = 8.0
+
+_NOMINAL = re.compile(
+    r"\b[a-z]{3,}(?:tion|tions|ment|ments|ness|ity|ities|ism|isms|ance|ances|ence|ences)\b"
+)
+_OPENS_WITH_QUOTE = re.compile(r"^[\s(\[]*[\"“‘']")
+_BARE_SAYS = re.compile(r"\b(?:[A-Z][a-z]+|he|she|I)\s+says\b")
+
+
+def story_evidence(doc) -> dict[str, float]:
+    """The whole-paper measures ``reads_as_a_story`` decides on."""
+    n = doc.word_count
+    sentences = doc.sentences
+    per_k = 1000.0 / n if n else 0.0
+    return {
+        "words": float(n),
+        "dialogue_share": (
+            sum(1 for s in sentences if _OPENS_WITH_QUOTE.match(s)) / len(sentences)
+            if sentences
+            else 0.0
+        ),
+        "nominals_per_1000": len(_NOMINAL.findall(doc.clean)) * per_k,
+        "says_per_1000": len(_BARE_SAYS.findall(doc.clean)) * per_k,
+    }
+
+
+def reads_as_a_story(doc) -> bool:
+    """The paper (a ``TextDoc``) tells a story through its characters' speech."""
+    if doc.word_count < STORY_MIN_WORDS:
+        return False
+    e = story_evidence(doc)
+    if (
+        e["dialogue_share"] >= STORY_MIN_DIALOGUE_SHARE
+        and e["nominals_per_1000"] <= STORY_MAX_NOMINALS_DIALOGUE
+    ):
+        return True
+    return (
+        e["says_per_1000"] >= STORY_MIN_SAYS_RATE
+        and e["nominals_per_1000"] <= STORY_MAX_NOMINALS_SAYS
+    )

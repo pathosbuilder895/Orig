@@ -32,7 +32,7 @@ import numpy as np
 
 from ..constants import ALL_FEATURE_CODES, FEATURE_DIM
 from . import feature_flags as _ff
-from . import prosodic, tier6, tier7, tier9, tier10, tier16
+from . import prosodic, tier3, tier6, tier7, tier9, tier10, tier16
 from . import tier2 as tier2_mod
 from .preprocess import CitationData, preprocess
 from .prosodic import _polysyndeton_counts, _pronoun_ambiguity_counts
@@ -179,6 +179,12 @@ _V3_FEATURES: dict[str, OpportunityFeature] = {
     ),
     "structural_centrist_penalty": OpportunityFeature(
         lambda d, _c: tier9.move_opportunities(d), 0.5, tier9.MIN_MOVE_SENTENCES
+    ),
+    # Sources (2026-12-09): a paper that reads as a story gives appeals to
+    # authority no chance (tier3.authority_opportunities); any other paper
+    # counts its words, so only a story is reported unmeasured.
+    "appeal_to_authority_density": OpportunityFeature(
+        lambda d, _c: tier3.authority_opportunities(d), 0.0
     ),
 }
 

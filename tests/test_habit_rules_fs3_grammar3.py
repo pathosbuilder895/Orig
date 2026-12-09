@@ -120,7 +120,7 @@ NOT_SPLICES = [
 SPLICES = [
     "Jealousy is a devil, it is a horrid monster.",
     "They cannot will, they can hardly wish.",
-    "It is true, I went off secretly; but that was more your fault than mine.",
+    # ("It is true, I went off ..." moved to round 9: a comment clause there)
     "The dog barked, the cat ran.",
     "Piety is the mask, the inner force is tribal instinct.",
     "There is yet time, the hour is not past.",

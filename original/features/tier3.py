@@ -993,11 +993,23 @@ _AUTHORITY_FIXED = (
 )  # fmt: skip
 
 
+def authority_opportunities(doc) -> int:
+    """FEATURE_SET=3: the chances a paper gives appeal_to_authority_density,
+    its words, or none at all when the paper reads as a story
+    (``sources_v3.reads_as_a_story``): then the habit is not measured, and
+    ``features/opportunity.py`` reports it unmeasured."""
+    return 0 if _src3.reads_as_a_story(doc) else doc.word_count
+
+
 def authority_spans(doc) -> list[tuple[int, int]]:
     """Appeals to an outside source appeal_to_authority_density counts under
-    FEATURE_SET=3. A speaker inside the story the paper tells, or a character
-    of the work it discusses, is left out here only (rules below);
-    source_integration_style reads ``_authority_places`` unchanged."""
+    FEATURE_SET=3. A paper that reads as a story has none: its "X says" are
+    its characters speaking (``sources_v3.reads_as_a_story``). Elsewhere a
+    speaker inside the story the paper tells, or a character of the work it
+    discusses, is left out here only (rules below); source_integration_style
+    reads ``_authority_places`` unchanged."""
+    if _src3.reads_as_a_story(doc):
+        return []  # a story's characters speak; the habit is not measured here
     places = _authority_places(doc)
     toks = _tokens_by_offset(doc)
     if toks is None or not places:

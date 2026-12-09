@@ -84,10 +84,9 @@ SPLICES_WITH_AND = [
     # A relative clause after ", and which".
     "They have a far deeper meaning, they refer to that which lasts throughout eternity, "
     "and which will give its undertone to the humility of the ransomed.",
-    # A gapped clause carrying a "so ... that" result clause.
-    "A thousand motives will excite them thereto, the strength of one man is so unequal to "
-    "his wants, and his mind so unfitted for perpetual solitude, that he is soon obliged to "
-    "seek assistance.",
+    # ("A thousand motives will excite them thereto, ..., and his mind so
+    # unfitted ..." moved to round 9: a gapped third item closed by ", and"
+    # makes the commas a series)
     # A shared predicate whose subject the first two clauses do not repeat.
     "The policeman attempted no analysis of his emotions, He opened a mouth that had looked "
     "incapable of being opened, and shouted a single word.",
@@ -159,8 +158,10 @@ def test_comma_splice_link_check_matches_every_comma_check():
                     if left.head.i != right.i and right.head.i != left.i:
                         continue
                     link = left if left.head.i == right.i else right
-                    if link.dep_ in prosodic._CLAUSE_LINKS and prosodic._splice_at(
-                        left, right, comma, lo, hi
+                    if (
+                        link.dep_ in prosodic._CLAUSE_LINKS
+                        and prosodic._splice_at(left, right, comma, lo, hi)
+                        and prosodic._unmistakable_splice(left, right, comma, lo, hi)
                     ):
                         return True
         return False
