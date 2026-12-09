@@ -440,6 +440,8 @@ def _impostor_stats(seed=21):
         ({"identity_axis_enabled": True}, {}),
         ({"opportunity_mask": "on"}, {"unmeasured_mask": "mask"}),
         ({"opportunity_mask": "shadow"}, {"unmeasured_mask": "mask"}),
+        ({}, {"leave_out": "guard"}),
+        ({"opportunity_mask": "shadow"}, {"unmeasured_mask": "mask", "leave_out": "guard"}),
         ({"amplitude_scoring_enabled": True, "typicality_scoring_enabled": True}, {}),
     ],
 )
@@ -455,6 +457,10 @@ def test_shadow_preview_equals_on(extra, kwargs, n):
         mask = np.zeros(FEATURE_DIM, dtype=bool)
         mask[np.flatnonzero(matched.active_feature_mask)[:3]] = True
         kw["unmeasured_mask"] = mask
+    if kw.get("leave_out") == "guard":  # the block-quote guard (score(leave_out=...))
+        leave_out = np.zeros(FEATURE_DIM, dtype=bool)
+        leave_out[np.flatnonzero(matched.active_feature_mask)[3]] = True
+        kw["leave_out"] = leave_out
     shadow = _score(
         state,
         sub,

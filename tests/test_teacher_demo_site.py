@@ -199,3 +199,48 @@ def test_feature_cards_are_exactly_the_active_features():
             seen.append(code)
     assert sorted(seen) == sorted(active)
     assert len(seen) == len(set(seen))
+
+
+def _amplitudes() -> dict[str, tuple[float, float]]:
+    text = (SUITE / "js/feature-data.js").read_text()
+    real = text.split("const REAL = {", 1)[1].split("\n  };", 1)[0]
+    return {c: (float(b), float(s)) for c, b, s in re.findall(r"(\w+):\[([\d.]+),([\d.]+)\]", real)}
+
+
+def test_writing_state_habits_point_the_same_way_as_the_text():
+    """The Writing State demo once said James used dashes far more while his
+    Punctuation tier showed them down 54%. Each listed habit's hand-set
+    amplitude must move the way James's written-out paper does."""
+    amp = _amplitudes()
+    flags = (SUITE / "js/feature-data.js").read_text().split("const FLAGS = new Set([", 1)[1].split("]);", 1)[0]
+    data = (SUITE / "js/writing-state-data.js").read_text()
+    paper, past = data.split("const PAST = [", 1)[0], data.split("const PAST = [", 1)[1].split("// ── Counting", 1)[0]
+    dash = lambda t: t.count("—") + t.count("\\u2014")  # noqa: E731
+    assert dash(paper) == 0 and dash(past) > 0
+    assert "?" not in paper.split("paras:", 1)[1] and past.count("?") >= 3
+    moves = {"dash_rate": -1, "question_ratio": -1, "sentence_length_variance": -1,
+             "hedging_density": 1, "transition_density": 1}
+    for code, way in moves.items():
+        base, sub = amp[code]
+        assert (sub - base) * way > 0.12, code
+        assert f"'{code}'" in flags, code
+    for code in ("mean_sentence_length", "comma_rate", "semicolon_colon_rate"):
+        base, sub = amp[code]
+        assert abs(sub - base) <= 0.12 and f"'{code}'" not in flags, code
+    packet = (SUITE / "original-flagged.html").read_text()
+    assert "dashes far more" not in packet and "None in this paper" in packet
+
+
+def test_student_view_shows_the_same_paper_the_teacher_sees():
+    """My work's excerpt of the take-home paper must be the paper the teacher's
+    Writing State reads, not a different version of it."""
+    data = (SUITE / "js/writing-state-data.js").read_text()
+    paper = data.split("const PAST = [", 1)[0]
+    work = (SUITE / "original-my-work.html").read_text()
+    hypo = work.split("{id:'hypo'", 1)[1].split("{id:'aug'", 1)[0]
+    paras = re.findall(r'^      "(.+)",?$', hypo, re.M)
+    assert paras
+    for para in paras:
+        plain = re.sub(r"\[\w+\|([^\]]+)\]", r"\1", para)
+        assert plain in paper, plain[:60]
+    assert "\\u2014" not in hypo and "&mdash;" not in hypo
