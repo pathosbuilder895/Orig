@@ -1780,7 +1780,145 @@ def _unmistakable_splice(left, right, comma, lo: int, hi: int) -> bool:
     for t in doc[left_subj.left_edge.i : right.i + 1]:
         if t.text in (";", ":") or _is_dash(t.text) or t.text in _ELLIPSIS:
             return False
-    return not _series_goes_on(left, right, hi)
+    if not (_finite_by_form(left) and _finite_by_form(right)):
+        return False
+    if _passive_past_form(right, subj):
+        return False
+    if _series_goes_on(left, right, hi):
+        return False
+    return not _later_clause_joined(right, hi)
+
+
+def _finite_by_form(verb) -> bool:
+    """The clause's verb, or its auxiliary or modal, is finite by its form
+    (morphology VerbForm=Fin, or a modal), never a past participle (VBN)
+    standing alone: "..., her heart gripped by pain" has no finite verb."""
+
+    def fin(t) -> bool:
+        return t.tag_ == "MD" or (t.tag_ in _FINITE_TAGS and "Fin" in t.morph.get("VerbForm"))
+
+    if fin(verb):
+        return True
+    if verb.tag_ == "VBN" and not any(c.dep_ in ("aux", "auxpass") for c in verb.children):
+        return False
+    return any(c.dep_ in ("aux", "auxpass") and fin(c) for c in verb.children)
+
+
+#: Complements that make a past form an active verb with its own object.
+_ACTIVE_COMPLEMENTS = frozenset(
+    {"dobj", "dative", "attr", "acomp", "oprd", "ccomp", "xcomp", "aux", "auxpass"}
+)
+
+
+def _passive_past_form(verb, subj) -> bool:
+    """A regular "-ed" form, with no auxiliary and no object, followed at once
+    by "by" and a noun phrase, after a noun subject with a possessive ("her
+    heart gripped by pain"): an absolute phrase, a past participle with its
+    agent (Quirk et al. 1985 §3.63, §15.58), whatever tag the parser gave it.
+    "-ed" past tense and past participle are one form, so only the passive
+    agent tells them apart; without the possessive ("..., the boy walked by
+    the river") the "by" is as likely a place and the clause is kept."""
+    doc = verb.doc
+    if verb.tag_ not in ("VBD", "VBN") or not verb.lower_.endswith("ed"):
+        return False
+    if subj.pos_ != "NOUN" or not any(c.tag_ == "PRP$" for c in subj.children):
+        return False  # "..., the boy walked by the river" is a clause
+    # (the left clause itself may hang on the right verb, before its subject)
+    if any(c.dep_ in _ACTIVE_COMPLEMENTS and c.i > subj.i for c in verb.children):
+        return False
+    k = verb.i + 1
+    return k + 1 < len(doc) and doc[k].lower_ == "by" and doc[k + 1].pos_ != "PUNCT"
+
+
+#: Conjunctions that, after a comma, join one more clause to a series of
+#: clauses ("A, B, and C"). Not "but": "A, B, but C" contrasts C with what
+#: came before, and both labellers read the comma between A and B as a
+#: splice there (items_fs3_fresh and fresh7, five places).
+_LATER_JOINERS = frozenset({"and", "or"})
+_STRETCH_ENDS = frozenset({",", ";", ":", ".", "!", "?"})
+
+
+def _later_clause_joined(right, hi: int) -> bool:
+    """Read from the words, not from where the parse hangs the conjunction:
+    later in the sentence (before any semicolon, colon, dash or ", but"), a
+    comma and "and" or "or" open
+
+    * one more clause with its own subject and finite verb ("One received
+      ..., another was placed ..., two others were appointed ..., and
+      several medical men received ..."; "..., and with a snarl he
+      bounded ..."), so the commas list a series of clauses (Quirk et al.
+      1985 §13.92; Chicago Manual of Style 17th ed. 6.19, 6.22);
+    * the last item of such a series with its verb left out ("..., courtiers
+      were such under Louis XIV, and ecclesiastics at Rome": Quirk et al.
+      §13.92 on gapping), a noun phrase and a phrase after it running to the
+      end of the sentence with no verb; or
+    * right after the right clause, a predicate with no subject and no
+      finite verb ("Men were shaking hands, it did not matter with whom, and
+      bubbling over ..."): the right clause is an aside interrupting the
+      left one, which goes on after it."""
+    doc = right.doc
+    first = True
+    for k in range(right.i + 1, hi - 1):
+        t = doc[k]
+        if t.text in (";", ":") or _is_dash(t.text):
+            return False
+        if t.pos_ == "CCONJ" and t.lower_ not in _LATER_JOINERS and doc[k - 1].text == ",":
+            return False  # ", but" closes the series before it ("A, B, C, but D, and E")
+        if t.lower_ not in _LATER_JOINERS or doc[k - 1].text != ",":
+            continue
+        j = k + 1
+        while j < hi and (doc[j].text == "," or doc[j].pos_ == "ADV"):
+            j += 1
+        stretch = []
+        while j < hi and doc[j].text not in _STRETCH_ENDS:
+            stretch.append(doc[j])
+            j += 1
+        if not stretch:
+            first = False
+            continue
+        if stretch[0].lower_ in _RELATIVE_WORDS or stretch[0].tag_ in _WH_TAGS:
+            first = False
+            continue  # "..., and which ...": a relative clause, not one more item
+        ids = {s.i for s in stretch}
+        for v in stretch:
+            if not _finite_by_form(v):
+                continue
+            s = _subject(v)
+            if s is not None and s.i in ids and s.lower_ not in _RELATIVE_WORDS:
+                if s.tag_ not in _WH_TAGS and not _has_mark(v):
+                    return True
+        lead = stretch[0]
+        if (
+            first
+            and lead.tag_ in ("VBG", "VBN")
+            and _subject(lead) is None
+            and _comma_count(doc, right.i, k) == 1
+        ):
+            return True  # the left clause goes on after an aside
+        if (
+            j >= hi - 1
+            and not any(s.pos_ in ("VERB", "AUX") for s in stretch)
+            and lead.pos_ in ("NOUN", "PROPN", "DET", "ADJ", "NUM")
+            and any(s.pos_ == "ADP" for s in stretch)
+            and not _in_noun_list(t)
+        ):
+            return True  # a last clause with its verb left out
+        first = False
+    return False
+
+
+def _comma_count(doc, a: int, b: int) -> int:
+    return sum(1 for t in doc[a:b] if t.text == ",")
+
+
+def _in_noun_list(cc) -> bool:
+    """The conjunction closes a list of three or more nouns ("pears, plums,
+    and figs"), not a series of clauses."""
+    head = cc.head
+    if head.pos_ not in ("NOUN", "PROPN", "PRON", "NUM"):
+        return False
+    conj_children = [c for c in head.children if c.dep_ == "conj"]
+    return head.dep_ == "conj" or len(conj_children) > 1
 
 
 def _sentence_has_splice(toks) -> bool:
