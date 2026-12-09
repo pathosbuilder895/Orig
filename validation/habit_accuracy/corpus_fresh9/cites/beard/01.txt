@@ -1,0 +1,269 @@
+                                PREFACE
+
+The following pages are frankly fragmentary. They are designed to
+suggest new lines of historical research rather than to treat the
+subject in an exhaustive fashion. This apology is not intended as an
+anticipation of the criticism of reviewers, but as a confession of fact.
+No one can appreciate more fully than I do how much of the work here
+outlined remains to be done. The records of the Treasury Department at
+Washington, now used for the first time in connection with a study of
+the formation of the Constitution, furnish a field for many years’
+research, to say nothing of the other records, printed and unprinted,
+which throw light upon the economic conditions of the United States
+between 1783–1787.
+
+If it be asked why such a fragmentary study is printed now, rather than
+held for the final word, my explanation is brief. I am unable to give
+more than an occasional period to uninterrupted studies, and I cannot
+expect, therefore, to complete within a reasonable time the survey which
+I have made here. Accordingly, I print it in the hope that a few of this
+generation of historical scholars may be encouraged to turn away from
+barren “political” history to a study of the real economic forces which
+condition great movements in politics.
+
+Students already familiar with the field here surveyed will discover
+that I have made full use of the suggestive work already done by
+Professor Turner, Drs. Libby, Ambler, and Schaper.
+
+I am indebted to Mr. Merwin of the Treasury Department for his great
+courtesy in making available the old records under his jurisdiction; to
+Mr. Bishop, of the Library of Congress, for facilitating the examination
+of thousands of pamphlets as well as for other favors; and to Mr.
+Fitzpatrick, of the Manuscript Division, for keeping his good humor
+while bringing out hundreds of manuscripts which seemed to yield results
+wholly out of proportion to the labor entailed.
+
+I am under deep obligation to two friends, nameless here, without whose
+generous sympathy and encouragement, this volume could not have been
+written.
+
+                                                       CHARLES A. BEARD.
+
+ WASHINGTON, D.C.,
+ February, 1913.
+
+                                CONTENTS
+
+ CHAPTER                                                                     PAGE
+      I. HISTORICAL INTERPRETATION IN THE UNITED STATES                         1
+     II. A SURVEY OF ECONOMIC INTERESTS IN 1787                                19
+    III. THE MOVEMENT FOR THE CONSTITUTION                                     52
+     IV. PROPERTY SAFEGUARDS IN THE ELECTION OF DELEGATES                      64
+      V. THE ECONOMIC INTERESTS OF THE MEMBERS OF THE CONVENTION               73
+     VI. THE CONSTITUTION AS AN ECONOMIC DOCUMENT                             152
+    VII. THE POLITICAL DOCTRINES OF THE MEMBERS OF THE CONVENTION             189
+   VIII. THE PROCESS OF RATIFICATION                                          217
+     IX. THE POPULAR VOTE ON THE CONSTITUTION                                 239
+      X. THE ECONOMICS OF THE VOTE ON THE CONSTITUTION                        253
+     XI. THE ECONOMIC CONFLICT OVER RATIFICATION AS VIEWED BY CONTEMPORARIES  292
+
+  AN ECONOMIC INTERPRETATION OF THE CONSTITUTION OF THE UNITED STATES
+
+                               CHAPTER I
+             HISTORICAL INTERPRETATION IN THE UNITED STATES
+
+Broadly speaking, three schools of interpretation have dominated
+American historical research and generalization. The first of these,
+which may be justly associated with the name of Bancroft, explains the
+larger achievements in our national life by reference to the peculiar
+moral endowments of a people acting under divine guidance; or perhaps it
+would be more correct to say, it sees in the course of our development
+the working out of a higher will than that of man. There is to be
+observed in the history of the struggle for the Constitution, to use
+Bancroft’s words, “the movement of the divine power which gives unity to
+the universe, and order and connection to events.”[1]
+
+Notwithstanding such statements, scattered through Bancroft’s pages, it
+is impossible to describe in a single phrase the ideal that controlled
+his principles of historical construction, because he was so often
+swayed by his deference to the susceptibilities of the social class from
+which he sprang and by the exigencies of the public life in which he
+played a by no means inconspicuous part. Even telling the whole truth
+did not lie upon his conscience, for, speaking on the question of the
+number of Americans who were descendants from transported felons and
+indented servants, he said that “Having a hand full, he opened his
+little finger.”[2]
+
+Nevertheless, Bancroft constantly recurs in his writings to that “higher
+power” which is operating in human affairs, although he avoids citing
+specific events which may be attributed to it. It appears to him to be
+the whole course of history, rather than any event or set of events,
+which justifies his theory. “However great,” he says, “may be the number
+of those who persuade themselves that there is in man nothing superior
+to himself, history interposes with evidence that tyranny and wrong lead
+inevitably to decay; that freedom and right, however hard may be the
+struggle, always prove resistless. Through this assurance ancient
+nations learn to renew their youth; the rising generation is incited to
+take a generous part in the grand drama of time; and old age, staying
+itself upon sweet Hope as its companion and cherisher, not bating a jot
+of courage, nor seeing cause to argue against the hand or the will of a
+higher power, stands waiting in the tranquil conviction that the path of
+humanity is still fresh with the dews of morning, that the Redeemer of
+the nations liveth.”[3]
+
+The second school of historical interpretation, which in the order of
+time followed that of Bancroft, may be called the Teutonic, because it
+ascribes the wonderful achievements of the English-speaking peoples to
+the peculiar political genius of the Germanic race. Without distinctly
+repudiating the doctrine of the “higher power” in history, it finds the
+secret to the “free” institutional development of the Anglo-Saxon world
+in innate racial qualities.
+
+The thesis of this school is, in brief, as follows. The Teutonic peoples
+were originally endowed with singular political talents and aptitudes;
+Teutonic tribes invaded England and destroyed the last vestiges of the
+older Roman and British culture; they then set an example to the world
+in the development of “free” government. Descendants of this specially
+gifted race settled America and fashioned their institutions after old
+English models. The full fruition of their political genius was reached
+in the creation of the Federal Constitution.
+
+For more than a generation the Teutonic theory of our institutions
+deeply influenced historical research in the United States; but it was
+exhausted in the study of local government rather than of great epochs;
+and it produced no monument of erudition comparable to Stubbs’
+_Constitutional History of England_. Whatever may be said of this
+school, which has its historical explanation and justification,[4] it
+served one exceedingly useful purpose: it was scrupulously careful in
+the documentation of its preconceptions and thus cultivated a more
+critical spirit than that which characterized the older historians.[5]
+
+The third school of historical research is not to be characterized by
+any phrase. It is marked rather by an absence of hypotheses. Its
+representatives, seeing the many pitfalls which beset the way of earlier
+writers, have resolutely turned aside from “interpretation” in the
+larger sense, and concerned themselves with critical editions of the
+documents and with the “impartial” presentation of related facts. This
+tendency in American scholarship has been fruitful in its results, for
+it has produced more care in the use of historical sources and has given
+us many excellent and accurate surveys of outward events which are
+indispensable to the student who would inquire more deeply into
+underlying causes.[6]
+
+Such historical writing, however, bears somewhat the same relation to
+scientific history which systematic botany bears to ecology; that is, it
+classifies and orders phenomena, but does not explain their proximate or
+remote causes and relations. The predominance of such a historical ideal
+in the United States and elsewhere is not altogether inexplicable; for
+interpretative schools seem always to originate in social
+antagonisms.[7] The monarchy, in its rise and development, was never
+correctly understood as long as it was regarded by all as a mystery
+which must not be waded into, as James I put it, by ordinary mortals.
+Without the old régime there would have been no Turgot and Voltaire;
+Metternich and Joseph de Maistre came after the Revolution.
+
+But the origin of different schools of interpretation in controversies
+and the prevalence of many mere preconceptions bolstered with a show of
+learning should not lead us to reject without examination any new
+hypothesis, such as the theory of economic determinism, on the general
+assumption of Pascal “that the will, the imagination, the disorders of
+the body, the thousand concealed infirmities of the intelligence
+conspire to reduce our discovery of justice and truth to a process of
+haphazard, in which we more often miss than hit the mark.” Such a
+doctrine of pessimism would make of equal value for the student who
+would understand, for instance, such an important matter as the origin
+of the state, Mr. Edward Jenk’s severely scientific _History of
+Politics_ and Dr. Nathaniel Johnston’s _The Excellency of Monarchical
+Government, especially the English Monarchy, wherein is largely treated
+of the Several Benefits of Kingly Government and the Inconvenience of
+Commonwealths.... Likewise the Duty of Subjects and the Mischief of
+Faction, Sedition, and Rebellion_, published in 1686.
+
+It is not without significance, however, that almost the only work in
+economic interpretation which has been done in the United States seems
+to have been inspired at the University of Wisconsin by Professor
+Turner, now of Harvard. Under the direction of this original scholar and
+thinker, the influence of the material circumstances of the frontier on
+American politics was first clearly pointed out. Under his direction
+also the most important single contribution to the interpretation of the
+movement for the federal Constitution was made: O. G. Libby’s
+_Geographical Distribution of the Vote of the Thirteen States on the
+Federal Constitution_.
+
+In a preface to this work, Professor Turner remarks that the study was
+designed to contribute “to an understanding of the relations between the
+political history of the United States, and the physiographic, social,
+and economic conditions underlying this history.... It is believed that
+many phases of our political history have been obscured by the attention
+paid to state boundaries and to the sectional lines of North and South.
+At the same time the economic interpretation of our history has been
+neglected. In the study of the persistence of the struggle for state
+particularism in American constitutional history, it was inevitable that
+writers should make prominent the state as a political factor. But, from
+the point of view of the rise and growth of sectionalism and
+nationalism, it is much more important to note the existence of great
+social and economic areas, independent of state lines, which have acted
+as units in political history, and which have changed their political
+attitude as they changed their economic organization and divided into
+new groups.”[8]
+
+Although the hypothesis that economic elements are the chief factors in
+the development of political institutions has thus been used in one or
+two serious works, and has been more or less discussed as a philosophic
+theory,[9] it has not been applied to the study of American history at
+large—certainly not with that infinite detailed analysis which it
+requires. Nor has it received at the hands of professed historians that
+attention which its significance warrants. On the contrary, there has
+been a tendency to treat it with scant courtesy and to dismiss it with a
+sharpness bordering on contempt.[10] Such summary judgment is, of
+course, wholly unwarranted and premature; for as Dr. William Cunningham
+remarks, the validity of no hypothesis can be determined until it has
+been worked to its utmost limits. It is easier to write a bulky volume
+from statutes, congressional debates,[11] memoirs, and diplomatic notes
+than it is to ascertain the geographical distribution and political
+significance of any important group of economic factors. The theory of
+economic determinism has not been tried out in American history, and
+until it is tried out, it cannot be found wanting.
+
+Sadly as the economic factors have been ignored in historical studies,
+the neglect has been all the more pronounced in the field of private and
+public law. The reason for this is apparent. The aim of instruction in
+these subjects is intensely practical; there are few research
+professorships in law; and the “case” system of teaching discourages
+attempts at generalization and surveys.[12] Not even the elementary work
+has been done. There has been no generous effort to describe the merely
+superficial aspects of the development of private law in the United
+States. There has been no concerted attempt to bring together and make
+available to students the raw materials of such a history. Most of the
+current views on the history of our law are derived from occasional
+disquisitions of judges which are all too frequently shot through with
+curious errors of fact and conception.
+
+Nor has England advanced far beyond us in the critical interpretation of
+legal evolution—its explanation in terms of, or in relation to, the
+shifting economic processes and methods in which the law is tangled. It
+is true that English scholars have produced admirable histories of the
+law in its outward aspects, such as the monumental work of Pollock and
+Maitland; and they have made marvellous collections of raw materials,
+like the publications of the Selden Society. But apart from scattered
+and brilliant suggestions thrown off occasionally by Maitland[13] in
+passing, no interpretation has been ventured, and no effort has been
+made to connect legal phases with economic changes.
+
+In the absence of a critical analysis of legal evolution, all sorts of
+vague abstractions dominate most of the thinking that is done in the
+field of law. The characteristic view of the subject taken by American
+commentators and lawyers immersed in practical affairs is perhaps summed
+up as finely by Carter as by any writer. “In free, popular states,” he
+says, “the law springs from and is made by the people; and as the
+process of building it up consists in applying, from time to time, to
+human actions the popular ideal or standard of justice, justice is only
+interest consulted in the work.... The law of England and America has
+been a pure development proceeding from a constant endeavor to apply to
+the civil conduct of men the ever advancing standard of justice.”[14] In
+other words, law is made out of some abstract stuff known as “justice.”
+What set the standard in the beginning and why does it advance?
+
+The devotion to deductions from “principles” exemplified in particular
+cases, which is such a distinguishing sign of American legal thinking,
+has the same effect upon correct analysis which the adherence to
+abstract terms had upon the advancement of learning—as pointed out by
+Bacon. The absence of any consideration of the social and economic
+elements determining the thought of the thinkers themselves is all the
+more marked when contrasted with the penetration shown by European
+savants like Jhering, Menger, and Stammler. Indeed, almost the only
+indication of a possible economic interpretation to be found in current
+American jurisprudence is implicit in the writings of a few scholars,
+like Professor Roscoe Pound and Professor Goodnow,[15] and in occasional
+opinions rendered by Mr. Justice Holmes of the Supreme Court of the
+United States.[16]
