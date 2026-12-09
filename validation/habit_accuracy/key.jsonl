@@ -13531,3 +13531,249 @@
 {"id": "d12a67a1b94bab05", "label": "no", "by": "B", "why": "clause sequence mixing commas and 'and', not repeated-and list"}
 {"id": "8d1721b970e6cc65", "label": "no", "by": "B", "why": "clause sequence mixing commas and 'and', not repeated-and list"}
 {"id": "451098dfcc798b5a", "label": "no", "by": "B", "why": "clauses across quotation boundary, not a list"}
+{"id": "8852e916d2c60423", "label": "no", "by": "A", "why": "fiction: character reports a letter, not an authority"}
+{"id": "fd5448224e3b1949", "label": "yes", "by": "A", "why": "names an outside source or authority"}
+{"id": "872b1049ca194352", "label": "yes", "by": "A", "why": "names an outside source or authority"}
+{"id": "b5fee3e0822885bd", "label": "yes", "by": "A", "why": "names an outside source or authority"}
+{"id": "623d0dcc0207cd51", "label": "yes", "by": "A", "why": "names an outside source or authority"}
+{"id": "0152f418e2dc8ad9", "label": "yes", "by": "A", "why": "names an outside source or authority"}
+{"id": "7e86d5d45d4725ae", "label": "yes", "by": "A", "why": "names an outside source or authority"}
+{"id": "eed2a5ec541ba990", "label": "yes", "by": "A", "why": "names an outside source or authority"}
+{"id": "20554bc91cb9076f", "label": "yes", "by": "A", "why": "names an outside source or authority"}
+{"id": "033a2a9a1b7f5b4d", "label": "yes", "by": "A", "why": "reports a named thinker's argument"}
+{"id": "96997d767fc699ad", "label": "yes", "by": "A", "why": "generic authority: philosophers say"}
+{"id": "53c26bb55354e0d5", "label": "yes", "by": "A", "why": "names an outside source or authority"}
+{"id": "291f2f50294e856f", "label": "yes", "by": "A", "why": "names an outside source or authority"}
+{"id": "05a3acc7362df11d", "label": "yes", "by": "A", "why": "quotes a source writer's observation"}
+{"id": "334a52c323f1daee", "label": "yes", "by": "A", "why": "names an outside source or authority"}
+{"id": "2dfdbdc604bef926", "label": "yes", "by": "A", "why": "cites a sermon and its author"}
+{"id": "a6e946b2e0ce9ff5", "label": "yes", "by": "A", "why": "names an outside source or authority"}
+{"id": "ffffcd9d436e3711", "label": "yes", "by": "A", "why": "quotes Lamb as source"}
+{"id": "cc6ba2b588c9bbb3", "label": "yes", "by": "A", "why": "names an outside source or authority"}
+{"id": "8bf5dfa1b8e5051d", "label": "yes", "by": "A", "why": "names an outside source or authority"}
+{"id": "38a6f60ebd88d8b0", "label": "yes", "by": "A", "why": "names an outside source or authority"}
+{"id": "78eeee694cb46533", "label": "yes", "by": "A", "why": "reports a grammarian's claim"}
+{"id": "eaa143078569347b", "label": "yes", "by": "A", "why": "names an outside source or authority"}
+{"id": "33a1083defd85a21", "label": "yes", "by": "A", "why": "according to the Articles: authoritative document"}
+{"id": "c2ca22d6f15dd417", "label": "yes", "by": "A", "why": "names an outside source or authority"}
+{"id": "4d62b853a668ab37", "label": "yes", "by": "A", "why": "quotes a source's diary"}
+{"id": "e24576db135b137b", "label": "yes", "by": "A", "why": "reports a thinker's position"}
+{"id": "bde39c047cba6189", "label": "yes", "by": "A", "why": "quotes a source's diary"}
+{"id": "9be5511f01952f2e", "label": "no", "by": "A", "why": "fiction dialogue quoting a character"}
+{"id": "ddb1ec958c72a5b2", "label": "no", "by": "A", "why": "fiction: character's claim, not outside authority"}
+{"id": "f4f7b0101fc3b7e0", "label": "no", "by": "A", "why": "fiction dialogue quoting a character"}
+{"id": "07a0e1907d4d86c3", "label": "no", "by": "A", "why": "fiction: character's claim, not outside authority"}
+{"id": "689fdea46741d63d", "label": "no", "by": "A", "why": "fiction: character's claim, not outside authority"}
+{"id": "81b4a734c1655811", "label": "no", "by": "A", "why": "fiction: character's claim, not outside authority"}
+{"id": "53ae86ac775e02b2", "label": "yes", "by": "A", "why": "two independent clauses joined by comma only"}
+{"id": "636181e6044fb8e9", "label": "yes", "by": "A", "why": "independent clause spliced in with commas"}
+{"id": "abb376375c752d28", "label": "yes", "by": "A", "why": "two independent clauses joined by comma only"}
+{"id": "53c6be5653c453ab", "label": "no", "by": "A", "why": "\"he decided\" is a reporting tag, not a clause splice"}
+{"id": "546eadd6433dbfaf", "label": "no", "by": "A", "why": "comma before object clause of \"knew\", not a splice"}
+{"id": "956ef73079efb802", "label": "yes", "by": "A", "why": "two independent clauses joined by comma only"}
+{"id": "d76edddeb0339006", "label": "no", "by": "A", "why": "whereon introduces a relative clause"}
+{"id": "00425094c2154776", "label": "yes", "by": "A", "why": "two independent clauses joined by comma only"}
+{"id": "75efaf18a191edc8", "label": "yes", "by": "A", "why": "two independent clauses joined by comma only"}
+{"id": "f436d83739ea077d", "label": "yes", "by": "A", "why": "two independent clauses joined by comma only"}
+{"id": "872cf1fb0fe5a47f", "label": "no", "by": "A", "why": "clauses joined by and; rest is appositive"}
+{"id": "01f19238d10e07e2", "label": "yes", "by": "A", "why": "two independent clauses joined by comma only"}
+{"id": "d5a6d8fd92b56a86", "label": "yes", "by": "A", "why": "two independent clauses joined by comma only"}
+{"id": "8df7205ff20bf76b", "label": "no", "by": "A", "why": "no two independent clauses joined by comma"}
+{"id": "bb60761dea1be308", "label": "yes", "by": "A", "why": "two independent clauses joined by comma only"}
+{"id": "497f78a2e19cc2ea", "label": "yes", "by": "A", "why": "two independent clauses joined by comma only"}
+{"id": "efa6e5a31e3f8656", "label": "no", "by": "A", "why": "\"It is true\" is a comment clause, then semicolon"}
+{"id": "23014e8694ecb106", "label": "yes", "by": "A", "why": "two independent clauses joined by comma only"}
+{"id": "58ed8cc4e3b0b83c", "label": "yes", "by": "A", "why": "two independent clauses joined by comma only"}
+{"id": "2610a982e56d857e", "label": "yes", "by": "A", "why": "two independent clauses joined by comma only"}
+{"id": "2278a1413fadfb2c", "label": "yes", "by": "A", "why": "two independent clauses joined by comma only"}
+{"id": "b0803ffa86d54776", "label": "yes", "by": "A", "why": "two independent clauses joined by comma only"}
+{"id": "d4d52b4d7c91e2dd", "label": "yes", "by": "A", "why": "two independent clauses joined by comma only"}
+{"id": "2560a525fa4546d9", "label": "yes", "by": "A", "why": "two independent clauses joined by comma only"}
+{"id": "7ad79a258db8e117", "label": "no", "by": "A", "why": "clauses joined by \"but\", not comma alone"}
+{"id": "ac4e25bab0bca657", "label": "yes", "by": "A", "why": "two independent clauses joined by comma only"}
+{"id": "47176dd8f76389cd", "label": "yes", "by": "A", "why": "two independent clauses joined by comma only"}
+{"id": "34c6c00e22ebe128", "label": "yes", "by": "A", "why": "two independent clauses joined by comma only"}
+{"id": "f4701e818d8a0357", "label": "yes", "by": "A", "why": "two independent clauses joined by comma only"}
+{"id": "031ae560cb1d935e", "label": "yes", "by": "A", "why": "three or more items joined by repeated and/or"}
+{"id": "d0abcd00785b3479", "label": "yes", "by": "A", "why": "repeated or across three items; start slightly off"}
+{"id": "9c3805d4941e4cda", "label": "yes", "by": "A", "why": "three or more items joined by repeated and/or"}
+{"id": "55014c3ce2a080e9", "label": "no", "by": "A", "why": "\"up and down\" is a fixed pair; only two items"}
+{"id": "c1e9327897b03656", "label": "yes", "by": "A", "why": "three or more items joined by repeated and/or"}
+{"id": "dca09f55b2d2bf73", "label": "yes", "by": "A", "why": "three or more items joined by repeated and/or"}
+{"id": "d7114a456b6a8c89", "label": "yes", "by": "A", "why": "three or more items joined by repeated and/or"}
+{"id": "59fd8fbd994d3b2f", "label": "yes", "by": "A", "why": "three or more items joined by repeated and/or"}
+{"id": "b6fa60d1a15849fa", "label": "yes", "by": "A", "why": "three or more items joined by repeated and/or"}
+{"id": "7ddbeb109c4b5c7c", "label": "yes", "by": "A", "why": "three or more items joined by repeated and/or"}
+{"id": "096cec5d15a1a2d6", "label": "yes", "by": "A", "why": "three or more items joined by repeated and/or"}
+{"id": "57c4f2d579dcf2dc", "label": "yes", "by": "A", "why": "three or more items joined by repeated and/or"}
+{"id": "9b1ed8baad49d782", "label": "yes", "by": "A", "why": "three or more items joined by repeated and/or"}
+{"id": "9cd23a0c0f70c7e0", "label": "yes", "by": "A", "why": "three or more items joined by repeated and/or"}
+{"id": "e3ec9f2e545d9069", "label": "yes", "by": "A", "why": "three or more items joined by repeated and/or"}
+{"id": "0519c51c34a851be", "label": "yes", "by": "A", "why": "three or more items joined by repeated and/or"}
+{"id": "1ec5d8bae60d88c6", "label": "yes", "by": "A", "why": "three or more items joined by repeated and/or"}
+{"id": "4a45312d341753a3", "label": "yes", "by": "A", "why": "three or more items joined by repeated and/or"}
+{"id": "a98b0042a1cdfd7c", "label": "yes", "by": "A", "why": "three or more items joined by repeated and/or"}
+{"id": "8883a6c0a6fa40d7", "label": "yes", "by": "A", "why": "three or more items joined by repeated and/or"}
+{"id": "254cf0abc2a6caad", "label": "yes", "by": "A", "why": "three or more items joined by repeated and/or"}
+{"id": "7de8e4c72c929494", "label": "yes", "by": "A", "why": "three or more items joined by repeated and/or"}
+{"id": "82872a538c58ec06", "label": "yes", "by": "A", "why": "three or more items joined by repeated and/or"}
+{"id": "5ce5de1e2d00a84c", "label": "yes", "by": "A", "why": "three or more items joined by repeated and/or"}
+{"id": "fef87245c4867deb", "label": "yes", "by": "A", "why": "three or more items joined by repeated and/or"}
+{"id": "42672cf9892fae82", "label": "yes", "by": "A", "why": "three or more items joined by repeated and/or"}
+{"id": "793b4072df076f22", "label": "yes", "by": "A", "why": "three or more items joined by repeated and/or"}
+{"id": "b994092f65df623d", "label": "yes", "by": "A", "why": "three or more items joined by repeated and/or"}
+{"id": "cac9870dbfb6df6e", "label": "yes", "by": "A", "why": "three or more items joined by repeated and/or"}
+{"id": "ff2ce3a28cff1757", "label": "yes", "by": "A", "why": "three or more items joined by repeated and/or"}
+{"id": "17235012c6e2812c", "label": "yes", "by": "A", "why": "three or more items joined by repeated and/or"}
+{"id": "a63ae24c08d505e3", "label": "yes", "by": "A", "why": "buildings and clouds and the sun; extra word marked"}
+{"id": "59c94a7a05f739a7", "label": "yes", "by": "A", "why": "three or more items joined by repeated and/or"}
+{"id": "a4be8dbe167d0263", "label": "yes", "by": "A", "why": "three or more items joined by repeated and/or"}
+{"id": "ccf85d5c88cff58b", "label": "yes", "by": "A", "why": "clauses chained with repeated and"}
+{"id": "4407118fad0c2b58", "label": "no", "by": "A", "why": "\"himself\" is not a list item; span misparsed"}
+{"id": "5267f6fe70523bd8", "label": "yes", "by": "A", "why": "three or more items joined by repeated and/or"}
+{"id": "eeeb4449e1dbfa99", "label": "no", "by": "A", "why": "two verb phrases; hitches and unhitches is a pair"}
+{"id": "8e4815fc94515be8", "label": "yes", "by": "A", "why": "three or more items joined by repeated and/or"}
+{"id": "a0e6589798725562", "label": "yes", "by": "A", "why": "three or more items joined by repeated and/or"}
+{"id": "620d38b8cd3e38a0", "label": "yes", "by": "A", "why": "three or more items joined by repeated and/or"}
+{"id": "983ef407a0698b6a", "label": "yes", "by": "A", "why": "three or more items joined by repeated and/or"}
+{"id": "2fb37155ff3095fc", "label": "yes", "by": "A", "why": "three or more items joined by repeated and/or"}
+{"id": "bcc11649391e4106", "label": "yes", "by": "A", "why": "three or more items joined by repeated and/or"}
+{"id": "c4c5a85766a4f876", "label": "yes", "by": "A", "why": "three or more items joined by repeated and/or"}
+{"id": "deab225fbad91f1c", "label": "yes", "by": "A", "why": "three or more items joined by repeated and/or"}
+{"id": "d4f7805f40d23707", "label": "yes", "by": "A", "why": "three or more items joined by repeated and/or"}
+{"id": "db2baf1faf02253b", "label": "yes", "by": "A", "why": "three or more items joined by repeated and/or"}
+{"id": "8fdbdd2cdff9a2a4", "label": "yes", "by": "A", "why": "three or more items joined by repeated and/or"}
+{"id": "b131ff52e0b5d80d", "label": "yes", "by": "A", "why": "three or more items joined by repeated and/or"}
+{"id": "0e4c5a44ba08b4a7", "label": "yes", "by": "A", "why": "three or more items joined by repeated and/or"}
+{"id": "5d717d68e610c8ea", "label": "yes", "by": "A", "why": "three or more items joined by repeated and/or"}
+{"id": "218dad33691aaa16", "label": "yes", "by": "A", "why": "three or more items joined by repeated and/or"}
+{"id": "0d1eff003da09c3f", "label": "yes", "by": "A", "why": "three or more items joined by repeated and/or"}
+{"id": "b892c0047821b9ed", "label": "yes", "by": "A", "why": "three or more items joined by repeated and/or"}
+{"id": "6be089676e005d3e", "label": "yes", "by": "A", "why": "three or more items joined by repeated and/or"}
+{"id": "a09be8fcae11c98d", "label": "yes", "by": "A", "why": "three or more items joined by repeated and/or"}
+{"id": "6939f0ffd2e91ce5", "label": "yes", "by": "A", "why": "three or more items joined by repeated and/or"}
+{"id": "cf6b092cd54510e9", "label": "yes", "by": "A", "why": "three or more items joined by repeated and/or"}
+{"id": "50b571b8eb5783e1", "label": "yes", "by": "A", "why": "three or more items joined by repeated and/or"}
+{"id": "8852e916d2c60423", "label": "no", "by": "B", "why": "Fiction: character's letter reported, not an outside authority"}
+{"id": "fd5448224e3b1949", "label": "yes", "by": "B", "why": "Named author or source brought in with a reporting phrase"}
+{"id": "872b1049ca194352", "label": "yes", "by": "B", "why": "Quotes Emerson as authority"}
+{"id": "b5fee3e0822885bd", "label": "yes", "by": "B", "why": "Named author or source brought in with a reporting phrase"}
+{"id": "623d0dcc0207cd51", "label": "yes", "by": "B", "why": "Named author or source brought in with a reporting phrase"}
+{"id": "0152f418e2dc8ad9", "label": "yes", "by": "B", "why": "Named author or source brought in with a reporting phrase"}
+{"id": "7e86d5d45d4725ae", "label": "yes", "by": "B", "why": "Named author or source brought in with a reporting phrase"}
+{"id": "eed2a5ec541ba990", "label": "yes", "by": "B", "why": "Named author or source brought in with a reporting phrase"}
+{"id": "20554bc91cb9076f", "label": "yes", "by": "B", "why": "Named author or source brought in with a reporting phrase"}
+{"id": "033a2a9a1b7f5b4d", "label": "yes", "by": "B", "why": "Reporting verb attributing view or quotation to a source author"}
+{"id": "96997d767fc699ad", "label": "yes", "by": "B", "why": "Named author or source brought in with a reporting phrase"}
+{"id": "53c26bb55354e0d5", "label": "yes", "by": "B", "why": "Named author or source brought in with a reporting phrase"}
+{"id": "291f2f50294e856f", "label": "yes", "by": "B", "why": "Named author or source brought in with a reporting phrase"}
+{"id": "05a3acc7362df11d", "label": "yes", "by": "B", "why": "Reporting verb attributing view or quotation to a source author"}
+{"id": "334a52c323f1daee", "label": "yes", "by": "B", "why": "Named author or source brought in with a reporting phrase"}
+{"id": "2dfdbdc604bef926", "label": "yes", "by": "B", "why": "Reporting verb attributing view or quotation to a source author"}
+{"id": "a6e946b2e0ce9ff5", "label": "yes", "by": "B", "why": "Named author or source brought in with a reporting phrase"}
+{"id": "ffffcd9d436e3711", "label": "yes", "by": "B", "why": "Reporting verb attributing view or quotation to a source author"}
+{"id": "cc6ba2b588c9bbb3", "label": "yes", "by": "B", "why": "Named author or source brought in with a reporting phrase"}
+{"id": "8bf5dfa1b8e5051d", "label": "yes", "by": "B", "why": "Named author or source brought in with a reporting phrase"}
+{"id": "38a6f60ebd88d8b0", "label": "yes", "by": "B", "why": "Named author or source brought in with a reporting phrase"}
+{"id": "78eeee694cb46533", "label": "yes", "by": "B", "why": "Reporting verb attributing view or quotation to a source author"}
+{"id": "eaa143078569347b", "label": "yes", "by": "B", "why": "Named author or source brought in with a reporting phrase"}
+{"id": "33a1083defd85a21", "label": "yes", "by": "B", "why": "Appeal to the Articles as authority"}
+{"id": "c2ca22d6f15dd417", "label": "yes", "by": "B", "why": "Named author or source brought in with a reporting phrase"}
+{"id": "4d62b853a668ab37", "label": "yes", "by": "B", "why": "Reporting verb attributing view or quotation to a source author"}
+{"id": "e24576db135b137b", "label": "yes", "by": "B", "why": "Reporting verb attributing view or quotation to a source author"}
+{"id": "bde39c047cba6189", "label": "yes", "by": "B", "why": "Reporting verb attributing view or quotation to a source author"}
+{"id": "9be5511f01952f2e", "label": "no", "by": "B", "why": "Character dialogue in fiction, not writer citing a source"}
+{"id": "ddb1ec958c72a5b2", "label": "no", "by": "B", "why": "Fiction: character's claim reported, not an outside authority"}
+{"id": "f4f7b0101fc3b7e0", "label": "no", "by": "B", "why": "Character dialogue in fiction, not writer citing a source"}
+{"id": "07a0e1907d4d86c3", "label": "no", "by": "B", "why": "Fiction: character's claim reported, not an outside authority"}
+{"id": "689fdea46741d63d", "label": "no", "by": "B", "why": "Fiction: character's claim reported, not an outside authority"}
+{"id": "81b4a734c1655811", "label": "no", "by": "B", "why": "Fiction: character's claim reported, not an outside authority"}
+{"id": "53ae86ac775e02b2", "label": "yes", "by": "B", "why": "Two independent clauses joined only by a comma"}
+{"id": "636181e6044fb8e9", "label": "yes", "by": "B", "why": "'it seemed like a long swim' independent clause spliced by commas"}
+{"id": "abb376375c752d28", "label": "yes", "by": "B", "why": "Two independent clauses joined only by a comma"}
+{"id": "53c6be5653c453ab", "label": "no", "by": "B", "why": "'he decided' is a reporting tag, not a second sentence"}
+{"id": "546eadd6433dbfaf", "label": "no", "by": "B", "why": "Second clause is object of 'knew', not separate sentence"}
+{"id": "956ef73079efb802", "label": "yes", "by": "B", "why": "Two independent clauses joined only by a comma"}
+{"id": "d76edddeb0339006", "label": "no", "by": "B", "why": "'whereon' introduces a relative clause"}
+{"id": "00425094c2154776", "label": "yes", "by": "B", "why": "Two independent clauses joined only by a comma"}
+{"id": "75efaf18a191edc8", "label": "yes", "by": "B", "why": "Two independent clauses joined only by a comma"}
+{"id": "f436d83739ea077d", "label": "yes", "by": "B", "why": "Two independent clauses joined only by a comma"}
+{"id": "872cf1fb0fe5a47f", "label": "no", "by": "B", "why": "Clauses joined by 'and'; 'Anna said' is a tag"}
+{"id": "01f19238d10e07e2", "label": "yes", "by": "B", "why": "Two independent clauses joined only by a comma"}
+{"id": "d5a6d8fd92b56a86", "label": "yes", "by": "B", "why": "Two independent clauses joined only by a comma"}
+{"id": "8df7205ff20bf76b", "label": "no", "by": "B", "why": "Interjection and subordinate clauses; no spliced sentences"}
+{"id": "bb60761dea1be308", "label": "yes", "by": "B", "why": "Two independent clauses joined only by a comma"}
+{"id": "497f78a2e19cc2ea", "label": "yes", "by": "B", "why": "Two independent clauses joined only by a comma"}
+{"id": "efa6e5a31e3f8656", "label": "no", "by": "B", "why": "'It is true,' is a concessive formula; rest is its complement"}
+{"id": "23014e8694ecb106", "label": "yes", "by": "B", "why": "Two independent clauses joined only by a comma"}
+{"id": "58ed8cc4e3b0b83c", "label": "yes", "by": "B", "why": "Two independent clauses joined only by a comma"}
+{"id": "2610a982e56d857e", "label": "yes", "by": "B", "why": "Two independent clauses joined only by a comma"}
+{"id": "2278a1413fadfb2c", "label": "yes", "by": "B", "why": "Two independent clauses joined only by a comma"}
+{"id": "b0803ffa86d54776", "label": "yes", "by": "B", "why": "Two independent clauses joined only by a comma"}
+{"id": "d4d52b4d7c91e2dd", "label": "yes", "by": "B", "why": "Two independent clauses joined only by a comma"}
+{"id": "2560a525fa4546d9", "label": "yes", "by": "B", "why": "Two independent clauses joined only by a comma"}
+{"id": "7ad79a258db8e117", "label": "no", "by": "B", "why": "Clauses joined by 'but', not a bare comma"}
+{"id": "ac4e25bab0bca657", "label": "yes", "by": "B", "why": "Two independent clauses joined only by a comma"}
+{"id": "47176dd8f76389cd", "label": "yes", "by": "B", "why": "Two independent clauses joined only by a comma"}
+{"id": "34c6c00e22ebe128", "label": "yes", "by": "B", "why": "Two independent clauses joined only by a comma"}
+{"id": "f4701e818d8a0357", "label": "no", "by": "B", "why": "First clause lacks its object; shared-object construction"}
+{"id": "031ae560cb1d935e", "label": "yes", "by": "B", "why": "Three or more items joined by repeated and/or"}
+{"id": "d0abcd00785b3479", "label": "no", "by": "B", "why": "Span starts mid-item; 'the Rev. W. Cattle's' is half an item"}
+{"id": "9c3805d4941e4cda", "label": "yes", "by": "B", "why": "Three or more items joined by repeated and/or"}
+{"id": "55014c3ce2a080e9", "label": "no", "by": "B", "why": "Only two items; 'up and down' is a fixed phrase"}
+{"id": "c1e9327897b03656", "label": "yes", "by": "B", "why": "Three or more items joined by repeated and/or"}
+{"id": "dca09f55b2d2bf73", "label": "yes", "by": "B", "why": "Three or more items joined by repeated and/or"}
+{"id": "d7114a456b6a8c89", "label": "yes", "by": "B", "why": "Three or more items joined by repeated and/or"}
+{"id": "59fd8fbd994d3b2f", "label": "yes", "by": "B", "why": "Three or more items joined by repeated and/or"}
+{"id": "b6fa60d1a15849fa", "label": "yes", "by": "B", "why": "Three or more items joined by repeated and/or"}
+{"id": "7ddbeb109c4b5c7c", "label": "yes", "by": "B", "why": "Three or more items joined by repeated and/or"}
+{"id": "096cec5d15a1a2d6", "label": "yes", "by": "B", "why": "Three or more items joined by repeated and/or"}
+{"id": "57c4f2d579dcf2dc", "label": "yes", "by": "B", "why": "Three or more items joined by repeated and/or"}
+{"id": "9b1ed8baad49d782", "label": "yes", "by": "B", "why": "Three or more items joined by repeated and/or"}
+{"id": "9cd23a0c0f70c7e0", "label": "yes", "by": "B", "why": "Three or more items joined by repeated and/or"}
+{"id": "e3ec9f2e545d9069", "label": "yes", "by": "B", "why": "Three or more items joined by repeated and/or"}
+{"id": "0519c51c34a851be", "label": "yes", "by": "B", "why": "Three or more items joined by repeated and/or"}
+{"id": "1ec5d8bae60d88c6", "label": "yes", "by": "B", "why": "Three or more items joined by repeated and/or"}
+{"id": "4a45312d341753a3", "label": "yes", "by": "B", "why": "Three or more items joined by repeated and/or"}
+{"id": "a98b0042a1cdfd7c", "label": "yes", "by": "B", "why": "Three or more items joined by repeated and/or"}
+{"id": "8883a6c0a6fa40d7", "label": "yes", "by": "B", "why": "Three or more items joined by repeated and/or"}
+{"id": "254cf0abc2a6caad", "label": "yes", "by": "B", "why": "Three or more items joined by repeated and/or"}
+{"id": "7de8e4c72c929494", "label": "yes", "by": "B", "why": "Three or more items joined by repeated and/or"}
+{"id": "82872a538c58ec06", "label": "yes", "by": "B", "why": "Three or more items joined by repeated and/or"}
+{"id": "5ce5de1e2d00a84c", "label": "yes", "by": "B", "why": "Three or more items joined by repeated and/or"}
+{"id": "fef87245c4867deb", "label": "yes", "by": "B", "why": "Three or more items joined by repeated and/or"}
+{"id": "42672cf9892fae82", "label": "yes", "by": "B", "why": "Three or more items joined by repeated and/or"}
+{"id": "793b4072df076f22", "label": "yes", "by": "B", "why": "Three or more items joined by repeated and/or"}
+{"id": "b994092f65df623d", "label": "yes", "by": "B", "why": "Three or more items joined by repeated and/or"}
+{"id": "cac9870dbfb6df6e", "label": "yes", "by": "B", "why": "Three or more items joined by repeated and/or"}
+{"id": "ff2ce3a28cff1757", "label": "yes", "by": "B", "why": "Three or more items joined by repeated and/or"}
+{"id": "17235012c6e2812c", "label": "yes", "by": "B", "why": "Three or more items joined by repeated and/or"}
+{"id": "a63ae24c08d505e3", "label": "no", "by": "B", "why": "Span wrongly includes 'the window' as a list item"}
+{"id": "59c94a7a05f739a7", "label": "yes", "by": "B", "why": "Three or more items joined by repeated and/or"}
+{"id": "a4be8dbe167d0263", "label": "yes", "by": "B", "why": "Three or more items joined by repeated and/or"}
+{"id": "ccf85d5c88cff58b", "label": "yes", "by": "B", "why": "Three or more items joined by repeated and/or"}
+{"id": "4407118fad0c2b58", "label": "no", "by": "B", "why": "'himself' is a reflexive, not a list item; wrong grouping"}
+{"id": "5267f6fe70523bd8", "label": "yes", "by": "B", "why": "Three or more items joined by repeated and/or"}
+{"id": "eeeb4449e1dbfa99", "label": "yes", "by": "B", "why": "Three or more items joined by repeated and/or"}
+{"id": "8e4815fc94515be8", "label": "yes", "by": "B", "why": "Three or more items joined by repeated and/or"}
+{"id": "a0e6589798725562", "label": "yes", "by": "B", "why": "Three or more items joined by repeated and/or"}
+{"id": "620d38b8cd3e38a0", "label": "yes", "by": "B", "why": "Three or more items joined by repeated and/or"}
+{"id": "983ef407a0698b6a", "label": "yes", "by": "B", "why": "Three or more items joined by repeated and/or"}
+{"id": "2fb37155ff3095fc", "label": "yes", "by": "B", "why": "Three or more items joined by repeated and/or"}
+{"id": "bcc11649391e4106", "label": "yes", "by": "B", "why": "Three or more items joined by repeated and/or"}
+{"id": "c4c5a85766a4f876", "label": "yes", "by": "B", "why": "Three or more items joined by repeated and/or"}
+{"id": "deab225fbad91f1c", "label": "yes", "by": "B", "why": "Three or more items joined by repeated and/or"}
+{"id": "d4f7805f40d23707", "label": "yes", "by": "B", "why": "Three or more items joined by repeated and/or"}
+{"id": "db2baf1faf02253b", "label": "yes", "by": "B", "why": "Three or more items joined by repeated and/or"}
+{"id": "8fdbdd2cdff9a2a4", "label": "yes", "by": "B", "why": "Three or more items joined by repeated and/or"}
+{"id": "b131ff52e0b5d80d", "label": "yes", "by": "B", "why": "Three or more items joined by repeated and/or"}
+{"id": "0e4c5a44ba08b4a7", "label": "yes", "by": "B", "why": "Three or more items joined by repeated and/or"}
+{"id": "5d717d68e610c8ea", "label": "yes", "by": "B", "why": "Three or more items joined by repeated and/or"}
+{"id": "218dad33691aaa16", "label": "yes", "by": "B", "why": "Three or more items joined by repeated and/or"}
+{"id": "0d1eff003da09c3f", "label": "yes", "by": "B", "why": "Three or more items joined by repeated and/or"}
+{"id": "b892c0047821b9ed", "label": "yes", "by": "B", "why": "Three or more items joined by repeated and/or"}
+{"id": "6be089676e005d3e", "label": "yes", "by": "B", "why": "Three or more items joined by repeated and/or"}
+{"id": "a09be8fcae11c98d", "label": "yes", "by": "B", "why": "Three or more items joined by repeated and/or"}
+{"id": "6939f0ffd2e91ce5", "label": "yes", "by": "B", "why": "Three or more items joined by repeated and/or"}
+{"id": "cf6b092cd54510e9", "label": "yes", "by": "B", "why": "Three or more items joined by repeated and/or"}
+{"id": "50b571b8eb5783e1", "label": "yes", "by": "B", "why": "Three or more items joined by repeated and/or"}
