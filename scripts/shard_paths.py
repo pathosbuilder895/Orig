@@ -99,9 +99,14 @@ SHARDS: dict[str, list[str] | str] = {
     # alone is ~296 s; tests/adversarial ~73 s), against ~410 s for the
     # tests/ root files that stay in `rest`. Whole directories, so a new file
     # in either one lands here with no edit to this list.
+    # 2026-12-09: `rest` reached the 20-minute job cap (19.5 min on main
+    # c13c1fd) once the fs3 habit-rule tests joined it, so those files
+    # (tests/test_habit_*.py, tests/test_fs3_*.py) move here by glob too.
     "rest2": [
         "tests/alpha",
         "tests/adversarial",
+        "tests/test_habit_*.py",
+        "tests/test_fs3_*.py",
     ],
     # Everything else under tests/. Expressed as the root with --ignore for
     # every path the other shards own (see module docstring).
