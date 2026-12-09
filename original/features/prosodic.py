@@ -848,6 +848,14 @@ _SUBORDINATORS = frozenset(
         "lest",
         "so",
         "than",
+        # archaic "-soever" forms open a subordinate clause as their short
+        # forms do ("For howsoever I may have contrived ..., my life ...")
+        "howsoever",
+        "whensoever",
+        "wheresoever",
+        "whosoever",
+        "whatsoever",
+        "whichsoever",
     }
 )
 _CLAUSE_OPENERS = frozenset({";", ":", "\u2014", "\u2013", "--", "(", "["})
@@ -1028,6 +1036,8 @@ def _splice_at(left, right, comma, lo: int, hi: int) -> bool:
     if _is_proportional_pair(doc, min(left_ids), comma.i + 1):
         return False
     if _is_postposed_participle(right, subj, left):
+        return False
+    if _round8_not_two_clauses(left, left_subj, left_all, right, subj, comma, hi):
         return False
     # "Mankind being originally equals ...": an absolute phrase, not a clause.
     if any(doc[i].lower_ in ("being", "having") for i in left_ids if left_subj.i < i < left.i):
@@ -1375,7 +1385,7 @@ def _opens_with_time_subordinator(left, left_subj) -> bool:
 def _coordinated_after_fronted_adverbial(doc, first: int, comma_i: int) -> bool:
     for k in range(comma_i - 1, first, -1):
         t = doc[k]
-        if t.pos_ in ("VERB", "AUX"):
+        if t.pos_ in ("VERB", "AUX") and not _is_speaking_disjunct(doc, k):
             return False
         if t.pos_ == "CCONJ":
             nxt = doc[k + 1]
@@ -1500,6 +1510,111 @@ def _is_absolute_phrase(left, left_subj, right, subj, hi: int) -> bool:
     end = right.right_edge.i + 1
     right_poss = [t for t in doc[subj.left_edge.i : min(end, hi)] if t.tag_ == "PRP$"]
     return bool(right_poss) and right_poss[0].lower_ in wanted
+
+
+# Round 8 (items_fs3_fresh8: Victorian essays and early modern fiction). Each
+# rule asks for positive evidence that the two sides are not two independent
+# main clauses joined by the comma alone.
+
+# Verbs of knowing, thinking, deciding and saying that take a clause as their
+# object with "that" left out (Quirk et al. 1985 §16.31-16.35 on zero "that"
+# clauses; Biber et al. 1999 §9.2.4). The shared parse carries no lemmas, so
+# the forms are listed.
+_MENTAL_VERBS = _REPORTING_VERBS | frozenset(
+    {"decide", "decides", "decided", "feel", "feels", "felt", "realize", "realizes",
+     "realized", "realise", "realises", "realised", "conclude", "concludes", "concluded",
+     "reckon", "reckons", "reckoned", "fancy", "fancies", "fancied", "judge", "judged",
+     "understand", "understands", "understood", "remember", "remembers", "remembered",
+     "believes", "hopes", "fears", "wish", "wishes", "wished", "expect", "expects",
+     "expected", "suspect", "suspects", "suspected", "gather", "gathered", "notice",
+     "noticed", "learn", "learned", "learnt", "reflect", "reflected", "swear", "swore",
+     "sworn", "agree", "agreed", "trust", "trusted", "doubt", "doubted", "presume",
+     "presumed", "imagined", "guessed", "means", "meant", "sees", "seen", "knows",
+     "admits", "admitted", "grants", "confesses", "confessed", "repeats", "repeated",
+     "replies", "answers", "observes", "adds", "says", "tells"}
+)  # fmt: skip
+_VERB_OBJECT_DEPS = _COMPLEMENT_DEPS | frozenset({"acomp", "dobj"})
+
+# Relative adverbs ("whereon", "wherein", "whereby", "whence", "whither")
+# open a relative clause on the noun before them (Quirk et al. 1985 §17.12;
+# Oxford English Dictionary, "whereon", adv. 2): "a dull sheen of metal,
+# whereon sailing craft lay motionless" is one clause and its relative.
+_RELATIVE_ADVERBS = frozenset(
+    {"whereon", "whereupon", "wherein", "whereby", "whereof", "whereat", "wherefrom",
+     "whereto", "whereunto", "wherewith", "whereinto", "whence", "whither"}
+)  # fmt: skip
+
+# Prepositions that, left without an object, show the object was moved in
+# front of the clause ("The Missouri plan ..., I do not object to") or shared
+# with the next clause ("Fools have laughed at, wise men scarcely understand
+# them"): Quirk et al. 1985 §9.6 on stranded prepositions. "On", "in", "up"
+# and the like are left out: without an object they are most often adverb
+# particles ("he came in").
+_STRANDABLE_PREPOSITIONS = frozenset(
+    {"to", "at", "of", "for", "with", "about", "upon", "from", "into"}
+)
+_CORRELATIVES = frozenset({"both", "either", "neither"})
+_CLAUSE_END = frozenset({".", "!", "?", ";", ":"})
+
+
+def _has_stranded_preposition(verb) -> bool:
+    return any(
+        c.dep_ == "prep"
+        and c.lower_ in _STRANDABLE_PREPOSITIONS
+        and not any(g.dep_ in ("pobj", "pcomp") for g in c.children)
+        for c in verb.children
+    )
+
+
+def _round8_not_two_clauses(left, left_subj, left_all, right, subj, comma, hi: int) -> bool:
+    doc = comma.doc
+    # "Rose knew very well, she was not ...", "I think, he is wrong": a verb
+    # of knowing or saying with no object of its own before the comma takes
+    # the clause after it as its object.
+    if left.lower_ in _MENTAL_VERBS and not any(
+        c.dep_ in _VERB_OBJECT_DEPS and c.i in left_all for c in left.children
+    ):
+        return True
+    # "..., a very bad old woman Anna said.", "It was true, he decided; ...":
+    # a reporting or thinking clause closing the clause before it, its
+    # speaker (a name or a pronoun) right before the verb and nothing after
+    # it, is a reporting aside (Quirk et al. 1985 §15.53).
+    if (
+        (right.lower_ in _MENTAL_VERBS or right.lower_ in _REPORTING_ASIDE_VERBS)
+        and right.i + 1 < len(doc)
+        and doc[right.i + 1].text in _CLAUSE_END
+        and doc[right.i - 1].pos_ in ("PROPN", "PRON")
+    ):
+        return True
+    # "..., whereon sailing craft lay ...": a relative clause.
+    if doc[comma.i + 1].lower_ in _RELATIVE_ADVERBS:
+        return True
+    # "... Mr. Harrison [47] asks that question, it reminds us": a note
+    # number in brackets read as a subject. It is not one.
+    for s in (left_subj, subj):
+        if s.tag_ == "CD" and s.i > 0 and doc[s.i - 1].text in ("[", "("):
+            return True
+    # "..., both lay and learned": the first word of "both X and Y", not a
+    # subject (Quirk et al. 1985 §13.33 on correlative coordination).
+    if subj.lower_ in _CORRELATIVES and any(
+        c.dep_ == "cc" and right.i < c.i < hi for c in right.children
+    ):
+        return True
+    # "The plan recently adopted, I do not object to ...": a preposition left
+    # without its object on either side.
+    return _has_stranded_preposition(left) or _has_stranded_preposition(right)
+
+
+# "reasonably-speaking", "generally speaking", "strictly speaking": a fixed
+# disjunct (Quirk et al. 1985 §8.127), an adverb and "speaking", not a verb
+# of the clause.
+def _is_speaking_disjunct(doc, k: int) -> bool:
+    if doc[k].lower_ != "speaking":
+        return False
+    j = k - 1
+    while j >= 0 and doc[j].text in ("-", "\u2010"):
+        j -= 1
+    return j >= 0 and doc[j].pos_ == "ADV"
 
 
 def _sentence_has_splice(toks) -> bool:

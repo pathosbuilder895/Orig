@@ -670,3 +670,72 @@ def not_a_source_agent(by_tok, source_nouns: frozenset) -> bool:
     return not any(
         c.pos_ == "PROPN" and c.dep_ in {"compound", "poss", "nmod"} for c in obj.children
     )
+
+
+# ── Round 8: speakers in a story the paper itself tells ─────────────────────
+# A story with dialogue (fan fiction, a novel chapter) quotes its characters
+# in turns of speech closed by a dialogue tag ("..., Susan said"; "...,"
+# said Myrcella). What a character says inside such a turn ("in the words of
+# Aslan", "Tommen maintains that ...") is part of the story, not an outside
+# source the writer brings in (Swales 1990, ch. 7; Hyland 1999). Speech tags
+# in the past tense are the narrative ones (Biber et al. 1999 §11.2.1 on
+# reporting clauses in fiction); an essay cites in the present ("Pope says").
+
+#: Past-tense dialogue tags of narrative fiction.
+_DIALOGUE_TAG_WORDS = (
+    "said|asked|replied|cried|answered|exclaimed|shouted|whispered|muttered|yelled|"
+    "snapped|sighed|laughed|called|began|started|continued|added|demanded|murmured"
+)
+_SPEAKER = r"(?:([A-Z][a-z]+)|he|she|they|I)"
+#: '...," Susan said', '...?" he asked', '...," said Myrcella'.
+_DIALOGUE_TAG = re.compile(
+    r"[,!?\u2014-]\s*[\"\u201d]\s*(?:" + _SPEAKER + r"\s+(?:" + _DIALOGUE_TAG_WORDS + r")\b"
+    r"|(?:" + _DIALOGUE_TAG_WORDS + r")\s+([A-Z][a-z]+)\b)"
+)
+#: A story with dialogue: at least this many dialogue tags next to a quotation.
+_MIN_DIALOGUE_TAGS = 5
+#: How far back to look for the quotation mark that opened a turn of speech.
+_TURN_LOOKBACK = 3000
+
+
+def dialogue_speakers(text: str) -> tuple[int, frozenset[str]]:
+    """(number of dialogue tags next to a quotation, names that speak in them)."""
+    n = 0
+    names = set()
+    for m in _DIALOGUE_TAG.finditer(text):
+        n += 1
+        name = m.group(1) or m.group(2)
+        if name:
+            names.add(name)
+    return n, frozenset(names)
+
+
+def tells_a_story_with_dialogue(text: str) -> bool:
+    return dialogue_speakers(text)[0] >= _MIN_DIALOGUE_TAGS
+
+
+def in_a_turn_of_speech(text: str, pos: int) -> bool:
+    """``pos`` sits inside a double-quoted turn of speech opened earlier in its
+    paragraph and not yet closed. A straight quote typed between two letters
+    ("wasn"t") is an apostrophe typed with the wrong key, not a mark; a
+    straight quote after a space or the start opens, any other closes. The
+    turn may run over several sentences ("I spoke briefly ... He maintains
+    that ... the cup.")."""
+    lo = max(0, pos - _TURN_LOOKBACK)
+    brk = text.rfind("\n\n", lo, pos)
+    if brk != -1:
+        lo = brk
+    inside = False
+    for i in range(lo, pos):
+        ch = text[i]
+        if ch == "\u201c":
+            inside = True
+        elif ch == "\u201d":
+            inside = False
+        elif ch == '"':
+            before = text[i - 1] if i > 0 else " "
+            after = text[i + 1] if i + 1 < len(text) else " "
+            if before.isalpha() and after.isalpha():
+                continue  # "wasn"t": an apostrophe
+            inside = before.isspace() or before in "([\u2014-" or i == 0
+    return inside

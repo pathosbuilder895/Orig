@@ -1005,14 +1005,20 @@ def authority_spans(doc) -> list[tuple[int, int]]:
     text = doc.clean
     narrated: list[bool] = []  # computed once, when first needed
     characters: dict[str, bool] = {}
+    n_tags, speakers = _src3.dialogue_speakers(text)
+    story = n_tags >= _src3._MIN_DIALOGUE_TAGS
     out = []
     for a, b, _ in places:
+        if story and _src3.in_a_turn_of_speech(text, a):
+            continue  # "..., in the words of Aslan ...," Susan said: a character speaking
         tok = toks.get(a)
         subj = _src3.nearest_subject(tok) if tok is not None and tok.pos_ == "VERB" else None
         if subj is not None:
             if _thing_before_verb(subj, tok):
                 continue  # "for Dinétah, the existence of capitalism ... suggests"
             if _bare_name(subj):
+                if story and subj.text in speakers:
+                    continue  # a speaker in the story's own dialogue ("..., said Tommen")
                 if _dialogue_tag(text, b, tok, subj):
                     if not narrated:
                         narrated.append(_told_in_first_person(doc))
@@ -1059,6 +1065,9 @@ _SPEECH_TAGS = frozenset({"says", "say", "said"})
 _QUOTE_AFTER = re.compile(r"^(?:\s*[,:]?\s*[\u201c\"]|[^.!?\u201c\"\n]{0,40}[,:]\s*[\u201c\"])")
 #: A quotation right before the subject: "“Meddling with who?” Tom says".
 _QUOTE_BEFORE = re.compile(r"[\u201d\"]\s*$")
+#: A name joined by "and" to the writer ("between Violet and I", "me and
+#: Violet") is someone in the writer's own story, not a source cited.
+_FIRST_PERSON = frozenset({"i", "me", "we", "us"})
 #: Adjectives that describe a character, not an author: "young Wiglaf".
 _CHARACTER_ADJECTIVES = frozenset({"young", "little", "poor", "dear", "brave"})
 #: Verbs whose pair of subjects are co-authors: "Kovner and Fink demonstrate".
@@ -1117,19 +1126,37 @@ def _character_of_the_work(sp, name: str) -> bool:
     for t in sp:
         if t.text != name:
             continue
-        if any(c.dep_ == "compound" and c.pos_ == "PROPN" for c in t.children) or (
-            t.dep_ == "compound" and t.head.pos_ == "PROPN"
+        if any(
+            c.dep_ == "compound" and c.pos_ == "PROPN" and not _across_a_stop(sp, c, t)
+            for c in t.children
+        ) or (
+            t.dep_ == "compound" and t.head.pos_ == "PROPN" and not _across_a_stop(sp, t, t.head)
         ):
             return False  # "Friedrich Nietzsche": a full name somewhere
         if t.i > 0 and sp[t.i - 1].lower_.rstrip(".") in _TITLES:
             return False  # "Mr. Wright", "Dr. Pickering"
         if any(c.dep_ == "amod" and c.lower_ in _CHARACTER_ADJECTIVES for c in t.children):
             character = True  # "young Wiglaf rejoins him"
+        if any(c.dep_ == "conj" and _first_person(c) for c in t.children) or (
+            t.dep_ == "conj" and _first_person(t.head)
+        ):
+            character = True  # "between Violet and I", "me and Violet": the writer's own circle
         if t.dep_ in {"nsubj", "nsubjpass"}:
             partner = [c for c in t.children if c.dep_ == "conj" and c.pos_ in {"PROPN", "NOUN"}]
             if partner and t.head.lower_ not in _SCHOLARLY_VERBS:
                 character = True  # "Chanticleer and Pertelote are distracted"
     return character
+
+
+def _first_person(tok) -> bool:
+    return tok.lower_.rstrip(".") in _FIRST_PERSON  # the parse may keep "I." whole
+
+
+def _across_a_stop(sp, a, b) -> bool:
+    """A sentence ends between the tokens ``a`` and ``b`` ("... there Al.
+    Violet goes"): the parse joined two names that are not one name."""
+    lo, hi = sorted((a.i, b.i))
+    return any(sp[k].text in {".", "!", "?"} for k in range(lo, hi + 1))
 
 
 def _thing_before_verb(subj, verb) -> bool:
