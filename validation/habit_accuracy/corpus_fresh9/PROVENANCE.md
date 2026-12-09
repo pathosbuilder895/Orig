@@ -41,6 +41,6 @@ Nothing else in the text was changed: no spelling, punctuation or wording was ed
 | cites | beard | Charles A. Beard, An Economic Interpretation of the Constitution of the United States | 70677 | https://www.gutenberg.org/ebooks/70677 | 1913 | Yes, published before 1930 |
 | cites | santayana | George Santayana, The Sense of Beauty | 26842 | https://www.gutenberg.org/ebooks/26842 | 1896 | Yes, published before 1930 |
 
-Every author folder has 8 pieces, `01.txt` to `08.txt`, except `hemingway2`, which has 1. The only edition of In Our Time on gutenberg.org is the short 1924 Paris *in our time* (18 vignettes, about 5,000 words), not the 1925 story collection; it gave one full piece, and the remaining part under 1,500 words was dropped by the rule above.
+Every author folder has 8 pieces, `01.txt` to `08.txt`, except `hemingway2`, which has 1. The only edition of In Our Time on gutenberg.org is the short 1924 Paris *in our time* (18 short chapters, about 3,600 words), not the 1925 story collection; it gave one full piece, and the remaining part under 1,500 words was dropped by the rule above.
 
 Not included, because they are not on gutenberg.org: Van Wyck Brooks, America's Coming-of-Age (1915), and Irving Babbitt, Literature and the American College (1908).
