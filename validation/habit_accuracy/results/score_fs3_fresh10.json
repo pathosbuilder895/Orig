@@ -1,0 +1,41 @@
+[
+ {
+  "code": "appeal_to_authority_density",
+  "drawn": 25,
+  "right": 23,
+  "wrong": 2,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.92,
+  "interval": [
+   0.75,
+   0.978
+  ],
+  "verdict": "too few",
+  "wrong_examples": [
+   "He would choose some term, [[say]] 'Parramatta Tea,' which would produce in most men a vague suggestion of the tropical East, combined with the subconscious memory of a geography lesson on Australia.",
+   "...r usages and traditions, when they include a judgment that they are conducive to societal welfare, and when they exert a coercion on the individual to conform to them, although they are not coordinated by any authority ([[cf.]] sec. 42)."
+  ]
+ },
+ {
+  "code": "comma_splice_rate",
+  "drawn": 22,
+  "right": 17,
+  "wrong": 5,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.7727272727272727,
+  "interval": [
+   0.566,
+   0.899
+  ],
+  "verdict": "too few",
+  "wrong_examples": [
+   "[[The muscles of his whole body contracted spasmodically and instinctively, the hair on his neck and shoulders stood on end, and with a ferocious snarl he bounded straight up into the blinding day, the snow flying about him in a flashing cloud.]]",
+   "[[Men were shaking hands, it did not matter with whom, and bubbling over in a general incoherent babel.]]",
+   "[[Jennie looked with all her eyes, her heart gripped by pain.]]"
+  ]
+ }
+]

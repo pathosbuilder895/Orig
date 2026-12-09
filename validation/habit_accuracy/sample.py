@@ -106,6 +106,10 @@ FRESH8_CITES_DEV = frozenset({"arnold", "dewey", "macaulay", "russell", "stephen
 # PROVENANCE.md there), read once to judge the rules fixed on fresh8.
 FRESH9_CORPUS = Path(__file__).resolve().parent / "corpus_fresh9"
 FRESH9_PREFIX = "fresh9/"
+# Split ``fresh10``: a third batch (corpus_fresh10/), read once to judge the
+# rules fixed after fresh9.
+FRESH10_CORPUS = Path(__file__).resolve().parent / "corpus_fresh10"
+FRESH10_PREFIX = "fresh10/"
 PAPERS_PER_AUTHOR = 8  # so one prolific author cannot dominate a habit
 CONTEXT_CHARS = 220  # passage shown either side when the sentence is long
 
@@ -121,6 +125,8 @@ def author_of(name: str) -> str | None:
         return "f8_" + name.split("/")[2]
     if name.startswith(FRESH9_PREFIX):
         return "f9_" + name.split("/")[2]
+    if name.startswith(FRESH10_PREFIX):
+        return "f10_" + name.split("/")[2]
     if "/" in name:
         return name.split("/", 1)[0]
     if name.startswith("seminary_"):
@@ -143,6 +149,8 @@ def paper_path(name: str) -> Path:
         return FRESH8_CORPUS / name[len(FRESH8_PREFIX) :]
     if name.startswith(FRESH9_PREFIX):
         return FRESH9_CORPUS / name[len(FRESH9_PREFIX) :]
+    if name.startswith(FRESH10_PREFIX):
+        return FRESH10_CORPUS / name[len(FRESH10_PREFIX) :]
     return (FRESH_CORPUS if "/" in name else CORPUS) / name
 
 
@@ -153,6 +161,8 @@ def papers(split: str) -> list[Path]:
         return sorted(FRESH5_CORPUS.glob("*/*.txt"))
     if split == "fresh7":
         return sorted(FRESH7_CORPUS.glob("pan20_*/*.txt"))
+    if split in ("fresh10_plain", "fresh10_cites"):
+        return sorted(FRESH10_CORPUS.glob(split.split("_")[1] + "/*/*.txt"))
     if split in ("fresh9_plain", "fresh9_cites"):
         return sorted(FRESH9_CORPUS.glob(split.split("_")[1] + "/*/*.txt"))
     if split == "fresh8_plain":
@@ -187,6 +197,8 @@ def paper_name(path: Path) -> str:
         return f"{FRESH3_PREFIX}{path.parent.name}/{path.name}"
     if path.parent.parent == FRESH5_CORPUS:
         return f"{FRESH5_PREFIX}{path.parent.name}/{path.name}"
+    if path.parent.parent.parent == FRESH10_CORPUS:
+        return f"{FRESH10_PREFIX}{path.parent.parent.name}/{path.parent.name}/{path.name}"
     if path.parent.parent.parent == FRESH9_CORPUS:
         return f"{FRESH9_PREFIX}{path.parent.parent.name}/{path.parent.name}/{path.name}"
     if path.parent.parent.parent == FRESH8_CORPUS:
@@ -300,6 +312,8 @@ def main(argv=None) -> None:
             "fresh8_cites_judge",
             "fresh9_plain",
             "fresh9_cites",
+            "fresh10_plain",
+            "fresh10_cites",
         ],
     )
     ap.add_argument("--per-habit", type=int, default=40)

@@ -13901,3 +13901,97 @@
 {"id": "3321fcb5262e9dd5", "label": "yes", "by": "B", "why": "Independent clauses joined by commas"}
 {"id": "be31a793c4557336", "label": "yes", "by": "B", "why": "Two independent clauses joined by comma"}
 {"id": "883881e6a2a67f1b", "label": "yes", "by": "B", "why": "Two independent clauses joined by comma"}
+{"id": "837cfe909e839adb", "label": "yes", "by": "A", "why": "reporting verb attributing argument to an author"}
+{"id": "53015e0a26d8c86a", "label": "yes", "by": "A", "why": "As Professor James says: quoted authority"}
+{"id": "8412aed718f2d092", "label": "yes", "by": "A", "why": "another writer cited with quotation"}
+{"id": "4e705d898b0a148b", "label": "yes", "by": "A", "why": "As Bergson says: named authority"}
+{"id": "e311a4c16ea432d0", "label": "yes", "by": "A", "why": "cites what Finsch says"}
+{"id": "e2be8b3ec60b19c9", "label": "yes", "by": "A", "why": "Lord Hugh Cecil's book cited as source"}
+{"id": "0cb181656532579e", "label": "no", "by": "A", "why": "'say' means 'for example', not a source"}
+{"id": "5759b68ea735df02", "label": "yes", "by": "A", "why": "quoted remark attributed to a writer"}
+{"id": "051516d6c6256b4a", "label": "yes", "by": "A", "why": "Morley cited with quotation"}
+{"id": "ebb50b99c31c3226", "label": "yes", "by": "A", "why": "Korzybski's book cited as source"}
+{"id": "9d3ecfde5b6600e4", "label": "yes", "by": "A", "why": "Somerville quoted as source"}
+{"id": "965fcb12cbed76bb", "label": "yes", "by": "A", "why": "US Commission cited as authority"}
+{"id": "87d7718edb77cc26", "label": "yes", "by": "A", "why": "cf. directs reader to Lowell's book"}
+{"id": "c47042355958156e", "label": "yes", "by": "A", "why": "quotes Gladstone as source"}
+{"id": "11abd5051112a425", "label": "yes", "by": "A", "why": "Meyer's book quoted as source"}
+{"id": "b3935b6ce64cd47b", "label": "yes", "by": "A", "why": "Hobbes cited as source"}
+{"id": "3759a152dc136405", "label": "yes", "by": "A", "why": "Codrington quoted as source"}
+{"id": "bf0939035c1b7c95", "label": "yes", "by": "A", "why": "Hume's essay quoted"}
+{"id": "8479a47a7788f291", "label": "yes", "by": "A", "why": "Mr. Booth quoted as source"}
+{"id": "81008c0af514c71c", "label": "yes", "by": "A", "why": "attributes term to the philosophers"}
+{"id": "8ee02ffbdf8d05aa", "label": "yes", "by": "A", "why": "Homer cited as source"}
+{"id": "4812743d659e1d1e", "label": "yes", "by": "A", "why": "Humbert cited as source"}
+{"id": "e6314e7315e7957f", "label": "no", "by": "A", "why": "cross-reference to own section, not outside source"}
+{"id": "1d6c809e8743a0bb", "label": "yes", "by": "A", "why": "Livingstone cited as source"}
+{"id": "0d5f409fc12cf86b", "label": "yes", "by": "A", "why": "Sapper cited as source"}
+{"id": "a5354f4c58b8f19e", "label": "yes", "by": "A", "why": "two independent clauses joined by comma"}
+{"id": "3c6bb89e685894ab", "label": "yes", "by": "A", "why": "two independent clauses joined by comma"}
+{"id": "87d3bec70086dc8d", "label": "yes", "by": "A", "why": "independent clauses joined by comma only"}
+{"id": "2f84fae10ebe0c4e", "label": "yes", "by": "A", "why": "'still on him, he croaked' comma-joined clauses"}
+{"id": "ee9da7151435edb0", "label": "no", "by": "A", "why": "series of clauses with 'and' before last"}
+{"id": "3a3c1eb8334ba571", "label": "yes", "by": "A", "why": "two independent clauses joined by comma"}
+{"id": "dd6c131704a11b40", "label": "yes", "by": "A", "why": "two independent clauses joined by comma"}
+{"id": "fa7d03950d705fa1", "label": "yes", "by": "A", "why": "two independent clauses joined by comma"}
+{"id": "8682cb57eead7ef5", "label": "no", "by": "A", "why": "parenthetical interruption, then 'and'; not a splice"}
+{"id": "7e548dcbc74af6b6", "label": "yes", "by": "A", "why": "two independent clauses joined by comma"}
+{"id": "5e3758780f1dad21", "label": "no", "by": "A", "why": "absolute phrase, no second finite clause"}
+{"id": "7c066fe8f58c0785", "label": "yes", "by": "A", "why": "two independent clauses joined by comma"}
+{"id": "6aeb56352f88f4ec", "label": "yes", "by": "A", "why": "two independent clauses joined by comma"}
+{"id": "ea8b15800253460f", "label": "yes", "by": "A", "why": "two independent clauses joined by comma"}
+{"id": "0065b8ce429fb929", "label": "yes", "by": "A", "why": "'may be adequate, they may not' comma-joined"}
+{"id": "77c0f90a34f5fc3f", "label": "yes", "by": "A", "why": "two independent clauses joined by comma"}
+{"id": "75a7074e4cc8ab4c", "label": "yes", "by": "A", "why": "two independent clauses joined by comma"}
+{"id": "f01d2b41dfc99aef", "label": "yes", "by": "A", "why": "two independent clauses joined by comma"}
+{"id": "016bbc2366b432ef", "label": "yes", "by": "A", "why": "two independent clauses joined by comma"}
+{"id": "7dc0342b592f4878", "label": "yes", "by": "A", "why": "two independent clauses joined by comma"}
+{"id": "3b25fc8ea77b3068", "label": "no", "by": "A", "why": "series of clauses with 'and' before last"}
+{"id": "616b6c79d27f3862", "label": "no", "by": "A", "why": "series of clauses with 'and' before last"}
+{"id": "837cfe909e839adb", "label": "yes", "by": "B", "why": "reports an author's argument"}
+{"id": "53015e0a26d8c86a", "label": "yes", "by": "B", "why": "As Professor James says: quotes a source"}
+{"id": "8412aed718f2d092", "label": "yes", "by": "B", "why": "another writer quoted on the history"}
+{"id": "4e705d898b0a148b", "label": "yes", "by": "B", "why": "As Bergson says"}
+{"id": "e311a4c16ea432d0", "label": "yes", "by": "B", "why": "cites what Finsch says"}
+{"id": "e2be8b3ec60b19c9", "label": "yes", "by": "B", "why": "Lord Hugh Cecil's book declares"}
+{"id": "0cb181656532579e", "label": "no", "by": "B", "why": "'say' means 'for example', no source"}
+{"id": "5759b68ea735df02", "label": "yes", "by": "B", "why": "quoting a writer's observation"}
+{"id": "051516d6c6256b4a", "label": "yes", "by": "B", "why": "Morley says, cited source"}
+{"id": "ebb50b99c31c3226", "label": "yes", "by": "B", "why": "Korzybski's book declares"}
+{"id": "9d3ecfde5b6600e4", "label": "yes", "by": "B", "why": "Somerville says, quoted"}
+{"id": "965fcb12cbed76bb", "label": "yes", "by": "B", "why": "Commission suggests, quoted term"}
+{"id": "87d7718edb77cc26", "label": "yes", "by": "B", "why": "cf. points to an outside source, Lowell"}
+{"id": "c47042355958156e", "label": "yes", "by": "B", "why": "in the words of Mr. Gladstone"}
+{"id": "11abd5051112a425", "label": "yes", "by": "B", "why": "Rudolf Meyer says, quoted"}
+{"id": "b3935b6ce64cd47b", "label": "yes", "by": "B", "why": "Hobbes says"}
+{"id": "3759a152dc136405", "label": "yes", "by": "B", "why": "Codrington says, quoted"}
+{"id": "bf0939035c1b7c95", "label": "yes", "by": "B", "why": "Hume says, quoted"}
+{"id": "8479a47a7788f291", "label": "yes", "by": "B", "why": "Mr. Booth says, quoted"}
+{"id": "81008c0af514c71c", "label": "yes", "by": "B", "why": "attributes term to the philosophers"}
+{"id": "8ee02ffbdf8d05aa", "label": "yes", "by": "B", "why": "Homer says"}
+{"id": "4812743d659e1d1e", "label": "yes", "by": "B", "why": "Humbert says"}
+{"id": "e6314e7315e7957f", "label": "no", "by": "B", "why": "cross-reference to own section, no outside source"}
+{"id": "1d6c809e8743a0bb", "label": "yes", "by": "B", "why": "Livingstone says"}
+{"id": "0d5f409fc12cf86b", "label": "yes", "by": "B", "why": "Sapper says"}
+{"id": "a5354f4c58b8f19e", "label": "yes", "by": "B", "why": "two clauses joined by comma only"}
+{"id": "3c6bb89e685894ab", "label": "yes", "by": "B", "why": "two clauses joined by comma only"}
+{"id": "87d3bec70086dc8d", "label": "yes", "by": "B", "why": "two independent clauses, comma only"}
+{"id": "2f84fae10ebe0c4e", "label": "yes", "by": "B", "why": "'was still on him, he croaked' comma-joined"}
+{"id": "ee9da7151435edb0", "label": "no", "by": "B", "why": "series of clauses closed with 'and'"}
+{"id": "3a3c1eb8334ba571", "label": "yes", "by": "B", "why": "two clauses joined by comma only"}
+{"id": "dd6c131704a11b40", "label": "yes", "by": "B", "why": "two clauses joined by comma only"}
+{"id": "fa7d03950d705fa1", "label": "yes", "by": "B", "why": "two clauses joined by comma only"}
+{"id": "8682cb57eead7ef5", "label": "no", "by": "B", "why": "'it did not matter with whom' is parenthetical"}
+{"id": "7e548dcbc74af6b6", "label": "yes", "by": "B", "why": "two clauses joined by comma only"}
+{"id": "5e3758780f1dad21", "label": "no", "by": "B", "why": "second part is absolute phrase, no verb"}
+{"id": "7c066fe8f58c0785", "label": "yes", "by": "B", "why": "'comfortable, he was satisfied' comma-joined"}
+{"id": "6aeb56352f88f4ec", "label": "yes", "by": "B", "why": "two clauses joined by comma only"}
+{"id": "ea8b15800253460f", "label": "yes", "by": "B", "why": "two clauses joined by comma only"}
+{"id": "0065b8ce429fb929", "label": "yes", "by": "B", "why": "'may be adequate, they may not' comma-joined"}
+{"id": "77c0f90a34f5fc3f", "label": "yes", "by": "B", "why": "two clauses joined by comma only"}
+{"id": "75a7074e4cc8ab4c", "label": "yes", "by": "B", "why": "two clauses joined by comma only"}
+{"id": "f01d2b41dfc99aef", "label": "yes", "by": "B", "why": "two clauses joined by comma only"}
+{"id": "016bbc2366b432ef", "label": "yes", "by": "B", "why": "two clauses joined by comma only"}
+{"id": "7dc0342b592f4878", "label": "yes", "by": "B", "why": "two clauses joined by comma only"}
+{"id": "3b25fc8ea77b3068", "label": "no", "by": "B", "why": "series of clauses closed with 'and'"}
+{"id": "616b6c79d27f3862", "label": "no", "by": "B", "why": "series of clauses closed with 'and'"}
