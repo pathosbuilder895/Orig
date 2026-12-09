@@ -14141,3 +14141,77 @@
 {"id": "e2b8dfbc70159e46", "label": "yes", "by": "B", "why": "two independent clauses, comma only"}
 {"id": "70cef66dd8c01929", "label": "yes", "by": "B", "why": "two independent clauses, comma only"}
 {"id": "1e183ab7cb626ee8", "label": "yes", "by": "B", "why": "two independent clauses, comma only"}
+{"id": "5f8d54073b73e93b", "label": "yes", "by": "A", "why": "two independent clauses joined by comma only"}
+{"id": "54173ce5dbf3f284", "label": "yes", "by": "A", "why": "two independent clauses, comma only"}
+{"id": "63f85c33a928673d", "label": "yes", "by": "A", "why": "two independent clauses before semicolon joined by comma"}
+{"id": "7e16c9fb41c851ef", "label": "no", "by": "A", "why": "second part is absolute phrase, no finite verb"}
+{"id": "0eaf23e5854f9405", "label": "yes", "by": "A", "why": "two independent clauses, comma only"}
+{"id": "ec6becc8a7746128", "label": "yes", "by": "A", "why": "two independent clauses joined by comma"}
+{"id": "11de33662ea6c82d", "label": "yes", "by": "A", "why": "'She was suffocated, she was buried' two clauses, comma"}
+{"id": "0b0a6c42d667a032", "label": "yes", "by": "A", "why": "two independent clauses joined by comma before semicolon"}
+{"id": "d08fb3af75b60b08", "label": "yes", "by": "A", "why": "two independent clauses, comma only"}
+{"id": "61be28c9c79250d1", "label": "no", "by": "A", "why": "'I am afraid' is a parenthetical comment clause"}
+{"id": "2965c3acb7097dde", "label": "yes", "by": "A", "why": "'The door opened, there smote her' two clauses"}
+{"id": "2326df3db9301bd7", "label": "yes", "by": "A", "why": "two independent clauses, comma only"}
+{"id": "d90c54c3acf4bc70", "label": "yes", "by": "A", "why": "not only clause, comma, full clause; no conjunction"}
+{"id": "4b5ba82df82ffd8d", "label": "yes", "by": "A", "why": "'She didn't want to go, Lacy had made that clear'"}
+{"id": "1713a61df858eef6", "label": "yes", "by": "A", "why": "two independent clauses, comma only"}
+{"id": "6e07d4fb68501b9f", "label": "no", "by": "A", "why": "second part elliptical phrase, no finite verb"}
+{"id": "bd4c202c2e7c9c32", "label": "yes", "by": "A", "why": "two independent clauses, comma only"}
+{"id": "b437952f00897e12", "label": "yes", "by": "A", "why": "two independent clauses joined by comma"}
+{"id": "116de0fc940ffd62", "label": "yes", "by": "A", "why": "two independent clauses joined by comma"}
+{"id": "c67ff4d8543dc46d", "label": "yes", "by": "A", "why": "two independent clauses, comma only"}
+{"id": "e5628dbf2de7fb74", "label": "yes", "by": "A", "why": "two independent clauses, comma only"}
+{"id": "5b767a47f5136e1b", "label": "yes", "by": "A", "why": "two independent clauses, comma only"}
+{"id": "4c6d99fc46e27ed2", "label": "yes", "by": "A", "why": "two independent clauses, comma only"}
+{"id": "3ff8516b3b6c88de", "label": "no", "by": "A", "why": "asyndetic series of three clauses"}
+{"id": "cf742150a80cbf40", "label": "yes", "by": "A", "why": "two independent clauses, comma only"}
+{"id": "2a335837fced55c5", "label": "yes", "by": "A", "why": "two independent clauses joined by comma"}
+{"id": "10a3ee5650c6fce2", "label": "yes", "by": "A", "why": "two independent clauses, comma only"}
+{"id": "5dd9955f13580de0", "label": "yes", "by": "A", "why": "two independent clauses, comma only"}
+{"id": "cc63178588bf67a1", "label": "yes", "by": "A", "why": "two independent clauses, comma only"}
+{"id": "963c2c54a841217f", "label": "yes", "by": "A", "why": "clauses joined by comma alone, not a pure list"}
+{"id": "e3da03040ca35716", "label": "no", "by": "A", "why": "second part gapped, no finite verb"}
+{"id": "d08fd201a7f13e82", "label": "yes", "by": "A", "why": "two independent clauses, comma only"}
+{"id": "70248332dd7497fd", "label": "yes", "by": "A", "why": "two independent clauses, comma only"}
+{"id": "253cc3aa55e9c363", "label": "no", "by": "A", "why": "asyndetic series of three clauses"}
+{"id": "08f996505d0eac1d", "label": "yes", "by": "A", "why": "two independent clauses, comma only"}
+{"id": "f037c540f0999ca1", "label": "yes", "by": "A", "why": "two independent clauses joined by comma before semicolon"}
+{"id": "5f8d54073b73e93b", "label": "yes", "by": "B", "why": "two independent clauses joined by comma"}
+{"id": "54173ce5dbf3f284", "label": "yes", "by": "B", "why": "two independent clauses joined by comma"}
+{"id": "63f85c33a928673d", "label": "yes", "by": "B", "why": "first two clauses comma-joined before semicolon"}
+{"id": "7e16c9fb41c851ef", "label": "no", "by": "B", "why": "absolute phrase, no finite verb after comma"}
+{"id": "0eaf23e5854f9405", "label": "yes", "by": "B", "why": "two independent clauses joined by comma"}
+{"id": "ec6becc8a7746128", "label": "yes", "by": "B", "why": "'It was not friendly, it had no appeal' comma-joined"}
+{"id": "11de33662ea6c82d", "label": "yes", "by": "B", "why": "two independent clauses joined by comma"}
+{"id": "0b0a6c42d667a032", "label": "yes", "by": "B", "why": "two independent clauses comma-joined before semicolon"}
+{"id": "d08fb3af75b60b08", "label": "yes", "by": "B", "why": "two independent clauses joined by comma"}
+{"id": "61be28c9c79250d1", "label": "no", "by": "B", "why": "'I am afraid' is a parenthetical comment clause"}
+{"id": "2965c3acb7097dde", "label": "yes", "by": "B", "why": "'The door opened, there smote her' comma-joined"}
+{"id": "2326df3db9301bd7", "label": "yes", "by": "B", "why": "two independent clauses joined by comma"}
+{"id": "d90c54c3acf4bc70", "label": "yes", "by": "B", "why": "not only ... it had: two clauses, no conjunction"}
+{"id": "4b5ba82df82ffd8d", "label": "yes", "by": "B", "why": "'She didn't want to go, Lacy had made that clear'"}
+{"id": "1713a61df858eef6", "label": "yes", "by": "B", "why": "two independent clauses joined by comma"}
+{"id": "6e07d4fb68501b9f", "label": "no", "by": "B", "why": "absolute phrase 'some of them even shoulder high', no verb"}
+{"id": "bd4c202c2e7c9c32", "label": "yes", "by": "B", "why": "two independent clauses joined by comma"}
+{"id": "b437952f00897e12", "label": "yes", "by": "B", "why": "two independent clauses comma-joined before semicolon"}
+{"id": "116de0fc940ffd62", "label": "yes", "by": "B", "why": "two independent clauses comma-joined before semicolon"}
+{"id": "c67ff4d8543dc46d", "label": "yes", "by": "B", "why": "two independent clauses joined by comma"}
+{"id": "e5628dbf2de7fb74", "label": "yes", "by": "B", "why": "'surprised her, it was so fine' comma-joined"}
+{"id": "5b767a47f5136e1b", "label": "yes", "by": "B", "why": "two independent clauses joined by comma"}
+{"id": "4c6d99fc46e27ed2", "label": "yes", "by": "B", "why": "two independent clauses joined by comma"}
+{"id": "3ff8516b3b6c88de", "label": "yes", "by": "B", "why": "three independent clauses, commas only, no conjunction"}
+{"id": "cf742150a80cbf40", "label": "yes", "by": "B", "why": "two independent clauses joined by comma"}
+{"id": "2a335837fced55c5", "label": "yes", "by": "B", "why": "two independent clauses joined by comma"}
+{"id": "10a3ee5650c6fce2", "label": "yes", "by": "B", "why": "two independent clauses joined by comma"}
+{"id": "5dd9955f13580de0", "label": "yes", "by": "B", "why": "two independent clauses joined by comma"}
+{"id": "cc63178588bf67a1", "label": "yes", "by": "B", "why": "two independent clauses joined by comma"}
+{"id": "963c2c54a841217f", "label": "yes", "by": "B", "why": "independent clauses chained with commas"}
+{"id": "e3da03040ca35716", "label": "no", "by": "B", "why": "second clause gapped, no finite verb; cannot stand alone"}
+{"id": "d08fd201a7f13e82", "label": "yes", "by": "B", "why": "two independent 'there were' clauses comma-joined"}
+{"id": "70248332dd7497fd", "label": "yes", "by": "B", "why": "two independent clauses joined by comma"}
+{"id": "253cc3aa55e9c363", "label": "yes", "by": "B", "why": "three independent clauses, commas only"}
+{"id": "08f996505d0eac1d", "label": "yes", "by": "B", "why": "two independent clauses joined by comma"}
+{"id": "f037c540f0999ca1", "label": "yes", "by": "B", "why": "two independent clauses comma-joined before semicolon"}
+{"id": "3ff8516b3b6c88de", "label": "yes", "by": "resolved", "why": "three full clauses joined by commas alone, no conjunction anywhere: each comma joins two clauses (series rule covers only series closed by and/or)"}
+{"id": "253cc3aa55e9c363", "label": "yes", "by": "resolved", "why": "three full clauses joined by commas alone, no conjunction anywhere: each comma joins two clauses (series rule covers only series closed by and/or)"}
