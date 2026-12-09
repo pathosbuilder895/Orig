@@ -13777,3 +13777,127 @@
 {"id": "6939f0ffd2e91ce5", "label": "yes", "by": "B", "why": "Three or more items joined by repeated and/or"}
 {"id": "cf6b092cd54510e9", "label": "yes", "by": "B", "why": "Three or more items joined by repeated and/or"}
 {"id": "50b571b8eb5783e1", "label": "yes", "by": "B", "why": "Three or more items joined by repeated and/or"}
+{"id": "318886c31fbcb58f", "label": "no", "by": "A", "why": "narrative character's speech, not an outside source"}
+{"id": "fef1ab2c77dab26d", "label": "no", "by": "A", "why": "narrative character's speech, not an outside source"}
+{"id": "efd8cb07912ef594", "label": "no", "by": "A", "why": "narrative character's speech, not an outside source"}
+{"id": "f65f082710513671", "label": "no", "by": "A", "why": "narrative character's speech, not an outside source"}
+{"id": "9d22a2418337b045", "label": "no", "by": "A", "why": "character's telegram in story, not an outside source"}
+{"id": "daabf7ef5635a513", "label": "no", "by": "A", "why": "narrative character's speech, not an outside source"}
+{"id": "6977f1ae808f857c", "label": "no", "by": "A", "why": "narrative character's speech, not an outside source"}
+{"id": "758bd9cbfed7bf49", "label": "no", "by": "A", "why": "narrative character's speech, not an outside source"}
+{"id": "f38b94c0a4ac1927", "label": "no", "by": "A", "why": "narrative character's speech, not an outside source"}
+{"id": "0913212245790975", "label": "no", "by": "A", "why": "narrative character's speech, not an outside source"}
+{"id": "c0a1e179078d0203", "label": "no", "by": "A", "why": "narrative character's speech, not an outside source"}
+{"id": "f6ee08c1f4c48faa", "label": "no", "by": "A", "why": "narrative character's speech, not an outside source"}
+{"id": "a0a7ffc7f8f2b78d", "label": "no", "by": "A", "why": "narrative character's speech, not an outside source"}
+{"id": "8da7eefdab45e9b4", "label": "yes", "by": "A", "why": "quotes a historical letter as a source"}
+{"id": "73b4213f9cb7bbea", "label": "yes", "by": "A", "why": "brings in Kipling's words"}
+{"id": "fdba610ab9668bf4", "label": "yes", "by": "A", "why": "cites Wells' book"}
+{"id": "fd0f1b7af80a1e7f", "label": "yes", "by": "A", "why": "cites Swinburne as critic"}
+{"id": "746ad7dd43211970", "label": "yes", "by": "A", "why": "cites Laski"}
+{"id": "112a8b91bd3a2460", "label": "yes", "by": "A", "why": "cites Spingarn"}
+{"id": "a7217747be8ba282", "label": "yes", "by": "A", "why": "cites Mackail's wording"}
+{"id": "b443d84c57ab5c26", "label": "yes", "by": "A", "why": "quotes a source's declaration"}
+{"id": "03f3ef27708e4750", "label": "yes", "by": "A", "why": "reports a scholar's conclusion"}
+{"id": "52e71b663ad8a47c", "label": "yes", "by": "A", "why": "cites Cole's assertion"}
+{"id": "88f260a86be6eb59", "label": "yes", "by": "A", "why": "according to Pierce, cited source"}
+{"id": "8a09bf20ba1c633c", "label": "yes", "by": "A", "why": "refers to Whibley's criticism"}
+{"id": "dbaa7edcde0c1be6", "label": "yes", "by": "A", "why": "cites Gourmont"}
+{"id": "bb6b4f797e4eb6f9", "label": "yes", "by": "A", "why": "cites Hauvette"}
+{"id": "e8894e56e30fb180", "label": "yes", "by": "A", "why": "cites Sidgwick"}
+{"id": "449a80818680241d", "label": "no", "by": "A", "why": "clauses joined by 'and', not a bare comma"}
+{"id": "2d7b9bd3771f68f7", "label": "yes", "by": "A", "why": "three clauses joined by commas only"}
+{"id": "9a7c87665fdec87d", "label": "yes", "by": "A", "why": "two clauses joined by comma"}
+{"id": "f8307382113ee501", "label": "yes", "by": "A", "why": "two clauses joined by comma"}
+{"id": "68ca54d0e334f517", "label": "yes", "by": "A", "why": "two clauses joined by comma"}
+{"id": "2f4eb35b4d05feac", "label": "yes", "by": "A", "why": "two clauses joined by comma"}
+{"id": "0803e5f12be3c2ba", "label": "no", "by": "A", "why": "joined by dialect 'an' (and), speaker label"}
+{"id": "647f4f2449f0eaff", "label": "no", "by": "A", "why": "coordinated clause series ending in 'and'"}
+{"id": "0cefaea14fa81cbd", "label": "yes", "by": "A", "why": "two clauses joined by comma"}
+{"id": "be5b281bb3db320c", "label": "no", "by": "A", "why": "comma follows intro phrase; clauses joined by ellipsis"}
+{"id": "6a96701561793400", "label": "yes", "by": "A", "why": "two clauses joined by comma"}
+{"id": "c42d9caf24d8ed38", "label": "yes", "by": "A", "why": "first two clauses joined by comma"}
+{"id": "1055f700778b49eb", "label": "no", "by": "A", "why": "right-dislocated tag 'Mame Lamkins was', not a splice"}
+{"id": "1ccb9e5080ebf104", "label": "yes", "by": "A", "why": "two clauses joined by comma"}
+{"id": "762f35d67ece22a3", "label": "yes", "by": "A", "why": "two clauses joined by comma"}
+{"id": "75523f24b6a41adc", "label": "yes", "by": "A", "why": "two clauses joined by comma"}
+{"id": "43657363140ae414", "label": "yes", "by": "A", "why": "two clauses joined by comma"}
+{"id": "7c444860d8bdacb6", "label": "no", "by": "A", "why": "comma after introductory phrase"}
+{"id": "62fad2a3dc17a893", "label": "yes", "by": "A", "why": "two clauses joined by comma"}
+{"id": "38284263044eb676", "label": "yes", "by": "A", "why": "two clauses joined by comma"}
+{"id": "1d9eb08c3e8ca81f", "label": "yes", "by": "A", "why": "two clauses joined by comma"}
+{"id": "c03e9cef6b4d7bdf", "label": "yes", "by": "A", "why": "two 'it may be' clauses joined by comma"}
+{"id": "ae0f65d51e0b12ad", "label": "yes", "by": "A", "why": "not only clause, comma, second clause"}
+{"id": "f87840187887cce1", "label": "yes", "by": "A", "why": "two clauses joined by comma"}
+{"id": "f581126f5cdea032", "label": "yes", "by": "A", "why": "two clauses joined by comma"}
+{"id": "2cdb321e734702b7", "label": "no", "by": "A", "why": "appositive noun phrases, one clause"}
+{"id": "495cd3f6e1f8669b", "label": "yes", "by": "A", "why": "two clauses joined by comma"}
+{"id": "17a98b5248a05e76", "label": "yes", "by": "A", "why": "two clauses joined by comma"}
+{"id": "a3510e808cf2eaeb", "label": "no", "by": "A", "why": "relative clause with 'whose', not a splice"}
+{"id": "90c93f1b8e340f8c", "label": "yes", "by": "A", "why": "two clauses joined by comma"}
+{"id": "57c9822a2a0194a1", "label": "yes", "by": "A", "why": "two clauses joined by comma"}
+{"id": "3321fcb5262e9dd5", "label": "yes", "by": "A", "why": "clauses joined by commas"}
+{"id": "be31a793c4557336", "label": "yes", "by": "A", "why": "two clauses joined by comma"}
+{"id": "883881e6a2a67f1b", "label": "yes", "by": "A", "why": "two clauses joined by comma"}
+{"id": "318886c31fbcb58f", "label": "unsure", "by": "B", "why": "Cannot tell if Bishop is a cited authority or a story character"}
+{"id": "fef1ab2c77dab26d", "label": "no", "by": "B", "why": "Fictional character speaking, not an outside source"}
+{"id": "efd8cb07912ef594", "label": "no", "by": "B", "why": "Fictional dialogue tag, not an outside authority"}
+{"id": "f65f082710513671", "label": "no", "by": "B", "why": "Fictional dialogue tag, not an outside authority"}
+{"id": "9d22a2418337b045", "label": "no", "by": "B", "why": "Fictional character's telegram, not an outside source"}
+{"id": "daabf7ef5635a513", "label": "no", "by": "B", "why": "Fictional dialogue tag, not an outside authority"}
+{"id": "6977f1ae808f857c", "label": "no", "by": "B", "why": "Fictional character speaking, not an outside source"}
+{"id": "758bd9cbfed7bf49", "label": "no", "by": "B", "why": "Fictional dialogue tag, not an outside authority"}
+{"id": "f38b94c0a4ac1927", "label": "no", "by": "B", "why": "Fictional character speaking, not an outside source"}
+{"id": "0913212245790975", "label": "no", "by": "B", "why": "Fictional dialogue tag, not an outside authority"}
+{"id": "c0a1e179078d0203", "label": "no", "by": "B", "why": "Fictional character speaking, not an outside source"}
+{"id": "f6ee08c1f4c48faa", "label": "no", "by": "B", "why": "Fictional dialogue tag, not an outside authority"}
+{"id": "a0a7ffc7f8f2b78d", "label": "no", "by": "B", "why": "Fictional dialogue tag, not an outside authority"}
+{"id": "8da7eefdab45e9b4", "label": "yes", "by": "B", "why": "Cites a historical letter by Maclaine as source"}
+{"id": "73b4213f9cb7bbea", "label": "yes", "by": "B", "why": "Brings in Kipling as quoted source"}
+{"id": "fdba610ab9668bf4", "label": "yes", "by": "B", "why": "Cites H.G. Wells's book"}
+{"id": "fd0f1b7af80a1e7f", "label": "yes", "by": "B", "why": "Brings in Swinburne as critical authority"}
+{"id": "746ad7dd43211970", "label": "yes", "by": "B", "why": "Cites Laski as authority"}
+{"id": "112a8b91bd3a2460", "label": "yes", "by": "B", "why": "Cites Spingarn as authority"}
+{"id": "a7217747be8ba282", "label": "yes", "by": "B", "why": "Cites Mackail's rendering as source"}
+{"id": "b443d84c57ab5c26", "label": "yes", "by": "B", "why": "Quotes a source author's declaration"}
+{"id": "03f3ef27708e4750", "label": "yes", "by": "B", "why": "Reports a scholar's conclusion as source"}
+{"id": "52e71b663ad8a47c", "label": "yes", "by": "B", "why": "Cites Mr. Cole's assertion"}
+{"id": "88f260a86be6eb59", "label": "yes", "by": "B", "why": "According to Pierce, a historical source"}
+{"id": "8a09bf20ba1c633c", "label": "yes", "by": "B", "why": "Refers to critic Whibley's writing"}
+{"id": "dbaa7edcde0c1be6", "label": "yes", "by": "B", "why": "Cites Remy de Gourmont as critic"}
+{"id": "bb6b4f797e4eb6f9", "label": "yes", "by": "B", "why": "Cites Hauvette as authority"}
+{"id": "e8894e56e30fb180", "label": "yes", "by": "B", "why": "Cites Sidgwick's primer on Dante"}
+{"id": "449a80818680241d", "label": "no", "by": "B", "why": "Clauses joined by 'and', not comma alone"}
+{"id": "2d7b9bd3771f68f7", "label": "yes", "by": "B", "why": "Three independent clauses joined by commas only"}
+{"id": "9a7c87665fdec87d", "label": "yes", "by": "B", "why": "Two independent clauses joined by comma"}
+{"id": "f8307382113ee501", "label": "yes", "by": "B", "why": "Two independent clauses joined by comma"}
+{"id": "68ca54d0e334f517", "label": "yes", "by": "B", "why": "Two independent clauses joined by comma"}
+{"id": "2f4eb35b4d05feac", "label": "yes", "by": "B", "why": "Two independent clauses joined by comma"}
+{"id": "0803e5f12be3c2ba", "label": "no", "by": "B", "why": "Clauses joined by dialect 'an' (and)"}
+{"id": "647f4f2449f0eaff", "label": "no", "by": "B", "why": "Series of clauses closed with 'and'; conventional"}
+{"id": "0cefaea14fa81cbd", "label": "yes", "by": "B", "why": "Two independent clauses joined by comma"}
+{"id": "be5b281bb3db320c", "label": "no", "by": "B", "why": "Comma follows introductory phrase; no splice"}
+{"id": "6a96701561793400", "label": "yes", "by": "B", "why": "Two independent clauses joined by comma"}
+{"id": "c42d9caf24d8ed38", "label": "yes", "by": "B", "why": "Two independent clauses joined by comma"}
+{"id": "1055f700778b49eb", "label": "no", "by": "B", "why": "Dialect tag 'Mame Lamkins was', not a second sentence"}
+{"id": "1ccb9e5080ebf104", "label": "yes", "by": "B", "why": "Two independent clauses joined by comma"}
+{"id": "762f35d67ece22a3", "label": "yes", "by": "B", "why": "Two independent clauses joined by comma"}
+{"id": "75523f24b6a41adc", "label": "yes", "by": "B", "why": "Two independent clauses joined by comma"}
+{"id": "43657363140ae414", "label": "yes", "by": "B", "why": "Two independent clauses joined by comma"}
+{"id": "7c444860d8bdacb6", "label": "no", "by": "B", "why": "Comma follows introductory phrase; one clause"}
+{"id": "62fad2a3dc17a893", "label": "yes", "by": "B", "why": "Two independent clauses joined by comma"}
+{"id": "38284263044eb676", "label": "yes", "by": "B", "why": "Two independent clauses joined by comma"}
+{"id": "1d9eb08c3e8ca81f", "label": "yes", "by": "B", "why": "Two independent clauses joined by comma"}
+{"id": "c03e9cef6b4d7bdf", "label": "no", "by": "B", "why": "Parts of one cleft sentence sharing 'that separates'"}
+{"id": "ae0f65d51e0b12ad", "label": "yes", "by": "B", "why": "Independent clauses joined by comma only"}
+{"id": "f87840187887cce1", "label": "yes", "by": "B", "why": "Two independent clauses joined by comma"}
+{"id": "f581126f5cdea032", "label": "yes", "by": "B", "why": "Two independent clauses joined by comma"}
+{"id": "2cdb321e734702b7", "label": "no", "by": "B", "why": "Appositive noun phrases, not a second clause"}
+{"id": "495cd3f6e1f8669b", "label": "yes", "by": "B", "why": "Two independent clauses joined by comma"}
+{"id": "17a98b5248a05e76", "label": "yes", "by": "B", "why": "Two independent clauses joined by comma"}
+{"id": "a3510e808cf2eaeb", "label": "no", "by": "B", "why": "Second part is a relative clause, not independent"}
+{"id": "90c93f1b8e340f8c", "label": "yes", "by": "B", "why": "Two independent clauses joined by comma"}
+{"id": "57c9822a2a0194a1", "label": "yes", "by": "B", "why": "Independent clauses joined by comma"}
+{"id": "3321fcb5262e9dd5", "label": "yes", "by": "B", "why": "Independent clauses joined by commas"}
+{"id": "be31a793c4557336", "label": "yes", "by": "B", "why": "Two independent clauses joined by comma"}
+{"id": "883881e6a2a67f1b", "label": "yes", "by": "B", "why": "Two independent clauses joined by comma"}
