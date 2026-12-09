@@ -36,6 +36,8 @@ from typing import Any
 
 import numpy as np
 
+from .features.docx_facts import without_facts
+
 log = logging.getLogger(__name__)
 
 # ── Model handles (loaded once at startup) ────────────────────────────────────
@@ -491,7 +493,11 @@ def analyze_tension_arc(
 
     Returns:
         TensionArcResult  with κ, μ(ρ), σ(ρ), arc_flag, and tension_series.
+
+    A .docx's fact lines and tag are dropped first (``docx_facts``), so a
+    fact line can never read as a paragraph break; page markers stay.
     """
+    text = without_facts(text)
     # Minimum-length guard
     word_count = len(text.split())
     if word_count < 200:

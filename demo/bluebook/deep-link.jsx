@@ -122,7 +122,8 @@ export function clearCollectionsTab() {
 // as staff (not a student account, not a student launch), the workspace has
 // Original, the role has a home above, the address is the bare /bluebook/
 // entry, there is no hash (no deep link, no remembered screen, no #dashboard),
-// no join, invite or reset link is being followed, and this tab is not already
+// no join, invite or reset link is being followed, the visitor is not explicitly
+// requesting student sign-in (?student=1 or ?as=student), and this tab is not already
 // working in Collections (inCollections). Anything else stays, so students,
 // course links and Collections-only workspaces are unchanged.
 export function staffOriginalHome({
@@ -136,7 +137,19 @@ export function staffOriginalHome({
   let q;
   try { q = new URLSearchParams(search || ''); } catch (e) { return null; }
   if (q.has('join') || q.has('invite') || q.has('reset')) return null;
+  if (studentSignInRequested(search)) return null;
   return home;
+}
+
+// Whether the address asks for the student sign-in screen (?student=1 or
+// ?as=student, the "Signing in as a student?" link). A browser still holding
+// a teacher's session then shows sign-in rather than the teacher's Collections
+// dashboard or Original (app.jsx), so a student can sign in on that computer.
+// A student account or student launch is unaffected: it goes to its own home.
+export function studentSignInRequested(search) {
+  let q;
+  try { q = new URLSearchParams(search || ''); } catch (e) { return false; }
+  return q.get('student') === '1' || q.get('as') === 'student';
 }
 
 // staffOriginalHome for this browser's sign-in and address. `api` is BB_API

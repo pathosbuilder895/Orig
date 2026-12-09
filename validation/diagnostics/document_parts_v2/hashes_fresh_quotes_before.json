@@ -1,0 +1,1207 @@
+{
+"split": "fresh",
+"commit": "113024326a2e2c0e3eac015099d5afe2ac45707b",
+"code_hash": "d5a161b17f60ba88b652f2db66afa9c5b3a8e5d55e1fecc77d2426215de1caad",
+"rows": [
+{
+"case_id": "emerson/block_quote/paste",
+"flag": "off",
+"vector_sha256": "cc9def6d833c8d94b52316bd6ea7d95986bc80c6980c94b7d9323a1f99e07a11"
+},
+{
+"case_id": "emerson/block_quote/paste",
+"flag": "on",
+"vector_sha256": "cc9def6d833c8d94b52316bd6ea7d95986bc80c6980c94b7d9323a1f99e07a11"
+},
+{
+"case_id": "emerson/block_quote/paste_word",
+"flag": "off",
+"vector_sha256": "18c8ed40b48e1eff762f1ef5615991f701441143ddc1d0bf9226d3b4713b5714"
+},
+{
+"case_id": "emerson/block_quote/paste_word",
+"flag": "on",
+"vector_sha256": "18c8ed40b48e1eff762f1ef5615991f701441143ddc1d0bf9226d3b4713b5714"
+},
+{
+"case_id": "emerson/block_quote/docx",
+"flag": "off",
+"vector_sha256": "23e11586aae858da47141068a867dbe8591868a486391eab882d7efbc28a1214"
+},
+{
+"case_id": "emerson/block_quote/docx",
+"flag": "on",
+"vector_sha256": "23e11586aae858da47141068a867dbe8591868a486391eab882d7efbc28a1214"
+},
+{
+"case_id": "emerson/block_quote/pdf",
+"flag": "off",
+"vector_sha256": "b24b876a077792fbc37581c4713b36451213cbac65653d1562ee58f2b49655f2"
+},
+{
+"case_id": "emerson/block_quote/pdf",
+"flag": "on",
+"vector_sha256": "23e11586aae858da47141068a867dbe8591868a486391eab882d7efbc28a1214"
+},
+{
+"case_id": "emerson/block_quote_manual/paste",
+"flag": "off",
+"vector_sha256": "cc9def6d833c8d94b52316bd6ea7d95986bc80c6980c94b7d9323a1f99e07a11"
+},
+{
+"case_id": "emerson/block_quote_manual/paste",
+"flag": "on",
+"vector_sha256": "cc9def6d833c8d94b52316bd6ea7d95986bc80c6980c94b7d9323a1f99e07a11"
+},
+{
+"case_id": "emerson/block_quote_manual/paste_word",
+"flag": "off",
+"vector_sha256": "18c8ed40b48e1eff762f1ef5615991f701441143ddc1d0bf9226d3b4713b5714"
+},
+{
+"case_id": "emerson/block_quote_manual/paste_word",
+"flag": "on",
+"vector_sha256": "18c8ed40b48e1eff762f1ef5615991f701441143ddc1d0bf9226d3b4713b5714"
+},
+{
+"case_id": "emerson/block_quote_manual/docx",
+"flag": "off",
+"vector_sha256": "23e11586aae858da47141068a867dbe8591868a486391eab882d7efbc28a1214"
+},
+{
+"case_id": "emerson/block_quote_manual/docx",
+"flag": "on",
+"vector_sha256": "23e11586aae858da47141068a867dbe8591868a486391eab882d7efbc28a1214"
+},
+{
+"case_id": "emerson/block_quote_manual/pdf",
+"flag": "off",
+"vector_sha256": "e50ad986310ea92264654bba4fba63498edea5ddfda935dfb47301c35ecf5198"
+},
+{
+"case_id": "emerson/block_quote_manual/pdf",
+"flag": "on",
+"vector_sha256": "23e11586aae858da47141068a867dbe8591868a486391eab882d7efbc28a1214"
+},
+{
+"case_id": "emerson/block_quote_note/paste",
+"flag": "off",
+"vector_sha256": "487e0f949006bde77c3e4908ebdac6d720122fce4733b05caf7273c4fd888074"
+},
+{
+"case_id": "emerson/block_quote_note/paste",
+"flag": "on",
+"vector_sha256": "487e0f949006bde77c3e4908ebdac6d720122fce4733b05caf7273c4fd888074"
+},
+{
+"case_id": "emerson/block_quote_note/paste_word",
+"flag": "off",
+"vector_sha256": "26c9719c3a25fdb7475d7c856268f14ee1f63de11d53c6456783d895b62fe7c7"
+},
+{
+"case_id": "emerson/block_quote_note/paste_word",
+"flag": "on",
+"vector_sha256": "26c9719c3a25fdb7475d7c856268f14ee1f63de11d53c6456783d895b62fe7c7"
+},
+{
+"case_id": "emerson/block_quote_note/docx",
+"flag": "off",
+"vector_sha256": "8dbf0fc2311246efa680c5697f8e5b41db919b2eb870dd3f26ec9b0e6158d684"
+},
+{
+"case_id": "emerson/block_quote_note/docx",
+"flag": "on",
+"vector_sha256": "8dbf0fc2311246efa680c5697f8e5b41db919b2eb870dd3f26ec9b0e6158d684"
+},
+{
+"case_id": "emerson/block_quote_note/pdf",
+"flag": "off",
+"vector_sha256": "b1010ffd07aabb751c248cc9282230518326a3fec9e66ed2861b3e17d8d7d7e3"
+},
+{
+"case_id": "emerson/block_quote_note/pdf",
+"flag": "on",
+"vector_sha256": "d0556f9a292c494e0a73b4853a2a2d32d1a8c051f35e6e70f17e2ceda0b4ce57"
+},
+{
+"case_id": "emerson/block_quotes_many/paste",
+"flag": "off",
+"vector_sha256": "e2bd0c31208d95829d3e0b162b3229f9f20a368e3bd6cbb02f78032bd29a4ec0"
+},
+{
+"case_id": "emerson/block_quotes_many/paste",
+"flag": "on",
+"vector_sha256": "e2bd0c31208d95829d3e0b162b3229f9f20a368e3bd6cbb02f78032bd29a4ec0"
+},
+{
+"case_id": "emerson/block_quotes_many/paste_word",
+"flag": "off",
+"vector_sha256": "c835e1167ac0a5e16471b806375aa6b7f076f14a608cdad559c960bcbd1faf88"
+},
+{
+"case_id": "emerson/block_quotes_many/paste_word",
+"flag": "on",
+"vector_sha256": "c835e1167ac0a5e16471b806375aa6b7f076f14a608cdad559c960bcbd1faf88"
+},
+{
+"case_id": "emerson/block_quotes_many/docx",
+"flag": "off",
+"vector_sha256": "73118ce7875135d321ff4f624217d03275bbef95f24f4054858e794ee32e6371"
+},
+{
+"case_id": "emerson/block_quotes_many/docx",
+"flag": "on",
+"vector_sha256": "73118ce7875135d321ff4f624217d03275bbef95f24f4054858e794ee32e6371"
+},
+{
+"case_id": "emerson/block_quotes_many/pdf",
+"flag": "off",
+"vector_sha256": "59761eac484037b33b46d52ff277bfc262cf57fb905e9bbff022213b3ee3ee7a"
+},
+{
+"case_id": "emerson/block_quotes_many/pdf",
+"flag": "on",
+"vector_sha256": "4521df6c614eaa4056c1a87d5f85d8360886338286050874e66d972fbafdd363"
+},
+{
+"case_id": "emerson/scripture_short/paste",
+"flag": "off",
+"vector_sha256": "7ce415fd710c3aaec0c3eec195841327cd65727337eccbcac9df54c8b8c528c7"
+},
+{
+"case_id": "emerson/scripture_short/paste",
+"flag": "on",
+"vector_sha256": "7ce415fd710c3aaec0c3eec195841327cd65727337eccbcac9df54c8b8c528c7"
+},
+{
+"case_id": "emerson/scripture_short/paste_word",
+"flag": "off",
+"vector_sha256": "ee478f97748c95fa70537af27e3db1d8fe317d942ebb08ad6d7700b743578ad1"
+},
+{
+"case_id": "emerson/scripture_short/paste_word",
+"flag": "on",
+"vector_sha256": "ee478f97748c95fa70537af27e3db1d8fe317d942ebb08ad6d7700b743578ad1"
+},
+{
+"case_id": "emerson/scripture_short/docx",
+"flag": "off",
+"vector_sha256": "7ce415fd710c3aaec0c3eec195841327cd65727337eccbcac9df54c8b8c528c7"
+},
+{
+"case_id": "emerson/scripture_short/docx",
+"flag": "on",
+"vector_sha256": "7ce415fd710c3aaec0c3eec195841327cd65727337eccbcac9df54c8b8c528c7"
+},
+{
+"case_id": "emerson/scripture_short/pdf",
+"flag": "off",
+"vector_sha256": "3bbb10af6c75abad646332877f7b4b9bccdf3f0d741ecfe496c82be77138299a"
+},
+{
+"case_id": "emerson/scripture_short/pdf",
+"flag": "on",
+"vector_sha256": "7ce415fd710c3aaec0c3eec195841327cd65727337eccbcac9df54c8b8c528c7"
+},
+{
+"case_id": "emerson/scripture_block/paste",
+"flag": "off",
+"vector_sha256": "9f76d57cbb98ca4038a6e46474cad736a4dc8fa9fdbf8d7a6579dbee4f9e41f2"
+},
+{
+"case_id": "emerson/scripture_block/paste",
+"flag": "on",
+"vector_sha256": "9f76d57cbb98ca4038a6e46474cad736a4dc8fa9fdbf8d7a6579dbee4f9e41f2"
+},
+{
+"case_id": "emerson/scripture_block/paste_word",
+"flag": "off",
+"vector_sha256": "6c2258c51dbcaa3688af2bef94adbcc3235ccdbb5faac1210870c87753d0bcc1"
+},
+{
+"case_id": "emerson/scripture_block/paste_word",
+"flag": "on",
+"vector_sha256": "6c2258c51dbcaa3688af2bef94adbcc3235ccdbb5faac1210870c87753d0bcc1"
+},
+{
+"case_id": "emerson/scripture_block/docx",
+"flag": "off",
+"vector_sha256": "36479c612eaf6feeaf057c6fb2df30b53ab1ac698390363037f4fa1075d322f4"
+},
+{
+"case_id": "emerson/scripture_block/docx",
+"flag": "on",
+"vector_sha256": "36479c612eaf6feeaf057c6fb2df30b53ab1ac698390363037f4fa1075d322f4"
+},
+{
+"case_id": "emerson/scripture_block/pdf",
+"flag": "off",
+"vector_sha256": "f967e23c185139d6cfff7662af5710ae61d5679589b59a7954803e033b398736"
+},
+{
+"case_id": "emerson/scripture_block/pdf",
+"flag": "on",
+"vector_sha256": "36479c612eaf6feeaf057c6fb2df30b53ab1ac698390363037f4fa1075d322f4"
+},
+{
+"case_id": "emerson/turabian_discursive_notes/paste",
+"flag": "off",
+"vector_sha256": "d63049987fb7931ced4b0b42b08ba5755279d1c823bb9b1a3b46a0e57565b54c"
+},
+{
+"case_id": "emerson/turabian_discursive_notes/paste",
+"flag": "on",
+"vector_sha256": "52902d6ef215c6e1ea9b66c4807a24bbf5a22ab84cc49706a308e2d5a7896004"
+},
+{
+"case_id": "emerson/turabian_discursive_notes/paste_word",
+"flag": "off",
+"vector_sha256": "0c5cfad4c5ec13e0120721157120ea00438afe6f8b1b1fd8f31723825cd68f4f"
+},
+{
+"case_id": "emerson/turabian_discursive_notes/paste_word",
+"flag": "on",
+"vector_sha256": "4f9cf27643c63df7c1a11f29019793e9ee0fa22eec474e17e0b950652b927b10"
+},
+{
+"case_id": "emerson/turabian_discursive_notes/docx",
+"flag": "off",
+"vector_sha256": "ea7c97e9ed545c47e79d855bb37128dbb9f5c620e6122159458aec813f4c3aa5"
+},
+{
+"case_id": "emerson/turabian_discursive_notes/docx",
+"flag": "on",
+"vector_sha256": "5d08cca6c3aa3c50a0a7f852cbc4e15b5aba259014635c06bc9d99c9d4e066e3"
+},
+{
+"case_id": "emerson/turabian_discursive_notes/pdf",
+"flag": "off",
+"vector_sha256": "5c0bfc52e04f6197886fd01dc7bb911c3e197ba91a6be2aeb736f4312967a7c4"
+},
+{
+"case_id": "emerson/turabian_discursive_notes/pdf",
+"flag": "on",
+"vector_sha256": "dc453307bf60f232de252197377b9f5e960018583d0fde89e6a546550b552811"
+},
+{
+"case_id": "emerson/neg_indented_own/paste",
+"flag": "off",
+"vector_sha256": "fafed78a55184092e5b08ee40f92653a73f7df6aa9653081083269d6d2759095"
+},
+{
+"case_id": "emerson/neg_indented_own/paste",
+"flag": "on",
+"vector_sha256": "17b134462d22f44756b6011596376c14684d9e73a9778e5a52492f502c3d414d"
+},
+{
+"case_id": "emerson/neg_indented_own/paste_word",
+"flag": "off",
+"vector_sha256": "fb59787d78ed8995f9f37694aaa96b8ead893b1510dcf0d6b006590a096c58ec"
+},
+{
+"case_id": "emerson/neg_indented_own/paste_word",
+"flag": "on",
+"vector_sha256": "1fac0eb5fdfe7fe504e309863ecbd55e4cebe9e4777a995f35d22406dd627711"
+},
+{
+"case_id": "emerson/neg_indented_own/docx",
+"flag": "off",
+"vector_sha256": "fafed78a55184092e5b08ee40f92653a73f7df6aa9653081083269d6d2759095"
+},
+{
+"case_id": "emerson/neg_indented_own/docx",
+"flag": "on",
+"vector_sha256": "085973079c41ad4e56910ffd4fc22d02448bdf70677978a27027f7b970ab32f4"
+},
+{
+"case_id": "emerson/neg_indented_own/pdf",
+"flag": "off",
+"vector_sha256": "a014b88dacd4e1f07ea39130586168d3d7b7f755cbf5e1fc893ad062c066b3bc"
+},
+{
+"case_id": "emerson/neg_indented_own/pdf",
+"flag": "on",
+"vector_sha256": "96ba99951cd4efb5e6a0c7507ea79b49daea0609b37f45c48cb756235ddad0f1"
+},
+{
+"case_id": "emerson/prose/paste",
+"flag": "off",
+"vector_sha256": "5d08cca6c3aa3c50a0a7f852cbc4e15b5aba259014635c06bc9d99c9d4e066e3"
+},
+{
+"case_id": "emerson/prose/paste",
+"flag": "on",
+"vector_sha256": "5d08cca6c3aa3c50a0a7f852cbc4e15b5aba259014635c06bc9d99c9d4e066e3"
+},
+{
+"case_id": "emerson/prose/paste_word",
+"flag": "off",
+"vector_sha256": "3f39df22ee10602be750a87ad725f65675ff839272e4272ca3edbee1e79f6b95"
+},
+{
+"case_id": "emerson/prose/paste_word",
+"flag": "on",
+"vector_sha256": "3f39df22ee10602be750a87ad725f65675ff839272e4272ca3edbee1e79f6b95"
+},
+{
+"case_id": "emerson/prose/docx",
+"flag": "off",
+"vector_sha256": "5d08cca6c3aa3c50a0a7f852cbc4e15b5aba259014635c06bc9d99c9d4e066e3"
+},
+{
+"case_id": "emerson/prose/docx",
+"flag": "on",
+"vector_sha256": "5d08cca6c3aa3c50a0a7f852cbc4e15b5aba259014635c06bc9d99c9d4e066e3"
+},
+{
+"case_id": "emerson/prose/pdf",
+"flag": "off",
+"vector_sha256": "62baad69861f650374ada4deee81e6a021aa63c2aaf5a518f0f1e5fa12812c94"
+},
+{
+"case_id": "emerson/prose/pdf",
+"flag": "on",
+"vector_sha256": "5d08cca6c3aa3c50a0a7f852cbc4e15b5aba259014635c06bc9d99c9d4e066e3"
+},
+{
+"case_id": "emerson/prose_indented_own/paste",
+"flag": "off",
+"vector_sha256": "17b134462d22f44756b6011596376c14684d9e73a9778e5a52492f502c3d414d"
+},
+{
+"case_id": "emerson/prose_indented_own/paste",
+"flag": "on",
+"vector_sha256": "085973079c41ad4e56910ffd4fc22d02448bdf70677978a27027f7b970ab32f4"
+},
+{
+"case_id": "emerson/prose_indented_own/paste_word",
+"flag": "off",
+"vector_sha256": "1fac0eb5fdfe7fe504e309863ecbd55e4cebe9e4777a995f35d22406dd627711"
+},
+{
+"case_id": "emerson/prose_indented_own/paste_word",
+"flag": "on",
+"vector_sha256": "1fac0eb5fdfe7fe504e309863ecbd55e4cebe9e4777a995f35d22406dd627711"
+},
+{
+"case_id": "emerson/prose_indented_own/docx",
+"flag": "off",
+"vector_sha256": "17b134462d22f44756b6011596376c14684d9e73a9778e5a52492f502c3d414d"
+},
+{
+"case_id": "emerson/prose_indented_own/docx",
+"flag": "on",
+"vector_sha256": "085973079c41ad4e56910ffd4fc22d02448bdf70677978a27027f7b970ab32f4"
+},
+{
+"case_id": "emerson/prose_indented_own/pdf",
+"flag": "off",
+"vector_sha256": "b96354bd2936e5dd6298a5c8873da634bf626e23a1e8048fe7fb75fd5749a7b3"
+},
+{
+"case_id": "emerson/prose_indented_own/pdf",
+"flag": "on",
+"vector_sha256": "96ba99951cd4efb5e6a0c7507ea79b49daea0609b37f45c48cb756235ddad0f1"
+},
+{
+"case_id": "thoreau/block_quote/paste",
+"flag": "off",
+"vector_sha256": "4f7863c993d57a8cfe83563225019cbe2e422dd62898509b44789c241ef25a58"
+},
+{
+"case_id": "thoreau/block_quote/paste",
+"flag": "on",
+"vector_sha256": "4f7863c993d57a8cfe83563225019cbe2e422dd62898509b44789c241ef25a58"
+},
+{
+"case_id": "thoreau/block_quote/paste_word",
+"flag": "off",
+"vector_sha256": "a194f8fe264ff2f92ac8f2f6c940698c84589a87df1a1b6c440d93a8161dd729"
+},
+{
+"case_id": "thoreau/block_quote/paste_word",
+"flag": "on",
+"vector_sha256": "a194f8fe264ff2f92ac8f2f6c940698c84589a87df1a1b6c440d93a8161dd729"
+},
+{
+"case_id": "thoreau/block_quote/docx",
+"flag": "off",
+"vector_sha256": "345e498c1f1b7f6bd98f7e5be253243202b263fca143cd29785816204c21380a"
+},
+{
+"case_id": "thoreau/block_quote/docx",
+"flag": "on",
+"vector_sha256": "345e498c1f1b7f6bd98f7e5be253243202b263fca143cd29785816204c21380a"
+},
+{
+"case_id": "thoreau/block_quote/pdf",
+"flag": "off",
+"vector_sha256": "fd1a6bfb1dd39402eb3817c186bf988377443dca2585fb79744121cfe798386d"
+},
+{
+"case_id": "thoreau/block_quote/pdf",
+"flag": "on",
+"vector_sha256": "804a8cfe2e81b8276ed9141178fb8bd977237862ca360eba66dd682e7abba307"
+},
+{
+"case_id": "thoreau/block_quote_manual/paste",
+"flag": "off",
+"vector_sha256": "4f7863c993d57a8cfe83563225019cbe2e422dd62898509b44789c241ef25a58"
+},
+{
+"case_id": "thoreau/block_quote_manual/paste",
+"flag": "on",
+"vector_sha256": "4f7863c993d57a8cfe83563225019cbe2e422dd62898509b44789c241ef25a58"
+},
+{
+"case_id": "thoreau/block_quote_manual/paste_word",
+"flag": "off",
+"vector_sha256": "a194f8fe264ff2f92ac8f2f6c940698c84589a87df1a1b6c440d93a8161dd729"
+},
+{
+"case_id": "thoreau/block_quote_manual/paste_word",
+"flag": "on",
+"vector_sha256": "a194f8fe264ff2f92ac8f2f6c940698c84589a87df1a1b6c440d93a8161dd729"
+},
+{
+"case_id": "thoreau/block_quote_manual/docx",
+"flag": "off",
+"vector_sha256": "345e498c1f1b7f6bd98f7e5be253243202b263fca143cd29785816204c21380a"
+},
+{
+"case_id": "thoreau/block_quote_manual/docx",
+"flag": "on",
+"vector_sha256": "345e498c1f1b7f6bd98f7e5be253243202b263fca143cd29785816204c21380a"
+},
+{
+"case_id": "thoreau/block_quote_manual/pdf",
+"flag": "off",
+"vector_sha256": "949adb96b9d11776fb8f766ca879d2f97b7165559ac3a06722933062b78ba88d"
+},
+{
+"case_id": "thoreau/block_quote_manual/pdf",
+"flag": "on",
+"vector_sha256": "3da5bd5a83b3640f92de9341934cc28b71c61643e7fef614da35e07ad3548b94"
+},
+{
+"case_id": "thoreau/block_quote_note/paste",
+"flag": "off",
+"vector_sha256": "5e538a8b9423e8365e2175b002780ed6227c0d045b3c0f419a40bbba9cba2a60"
+},
+{
+"case_id": "thoreau/block_quote_note/paste",
+"flag": "on",
+"vector_sha256": "5e538a8b9423e8365e2175b002780ed6227c0d045b3c0f419a40bbba9cba2a60"
+},
+{
+"case_id": "thoreau/block_quote_note/paste_word",
+"flag": "off",
+"vector_sha256": "ecd634e7abf7827dd3ebbca1db378d70a15b3fd009efb3f889a4e42917c3fb6b"
+},
+{
+"case_id": "thoreau/block_quote_note/paste_word",
+"flag": "on",
+"vector_sha256": "ecd634e7abf7827dd3ebbca1db378d70a15b3fd009efb3f889a4e42917c3fb6b"
+},
+{
+"case_id": "thoreau/block_quote_note/docx",
+"flag": "off",
+"vector_sha256": "bf19228ac84b563c621b4a1b6f931e5a3561726783091b1f8bfc3de2ef11e894"
+},
+{
+"case_id": "thoreau/block_quote_note/docx",
+"flag": "on",
+"vector_sha256": "bf19228ac84b563c621b4a1b6f931e5a3561726783091b1f8bfc3de2ef11e894"
+},
+{
+"case_id": "thoreau/block_quote_note/pdf",
+"flag": "off",
+"vector_sha256": "a134a32c56826f9620174f093d4ea6f7fefd2368b7503a4e566678f8bd0da353"
+},
+{
+"case_id": "thoreau/block_quote_note/pdf",
+"flag": "on",
+"vector_sha256": "a215b15e431e8bebc911ffc1af4fd7c8ab9b329dd6a1de1a50e61ebcd24416ab"
+},
+{
+"case_id": "thoreau/block_quotes_many/paste",
+"flag": "off",
+"vector_sha256": "111c2688097d32dc7b8e99114111df5b1585735003fcebac1e51c3cbad0316b6"
+},
+{
+"case_id": "thoreau/block_quotes_many/paste",
+"flag": "on",
+"vector_sha256": "111c2688097d32dc7b8e99114111df5b1585735003fcebac1e51c3cbad0316b6"
+},
+{
+"case_id": "thoreau/block_quotes_many/paste_word",
+"flag": "off",
+"vector_sha256": "ecc1b58605a4d1b0fbf91389a727e0e889e2595fd6173933bae31a5bec4ac6d9"
+},
+{
+"case_id": "thoreau/block_quotes_many/paste_word",
+"flag": "on",
+"vector_sha256": "ecc1b58605a4d1b0fbf91389a727e0e889e2595fd6173933bae31a5bec4ac6d9"
+},
+{
+"case_id": "thoreau/block_quotes_many/docx",
+"flag": "off",
+"vector_sha256": "d2daf079a671f7d09a76db4acfe14d5cbf5ee6a1507718d0c6876c872e7cc928"
+},
+{
+"case_id": "thoreau/block_quotes_many/docx",
+"flag": "on",
+"vector_sha256": "d2daf079a671f7d09a76db4acfe14d5cbf5ee6a1507718d0c6876c872e7cc928"
+},
+{
+"case_id": "thoreau/block_quotes_many/pdf",
+"flag": "off",
+"vector_sha256": "88d40fd1ccc42c5bf7b6859ed7371f0a78a80bf7aa8961ce96d403456e25bb5e"
+},
+{
+"case_id": "thoreau/block_quotes_many/pdf",
+"flag": "on",
+"vector_sha256": "205752eeb864d68081f12b5e12d4e980c74f4fe718c2756a1848bb9bb2260c28"
+},
+{
+"case_id": "thoreau/scripture_short/paste",
+"flag": "off",
+"vector_sha256": "7dbbdedd2cce25b411106174301ce72f5d5ece6651997f58d11e600dc0ac514b"
+},
+{
+"case_id": "thoreau/scripture_short/paste",
+"flag": "on",
+"vector_sha256": "7dbbdedd2cce25b411106174301ce72f5d5ece6651997f58d11e600dc0ac514b"
+},
+{
+"case_id": "thoreau/scripture_short/paste_word",
+"flag": "off",
+"vector_sha256": "bdd36fd45c68d8deb1f8aca81fe42cc7bef20c4a9d0e5a1fa5285ffa15d3df80"
+},
+{
+"case_id": "thoreau/scripture_short/paste_word",
+"flag": "on",
+"vector_sha256": "bdd36fd45c68d8deb1f8aca81fe42cc7bef20c4a9d0e5a1fa5285ffa15d3df80"
+},
+{
+"case_id": "thoreau/scripture_short/docx",
+"flag": "off",
+"vector_sha256": "7dbbdedd2cce25b411106174301ce72f5d5ece6651997f58d11e600dc0ac514b"
+},
+{
+"case_id": "thoreau/scripture_short/docx",
+"flag": "on",
+"vector_sha256": "7dbbdedd2cce25b411106174301ce72f5d5ece6651997f58d11e600dc0ac514b"
+},
+{
+"case_id": "thoreau/scripture_short/pdf",
+"flag": "off",
+"vector_sha256": "d76cbf475bae66c2717bcf62205018fed1aaa3a839f7cc52a92b38f8aaeb2dc4"
+},
+{
+"case_id": "thoreau/scripture_short/pdf",
+"flag": "on",
+"vector_sha256": "b19d8f9f20946b318b881ffc7fa45bf2911c6d0765a7cead3ecef5c9f2c09cf0"
+},
+{
+"case_id": "thoreau/scripture_block/paste",
+"flag": "off",
+"vector_sha256": "5661bc620a55e4fb5e0b10951c52a0fff2e1643198880ad38a3a2ddfb830127d"
+},
+{
+"case_id": "thoreau/scripture_block/paste",
+"flag": "on",
+"vector_sha256": "5661bc620a55e4fb5e0b10951c52a0fff2e1643198880ad38a3a2ddfb830127d"
+},
+{
+"case_id": "thoreau/scripture_block/paste_word",
+"flag": "off",
+"vector_sha256": "085bccb35d135f2dd734d8574cceee008194ef414de1757db5c3d58189dc7f4a"
+},
+{
+"case_id": "thoreau/scripture_block/paste_word",
+"flag": "on",
+"vector_sha256": "085bccb35d135f2dd734d8574cceee008194ef414de1757db5c3d58189dc7f4a"
+},
+{
+"case_id": "thoreau/scripture_block/docx",
+"flag": "off",
+"vector_sha256": "d978be078b2057585c5db75a29445ad3db633cd6ea15e7265a41bcc981111eb2"
+},
+{
+"case_id": "thoreau/scripture_block/docx",
+"flag": "on",
+"vector_sha256": "d978be078b2057585c5db75a29445ad3db633cd6ea15e7265a41bcc981111eb2"
+},
+{
+"case_id": "thoreau/scripture_block/pdf",
+"flag": "off",
+"vector_sha256": "4a3b879d444e2978443cd5a290354fad91089b339b8d9319bd51cd4d620ebf4b"
+},
+{
+"case_id": "thoreau/scripture_block/pdf",
+"flag": "on",
+"vector_sha256": "ecd8631b565b0eb26273a1b6a91382559be4a54fab6f24b11ccec14c310da08a"
+},
+{
+"case_id": "thoreau/turabian_discursive_notes/paste",
+"flag": "off",
+"vector_sha256": "60fc08ef4c5f78b9213cbbfc8eea368294741e0d875a4e188236f91e68a53a6e"
+},
+{
+"case_id": "thoreau/turabian_discursive_notes/paste",
+"flag": "on",
+"vector_sha256": "fd6977cccbca0788ba95313d47369a5e5f7ecb5d9c53842b2dfafd100847fba0"
+},
+{
+"case_id": "thoreau/turabian_discursive_notes/paste_word",
+"flag": "off",
+"vector_sha256": "8cb389919ffb7f1d96499fea26d2888a1846d93890e3ca394451935279a1813f"
+},
+{
+"case_id": "thoreau/turabian_discursive_notes/paste_word",
+"flag": "on",
+"vector_sha256": "6de2c3699132d6bd0b9185e9fba7483cb9e43ec1e990846dc2d7bf6e9f86c5ee"
+},
+{
+"case_id": "thoreau/turabian_discursive_notes/docx",
+"flag": "off",
+"vector_sha256": "80132917e7c91ad54ce6df0c89f314f0507e0cacdb553f5a732a91c77ab6cd65"
+},
+{
+"case_id": "thoreau/turabian_discursive_notes/docx",
+"flag": "on",
+"vector_sha256": "43ae6cc604a7bc50fe48cbf10e16d464fe3856960edbccd3b43d0fab882cf1b2"
+},
+{
+"case_id": "thoreau/turabian_discursive_notes/pdf",
+"flag": "off",
+"vector_sha256": "82bb3a0443755fc68f7d8c88bd887664b24970685037a807bc0da53311050f5d"
+},
+{
+"case_id": "thoreau/turabian_discursive_notes/pdf",
+"flag": "on",
+"vector_sha256": "3b49fe25ec0dcb0517365f99d2bb62cf81b2eae2241ad835df3d218532be662e"
+},
+{
+"case_id": "thoreau/neg_indented_own/paste",
+"flag": "off",
+"vector_sha256": "5513fcda6e3475f2bb73806cecebdb7cd9845d3484c2bf5cfa807fe49758830d"
+},
+{
+"case_id": "thoreau/neg_indented_own/paste",
+"flag": "on",
+"vector_sha256": "5c0d8a12dc00e3c9b10cedd8670feae0baf7dfd301942e08a4aeaf98c42a0c03"
+},
+{
+"case_id": "thoreau/neg_indented_own/paste_word",
+"flag": "off",
+"vector_sha256": "e8fcfc9748a634235b8be50398c1ccd47d65f07d2f401bddac1091ad0859685e"
+},
+{
+"case_id": "thoreau/neg_indented_own/paste_word",
+"flag": "on",
+"vector_sha256": "f5384ccb5a9a76e8fcef57c65ce45388ce089f482a20ccbc1b158315ae03fc9e"
+},
+{
+"case_id": "thoreau/neg_indented_own/docx",
+"flag": "off",
+"vector_sha256": "5513fcda6e3475f2bb73806cecebdb7cd9845d3484c2bf5cfa807fe49758830d"
+},
+{
+"case_id": "thoreau/neg_indented_own/docx",
+"flag": "on",
+"vector_sha256": "648252e78c2ff5aac84861cbca99727ffe2ab979c0e751b9789eb0da7a3afe93"
+},
+{
+"case_id": "thoreau/neg_indented_own/pdf",
+"flag": "off",
+"vector_sha256": "ef8c896abaeb43684f9420e46feed419a9b7db8c46881694d55743b00b27ff32"
+},
+{
+"case_id": "thoreau/neg_indented_own/pdf",
+"flag": "on",
+"vector_sha256": "99cb4547f244ce5cd87a3a850a01c8ff10a5564905beca2871f25cf3993c602a"
+},
+{
+"case_id": "thoreau/prose/paste",
+"flag": "off",
+"vector_sha256": "43ae6cc604a7bc50fe48cbf10e16d464fe3856960edbccd3b43d0fab882cf1b2"
+},
+{
+"case_id": "thoreau/prose/paste",
+"flag": "on",
+"vector_sha256": "43ae6cc604a7bc50fe48cbf10e16d464fe3856960edbccd3b43d0fab882cf1b2"
+},
+{
+"case_id": "thoreau/prose/paste_word",
+"flag": "off",
+"vector_sha256": "f031a14f343e73d56bdf74fc990adfec0a4f0ed5cf8e763a0a3790dcceb282ee"
+},
+{
+"case_id": "thoreau/prose/paste_word",
+"flag": "on",
+"vector_sha256": "f031a14f343e73d56bdf74fc990adfec0a4f0ed5cf8e763a0a3790dcceb282ee"
+},
+{
+"case_id": "thoreau/prose/docx",
+"flag": "off",
+"vector_sha256": "43ae6cc604a7bc50fe48cbf10e16d464fe3856960edbccd3b43d0fab882cf1b2"
+},
+{
+"case_id": "thoreau/prose/docx",
+"flag": "on",
+"vector_sha256": "43ae6cc604a7bc50fe48cbf10e16d464fe3856960edbccd3b43d0fab882cf1b2"
+},
+{
+"case_id": "thoreau/prose/pdf",
+"flag": "off",
+"vector_sha256": "35a4d790630945a8873a5bad352011a9e4533d949b4dee816581d1d6de71b92a"
+},
+{
+"case_id": "thoreau/prose/pdf",
+"flag": "on",
+"vector_sha256": "9b103129e995589bf728fd57e2fa0881f317b6dfda7419b66c75a955aca5afe1"
+},
+{
+"case_id": "thoreau/prose_indented_own/paste",
+"flag": "off",
+"vector_sha256": "5c0d8a12dc00e3c9b10cedd8670feae0baf7dfd301942e08a4aeaf98c42a0c03"
+},
+{
+"case_id": "thoreau/prose_indented_own/paste",
+"flag": "on",
+"vector_sha256": "648252e78c2ff5aac84861cbca99727ffe2ab979c0e751b9789eb0da7a3afe93"
+},
+{
+"case_id": "thoreau/prose_indented_own/paste_word",
+"flag": "off",
+"vector_sha256": "f5384ccb5a9a76e8fcef57c65ce45388ce089f482a20ccbc1b158315ae03fc9e"
+},
+{
+"case_id": "thoreau/prose_indented_own/paste_word",
+"flag": "on",
+"vector_sha256": "f5384ccb5a9a76e8fcef57c65ce45388ce089f482a20ccbc1b158315ae03fc9e"
+},
+{
+"case_id": "thoreau/prose_indented_own/docx",
+"flag": "off",
+"vector_sha256": "5c0d8a12dc00e3c9b10cedd8670feae0baf7dfd301942e08a4aeaf98c42a0c03"
+},
+{
+"case_id": "thoreau/prose_indented_own/docx",
+"flag": "on",
+"vector_sha256": "648252e78c2ff5aac84861cbca99727ffe2ab979c0e751b9789eb0da7a3afe93"
+},
+{
+"case_id": "thoreau/prose_indented_own/pdf",
+"flag": "off",
+"vector_sha256": "b6dcf1c2590281b04b459408a4d1b04f6eaef5dd072a1929af4310d6ace6a45e"
+},
+{
+"case_id": "thoreau/prose_indented_own/pdf",
+"flag": "on",
+"vector_sha256": "f7e8bcbad0faff140ac6eff369370d259b5edc16e1c3336032ccaf04c82c3fab"
+},
+{
+"case_id": "franklin/block_quote/paste",
+"flag": "off",
+"vector_sha256": "75f2c1737d5ebeae8ce0fbd7b63aead3a504c668228a35a76dfb27376e372027"
+},
+{
+"case_id": "franklin/block_quote/paste",
+"flag": "on",
+"vector_sha256": "75f2c1737d5ebeae8ce0fbd7b63aead3a504c668228a35a76dfb27376e372027"
+},
+{
+"case_id": "franklin/block_quote/paste_word",
+"flag": "off",
+"vector_sha256": "02cee32ebc8a8bb5cd999e0ae88f3ce135033c1d9a10d8d10d8406ed075a8f90"
+},
+{
+"case_id": "franklin/block_quote/paste_word",
+"flag": "on",
+"vector_sha256": "02cee32ebc8a8bb5cd999e0ae88f3ce135033c1d9a10d8d10d8406ed075a8f90"
+},
+{
+"case_id": "franklin/block_quote/docx",
+"flag": "off",
+"vector_sha256": "cb0592d5eaef9426f3d413a4b5976d684519dea9e2301b4d581d1e32817f26c6"
+},
+{
+"case_id": "franklin/block_quote/docx",
+"flag": "on",
+"vector_sha256": "cb0592d5eaef9426f3d413a4b5976d684519dea9e2301b4d581d1e32817f26c6"
+},
+{
+"case_id": "franklin/block_quote/pdf",
+"flag": "off",
+"vector_sha256": "57229852e4c22ac0e5e86f7c14d289ef30c34614c6c4bf4e4fc208d1d983569d"
+},
+{
+"case_id": "franklin/block_quote/pdf",
+"flag": "on",
+"vector_sha256": "62970a4052401a41d772729c556ece8ce39309b4e54f5888fdbc2b0628860bf8"
+},
+{
+"case_id": "franklin/block_quote_manual/paste",
+"flag": "off",
+"vector_sha256": "75f2c1737d5ebeae8ce0fbd7b63aead3a504c668228a35a76dfb27376e372027"
+},
+{
+"case_id": "franklin/block_quote_manual/paste",
+"flag": "on",
+"vector_sha256": "75f2c1737d5ebeae8ce0fbd7b63aead3a504c668228a35a76dfb27376e372027"
+},
+{
+"case_id": "franklin/block_quote_manual/paste_word",
+"flag": "off",
+"vector_sha256": "02cee32ebc8a8bb5cd999e0ae88f3ce135033c1d9a10d8d10d8406ed075a8f90"
+},
+{
+"case_id": "franklin/block_quote_manual/paste_word",
+"flag": "on",
+"vector_sha256": "02cee32ebc8a8bb5cd999e0ae88f3ce135033c1d9a10d8d10d8406ed075a8f90"
+},
+{
+"case_id": "franklin/block_quote_manual/docx",
+"flag": "off",
+"vector_sha256": "cb0592d5eaef9426f3d413a4b5976d684519dea9e2301b4d581d1e32817f26c6"
+},
+{
+"case_id": "franklin/block_quote_manual/docx",
+"flag": "on",
+"vector_sha256": "cb0592d5eaef9426f3d413a4b5976d684519dea9e2301b4d581d1e32817f26c6"
+},
+{
+"case_id": "franklin/block_quote_manual/pdf",
+"flag": "off",
+"vector_sha256": "85be9bbc2974f28a1206209e795d472ab0758f9d2ccd7d6745b8eddea76add52"
+},
+{
+"case_id": "franklin/block_quote_manual/pdf",
+"flag": "on",
+"vector_sha256": "62970a4052401a41d772729c556ece8ce39309b4e54f5888fdbc2b0628860bf8"
+},
+{
+"case_id": "franklin/block_quote_note/paste",
+"flag": "off",
+"vector_sha256": "6f6b7861db1b0bf6bb3879ae998065e2cc6719ed5e9a01e06dd23b57eb506016"
+},
+{
+"case_id": "franklin/block_quote_note/paste",
+"flag": "on",
+"vector_sha256": "6f6b7861db1b0bf6bb3879ae998065e2cc6719ed5e9a01e06dd23b57eb506016"
+},
+{
+"case_id": "franklin/block_quote_note/paste_word",
+"flag": "off",
+"vector_sha256": "2a68aba38ffa48df5ec0ed1274c12122933631c7c5ce5e4b6a836ed3cec80b35"
+},
+{
+"case_id": "franklin/block_quote_note/paste_word",
+"flag": "on",
+"vector_sha256": "2a68aba38ffa48df5ec0ed1274c12122933631c7c5ce5e4b6a836ed3cec80b35"
+},
+{
+"case_id": "franklin/block_quote_note/docx",
+"flag": "off",
+"vector_sha256": "6550237f15a8f13a92af92890b2bcc1bcee9e349341ae8f27c276df599a3e7e9"
+},
+{
+"case_id": "franklin/block_quote_note/docx",
+"flag": "on",
+"vector_sha256": "6550237f15a8f13a92af92890b2bcc1bcee9e349341ae8f27c276df599a3e7e9"
+},
+{
+"case_id": "franklin/block_quote_note/pdf",
+"flag": "off",
+"vector_sha256": "a76ede3f892e27b17c762b72ee9559df5427d409e79fd1366f64d6123cebe2ed"
+},
+{
+"case_id": "franklin/block_quote_note/pdf",
+"flag": "on",
+"vector_sha256": "18979373c2fa14b033dd703d88d434ecd05b32c60e739a026e2956c00bcb38b2"
+},
+{
+"case_id": "franklin/block_quotes_many/paste",
+"flag": "off",
+"vector_sha256": "3241cd00c2869d780ad7e41f1949cd1533fd1e4905aa83b5afd1e93e4519341b"
+},
+{
+"case_id": "franklin/block_quotes_many/paste",
+"flag": "on",
+"vector_sha256": "3241cd00c2869d780ad7e41f1949cd1533fd1e4905aa83b5afd1e93e4519341b"
+},
+{
+"case_id": "franklin/block_quotes_many/paste_word",
+"flag": "off",
+"vector_sha256": "2e93e655edabf421a6b73a6e518c089c16cf1c50febf8de394546cca7aa4d20f"
+},
+{
+"case_id": "franklin/block_quotes_many/paste_word",
+"flag": "on",
+"vector_sha256": "2e93e655edabf421a6b73a6e518c089c16cf1c50febf8de394546cca7aa4d20f"
+},
+{
+"case_id": "franklin/block_quotes_many/docx",
+"flag": "off",
+"vector_sha256": "8ba31ceca2055fc2ceea68779e413f4f4b897daa9ea094b6f91bfef8c8ca7a4e"
+},
+{
+"case_id": "franklin/block_quotes_many/docx",
+"flag": "on",
+"vector_sha256": "8ba31ceca2055fc2ceea68779e413f4f4b897daa9ea094b6f91bfef8c8ca7a4e"
+},
+{
+"case_id": "franklin/block_quotes_many/pdf",
+"flag": "off",
+"vector_sha256": "5461c36a30667249e48d7d993bd271f14204e4b24e4f78a10bffecf37d885c99"
+},
+{
+"case_id": "franklin/block_quotes_many/pdf",
+"flag": "on",
+"vector_sha256": "238f4b56688bd0d1557150c53cb03e8eaafc8abbb6fd662a187ceb93c0a8aefd"
+},
+{
+"case_id": "franklin/scripture_short/paste",
+"flag": "off",
+"vector_sha256": "a667c647aa72b8691d1794880b9a8b285271e98dc9732aa7efbee27d2bf3a4ef"
+},
+{
+"case_id": "franklin/scripture_short/paste",
+"flag": "on",
+"vector_sha256": "a667c647aa72b8691d1794880b9a8b285271e98dc9732aa7efbee27d2bf3a4ef"
+},
+{
+"case_id": "franklin/scripture_short/paste_word",
+"flag": "off",
+"vector_sha256": "3763f268552ba47dad9073869287266580cccf5b1b8443f7f4df9886f24dfe9d"
+},
+{
+"case_id": "franklin/scripture_short/paste_word",
+"flag": "on",
+"vector_sha256": "3763f268552ba47dad9073869287266580cccf5b1b8443f7f4df9886f24dfe9d"
+},
+{
+"case_id": "franklin/scripture_short/docx",
+"flag": "off",
+"vector_sha256": "a667c647aa72b8691d1794880b9a8b285271e98dc9732aa7efbee27d2bf3a4ef"
+},
+{
+"case_id": "franklin/scripture_short/docx",
+"flag": "on",
+"vector_sha256": "a667c647aa72b8691d1794880b9a8b285271e98dc9732aa7efbee27d2bf3a4ef"
+},
+{
+"case_id": "franklin/scripture_short/pdf",
+"flag": "off",
+"vector_sha256": "aec5e86cfa3a3de672827017411b5c0917e99cbd3b9d2370bab008b99bed7ce4"
+},
+{
+"case_id": "franklin/scripture_short/pdf",
+"flag": "on",
+"vector_sha256": "05cc8ad64598f80939bb2a19d500fa7d2386a3a62725b872c087d6e418f48851"
+},
+{
+"case_id": "franklin/scripture_block/paste",
+"flag": "off",
+"vector_sha256": "82906a9cb354557a87a69ab7d8b90a4263bc3380c249a4b6f7aff4d0d9a080fa"
+},
+{
+"case_id": "franklin/scripture_block/paste",
+"flag": "on",
+"vector_sha256": "82906a9cb354557a87a69ab7d8b90a4263bc3380c249a4b6f7aff4d0d9a080fa"
+},
+{
+"case_id": "franklin/scripture_block/paste_word",
+"flag": "off",
+"vector_sha256": "15aa42e83fc8967e5463f82a7b50cd326e06ebd9920ea379f0a9b85bdcb63756"
+},
+{
+"case_id": "franklin/scripture_block/paste_word",
+"flag": "on",
+"vector_sha256": "15aa42e83fc8967e5463f82a7b50cd326e06ebd9920ea379f0a9b85bdcb63756"
+},
+{
+"case_id": "franklin/scripture_block/docx",
+"flag": "off",
+"vector_sha256": "f44daf2776b9c8176b4fdce81e967eaa225e0f37cb8244959888a23e9a9a047e"
+},
+{
+"case_id": "franklin/scripture_block/docx",
+"flag": "on",
+"vector_sha256": "f44daf2776b9c8176b4fdce81e967eaa225e0f37cb8244959888a23e9a9a047e"
+},
+{
+"case_id": "franklin/scripture_block/pdf",
+"flag": "off",
+"vector_sha256": "9a6595c11d57aa5a579e421bd4bcc82412175357849930ed21443ad6e80f6bd9"
+},
+{
+"case_id": "franklin/scripture_block/pdf",
+"flag": "on",
+"vector_sha256": "5a4717f0fa69ed179ed51d5ebf08453ba56685d64dee99b14437d2eb65e488c9"
+},
+{
+"case_id": "franklin/turabian_discursive_notes/paste",
+"flag": "off",
+"vector_sha256": "aba8324b66e678cb7584630560df4dd2a57720f060db098ca42f9a105349546b"
+},
+{
+"case_id": "franklin/turabian_discursive_notes/paste",
+"flag": "on",
+"vector_sha256": "0e79b4ff49225c6db9288092d95e703aebf62cdcb199d4b8bb74a8de0f868e30"
+},
+{
+"case_id": "franklin/turabian_discursive_notes/paste_word",
+"flag": "off",
+"vector_sha256": "0aa79b113dac36d1e5108ef3939618cd34c9b09cbbb397e9a4504d6d0806660a"
+},
+{
+"case_id": "franklin/turabian_discursive_notes/paste_word",
+"flag": "on",
+"vector_sha256": "67cc692792c4f4afacdcaa73d33b13a23c8fd68c5139a8594ce49a6ca23cfe19"
+},
+{
+"case_id": "franklin/turabian_discursive_notes/docx",
+"flag": "off",
+"vector_sha256": "2254ff4ea0cf41b12c9cadca5e52ea6a3f305588326f48e00645b341bee80ddc"
+},
+{
+"case_id": "franklin/turabian_discursive_notes/docx",
+"flag": "on",
+"vector_sha256": "e4fa8b7fc5d7a5c5bf5da24625679a9c62461751cde628fe95c77e30e973725d"
+},
+{
+"case_id": "franklin/turabian_discursive_notes/pdf",
+"flag": "off",
+"vector_sha256": "14bad3bb6d886affc6136e43fdc598ec5f3ecdf05028a43c3dd92f219dccf52e"
+},
+{
+"case_id": "franklin/turabian_discursive_notes/pdf",
+"flag": "on",
+"vector_sha256": "618debfc8bed59263d84788009d2028fe92173222780ca6a44ce697dbbd3c0a1"
+},
+{
+"case_id": "franklin/neg_indented_own/paste",
+"flag": "off",
+"vector_sha256": "67a5b1929810a23ee11b37805db252bb6d36c500700757082c5bc9d60c030a79"
+},
+{
+"case_id": "franklin/neg_indented_own/paste",
+"flag": "on",
+"vector_sha256": "b9aa915183df80a8cc54db7ce4ee04cc5ac5ae87096642cb53d0c6e824d24363"
+},
+{
+"case_id": "franklin/neg_indented_own/paste_word",
+"flag": "off",
+"vector_sha256": "20c393e56799566ee4423ba1fbbb22aebfac3d7c51ea6d326801c7a8aaf948a0"
+},
+{
+"case_id": "franklin/neg_indented_own/paste_word",
+"flag": "on",
+"vector_sha256": "1f4e18aed7ce3d84aebbe16f05173b40bcd895514cb7c62b5a88027758ca2400"
+},
+{
+"case_id": "franklin/neg_indented_own/docx",
+"flag": "off",
+"vector_sha256": "67a5b1929810a23ee11b37805db252bb6d36c500700757082c5bc9d60c030a79"
+},
+{
+"case_id": "franklin/neg_indented_own/docx",
+"flag": "on",
+"vector_sha256": "67cac9963cf9cee6d81f6d8c29fdcff1766ea3b439318502c83439466f741a88"
+},
+{
+"case_id": "franklin/neg_indented_own/pdf",
+"flag": "off",
+"vector_sha256": "b5c8158885afd9aa94c3a2d303f4a12bda09f022b6c18f7deb79e5b360a83ca9"
+},
+{
+"case_id": "franklin/neg_indented_own/pdf",
+"flag": "on",
+"vector_sha256": "cced11dc0778532d10c58d0f6d23fd55c487a203e86d094aa35ea9c21816a56b"
+},
+{
+"case_id": "franklin/prose/paste",
+"flag": "off",
+"vector_sha256": "e4fa8b7fc5d7a5c5bf5da24625679a9c62461751cde628fe95c77e30e973725d"
+},
+{
+"case_id": "franklin/prose/paste",
+"flag": "on",
+"vector_sha256": "e4fa8b7fc5d7a5c5bf5da24625679a9c62461751cde628fe95c77e30e973725d"
+},
+{
+"case_id": "franklin/prose/paste_word",
+"flag": "off",
+"vector_sha256": "18824740985645ae3df61607921bfb0141d11b552b370790996efacdee9d8435"
+},
+{
+"case_id": "franklin/prose/paste_word",
+"flag": "on",
+"vector_sha256": "18824740985645ae3df61607921bfb0141d11b552b370790996efacdee9d8435"
+},
+{
+"case_id": "franklin/prose/docx",
+"flag": "off",
+"vector_sha256": "e4fa8b7fc5d7a5c5bf5da24625679a9c62461751cde628fe95c77e30e973725d"
+},
+{
+"case_id": "franklin/prose/docx",
+"flag": "on",
+"vector_sha256": "e4fa8b7fc5d7a5c5bf5da24625679a9c62461751cde628fe95c77e30e973725d"
+},
+{
+"case_id": "franklin/prose/pdf",
+"flag": "off",
+"vector_sha256": "8d3ec81f24e9f234a7e8c7f9a0efd34d59c8cfac6cc5c84ce02b517b72953486"
+},
+{
+"case_id": "franklin/prose/pdf",
+"flag": "on",
+"vector_sha256": "694d990a19e8b32fcd361f40749e71598cff343336be1e015ae18ae74abf3566"
+},
+{
+"case_id": "franklin/prose_indented_own/paste",
+"flag": "off",
+"vector_sha256": "b9aa915183df80a8cc54db7ce4ee04cc5ac5ae87096642cb53d0c6e824d24363"
+},
+{
+"case_id": "franklin/prose_indented_own/paste",
+"flag": "on",
+"vector_sha256": "67cac9963cf9cee6d81f6d8c29fdcff1766ea3b439318502c83439466f741a88"
+},
+{
+"case_id": "franklin/prose_indented_own/paste_word",
+"flag": "off",
+"vector_sha256": "1f4e18aed7ce3d84aebbe16f05173b40bcd895514cb7c62b5a88027758ca2400"
+},
+{
+"case_id": "franklin/prose_indented_own/paste_word",
+"flag": "on",
+"vector_sha256": "1f4e18aed7ce3d84aebbe16f05173b40bcd895514cb7c62b5a88027758ca2400"
+},
+{
+"case_id": "franklin/prose_indented_own/docx",
+"flag": "off",
+"vector_sha256": "b9aa915183df80a8cc54db7ce4ee04cc5ac5ae87096642cb53d0c6e824d24363"
+},
+{
+"case_id": "franklin/prose_indented_own/docx",
+"flag": "on",
+"vector_sha256": "67cac9963cf9cee6d81f6d8c29fdcff1766ea3b439318502c83439466f741a88"
+},
+{
+"case_id": "franklin/prose_indented_own/pdf",
+"flag": "off",
+"vector_sha256": "02990769588f209dd43b757415416ee5b429b26246c9701817a4487bf1e0e869"
+},
+{
+"case_id": "franklin/prose_indented_own/pdf",
+"flag": "on",
+"vector_sha256": "cced11dc0778532d10c58d0f6d23fd55c487a203e86d094aa35ea9c21816a56b"
+}
+]
+}
