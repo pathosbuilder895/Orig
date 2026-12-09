@@ -342,6 +342,14 @@ export function LoginScreen({ onNavigate }) {
               background: 'none', border: 'none', padding: 0, cursor: 'pointer',
             }}>join with a class code</button>.
           </p>
+          <p style={{
+            textAlign: 'center', fontFamily: fontBody, fontSize: '.875rem',
+            color: 'var(--dim)', letterSpacing: '0.02em', margin: '0',
+          }}>
+            <a href="/bluebook/?student=1" data-testid="student-signin-link" style={{
+              fontFamily: fontBody, fontSize: '.875rem', color: 'var(--gold-2)', textDecoration: 'underline',
+            }}>Signing in as a student?</a>
+          </p>
           {demoDeploy && (
             <div style={{ textAlign: 'center' }}>
               <button onClick={() => { window.location.href = 'teacher-demo.html'; }} style={{

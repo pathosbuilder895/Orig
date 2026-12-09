@@ -71,7 +71,7 @@ def _paper(author: str) -> str:
     return first.read_text(encoding="utf-8")[:9000]
 
 
-@pytest.fixture(scope="module", params=["mill"])
+@pytest.fixture(scope="module", params=["mill", "edwards", "newman"])
 def paper(request):
     mp = pytest.MonkeyPatch()
     mp.setenv("MATTER_SPLITTER_ENABLED", "1")

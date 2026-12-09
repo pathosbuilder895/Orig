@@ -83,6 +83,32 @@ Low-confidence parts (soft; capped, see below):
     citation shape (a full note, "Ibid.", or a short note "Marsden, Jonathan
     Edwards, 63.").
 
+Block quotes of a .docx (kept out of the prose and counted):
+
+``block_quote``
+    A paragraph the .docx reader recorded as in a quotation style (Quote,
+    Intense Quote, Block Text, a style name holding "quote"), never a list
+    item or a heading (``features.block_quotes``). Found from the fact lines
+    of the whole stored text, only in a text read from a .docx with facts
+    (ending in ``DOCX_TAG``), and listed in ``Parts.quotes``. A paragraph set
+    in by hand (0.4 inch or more past the body) is only ``possible``,
+    whatever else it carries (a right indent, tighter spacing, a footnote
+    reference, a citation in brackets): the writer's own prayers, poems and
+    outlines carry those too. One inside a part set aside (an annotation in
+    a list of sources) is part of that part. ``find_matter`` does not cut
+    them: they stay in the body, where the measurement rewrites each one
+    that counts in the shape of an indented paste
+    (``block_quotes.body_ops``), so the citation cleaner removes it and
+    counts its words toward the block-quote habit, as it does a pasted one.
+    Unless the verified ones would take more than
+    ``block_quotes.MAX_COUNTED_SHARE`` of the words the rules keep: then all
+    of them are measured as prose and listed as possible. A quote whose
+    rewritten block the cleaner would keep does not count either: on a paper
+    whose paragraphs all start with a Tab (the cleaner reads indentation as
+    the paper's paragraph style), or a piece of a quote after a line holding
+    only spaces (the cleaner wants a truly blank line before a block). It is
+    measured as prose and listed as possible.
+
 Not detected, so measured as prose: a cover letter to the teacher, and notes
 that carry no year outside a verified notes block. Rules for both kept
 setting real student writing aside (letter assignments, a sermon's closing
@@ -108,7 +134,7 @@ from __future__ import annotations
 import logging
 import re
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 log = logging.getLogger(__name__)
 
@@ -125,7 +151,10 @@ log = logging.getLogger(__name__)
 #: fall back to the default measurement, exactly as for a paper never
 #: measured that way) until ``scripts/backfill_measurements.py`` measures it
 #: again. The default "v1" measurement never reads this.
-RULES_VERSION = 1
+#:
+#: Version 2 (2026-11-30): a .docx's block quotes leave the measured prose
+#: and count toward the block-quote habit (``features.block_quotes``).
+RULES_VERSION = 2
 #: The version an unstamped stored splitter measurement is taken to have:
 #: those stored before stamps existed were measured under version 1, so on
 #: the deploy that adds stamps nothing changes; the backfill stamps them, and
@@ -157,12 +186,37 @@ PDF_PAGE_BREAK = "\n" + PAGE_MARK * 2 + "\n"
 #: whitespace to Python, so ``strip`` would drop it: ``upload_utils``
 #: keeps it where a route strips an upload (``strip_upload``).
 PDF_TAG = "\n" + PAGE_MARK * 3
+#: Appended to every text read from a .docx since fact lines were kept (tag
+#: version 1; ``features.docx_facts``): a newline and five marks, so a later
+#: step can tell a .docx read with facts from one stored before.
+DOCX_TAG = "\n" + PAGE_MARK * 5
+#: The text of a .docx fact line (``features.docx_facts`` writes and reads
+#: it): four marks, then ten characters, each a mark (0) or U+2007 FIGURE
+#: SPACE (1). It sits alone on its line, just before the paragraph it
+#: describes. The one definition of the shape: everything below and
+#: ``docx_facts`` are built from it.
+FACT_LINE_PATTERN = r"\x1f{4}[\x1f\u2007]{10}"
+#: A fact line alone on its line, with its own newline.
+FACT_LINE = re.compile("^" + FACT_LINE_PATTERN + "\n", re.MULTILINE)
+# A fact line as the readers drop it: with its own newline, except at the very
+# end of the text or just before a tag, where that newline is the tag's.
+_FACT_LINE_DROP = "^" + FACT_LINE_PATTERN + r"(?:(?=\n\x1f{3}\Z|\n\x1f{5}\Z|\Z)|\n)"
+_DOCX_TAG_DROP = r"\n\x1f{5}\Z"
 #: A stored page marker or PDF tag. ``features.preprocess`` drops them before
 #: anything is measured (and ``evidence.engine_view`` mirrors that), as do the
 #: duplicate checks and the raw-text experts, so a paper with page markers
 #: measures and hashes exactly as the same paper extracted before they were
 #: kept.
-LONE_PAGE_MARK = re.compile(r"^\x1f{1,2}$|\n\x1f{3}\Z", re.MULTILINE)
+#:
+#: It also matches the two things a .docx upload adds the same way: a fact
+#: line (``FACT_LINE_PATTERN``, alone on its line) and the .docx tag
+#: (``DOCX_TAG``, at the very end).
+LONE_PAGE_MARK = re.compile(
+    _FACT_LINE_DROP + r"|^\x1f{1,2}$|\n\x1f{3}\Z|" + _DOCX_TAG_DROP, re.MULTILINE
+)
+#: Only what a .docx adds: its fact lines and its tag. Page markers and the
+#: PDF tag are left where they are (``docx_facts.without_facts``).
+DOCX_FACTS = re.compile(_FACT_LINE_DROP + "|" + _DOCX_TAG_DROP, re.MULTILINE)
 
 
 def without_page_breaks(text: str) -> str:
@@ -323,11 +377,16 @@ class MatterRange:
 
 @dataclass(frozen=True)
 class Parts:
-    """What ``find_parts`` found: the ranges set aside (``find_matter``) and
-    the ``possible`` parts, measured as prose."""
+    """What ``find_parts`` found: the ranges set aside (``find_matter``), the
+    ``possible`` parts, measured as prose, and the verified block quotes of a
+    .docx (``quotes``, kind ``"block_quote"``; ``features.block_quotes``),
+    which ``find_matter`` does not cut: they stay in the body, where the
+    measurement rewrites them as an indented paste
+    (``block_quotes.body_ops``)."""
 
     set_aside: list[MatterRange]
     possible: list[MatterRange]
+    quotes: list[MatterRange] = field(default_factory=list)
 
 
 def _words(s: str) -> int:
@@ -458,8 +517,18 @@ def _is_mark_line(raw: str) -> bool:
     return raw in (PAGE_MARK, PAGE_MARK * 2)
 
 
+_FACT_LINE_TEXT = re.compile(FACT_LINE_PATTERN)
+
+
 def _doc(text: str) -> _Doc:
-    spans = _lines(text)
+    # A .docx's fact lines and tag (``features.docx_facts``) are not lines of
+    # the paper: the rules read the text as if they were not there. Every
+    # other line keeps its offsets, and the lines stop where the tag starts,
+    # as they stop where the text does without it.
+    spans = [s for s in _lines(text) if not _FACT_LINE_TEXT.fullmatch(s[2])]
+    if text.endswith(DOCX_TAG):
+        end = len(text) - len(DOCX_TAG)
+        spans = [(a, min(b, end), raw) for a, b, raw in spans if a < end]
     lines_raw = [s for _, _, s in spans]
     lines = [s.replace(PAGE_MARK, "") for _, _, s in spans]  # only uploads carry marks
     brk, pending = [], False
@@ -987,7 +1056,19 @@ def find_parts(text: str) -> Parts:
         if all(i in kinds or not lines[i].strip() for i in range(a, b)):
             continue
         maybe_out.append(r)
-    return Parts(out, sorted(set(maybe_out), key=lambda r: (r.start, r.end)))
+    # Block quotes of a .docx, read from the fact lines of the whole stored
+    # text. One that overlaps a part set aside is part of that part.
+    from . import block_quotes  # block_quotes imports this module
+
+    aside = [(r.start, r.end) for r in out]
+    found = block_quotes.find(text)
+
+    def free(a: int, b: int) -> bool:
+        return not any(s < b and a < e for s, e in aside)
+
+    quotes = [MatterRange(a, b, "block_quote") for a, b in found.verified if free(a, b)]
+    maybe_out += [MatterRange(a, b, "block_quote") for a, b in found.possible if free(a, b)]
+    return Parts(out, sorted(set(maybe_out), key=lambda r: (r.start, r.end)), quotes)
 
 
 def find_matter(text: str) -> list[MatterRange]:

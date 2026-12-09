@@ -460,8 +460,10 @@ BASELINES = [
 
 def _seed(sid: str, texts=BASELINES, matter: bool = True) -> None:
     """Counted past papers, stored directly (no extraction); with ``matter``
-    each also carries the splitter's measurement, so a score uses it."""
+    each also carries the splitter's measurement, made under today's rules,
+    so a score uses it."""
     from original.constants import AUTH_WEIGHTS
+    from original.measurement import rules_stamps
 
     flat = np.full(FEATURE_DIM, 0.5)
     store.put(
@@ -475,6 +477,7 @@ def _seed(sid: str, texts=BASELINES, matter: bool = True) -> None:
                     auth_weight=AUTH_WEIGHTS["proctored"],
                     assignment=f"Paper {i + 1}",
                     extra_vectors={"matter": flat.copy()} if matter else None,
+                    extra_vector_rules=rules_stamps({"matter": flat}) if matter else None,
                 )
                 for i, text in enumerate(texts)
             ],
