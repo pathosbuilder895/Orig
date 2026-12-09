@@ -1,0 +1,42 @@
+[
+ {
+  "code": "appeal_to_authority_density",
+  "drawn": 53,
+  "right": 49,
+  "wrong": 4,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.9245283018867925,
+  "interval": [
+   0.821,
+   0.97
+  ],
+  "verdict": "pass",
+  "wrong_examples": [
+   "\"My will is strong,\" I heard a bright-eyed Kathleen [[say]], \"but it keeps changing its object; Gunda [her Norwegian friend] is _so_ determined and fixed in purpose!\"",
+   "The psychology is suspended dexterously between self-examination and open confession, and the reader who accepts the actual dramatic situation [[as suggested by]] Browning loses the finest and subtlest savour of the speech.",
+   "[122] For the gain of female over male employment in textile factories, [[cf.]] Chap. xi."
+  ]
+ },
+ {
+  "code": "comma_splice_rate",
+  "drawn": 20,
+  "right": 15,
+  "wrong": 4,
+  "unsure": 0,
+  "split": 1,
+  "unlabelled": 0,
+  "rate": 0.7894736842105263,
+  "interval": [
+   0.567,
+   0.915
+  ],
+  "verdict": "too few",
+  "wrong_examples": [
+   "[[He lay in a lower berth, the little pillow wadded into a lump.]]",
+   "[[His cheeks were of a brownish red, the cheek bones a little salient.]]",
+   "[[He had the men, he had the guns and he had the money too.]]"
+  ]
+ }
+]

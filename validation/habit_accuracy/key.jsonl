@@ -13995,3 +13995,149 @@
 {"id": "7dc0342b592f4878", "label": "yes", "by": "B", "why": "two clauses joined by comma only"}
 {"id": "3b25fc8ea77b3068", "label": "no", "by": "B", "why": "series of clauses closed with 'and'"}
 {"id": "616b6c79d27f3862", "label": "no", "by": "B", "why": "series of clauses closed with 'and'"}
+{"id": "7c904c804ba0025c", "label": "yes", "by": "A", "why": "quotes Trollope's stated view"}
+{"id": "a14c86a2cc9ef506", "label": "yes", "by": "A", "why": "quotes Emerson's letter"}
+{"id": "d66b0fa4a174114f", "label": "yes", "by": "A", "why": "cites what he wrote in 1803"}
+{"id": "a9497fcf1e74d16d", "label": "yes", "by": "A", "why": "cf. refers reader to Brentano's book"}
+{"id": "d49802a57204372b", "label": "yes", "by": "A", "why": "attributes account to Gautier"}
+{"id": "59aed416dbae666c", "label": "yes", "by": "A", "why": "quotes Spinoza"}
+{"id": "a8c2bd57ee3c580e", "label": "yes", "by": "A", "why": "quotes Kant"}
+{"id": "795f628f2b318655", "label": "yes", "by": "A", "why": "attributes argument to Phelps, a critic"}
+{"id": "15b0caf9a3db5d28", "label": "yes", "by": "A", "why": "attributes account to a written source"}
+{"id": "e6ce84f96d83966a", "label": "yes", "by": "A", "why": "quotes Condorcet"}
+{"id": "dd2616e3069e2dd3", "label": "no", "by": "A", "why": "anecdotal speech of a girl, not a source"}
+{"id": "9c6b8a000dc6d942", "label": "yes", "by": "A", "why": "cites a statement in the subject's writing"}
+{"id": "7fb7cc3b9b4d62ec", "label": "yes", "by": "A", "why": "attributes claim to the Cardinal"}
+{"id": "2161a4cf611395cd", "label": "yes", "by": "A", "why": "cites Plutarch"}
+{"id": "c5f0bfce6718891e", "label": "yes", "by": "A", "why": "cf. refers reader to Yeats's book"}
+{"id": "5c4adb2f99865019", "label": "yes", "by": "A", "why": "quotes Ruskin"}
+{"id": "d6a641d651e6fbd9", "label": "yes", "by": "A", "why": "quotes Lord Roberts"}
+{"id": "4f451d2b82707419", "label": "no", "by": "A", "why": "describes the poem's situation, no claim attributed"}
+{"id": "c782d00f2f0134ce", "label": "yes", "by": "A", "why": "quotes Professor Fairchild"}
+{"id": "a06f541d05ca151c", "label": "yes", "by": "A", "why": "quotes Thackeray"}
+{"id": "af24ae7ae6ed1710", "label": "yes", "by": "A", "why": "quotes a writer's words"}
+{"id": "01bf781de91d1683", "label": "yes", "by": "A", "why": "attributes claim to Arnold"}
+{"id": "3baa8abf24caa743", "label": "yes", "by": "A", "why": "cites the Census Report"}
+{"id": "44cac0947d5b43ca", "label": "yes", "by": "A", "why": "attributes argument to Modernist critics"}
+{"id": "5d4ceb76317869f5", "label": "yes", "by": "A", "why": "quotes Burke"}
+{"id": "d4cf37d255d9a3c0", "label": "yes", "by": "A", "why": "cites Sterne's own statement"}
+{"id": "9ad13e7c0c34e46a", "label": "yes", "by": "A", "why": "attributes argument to a writer"}
+{"id": "7f729adc9641dff0", "label": "yes", "by": "A", "why": "refers to Howells's written judgment"}
+{"id": "c1989826ef04a5d2", "label": "yes", "by": "A", "why": "quotes Southey's poem as source"}
+{"id": "ff1d409600a50782", "label": "yes", "by": "A", "why": "attributes view to the poet"}
+{"id": "70a4749f86e5261e", "label": "yes", "by": "A", "why": "cf. footnote cross-reference to source"}
+{"id": "f581a8b11c2aadc7", "label": "yes", "by": "A", "why": "quotes Graham Wallas"}
+{"id": "93c6023d4a207616", "label": "yes", "by": "A", "why": "attributes view to writers on military law"}
+{"id": "cf2bc2c1ed5b34c8", "label": "yes", "by": "A", "why": "introduces Kant's statement"}
+{"id": "3acb1e9b2e2b645e", "label": "yes", "by": "A", "why": "attributes argument to a group"}
+{"id": "62d5bbd5f3093ec6", "label": "yes", "by": "A", "why": "quotes Lord Brooke"}
+{"id": "6728b9da2a243c92", "label": "yes", "by": "A", "why": "borrows Byron's words"}
+{"id": "85ec293ea06296f3", "label": "yes", "by": "A", "why": "cites Shakespeare's play for the claim"}
+{"id": "34b911a694314105", "label": "no", "by": "A", "why": "cf. points to writer's own chapter, not outside source"}
+{"id": "103d89f9582b425e", "label": "no", "by": "A", "why": "typified hypothetical speaker, not a source"}
+{"id": "32f4f0973fbce4fa", "label": "yes", "by": "A", "why": "quotes a state commission"}
+{"id": "d8f1b43abd879c53", "label": "yes", "by": "A", "why": "quotes Hazlitt"}
+{"id": "b7fbd00cbee1fbdc", "label": "yes", "by": "A", "why": "attributes explanation to Galton"}
+{"id": "a4f10e91dc1ad1ba", "label": "yes", "by": "A", "why": "quotes a historical document"}
+{"id": "66632faff7ffb2e5", "label": "yes", "by": "A", "why": "cites Spinoza approvingly"}
+{"id": "8cbbc13431015bd1", "label": "yes", "by": "A", "why": "quotes De Tocqueville"}
+{"id": "22b88b1fbdeec307", "label": "yes", "by": "A", "why": "cites Eucken"}
+{"id": "9ee3c5f4f14437b8", "label": "yes", "by": "A", "why": "quotes a writer's note"}
+{"id": "4c2a4636259ddda4", "label": "yes", "by": "A", "why": "quotes Mary Kingsley"}
+{"id": "55f82125e5a97086", "label": "yes", "by": "A", "why": "cites St. Augustine"}
+{"id": "3dca42368ea9396b", "label": "yes", "by": "A", "why": "quotes Plotinus"}
+{"id": "ebf3c402f4834a4a", "label": "yes", "by": "A", "why": "quotes Loisy's book"}
+{"id": "bf85d900ebdda542", "label": "yes", "by": "A", "why": "attributes proposal to a writer"}
+{"id": "6cce7eb7b035de43", "label": "yes", "by": "A", "why": "two independent clauses, comma only"}
+{"id": "4a8318a5b895767f", "label": "yes", "by": "A", "why": "two independent clauses, comma only"}
+{"id": "be33ca912c7e4907", "label": "no", "by": "A", "why": "second part is an absolute phrase"}
+{"id": "5255480a22da7515", "label": "unsure", "by": "A", "why": "'eyes dilated' could be verb or absolute phrase"}
+{"id": "971e444e6d5d08ac", "label": "yes", "by": "A", "why": "two independent clauses before semicolon, comma only"}
+{"id": "cb5a5c4c650c342b", "label": "yes", "by": "A", "why": "two independent clauses, comma only"}
+{"id": "b0738ca8c6cdfbaa", "label": "yes", "by": "A", "why": "first two clauses joined by comma only"}
+{"id": "4703d26c77cf7338", "label": "yes", "by": "A", "why": "two independent clauses, comma only"}
+{"id": "4d5f8fe935f48476", "label": "yes", "by": "A", "why": "two independent clauses, comma only"}
+{"id": "f35773ef81417766", "label": "yes", "by": "A", "why": "independent clauses joined by commas only"}
+{"id": "35a130ef118ba9ab", "label": "yes", "by": "A", "why": "independent clauses joined by commas only"}
+{"id": "029697478131f47d", "label": "no", "by": "A", "why": "verbless absolute phrase after comma"}
+{"id": "cd98ec96c076919e", "label": "yes", "by": "A", "why": "two independent clauses, comma only"}
+{"id": "05e7bbde343c4f77", "label": "yes", "by": "A", "why": "two independent clauses, comma only"}
+{"id": "4f9fcbc41ce2b681", "label": "yes", "by": "A", "why": "two independent clauses, comma only"}
+{"id": "94c9a19bbefafa55", "label": "no", "by": "A", "why": "series of three clauses ending with 'and'"}
+{"id": "bbd6873fadf803ea", "label": "no", "by": "A", "why": "coordinated series sharing 'than when', ends with 'and'"}
+{"id": "e2b8dfbc70159e46", "label": "yes", "by": "A", "why": "two independent clauses, comma only"}
+{"id": "70cef66dd8c01929", "label": "yes", "by": "A", "why": "two independent clauses, comma only"}
+{"id": "1e183ab7cb626ee8", "label": "yes", "by": "A", "why": "two independent clauses, comma only"}
+{"id": "7c904c804ba0025c", "label": "yes", "by": "B", "why": "quotes Trollope as source"}
+{"id": "a14c86a2cc9ef506", "label": "yes", "by": "B", "why": "quotes Emerson's letter"}
+{"id": "d66b0fa4a174114f", "label": "yes", "by": "B", "why": "attributes words to subject's 1803 writing"}
+{"id": "a9497fcf1e74d16d", "label": "yes", "by": "B", "why": "footnote cf. to Brentano's book"}
+{"id": "d49802a57204372b", "label": "yes", "by": "B", "why": "claim attributed to Gautier"}
+{"id": "59aed416dbae666c", "label": "yes", "by": "B", "why": "quotes Spinoza"}
+{"id": "a8c2bd57ee3c580e", "label": "yes", "by": "B", "why": "quotes Kant"}
+{"id": "795f628f2b318655", "label": "yes", "by": "B", "why": "attributes argument to Phelps"}
+{"id": "15b0caf9a3db5d28", "label": "yes", "by": "B", "why": "cites Yorkshire Anecdotes author"}
+{"id": "e6ce84f96d83966a", "label": "yes", "by": "B", "why": "quotes Condorcet"}
+{"id": "dd2616e3069e2dd3", "label": "no", "by": "B", "why": "anecdote of a girl speaking, not an authority"}
+{"id": "9c6b8a000dc6d942", "label": "yes", "by": "B", "why": "attributes written statement to a person"}
+{"id": "7fb7cc3b9b4d62ec", "label": "yes", "by": "B", "why": "position attributed to the Cardinal"}
+{"id": "2161a4cf611395cd", "label": "yes", "by": "B", "why": "cites Plutarch"}
+{"id": "c5f0bfce6718891e", "label": "yes", "by": "B", "why": "cf. to Dr. Yeats's book"}
+{"id": "5c4adb2f99865019", "label": "yes", "by": "B", "why": "quotes Ruskin"}
+{"id": "d6a641d651e6fbd9", "label": "yes", "by": "B", "why": "quotes Lord Roberts"}
+{"id": "4f451d2b82707419", "label": "no", "by": "B", "why": "situation the poem suggests, not a cited claim"}
+{"id": "c782d00f2f0134ce", "label": "yes", "by": "B", "why": "quotes Professor Fairchild"}
+{"id": "a06f541d05ca151c", "label": "yes", "by": "B", "why": "quotes Thackeray"}
+{"id": "af24ae7ae6ed1710", "label": "yes", "by": "B", "why": "quotes the author elsewhere"}
+{"id": "01bf781de91d1683", "label": "yes", "by": "B", "why": "claim attributed to Arnold"}
+{"id": "3baa8abf24caa743", "label": "yes", "by": "B", "why": "cites the Census Report"}
+{"id": "44cac0947d5b43ca", "label": "yes", "by": "B", "why": "attributes position to Modernist critic"}
+{"id": "5d4ceb76317869f5", "label": "yes", "by": "B", "why": "quotes Burke"}
+{"id": "d4cf37d255d9a3c0", "label": "yes", "by": "B", "why": "attributes statements to Sterne"}
+{"id": "9ad13e7c0c34e46a", "label": "yes", "by": "B", "why": "attributes claim to a person"}
+{"id": "7f729adc9641dff0", "label": "yes", "by": "B", "why": "refers to Howells's writing on Thackeray"}
+{"id": "c1989826ef04a5d2", "label": "yes", "by": "B", "why": "quotes Southey's poem"}
+{"id": "ff1d409600a50782", "label": "yes", "by": "B", "why": "claim attributed to the poet"}
+{"id": "70a4749f86e5261e", "label": "yes", "by": "B", "why": "footnote cf. to a source page"}
+{"id": "f581a8b11c2aadc7", "label": "yes", "by": "B", "why": "quotes Graham Wallas"}
+{"id": "93c6023d4a207616", "label": "yes", "by": "B", "why": "attributes view to writers on military law"}
+{"id": "cf2bc2c1ed5b34c8", "label": "yes", "by": "B", "why": "introduces quote from Kant"}
+{"id": "3acb1e9b2e2b645e", "label": "yes", "by": "B", "why": "attributes contention to a group"}
+{"id": "62d5bbd5f3093ec6", "label": "yes", "by": "B", "why": "quotes Lord Brooke"}
+{"id": "6728b9da2a243c92", "label": "yes", "by": "B", "why": "borrows Byron's saying"}
+{"id": "85ec293ea06296f3", "label": "yes", "by": "B", "why": "cites Shakespeare's play as text"}
+{"id": "34b911a694314105", "label": "no", "by": "B", "why": "cross-reference to writer's own chapter"}
+{"id": "103d89f9582b425e", "label": "no", "by": "B", "why": "generic hypothetical speaker, not a source"}
+{"id": "32f4f0973fbce4fa", "label": "yes", "by": "B", "why": "quotes State Hospital Commission"}
+{"id": "d8f1b43abd879c53", "label": "yes", "by": "B", "why": "quotes Hazlitt"}
+{"id": "b7fbd00cbee1fbdc", "label": "yes", "by": "B", "why": "claim attributed to Galton"}
+{"id": "a4f10e91dc1ad1ba", "label": "yes", "by": "B", "why": "quotes archbishop's pastoral letter"}
+{"id": "66632faff7ffb2e5", "label": "yes", "by": "B", "why": "cites Spinoza"}
+{"id": "8cbbc13431015bd1", "label": "yes", "by": "B", "why": "quotes De Tocqueville"}
+{"id": "22b88b1fbdeec307", "label": "yes", "by": "B", "why": "claim attributed to Eucken"}
+{"id": "9ee3c5f4f14437b8", "label": "yes", "by": "B", "why": "quotes the author's note"}
+{"id": "4c2a4636259ddda4", "label": "yes", "by": "B", "why": "quotes Mary Kingsley"}
+{"id": "55f82125e5a97086", "label": "yes", "by": "B", "why": "cites St. Augustine"}
+{"id": "3dca42368ea9396b", "label": "yes", "by": "B", "why": "quotes Plotinus"}
+{"id": "ebf3c402f4834a4a", "label": "yes", "by": "B", "why": "quotes Loisy's book"}
+{"id": "bf85d900ebdda542", "label": "yes", "by": "B", "why": "attributes proposal to a person"}
+{"id": "6cce7eb7b035de43", "label": "yes", "by": "B", "why": "two independent clauses, comma only"}
+{"id": "4a8318a5b895767f", "label": "yes", "by": "B", "why": "two independent clauses, comma only"}
+{"id": "be33ca912c7e4907", "label": "no", "by": "B", "why": "absolute phrase, no finite verb"}
+{"id": "5255480a22da7515", "label": "yes", "by": "B", "why": "second clause reads as finite 'her eyes dilated'"}
+{"id": "971e444e6d5d08ac", "label": "yes", "by": "B", "why": "two independent clauses joined by comma"}
+{"id": "cb5a5c4c650c342b", "label": "yes", "by": "B", "why": "two independent clauses, comma only"}
+{"id": "b0738ca8c6cdfbaa", "label": "yes", "by": "B", "why": "two independent clauses, comma only"}
+{"id": "4703d26c77cf7338", "label": "yes", "by": "B", "why": "two independent clauses, comma only"}
+{"id": "4d5f8fe935f48476", "label": "yes", "by": "B", "why": "two independent clauses, comma only"}
+{"id": "f35773ef81417766", "label": "yes", "by": "B", "why": "independent clauses joined by commas"}
+{"id": "35a130ef118ba9ab", "label": "yes", "by": "B", "why": "independent clauses joined by commas"}
+{"id": "029697478131f47d", "label": "no", "by": "B", "why": "absolute phrase, verb elided"}
+{"id": "cd98ec96c076919e", "label": "yes", "by": "B", "why": "two independent clauses, comma only"}
+{"id": "05e7bbde343c4f77", "label": "yes", "by": "B", "why": "two independent clauses, comma only"}
+{"id": "4f9fcbc41ce2b681", "label": "yes", "by": "B", "why": "two independent clauses, comma only"}
+{"id": "94c9a19bbefafa55", "label": "no", "by": "B", "why": "series of clauses closed with 'and'"}
+{"id": "bbd6873fadf803ea", "label": "no", "by": "B", "why": "series of clauses with 'and', shared than-clause"}
+{"id": "e2b8dfbc70159e46", "label": "yes", "by": "B", "why": "two independent clauses, comma only"}
+{"id": "70cef66dd8c01929", "label": "yes", "by": "B", "why": "two independent clauses, comma only"}
+{"id": "1e183ab7cb626ee8", "label": "yes", "by": "B", "why": "two independent clauses, comma only"}

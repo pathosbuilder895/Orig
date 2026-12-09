@@ -1786,7 +1786,70 @@ def _unmistakable_splice(left, right, comma, lo: int, hi: int) -> bool:
         return False
     if _series_goes_on(left, right, hi):
         return False
+    if (
+        left.lower_ == right.lower_ and _series_closed_without_comma(right, hi)
+    ) or _noun_read_as_verb(left, right, subj):
+        return False
     return not _later_clause_joined(right, hi)
+
+
+def _series_closed_without_comma(right, hi: int) -> bool:
+    """A plain "and" / "or" (no comma before it) right after the right
+    clause opens one more clause of a series, "A, B and C" ("He had the men,
+    he had the guns and he had the money too"), or its last item with the
+    verb left out ("his touch was never surer and his eloquence more
+    communicable"). Without the serial comma the commas still list a series
+    (Chicago Manual of Style 17th ed. 6.19), which both labellers read as no
+    splice (items_fs3_fresh11, two places). The caller asks for it only when
+    the two clauses share their verb word (had / had, was / was; the
+    pipeline here runs without a lemmatizer): with different
+    verbs, "split the peninsula, the USSR controlled north and the USA
+    controlled south" is a splice whose right clause has two halves."""
+    doc = right.doc
+    for k in range(right.i + 1, hi - 1):
+        t = doc[k]
+        if t.text in (",", ";", ":") or _is_dash(t.text):
+            return False  # the right clause ended before any plain "and"
+        if t.lower_ not in _LATER_JOINERS or t.pos_ != "CCONJ":
+            continue
+        stretch = []
+        j = k + 1
+        while j < hi and doc[j].text not in _STRETCH_ENDS:
+            stretch.append(doc[j])
+            j += 1
+        if not stretch or stretch[0].tag_ not in ("PRP", "PRP$", "DT", "NNP", "NNPS"):
+            return False
+        ids = {s.i for s in stretch}
+        for v in stretch:
+            if _finite_by_form(v):
+                s = _subject(v)
+                if s is not None and s.i in ids and s.lower_ not in _RELATIVE_WORDS:
+                    return True
+        if (
+            stretch[0].tag_ == "PRP$"
+            and not any(s.pos_ in ("VERB", "AUX") for s in stretch)
+            and any(s.tag_ in ("JJR", "RBR") for s in stretch)
+            and any(c.tag_ in ("JJR", "RBR") for c in right.subtree)
+        ):
+            return True  # a gapped last item, parallel comparatives
+        return False
+    return False
+
+
+def _noun_read_as_verb(left, right, subj) -> bool:
+    """A present "-s" verb right after a bare singular noun subject, in a
+    sentence whose left clause is in the past tense, is a plural noun the
+    parser read as a verb ("His cheeks were of a brownish red, the cheek
+    bones a little salient": "cheek bones" is one noun phrase with no verb).
+    A narrative clause does not switch to the present after a comma."""
+    return (
+        right.tag_ == "VBZ"
+        and right.lower_.endswith("s")
+        and subj.tag_ == "NN"
+        and subj.i == right.i - 1
+        and left.tag_ == "VBD"
+        and not any(c.dep_ in ("aux", "auxpass") for c in right.children)
+    )
 
 
 def _finite_by_form(verb) -> bool:
