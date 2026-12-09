@@ -17,6 +17,8 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, Request
 
 from .. import measurement as _measurement
+from ..constants import ALL_FEATURE_CODES, FEATURE_DIM
+from ..features import block_quotes as _bq
 from ..features import feature_flags as _ff
 from ..features import part_overrides as _po
 from ..features.pipeline import extract_features, feature_vector
@@ -84,6 +86,25 @@ def _score_source(request: Request | None) -> str:
         return "practice"
     principal = getattr(getattr(request, "state", None), "principal", None)
     return "exam" if principal is not None and principal.role == "student" else "staff"
+
+
+#: Feature code -> its position in the feature vector.
+_CODE_INDEX = {code: i for i, code in enumerate(ALL_FEATURE_CODES)}
+
+
+def _opportunity_count(result, mask) -> int:
+    """How many features the opportunity mask itself left out ("on") or would
+    leave out ("shadow"), for its audit line: the codes in
+    ``unmeasured_features`` that the route's own mask marks. That list also
+    names a feature the block-quote guard left out, which is no opportunity
+    fault and has its own line (``block_quote_guard``). Whenever the guard
+    did not apply this is ``len(unmeasured_features)``, as before the guard;
+    when it did, a guarded feature the mask also marks was in the mask's own
+    count anyway (score() leaves out the same compared features for both).
+    0 for no mask or one of the wrong shape, which score() does not apply."""
+    if mask is None or getattr(mask, "shape", None) != (FEATURE_DIM,):
+        return 0
+    return sum(1 for code in result.unmeasured_features or () if mask[_CODE_INDEX[code]])
 
 
 def _require_student_exam_scoring(request: Request | None, student_id: str) -> None:
@@ -474,6 +495,24 @@ def _score_submission(student_id: str, req: ScoreSubmissionRequest, force: bool,
         except Exception:
             logging.getLogger(__name__).exception("opportunity mask failed: scored without it")
 
+    # ── Block-quote transition guard (features/block_quotes.py) ───────────────
+    # With the splitter's measurement in force, a .docx block quote read by
+    # the new reader leaves the measured prose and counts toward
+    # block_quote_rate; past papers read before that, pastes and PDFs cannot
+    # show one. When this comparison mixes the two, the habit is left out of
+    # it (score(leave_out=...): the past-paper mean stands in, as under
+    # OPPORTUNITY_MASK=on). Each past paper is read with its own stored
+    # choice of parts. Nothing is computed when the measurement in force does
+    # not use the splitter. A failure here leaves the mask None, which
+    # score() treats exactly as no guard.
+    _leave_out = None
+    if _ff.matter_splitter_enabled():
+        try:
+            if _bq.guard_needed(_text, [_po.text_of(s) for s in state.samples]):
+                _leave_out = _bq.guard_mask()
+        except Exception:
+            logging.getLogger(__name__).exception("block-quote guard failed: scored without it")
+
     # ── Length-matched reference (LENGTH_MATCHED_BASELINE, default off) ───────
     # When past papers are at least twice the length of this one, re-measure
     # them in pieces of this paper's length (quantum/length_match.py). Built
@@ -506,6 +545,7 @@ def _score_submission(student_id: str, req: ScoreSubmissionRequest, force: bool,
         scoring_config=_scoring_config,
         unmeasured_mask=_unmeasured_mask,
         length_matched_state=_length_state,
+        leave_out=_leave_out,
     )
 
     # ── Length-match audit line ───────────────────────────────────────────────
@@ -533,16 +573,32 @@ def _score_submission(student_id: str, req: ScoreSubmissionRequest, force: bool,
     # n_unmeasured=0 means the paper measured everything the student is
     # compared on, so the flag was inert for it: a soak that returns mostly
     # zeros says the fault is rare in real traffic, whatever a corpus shows.
-    # Same privacy rule as the lines below: no student id, counts only.
+    # Same privacy rule as the lines below: no student id, counts only. The
+    # count is the opportunity mask's own: a feature only the block-quote
+    # guard left out is not counted here (it has the line below).
     if _opportunity_mode != "off":
         logging.getLogger(__name__).info(
             "opportunity_mask mode=%s n_unmeasured=%d n_tokens=%d deviation=%.4f "
             "deviation_preview=%s",
             _opportunity_mode,
-            len(result.unmeasured_features or ()),
+            _opportunity_count(result, _unmeasured_mask),
             _n_tokens,
             result.authorship.deviation_score,
             result.opportunity_deviation_preview,
+        )
+
+    # ── Block-quote guard audit line ──────────────────────────────────────────
+    # One INFO line per scoring call on which the transition guard left the
+    # block-quote habit out of the comparison (features/block_quotes.py), so
+    # how often it fires can be read from the log apart from the opportunity
+    # mask's count. Nothing when it did not apply. No student id, no text.
+    if result.quote_guard_applied:
+        logging.getLogger(__name__).info(
+            "block_quote_guard applied=1 measurement=%s source=%s n_tokens=%d deviation=%.4f",
+            plan.used,
+            _score_source(request),
+            _n_tokens,
+            result.authorship.deviation_score,
         )
 
     # ── Topic-adaptive variance inflation audit line ───────────────────────────
@@ -772,11 +828,13 @@ def _score_submission(student_id: str, req: ScoreSubmissionRequest, force: bool,
     # unmeasured features has its fidelity encoded over fewer features than
     # every stored one. scoring.py withholds the p-value for that paper; the
     # write is skipped here so the value cannot contaminate later papers
-    # either. "on" only: shadow never sets opportunity_mask_applied.
+    # either. "on" only: shadow never sets opportunity_mask_applied. The
+    # block-quote guard leaves a feature out the same way, so the same rule.
     if (
         result.authorship.quantum_fidelity > 0
         and not result.topic_inflation_applied
         and not result.opportunity_mask_applied
+        and not result.quote_guard_applied
         # Length matching: the fidelity was encoded against a different mean
         # and spread from every stored one. "on" only, as above.
         and not result.length_match_applied

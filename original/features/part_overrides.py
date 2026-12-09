@@ -12,6 +12,12 @@ teacher (``paper_profile``). This module lets the teacher overrule them:
 ``include_ranges``
     Parts the rules set aside or listed as possible that are measured anyway.
 
+A block quote of a .docx (``features.block_quotes``) is the one part whose
+setting aside need not be plain removal: a verified one the teacher does not
+include, and one the teacher excludes exactly, count toward the block-quote
+habit as an indented paste's quote does (``apply``), when the citation
+cleaner removes it; one that does not count is plain removal when excluded.
+
 One rule
 --------
 A choice changes only the splitter's measurement (``matter``, ``fs2+matter``),
@@ -39,12 +45,13 @@ so a score without a choice is byte-for-byte what it was.
 
 Checks (``validate``)
 ---------------------
-Ranges are snapped to whole lines, so a page marker or the PDF tag is never
-split and line structure survives in the measured body; the PDF tag itself
-is never inside a range. Every range must hold at least one word. The ranges
+Ranges are snapped to whole lines, so a page marker or the PDF or .docx tag
+is never split and line structure survives in the measured body; neither tag
+is ever inside a range. Every range must hold at least one word. The ranges
 set aside may take at most ``MAX_EXCLUDED_SHARE`` of the words the rules
 keep. An included range must be exactly a part the rules set aside or listed
-as possible (or touching such parts merged), never anything else.
+as possible, or a block quote they found (``matter.Parts.quotes``), or
+touching such parts merged, never anything else.
 """
 
 from __future__ import annotations
@@ -177,14 +184,17 @@ def _words(text: str, ranges: Iterable[Range]) -> int:
 
 
 def _content_end(text: str) -> int:
-    """Where the paper's lines end: before the PDF tag, if it carries one."""
-    tag = _matter.PDF_TAG
-    return len(text) - len(tag) if text.endswith(tag) else len(text)
+    """Where the paper's lines end: before the PDF or .docx tag, if it
+    carries one."""
+    for tag in (_matter.PDF_TAG, _matter.DOCX_TAG):
+        if text.endswith(tag):
+            return len(text) - len(tag)
+    return len(text)
 
 
 def _snap(text: str, a: int, b: int) -> Range:
     """``[a, b)`` widened to whole lines (the last line's newline included),
-    never into the PDF tag."""
+    never into the PDF or .docx tag."""
     end = _content_end(text)
     a = text.rfind("\n", 0, min(a, end)) + 1
     nl = text.find("\n", max(b - 1, a), end)
@@ -206,11 +216,11 @@ def validate(text: str, exclude: Any, include: Any) -> PartOverride | None:
         if not text[a:b].split():
             raise OverrideError(f"range [{a}, {b}] holds no words")
     # A range holding a word keeps it when snapped (the word sits before the
-    # PDF tag), so a range with only the tag was refused just above.
+    # PDF or .docx tag), so a range with only a tag was refused just above.
     ex = union_ranges(_snap(text, a, b) for a, b in ex_raw)
     if inc:
         found = _matter.find_parts(text)
-        rule_ranges = {(r.start, r.end) for r in [*found.set_aside, *found.possible]}
+        rule_ranges = {(r.start, r.end) for r in [*found.set_aside, *found.possible, *found.quotes]}
         for a, b in inc:
             # Exactly one part, or touching parts merged into one range.
             inside = [r for r in rule_ranges if a <= r[0] and r[1] <= b]
@@ -437,8 +447,18 @@ def combine(segments: Sequence[Range], override: PartOverride) -> list[Range]:
 
 def apply(text: str, segments: list[Range]) -> list[Range]:
     """``segments`` with this paper's choice applied when it may apply
-    (``for_text``); ``segments`` itself (the same list) otherwise."""
+    (``for_text``); ``segments`` itself (the same list) otherwise. An exclude
+    that sets aside exactly a block quote that counts
+    (``block_quotes.counted_ranges``) stays in the body: the measurement
+    rewrites it as an indented paste, so the citation cleaner removes it and
+    counts it toward the block-quote habit. Every other exclude is removed."""
     override = for_text(text)
     if override is None:
         return segments
+    from . import block_quotes  # block_quotes imports this module
+
+    counted = block_quotes.counted_ranges(text)
+    if counted:
+        kept = tuple(r for r in override.exclude if r not in counted)
+        override = PartOverride(kept, override.include)
     return combine(segments, override)

@@ -389,6 +389,7 @@
   "opportunity_deviation_preview": null,
   "opportunity_mask_applied": false,
   "opportunity_mode": null,
+  "quote_guard_applied": false,
   "recommendation": {
     "action": "monitor",
     "confidence": 0.833921387,

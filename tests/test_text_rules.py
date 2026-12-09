@@ -172,7 +172,7 @@ def test_switch():
 
 @pytest.mark.parametrize(
     ("mid", "rest"),
-    [("fs3", ""), ("fs3+matter", ".m1"), ("fs3+para", ".p1"), ("fs3+matter+para", ".m1.p1")],
+    [("fs3", ""), ("fs3+matter", ".m2"), ("fs3+para", ".p1"), ("fs3+matter+para", ".m2.p1")],
 )
 def test_fs3_stamps(monkeypatch, mid, rest):
     from original.features import norm_v3
@@ -198,12 +198,12 @@ def test_fs3_stamp_goes_stale_when_a_bound_moves(monkeypatch):
     monkeypatch.setattr(norm_v3, "NORM_BOUNDS_V3", moved)
     assert rs.stamp("fs3") != stamp and not rs.current("fs3", stamp)
     # Old ids carry no bounds part, and the fs3 table never moves them.
-    assert rs.stamp("matter") == 1 and rs.stamp("fs2+matter+para") == "m1.p1"
+    assert rs.stamp("matter") == 2 and rs.stamp("fs2+matter+para") == "m2.p1"
 
 
 def test_old_stamps_unchanged():
     assert rs.stamp("v1") is None and rs.stamp("fs2") is None
-    assert rs.stamp("matter") == 1 and rs.stamp("fs2+para") == "p1"
+    assert rs.stamp("matter") == 2 and rs.stamp("fs2+para") == "p1"
     assert rs.parse("m1.p1") == {"m": 1, "p": 1}
     assert rs.parse("t1.m1.p1") == {"t": 1, "m": 1, "p": 1}
     assert rs.parse("t1.b0123abcd.m1") == {"t": 1, "b": "0123abcd", "m": 1}
