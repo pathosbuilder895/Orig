@@ -164,8 +164,8 @@ def test_fs3_manner_adverbs_not_counted(text, word):
     "text, word",
     [
         ("This is certainly the best account we have.", "certainly"),
-        ("He is evidently preparing to leave the city.", "evidently"),
-        ("The result will inevitably disappoint its supporters.", "inevitably"),
+        # Eighth round: forms outside the booster whitelist were removed from this
+        # list; they are pinned as not counted in test_habit_rules_fs3_stance7.py.
     ],
 )
 def test_fs3_stance_adverbs_counted(text, word):
@@ -286,7 +286,7 @@ def test_round5_old_measurements_unchanged(measurement, monkeypatch):
     def boom(*_a, **_k):
         raise AssertionError("stance_v3 reached outside FEATURE_SET=3")
 
-    for name in ("approximator_spans", "hedge_rejected", "booster_rejected"):
+    for name in ("approximator_spans", "hedge_rejected", "booster_spans"):
         monkeypatch.setattr(stance_v3, name, boom)
     with ff.measuring(measurement):
         doc = TextDoc(_SAMPLE)

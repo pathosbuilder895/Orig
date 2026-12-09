@@ -6,6 +6,7 @@ epistemic stance, source integration style, argumentation posture,
 and SBTS-specific theological register.
 """
 
+import bisect
 import re
 
 from ..constants import (
@@ -637,26 +638,6 @@ def _first_person_clause(tok) -> bool:
     return False
 
 
-def _in_lemmas(tok, lemmas: frozenset) -> bool:
-    """``tok`` is a form of one of ``lemmas``. The shared spaCy pipeline runs
-    without a lemmatizer, so the base form is found by stripping endings."""
-    w = tok.lower_
-    if tok.lemma_ and tok.lemma_.lower() in lemmas:
-        return True
-    return any(
-        w.endswith(end) and w[: len(w) - len(end)] + add in lemmas
-        for end, add in (
-            ("", ""),
-            ("s", ""),
-            ("es", ""),
-            ("ed", ""),
-            ("d", ""),
-            ("ing", ""),
-            ("ing", "e"),
-        )
-    )
-
-
 def _is_passive_participle(tok) -> bool:
     """``tok`` (a verb after a modal) heads a passive: "may be altered"."""
     return tok.tag_ == "VBN" and any(c.dep_ == "auxpass" for c in tok.children)
@@ -900,176 +881,14 @@ def _hedge_here(text: str, a: int, b: int, toks) -> bool:
 # clearly", "so clearly as") says how something is done, not how sure the
 # writer is.
 
-ASSERTION_WORDS_V3 = frozenset(ASSERTION_WORDS - {"must", "absolutely"})
-#: Adverbs that can also say how something is done.
-_MANNER_CAPABLE = frozenset(
-    {"clearly", "plainly", "definitely", "distinctly", "manifestly", "decisively", "conclusively"}
-)
-#: "clearly" before these verbs says how it is done: "Christ clearly defines".
-_MANNER_VERBS = frozenset(
-    {
-        "define", "state", "speak", "say", "explain", "express", "describe", "set",
-        "articulate", "see", "foresee", "understand", "perceive", "mark", "write", "teach",
-        "tell", "declare", "distinguish", "outline", "hear", "remember", "recall",
-    }
-)  # fmt: skip
-#: Verbs after "must" that draw a conclusion rather than impose a duty.
-#: "happen" and "occur" are left out (seventh round): "conclusions that must
-#: occur" names what has to take place, a necessity of events, not an
-#: inference (Coates 1983, 3.1).
-_MUST_EPISTEMIC_VERBS = frozenset(
-    {
-        "feel", "perceive", "know", "see", "realize", "realise", "recognize", "recognise",
-        "depend", "point", "demand", "precede", "follow", "mean", "imply", "involve",
-        "lead", "result", "seem", "appear", "belong", "contain", "exist", "lie", "swell",
-        "arise", "strike", "fail", "suffer",
-    }
-)  # fmt: skip
-_DUTY_SUBJECTS = frozenset({"i", "we", "you", "ye", "thou", "us"})
-
 
 def assertion_spans(doc) -> list[tuple[int, int]]:
     """Confident-statement words assertion_density counts. FEATURE_SET=3: the
     rules above; otherwise lexicon_v2's spans."""
     if not _ff.text_v3():
         return _v2.assertion_spans(doc)
-    text = doc.clean
-    toks = _tokens_by_offset(doc)
-    out = [
-        (a, b)
-        for a, b, _ in _v2._longest_first(text, ASSERTION_WORDS_V3)
-        if _booster_here(text, a, b, toks)
-    ]
-    out += _epistemic_must_spans(text, toks)
-    # Third round (features/stance_v3.py): senses that are not epistemic.
-    return sorted((a, b) for a, b in out if not _stance3.booster_rejected(text, a, b, toks))
-
-
-#: Verbs a following "certainly" describes ("knows certainly"): how someone
-#: knows, not the writer's own certainty.
-_KNOWING_VERBS = frozenset(
-    {"know", "see", "feel", "believe", "tell", "say", "understand", "perceive", "remember"}
-)
-
-
-def _in_condition(text: str, a: int) -> bool:
-    """Offset ``a`` sits in an if-clause ("but if all such necessarily
-    resulted"): a hypothetical asserts nothing (Hyland 2005)."""
-    clause = re.split(r"[,;:.!?()\u2014]", text[max(0, a - 200) : a])[-1]
-    clause = re.sub(
-        r"\b(?:as|even)\s+if\b", " ", clause, flags=re.IGNORECASE
-    )  # "as if": a comparison
-    return bool(re.search(r"\b(?:if|unless|whether)\b", clause, re.IGNORECASE))
-
-
-def _booster_here(text: str, a: int, b: int, toks) -> bool:
-    w = text[a:b].lower()
-    if " " in w:
-        return True
-    before = _words_before(text, a, 2)
-    prev = before[-1] if before else ""
-    if w == "necessarily" and prev == "not":
-        return False  # "not necessarily" is a hedge (Hyland 2005)
-    if _in_condition(text, a):
-        return False
-    tok = toks.get(a) if toks is not None else None
-    if tok is not None and tok.i > 0 and w in {"certainly", "surely"}:
-        p = tok.doc[tok.i - 1]
-        if p.pos_ == "VERB" and _in_lemmas(p, _KNOWING_VERBS):
-            return False  # "knows certainly that": how a character knows
-    if w not in _MANNER_CAPABLE:
-        return True  # "most evidently" is still a booster
-    if prev in _DEGREE_BEFORE:
-        return False  # "so clearly as to exclude": manner or degree
-    if tok is None:
-        nxt = _words_after(text, b, 1)
-        return not (nxt and nxt[0].endswith("ed"))  # "clearly defined"
-    if tok.i > 0:
-        p = tok.doc[tok.i - 1]
-        if p.pos_ == "VERB":
-            return False  # "appear manifestly", "see clearly"
-    head = tok.head
-    if head.i > tok.i and head.pos_ == "VERB":
-        if head.tag_ == "VBN" or _in_lemmas(head, _MANNER_VERBS):
-            return False  # "clearly defined", "Christ clearly defines"
-    return True
-
-
-def _epistemic_must_spans(text: str, toks) -> list[tuple[int, int]]:
-    out = []
-    for m in re.finditer(r"(?<![\w'])must(?![\w'])", text, re.IGNORECASE):
-        a, b = m.span()
-        if _must_epistemic(text, a, b, toks):
-            out.append((a, b))
-    return out
-
-
-def _must_epistemic(text: str, a: int, b: int, toks) -> bool:
-    if _sentence_is_question(text, b):
-        return False
-    if _in_condition(text, a) and not re.match(r"\s+have\b", text[b:]):
-        return False  # "if he must go"; "if ... as He must have thought" still concludes
-    clause = re.split(r"[,;:.!?]", text[max(0, a - 80) : a])[-1].lower()
-    if re.search(r"\b(?:duty|obligation|office|business)\b", clause):
-        return False  # "whose duty it must be to declare": a duty
-    if re.match(r"\s+be\s+(?:both\b|\w+ly\s+\w+\s+and\b)", text[b : b + 60], re.IGNORECASE):
-        return False  # "must be both serious and sensitive": what it ought to be
-    tok = toks.get(a) if toks is not None else None
-    if tok is None:  # without a parse: only the two unmistakable frames
-        tail = text[b : b + 60].lower()
-        if re.match(r"\s+(?:\w+ly\s+)*have\s+(?:\w+ly\s+)*(?:been|\w+ed)\b", tail):
-            return True
-        before = _words_before(text, a, 1)
-        return before == ["there"] and bool(re.match(r"\s+be\s+(?!no\b|none\b)", tail))
-    if tok.tag_ != "MD":
-        return False
-    sent = tok.sent
-    rest = [t for t in sent if t.i > tok.i and not t.is_punct]
-    # skip adverbs and "of course" between "must" and its verb
-    j = 0
-    while j < len(rest) and (
-        rest[j].pos_ == "ADV" or rest[j].lower_ in {"of", "course"} and rest[j].pos_ != "VERB"
-    ):
-        if rest[j].lower_ in {"not", "n't", "never"}:
-            return False  # "must not": a prohibition
-        j += 1
-    if j >= len(rest):
-        return False
-    v = rest[j]
-    after = rest[j + 1 :]
-    subj = _subject_of(tok)
-    if v.lower_ == "have":
-        k = 0
-        while k < len(after) and after[k].pos_ == "ADV":
-            k += 1
-        return k < len(after) and after[k].tag_ == "VBN"  # "must have been"
-    if v.lower_ == "be":
-        k = 0
-        while k < len(after) and after[k].pos_ == "ADV":
-            k += 1
-        nxt = after[k] if k < len(after) else None
-        if nxt is None or nxt.tag_ == "VBN":
-            return False  # "must be read", "must be done": a duty
-        if nxt.lower_ in {"no", "none"}:
-            return False  # "there must be no force": a prohibition
-        if nxt.pos_ == "ADP" and not any(c.dep_ in {"acomp", "attr"} for c in v.children):
-            return False  # "religion must be for all": a requirement, no conclusion
-        if subj in _DUTY_SUBJECTS:
-            return False
-        # Seventh round: count only the forms of a conclusion (stance_v3).
-        return _stance3.must_be_inference(text, a, b, tok, v, nxt)
-    if v.pos_ == "VERB" and _in_lemmas(v, _MUST_EPISTEMIC_VERBS):
-        return subj not in _DUTY_SUBJECTS and not _stance3.must_goal_after(text, b)
-    return False
-
-
-def _subject_of(modal) -> str:
-    """Lower-cased subject of the verb a modal belongs to ("" if none)."""
-    head = modal.head
-    for c in head.children:
-        if c.dep_ in {"nsubj", "nsubjpass", "expl"}:
-            return c.lower_
-    return ""
+    # Eighth round (features/stance_v3.py): a whitelist of unmistakable forms.
+    return _stance3.booster_spans(doc.clean, _tokens_by_offset(doc))
 
 
 def _epistemic_counts_v3(doc) -> tuple[int, int]:
@@ -1176,8 +995,153 @@ _AUTHORITY_FIXED = (
 
 def authority_spans(doc) -> list[tuple[int, int]]:
     """Appeals to an outside source appeal_to_authority_density counts under
-    FEATURE_SET=3."""
-    return [(a, b) for a, b, _ in _authority_places(doc)]
+    FEATURE_SET=3. A speaker inside the story the paper tells, or a character
+    of the work it discusses, is left out here only (rules below);
+    source_integration_style reads ``_authority_places`` unchanged."""
+    places = _authority_places(doc)
+    toks = _tokens_by_offset(doc)
+    if toks is None or not places:
+        return [(a, b) for a, b, _ in places]
+    text = doc.clean
+    narrated: list[bool] = []  # computed once, when first needed
+    characters: dict[str, bool] = {}
+    out = []
+    for a, b, _ in places:
+        tok = toks.get(a)
+        subj = _src3.nearest_subject(tok) if tok is not None and tok.pos_ == "VERB" else None
+        if subj is not None:
+            if _thing_before_verb(subj, tok):
+                continue  # "for Dinétah, the existence of capitalism ... suggests"
+            if _bare_name(subj):
+                if _dialogue_tag(text, b, tok, subj):
+                    if not narrated:
+                        narrated.append(_told_in_first_person(doc))
+                    if narrated[0]:
+                        continue  # "When I was fifty yards off, Jim says: “Dah you goes”"
+                if subj.text not in characters:
+                    characters[subj.text] = _character_of_the_work(doc.spacy_doc, subj.text)
+                if characters[subj.text]:
+                    continue  # "Chanticleer claims that “I am so ful of joy”"
+        out.append((a, b))
+    return out
+
+
+# ── Speakers inside the work (appeal to authority only) ──────────────────────
+# A citation brings in a source the writer uses as evidence (Swales 1990,
+# ch. 7; Hyland 1999). A character speaking in the story a paper tells, or in
+# the novel, poem or film a paper discusses, is part of what the paper is
+# about, not a source. Three simple rules, precision first; each applies only
+# to a subject that is a bare name: one capitalised name with no first name,
+# title, hyphen or other name part ("Jim", "Chanticleer"; not "Mr. Wright",
+# "Sainte-Beuve", "Elon Musk").
+#  1. A dialogue tag in a story told in the first person: "says" or "said"
+#     right next to a quotation, in a paper whose own narration (outside
+#     quotation marks) has "I" as the subject of a past-tense verb at least
+#     10 times per 1,000 words ("When I was fifty yards off, Jim says: “Dah
+#     you goes”").
+#  2. A character of the work under discussion: a bare name that nowhere in
+#     the paper carries a first name or a title, and that somewhere is
+#     joined by "and" to another name as the subject of a verb other than one
+#     of reporting or research ("Chanticleer and Pertelote are distracted",
+#     "Maggie and Kai are meant to become"; scholars are joined as
+#     co-authors of a reporting verb, "Lin and Huang assert"), or carries an
+#     adjective that describes a character ("young Wiglaf rejoins him").
+#  3. A parse repair: when a comma sets a common noun phrase after the name
+#     and that phrase runs up to the verb ("for Dinétah, the existence of
+#     capitalism ... suggests"), the noun phrase is the subject, and it names
+#     a thing, not a source.
+
+#: Narration in the first person: "I" + past-tense verb per 1,000 words.
+_FIRST_PERSON_PAST_RATE = 10.0
+_SPEECH_TAGS = frozenset({"says", "say", "said"})
+#: A quotation right after the tag: "says, kind of solemn: “He ain’t”",
+#: "says: “Dah”", "says, “Water".
+_QUOTE_AFTER = re.compile(r"^(?:\s*[,:]?\s*[\u201c\"]|[^.!?\u201c\"\n]{0,40}[,:]\s*[\u201c\"])")
+#: A quotation right before the subject: "“Meddling with who?” Tom says".
+_QUOTE_BEFORE = re.compile(r"[\u201d\"]\s*$")
+#: Adjectives that describe a character, not an author: "young Wiglaf".
+_CHARACTER_ADJECTIVES = frozenset({"young", "little", "poor", "dear", "brave"})
+#: Verbs whose pair of subjects are co-authors: "Kovner and Fink demonstrate".
+_SCHOLARLY_VERBS = (
+    _REPORTING_VERBS
+    | _REPORTING_PLURAL
+    | frozenset(
+        {"believe", "believes", "find", "finds", "found", "show", "shows", "showed", "think",
+         "thinks", "said", "wrote", "writes", "report", "reports", "reported", "study",
+         "studied", "describe", "describes", "propose", "proposes", "highlight",
+         "highlights", "discuss", "discusses", "examine", "examines", "argued", "noted"}
+    )
+)  # fmt: skip
+_NAME_PARTS = frozenset({"compound", "flat", "appos", "det", "poss", "amod", "nmod"})
+_TITLES = frozenset(
+    {"mr", "mrs", "ms", "miss", "dr", "prof", "professor", "sir", "saint", "st", "rev"}
+)
+
+
+def _bare_name(subj) -> bool:
+    """One capitalised proper name with no other name part, title, hyphen or
+    determiner: "Jim", "Chanticleer"; not "Mr. Wright", "Sainte-Beuve"."""
+    if subj.pos_ != "PROPN" or not subj.text[:1].isupper() or "-" in subj.text:
+        return False
+    doc = subj.doc
+    if subj.i > 0 and (doc[subj.i - 1].text in {"-", "\u2010"} or doc[subj.i - 1].pos_ == "PROPN"):
+        return False
+    if subj.i + 1 < len(doc) and doc[subj.i + 1].text in {"-", "\u2010"}:
+        return False
+    return not any(c.dep_ in _NAME_PARTS for c in subj.children)
+
+
+def _dialogue_tag(text: str, b: int, verb, subj) -> bool:
+    if verb.lower_ not in _SPEECH_TAGS:
+        return False
+    return bool(_QUOTE_AFTER.match(text[b : b + 60]) or _QUOTE_BEFORE.search(text[: subj.idx]))
+
+
+def _told_in_first_person(doc) -> bool:
+    """The paper tells a story in the first person: "I" + a past-tense verb,
+    outside quotation marks, at least 10 times per 1,000 words."""
+    quotes, _ = _src3.quotation_spans(doc.clean)
+    starts = [a for a, _ in quotes]
+    n = 0
+    for t in doc.spacy_doc:
+        if t.lower_ == "i" and t.dep_ == "nsubj" and t.head.tag_ == "VBD":
+            k = bisect.bisect_right(starts, t.idx) - 1
+            if k < 0 or t.idx >= quotes[k][1]:
+                n += 1
+    return doc.word_count > 0 and 1000 * n / doc.word_count >= _FIRST_PERSON_PAST_RATE
+
+
+def _character_of_the_work(sp, name: str) -> bool:
+    """Rule 2 above."""
+    character = False
+    for t in sp:
+        if t.text != name:
+            continue
+        if any(c.dep_ == "compound" and c.pos_ == "PROPN" for c in t.children) or (
+            t.dep_ == "compound" and t.head.pos_ == "PROPN"
+        ):
+            return False  # "Friedrich Nietzsche": a full name somewhere
+        if t.i > 0 and sp[t.i - 1].lower_.rstrip(".") in _TITLES:
+            return False  # "Mr. Wright", "Dr. Pickering"
+        if any(c.dep_ == "amod" and c.lower_ in _CHARACTER_ADJECTIVES for c in t.children):
+            character = True  # "young Wiglaf rejoins him"
+        if t.dep_ in {"nsubj", "nsubjpass"}:
+            partner = [c for c in t.children if c.dep_ == "conj" and c.pos_ in {"PROPN", "NOUN"}]
+            if partner and t.head.lower_ not in _SCHOLARLY_VERBS:
+                character = True  # "Chanticleer and Pertelote are distracted"
+    return character
+
+
+def _thing_before_verb(subj, verb) -> bool:
+    """The parse took a name for the subject, but a common noun phrase set
+    after it by a comma runs up to the verb: that phrase is the subject."""
+    return any(
+        c.dep_ == "appos"
+        and c.pos_ == "NOUN"
+        and c.lower_ not in SOURCE_NOUNS
+        and c.right_edge.i + 1 == verb.i
+        for c in subj.children
+    )
 
 
 def _authority_places(doc) -> list[tuple[int, int, bool]]:

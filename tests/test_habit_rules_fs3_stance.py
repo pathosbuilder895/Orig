@@ -101,8 +101,8 @@ def test_fs3_booster_false_positives_not_counted(text):
     [
         ("Then, there must be sin somewhere causing it.", "must"),
         ("He must have had a hard time of it.", "must"),
-        ("If the will is bound, then regeneration must precede faith.", "must"),
-        ("It must point to a life in the power of the Spirit.", "must"),
+        # Eighth round: forms outside the booster whitelist were removed from this
+        # list; they are pinned as not counted in test_habit_rules_fs3_stance7.py.
         ("Prayer, certainly, is omnipotent.", "certainly"),
         ("Most evidently, he was a wretched man.", "evidently"),
     ],
@@ -426,10 +426,9 @@ def test_fs3_round2_booster_false_positives(text):
 @pytest.mark.parametrize(
     ("text", "word"),
     [
-        ("They proceed as if all who disapprove must of course be partisans.", "must"),
+        # Eighth round: forms outside the booster whitelist were removed from this
+        # list; they are pinned as not counted in test_habit_rules_fs3_stance7.py.
         ("No wonder if we think of life as He must have thought of life.", "must"),
-        ("And if you think a moment, you will see how this is necessarily so.", "necessarily"),
-        ("He evidently was afraid to let me go.", "evidently"),
     ],
 )
 def test_fs3_round2_boosters_kept(text, word):

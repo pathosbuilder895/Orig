@@ -130,12 +130,10 @@ def test_fs3_round3_booster_senses_not_counted(text):
     "text, word",
     [
         ("It is certainly one of the most valuable improvements.", "certainly"),
-        ("They undoubtedly merit the attention of countries.", "undoubtedly"),
-        ("Mrs. Auld evidently felt the force of his remarks.", "evidently"),
-        ("These insinuations were so evidently directed against me.", "evidently"),
+        # Eighth round: forms outside the booster whitelist were removed from this
+        # list; they are pinned as not counted in test_habit_rules_fs3_stance7.py.
         ("Prayer, certainly, is omnipotent.", "certainly"),
         ("It is evident that this could not have been the intention.", "is evident"),
-        ("Whatever its amount may be, one thing is clear: it is a debt.", "is clear"),
         ("He must have had a hard time of it.", "must"),
         ("Then, there must be sin somewhere causing it.", "must"),
         ("This is clearly wrong.", "clearly"),
@@ -185,7 +183,7 @@ def test_old_measurements_unchanged(measurement, monkeypatch):
         raise AssertionError("stance_v3 reached outside FEATURE_SET=3")
 
     monkeypatch.setattr(stance_v3, "hedge_rejected", boom)
-    monkeypatch.setattr(stance_v3, "booster_rejected", boom)
+    monkeypatch.setattr(stance_v3, "booster_spans", boom)
     with ff.measuring(measurement):
         doc = TextDoc(_SAMPLE)
         after = (
@@ -215,4 +213,4 @@ def test_no_spacy_rules_are_word_rules(monkeypatch):
         assert _marked(tier3.hedge_spans, "Things will suggest themselves.") == []
         assert _marked(tier3.hedge_spans, "Sometimes he rests; another time he fears.") == []
         assert _marked(tier3.assertion_spans, "He is clear.") == []
-        assert _marked(tier3.assertion_spans, "It is clear.") == ["is clear"]
+        assert _marked(tier3.assertion_spans, "It is clear that he lied.") == ["is clear"]

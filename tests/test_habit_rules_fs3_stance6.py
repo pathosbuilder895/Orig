@@ -55,22 +55,11 @@ def test_fs3_seventh_round_not_counted(text, word):
         ("It must be history, too, which provides an alternative.", "must"),
         ("Then, there must be sin somewhere causing it.", "must"),
         ("This must be the highest good of all.", "must"),
-        ("He takes it on faith that Kuzmich must be the prolific author he claims to be.", "must"),
-        ("Snow tells Katniss her district must be very proud.", "must"),
-        ("Connie must be the ecological other because she has no choice.", "must"),
-        ("Assuming that the deity must be non-existent is a theology.", "must"),
-        (
-            "'Tis clear that all the good must be happy for the very reason that they are good.",
-            "must",
-        ),
+        # Eighth round: forms outside the booster whitelist were removed from this
+        # list; they are pinned as not counted in test_habit_rules_fs3_stance7.py.
         ("He must have known the answer already.", "must"),
-        ("For momentous it must be, if there be a God.", "must"),
-        ("The circumstances, it is evident, must be few.", "must"),
         ("Most certainly the judges were wrong.", "certainly"),
         ("This document is clearly biased.", "clearly"),
-        ("Rather than condemning these clearly negative behaviors, they praise them.", "clearly"),
-        ("It is clear why they are critical issues.", "is clear"),
-        ("His desire is evident throughout the novel.", "is evident"),
     ],
 )
 def test_fs3_seventh_round_still_counted(text, word):

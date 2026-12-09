@@ -147,22 +147,9 @@ def test_fs3_round4_booster_senses_not_counted(text, word):
     [
         ("It must be a real divergence which could produce such extravagances.", "must"),
         ("Every one must have observed faces which make a like impression.", "must"),
-        ("A mystery is concealed, and a metaphysical solution must exist.", "must"),
-        ("For momentous it must be, if there be a God.", "must"),
-        (
-            "If wickedness makes men wretched, he is necessarily more wretched who sins longer.",
-            "necessarily",
-        ),
-        ("When we have fulfilled the condition, the faith necessarily follows.", "necessarily"),
-        (
-            "Such a body must necessarily be inadequate to the attainment of those objects.",
-            "necessarily",
-        ),
-        ("Not certainly to the force of the human understanding.", "certainly"),
-        ("It not only certainly taught me yesterday, but will teach me tomorrow.", "certainly"),
-        ("No; certainly not.", "certainly"),
+        # Eighth round: forms outside the booster whitelist were removed from this
+        # list; they are pinned as not counted in test_habit_rules_fs3_stance7.py.
         ("It is certainly healthier to have the one religion than the other.", "certainly"),
-        ("There is no question that the plan will fail.", "There is no question"),
     ],
 )
 def test_fs3_round4_boosters_still_counted(text, word):
@@ -224,7 +211,7 @@ def test_round4_old_measurements_unchanged(measurement, monkeypatch):
         raise AssertionError("stance_v3 reached outside FEATURE_SET=3")
 
     monkeypatch.setattr(stance_v3, "hedge_rejected", boom)
-    monkeypatch.setattr(stance_v3, "booster_rejected", boom)
+    monkeypatch.setattr(stance_v3, "booster_spans", boom)
     with ff.measuring(measurement):
         doc = TextDoc(_SAMPLE)
         after = (

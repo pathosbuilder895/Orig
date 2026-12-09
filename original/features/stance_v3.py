@@ -9,13 +9,14 @@ have other senses. ``original.features.tier3.hedge_spans`` and
 here drop more, each one named after the sense it removes:
 
 * ``hedge_rejected``: a hedge word used in a sense that is not epistemic.
-* ``booster_rejected``: a booster word used in a sense that is not epistemic.
+* ``booster_spans``: since the eighth round boosters are counted the other
+  way round, by a whitelist of forms that cannot be read any other way.
 
 Both are called only under ``feature_flags.text_v3()`` (FEATURE_SET=3), from
 tier3, so FEATURE_SET unset, 1 or 2 never reaches this module. Both take the
-paper's clean text, the span and the ``{offset: spaCy token}`` map (``None``
-without spaCy); without spaCy each rule either uses a plain word pattern or
-leaves the place to tier3's existing decision.
+paper's clean text and the ``{offset: spaCy token}`` map (``None`` without
+spaCy); without spaCy each rule either uses a plain word pattern or leaves
+the place to tier3's existing decision.
 
 The modal rules follow Coates (*The Semantics of the Modal Auxiliaries*,
 1983): root (permission, ability, duty) "may" and "must" go with an agentive
@@ -23,13 +24,10 @@ subject and an action verb; epistemic ones with a stative verb, "be", or a
 perfect.
 
 The fourth round (sections marked "Fourth round") adds, from the answer
-key's misses: root "must" of a goal, a precondition, a purpose or fate;
-"necessarily" of an unavoidable event or with necessity as the topic;
-negated, purposive and "for aught we know" boosters; frequency words in a
-question or an instruction; antithetic "rather"; archaic "somewhat"; dynamic
-"could" after a superlative; a modal sharing the sense of a concessive or
-purposive one it is coordinated with; and phrases mentioned in quotation
-marks rather than used.
+key's misses: frequency words in a question or an instruction; antithetic
+"rather"; archaic "somewhat"; dynamic "could" after a superlative; a modal
+sharing the sense of a concessive or purposive one it is coordinated with;
+and phrases mentioned in quotation marks rather than used.
 """
 
 from __future__ import annotations
@@ -561,219 +559,8 @@ def _suggest_not_hedge(text: str, b: int, tok, nxt: str) -> bool:
     )
 
 
-# ── Boosters ─────────────────────────────────────────────────────────────────
+# ── Goals before "must" (used by the eighth round) ───────────────────────────
 
-#: Adverbs that say how something is done as easily as how sure the writer
-#: is (tier3's ``_MANNER_CAPABLE`` plus "certainly" and "surely", which in
-#: "see definitely and certainly" also describe the seeing).
-_MANNER_ADVERBS = frozenset(
-    {
-        "clearly", "plainly", "definitely", "distinctly", "manifestly", "decisively",
-        "conclusively", "certainly", "surely",
-    }
-)  # fmt: skip
-#: Verbs of perceiving or grasping: "clearly" before them says how well.
-_GRASP_VERBS = frozenset(
-    {"comprehend", "discern", "grasp", "apprehend", "recognize", "recognise", "conceive",
-     "show", "reveal", "indicate", "point", "prove", "diagnose", "proclaim", "hear", "see"}
-)  # fmt: skip
-#: Words before an adverb that make it a degree or manner word ("pretty
-#: clearly", "most clearly").
-_DEGREE_WORDS = frozenset({"pretty", "very", "so", "too", "more", "less", "quite", "how", "as"})
-#: Subjects that make "is clear" mean "free of guilt or debt", not "is
-#: evident": "he is clear".
-_CLEAR_PERSONS = frozenset({"he", "she", "i", "you", "they", "we", "thou", "who", "ye"})
-#: "must be able", "must be honest": what someone is required to be (Coates
-#: 1983, root "must" with an agentive subject).
-_MUST_DUTY_COMPLEMENTS = frozenset(
-    {
-        "able", "ready", "willing", "prepared", "careful", "honest", "faithful", "patient",
-        "humble", "diligent", "watchful", "forthcoming", "present", "absolute", "sure", "free",
-        "made", "kept", "done", "given", "obeyed", "allowed",
-    }
-)  # fmt: skip
-#: A subject naming a requirement: "whose chief qualification must be".
-_REQUIREMENT_NOUNS = frozenset(
-    {
-        "qualification", "requirement", "condition", "rule", "aim", "goal", "object",
-        "task", "duty", "test", "standard", "criterion", "principle", "policy", "license",
-        "licence", "notice", "sentence", "money", "payment",
-    }
-)  # fmt: skip
-
-
-def booster_rejected(text: str, a: int, b: int, toks) -> bool:
-    """True when the booster at ``text[a:b]`` does not assert the writer's
-    certainty (Hyland 2005)."""
-    w = text[a:b].lower()
-    if _mentioned(text, a, b):
-        return True
-    if w in _ADVERB_BOOSTERS and _adverb_manner_fifth_round(text, a, b, w, toks):
-        return True
-    if _booster_sixth_round(text, a, b, w, toks):
-        return True
-    if _booster_seventh_round(text, a, b, w, toks):
-        return True
-    if w == "there is no question":
-        # Hyland's "there is no question that" asserts; "there is no question
-        # here about restricting" says the matter is not at issue.
-        nxt = _after(text, b, 1)
-        return not (nxt and nxt[0] in {"that", "but"}) and not re.match(r"\s*[.;:!,]", text[b:])
-    if w in _ADVERB_BOOSTERS and _booster_not_asserted(text, a, b, w, toks):
-        return True
-    if w in {"is clear", "is evident"}:
-        prev = _before(text, a, 1)
-        return w == "is clear" and bool(prev) and prev[0] in _CLEAR_PERSONS
-    if w == "must":
-        return _must_duty(text, a, b, toks)
-    if w not in _MANNER_ADVERBS:
-        return False
-    prev = _before(text, a, 1)
-    if prev and prev[0] in _DEGREE_WORDS:
-        return True  # "seen pretty clearly"
-    tok = toks.get(a) if toks is not None else None
-    if tok is None:
-        return False
-    return _manner_use(tok)
-
-
-# ── Fourth round: boosters ───────────────────────────────────────────────────
-
-#: The adverbs on the booster list (``constants.ASSERTION_WORDS``).
-_ADVERB_BOOSTERS = frozenset(
-    {
-        "clearly", "obviously", "certainly", "undoubtedly", "undeniably", "necessarily",
-        "inevitably", "definitely", "unquestionably", "evidently", "plainly", "manifestly",
-        "demonstrably", "conclusively", "decisively", "unmistakably", "indisputably",
-        "incontrovertibly",
-    }
-)  # fmt: skip
-#: Negators that put a following booster inside their scope.
-_NEGATORS = frozenset({"not", "n't", "never", "neither", "nor", "no", "cannot", "hardly"})
-#: Verbs a "necessarily" can modify and still mark a logical conclusion
-#: ("the faith necessarily follows", "necessarily depends on", "necessarily
-#: connected with").
-_LOGICAL_VERBS = frozenset(
-    {
-        "follow", "depend", "imply", "involve", "mean", "entail", "require", "include",
-        "exclude", "contain", "presuppose", "rest", "belong", "connect", "relate",
-        "attend", "accompany", "flow", "arise", "lead", "be", "become", "remain",
-        "suppose", "assume", "infer", "exist", "hold", "obtain", "consist", "apply",
-    }
-)  # fmt: skip
-_NECESSITY_TOPIC = re.compile(r"\b(?:necessity|necessities)\b")
-#: "that they may truly acknowledge and clearly make proof": a purpose or
-#: wish clause states what is wanted, not what the writer asserts.
-_PURPOSE_CLAUSE = re.compile(
-    r"\b(?:that|lest)\s+(?:[\w'’]+\s+){1,4}(?:may|might)\b(?:\s+[\w'’]+){0,4}\s+(?:and|or)\s*$"
-    r"|\b(?:so|in\s+order)\s+that\b",
-    re.IGNORECASE,
-)
-
-
-def _booster_not_asserted(text: str, a: int, b: int, w: str, toks) -> bool:
-    """An adverb booster that does not assert the writer's certainty."""
-    clause = _clause_before(text, a)
-    words = _WORD_RE.findall(clause.lower())
-    near = words[-4:]
-    if near[-1:] == ["only"]:
-        near = near[:-2]  # "It not only certainly taught me": additive, not negation
-    if any(x in _NEGATORS or x.endswith("n't") for x in near):
-        # "It is not certainly un-Christian", "Neither was that notion
-        # necessarily disturbed": a negated booster withholds certainty, as
-        # Hyland's "not necessarily" does. The elliptical denial "Not
-        # certainly to X" opens its sentence and keeps the booster.
-        if not (words == ["not"] and _clause_is_sentence_start(text, a, clause)):
-            return True
-    if _PURPOSE_CLAUSE.search(clause):
-        return True  # "that they may truly acknowledge and clearly make proof"
-    if w in {"certainly", "surely"}:
-        if re.search(r"\bfor\s+(?:aught|all)\b", clause):
-            return True  # "for aught we can certainly know": as far as we know
-        prev = words[-1:] if words else []
-        nxt = _after(text, b, 1)
-        if prev and prev[0] in {"can", "could", "cannot"} and nxt and nxt[0] in _KNOWING:
-            return True  # "we can certainly know": know with certainty
-    if w == "necessarily":
-        return _necessarily_not_inference(text, a, b, toks)
-    return False
-
-
-_KNOWING = frozenset({"know", "tell", "say", "determine", "foresee", "predict", "judge", "affirm"})
-
-
-def _clause_is_sentence_start(text: str, a: int, clause: str) -> bool:
-    start = _sentence_start_offset(text, a)
-    return not text[start : a - len(clause)].strip()
-
-
-def _necessarily_not_inference(text: str, a: int, b: int, toks) -> bool:
-    """Hyland's "necessarily" marks a logical conclusion ("he is necessarily
-    more wretched", "the faith necessarily follows"). Where necessity is
-    itself the topic ("it is not the necessity ..., yet it will necessarily
-    happen") or the word says an event happens unavoidably ("a man situated
-    as I am necessarily meets it", "necessarily occasioned by"), it describes
-    the world rather than the writer's confidence (Quirk et al. 1985, 8.127:
-    the same adverb as process adjunct)."""
-    sent = _sentence_around(text, a, b)
-    rest = sent.replace("necessarily", " ", 1)
-    if _NECESSITY_TOPIC.search(rest) or "necessarily" in rest:
-        return True
-    tok = toks.get(a) if toks is not None else None
-    if tok is None:
-        return False
-    doc = tok.doc
-    j = tok.i + 1
-    while j < len(doc) and doc[j].lower_ in {"to", "be", "been"} and doc[j].pos_ != "VERB":
-        if doc[j].lower_ in {"be", "been"}:
-            nt = doc[j + 1] if j + 1 < len(doc) else None
-            if nt is None or nt.tag_ != "VBN":
-                return False  # "must necessarily be supreme": a conclusion
-        j += 1
-    if j >= len(doc):
-        return False
-    v = doc[j]
-    if v.pos_ != "VERB" or v.tag_ in {"VBG"}:
-        return False
-    return not _in_forms(v, _LOGICAL_VERBS) and not any(
-        v.lower_.startswith(x) for x in ("connect", "relat", "involv", "impl", "attend", "bound")
-    )
-
-
-def _manner_use(tok) -> bool:
-    """``tok`` (a booster-capable adverb) describes how a verb's action is
-    done. Stance adverbs come before the verb or are set off by commas;
-    clause-final and after-the-verb position is the manner adjunct's
-    (Quirk et al., *A Comprehensive Grammar*, 1985, 8.88 and 8.123)."""
-    if tok.dep_ == "conj" and tok.head.pos_ == "ADV":
-        return _manner_use(tok.head)  # "see definitely and certainly"
-    doc = tok.doc
-    if tok.i >= 3 and doc[tok.i - 1].lower_ in {"and", "or"}:
-        first = doc[tok.i - 2]
-        if first.pos_ == "ADV" and first.lower_.endswith("ly") and doc[first.i - 1].pos_ == "VERB":
-            return True  # the same pair, parsed without the conj link
-    head = tok.head
-    if head.pos_ != "VERB":
-        return False
-    set_off = (tok.i > 0 and doc[tok.i - 1].text == ",") or (
-        tok.i + 1 < len(doc) and doc[tok.i + 1].text == ","
-    )
-    if head.i < tok.i and not set_off:
-        return True  # "hear the word of pardon clearly", "diagnoses sin clearly"
-    if head.i > tok.i and tok.lower_ in {"clearly", "plainly", "distinctly"}:
-        lemma = head.lemma_.lower() or head.lower_
-        if lemma in _GRASP_VERBS or any(head.lower_.startswith(v) for v in _GRASP_VERBS):
-            return True  # "he clearly comprehended", "not clearly discerning"
-    return False
-
-
-#: Verbs of showing, telling or asking whose wh-clause object is an indirect
-#: question ("I will show him what great things he must suffer").
-_ASKING_VERBS = re.compile(
-    r"\b(?:show|shew|tell|teach|ask|asks|asked|inquire|enquire|know|learn|consider|declare|"
-    r"shows|showed|shewed|tells|told|taught|knows|knew|learned|learnt|considered|declared)\b"
-)
-_WH_OPEN = re.compile(r"^\s*(?:what|how|which|whom|whither|whence|where|when|why|whether)\b")
 #: Goals and preconditions: "in order to die you must first have lived",
 #: "If the teachers ... are to be cognisant ..., everything must be free".
 _GOAL_BEFORE = re.compile(
@@ -790,73 +577,6 @@ _GOAL_BEFORE = re.compile(
     r"|\bif\s+(?:[\w'’]+\s+){1,4}would\s+(?:be|have)\b"
     r"|\bas\s+(?:[\w'’]+\s+){1,3}would\s+not\s+have\b"
 )
-#: "that the approved may be made manifest": a purpose after the necessity.
-_PURPOSE_AFTER = re.compile(
-    r"^[^.;:!?]*?,\s*(?:that|lest|so\s+that|in\s+order\s+that)\s+(?:[\w'’]+\s+){1,5}"
-    r"(?:may|might|should|shall)\b",
-    re.IGNORECASE,
-)
-
-
-def _must_root_fourth_round(text: str, a: int, b: int, after: list[str]) -> bool:
-    """Root "must" (Coates 1983: necessity imposed by a duty, a goal, a
-    purpose or fate) that tier3's frames read as a conclusion."""
-    prev = _before(text, a, 2)
-    if prev and prev[-1] in {"ever", "always", "forever", "eternally"}:
-        return True  # "that which he knows was always and always must be"
-    if after and after[0] == "first":
-        return True  # "you must first have lived": a precondition
-    sent_before = text[_sentence_start_offset(text, a) : a].lower()
-    if _GOAL_BEFORE.search(sent_before):
-        return True  # necessity relative to a goal, not an inference
-    if _PURPOSE_AFTER.match(text[b : b + 240]):
-        return True  # "there must also be heresies, that the approved may be made manifest"
-    if re.search(r"\b(?:this|that|so|thus)\s+it\s*$", sent_before) and re.match(
-        r"\s+be\s*[;:.!,]", text[b : b + 10]
-    ):
-        return True  # "This it must be; and there is no means of escaping": fate accepted
-    clause = _clause_before(text, a)
-    if _WH_OPEN.match(clause) and _ASKING_VERBS.search(
-        sent_before[: len(sent_before) - len(clause)]
-    ):
-        return True  # "I will show him ... what great things he must suffer": what is in store
-    return False
-
-
-def _must_duty(text: str, a: int, b: int, toks) -> bool:
-    """``must`` that tier3 judged epistemic but that states a requirement."""
-    after = _after(text, b, 3)
-    if _must_root_fourth_round(text, a, b, after):
-        return True
-    if after and after[0] in {"ever", "always", "forever", "invariably"}:
-        # "reflections which must ever precede the formation of a government":
-        # a standing requirement, not a conclusion about this case (Coates
-        # 1983: epistemic "must" infers from evidence about a situation).
-        return True
-    if len(after) >= 2 and after[0] == "be" and after[1] in _MUST_DUTY_COMPLEMENTS:
-        return True  # "he must be able", "he felt he must be honest"
-    # Fifth round (decision 3): an adverb between "must" and its "be" does not
-    # change the requirement ("they must equally be free", Coates 1983).
-    plain = [x for x in _after(text, b, 5) if not x.endswith("ly")]
-    if len(plain) >= 2 and plain[0] == "be" and plain[1] in _MUST_DUTY_COMPLEMENTS:
-        return True
-    if len(after) >= 2 and after[0] == "be" and after[1:3] in (["as", "little"], ["as", "few"]):
-        return True  # "there must be as little display about it as possible"
-    tok = toks.get(a) if toks is not None else None
-    if tok is None:
-        return False
-    head = tok.head
-    for c in head.children:
-        if c.dep_ in {"nsubj", "nsubjpass"}:
-            lemma = c.lemma_.lower() or c.lower_
-            if lemma in _REQUIREMENT_NOUNS or c.lower_.rstrip("s") in _REQUIREMENT_NOUNS:
-                return True  # "whose chief qualification must be temper"
-    # "must appear prominently": a manner adverb after the verb is an instruction.
-    if head.pos_ == "VERB" and head.i + 1 < len(head.doc):
-        nt = head.doc[head.i + 1]
-        if nt.pos_ == "ADV" and nt.lower_.endswith("ly") and nt.lower_ not in _MANNER_ADVERBS:
-            return True
-    return False
 
 
 # ── Fifth round (decisions of 2026-12-08) ────────────────────────────────────
@@ -1016,86 +736,12 @@ def _narrative_or_own(tok) -> bool:
     return False
 
 
-#: Booster adverbs that can say how something is done or known (decision 6).
-_HOW_ADVERBS = frozenset(
-    {"clearly", "certainly", "plainly", "surely", "distinctly", "definitely", "evidently",
-     "inevitably", "manifestly"}
-)  # fmt: skip
-#: Participles and infinitives of knowing: "shall be certainly known", "able
-#: certainly to know".
-_KNOWN_FORMS = frozenset(
-    {"known", "seen", "shown", "proved", "proven", "understood", "perceived", "recognized",
-     "recognised", "ascertained", "demonstrated", "revealed",
-     "know", "see", "tell", "say", "determine", "ascertain", "discern", "judge", "understand"}
-)  # fmt: skip
-_BE_FORMS = frozenset({"be", "is", "are", "was", "were", "am", "been", "being", "art"})
-
-
-def _adverb_manner_fifth_round(text: str, a: int, b: int, w: str, toks) -> bool:
-    """Decision 6. A degree or manner adverb says how something is done or
-    known, not how sure the writer is. Quirk et al. (1985, 8.88-8.92 and
-    8.127) separate the manner or process adjunct, which sits inside the
-    verb phrase, from the stance disjunct, which comments on the whole
-    clause; Hyland (2005) counts only the second as a booster."""
-    if w not in _HOW_ADVERBS:
-        return False
-    tok = toks.get(a) if toks is not None else None
-    if tok is None:
-        return False
-    doc = tok.doc
-    head = tok.head
-    # "most surely and clearly judge", "finally and inevitably settle": an
-    # adverb coordinated with another adverb before the same verb. Adjuncts
-    # coordinate freely; a stance disjunct does not pair with a time or
-    # manner adverb.
-    verb_after = (head.pos_ == "VERB" and head.i > tok.i) or (
-        tok.i + 1 < len(doc) and doc[tok.i + 1].pos_ == "VERB"
-    )
-    if verb_after:
-        if tok.i >= 2 and doc[tok.i - 1].lower_ in {"and", "or"}:
-            first = doc[tok.i - 2]
-            if first.pos_ == "ADV" and first.lower_.endswith("ly"):
-                return True
-        if tok.i + 2 < len(doc) and doc[tok.i + 1].lower_ in {"and", "or"}:
-            second = doc[tok.i + 2]
-            if second.pos_ == "ADV" and second.lower_.endswith("ly") and second.head.i == head.i:
-                return True
-    # "shall be certainly known": inside a passive of knowing, between the
-    # auxiliary and the participle.
-    if (
-        head.tag_ == "VBN"
-        and head.i > tok.i
-        and head.lower_ in _KNOWN_FORMS
-        and any(c.dep_ == "auxpass" and c.i < tok.i for c in head.children)
-    ):
-        return True
-    # "able certainly to know": a split infinitive of knowing.
-    if (
-        tok.i + 2 < len(doc)
-        and doc[tok.i + 1].lower_ == "to"
-        and doc[tok.i + 2].lower_ in _KNOWN_FORMS
-        and not (tok.i > 0 and doc[tok.i - 1].lower_ in _BE_FORMS)
-    ):
-        return True
-    # "sees any one evidently preparing", "most evidently distinguishing
-    # glory": a participle with no finite verb of its own describes how the
-    # action looks or goes; "he is evidently preparing" keeps its "is".
-    if (
-        head.tag_ == "VBG"
-        and head.i > tok.i
-        and head.dep_ in {"acl", "amod", "conj", "advcl", "xcomp", "dobj", "pobj"}
-        and not any(c.dep_ in {"aux", "auxpass"} for c in head.children)
-    ):
-        return True
-    return False
-
-
 # ── Sixth round (modern writers) ─────────────────────────────────────────────
 # Misses the answer key found on modern student and essay writing
 # (items_fs3_fresh3): modals of ability, hypotheses and reported argument,
 # frequency words in instructions and in progressive reports, concessive
-# "may seem", "may or may not", "doubt" of other people, negated and
-# narrative boosters, ironic "Obviously ..., right?" and more "must" of duty.
+# "may seem", "may or may not" and "doubt" of other people. (Its booster
+# rules were replaced by the eighth round's whitelist.)
 
 #: "could" saying what someone said or argued in a hypothetical argument:
 #: "if Sola Fide is true, then one could say": the consequence of a
@@ -1122,27 +768,6 @@ _SUBORDINATORS = re.compile(
     r"\b(?:that|which|who|whom|whose|because|if|when|whenever|unless|since|although|though|"
     r"while|where)\b"
 )
-#: Ironic tag at the end of a sentence: "Obviously, if you can't see it, it
-#: cannot exist, right?" A tag question asks the reader to agree with a view
-#: the writer is mocking; it does not assert the writer's certainty.
-_IRONIC_TAG = re.compile(
-    r"^[^.!?]*,\s*(?:right|correct|eh|huh|no|isn['’]t\s+it|don['’]t\s+you\s+think)\s*\?",
-    re.IGNORECASE,
-)
-#: Adjectives of attitude or conduct after root "must be": "the worker must
-#: be aware", "the church must also be intentional" (Coates 1983: root
-#: "must" with an agentive subject states a requirement).
-_MUST_CONDUCT = frozenset(
-    {
-        "aware", "intentional", "mindful", "vigilant", "cautious", "attentive", "responsible",
-        "accountable", "committed", "deliberate", "proactive", "sensitive", "transparent",
-        "respectful", "flexible", "involved", "engaged", "supportive", "alert", "considerate",
-        "generous", "obedient",
-    }
-)  # fmt: skip
-#: Words that may stand between "must" and "be" without changing its sense.
-_MUST_GAP = frozenset({"also", "still", "therefore", "then", "thus", "too"})
-_NEGATING_PREPS = frozenset({"without"})
 
 
 def _hedge_sixth_round(text: str, a: int, b: int, w: str, tok, after: list[str]) -> bool:
@@ -1194,56 +819,8 @@ def _hedge_sixth_round(text: str, a: int, b: int, w: str, tok, after: list[str])
     return False
 
 
-def _booster_sixth_round(text: str, a: int, b: int, w: str, toks) -> bool:
-    sent = text[_sentence_start_offset(text, a) :]
-    if w in _ADVERB_BOOSTERS and _IRONIC_TAG.match(sent):
-        return True  # "Obviously, if you can't see it, it cannot exist, right?"
-    if w in _ADVERB_BOOSTERS:
-        near = [x.replace("’", "'") for x in _WORD_RE.findall(_clause_before(text, a))[-3:]]
-        if any(x in _NEGATING_PREPS or x.endswith("n't") for x in near):
-            # "without necessarily knowing", "aren’t necessarily good": the
-            # negated booster withholds certainty (Hyland 2005, "not
-            # necessarily"), also with a curly apostrophe.
-            return True
-    tok = toks.get(a) if toks is not None else None
-    if w == "inevitably" and tok is not None:
-        head = tok.head
-        if head.pos_ == "VERB" and head.tag_ == "VBD" and head.i > tok.i:
-            return True  # "contemporaries they inevitably met": what happened in the story
-        prev = _before(text, a, 1)
-        if prev and prev[0] in {"almost", "nearly"} and head.pos_ == "VERB":
-            # "they're almost inevitably interviewed by": almost always, a
-            # frequency, unless a modal makes it a prediction ("will almost
-            # inevitably be full of pride").
-            if not any(c.tag_ == "MD" for c in head.children):
-                return True
-    if w == "must":
-        words = [x for x in _after(text, b, 4) if x not in _MUST_GAP]
-        if len(words) >= 2 and words[0] == "be" and words[1] in _MUST_CONDUCT:
-            # "The worker must be aware", "must also be intentional"; not
-            # "it must be obvious", where no one is asked to act.
-            subj = _before(text, a, 1)
-            return not (subj and subj[0] in {"it", "there", "this", "that"})
-    return False
+# ── Goals after "must" (used by the eighth round) ────────────────────────────
 
-
-# ── Seventh round: count only forms that carry the writer's certainty ──────
-# Five rounds of rejecting known misses did not converge on "must": every new
-# sample brought another "must" of requirement. So for "must be" the rule is
-# now positive (``must_be_inference``, called from tier3): it counts only the
-# forms in which Coates (1983, ch. 3) and Palmer (*Mood and Modality*, 2001,
-# 2.2) find epistemic "must", a conclusion the writer draws, and drops the
-# rest. The adverb rules below (``_booster_seventh_round``) remove the
-# places where a booster adverb grades a word instead of commenting on the
-# whole clause (Quirk et al. 1985, 8.88-8.92: subjunct of degree versus
-# disjunct).
-
-#: Subjects with which "must be" + complement is a conclusion about a state of
-#: affairs, not a duty laid on someone: "it must be history", "there must be
-#: sin somewhere", "this must be the highest good" (Coates 1983, 3.2: the
-#: epistemic "must" of an inanimate or existential subject). "" is a "must"
-#: with no subject of its own ("Ahh, must be a problem with the sensor").
-_INFERENCE_SUBJECTS = frozenset({"it", "there", "this", "that", "these", "those", ""})
 #: A goal named after the "must": "the former must be familiar with systems if
 #: they are to assist the latter", "a data journalist must be conscious of it
 #: if they want to portray the truth". The necessity is relative to the goal,
@@ -1256,30 +833,6 @@ _GOAL_AFTER = re.compile(
     r"|in\s+order\s+to\b|so\s+as\s+to\b)",
     re.IGNORECASE,
 )
-#: A frame that marks the clause as reasoning: a verb of believing or
-#: concluding, or "clear/sure that" (Palmer 2001, 2.2.1: epistemic "must" is
-#: a deduction, and the deduction is often framed this way): "assumes as a
-#: hypothesis that the dependence must be complete", "'tis clear that all
-#: the good must be happy", "what, it is evident, must be the results".
-_INFERENCE_FRAME = re.compile(
-    r"\b(?:assumes?|assumed|assuming|believes?|believed|believing|think|thinks|thought|"
-    r"supposes?|supposed|supposing|concludes?|concluded|concluding|infers?|inferred|"
-    r"reason\s+thus|takes?\s+it\s+on\s+faith|of\s+course|"
-    r"(?:clear|evident|obvious|certain|sure|plain)\s*(?:,|,?\s+that\b))",
-    re.IGNORECASE,
-)
-#: A reason given for the conclusion: "must be happy for the very reason
-#: that they are good", "must be the other because she has no choice".
-_REASON_AFTER = re.compile(
-    r"^[^.;:!?]*?\b(?:because|since|for\s+the\s+(?:very\s+)?reason)\b", re.IGNORECASE
-)
-#: Degree words before the adjective: "her district must be very proud". A
-#: requirement is met or not; a degree of a state is inferred (Coates 1983).
-_DEGREE_BEFORE_ADJ = frozenset(
-    {"very", "quite", "extremely", "truly", "really", "deeply", "terribly", "awfully", "most"}
-)
-#: "how miserable those must be": an exclamation about a state.
-_HOW_EXCLAIM = re.compile(r"\bhow\s+\w+\s+(?:[\w'’]+\s+){0,3}$", re.IGNORECASE)
 
 
 def must_goal_after(text: str, b: int) -> bool:
@@ -1287,98 +840,475 @@ def must_goal_after(text: str, b: int) -> bool:
     return bool(_GOAL_AFTER.match(text[b : b + 240]))
 
 
-def must_be_inference(text: str, a: int, b: int, modal, be, comp) -> bool:
-    """Whether "must be" + ``comp`` (the first word after "be" that is not
-    an adverb) concludes something, Coates' and Palmer's epistemic "must".
+# ── Eighth round: boosters by whitelist ─────────────────────────────────────
+# Six rounds of removing, one by one, the senses each new sample showed did
+# not converge: every unread sample brought another use of a listed word
+# that does not assert the writer's certainty ("decide clearly", "must also
+# be", "almost certainly"). So from this round a confidence word counts only
+# in a form that cannot be read any other way, and every other use is left
+# out. Fewer places are counted; the ones counted should be right.
+#
+# The forms (``booster_spans``, called by ``tier3.assertion_spans``):
+#  1. A stance adverb used as a sentence adverbial (Hyland 2005, boosters;
+#     Biber et al. 1999, 10.2, stance adverbials; Quirk et al. 1985,
+#     8.123-8.127, disjuncts):
+#       * first in its sentence (or after a semicolon or colon, or one
+#         leading "and", "but", "so"...), followed by a comma or by the
+#         subject: "Clearly, the plan failed", "Certainly the author knew";
+#       * right after a finite copula or auxiliary that has its subject
+#         before it: "This is clearly wrong", "He was certainly aware", "It
+#         will undoubtedly fail";
+#       * between the subject and a finite copula or auxiliary: "He
+#         certainly was", "This, of course, is wrong".
+#     "clearly", "plainly" and "manifestly" can also say how something is
+#     done, so they do not count before a verb ("can clearly demarcate",
+#     "is clearly stated"), and no adverb counts before a verb of knowing
+#     ("we can certainly know": how surely someone knows, decision 6).
+#     Before a lexical verb with no auxiliary ("he clearly decided") no
+#     adverb counts: there it may modify the verb. "evidently" counts only
+#     first in its sentence (elsewhere it may say how something looked,
+#     decision 6). "no doubt" and "without doubt" are adverbials wherever
+#     they stand ("He is no doubt right"), except as the object of a verb or
+#     preposition ("I have no doubt", "beyond no doubt").
+#  2. "it is clear / obvious / evident / certain / undeniable that" with a
+#     clause after it; "there is no doubt that"; "I am sure / certain that".
+#  3. Epistemic "must" (Coates 1983, ch. 3): "must have" + past participle;
+#     "must be" + -ing; "must be" + a noun phrase or adjective only with the
+#     subject it, this, that, there, these, those, he, she or they and no
+#     "to" after the complement. No other "must": not "must" + any other
+#     verb, "must also be", "must be exactly", "must be our duty".
+#  4. Of the rest of the old list only the words whose labelled places
+#     (answer key, every items file) were at least 95% right are kept, and
+#     only in the positions of form 1: "plainly" (7 of 7), "unquestionably"
+#     (5 of 5), "manifestly" (1 of 1), "undeniably" (1 of 1). Dropped:
+#     "necessarily" (15 of 25), "inevitably" (1 of 8), "absolutely" (0 of
+#     7), "there is no question" (1 of 2), and the words with no labelled
+#     history ("demonstrably", "conclusively", "decisively", "unmistakably",
+#     "indisputably", "incontrovertibly").
+# Never counted: a question, an if-clause, a negated or lowered form ("not
+# necessarily", "almost certainly", "so clearly"), a one-word reply in
+# dialogue ("Certainly.", "Most certainly."), and a phrase quoted to be named.
 
-    Counted: a progressive ("must be joking"); an it/there/this/that subject
-    ("it must be history", "there must be sin somewhere"); a noun phrase
-    that identifies the subject ("Kuzmich must be the prolific author", "the
-    government must be a weak one"); an adjective with a degree word ("must
-    be very proud"), inside a frame of reasoning ("assuming that the deity
-    must be non-existent") or with a reason after it ("must be happy for the
-    very reason that"). Not counted: anything else, so a third-person
-    subject with a plain adjective ("allegory must be unequivocal") states
-    what is required of it, and a goal after the "must" ("must be familiar
-    with systems if they are to assist") makes it a requirement too."""
-    if must_goal_after(text, b):
-        return False
-    if comp.tag_ == "VBG":
-        return True  # "she must be joking"
-    # The subject nearest before the modal: a parse can hang two subjects
-    # on one "be" ("this treatment ..., for momentous it must be, ...").
-    subjects = [
-        c
-        for c in (*be.children, *modal.head.children)
-        if c.dep_ in {"nsubj", "nsubjpass", "expl"} and c.i < modal.i
-    ]
-    subj = max(subjects, key=lambda c: c.i) if subjects else None
-    if (subj.lower_ if subj is not None else "") in _INFERENCE_SUBJECTS:
-        return True
-    doc = comp.doc
-    nxt = doc[comp.i + 1] if comp.i + 1 < len(doc) else None
-    if comp.pos_ in {"NOUN", "PROPN"} and nxt is not None and nxt.tag_ == "VBN":
-        return False  # "the plane must now be emergency landed": a passive
-    if comp.pos_ in {"DET", "NOUN", "PROPN", "PRON", "NUM"}:
-        return True  # identifies the subject: "must be the ecological other"
-    if comp.i > 0 and doc[comp.i - 1].lower_ in _DEGREE_BEFORE_ADJ:
-        return True
-    sent_before = text[_sentence_start_offset(text, a) : a]
-    if _INFERENCE_FRAME.search(sent_before) or _HOW_EXCLAIM.search(sent_before):
-        return True
-    return bool(_REASON_AFTER.match(text[b : b + 240]))
-
-
-#: Booster adverbs that also grade a word ("clearly present", "almost
-#: certainly").
-_CLAUSE_ADVERBS = frozenset(
-    {"clearly", "obviously", "evidently", "certainly", "surely", "undoubtedly", "definitely",
-     "plainly", "manifestly"}
+#: Forms 1 and 4.
+_STANCE_ADVERBS = frozenset(
+    {"clearly", "obviously", "certainly", "surely", "undoubtedly", "definitely", "evidently",
+     "indeed", "of course", "no doubt", "without doubt", "without a doubt",
+     "plainly", "unquestionably", "manifestly", "undeniably"}
 )  # fmt: skip
-#: "almost certainly", "nearly certainly": the approximator lowers the
-#: certainty, so the pair is a hedged form (both labellers; Hyland 2005
-#: counts approximators as hedges).
-_APPROXIMATING = frozenset({"almost", "nearly", "virtually", "practically"})
-#: Frequency adverbs: "a property sometimes clearly present" describes how
-#: often and how plainly a property shows, not how sure the writer is.
-_FREQUENCY_BEFORE = frozenset(
-    {"sometimes", "usually", "often", "always", "seldom", "rarely", "occasionally", "never"}
+#: Adverbials that stand anywhere in the clause (form 1, last point).
+_DOUBT_PHRASES = frozenset({"no doubt", "without doubt", "without a doubt"})
+#: Adverbs that can also say how an action is done (Quirk et al. 1985,
+#: 8.88-8.92, manner adjuncts): never before a verb.
+_MANNER_ALSO = frozenset({"clearly", "plainly", "manifestly"})
+_ADVERB_RE = re.compile(
+    r"(?<![\w'’-])(?:"
+    + "|".join(w.replace(" ", r"\s+") for w in sorted(_STANCE_ADVERBS, key=len, reverse=True))
+    + r")(?![\w'’-])",
+    re.IGNORECASE,
 )
-#: "it is clear whether students are meeting them": "clear" means
-#: determinable, an indirect question follows, and nothing is asserted.
-_INDIRECT_QUESTION = frozenset({"whether", "if", "how"})
-#: "the trauma that is evident throughout the sections": in a relative
-#: clause with a place after it, "evident" means visible there.
-_PLACE_PREPS = frozenset({"throughout", "in", "within", "across", "among", "on"})
+#: Words right before the adverb that negate, lower or grade it: "not
+#: clearly", "almost certainly", "so clearly", "sometimes clearly present".
+_LOWERING = frozenset(
+    {"not", "never", "nor", "neither", "without", "cannot", "almost", "nearly", "virtually",
+     "practically", "probably", "perhaps", "maybe", "possibly", "hardly", "scarcely", "so",
+     "very", "too", "how", "as", "more", "less", "least", "quite", "pretty", "fairly",
+     "rather", "sometimes", "often", "usually", "always", "seldom", "rarely", "occasionally",
+     "frequently", "generally"}
+)  # fmt: skip
+#: Words a one-word reply may carry besides the adverb: "Most certainly.",
+#: "Oh, yes, indeed."
+_REPLY_WORDS = frozenset(
+    {"yes", "no", "oh", "ah", "well", "why", "sir", "madam", "ma'am", "most", "very", "quite",
+     "and", "but", "not", "so"}
+)  # fmt: skip
+#: Leading words a sentence adverbial may follow: "But surely the ...".
+_LEADING = frozenset(
+    {"and", "but", "yet", "so", "or", "now", "then", "thus", "hence", "still", "however"}
+)
+#: Finite auxiliaries and copulas, for text without a parse.
+_FINITE_AUX = frozenset(
+    {"is", "are", "was", "were", "am", "has", "have", "had", "will", "would", "can", "could",
+     "may", "might", "shall", "should", "does", "do", "did"}
+)  # fmt: skip
+#: Modals of obligation: "he must certainly arrange" strengthens a duty, not
+#: a claim (fifth-sample labels).
+_OBLIGATION = frozenset({"must", "ought", "need", "needs"})
+_FINITE_TAGS = frozenset({"VBZ", "VBP", "VBD", "MD"})
+_SUBJECT_DEPS = frozenset({"nsubj", "nsubjpass", "expl", "csubj"})
+#: Words that open a subject, for text without a parse.
+_SUBJECT_OPENERS = frozenset(
+    {"the", "this", "that", "these", "those", "it", "he", "she", "they", "we", "i", "you",
+     "there", "a", "an", "his", "her", "their", "our", "my", "its", "such", "some", "all",
+     "each", "every", "one", "many", "both"}
+)  # fmt: skip
+#: Verbs of knowing: "we can certainly know" says how surely someone knows.
+_KNOW_VERBS = frozenset(
+    {"know", "knows", "knew", "known", "tell", "say", "determine", "foresee", "predict",
+     "judge", "see", "seen", "understand", "understood"}
+)  # fmt: skip
+#: Words before "no doubt" that make it a noun phrase, not an adverbial:
+#: "I have no doubt", "there was no doubt about it", "beyond no doubt".
+_DOUBT_OBJECT = frozenset(
+    {"have", "has", "had", "having", "there", "of", "with", "in", "beyond", "without", "little",
+     "any", "some", "a", "the", "leave", "leaves", "left", "feel", "felt"}
+)  # fmt: skip
+#: Form 2.
+_IT_IS_THAT = re.compile(
+    r"(?<![\w'’])it\s+((?:is|was|['’]s)\s+(?:(?:also|now|thus|therefore|then|quite|perfectly|"
+    r"abundantly|entirely|equally)\s+)?(clear|obvious|evident|certain|undeniable))\s+that\b",
+    re.IGNORECASE,
+)
+_NO_DOUBT_THAT = re.compile(
+    r"(?<![\w'’])there\s+(?:is|was|can\s+be|could\s+be)\s+(no\s+doubt)\s+(?:but\s+)?that\b",
+    re.IGNORECASE,
+)
+_SURE_THAT = re.compile(
+    r"(?<![\w'’])(?:i\s+am|i['’]m|we\s+are|we['’]re)\s+(?:(?:quite|very|absolutely)\s+)?"
+    r"(sure|certain)\s+that\b",
+    re.IGNORECASE,
+)
+_MUST_RE = re.compile(r"(?<![\w'’])must(?![\w'’])", re.IGNORECASE)
+#: Form 3: subjects with which "must be" + complement is a conclusion.
+_MUST_BE_SUBJECTS = frozenset(
+    {"it", "this", "that", "there", "these", "those", "he", "she", "they"}
+)
+#: Words that may stand between "must" and "have" in a conclusion: "must
+#: surely have been".
+_MUST_HAVE_GAP = frozenset({"surely", "certainly", "indeed", "then", "therefore", "thus"})
+_HAVE_PARTICIPLE = re.compile(
+    r"\s+(?:(?:" + "|".join(sorted(_MUST_HAVE_GAP)) + r")\s+)?have\s+(?:\w+ly\s+)?([A-Za-z]+)",
+    re.IGNORECASE,
+)
+#: Speakers and addressees: "we must be going" is a plan, not a conclusion.
+_PERSONS = frozenset({"i", "we", "you", "ye", "thou"})
+#: What someone is required to be: "he must be able", "she must be careful"
+#: (Coates 1983, 3.1, root "must" with a person as subject).
+_MUST_REQUIRED = frozenset(
+    {"able", "ready", "willing", "prepared", "careful", "honest", "faithful", "patient",
+     "humble", "diligent", "watchful", "aware", "mindful", "responsible", "free", "sure",
+     "present"}
+)  # fmt: skip
+#: Nouns that make "it must be our first duty" a duty, not a conclusion.
+_DUTY_NOUNS = re.compile(
+    r"^\s*(?:[\w'’]+\s+){0,3}(?:duty|duties|obligation|task|job|responsibility|aim|goal|"
+    r"purpose|priority|business|rule|requirement)\b",
+    re.IGNORECASE,
+)
 
 
-def _booster_seventh_round(text: str, a: int, b: int, w: str, toks) -> bool:
-    if w in _CLAUSE_ADVERBS:
-        prev = _before(text, a, 1)
-        if prev and prev[0] in _APPROXIMATING:
-            return True  # "you've almost certainly seen one"
-        if prev and prev[0] in _FREQUENCY_BEFORE:
-            return True  # "a property sometimes clearly present"
-        # "for clearly pleasant or unpleasant stimuli": the adverb grades a
-        # choice between two adjectives (a degree subjunct, Quirk et al.
-        # 1985, 8.104); it cannot assert one of them.
-        nxt = _after(text, b, 3)
-        if len(nxt) >= 3 and nxt[1] == "or":
-            tok = toks.get(a) if toks is not None else None
-            if tok is None:
-                return nxt[2].startswith(("un", "in", "non", "dis")) and nxt[2].endswith(nxt[0])
-            doc = tok.doc
-            if (
-                tok.i + 3 < len(doc)
-                and doc[tok.i + 1].pos_ == "ADJ"
-                and doc[tok.i + 3].pos_ == "ADJ"
-            ):
-                return True
-    if w == "is clear":
-        nxt = _after(text, b, 1)
-        return bool(nxt) and nxt[0] in _INDIRECT_QUESTION
-    if w == "is evident":
-        prev = _before(text, a, 1)
-        nxt = _after(text, b, 1)
-        return bool(prev and nxt) and prev[0] in {"that", "which"} and nxt[0] in _PLACE_PREPS
-    return False
+def booster_spans(text: str, toks) -> list[tuple[int, int]]:
+    """Confident-statement places under FEATURE_SET=3: only the forms listed
+    above. ``toks`` is the ``{offset: spaCy token}`` map, or None without a
+    parse (each form then uses a plain word pattern)."""
+    out = []
+    for m in _ADVERB_RE.finditer(text):
+        a, b = m.span()
+        if _adverb_counts(text, a, b, toks) and _asserted(text, a, b):
+            out.append((a, b))
+    for m in _IT_IS_THAT.finditer(text):
+        a, b = m.span(1)
+        if m.group(2).lower() in {"certain", "obvious", "undeniable"}:
+            a = m.start()  # the list's own phrases: "it is certain", "is clear"
+        if _asserted(text, a, b):
+            out.append((a, b))
+    for pattern in (_NO_DOUBT_THAT, _SURE_THAT):
+        for m in pattern.finditer(text):
+            if _asserted(text, *m.span(1)):
+                out.append(m.span(1))
+    for m in _MUST_RE.finditer(text):
+        a, b = m.span()
+        perfect = bool(_HAVE_PARTICIPLE.match(text[b:]))
+        if _must_concludes(text, a, b, toks) and _asserted(text, a, b, perfect):
+            out.append((a, b))
+    return sorted(set(out))
+
+
+def _asserted(text: str, a: int, b: int, perfect: bool = False) -> bool:
+    """Not named in quotation marks, not in a question, an if-clause or a
+    one-word reply. ``perfect``: "must have" + participle, which concludes
+    even inside a condition ("if we think of life as He must have thought")."""
+    if _mentioned(text, a, b) or _question_after(text, b):
+        return False
+    if not perfect and re.search(r"\b(?:if|unless|whether)\b", _clause_before(text, a)):
+        return False  # "if he must go": a hypothetical asserts nothing
+    return not _one_word_reply(text, a, b)
+
+
+def _one_word_reply(text: str, a: int, b: int) -> bool:
+    """ "Certainly.", "Most certainly.", "“Definitely,” he said": a reply in
+    dialogue agrees with a speaker; it asserts no proposition of the
+    writer's. The sentence, or the quotation around the adverb, holds no
+    word but the adverb and reply words."""
+    start = _sentence_start_offset(text, a)
+    ends = [i for i in (text.find(c, b) for c in ".!?\n") if i >= 0]
+    end = min(ends) if ends else len(text)
+    opened = text.rfind("“", start, a)
+    closed = text.find("”", b, end + 2)
+    if opened >= 0 and closed >= 0 and "”" not in text[opened:a]:
+        start, end = opened, closed
+    rest = _WORD_RE.findall(text[start:a] + " " + text[b:end])
+    return all(w.lower() in _REPLY_WORDS for w in rest)
+
+
+def _adverb_counts(text: str, a: int, b: int, toks) -> bool:
+    """Form 1: the adverb at ``text[a:b]`` comments on its whole clause."""
+    w = " ".join(text[a:b].lower().split())
+    prev = _before(text, a, 1)
+    if prev and (prev[0] in _LOWERING or prev[0].endswith(("n't", "n’t"))):
+        return False  # "not necessarily", "almost certainly", "so clearly"
+    if prev and prev[0] == "most" and w in _MANNER_ALSO:
+        return False  # "most clearly seen": degree; "most certainly" stays emphatic
+    tok = toks.get(a) if toks is not None else None
+    if _sentence_initial(text, a, tok):
+        if text[b:].lstrip().startswith((",", ";", ":", chr(0x2014))):
+            return True  # "Clearly, the plan failed."
+        return _subject_follows(text, b, tok)
+    if w == "evidently":
+        return False  # decision 6: elsewhere it may say how something looked
+    if text[:a].rstrip().endswith(",") and text[b:].lstrip().startswith(","):
+        return True  # set off by commas: "Prayer, certainly, when ... is omnipotent"
+    if _after_fronted_clause(text, a, b, tok):
+        return True  # "And if he does not know, certainly the evolutionists do not"
+    if w in _DOUBT_PHRASES:
+        # "there was no doubt about it": only "there is no doubt that" (form 2)
+        noun = prev and (prev[0] in _DOUBT_OBJECT or "there" in _before(text, a, 3))
+        return not (w == "no doubt" and noun)
+    if tok is None:
+        return _after_aux_plain(text, a, b, w) or _before_aux_plain(text, a, b)
+    return _after_aux(tok, w, b) or _before_aux(tok, b, w)
+
+
+def _sentence_initial(text: str, a: int, tok) -> bool:
+    """Nothing but punctuation and at most one leading "and", "but"... before
+    ``a`` in its sentence or after its last semicolon or colon."""
+    if tok is not None:
+        start = max([t.i + 1 for t in tok.sent if t.i < tok.i and t.text in {";", ":"}] or [0])
+        lead = [
+            t.lower_
+            for t in tok.sent
+            if t.i >= start and t.i < tok.i and not (t.is_punct or t.is_space or t.like_num)
+        ]
+    else:
+        start = max(
+            _sentence_start_offset(text, a), text.rfind(";", 0, a) + 1, text.rfind(":", 0, a) + 1
+        )
+        lead = _WORD_RE.findall(text[start:a].lower())
+    if lead[-1:] == ["most"]:
+        lead = lead[:-1]  # "Most evidently, he was a wretched man"
+    return len(lead) <= 1 and all(x in _LEADING for x in lead)
+
+
+#: Openers of a fronted subordinate clause, after which a main clause starts.
+_FRONTED = re.compile(
+    r"^\W*(?:(?:and|but|yet|so)\s+)?(?:if|when|whenever|although|though|because|since|"
+    r"while|unless|after|before|once)\b",
+    re.IGNORECASE,
+)
+
+
+def _after_fronted_clause(text: str, a: int, b: int, tok) -> bool:
+    """First in the main clause after a fronted subordinate clause, and then
+    followed by a comma or the subject: "If X, then certainly Y", "And if he
+    does not know, certainly the ordinary evolutionists do not"."""
+    start = _sentence_start_offset(text, a)
+    comma = text.rfind(",", start, a)
+    if comma < 0 or not _FRONTED.match(text[start:comma]):
+        return False
+    lead = _WORD_RE.findall(text[comma:a].lower())
+    if len(lead) > 1 or not all(x in _LEADING for x in lead):
+        return False
+    return text[b:].lstrip().startswith(",") or _subject_follows(text, b, tok)
+
+
+def _token_after(tok, b: int):
+    """The first token at or after offset ``b`` (past "of course")."""
+    doc = tok.doc
+    j = tok.i + 1
+    while j < len(doc) and doc[j].idx < b:
+        j += 1
+    return doc[j] if j < len(doc) else None
+
+
+def _subject_follows(text: str, b: int, tok) -> bool:
+    """The subject of the clause starts right after the adverb: "Certainly
+    the author knew"; not "Clearly demarcate the line"."""
+    if tok is None:
+        nxt = re.match(r"\s*([A-Za-z]+)", text[b:])
+        return bool(nxt) and (
+            nxt.group(1).lower() in _SUBJECT_OPENERS or nxt.group(1)[:1].isupper()
+        )
+    nt = _token_after(tok, b)
+    if nt is None:
+        return False
+    # The parse may hang the adverb on the subject ("Undoubtedly the manner
+    # of asserting ..."), so the subject's first word may be the adverb.
+    return any(
+        s.dep_ in _SUBJECT_DEPS and s.left_edge.i in {nt.i, tok.i} and nt.i <= s.i for s in nt.sent
+    )
+
+
+def _finite_aux(t) -> bool:
+    return t.pos_ == "AUX" and t.tag_ in _FINITE_TAGS and t.lower_ not in _OBLIGATION
+
+
+def _verb_follows_ok(w: str, nt) -> bool:
+    """What follows the adverb leaves it a comment on the clause."""
+    if nt is None:
+        return True
+    if w in _MANNER_ALSO and nt.pos_ in {"VERB", "AUX"}:
+        return False  # "can clearly see", "is clearly stated": may say how
+    return nt.lower_ not in _KNOW_VERBS  # "we can certainly know" (decision 6)
+
+
+def _after_aux(tok, w: str, b: int) -> bool:
+    """ "This is clearly wrong", "It will undoubtedly fail"."""
+    doc = tok.doc
+    i = tok.i - 1
+    if i > 0 and doc[i].lower_ in {"most", "also"}:
+        i -= 1  # "I should most certainly have", "is also clearly"
+    if i < 0 or not _finite_aux(doc[i]):
+        return False
+    aux = doc[i]
+    if not any(t.i < aux.i and t.dep_ in _SUBJECT_DEPS for t in aux.sent):
+        return False  # "Is it clearly so": the subject follows, a question
+    return _verb_follows_ok(w, _token_after(tok, b))
+
+
+#: Finite copulas besides "be" (Quirk et al. 1985, 16.21): "This idea
+#: certainly seems to be the case". Not after a manner adverb: "plainly
+#: appear" says how something appears.
+_COPULAS = frozenset(
+    {"seem", "seems", "seemed", "appear", "appears", "appeared", "become", "becomes",
+     "became", "remain", "remains", "remained"}
+)  # fmt: skip
+_DO_FORMS = frozenset({"do", "does", "did"})
+
+
+def _copula_or_operator(t, w: str) -> bool:
+    """A finite copula, or "do" standing for the verb phrase ("as I certainly
+    did,"): both carry no manner for the adverb to describe."""
+    if t.tag_ not in _FINITE_TAGS:
+        return False
+    if t.lower_ in _COPULAS or t.lower_ in _BE_WORDS:
+        return w not in _MANNER_ALSO
+    nxt = t.doc[t.i + 1] if t.i + 1 < len(t.doc) else None
+    return t.lower_ in _DO_FORMS and (nxt is None or nxt.is_punct)
+
+
+_BE_WORDS = frozenset({"is", "are", "was", "were", "am", "'s", "’s", "'re", "’re", "'m", "’m"})
+
+
+def _before_aux(tok, b: int, w: str) -> bool:
+    """ "He certainly was", "This, of course, is wrong": between the subject
+    and a finite copula or auxiliary."""
+    doc = tok.doc
+    nt = _token_after(tok, b)
+    if nt is None or not (_finite_aux(nt) or _copula_or_operator(nt, w)):
+        return False
+    # Never first in the sentence here (that case is decided above), so a
+    # word precedes it; set off by commas ("This, of course, is") it was
+    # counted above too.
+    prev = doc[tok.i - 1]
+    return any(
+        s.dep_ in _SUBJECT_DEPS
+        and s.left_edge.i <= prev.i <= s.right_edge.i
+        and s.head.i in {nt.i, nt.head.i}
+        for s in prev.sent
+    )
+
+
+def _after_aux_plain(text: str, a: int, b: int, w: str) -> bool:
+    prev = _before(text, a, 2)
+    if len(prev) < 2 or prev[-1] not in _FINITE_AUX or prev[-2] not in _SUBJECT_OPENERS:
+        return False
+    nxt = _after(text, b, 1)
+    if w in _MANNER_ALSO:
+        return bool(nxt) and nxt[0] in {"a", "an", "the", "not", "true", "false", "wrong", "right"}
+    return not (nxt and nxt[0] in _KNOW_VERBS)
+
+
+def _before_aux_plain(text: str, a: int, b: int) -> bool:
+    prev = _before(text, a, 1)
+    nxt = _after(text, b, 1)
+    return bool(prev and nxt) and prev[0] in _SUBJECT_OPENERS and nxt[0] in _FINITE_AUX
+
+
+def _must_concludes(text: str, a: int, b: int, toks) -> bool:
+    """Form 3: epistemic "must" (Coates 1983, ch. 3)."""
+    after = _after(text, b, 4)
+    if after and after[0] in _MUST_HAVE_GAP and after[1:2] == ["have"]:
+        after = after[1:]
+    if not after or after[0] not in {"have", "be"}:
+        return False  # "must" + any other verb, "must also be"
+    tok = toks.get(a) if toks is not None else None
+    if after[0] == "have":
+        m = _HAVE_PARTICIPLE.match(text[b:])
+        if not m:
+            return False
+        ptok = toks.get(b + m.start(1)) if toks is not None else None
+        if ptok is not None:
+            return ptok.tag_ == "VBN"  # "must have been", "must have known"
+        word = m.group(1).lower()
+        return word.endswith(("ed", "en")) or word in {"had", "known", "done", "felt", "thought"}
+    if len(after) < 2 or not re.match(r"\s+be\b", text[b:]):
+        return False
+    sent_before = text[_sentence_start_offset(text, a) : a]
+    if (
+        must_goal_after(text, b)
+        or _GOAL_BEFORE.search(sent_before.lower())
+        or _FOR_TO_GOAL.match(sent_before)
+        or _PURPOSE_THAT.match(text[b : b + 240])
+    ):
+        # Decision 3: what a goal or purpose requires, not a conclusion: "for
+        # the critique to function there must be a real", "there must be
+        # choices so that individuals can select plans".
+        return False
+    if tok is None:
+        return _must_be_plain(text, a, after)
+    doc = tok.doc
+    # "must be" and at least one word after it were found in the text above.
+    comp = doc[min(tok.i + 2, len(doc) - 1)]
+    subj = _subject_before(tok)
+    if comp.tag_ == "VBG":
+        return subj not in _PERSONS  # "she must be joking"; not "we must be going"
+    if comp.tag_ == "VBN" or comp.pos_ in {"ADV", "ADP", "PART", "PUNCT", "VERB", "AUX", "SCONJ"}:
+        return False  # "must be read", "must be exactly", "must be for all"
+    if comp.lower_ in {"no", "none"} or comp.lower_ in _MUST_REQUIRED:
+        return False  # "there must be no force", "he must be able"
+    if subj not in _MUST_BE_SUBJECTS:
+        return False  # "allegory must be unequivocal": a requirement
+    rest = text[comp.idx : comp.idx + 80]
+    if _DUTY_NOUNS.match(rest):
+        return False  # "It must be our first duty"
+    # "it must be possible to ...": a "to" after the complement names what is
+    # required for a goal.
+    return not re.match(r"(?:[\w'’-]+\s+){1,3}to\b", rest)
+
+
+#: A fronted infinitival goal: "For 'verisimilitude' to function as a
+#: critique, there must be ...".
+_FOR_TO_GOAL = re.compile(r"^\W*for\s+(?:\S+\s+){1,5}to\s+[a-z]+", re.IGNORECASE)
+#: A purpose clause after the "must": "so that individuals can select".
+_PURPOSE_THAT = re.compile(r"^[^.;:!?]*?\b(?:so\s+that|in\s+order\s+that)\b", re.IGNORECASE)
+
+
+def _subject_before(modal) -> str:
+    """The lower-cased subject before ``modal`` ("" if none)."""
+    subjects = [
+        c for c in modal.head.children if c.dep_ in {"nsubj", "nsubjpass", "expl"} and c.i < modal.i
+    ]
+    return max(subjects, key=lambda c: c.i).lower_ if subjects else ""
+
+
+def _must_be_plain(text: str, a: int, after: list[str]) -> bool:
+    """Form 3 without a parse: the word before "must" is the subject."""
+    prev = _before(text, a, 1)
+    subj = prev[0] if prev else ""
+    if after[1].endswith("ing"):
+        return subj not in _PERSONS
+    if subj not in _MUST_BE_SUBJECTS:
+        return False
+    comp = after[1]
+    if comp in {"no", "none", "to"} or comp in _MUST_REQUIRED or comp.endswith(("ly", "ed")):
+        return False
+    return "to" not in after[2:4] and not _DUTY_NOUNS.match(" ".join(after[1:]))

@@ -90,9 +90,8 @@ def test_fs3_sixth_round_boosters_not_counted(text, word):
 @pytest.mark.parametrize(
     "text, word",
     [
-        ("This is necessarily true.", "necessarily"),
-        ("The plan will inevitably fail.", "inevitably"),
-        ("He will almost inevitably be full of pride.", "inevitably"),
+        # Eighth round: forms outside the booster whitelist were removed from this
+        # list; they are pinned as not counted in test_habit_rules_fs3_stance7.py.
         ("Obviously this option would be more profitable.", "Obviously"),
         ("There must have been a real original at some point.", "must"),
     ],
