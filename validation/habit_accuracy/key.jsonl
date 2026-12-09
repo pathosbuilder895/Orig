@@ -13149,3 +13149,173 @@
 {"id": "397ae5974ba064bf", "label": "no", "by": "B", "why": "caption and reported source, no comment"}
 {"id": "fb12f7bfeca55249", "label": "yes", "by": "B", "why": "letter quoted then writer's conclusion"}
 {"id": "47067d422970ebcc", "label": "no", "by": "B", "why": "narrative dialogue; comment not on a source"}
+{"id": "1cd45f9449ec5ce7", "label": "yes", "by": "A", "why": "Cites chronicler Villani as source"}
+{"id": "f9c2f2113b84fd3d", "label": "yes", "by": "A", "why": "Cites Dugald Stewart and quotes him"}
+{"id": "6cc7160cf2917a74", "label": "no", "by": "A", "why": "Character dialogue tag in a novel, not an authority"}
+{"id": "903cc611c5d16074", "label": "yes", "by": "A", "why": "Cites Vitruvius as authority"}
+{"id": "7f052a69a7ce3357", "label": "yes", "by": "A", "why": "Cites Cellini's narrative as source"}
+{"id": "d410b179c4a1c82a", "label": "yes", "by": "A", "why": "Epistemic must of inference"}
+{"id": "c1e54610255d77f7", "label": "yes", "by": "A", "why": "Emphatic indeed confirming a statement"}
+{"id": "66165fa7a83e400f", "label": "yes", "by": "A", "why": "I am sure: confidence marker"}
+{"id": "2098870a56421190", "label": "yes", "by": "A", "why": "Epistemic must have been"}
+{"id": "1a4a5487c7f7f3ac", "label": "yes", "by": "A", "why": "Epistemic must have been known"}
+{"id": "e1471c8f293e8385", "label": "no", "by": "A", "why": "Manner adverb: know with certainty"}
+{"id": "b6439e897434d534", "label": "yes", "by": "A", "why": "Epistemic must have fainted"}
+{"id": "a8f92283b731914f", "label": "yes", "by": "A", "why": "of course as booster"}
+{"id": "02438461997811bb", "label": "yes", "by": "A", "why": "Epistemic certainly on a claim"}
+{"id": "5ab33479e061a977", "label": "yes", "by": "A", "why": "certainly asserts sure prediction"}
+{"id": "514a3a16ae8650d2", "label": "yes", "by": "A", "why": "no doubt as booster"}
+{"id": "579781edcd9855c6", "label": "yes", "by": "A", "why": "Emphatic indeed strengthening claim"}
+{"id": "f9365b1a87ee1286", "label": "yes", "by": "A", "why": "Epistemic must have been known"}
+{"id": "4e28c8ced19a9d0c", "label": "yes", "by": "A", "why": "Emphatic indeed"}
+{"id": "eaa9d9971e7344ab", "label": "yes", "by": "A", "why": "of course as booster"}
+{"id": "4b580bdfcae5eebd", "label": "yes", "by": "A", "why": "of course as booster"}
+{"id": "3b1e353f32d5a9a0", "label": "yes", "by": "A", "why": "Epistemic must of inference"}
+{"id": "e97ff91ed086ea90", "label": "yes", "by": "A", "why": "Epistemic must be mad (belief)"}
+{"id": "d9d81d35a4b49e2f", "label": "no", "by": "A", "why": "Reply word of assent, not claim certainty"}
+{"id": "eccf711e55ef75d9", "label": "yes", "by": "A", "why": "Emphatic indeed"}
+{"id": "9693b4943b414a9d", "label": "yes", "by": "A", "why": "of course as booster"}
+{"id": "7e429083d50ac4d9", "label": "yes", "by": "A", "why": "Emphatic sentence-initial indeed"}
+{"id": "9391f37d7f1d32e8", "label": "yes", "by": "A", "why": "Surely as booster"}
+{"id": "f2d8a89534fca785", "label": "yes", "by": "A", "why": "of course as booster"}
+{"id": "5b63305874846c8b", "label": "yes", "by": "A", "why": "Epistemic certainly"}
+{"id": "65a08eb451234d7e", "label": "yes", "by": "A", "why": "Emphatic indeed"}
+{"id": "5f8cba5746cdada9", "label": "yes", "by": "A", "why": "Emphatic indeed"}
+{"id": "e85dee3e75fe8085", "label": "yes", "by": "A", "why": "indeed confirming a claim"}
+{"id": "5d28ab217e75b42b", "label": "yes", "by": "A", "why": "Emphatic indeed"}
+{"id": "af158a6c8a1218e9", "label": "yes", "by": "A", "why": "of course as booster"}
+{"id": "e06c4fafeb4ab1ce", "label": "yes", "by": "A", "why": "Epistemic must of inference"}
+{"id": "99ae1ca91b9f66a6", "label": "yes", "by": "A", "why": "of course as booster"}
+{"id": "8c900a755600f9c9", "label": "yes", "by": "A", "why": "Epistemic must have been"}
+{"id": "a712b8432a5782b9", "label": "yes", "by": "A", "why": "Emphatic indeed"}
+{"id": "e64820b00e431f5f", "label": "yes", "by": "A", "why": "Emphatic indeed"}
+{"id": "d0b47d2a889e08d4", "label": "yes", "by": "A", "why": "Epistemic certainly in prediction"}
+{"id": "fd66a3f4912bfdb7", "label": "yes", "by": "A", "why": "Epistemic must have been"}
+{"id": "445dbe71465d3167", "label": "yes", "by": "A", "why": "Surely as booster"}
+{"id": "eb7e55b891789d48", "label": "yes", "by": "A", "why": "of course as booster"}
+{"id": "2aa99c924f094c5e", "label": "yes", "by": "A", "why": "of course as booster"}
+{"id": "2ae18c4667e087bb", "label": "yes", "by": "A", "why": "Epistemic must in counterfactual inference"}
+{"id": "5f79339da2a1481e", "label": "yes", "by": "A", "why": "Emphatic indeed"}
+{"id": "85abf34f11511622", "label": "yes", "by": "A", "why": "Emphatic indeed"}
+{"id": "45b533228ae09efb", "label": "yes", "by": "A", "why": "indeed confirming a claim"}
+{"id": "9d96a574c511bf1c", "label": "yes", "by": "A", "why": "Emphatic sentence-initial indeed"}
+{"id": "649b97accb3921a2", "label": "yes", "by": "A", "why": "of course as booster"}
+{"id": "f002857b029a8722", "label": "yes", "by": "A", "why": "Surely as booster"}
+{"id": "64690065d31eb514", "label": "yes", "by": "A", "why": "of course as booster"}
+{"id": "07776cdef960d88e", "label": "yes", "by": "A", "why": "Emphatic indeed"}
+{"id": "60769ef824d6f902", "label": "yes", "by": "A", "why": "Emphatic indeed"}
+{"id": "1cfaeba8d3230915", "label": "yes", "by": "A", "why": "It is clear that: confidence"}
+{"id": "0ce74cb82f799ff6", "label": "yes", "by": "A", "why": "Emphatic indeed"}
+{"id": "934ade1f55853777", "label": "yes", "by": "A", "why": "Epistemic must have been known"}
+{"id": "1bd10a6c97534d28", "label": "yes", "by": "A", "why": "Emphatic sentence-initial indeed"}
+{"id": "a4c998afdeb99570", "label": "yes", "by": "A", "why": "Epistemic must of inference"}
+{"id": "7db1329035e1973a", "label": "yes", "by": "A", "why": "of course as booster"}
+{"id": "ec87745faa5168bf", "label": "yes", "by": "A", "why": "no doubt as booster"}
+{"id": "d676bd923b5960a7", "label": "yes", "by": "A", "why": "Epistemic certainly"}
+{"id": "6a800f068d36fff0", "label": "yes", "by": "A", "why": "it was evident that: confidence"}
+{"id": "db8e0ecc8ed30f8c", "label": "yes", "by": "A", "why": "indeed confirming a claim"}
+{"id": "29cd3c5e6bf55dc0", "label": "yes", "by": "A", "why": "Epistemic must have been"}
+{"id": "2a65034a6ef96fb9", "label": "yes", "by": "A", "why": "Emphatic sentence-initial indeed"}
+{"id": "17115fa7b1de49bc", "label": "yes", "by": "A", "why": "of course as booster"}
+{"id": "ce4b8555646af56d", "label": "yes", "by": "A", "why": "of course as booster"}
+{"id": "623c95ec88d82482", "label": "yes", "by": "A", "why": "Epistemic must of inference"}
+{"id": "ecef5652b4a354b8", "label": "yes", "by": "A", "why": "Emphatic indeed"}
+{"id": "ec90a4b4a8586bc1", "label": "yes", "by": "A", "why": "of course as booster"}
+{"id": "db5db5830814de39", "label": "yes", "by": "A", "why": "Epistemic must have exceeded"}
+{"id": "571098210739a9bf", "label": "yes", "by": "A", "why": "Emphatic indeed"}
+{"id": "f4c8e94759990450", "label": "no", "by": "A", "why": "Manner adverb: know with certainty"}
+{"id": "265fdc7ed954b50f", "label": "yes", "by": "A", "why": "Epistemic must have fainted"}
+{"id": "ad4f05c7e64c83c2", "label": "yes", "by": "A", "why": "of course as booster"}
+{"id": "bf8480b25961f9b4", "label": "yes", "by": "A", "why": "Epistemic must of conclusion"}
+{"id": "2e12a18d536d9925", "label": "yes", "by": "A", "why": "undoubtedly as booster"}
+{"id": "7d96d183ccbf4f13", "label": "yes", "by": "A", "why": "I am sure: confidence marker"}
+{"id": "bf94a340a1d1d26b", "label": "yes", "by": "A", "why": "Emphatic indeed"}
+{"id": "f9c722e9c7fc2801", "label": "yes", "by": "A", "why": "Epistemic must have been known"}
+{"id": "c252e11493ab2e86", "label": "yes", "by": "A", "why": "Emphatic indeed"}
+{"id": "52eb0209e839021e", "label": "yes", "by": "A", "why": "of course as booster"}
+{"id": "2e9583910be3ff9b", "label": "yes", "by": "A", "why": "of course as booster"}
+{"id": "1cd45f9449ec5ce7", "label": "yes", "by": "B", "why": "named source introduced with reporting verb"}
+{"id": "f9c2f2113b84fd3d", "label": "yes", "by": "B", "why": "named source introduced with reporting verb"}
+{"id": "6cc7160cf2917a74", "label": "no", "by": "B", "why": "character speaking in narrative dialogue, not a source"}
+{"id": "903cc611c5d16074", "label": "yes", "by": "B", "why": "named source introduced with reporting verb"}
+{"id": "7f052a69a7ce3357", "label": "yes", "by": "B", "why": "named source introduced with reporting verb"}
+{"id": "d410b179c4a1c82a", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
+{"id": "c1e54610255d77f7", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
+{"id": "66165fa7a83e400f", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
+{"id": "2098870a56421190", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
+{"id": "1a4a5487c7f7f3ac", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
+{"id": "e1471c8f293e8385", "label": "no", "by": "B", "why": "manner adverb modifying 'know', not writer confidence"}
+{"id": "b6439e897434d534", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
+{"id": "a8f92283b731914f", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
+{"id": "02438461997811bb", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
+{"id": "5ab33479e061a977", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
+{"id": "514a3a16ae8650d2", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
+{"id": "579781edcd9855c6", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
+{"id": "f9365b1a87ee1286", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
+{"id": "4e28c8ced19a9d0c", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
+{"id": "eaa9d9971e7344ab", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
+{"id": "4b580bdfcae5eebd", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
+{"id": "3b1e353f32d5a9a0", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
+{"id": "e97ff91ed086ea90", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
+{"id": "d9d81d35a4b49e2f", "label": "no", "by": "B", "why": "reply of compliance, not confidence in a claim"}
+{"id": "eccf711e55ef75d9", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
+{"id": "9693b4943b414a9d", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
+{"id": "7e429083d50ac4d9", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
+{"id": "9391f37d7f1d32e8", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
+{"id": "f2d8a89534fca785", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
+{"id": "5b63305874846c8b", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
+{"id": "65a08eb451234d7e", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
+{"id": "5f8cba5746cdada9", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
+{"id": "e85dee3e75fe8085", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
+{"id": "5d28ab217e75b42b", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
+{"id": "af158a6c8a1218e9", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
+{"id": "e06c4fafeb4ab1ce", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
+{"id": "99ae1ca91b9f66a6", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
+{"id": "8c900a755600f9c9", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
+{"id": "a712b8432a5782b9", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
+{"id": "e64820b00e431f5f", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
+{"id": "d0b47d2a889e08d4", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
+{"id": "fd66a3f4912bfdb7", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
+{"id": "445dbe71465d3167", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
+{"id": "eb7e55b891789d48", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
+{"id": "2aa99c924f094c5e", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
+{"id": "2ae18c4667e087bb", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
+{"id": "5f79339da2a1481e", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
+{"id": "85abf34f11511622", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
+{"id": "45b533228ae09efb", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
+{"id": "9d96a574c511bf1c", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
+{"id": "649b97accb3921a2", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
+{"id": "f002857b029a8722", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
+{"id": "64690065d31eb514", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
+{"id": "07776cdef960d88e", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
+{"id": "60769ef824d6f902", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
+{"id": "1cfaeba8d3230915", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
+{"id": "0ce74cb82f799ff6", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
+{"id": "934ade1f55853777", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
+{"id": "1bd10a6c97534d28", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
+{"id": "a4c998afdeb99570", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
+{"id": "7db1329035e1973a", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
+{"id": "ec87745faa5168bf", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
+{"id": "d676bd923b5960a7", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
+{"id": "6a800f068d36fff0", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
+{"id": "db8e0ecc8ed30f8c", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
+{"id": "29cd3c5e6bf55dc0", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
+{"id": "2a65034a6ef96fb9", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
+{"id": "17115fa7b1de49bc", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
+{"id": "ce4b8555646af56d", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
+{"id": "623c95ec88d82482", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
+{"id": "ecef5652b4a354b8", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
+{"id": "ec90a4b4a8586bc1", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
+{"id": "db5db5830814de39", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
+{"id": "571098210739a9bf", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
+{"id": "f4c8e94759990450", "label": "no", "by": "B", "why": "manner adverb modifying 'know', not writer confidence"}
+{"id": "265fdc7ed954b50f", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
+{"id": "ad4f05c7e64c83c2", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
+{"id": "bf8480b25961f9b4", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
+{"id": "2e12a18d536d9925", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
+{"id": "7d96d183ccbf4f13", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
+{"id": "bf94a340a1d1d26b", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
+{"id": "f9c722e9c7fc2801", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
+{"id": "c252e11493ab2e86", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
+{"id": "52eb0209e839021e", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
+{"id": "2e9583910be3ff9b", "label": "yes", "by": "B", "why": "booster or epistemic must signalling writer certainty"}
