@@ -209,8 +209,8 @@ _DOUBLE_QUOTE_BLOCK = re.compile(
 # where every paragraph is indented.
 _INDENT_BLOCK = re.compile(
     r"(?:\A|(?<=\n\n))"
-    r"(?:    |\t)[^\n]*\S[^\n]*"
-    r"(?:\n(?:    |\t)[^\n]*\S[^\n]*)+"
+    r"(?:    |\t)[^\S\n]*\S[^\n]*"
+    r"(?:\n(?:    |\t)[^\S\n]*\S[^\n]*)+"
     r"(?=\n[ \t]*\n|[ \t\n]*\Z)",
 )
 _PARAGRAPH_SPLIT = re.compile(r"\n[ \t]*\n")
