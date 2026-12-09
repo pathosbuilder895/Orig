@@ -1,0 +1,272 @@
+[Sidenote: Twofold growth of words in sense or signification]
+
+The growth of precise terms out of original vagueness takes place
+normally in two directions: toward words that stand for relationships
+and words that stand for highly individualized traits (compare what was
+said about the development of meanings, p. 122); the first being
+associated with abstract, the second with concrete, thinking. Some
+Australian tribes are said to have no words for _animal_ or for _plant_,
+while they have specific names for every variety of plant and animal in
+their neighborhoods. This minuteness of vocabulary represents progress
+toward definiteness, but in a one-sided way. Specific properties are
+distinguished, but not relationships.[28] On the other hand, students of
+philosophy and of the general aspects of natural and social science are
+apt to acquire a store of terms that signify relations without balancing
+them up with terms that designate specific individuals and traits. The
+ordinary use of such terms as _causation_, _law_, _society_,
+_individual_, _capital_, illustrates this tendency.
+
+    [28] The term _general_ is itself an ambiguous term, meaning (in its
+    best logical sense) the related and also (in its natural usage) the
+    indefinite, the vague. _General_, in the first sense, denotes the
+    discrimination of a principle or generic relation; in the second
+    sense, it denotes the absence of discrimination of specific or
+    individual properties.
+
+[Sidenote: Words alter their meanings so as to change their logical
+functions]
+
+In the history of language we find both aspects of the growth of
+vocabulary illustrated by changes in the sense of words: some words
+originally wide in their application are narrowed to denote shades of
+meaning; others originally specific are widened to express
+relationships. The term _vernacular_, now meaning mother speech, has
+been generalized from the word _verna_, meaning a slave born in the
+master's household. _Publication_ has evolved its meaning of
+communication by means of print, through restricting an earlier meaning
+of any kind of communication--although the wider meaning is retained in
+legal procedure, as publishing a libel. The sense of the word _average_
+has been generalized from a use connected with dividing loss by
+shipwreck proportionately among various sharers in an enterprise.[29]
+
+    [29] A large amount of material illustrating the twofold change in
+    the sense of words will be found in Jevons, _Lessons in Logic_.
+
+[Sidenote: Similar changes occur in the vocabulary of every student]
+
+These historical changes assist the educator to appreciate the changes
+that occur with individuals together with advance in intellectual
+resources. In studying geometry, a pupil must learn both to narrow and
+to extend the meanings of such familiar words as _line_, _surface_,
+_angle_, _square_, _circle_; to narrow them to the precise meanings
+involved in demonstrations; to extend them to cover generic relations
+not expressed in ordinary usage. Qualities of color and size must be
+excluded; relations of direction, of variation in direction, of limit,
+must be definitely seized. A like transformation occurs, of course, in
+every subject of study. Just at this point lies the danger, alluded to
+above, of simply overlaying common meanings with new and isolated
+meanings instead of effecting a genuine working-over of popular and
+practical meanings into adequate logical tools.
+
+[Sidenote: The value of technical terms]
+
+Terms used with intentional exactness so as to express a meaning, the
+whole meaning, and only the meaning, are called _technical_. For
+educational purposes, a technical term indicates something relative, not
+absolute; for a term is technical not because of its verbal form or its
+unusualness, but because it is employed to fix a meaning precisely.
+Ordinary words get a technical quality when used intentionally for this
+end. Whenever thought becomes more accurate, a (relatively) technical
+vocabulary grows up. Teachers are apt to oscillate between extremes in
+regard to technical terms. On the one hand, these are multiplied in
+every direction, seemingly on the assumption that learning a new piece
+of terminology, accompanied by verbal description or definition, is
+equivalent to grasping a new idea. When it is seen how largely the net
+outcome is the accumulation of an isolated set of words, a jargon or
+scholastic cant, and to what extent the natural power of judgment is
+clogged by this accumulation, there is a reaction to the opposite
+extreme. Technical terms are banished: "name words" exist but not
+nouns; "action words" but not verbs; pupils may "take away," but not
+subtract; they may tell what four fives are, but not what four times
+five are, and so on. A sound instinct underlies this reaction--aversion
+to words that give the pretense, but not the reality, of meaning. Yet
+the fundamental difficulty is not with the word, but with the idea. If
+the idea is not grasped, nothing is gained by using a more familiar
+word; if the idea is perceived, the use of the term that exactly names
+it may assist in fixing the idea. Terms denoting highly exact meanings
+should be introduced only sparingly, that is, a few at a time; they
+should be led up to gradually, and great pains should be taken to secure
+the circumstances that render precision of meaning significant.
+
+[Sidenote: Importance of consecutive discourse]
+
+(_iii_) Consecutive discourse. As we saw, language connects and
+organizes meanings as well as selects and fixes them. As every meaning
+is set in the context of some situation, so every word in concrete use
+belongs to some sentence (it may itself represent a condensed sentence),
+and the sentence, in turn, belongs to some larger story, description, or
+reasoning process. It is unnecessary to repeat what has been said about
+the importance of continuity and ordering of meanings. We may, however,
+note some ways in which school practices tend to interrupt
+consecutiveness of language and thereby interfere harmfully with
+systematic reflection. (_a_) Teachers have a habit of monopolizing
+continued discourse. Many, if not most, instructors would be surprised
+if informed at the end of the day of the amount of time they have talked
+as compared with any pupil. Children's conversation is often confined to
+answering questions in brief phrases, or in single disconnected
+sentences. Expatiation and explanation are reserved for the teacher,
+who often admits any hint at an answer on the part of the pupil, and
+then amplifies what he supposes the child must have meant. The habits of
+sporadic and fragmentary discourse thus promoted have inevitably a
+disintegrating intellectual influence.
+
+[Sidenote: Too minute questioning]
+
+(_b_) Assignment of too short lessons when accompanied (as it usually is
+in order to pass the time of the recitation period) by minute "analytic"
+questioning has the same effect. This evil is usually at its height in
+such subjects as history and literature, where not infrequently the
+material is so minutely subdivided as to break up the unity of meaning
+belonging to a given portion of the matter, to destroy perspective, and
+in effect to reduce the whole topic to an accumulation of disconnected
+details all upon the same level. More often than the teacher is aware,
+_his_ mind carries and supplies the background of unity of meaning
+against which pupils project isolated scraps.
+
+[Sidenote: Making avoidance of error the aim]
+
+(_c_) Insistence upon avoiding error instead of attaining power tends
+also to interruption of continuous discourse and thought. Children who
+begin with something to say and with intellectual eagerness to say it
+are sometimes made so conscious of minor errors in substance and form
+that the energy that should go into constructive thinking is diverted
+into anxiety not to make mistakes, and even, in extreme cases, into
+passive quiescence as the best method of minimizing error. This tendency
+is especially marked in connection with the writing of compositions,
+essays, and themes. It has even been gravely recommended that little
+children should always write on trivial subjects and in short sentences
+because in that way they are less likely to make mistakes, while the
+teaching of writing to high school and college students occasionally
+reduces itself to a technique for detecting and designating mistakes.
+The resulting self-consciousness and constraint are only part of the
+evil that comes from a negative ideal.
+
+CHAPTER FOURTEEN
+
+OBSERVATION AND INFORMATION IN THE TRAINING OF MIND
+
+[Sidenote: No thinking without acquaintance with facts]
+
+Thinking is an ordering of subject-matter with reference to discovering
+what it signifies or indicates. Thinking no more exists apart from this
+arranging of subject-matter than digestion occurs apart from the
+assimilating of food. The way in which the subject-matter is furnished
+marks, therefore, a fundamental point. If the subject-matter is provided
+in too scanty or too profuse fashion, if it comes in disordered array or
+in isolated scraps, the effect upon habits of thought is detrimental. If
+personal observation and communication of information by others (whether
+in books or speech) are rightly conducted, half the logical battle is
+won, for they are the channels of obtaining subject-matter.
+
+Sec. 1. _The Nature and Value of Observation_
+
+[Sidenote: Fallacy of making "facts" an end in themselves]
+
+The protest, mentioned in the last chapter, of educational reformers
+against the exaggerated and false use of language, insisted upon
+personal and direct observation as the proper alternative course. The
+reformers felt that the current emphasis upon the linguistic factor
+eliminated all opportunity for first-hand acquaintance with real things;
+hence they appealed to sense-perception to fill the gap. It is not
+surprising that this enthusiastic zeal failed frequently to ask how and
+why observation is educative, and hence fell into the error of making
+observation an end in itself and was satisfied with any kind of material
+under any kind of conditions. Such isolation of observation is still
+manifested in the statement that this faculty develops first, then that
+of memory and imagination, and finally the faculty of thought. From this
+point of view, observation is regarded as furnishing crude masses of raw
+material, to which, later on, reflective processes may be applied. Our
+previous pages should have made obvious the fallacy of this point of
+view by bringing out the fact that simple concrete thinking attends all
+our intercourse with things which is not on a purely physical level.
+
+[Sidenote: The sympathetic motive in extending acquaintance]
+
+I. All persons have a natural desire--akin to curiosity--for a widening
+of their range of acquaintance with persons and things. The sign in art
+galleries that forbids the carrying of canes and umbrellas is obvious
+testimony to the fact that simply to see is not enough for many people;
+there is a feeling of lack of acquaintance until some direct contact is
+made. This demand for fuller and closer knowledge is quite different
+from any conscious interest in observation for its own sake. Desire for
+expansion, for "self-realization," is its motive. The interest is
+sympathetic, socially and aesthetically sympathetic, rather than
+cognitive. While the interest is especially keen in children (because
+their actual experience is so small and their possible experience so
+large), it still characterizes adults when routine has not blunted its
+edge. This sympathetic interest provides the medium for carrying and
+binding together what would otherwise be a multitude of items, diverse,
+disconnected, and of no intellectual use. These systems are indeed
+social and aesthetic rather than consciously intellectual; but they
+provide the natural medium for more conscious intellectual explorations.
+Some educators have recommended that nature study in the elementary
+schools be conducted with a love of nature and a cultivation of aesthetic
+appreciation in view rather than in a purely analytic spirit. Others
+have urged making much of the care of animals and plants. Both of these
+important recommendations have grown out of experience, not out of
+theory, but they afford excellent exemplifications of the theoretic
+point just made.
+
+[Sidenote: Analytic inspection for the sake of doing]
+
+[Sidenote: Direct and indirect sense training]
+
+II. In normal development, specific analytic observations are originally
+connected almost exclusively with the imperative need for noting means
+and ends in carrying on activities. When one is _doing_ something, one
+is compelled, if the work is to succeed (unless it is purely routine),
+to use eyes, ears, and sense of touch as guides to action. Without a
+constant and alert exercise of the senses, not even plays and games can
+go on; in any form of work, materials, obstacles, appliances, failures,
+and successes, must be intently watched. Sense-perception does not occur
+for its own sake or for purposes of training, but because it is an
+indispensable factor of success in doing what one is interested in
+doing. Although not designed for sense-training, this method effects
+sense-training in the most economical and thoroughgoing way. Various
+schemes have been designed by teachers for cultivating sharp and prompt
+observation of forms, as by writing words,--even in an unknown
+language,--making arrangements of figures and geometrical forms, and
+having pupils reproduce them after a momentary glance. Children often
+attain great skill in quick seeing and full reproducing of even
+complicated meaningless combinations. But such methods of
+training--however valuable as occasional games and diversions--compare
+very unfavorably with the training of eye and hand that comes as an
+incident of work with tools in wood or metals, or of gardening, cooking,
+or the care of animals. Training by isolated exercises leaves no
+deposit, leads nowhere; and even the technical skill acquired has little
+radiating power, or transferable value. Criticisms made upon the
+training of observation on the ground that many persons cannot correctly
+reproduce the forms and arrangement of the figures on the face of their
+watches misses the point because persons do not look at a watch to find
+out whether four o'clock is indicated by IIII or by IV, but to find out
+what time it is, and, if observation decides this matter, noting other
+details is irrelevant and a waste of time. In the training of
+observation the question of end and motive is all-important.
+
+[Sidenote: Scientific observations are linked to problems]
+
+[Sidenote: "Object-lessons" rarely supply problems]
+
+III. The further, more intellectual or scientific, development of
+observation follows the line of the growth of practical into theoretical
+reflection already traced (_ante_, Chapter Ten). As problems emerge and
+are dwelt upon, observation is directed less to the facts that bear upon
+a practical aim and more upon what bears upon a problem as such. What
+makes observations in schools often intellectually ineffective is (more
+than anything else) that they are carried on independently of a sense of
+a problem that they serve to define or help to solve. The evil of this
+isolation is seen through the entire educational system, from the
+kindergarten, through the elementary and high schools, to the college.
+Almost everywhere may be found, at some time, recourse to observations
+as if they were of complete and final value in themselves, instead of
+the means of getting material that bears upon some difficulty and its
+solution. In the kindergarten are heaped up observations regarding
+geometrical forms, lines, surfaces, cubes, colors, and so on. In the
+elementary school, under the name of "object-lessons," the form and
+properties of objects,--apple, orange, chalk,--selected almost at
+random, are minutely noted, while under the name of "nature study"
+similar observations are directed upon leaves, stones, insects, selected
+in almost equally arbitrary fashion. In high school and college,
+laboratory and microscopic observations are carried on as if the
+accumulation of observed facts and the acquisition of skill in
+manipulation were educational ends in themselves.
