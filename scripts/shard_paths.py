@@ -100,13 +100,16 @@ SHARDS: dict[str, list[str] | str] = {
     # tests/ root files that stay in `rest`. Whole directories, so a new file
     # in either one lands here with no edit to this list.
     # 2026-12-09: `rest` reached the 20-minute job cap (19.5 min on main
-    # c13c1fd) once the fs3 habit-rule tests joined it, so those files
-    # (tests/test_habit_*.py, tests/test_fs3_*.py) move here by glob too.
+    # c13c1fd, about 7 of them installing dependencies), so the fs3
+    # habit-rule tests and the block-quote tests (about 180 s of rest's
+    # 740 s of test time) move here by glob too.
     "rest2": [
         "tests/alpha",
         "tests/adversarial",
         "tests/test_habit_*.py",
         "tests/test_fs3_*.py",
+        "tests/test_block_quote*.py",
+        "tests/test_docx_*.py",
     ],
     # Everything else under tests/. Expressed as the root with --ignore for
     # every path the other shards own (see module docstring).
@@ -238,8 +241,12 @@ def pytest_args(shard: str) -> list[str]:
 
     if shard != "rest":
         # core, rest2: explicit path lists, minus any postgres-marked file
-        # under them (those are api's).
-        return expand(shard) + postgres_ignores + duplicate_ignores
+        # under them (those are api's). A file a glob names directly is
+        # dropped here, because pytest does not apply --ignore to a path
+        # given on the command line.
+        marked = set(postgres_marked_files())
+        selected = [p for p in expand(shard) if p not in marked]
+        return selected + postgres_ignores + duplicate_ignores
 
     # rest
     owned: set[str] = set()
