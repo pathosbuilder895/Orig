@@ -1,0 +1,5665 @@
+{
+ "authors": [
+  "emerson",
+  "franklin",
+  "thoreau"
+ ],
+ "cases": "cases_quotes_after.jsonl.xz",
+ "code_hash": "fc0bd44778a6e66f52eeae947ed4b3f92afed28ccf67cb463fe99226bdb58a31",
+ "commit": "90471c899ff96f86c7689eb3d8da57516ccf492d",
+ "criteria": {
+  "1_no_prose_in_counted_quotes": {
+   "nonzero": [],
+   "records": 240,
+   "verdict": "pass"
+  },
+  "2_non_docx_unchanged": {
+   "before": "hashes_fresh_quotes_before.json",
+   "compared": 180,
+   "differ": [],
+   "missing": [],
+   "verdict": "pass"
+  },
+  "docx_on_same_as_indented_paste": {
+   "block_quote": {
+    "n": 3,
+    "same_as_paste": 3
+   },
+   "block_quote_manual": {
+    "n": 3,
+    "same_as_paste": 3
+   },
+   "block_quote_note": {
+    "n": 3,
+    "same_as_paste": 0
+   },
+   "block_quotes_many": {
+    "n": 3,
+    "same_as_paste": 3
+   },
+   "neg_indented_own": {
+    "n": 3,
+    "same_as_paste": 0
+   },
+   "prose": {
+    "n": 3,
+    "same_as_paste": 3
+   },
+   "prose_indented_own": {
+    "n": 3,
+    "same_as_paste": 3
+   },
+   "scripture_block": {
+    "n": 3,
+    "same_as_paste": 3
+   },
+   "scripture_short": {
+    "n": 3,
+    "same_as_paste": 3
+   },
+   "turabian_discursive_notes": {
+    "n": 3,
+    "same_as_paste": 0
+   }
+  },
+  "docx_switch_off_unchanged": {
+   "compared": 30,
+   "differ": []
+  }
+ },
+ "determinism": {
+  "case_id": "emerson/prose/paste",
+  "deviations": [
+   0.4698660341816087,
+   0.4698660341816087,
+   0.4698660341816087,
+   0.4698660341816087
+  ],
+  "identical": true,
+  "main_run_deviations": [
+   0.4698660341816087,
+   0.4698660341816087
+  ],
+  "main_run_matches_fresh": true
+ },
+ "extraction": {
+  "page_breaks": {
+   "docx": {
+    "breaks": 9,
+    "records": 30,
+    "with_breaks": 6
+   },
+   "pdf": {
+    "breaks": 132,
+    "records": 30,
+    "with_breaks": 30
+   }
+  },
+  "per_input": {
+   "docx": {
+    "lost": {
+     "footnote": 2238,
+     "note_marker": 21,
+     "page_header": 189
+    },
+    "lost_share": {
+     "footnote": 1.0,
+     "heading_block": 0.0,
+     "note_marker": 1.0,
+     "page_header": 1.0,
+     "prose": 0.0,
+     "quotation": 0.0,
+     "references": 0.0,
+     "title": 0.0,
+     "title_page": 0.0
+    },
+    "records": 30,
+    "source": {
+     "footnote": 2238,
+     "heading_block": 213,
+     "note_marker": 21,
+     "page_header": 189,
+     "prose": 211848,
+     "quotation": 11205,
+     "references": 4533,
+     "title": 151,
+     "title_page": 724
+    },
+    "unattributed": 0
+   },
+   "paste": {
+    "lost": {},
+    "lost_share": {
+     "heading_block": 0.0,
+     "note_marker": 0.0,
+     "notes": 0.0,
+     "prose": 0.0,
+     "quotation": 0.0,
+     "references": 0.0,
+     "title": 0.0,
+     "title_page": 0.0
+    },
+    "records": 30,
+    "source": {
+     "heading_block": 213,
+     "note_marker": 21,
+     "notes": 2183,
+     "prose": 211848,
+     "quotation": 11205,
+     "references": 4533,
+     "title": 151,
+     "title_page": 724
+    },
+    "unattributed": 0
+   },
+   "paste_word": {
+    "lost": {},
+    "lost_share": {
+     "heading_block": 0.0,
+     "note_marker": 0.0,
+     "notes": 0.0,
+     "prose": 0.0,
+     "quotation": 0.0,
+     "references": 0.0,
+     "title": 0.0,
+     "title_page": 0.0
+    },
+    "records": 30,
+    "source": {
+     "heading_block": 213,
+     "note_marker": 21,
+     "notes": 2183,
+     "prose": 211848,
+     "quotation": 11205,
+     "references": 4533,
+     "title": 151,
+     "title_page": 724
+    },
+    "unattributed": 0
+   },
+   "pdf": {
+    "lost": {},
+    "lost_share": {
+     "footnote": 0.0,
+     "heading_block": 0.0,
+     "note_marker": 0.0,
+     "page_header": 0.0,
+     "prose": 0.0,
+     "quotation": 0.0,
+     "references": 0.0,
+     "title": 0.0,
+     "title_page": 0.0
+    },
+    "records": 30,
+    "source": {
+     "footnote": 2238,
+     "heading_block": 213,
+     "note_marker": 21,
+     "page_header": 189,
+     "prose": 211848,
+     "quotation": 11205,
+     "references": 4533,
+     "title": 151,
+     "title_page": 724
+    },
+    "unattributed": 0
+   }
+  },
+  "per_input_switch_on": {},
+  "prose_only_vs_paste": {
+   "off": {
+    "docx": {
+     "emerson": 0.0,
+     "franklin": 0.0,
+     "thoreau": 0.0
+    },
+    "paste_word": {
+     "emerson": 0.0243,
+     "franklin": 0.0265,
+     "thoreau": 0.0998
+    },
+    "pdf": {
+     "emerson": -0.0189,
+     "franklin": 0.0416,
+     "thoreau": 0.0104
+    }
+   },
+   "on": {
+    "docx": {
+     "emerson": 0.0,
+     "franklin": 0.0,
+     "thoreau": 0.0
+    },
+    "paste_word": {
+     "emerson": 0.0243,
+     "franklin": 0.0265,
+     "thoreau": 0.0998
+    },
+    "pdf": {
+     "emerson": 0.0,
+     "franklin": 0.0023,
+     "thoreau": -0.0002
+    }
+   }
+  }
+ },
+ "flags": {
+  "ADAPTIVE_WEIGHTS_ENABLED": "0",
+  "CONTEXT_MANIFEST_ENABLED": "0",
+  "DRIFT_GATE": "advisory",
+  "EVIDENCE_PASSAGES_ENABLED": "0",
+  "FEATURE_SET": "1",
+  "MATTER_SPLITTER_ENABLED": "0",
+  "MKL_NUM_THREADS": "1",
+  "NULL_MODEL": "none",
+  "OMP_NUM_THREADS": "1",
+  "OPENBLAS_NUM_THREADS": "1",
+  "RULE_D_OBSERVATION": "off",
+  "UPLOAD_ALSO_MEASURE": "matter"
+ },
+ "guard": true,
+ "libreoffice": "LibreOffice 26.8.3.1 861effc5289d539f15c4c18d1ba8579ffd78728b",
+ "n_records": 120,
+ "quotes": {
+  "off": {
+   "docx": {
+    "block_quote": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 20909,
+      "counted": 0,
+      "measured_out": 0
+     },
+     "quotation": {
+      "chars": 1662,
+      "counted": 0,
+      "measured_out": 0
+     }
+    },
+    "block_quote_manual": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 20909,
+      "counted": 0,
+      "measured_out": 0
+     },
+     "quotation": {
+      "chars": 1662,
+      "counted": 0,
+      "measured_out": 0
+     }
+    },
+    "block_quote_note": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 20909,
+      "counted": 0,
+      "measured_out": 0
+     },
+     "quotation": {
+      "chars": 1574,
+      "counted": 0,
+      "measured_out": 0
+     }
+    },
+    "block_quotes_many": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 21098,
+      "counted": 0,
+      "measured_out": 0
+     },
+     "quotation": {
+      "chars": 4753,
+      "counted": 0,
+      "measured_out": 0
+     }
+    },
+    "neg_indented_own": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 22197,
+      "counted": 0,
+      "measured_out": 0
+     },
+     "quotation": {
+      "chars": 0,
+      "counted": 0,
+      "measured_out": 0
+     }
+    },
+    "prose": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 20809,
+      "counted": 0,
+      "measured_out": 0
+     },
+     "quotation": {
+      "chars": 0,
+      "counted": 0,
+      "measured_out": 0
+     }
+    },
+    "prose_indented_own": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 22197,
+      "counted": 0,
+      "measured_out": 0
+     },
+     "quotation": {
+      "chars": 0,
+      "counted": 0,
+      "measured_out": 0
+     }
+    },
+    "scripture_block": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 20911,
+      "counted": 0,
+      "measured_out": 0
+     },
+     "quotation": {
+      "chars": 891,
+      "counted": 0,
+      "measured_out": 33
+     }
+    },
+    "scripture_short": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 21100,
+      "counted": 0,
+      "measured_out": 96
+     },
+     "quotation": {
+      "chars": 663,
+      "counted": 0,
+      "measured_out": 0
+     }
+    },
+    "turabian_discursive_notes": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 20809,
+      "counted": 0,
+      "measured_out": 0
+     },
+     "quotation": {
+      "chars": 0,
+      "counted": 0,
+      "measured_out": 0
+     }
+    }
+   },
+   "paste": {
+    "block_quote": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 20909,
+      "counted": 0,
+      "measured_out": 0
+     },
+     "quotation": {
+      "chars": 1662,
+      "counted": 0,
+      "measured_out": 1662
+     }
+    },
+    "block_quote_manual": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 20909,
+      "counted": 0,
+      "measured_out": 0
+     },
+     "quotation": {
+      "chars": 1662,
+      "counted": 0,
+      "measured_out": 1662
+     }
+    },
+    "block_quote_note": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 20909,
+      "counted": 0,
+      "measured_out": 0
+     },
+     "quotation": {
+      "chars": 1574,
+      "counted": 0,
+      "measured_out": 1574
+     }
+    },
+    "block_quotes_many": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 21098,
+      "counted": 0,
+      "measured_out": 0
+     },
+     "quotation": {
+      "chars": 4753,
+      "counted": 0,
+      "measured_out": 4753
+     }
+    },
+    "neg_indented_own": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 22197,
+      "counted": 0,
+      "measured_out": 0
+     },
+     "quotation": {
+      "chars": 0,
+      "counted": 0,
+      "measured_out": 0
+     }
+    },
+    "prose": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 20809,
+      "counted": 0,
+      "measured_out": 0
+     },
+     "quotation": {
+      "chars": 0,
+      "counted": 0,
+      "measured_out": 0
+     }
+    },
+    "prose_indented_own": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 22197,
+      "counted": 0,
+      "measured_out": 0
+     },
+     "quotation": {
+      "chars": 0,
+      "counted": 0,
+      "measured_out": 0
+     }
+    },
+    "scripture_block": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 20911,
+      "counted": 0,
+      "measured_out": 0
+     },
+     "quotation": {
+      "chars": 891,
+      "counted": 0,
+      "measured_out": 891
+     }
+    },
+    "scripture_short": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 21100,
+      "counted": 0,
+      "measured_out": 96
+     },
+     "quotation": {
+      "chars": 663,
+      "counted": 0,
+      "measured_out": 0
+     }
+    },
+    "turabian_discursive_notes": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 20809,
+      "counted": 0,
+      "measured_out": 0
+     },
+     "quotation": {
+      "chars": 0,
+      "counted": 0,
+      "measured_out": 0
+     }
+    }
+   },
+   "paste_word": {
+    "block_quote": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 20909,
+      "counted": 0,
+      "measured_out": 0
+     },
+     "quotation": {
+      "chars": 1662,
+      "counted": 0,
+      "measured_out": 0
+     }
+    },
+    "block_quote_manual": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 20909,
+      "counted": 0,
+      "measured_out": 0
+     },
+     "quotation": {
+      "chars": 1662,
+      "counted": 0,
+      "measured_out": 0
+     }
+    },
+    "block_quote_note": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 20909,
+      "counted": 0,
+      "measured_out": 0
+     },
+     "quotation": {
+      "chars": 1574,
+      "counted": 0,
+      "measured_out": 0
+     }
+    },
+    "block_quotes_many": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 21098,
+      "counted": 0,
+      "measured_out": 0
+     },
+     "quotation": {
+      "chars": 4753,
+      "counted": 0,
+      "measured_out": 0
+     }
+    },
+    "neg_indented_own": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 22197,
+      "counted": 0,
+      "measured_out": 0
+     },
+     "quotation": {
+      "chars": 0,
+      "counted": 0,
+      "measured_out": 0
+     }
+    },
+    "prose": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 20809,
+      "counted": 0,
+      "measured_out": 0
+     },
+     "quotation": {
+      "chars": 0,
+      "counted": 0,
+      "measured_out": 0
+     }
+    },
+    "prose_indented_own": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 22197,
+      "counted": 0,
+      "measured_out": 0
+     },
+     "quotation": {
+      "chars": 0,
+      "counted": 0,
+      "measured_out": 0
+     }
+    },
+    "scripture_block": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 20911,
+      "counted": 0,
+      "measured_out": 0
+     },
+     "quotation": {
+      "chars": 891,
+      "counted": 0,
+      "measured_out": 33
+     }
+    },
+    "scripture_short": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 21100,
+      "counted": 0,
+      "measured_out": 96
+     },
+     "quotation": {
+      "chars": 663,
+      "counted": 0,
+      "measured_out": 0
+     }
+    },
+    "turabian_discursive_notes": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 20809,
+      "counted": 0,
+      "measured_out": 0
+     },
+     "quotation": {
+      "chars": 0,
+      "counted": 0,
+      "measured_out": 0
+     }
+    }
+   },
+   "pdf": {
+    "block_quote": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 20909,
+      "counted": 0,
+      "measured_out": 0
+     },
+     "quotation": {
+      "chars": 1662,
+      "counted": 0,
+      "measured_out": 0
+     }
+    },
+    "block_quote_manual": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 20909,
+      "counted": 0,
+      "measured_out": 0
+     },
+     "quotation": {
+      "chars": 1662,
+      "counted": 0,
+      "measured_out": 0
+     }
+    },
+    "block_quote_note": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 20909,
+      "counted": 0,
+      "measured_out": 0
+     },
+     "quotation": {
+      "chars": 1574,
+      "counted": 0,
+      "measured_out": 0
+     }
+    },
+    "block_quotes_many": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 21098,
+      "counted": 0,
+      "measured_out": 0
+     },
+     "quotation": {
+      "chars": 4753,
+      "counted": 0,
+      "measured_out": 0
+     }
+    },
+    "neg_indented_own": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 22197,
+      "counted": 0,
+      "measured_out": 0
+     },
+     "quotation": {
+      "chars": 0,
+      "counted": 0,
+      "measured_out": 0
+     }
+    },
+    "prose": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 20809,
+      "counted": 0,
+      "measured_out": 0
+     },
+     "quotation": {
+      "chars": 0,
+      "counted": 0,
+      "measured_out": 0
+     }
+    },
+    "prose_indented_own": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 22197,
+      "counted": 0,
+      "measured_out": 0
+     },
+     "quotation": {
+      "chars": 0,
+      "counted": 0,
+      "measured_out": 0
+     }
+    },
+    "scripture_block": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 20911,
+      "counted": 0,
+      "measured_out": 0
+     },
+     "quotation": {
+      "chars": 891,
+      "counted": 0,
+      "measured_out": 33
+     }
+    },
+    "scripture_short": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 21100,
+      "counted": 0,
+      "measured_out": 96
+     },
+     "quotation": {
+      "chars": 663,
+      "counted": 0,
+      "measured_out": 0
+     }
+    },
+    "turabian_discursive_notes": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 20809,
+      "counted": 0,
+      "measured_out": 0
+     },
+     "quotation": {
+      "chars": 0,
+      "counted": 0,
+      "measured_out": 0
+     }
+    }
+   }
+  },
+  "on": {
+   "docx": {
+    "block_quote": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 20909,
+      "counted": 0,
+      "measured_out": 0
+     },
+     "quotation": {
+      "chars": 1662,
+      "counted": 1662,
+      "measured_out": 1662
+     }
+    },
+    "block_quote_manual": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 20909,
+      "counted": 0,
+      "measured_out": 0
+     },
+     "quotation": {
+      "chars": 1662,
+      "counted": 1662,
+      "measured_out": 1662
+     }
+    },
+    "block_quote_note": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 20909,
+      "counted": 0,
+      "measured_out": 0
+     },
+     "quotation": {
+      "chars": 1574,
+      "counted": 1574,
+      "measured_out": 1574
+     }
+    },
+    "block_quotes_many": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 21098,
+      "counted": 0,
+      "measured_out": 0
+     },
+     "quotation": {
+      "chars": 4753,
+      "counted": 4753,
+      "measured_out": 4753
+     }
+    },
+    "neg_indented_own": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 22197,
+      "counted": 0,
+      "measured_out": 17
+     },
+     "quotation": {
+      "chars": 0,
+      "counted": 0,
+      "measured_out": 0
+     }
+    },
+    "prose": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 20809,
+      "counted": 0,
+      "measured_out": 0
+     },
+     "quotation": {
+      "chars": 0,
+      "counted": 0,
+      "measured_out": 0
+     }
+    },
+    "prose_indented_own": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 22197,
+      "counted": 0,
+      "measured_out": 17
+     },
+     "quotation": {
+      "chars": 0,
+      "counted": 0,
+      "measured_out": 0
+     }
+    },
+    "scripture_block": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 20911,
+      "counted": 0,
+      "measured_out": 0
+     },
+     "quotation": {
+      "chars": 891,
+      "counted": 891,
+      "measured_out": 891
+     }
+    },
+    "scripture_short": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 21100,
+      "counted": 0,
+      "measured_out": 96
+     },
+     "quotation": {
+      "chars": 663,
+      "counted": 0,
+      "measured_out": 0
+     }
+    },
+    "turabian_discursive_notes": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 20809,
+      "counted": 0,
+      "measured_out": 0
+     },
+     "quotation": {
+      "chars": 0,
+      "counted": 0,
+      "measured_out": 0
+     }
+    }
+   },
+   "paste": {
+    "block_quote": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 20909,
+      "counted": 0,
+      "measured_out": 0
+     },
+     "quotation": {
+      "chars": 1662,
+      "counted": 0,
+      "measured_out": 1662
+     }
+    },
+    "block_quote_manual": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 20909,
+      "counted": 0,
+      "measured_out": 0
+     },
+     "quotation": {
+      "chars": 1662,
+      "counted": 0,
+      "measured_out": 1662
+     }
+    },
+    "block_quote_note": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 20909,
+      "counted": 0,
+      "measured_out": 0
+     },
+     "quotation": {
+      "chars": 1574,
+      "counted": 0,
+      "measured_out": 1574
+     }
+    },
+    "block_quotes_many": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 21098,
+      "counted": 0,
+      "measured_out": 0
+     },
+     "quotation": {
+      "chars": 4753,
+      "counted": 0,
+      "measured_out": 4753
+     }
+    },
+    "neg_indented_own": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 22197,
+      "counted": 0,
+      "measured_out": 0
+     },
+     "quotation": {
+      "chars": 0,
+      "counted": 0,
+      "measured_out": 0
+     }
+    },
+    "prose": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 20809,
+      "counted": 0,
+      "measured_out": 0
+     },
+     "quotation": {
+      "chars": 0,
+      "counted": 0,
+      "measured_out": 0
+     }
+    },
+    "prose_indented_own": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 22197,
+      "counted": 0,
+      "measured_out": 17
+     },
+     "quotation": {
+      "chars": 0,
+      "counted": 0,
+      "measured_out": 0
+     }
+    },
+    "scripture_block": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 20911,
+      "counted": 0,
+      "measured_out": 0
+     },
+     "quotation": {
+      "chars": 891,
+      "counted": 0,
+      "measured_out": 891
+     }
+    },
+    "scripture_short": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 21100,
+      "counted": 0,
+      "measured_out": 96
+     },
+     "quotation": {
+      "chars": 663,
+      "counted": 0,
+      "measured_out": 0
+     }
+    },
+    "turabian_discursive_notes": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 20809,
+      "counted": 0,
+      "measured_out": 0
+     },
+     "quotation": {
+      "chars": 0,
+      "counted": 0,
+      "measured_out": 0
+     }
+    }
+   },
+   "paste_word": {
+    "block_quote": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 20909,
+      "counted": 0,
+      "measured_out": 0
+     },
+     "quotation": {
+      "chars": 1662,
+      "counted": 0,
+      "measured_out": 0
+     }
+    },
+    "block_quote_manual": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 20909,
+      "counted": 0,
+      "measured_out": 0
+     },
+     "quotation": {
+      "chars": 1662,
+      "counted": 0,
+      "measured_out": 0
+     }
+    },
+    "block_quote_note": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 20909,
+      "counted": 0,
+      "measured_out": 0
+     },
+     "quotation": {
+      "chars": 1574,
+      "counted": 0,
+      "measured_out": 0
+     }
+    },
+    "block_quotes_many": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 21098,
+      "counted": 0,
+      "measured_out": 0
+     },
+     "quotation": {
+      "chars": 4753,
+      "counted": 0,
+      "measured_out": 0
+     }
+    },
+    "neg_indented_own": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 22197,
+      "counted": 0,
+      "measured_out": 0
+     },
+     "quotation": {
+      "chars": 0,
+      "counted": 0,
+      "measured_out": 0
+     }
+    },
+    "prose": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 20809,
+      "counted": 0,
+      "measured_out": 0
+     },
+     "quotation": {
+      "chars": 0,
+      "counted": 0,
+      "measured_out": 0
+     }
+    },
+    "prose_indented_own": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 22197,
+      "counted": 0,
+      "measured_out": 0
+     },
+     "quotation": {
+      "chars": 0,
+      "counted": 0,
+      "measured_out": 0
+     }
+    },
+    "scripture_block": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 20911,
+      "counted": 0,
+      "measured_out": 0
+     },
+     "quotation": {
+      "chars": 891,
+      "counted": 0,
+      "measured_out": 33
+     }
+    },
+    "scripture_short": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 21100,
+      "counted": 0,
+      "measured_out": 96
+     },
+     "quotation": {
+      "chars": 663,
+      "counted": 0,
+      "measured_out": 0
+     }
+    },
+    "turabian_discursive_notes": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 20809,
+      "counted": 0,
+      "measured_out": 0
+     },
+     "quotation": {
+      "chars": 0,
+      "counted": 0,
+      "measured_out": 0
+     }
+    }
+   },
+   "pdf": {
+    "block_quote": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 20909,
+      "counted": 0,
+      "measured_out": 0
+     },
+     "quotation": {
+      "chars": 1662,
+      "counted": 0,
+      "measured_out": 0
+     }
+    },
+    "block_quote_manual": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 20909,
+      "counted": 0,
+      "measured_out": 0
+     },
+     "quotation": {
+      "chars": 1662,
+      "counted": 0,
+      "measured_out": 0
+     }
+    },
+    "block_quote_note": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 20909,
+      "counted": 0,
+      "measured_out": 0
+     },
+     "quotation": {
+      "chars": 1574,
+      "counted": 0,
+      "measured_out": 0
+     }
+    },
+    "block_quotes_many": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 21098,
+      "counted": 0,
+      "measured_out": 0
+     },
+     "quotation": {
+      "chars": 4753,
+      "counted": 0,
+      "measured_out": 0
+     }
+    },
+    "neg_indented_own": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 22197,
+      "counted": 0,
+      "measured_out": 0
+     },
+     "quotation": {
+      "chars": 0,
+      "counted": 0,
+      "measured_out": 0
+     }
+    },
+    "prose": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 20809,
+      "counted": 0,
+      "measured_out": 0
+     },
+     "quotation": {
+      "chars": 0,
+      "counted": 0,
+      "measured_out": 0
+     }
+    },
+    "prose_indented_own": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 22197,
+      "counted": 0,
+      "measured_out": 0
+     },
+     "quotation": {
+      "chars": 0,
+      "counted": 0,
+      "measured_out": 0
+     }
+    },
+    "scripture_block": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 20911,
+      "counted": 0,
+      "measured_out": 0
+     },
+     "quotation": {
+      "chars": 891,
+      "counted": 0,
+      "measured_out": 33
+     }
+    },
+    "scripture_short": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 21100,
+      "counted": 0,
+      "measured_out": 96
+     },
+     "quotation": {
+      "chars": 663,
+      "counted": 0,
+      "measured_out": 0
+     }
+    },
+    "turabian_discursive_notes": {
+     "n_cases": 3,
+     "prose": {
+      "chars": 20809,
+      "counted": 0,
+      "measured_out": 0
+     },
+     "quotation": {
+      "chars": 0,
+      "counted": 0,
+      "measured_out": 0
+     }
+    }
+   }
+  }
+ },
+ "reading": {
+  "off": {
+   "docx": {
+    "block_quote": {
+     "band": {
+      "emerson": 0,
+      "franklin": 0,
+      "thoreau": 0
+     },
+     "band_down": 0,
+     "band_up": 0,
+     "changes": {
+      "emerson": -0.019,
+      "franklin": -0.012,
+      "thoreau": -0.006
+     },
+     "compared_with": "prose",
+     "max": -0.006,
+     "mean": -0.0123,
+     "min": -0.019,
+     "n": 3,
+     "within_001": 1
+    },
+    "block_quote_manual": {
+     "band": {
+      "emerson": 0,
+      "franklin": 0,
+      "thoreau": 0
+     },
+     "band_down": 0,
+     "band_up": 0,
+     "changes": {
+      "emerson": -0.019,
+      "franklin": -0.012,
+      "thoreau": -0.006
+     },
+     "compared_with": "prose",
+     "max": -0.006,
+     "mean": -0.0123,
+     "min": -0.019,
+     "n": 3,
+     "within_001": 1
+    },
+    "block_quote_note": {
+     "band": {
+      "emerson": 0,
+      "franklin": 0,
+      "thoreau": 0
+     },
+     "band_down": 0,
+     "band_up": 0,
+     "changes": {
+      "emerson": -0.0193,
+      "franklin": -0.0081,
+      "thoreau": -0.0047
+     },
+     "compared_with": "prose",
+     "max": -0.0047,
+     "mean": -0.0107,
+     "min": -0.0193,
+     "n": 3,
+     "within_001": 2
+    },
+    "block_quotes_many": {
+     "band": {
+      "emerson": -1,
+      "franklin": -1,
+      "thoreau": 0
+     },
+     "band_down": 2,
+     "band_up": 0,
+     "changes": {
+      "emerson": -0.0807,
+      "franklin": -0.0814,
+      "thoreau": -0.0355
+     },
+     "compared_with": "prose",
+     "max": -0.0355,
+     "mean": -0.0659,
+     "min": -0.0814,
+     "n": 3,
+     "within_001": 0
+    },
+    "neg_indented_own": {
+     "band": {
+      "emerson": 0,
+      "franklin": 0,
+      "thoreau": 0
+     },
+     "band_down": 0,
+     "band_up": 0,
+     "changes": {
+      "emerson": -0.0024,
+      "franklin": 0.0028,
+      "thoreau": 0.0026
+     },
+     "compared_with": "prose_indented_own",
+     "max": 0.0028,
+     "mean": 0.001,
+     "min": -0.0024,
+     "n": 3,
+     "within_001": 3
+    },
+    "scripture_block": {
+     "band": {
+      "emerson": 0,
+      "franklin": 0,
+      "thoreau": 0
+     },
+     "band_down": 0,
+     "band_up": 0,
+     "changes": {
+      "emerson": -0.0209,
+      "franklin": -0.0022,
+      "thoreau": -0.0112
+     },
+     "compared_with": "prose",
+     "max": -0.0022,
+     "mean": -0.0114,
+     "min": -0.0209,
+     "n": 3,
+     "within_001": 1
+    },
+    "scripture_short": {
+     "band": {
+      "emerson": 0,
+      "franklin": -1,
+      "thoreau": 0
+     },
+     "band_down": 1,
+     "band_up": 0,
+     "changes": {
+      "emerson": -0.0066,
+      "franklin": -0.0619,
+      "thoreau": -0.012
+     },
+     "compared_with": "prose",
+     "max": -0.0066,
+     "mean": -0.0268,
+     "min": -0.0619,
+     "n": 3,
+     "within_001": 1
+    },
+    "turabian_discursive_notes": {
+     "band": {
+      "emerson": 0,
+      "franklin": 0,
+      "thoreau": 0
+     },
+     "band_down": 0,
+     "band_up": 0,
+     "changes": {
+      "emerson": 0.0516,
+      "franklin": 0.0456,
+      "thoreau": 0.0676
+     },
+     "compared_with": "prose",
+     "max": 0.0676,
+     "mean": 0.0549,
+     "min": 0.0456,
+     "n": 3,
+     "within_001": 0
+    }
+   },
+   "paste": {
+    "block_quote": {
+     "band": {
+      "emerson": 0,
+      "franklin": 0,
+      "thoreau": 0
+     },
+     "band_down": 0,
+     "band_up": 0,
+     "changes": {
+      "emerson": 0.0014,
+      "franklin": -0.0079,
+      "thoreau": 0.0169
+     },
+     "compared_with": "prose",
+     "max": 0.0169,
+     "mean": 0.0035,
+     "min": -0.0079,
+     "n": 3,
+     "within_001": 2
+    },
+    "block_quote_manual": {
+     "band": {
+      "emerson": 0,
+      "franklin": 0,
+      "thoreau": 0
+     },
+     "band_down": 0,
+     "band_up": 0,
+     "changes": {
+      "emerson": 0.0014,
+      "franklin": -0.0079,
+      "thoreau": 0.0169
+     },
+     "compared_with": "prose",
+     "max": 0.0169,
+     "mean": 0.0035,
+     "min": -0.0079,
+     "n": 3,
+     "within_001": 2
+    },
+    "block_quote_note": {
+     "band": {
+      "emerson": 0,
+      "franklin": 0,
+      "thoreau": 0
+     },
+     "band_down": 0,
+     "band_up": 0,
+     "changes": {
+      "emerson": 0.0014,
+      "franklin": -0.0079,
+      "thoreau": 0.0157
+     },
+     "compared_with": "prose",
+     "max": 0.0157,
+     "mean": 0.0031,
+     "min": -0.0079,
+     "n": 3,
+     "within_001": 2
+    },
+    "block_quotes_many": {
+     "band": {
+      "emerson": 0,
+      "franklin": 0,
+      "thoreau": 0
+     },
+     "band_down": 0,
+     "band_up": 0,
+     "changes": {
+      "emerson": 0.0073,
+      "franklin": -0.0452,
+      "thoreau": 0.0526
+     },
+     "compared_with": "prose",
+     "max": 0.0526,
+     "mean": 0.0049,
+     "min": -0.0452,
+     "n": 3,
+     "within_001": 1
+    },
+    "neg_indented_own": {
+     "band": {
+      "emerson": 0,
+      "franklin": 0,
+      "thoreau": 0
+     },
+     "band_down": 0,
+     "band_up": 0,
+     "changes": {
+      "emerson": -0.0024,
+      "franklin": 0.0028,
+      "thoreau": 0.0026
+     },
+     "compared_with": "prose_indented_own",
+     "max": 0.0028,
+     "mean": 0.001,
+     "min": -0.0024,
+     "n": 3,
+     "within_001": 3
+    },
+    "scripture_block": {
+     "band": {
+      "emerson": 0,
+      "franklin": 0,
+      "thoreau": 0
+     },
+     "band_down": 0,
+     "band_up": 0,
+     "changes": {
+      "emerson": 0.0014,
+      "franklin": -0.0052,
+      "thoreau": 0.0054
+     },
+     "compared_with": "prose",
+     "max": 0.0054,
+     "mean": 0.0005,
+     "min": -0.0052,
+     "n": 3,
+     "within_001": 3
+    },
+    "scripture_short": {
+     "band": {
+      "emerson": 0,
+      "franklin": -1,
+      "thoreau": 0
+     },
+     "band_down": 1,
+     "band_up": 0,
+     "changes": {
+      "emerson": -0.0066,
+      "franklin": -0.0619,
+      "thoreau": -0.012
+     },
+     "compared_with": "prose",
+     "max": -0.0066,
+     "mean": -0.0268,
+     "min": -0.0619,
+     "n": 3,
+     "within_001": 1
+    },
+    "turabian_discursive_notes": {
+     "band": {
+      "emerson": 0,
+      "franklin": 0,
+      "thoreau": 0
+     },
+     "band_down": 0,
+     "band_up": 0,
+     "changes": {
+      "emerson": 0.0516,
+      "franklin": 0.0456,
+      "thoreau": 0.0676
+     },
+     "compared_with": "prose",
+     "max": 0.0676,
+     "mean": 0.0549,
+     "min": 0.0456,
+     "n": 3,
+     "within_001": 0
+    }
+   },
+   "paste_word": {
+    "block_quote": {
+     "band": {
+      "emerson": 0,
+      "franklin": 0,
+      "thoreau": 0
+     },
+     "band_down": 0,
+     "band_up": 0,
+     "changes": {
+      "emerson": -0.0087,
+      "franklin": 0.036,
+      "thoreau": -0.0074
+     },
+     "compared_with": "prose",
+     "max": 0.036,
+     "mean": 0.0066,
+     "min": -0.0087,
+     "n": 3,
+     "within_001": 2
+    },
+    "block_quote_manual": {
+     "band": {
+      "emerson": 0,
+      "franklin": 0,
+      "thoreau": 0
+     },
+     "band_down": 0,
+     "band_up": 0,
+     "changes": {
+      "emerson": -0.0087,
+      "franklin": 0.036,
+      "thoreau": -0.0074
+     },
+     "compared_with": "prose",
+     "max": 0.036,
+     "mean": 0.0066,
+     "min": -0.0087,
+     "n": 3,
+     "within_001": 2
+    },
+    "block_quote_note": {
+     "band": {
+      "emerson": 0,
+      "franklin": 0,
+      "thoreau": 0
+     },
+     "band_down": 0,
+     "band_up": 0,
+     "changes": {
+      "emerson": -0.009,
+      "franklin": 0.0367,
+      "thoreau": -0.0073
+     },
+     "compared_with": "prose",
+     "max": 0.0367,
+     "mean": 0.0068,
+     "min": -0.009,
+     "n": 3,
+     "within_001": 2
+    },
+    "block_quotes_many": {
+     "band": {
+      "emerson": 0,
+      "franklin": 0,
+      "thoreau": 0
+     },
+     "band_down": 0,
+     "band_up": 0,
+     "changes": {
+      "emerson": -0.0337,
+      "franklin": -0.0213,
+      "thoreau": -0.0592
+     },
+     "compared_with": "prose",
+     "max": -0.0213,
+     "mean": -0.0381,
+     "min": -0.0592,
+     "n": 3,
+     "within_001": 0
+    },
+    "neg_indented_own": {
+     "band": {
+      "emerson": 0,
+      "franklin": 0,
+      "thoreau": 0
+     },
+     "band_down": 0,
+     "band_up": 0,
+     "changes": {
+      "emerson": -0.0038,
+      "franklin": 0.0021,
+      "thoreau": 0.0006
+     },
+     "compared_with": "prose_indented_own",
+     "max": 0.0021,
+     "mean": -0.0004,
+     "min": -0.0038,
+     "n": 3,
+     "within_001": 3
+    },
+    "scripture_block": {
+     "band": {
+      "emerson": 0,
+      "franklin": 0,
+      "thoreau": 0
+     },
+     "band_down": 0,
+     "band_up": 0,
+     "changes": {
+      "emerson": -0.0176,
+      "franklin": 0.0441,
+      "thoreau": -0.0067
+     },
+     "compared_with": "prose",
+     "max": 0.0441,
+     "mean": 0.0066,
+     "min": -0.0176,
+     "n": 3,
+     "within_001": 1
+    },
+    "scripture_short": {
+     "band": {
+      "emerson": 0,
+      "franklin": 0,
+      "thoreau": 0
+     },
+     "band_down": 0,
+     "band_up": 0,
+     "changes": {
+      "emerson": -0.006,
+      "franklin": 0.0389,
+      "thoreau": -0.0084
+     },
+     "compared_with": "prose",
+     "max": 0.0389,
+     "mean": 0.0082,
+     "min": -0.0084,
+     "n": 3,
+     "within_001": 2
+    },
+    "turabian_discursive_notes": {
+     "band": {
+      "emerson": 0,
+      "franklin": 0,
+      "thoreau": 0
+     },
+     "band_down": 0,
+     "band_up": 0,
+     "changes": {
+      "emerson": -0.0025,
+      "franklin": -0.0123,
+      "thoreau": 0.0081
+     },
+     "compared_with": "prose",
+     "max": 0.0081,
+     "mean": -0.0022,
+     "min": -0.0123,
+     "n": 3,
+     "within_001": 2
+    }
+   },
+   "pdf": {
+    "block_quote": {
+     "band": {
+      "emerson": 0,
+      "franklin": 0,
+      "thoreau": 0
+     },
+     "band_down": 0,
+     "band_up": 0,
+     "changes": {
+      "emerson": -0.0182,
+      "franklin": -0.0258,
+      "thoreau": -0.0061
+     },
+     "compared_with": "prose",
+     "max": -0.0061,
+     "mean": -0.0167,
+     "min": -0.0258,
+     "n": 3,
+     "within_001": 1
+    },
+    "block_quote_manual": {
+     "band": {
+      "emerson": 0,
+      "franklin": 0,
+      "thoreau": 0
+     },
+     "band_down": 0,
+     "band_up": 0,
+     "changes": {
+      "emerson": -0.0138,
+      "franklin": -0.0265,
+      "thoreau": 0.0023
+     },
+     "compared_with": "prose",
+     "max": 0.0023,
+     "mean": -0.0127,
+     "min": -0.0265,
+     "n": 3,
+     "within_001": 1
+    },
+    "block_quote_note": {
+     "band": {
+      "emerson": 0,
+      "franklin": 0,
+      "thoreau": 0
+     },
+     "band_down": 0,
+     "band_up": 0,
+     "changes": {
+      "emerson": -0.0162,
+      "franklin": -0.0255,
+      "thoreau": -0.0061
+     },
+     "compared_with": "prose",
+     "max": -0.0061,
+     "mean": -0.0159,
+     "min": -0.0255,
+     "n": 3,
+     "within_001": 1
+    },
+    "block_quotes_many": {
+     "band": {
+      "emerson": 0,
+      "franklin": 0,
+      "thoreau": 0
+     },
+     "band_down": 0,
+     "band_up": 0,
+     "changes": {
+      "emerson": -0.0406,
+      "franklin": -0.0713,
+      "thoreau": -0.0348
+     },
+     "compared_with": "prose",
+     "max": -0.0348,
+     "mean": -0.0489,
+     "min": -0.0713,
+     "n": 3,
+     "within_001": 0
+    },
+    "neg_indented_own": {
+     "band": {
+      "emerson": 0,
+      "franklin": 0,
+      "thoreau": 0
+     },
+     "band_down": 0,
+     "band_up": 0,
+     "changes": {
+      "emerson": -0.0076,
+      "franklin": 0.0723,
+      "thoreau": -0.0218
+     },
+     "compared_with": "prose_indented_own",
+     "max": 0.0723,
+     "mean": 0.0143,
+     "min": -0.0218,
+     "n": 3,
+     "within_001": 1
+    },
+    "scripture_block": {
+     "band": {
+      "emerson": 0,
+      "franklin": 0,
+      "thoreau": 0
+     },
+     "band_down": 0,
+     "band_up": 0,
+     "changes": {
+      "emerson": 0.0216,
+      "franklin": -0.0337,
+      "thoreau": -0.0048
+     },
+     "compared_with": "prose",
+     "max": 0.0216,
+     "mean": -0.0056,
+     "min": -0.0337,
+     "n": 3,
+     "within_001": 1
+    },
+    "scripture_short": {
+     "band": {
+      "emerson": 0,
+      "franklin": 0,
+      "thoreau": 0
+     },
+     "band_down": 0,
+     "band_up": 0,
+     "changes": {
+      "emerson": 0.0379,
+      "franklin": -0.0245,
+      "thoreau": 0.0406
+     },
+     "compared_with": "prose",
+     "max": 0.0406,
+     "mean": 0.018,
+     "min": -0.0245,
+     "n": 3,
+     "within_001": 0
+    },
+    "turabian_discursive_notes": {
+     "band": {
+      "emerson": 0,
+      "franklin": 0,
+      "thoreau": 0
+     },
+     "band_down": 0,
+     "band_up": 0,
+     "changes": {
+      "emerson": 0.0721,
+      "franklin": -0.0026,
+      "thoreau": 0.0935
+     },
+     "compared_with": "prose",
+     "max": 0.0935,
+     "mean": 0.0543,
+     "min": -0.0026,
+     "n": 3,
+     "within_001": 1
+    }
+   }
+  },
+  "on": {
+   "docx": {
+    "block_quote": {
+     "band": {
+      "emerson": 0,
+      "franklin": 0,
+      "thoreau": 0
+     },
+     "band_down": 0,
+     "band_up": 0,
+     "changes": {
+      "emerson": 0.0014,
+      "franklin": -0.0052,
+      "thoreau": -0.0013
+     },
+     "compared_with": "prose",
+     "max": 0.0014,
+     "mean": -0.0017,
+     "min": -0.0052,
+     "n": 3,
+     "within_001": 3
+    },
+    "block_quote_manual": {
+     "band": {
+      "emerson": 0,
+      "franklin": 0,
+      "thoreau": 0
+     },
+     "band_down": 0,
+     "band_up": 0,
+     "changes": {
+      "emerson": 0.0014,
+      "franklin": -0.0052,
+      "thoreau": -0.0013
+     },
+     "compared_with": "prose",
+     "max": 0.0014,
+     "mean": -0.0017,
+     "min": -0.0052,
+     "n": 3,
+     "within_001": 3
+    },
+    "block_quote_note": {
+     "band": {
+      "emerson": 0,
+      "franklin": 0,
+      "thoreau": 0
+     },
+     "band_down": 0,
+     "band_up": 0,
+     "changes": {
+      "emerson": 0.0014,
+      "franklin": -0.0052,
+      "thoreau": -0.0013
+     },
+     "compared_with": "prose",
+     "max": 0.0014,
+     "mean": -0.0017,
+     "min": -0.0052,
+     "n": 3,
+     "within_001": 3
+    },
+    "block_quotes_many": {
+     "band": {
+      "emerson": 0,
+      "franklin": 0,
+      "thoreau": 0
+     },
+     "band_down": 0,
+     "band_up": 0,
+     "changes": {
+      "emerson": 0.0073,
+      "franklin": -0.0561,
+      "thoreau": -0.0072
+     },
+     "compared_with": "prose",
+     "max": 0.0073,
+     "mean": -0.0187,
+     "min": -0.0561,
+     "n": 3,
+     "within_001": 2
+    },
+    "neg_indented_own": {
+     "band": {
+      "emerson": 0,
+      "franklin": 0,
+      "thoreau": 0
+     },
+     "band_down": 0,
+     "band_up": 0,
+     "changes": {
+      "emerson": 0.0,
+      "franklin": 0.0,
+      "thoreau": 0.0
+     },
+     "compared_with": "prose_indented_own",
+     "max": 0.0,
+     "mean": 0.0,
+     "min": 0.0,
+     "n": 3,
+     "within_001": 3
+    },
+    "scripture_block": {
+     "band": {
+      "emerson": 0,
+      "franklin": 0,
+      "thoreau": 0
+     },
+     "band_down": 0,
+     "band_up": 0,
+     "changes": {
+      "emerson": 0.0014,
+      "franklin": -0.0026,
+      "thoreau": 0.0017
+     },
+     "compared_with": "prose",
+     "max": 0.0017,
+     "mean": 0.0002,
+     "min": -0.0026,
+     "n": 3,
+     "within_001": 3
+    },
+    "scripture_short": {
+     "band": {
+      "emerson": 0,
+      "franklin": -1,
+      "thoreau": 0
+     },
+     "band_down": 1,
+     "band_up": 0,
+     "changes": {
+      "emerson": -0.0066,
+      "franklin": -0.0619,
+      "thoreau": -0.012
+     },
+     "compared_with": "prose",
+     "max": -0.0066,
+     "mean": -0.0268,
+     "min": -0.0619,
+     "n": 3,
+     "within_001": 1
+    },
+    "turabian_discursive_notes": {
+     "band": {
+      "emerson": 0,
+      "franklin": 0,
+      "thoreau": 0
+     },
+     "band_down": 0,
+     "band_up": 0,
+     "changes": {
+      "emerson": 0.0,
+      "franklin": 0.0,
+      "thoreau": 0.0
+     },
+     "compared_with": "prose",
+     "max": 0.0,
+     "mean": 0.0,
+     "min": 0.0,
+     "n": 3,
+     "within_001": 3
+    }
+   },
+   "paste": {
+    "block_quote": {
+     "band": {
+      "emerson": 0,
+      "franklin": 0,
+      "thoreau": 0
+     },
+     "band_down": 0,
+     "band_up": 0,
+     "changes": {
+      "emerson": 0.0014,
+      "franklin": -0.0079,
+      "thoreau": 0.0169
+     },
+     "compared_with": "prose",
+     "max": 0.0169,
+     "mean": 0.0035,
+     "min": -0.0079,
+     "n": 3,
+     "within_001": 2
+    },
+    "block_quote_manual": {
+     "band": {
+      "emerson": 0,
+      "franklin": 0,
+      "thoreau": 0
+     },
+     "band_down": 0,
+     "band_up": 0,
+     "changes": {
+      "emerson": 0.0014,
+      "franklin": -0.0079,
+      "thoreau": 0.0169
+     },
+     "compared_with": "prose",
+     "max": 0.0169,
+     "mean": 0.0035,
+     "min": -0.0079,
+     "n": 3,
+     "within_001": 2
+    },
+    "block_quote_note": {
+     "band": {
+      "emerson": 0,
+      "franklin": 0,
+      "thoreau": 0
+     },
+     "band_down": 0,
+     "band_up": 0,
+     "changes": {
+      "emerson": 0.0014,
+      "franklin": -0.0079,
+      "thoreau": 0.0157
+     },
+     "compared_with": "prose",
+     "max": 0.0157,
+     "mean": 0.0031,
+     "min": -0.0079,
+     "n": 3,
+     "within_001": 2
+    },
+    "block_quotes_many": {
+     "band": {
+      "emerson": 0,
+      "franklin": 0,
+      "thoreau": 0
+     },
+     "band_down": 0,
+     "band_up": 0,
+     "changes": {
+      "emerson": 0.0073,
+      "franklin": -0.0452,
+      "thoreau": 0.0526
+     },
+     "compared_with": "prose",
+     "max": 0.0526,
+     "mean": 0.0049,
+     "min": -0.0452,
+     "n": 3,
+     "within_001": 1
+    },
+    "neg_indented_own": {
+     "band": {
+      "emerson": 0,
+      "franklin": 0,
+      "thoreau": 0
+     },
+     "band_down": 0,
+     "band_up": 0,
+     "changes": {
+      "emerson": 0.0001,
+      "franklin": 0.0003,
+      "thoreau": 0.0009
+     },
+     "compared_with": "prose_indented_own",
+     "max": 0.0009,
+     "mean": 0.0004,
+     "min": 0.0001,
+     "n": 3,
+     "within_001": 3
+    },
+    "scripture_block": {
+     "band": {
+      "emerson": 0,
+      "franklin": 0,
+      "thoreau": 0
+     },
+     "band_down": 0,
+     "band_up": 0,
+     "changes": {
+      "emerson": 0.0014,
+      "franklin": -0.0052,
+      "thoreau": 0.0054
+     },
+     "compared_with": "prose",
+     "max": 0.0054,
+     "mean": 0.0005,
+     "min": -0.0052,
+     "n": 3,
+     "within_001": 3
+    },
+    "scripture_short": {
+     "band": {
+      "emerson": 0,
+      "franklin": -1,
+      "thoreau": 0
+     },
+     "band_down": 1,
+     "band_up": 0,
+     "changes": {
+      "emerson": -0.0066,
+      "franklin": -0.0619,
+      "thoreau": -0.012
+     },
+     "compared_with": "prose",
+     "max": -0.0066,
+     "mean": -0.0268,
+     "min": -0.0619,
+     "n": 3,
+     "within_001": 1
+    },
+    "turabian_discursive_notes": {
+     "band": {
+      "emerson": 0,
+      "franklin": 0,
+      "thoreau": 0
+     },
+     "band_down": 0,
+     "band_up": 0,
+     "changes": {
+      "emerson": 0.0,
+      "franklin": 0.0,
+      "thoreau": 0.0
+     },
+     "compared_with": "prose",
+     "max": 0.0,
+     "mean": 0.0,
+     "min": 0.0,
+     "n": 3,
+     "within_001": 3
+    }
+   },
+   "paste_word": {
+    "block_quote": {
+     "band": {
+      "emerson": 0,
+      "franklin": 0,
+      "thoreau": 0
+     },
+     "band_down": 0,
+     "band_up": 0,
+     "changes": {
+      "emerson": -0.0087,
+      "franklin": 0.036,
+      "thoreau": -0.0074
+     },
+     "compared_with": "prose",
+     "max": 0.036,
+     "mean": 0.0066,
+     "min": -0.0087,
+     "n": 3,
+     "within_001": 2
+    },
+    "block_quote_manual": {
+     "band": {
+      "emerson": 0,
+      "franklin": 0,
+      "thoreau": 0
+     },
+     "band_down": 0,
+     "band_up": 0,
+     "changes": {
+      "emerson": -0.0087,
+      "franklin": 0.036,
+      "thoreau": -0.0074
+     },
+     "compared_with": "prose",
+     "max": 0.036,
+     "mean": 0.0066,
+     "min": -0.0087,
+     "n": 3,
+     "within_001": 2
+    },
+    "block_quote_note": {
+     "band": {
+      "emerson": 0,
+      "franklin": 0,
+      "thoreau": 0
+     },
+     "band_down": 0,
+     "band_up": 0,
+     "changes": {
+      "emerson": -0.009,
+      "franklin": 0.0367,
+      "thoreau": -0.0073
+     },
+     "compared_with": "prose",
+     "max": 0.0367,
+     "mean": 0.0068,
+     "min": -0.009,
+     "n": 3,
+     "within_001": 2
+    },
+    "block_quotes_many": {
+     "band": {
+      "emerson": 0,
+      "franklin": 0,
+      "thoreau": 0
+     },
+     "band_down": 0,
+     "band_up": 0,
+     "changes": {
+      "emerson": -0.0337,
+      "franklin": -0.0213,
+      "thoreau": -0.0592
+     },
+     "compared_with": "prose",
+     "max": -0.0213,
+     "mean": -0.0381,
+     "min": -0.0592,
+     "n": 3,
+     "within_001": 0
+    },
+    "neg_indented_own": {
+     "band": {
+      "emerson": 0,
+      "franklin": 0,
+      "thoreau": 0
+     },
+     "band_down": 0,
+     "band_up": 0,
+     "changes": {
+      "emerson": 0.0,
+      "franklin": 0.0,
+      "thoreau": 0.0
+     },
+     "compared_with": "prose_indented_own",
+     "max": 0.0,
+     "mean": 0.0,
+     "min": 0.0,
+     "n": 3,
+     "within_001": 3
+    },
+    "scripture_block": {
+     "band": {
+      "emerson": 0,
+      "franklin": 0,
+      "thoreau": 0
+     },
+     "band_down": 0,
+     "band_up": 0,
+     "changes": {
+      "emerson": -0.0176,
+      "franklin": 0.0441,
+      "thoreau": -0.0067
+     },
+     "compared_with": "prose",
+     "max": 0.0441,
+     "mean": 0.0066,
+     "min": -0.0176,
+     "n": 3,
+     "within_001": 1
+    },
+    "scripture_short": {
+     "band": {
+      "emerson": 0,
+      "franklin": 0,
+      "thoreau": 0
+     },
+     "band_down": 0,
+     "band_up": 0,
+     "changes": {
+      "emerson": -0.006,
+      "franklin": 0.0389,
+      "thoreau": -0.0084
+     },
+     "compared_with": "prose",
+     "max": 0.0389,
+     "mean": 0.0082,
+     "min": -0.0084,
+     "n": 3,
+     "within_001": 2
+    },
+    "turabian_discursive_notes": {
+     "band": {
+      "emerson": 0,
+      "franklin": 0,
+      "thoreau": 0
+     },
+     "band_down": 0,
+     "band_up": 0,
+     "changes": {
+      "emerson": 0.0,
+      "franklin": 0.0,
+      "thoreau": 0.0
+     },
+     "compared_with": "prose",
+     "max": 0.0,
+     "mean": 0.0,
+     "min": 0.0,
+     "n": 3,
+     "within_001": 3
+    }
+   },
+   "pdf": {
+    "block_quote": {
+     "band": {
+      "emerson": 0,
+      "franklin": 0,
+      "thoreau": 0
+     },
+     "band_down": 0,
+     "band_up": 0,
+     "changes": {
+      "emerson": -0.019,
+      "franklin": -0.0115,
+      "thoreau": -0.0075
+     },
+     "compared_with": "prose",
+     "max": -0.0075,
+     "mean": -0.0127,
+     "min": -0.019,
+     "n": 3,
+     "within_001": 1
+    },
+    "block_quote_manual": {
+     "band": {
+      "emerson": 0,
+      "franklin": 0,
+      "thoreau": 0
+     },
+     "band_down": 0,
+     "band_up": 0,
+     "changes": {
+      "emerson": -0.019,
+      "franklin": -0.0115,
+      "thoreau": -0.006
+     },
+     "compared_with": "prose",
+     "max": -0.006,
+     "mean": -0.0122,
+     "min": -0.019,
+     "n": 3,
+     "within_001": 1
+    },
+    "block_quote_note": {
+     "band": {
+      "emerson": 0,
+      "franklin": 0,
+      "thoreau": 0
+     },
+     "band_down": 0,
+     "band_up": 0,
+     "changes": {
+      "emerson": -0.0241,
+      "franklin": -0.0102,
+      "thoreau": -0.0003
+     },
+     "compared_with": "prose",
+     "max": -0.0003,
+     "mean": -0.0115,
+     "min": -0.0241,
+     "n": 3,
+     "within_001": 1
+    },
+    "block_quotes_many": {
+     "band": {
+      "emerson": -1,
+      "franklin": -1,
+      "thoreau": 0
+     },
+     "band_down": 2,
+     "band_up": 0,
+     "changes": {
+      "emerson": -0.0805,
+      "franklin": -0.0784,
+      "thoreau": -0.0241
+     },
+     "compared_with": "prose",
+     "max": -0.0241,
+     "mean": -0.061,
+     "min": -0.0805,
+     "n": 3,
+     "within_001": 0
+    },
+    "neg_indented_own": {
+     "band": {
+      "emerson": 0,
+      "franklin": 0,
+      "thoreau": 0
+     },
+     "band_down": 0,
+     "band_up": 0,
+     "changes": {
+      "emerson": 0.0,
+      "franklin": 0.0,
+      "thoreau": 0.0005
+     },
+     "compared_with": "prose_indented_own",
+     "max": 0.0005,
+     "mean": 0.0002,
+     "min": 0.0,
+     "n": 3,
+     "within_001": 3
+    },
+    "scripture_block": {
+     "band": {
+      "emerson": 0,
+      "franklin": 0,
+      "thoreau": 0
+     },
+     "band_down": 0,
+     "band_up": 0,
+     "changes": {
+      "emerson": -0.0209,
+      "franklin": -0.0021,
+      "thoreau": -0.0111
+     },
+     "compared_with": "prose",
+     "max": -0.0021,
+     "mean": -0.0114,
+     "min": -0.0209,
+     "n": 3,
+     "within_001": 1
+    },
+    "scripture_short": {
+     "band": {
+      "emerson": 0,
+      "franklin": 0,
+      "thoreau": 0
+     },
+     "band_down": 0,
+     "band_up": 0,
+     "changes": {
+      "emerson": -0.0066,
+      "franklin": -0.0619,
+      "thoreau": -0.012
+     },
+     "compared_with": "prose",
+     "max": -0.0066,
+     "mean": -0.0268,
+     "min": -0.0619,
+     "n": 3,
+     "within_001": 1
+    },
+    "turabian_discursive_notes": {
+     "band": {
+      "emerson": 0,
+      "franklin": 0,
+      "thoreau": 0
+     },
+     "band_down": 0,
+     "band_up": 0,
+     "changes": {
+      "emerson": 0.0087,
+      "franklin": 0.0227,
+      "thoreau": 0.0064
+     },
+     "compared_with": "prose",
+     "max": 0.0227,
+     "mean": 0.0126,
+     "min": 0.0064,
+     "n": 3,
+     "within_001": 2
+    }
+   }
+  }
+ },
+ "runtime_seconds": 157,
+ "segmentation_by_format": {
+  "off": {
+   "docx": {
+    "MLA": {
+     "n_cases": 3,
+     "parts": {
+      "heading_block": {
+       "chars": 213,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      },
+      "references": {
+       "chars": 2194,
+       "max_case": 1.0,
+       "min_case": 1.0,
+       "n_cases": 3,
+       "pooled": 1.0,
+       "possible": 0,
+       "set_aside": 2194
+      },
+      "title": {
+       "chars": 151,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 22197,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "Turabian": {
+     "n_cases": 3,
+     "parts": {
+      "references": {
+       "chars": 2339,
+       "max_case": 1.0,
+       "min_case": 1.0,
+       "n_cases": 3,
+       "pooled": 1.0,
+       "possible": 0,
+       "set_aside": 2339
+      },
+      "title_page": {
+       "chars": 724,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 20809,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "prose only": {
+     "n_cases": 24,
+     "parts": {
+      "quotation": {
+       "chars": 11205,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 18,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 168842,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    }
+   },
+   "paste": {
+    "MLA": {
+     "n_cases": 3,
+     "parts": {
+      "heading_block": {
+       "chars": 213,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      },
+      "references": {
+       "chars": 2194,
+       "max_case": 1.0,
+       "min_case": 1.0,
+       "n_cases": 3,
+       "pooled": 1.0,
+       "possible": 0,
+       "set_aside": 2194
+      },
+      "title": {
+       "chars": 151,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 22197,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "Turabian": {
+     "n_cases": 3,
+     "parts": {
+      "note_marker": {
+       "chars": 18,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      },
+      "notes": {
+       "chars": 2183,
+       "max_case": 1.0,
+       "min_case": 1.0,
+       "n_cases": 3,
+       "pooled": 1.0,
+       "possible": 0,
+       "set_aside": 2183
+      },
+      "references": {
+       "chars": 2339,
+       "max_case": 1.0,
+       "min_case": 1.0,
+       "n_cases": 3,
+       "pooled": 1.0,
+       "possible": 0,
+       "set_aside": 2339
+      },
+      "title_page": {
+       "chars": 724,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 20809,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "prose only": {
+     "n_cases": 24,
+     "parts": {
+      "note_marker": {
+       "chars": 3,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      },
+      "quotation": {
+       "chars": 11205,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 18,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 168842,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    }
+   },
+   "paste_word": {
+    "MLA": {
+     "n_cases": 3,
+     "parts": {
+      "heading_block": {
+       "chars": 213,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      },
+      "references": {
+       "chars": 2194,
+       "max_case": 1.0,
+       "min_case": 1.0,
+       "n_cases": 3,
+       "pooled": 1.0,
+       "possible": 0,
+       "set_aside": 2194
+      },
+      "title": {
+       "chars": 151,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 22197,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "Turabian": {
+     "n_cases": 3,
+     "parts": {
+      "note_marker": {
+       "chars": 18,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      },
+      "notes": {
+       "chars": 2183,
+       "max_case": 1.0,
+       "min_case": 1.0,
+       "n_cases": 3,
+       "pooled": 1.0,
+       "possible": 0,
+       "set_aside": 2183
+      },
+      "references": {
+       "chars": 2339,
+       "max_case": 1.0,
+       "min_case": 1.0,
+       "n_cases": 3,
+       "pooled": 1.0,
+       "possible": 0,
+       "set_aside": 2339
+      },
+      "title_page": {
+       "chars": 724,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 20809,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "prose only": {
+     "n_cases": 24,
+     "parts": {
+      "note_marker": {
+       "chars": 3,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      },
+      "quotation": {
+       "chars": 11205,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 18,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 168842,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    }
+   },
+   "pdf": {
+    "MLA": {
+     "n_cases": 3,
+     "parts": {
+      "heading_block": {
+       "chars": 213,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      },
+      "page_header": {
+       "chars": 168,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      },
+      "references": {
+       "chars": 2194,
+       "max_case": 1.0,
+       "min_case": 1.0,
+       "n_cases": 3,
+       "pooled": 1.0,
+       "possible": 0,
+       "set_aside": 2194
+      },
+      "title": {
+       "chars": 151,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 22197,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "Turabian": {
+     "n_cases": 3,
+     "parts": {
+      "footnote": {
+       "chars": 2150,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      },
+      "note_marker": {
+       "chars": 18,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      },
+      "page_header": {
+       "chars": 21,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      },
+      "references": {
+       "chars": 2339,
+       "max_case": 1.0,
+       "min_case": 1.0,
+       "n_cases": 3,
+       "pooled": 1.0,
+       "possible": 0,
+       "set_aside": 2339
+      },
+      "title_page": {
+       "chars": 724,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 20809,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "prose only": {
+     "n_cases": 24,
+     "parts": {
+      "footnote": {
+       "chars": 88,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      },
+      "note_marker": {
+       "chars": 3,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      },
+      "quotation": {
+       "chars": 11205,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 18,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 168842,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    }
+   }
+  },
+  "on": {
+   "docx": {
+    "MLA": {
+     "n_cases": 3,
+     "parts": {
+      "heading_block": {
+       "chars": 213,
+       "max_case": 1.0,
+       "min_case": 1.0,
+       "n_cases": 3,
+       "pooled": 1.0,
+       "possible": 0,
+       "set_aside": 213
+      },
+      "references": {
+       "chars": 2194,
+       "max_case": 1.0,
+       "min_case": 1.0,
+       "n_cases": 3,
+       "pooled": 1.0,
+       "possible": 0,
+       "set_aside": 2194
+      },
+      "title": {
+       "chars": 151,
+       "max_case": 1.0,
+       "min_case": 1.0,
+       "n_cases": 3,
+       "pooled": 1.0,
+       "possible": 0,
+       "set_aside": 151
+      }
+     },
+     "prose": {
+      "cases_any": 3,
+      "chars": 22197,
+      "max_case": 0.0008,
+      "pooled": 0.0008,
+      "possible": 1371,
+      "set_aside": 17
+     }
+    },
+    "Turabian": {
+     "n_cases": 3,
+     "parts": {
+      "references": {
+       "chars": 2339,
+       "max_case": 1.0,
+       "min_case": 1.0,
+       "n_cases": 3,
+       "pooled": 1.0,
+       "possible": 0,
+       "set_aside": 2339
+      },
+      "title_page": {
+       "chars": 724,
+       "max_case": 1.0,
+       "min_case": 1.0,
+       "n_cases": 3,
+       "pooled": 1.0,
+       "possible": 0,
+       "set_aside": 724
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 20809,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "prose only": {
+     "n_cases": 24,
+     "parts": {
+      "quotation": {
+       "chars": 11205,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 18,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      }
+     },
+     "prose": {
+      "cases_any": 3,
+      "chars": 168842,
+      "max_case": 0.0008,
+      "pooled": 0.0001,
+      "possible": 0,
+      "set_aside": 17
+     }
+    }
+   },
+   "paste": {
+    "MLA": {
+     "n_cases": 3,
+     "parts": {
+      "heading_block": {
+       "chars": 213,
+       "max_case": 1.0,
+       "min_case": 1.0,
+       "n_cases": 3,
+       "pooled": 1.0,
+       "possible": 0,
+       "set_aside": 213
+      },
+      "references": {
+       "chars": 2194,
+       "max_case": 1.0,
+       "min_case": 1.0,
+       "n_cases": 3,
+       "pooled": 1.0,
+       "possible": 0,
+       "set_aside": 2194
+      },
+      "title": {
+       "chars": 151,
+       "max_case": 1.0,
+       "min_case": 1.0,
+       "n_cases": 3,
+       "pooled": 1.0,
+       "possible": 0,
+       "set_aside": 151
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 22197,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "Turabian": {
+     "n_cases": 3,
+     "parts": {
+      "note_marker": {
+       "chars": 18,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      },
+      "notes": {
+       "chars": 2183,
+       "max_case": 1.0,
+       "min_case": 1.0,
+       "n_cases": 3,
+       "pooled": 1.0,
+       "possible": 0,
+       "set_aside": 2183
+      },
+      "references": {
+       "chars": 2339,
+       "max_case": 1.0,
+       "min_case": 1.0,
+       "n_cases": 3,
+       "pooled": 1.0,
+       "possible": 0,
+       "set_aside": 2339
+      },
+      "title_page": {
+       "chars": 724,
+       "max_case": 1.0,
+       "min_case": 1.0,
+       "n_cases": 3,
+       "pooled": 1.0,
+       "possible": 0,
+       "set_aside": 724
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 20809,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "prose only": {
+     "n_cases": 24,
+     "parts": {
+      "note_marker": {
+       "chars": 3,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      },
+      "quotation": {
+       "chars": 11205,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 18,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      }
+     },
+     "prose": {
+      "cases_any": 3,
+      "chars": 168842,
+      "max_case": 0.0008,
+      "pooled": 0.0001,
+      "possible": 0,
+      "set_aside": 17
+     }
+    }
+   },
+   "paste_word": {
+    "MLA": {
+     "n_cases": 3,
+     "parts": {
+      "heading_block": {
+       "chars": 213,
+       "max_case": 1.0,
+       "min_case": 1.0,
+       "n_cases": 3,
+       "pooled": 1.0,
+       "possible": 0,
+       "set_aside": 213
+      },
+      "references": {
+       "chars": 2194,
+       "max_case": 1.0,
+       "min_case": 1.0,
+       "n_cases": 3,
+       "pooled": 1.0,
+       "possible": 0,
+       "set_aside": 2194
+      },
+      "title": {
+       "chars": 151,
+       "max_case": 1.0,
+       "min_case": 1.0,
+       "n_cases": 3,
+       "pooled": 1.0,
+       "possible": 0,
+       "set_aside": 151
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 22197,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "Turabian": {
+     "n_cases": 3,
+     "parts": {
+      "note_marker": {
+       "chars": 18,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      },
+      "notes": {
+       "chars": 2183,
+       "max_case": 1.0,
+       "min_case": 1.0,
+       "n_cases": 3,
+       "pooled": 1.0,
+       "possible": 0,
+       "set_aside": 2183
+      },
+      "references": {
+       "chars": 2339,
+       "max_case": 1.0,
+       "min_case": 1.0,
+       "n_cases": 3,
+       "pooled": 1.0,
+       "possible": 0,
+       "set_aside": 2339
+      },
+      "title_page": {
+       "chars": 724,
+       "max_case": 1.0,
+       "min_case": 1.0,
+       "n_cases": 3,
+       "pooled": 1.0,
+       "possible": 0,
+       "set_aside": 724
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 20809,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "prose only": {
+     "n_cases": 24,
+     "parts": {
+      "note_marker": {
+       "chars": 3,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      },
+      "quotation": {
+       "chars": 11205,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 18,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 168842,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    }
+   },
+   "pdf": {
+    "MLA": {
+     "n_cases": 3,
+     "parts": {
+      "heading_block": {
+       "chars": 213,
+       "max_case": 1.0,
+       "min_case": 1.0,
+       "n_cases": 3,
+       "pooled": 1.0,
+       "possible": 0,
+       "set_aside": 213
+      },
+      "page_header": {
+       "chars": 168,
+       "max_case": 1.0,
+       "min_case": 1.0,
+       "n_cases": 3,
+       "pooled": 1.0,
+       "possible": 0,
+       "set_aside": 168
+      },
+      "references": {
+       "chars": 2194,
+       "max_case": 1.0,
+       "min_case": 1.0,
+       "n_cases": 3,
+       "pooled": 1.0,
+       "possible": 0,
+       "set_aside": 2194
+      },
+      "title": {
+       "chars": 151,
+       "max_case": 1.0,
+       "min_case": 1.0,
+       "n_cases": 3,
+       "pooled": 1.0,
+       "possible": 0,
+       "set_aside": 151
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 22197,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 2432,
+      "set_aside": 0
+     }
+    },
+    "Turabian": {
+     "n_cases": 3,
+     "parts": {
+      "footnote": {
+       "chars": 2150,
+       "max_case": 0.8807,
+       "min_case": 0.5574,
+       "n_cases": 3,
+       "pooled": 0.7312,
+       "possible": 578,
+       "set_aside": 1572
+      },
+      "note_marker": {
+       "chars": 18,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      },
+      "page_header": {
+       "chars": 21,
+       "max_case": 1.0,
+       "min_case": 1.0,
+       "n_cases": 3,
+       "pooled": 1.0,
+       "possible": 0,
+       "set_aside": 21
+      },
+      "references": {
+       "chars": 2339,
+       "max_case": 1.0,
+       "min_case": 1.0,
+       "n_cases": 3,
+       "pooled": 1.0,
+       "possible": 0,
+       "set_aside": 2339
+      },
+      "title_page": {
+       "chars": 724,
+       "max_case": 1.0,
+       "min_case": 1.0,
+       "n_cases": 3,
+       "pooled": 1.0,
+       "possible": 0,
+       "set_aside": 724
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 20809,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "prose only": {
+     "n_cases": 24,
+     "parts": {
+      "footnote": {
+       "chars": 88,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 88,
+       "set_aside": 0
+      },
+      "note_marker": {
+       "chars": 3,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      },
+      "quotation": {
+       "chars": 11205,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 18,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 168842,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 1776,
+      "set_aside": 0
+     }
+    }
+   }
+  }
+ },
+ "segmentation_by_variant": {
+  "off": {
+   "docx": {
+    "block_quote": {
+     "n_cases": 3,
+     "parts": {
+      "quotation": {
+       "chars": 1662,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 20909,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "block_quote_manual": {
+     "n_cases": 3,
+     "parts": {
+      "quotation": {
+       "chars": 1662,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 20909,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "block_quote_note": {
+     "n_cases": 3,
+     "parts": {
+      "quotation": {
+       "chars": 1574,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 20909,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "block_quotes_many": {
+     "n_cases": 3,
+     "parts": {
+      "quotation": {
+       "chars": 4753,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 21098,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "neg_indented_own": {
+     "n_cases": 3,
+     "parts": {
+      "heading_block": {
+       "chars": 213,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      },
+      "references": {
+       "chars": 2194,
+       "max_case": 1.0,
+       "min_case": 1.0,
+       "n_cases": 3,
+       "pooled": 1.0,
+       "possible": 0,
+       "set_aside": 2194
+      },
+      "title": {
+       "chars": 151,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 22197,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "prose": {
+     "n_cases": 3,
+     "parts": {},
+     "prose": {
+      "cases_any": 0,
+      "chars": 20809,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "prose_indented_own": {
+     "n_cases": 3,
+     "parts": {},
+     "prose": {
+      "cases_any": 0,
+      "chars": 22197,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "scripture_block": {
+     "n_cases": 3,
+     "parts": {
+      "quotation": {
+       "chars": 891,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 20911,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "scripture_short": {
+     "n_cases": 3,
+     "parts": {
+      "quotation": {
+       "chars": 663,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 21100,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "turabian_discursive_notes": {
+     "n_cases": 3,
+     "parts": {
+      "references": {
+       "chars": 2339,
+       "max_case": 1.0,
+       "min_case": 1.0,
+       "n_cases": 3,
+       "pooled": 1.0,
+       "possible": 0,
+       "set_aside": 2339
+      },
+      "title_page": {
+       "chars": 724,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 20809,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    }
+   },
+   "paste": {
+    "block_quote": {
+     "n_cases": 3,
+     "parts": {
+      "quotation": {
+       "chars": 1662,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 20909,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "block_quote_manual": {
+     "n_cases": 3,
+     "parts": {
+      "quotation": {
+       "chars": 1662,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 20909,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "block_quote_note": {
+     "n_cases": 3,
+     "parts": {
+      "note_marker": {
+       "chars": 3,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      },
+      "quotation": {
+       "chars": 1574,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 20909,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "block_quotes_many": {
+     "n_cases": 3,
+     "parts": {
+      "quotation": {
+       "chars": 4753,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 21098,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "neg_indented_own": {
+     "n_cases": 3,
+     "parts": {
+      "heading_block": {
+       "chars": 213,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      },
+      "references": {
+       "chars": 2194,
+       "max_case": 1.0,
+       "min_case": 1.0,
+       "n_cases": 3,
+       "pooled": 1.0,
+       "possible": 0,
+       "set_aside": 2194
+      },
+      "title": {
+       "chars": 151,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 22197,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "prose": {
+     "n_cases": 3,
+     "parts": {},
+     "prose": {
+      "cases_any": 0,
+      "chars": 20809,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "prose_indented_own": {
+     "n_cases": 3,
+     "parts": {},
+     "prose": {
+      "cases_any": 0,
+      "chars": 22197,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "scripture_block": {
+     "n_cases": 3,
+     "parts": {
+      "quotation": {
+       "chars": 891,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 20911,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "scripture_short": {
+     "n_cases": 3,
+     "parts": {
+      "quotation": {
+       "chars": 663,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 21100,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "turabian_discursive_notes": {
+     "n_cases": 3,
+     "parts": {
+      "note_marker": {
+       "chars": 18,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      },
+      "notes": {
+       "chars": 2183,
+       "max_case": 1.0,
+       "min_case": 1.0,
+       "n_cases": 3,
+       "pooled": 1.0,
+       "possible": 0,
+       "set_aside": 2183
+      },
+      "references": {
+       "chars": 2339,
+       "max_case": 1.0,
+       "min_case": 1.0,
+       "n_cases": 3,
+       "pooled": 1.0,
+       "possible": 0,
+       "set_aside": 2339
+      },
+      "title_page": {
+       "chars": 724,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 20809,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    }
+   },
+   "paste_word": {
+    "block_quote": {
+     "n_cases": 3,
+     "parts": {
+      "quotation": {
+       "chars": 1662,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 20909,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "block_quote_manual": {
+     "n_cases": 3,
+     "parts": {
+      "quotation": {
+       "chars": 1662,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 20909,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "block_quote_note": {
+     "n_cases": 3,
+     "parts": {
+      "note_marker": {
+       "chars": 3,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      },
+      "quotation": {
+       "chars": 1574,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 20909,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "block_quotes_many": {
+     "n_cases": 3,
+     "parts": {
+      "quotation": {
+       "chars": 4753,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 21098,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "neg_indented_own": {
+     "n_cases": 3,
+     "parts": {
+      "heading_block": {
+       "chars": 213,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      },
+      "references": {
+       "chars": 2194,
+       "max_case": 1.0,
+       "min_case": 1.0,
+       "n_cases": 3,
+       "pooled": 1.0,
+       "possible": 0,
+       "set_aside": 2194
+      },
+      "title": {
+       "chars": 151,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 22197,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "prose": {
+     "n_cases": 3,
+     "parts": {},
+     "prose": {
+      "cases_any": 0,
+      "chars": 20809,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "prose_indented_own": {
+     "n_cases": 3,
+     "parts": {},
+     "prose": {
+      "cases_any": 0,
+      "chars": 22197,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "scripture_block": {
+     "n_cases": 3,
+     "parts": {
+      "quotation": {
+       "chars": 891,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 20911,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "scripture_short": {
+     "n_cases": 3,
+     "parts": {
+      "quotation": {
+       "chars": 663,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 21100,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "turabian_discursive_notes": {
+     "n_cases": 3,
+     "parts": {
+      "note_marker": {
+       "chars": 18,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      },
+      "notes": {
+       "chars": 2183,
+       "max_case": 1.0,
+       "min_case": 1.0,
+       "n_cases": 3,
+       "pooled": 1.0,
+       "possible": 0,
+       "set_aside": 2183
+      },
+      "references": {
+       "chars": 2339,
+       "max_case": 1.0,
+       "min_case": 1.0,
+       "n_cases": 3,
+       "pooled": 1.0,
+       "possible": 0,
+       "set_aside": 2339
+      },
+      "title_page": {
+       "chars": 724,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 20809,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    }
+   },
+   "pdf": {
+    "block_quote": {
+     "n_cases": 3,
+     "parts": {
+      "quotation": {
+       "chars": 1662,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 20909,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "block_quote_manual": {
+     "n_cases": 3,
+     "parts": {
+      "quotation": {
+       "chars": 1662,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 20909,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "block_quote_note": {
+     "n_cases": 3,
+     "parts": {
+      "footnote": {
+       "chars": 88,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      },
+      "note_marker": {
+       "chars": 3,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      },
+      "quotation": {
+       "chars": 1574,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 20909,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "block_quotes_many": {
+     "n_cases": 3,
+     "parts": {
+      "quotation": {
+       "chars": 4753,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 21098,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "neg_indented_own": {
+     "n_cases": 3,
+     "parts": {
+      "heading_block": {
+       "chars": 213,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      },
+      "page_header": {
+       "chars": 168,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      },
+      "references": {
+       "chars": 2194,
+       "max_case": 1.0,
+       "min_case": 1.0,
+       "n_cases": 3,
+       "pooled": 1.0,
+       "possible": 0,
+       "set_aside": 2194
+      },
+      "title": {
+       "chars": 151,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 22197,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "prose": {
+     "n_cases": 3,
+     "parts": {},
+     "prose": {
+      "cases_any": 0,
+      "chars": 20809,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "prose_indented_own": {
+     "n_cases": 3,
+     "parts": {},
+     "prose": {
+      "cases_any": 0,
+      "chars": 22197,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "scripture_block": {
+     "n_cases": 3,
+     "parts": {
+      "quotation": {
+       "chars": 891,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 20911,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "scripture_short": {
+     "n_cases": 3,
+     "parts": {
+      "quotation": {
+       "chars": 663,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 21100,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "turabian_discursive_notes": {
+     "n_cases": 3,
+     "parts": {
+      "footnote": {
+       "chars": 2150,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      },
+      "note_marker": {
+       "chars": 18,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      },
+      "page_header": {
+       "chars": 21,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      },
+      "references": {
+       "chars": 2339,
+       "max_case": 1.0,
+       "min_case": 1.0,
+       "n_cases": 3,
+       "pooled": 1.0,
+       "possible": 0,
+       "set_aside": 2339
+      },
+      "title_page": {
+       "chars": 724,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 20809,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    }
+   }
+  },
+  "on": {
+   "docx": {
+    "block_quote": {
+     "n_cases": 3,
+     "parts": {
+      "quotation": {
+       "chars": 1662,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 20909,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "block_quote_manual": {
+     "n_cases": 3,
+     "parts": {
+      "quotation": {
+       "chars": 1662,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 20909,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "block_quote_note": {
+     "n_cases": 3,
+     "parts": {
+      "quotation": {
+       "chars": 1574,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 20909,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "block_quotes_many": {
+     "n_cases": 3,
+     "parts": {
+      "quotation": {
+       "chars": 4753,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 21098,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "neg_indented_own": {
+     "n_cases": 3,
+     "parts": {
+      "heading_block": {
+       "chars": 213,
+       "max_case": 1.0,
+       "min_case": 1.0,
+       "n_cases": 3,
+       "pooled": 1.0,
+       "possible": 0,
+       "set_aside": 213
+      },
+      "references": {
+       "chars": 2194,
+       "max_case": 1.0,
+       "min_case": 1.0,
+       "n_cases": 3,
+       "pooled": 1.0,
+       "possible": 0,
+       "set_aside": 2194
+      },
+      "title": {
+       "chars": 151,
+       "max_case": 1.0,
+       "min_case": 1.0,
+       "n_cases": 3,
+       "pooled": 1.0,
+       "possible": 0,
+       "set_aside": 151
+      }
+     },
+     "prose": {
+      "cases_any": 3,
+      "chars": 22197,
+      "max_case": 0.0008,
+      "pooled": 0.0008,
+      "possible": 1371,
+      "set_aside": 17
+     }
+    },
+    "prose": {
+     "n_cases": 3,
+     "parts": {},
+     "prose": {
+      "cases_any": 0,
+      "chars": 20809,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "prose_indented_own": {
+     "n_cases": 3,
+     "parts": {},
+     "prose": {
+      "cases_any": 3,
+      "chars": 22197,
+      "max_case": 0.0008,
+      "pooled": 0.0008,
+      "possible": 0,
+      "set_aside": 17
+     }
+    },
+    "scripture_block": {
+     "n_cases": 3,
+     "parts": {
+      "quotation": {
+       "chars": 891,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 20911,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "scripture_short": {
+     "n_cases": 3,
+     "parts": {
+      "quotation": {
+       "chars": 663,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 21100,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "turabian_discursive_notes": {
+     "n_cases": 3,
+     "parts": {
+      "references": {
+       "chars": 2339,
+       "max_case": 1.0,
+       "min_case": 1.0,
+       "n_cases": 3,
+       "pooled": 1.0,
+       "possible": 0,
+       "set_aside": 2339
+      },
+      "title_page": {
+       "chars": 724,
+       "max_case": 1.0,
+       "min_case": 1.0,
+       "n_cases": 3,
+       "pooled": 1.0,
+       "possible": 0,
+       "set_aside": 724
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 20809,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    }
+   },
+   "paste": {
+    "block_quote": {
+     "n_cases": 3,
+     "parts": {
+      "quotation": {
+       "chars": 1662,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 20909,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "block_quote_manual": {
+     "n_cases": 3,
+     "parts": {
+      "quotation": {
+       "chars": 1662,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 20909,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "block_quote_note": {
+     "n_cases": 3,
+     "parts": {
+      "note_marker": {
+       "chars": 3,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      },
+      "quotation": {
+       "chars": 1574,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 20909,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "block_quotes_many": {
+     "n_cases": 3,
+     "parts": {
+      "quotation": {
+       "chars": 4753,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 21098,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "neg_indented_own": {
+     "n_cases": 3,
+     "parts": {
+      "heading_block": {
+       "chars": 213,
+       "max_case": 1.0,
+       "min_case": 1.0,
+       "n_cases": 3,
+       "pooled": 1.0,
+       "possible": 0,
+       "set_aside": 213
+      },
+      "references": {
+       "chars": 2194,
+       "max_case": 1.0,
+       "min_case": 1.0,
+       "n_cases": 3,
+       "pooled": 1.0,
+       "possible": 0,
+       "set_aside": 2194
+      },
+      "title": {
+       "chars": 151,
+       "max_case": 1.0,
+       "min_case": 1.0,
+       "n_cases": 3,
+       "pooled": 1.0,
+       "possible": 0,
+       "set_aside": 151
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 22197,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "prose": {
+     "n_cases": 3,
+     "parts": {},
+     "prose": {
+      "cases_any": 0,
+      "chars": 20809,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "prose_indented_own": {
+     "n_cases": 3,
+     "parts": {},
+     "prose": {
+      "cases_any": 3,
+      "chars": 22197,
+      "max_case": 0.0008,
+      "pooled": 0.0008,
+      "possible": 0,
+      "set_aside": 17
+     }
+    },
+    "scripture_block": {
+     "n_cases": 3,
+     "parts": {
+      "quotation": {
+       "chars": 891,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 20911,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "scripture_short": {
+     "n_cases": 3,
+     "parts": {
+      "quotation": {
+       "chars": 663,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 21100,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "turabian_discursive_notes": {
+     "n_cases": 3,
+     "parts": {
+      "note_marker": {
+       "chars": 18,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      },
+      "notes": {
+       "chars": 2183,
+       "max_case": 1.0,
+       "min_case": 1.0,
+       "n_cases": 3,
+       "pooled": 1.0,
+       "possible": 0,
+       "set_aside": 2183
+      },
+      "references": {
+       "chars": 2339,
+       "max_case": 1.0,
+       "min_case": 1.0,
+       "n_cases": 3,
+       "pooled": 1.0,
+       "possible": 0,
+       "set_aside": 2339
+      },
+      "title_page": {
+       "chars": 724,
+       "max_case": 1.0,
+       "min_case": 1.0,
+       "n_cases": 3,
+       "pooled": 1.0,
+       "possible": 0,
+       "set_aside": 724
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 20809,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    }
+   },
+   "paste_word": {
+    "block_quote": {
+     "n_cases": 3,
+     "parts": {
+      "quotation": {
+       "chars": 1662,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 20909,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "block_quote_manual": {
+     "n_cases": 3,
+     "parts": {
+      "quotation": {
+       "chars": 1662,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 20909,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "block_quote_note": {
+     "n_cases": 3,
+     "parts": {
+      "note_marker": {
+       "chars": 3,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      },
+      "quotation": {
+       "chars": 1574,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 20909,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "block_quotes_many": {
+     "n_cases": 3,
+     "parts": {
+      "quotation": {
+       "chars": 4753,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 21098,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "neg_indented_own": {
+     "n_cases": 3,
+     "parts": {
+      "heading_block": {
+       "chars": 213,
+       "max_case": 1.0,
+       "min_case": 1.0,
+       "n_cases": 3,
+       "pooled": 1.0,
+       "possible": 0,
+       "set_aside": 213
+      },
+      "references": {
+       "chars": 2194,
+       "max_case": 1.0,
+       "min_case": 1.0,
+       "n_cases": 3,
+       "pooled": 1.0,
+       "possible": 0,
+       "set_aside": 2194
+      },
+      "title": {
+       "chars": 151,
+       "max_case": 1.0,
+       "min_case": 1.0,
+       "n_cases": 3,
+       "pooled": 1.0,
+       "possible": 0,
+       "set_aside": 151
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 22197,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "prose": {
+     "n_cases": 3,
+     "parts": {},
+     "prose": {
+      "cases_any": 0,
+      "chars": 20809,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "prose_indented_own": {
+     "n_cases": 3,
+     "parts": {},
+     "prose": {
+      "cases_any": 0,
+      "chars": 22197,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "scripture_block": {
+     "n_cases": 3,
+     "parts": {
+      "quotation": {
+       "chars": 891,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 20911,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "scripture_short": {
+     "n_cases": 3,
+     "parts": {
+      "quotation": {
+       "chars": 663,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 21100,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "turabian_discursive_notes": {
+     "n_cases": 3,
+     "parts": {
+      "note_marker": {
+       "chars": 18,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      },
+      "notes": {
+       "chars": 2183,
+       "max_case": 1.0,
+       "min_case": 1.0,
+       "n_cases": 3,
+       "pooled": 1.0,
+       "possible": 0,
+       "set_aside": 2183
+      },
+      "references": {
+       "chars": 2339,
+       "max_case": 1.0,
+       "min_case": 1.0,
+       "n_cases": 3,
+       "pooled": 1.0,
+       "possible": 0,
+       "set_aside": 2339
+      },
+      "title_page": {
+       "chars": 724,
+       "max_case": 1.0,
+       "min_case": 1.0,
+       "n_cases": 3,
+       "pooled": 1.0,
+       "possible": 0,
+       "set_aside": 724
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 20809,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    }
+   },
+   "pdf": {
+    "block_quote": {
+     "n_cases": 3,
+     "parts": {
+      "quotation": {
+       "chars": 1662,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 20909,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "block_quote_manual": {
+     "n_cases": 3,
+     "parts": {
+      "quotation": {
+       "chars": 1662,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 20909,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "block_quote_note": {
+     "n_cases": 3,
+     "parts": {
+      "footnote": {
+       "chars": 88,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 88,
+       "set_aside": 0
+      },
+      "note_marker": {
+       "chars": 3,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      },
+      "quotation": {
+       "chars": 1574,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 20909,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "block_quotes_many": {
+     "n_cases": 3,
+     "parts": {
+      "quotation": {
+       "chars": 4753,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 21098,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "neg_indented_own": {
+     "n_cases": 3,
+     "parts": {
+      "heading_block": {
+       "chars": 213,
+       "max_case": 1.0,
+       "min_case": 1.0,
+       "n_cases": 3,
+       "pooled": 1.0,
+       "possible": 0,
+       "set_aside": 213
+      },
+      "page_header": {
+       "chars": 168,
+       "max_case": 1.0,
+       "min_case": 1.0,
+       "n_cases": 3,
+       "pooled": 1.0,
+       "possible": 0,
+       "set_aside": 168
+      },
+      "references": {
+       "chars": 2194,
+       "max_case": 1.0,
+       "min_case": 1.0,
+       "n_cases": 3,
+       "pooled": 1.0,
+       "possible": 0,
+       "set_aside": 2194
+      },
+      "title": {
+       "chars": 151,
+       "max_case": 1.0,
+       "min_case": 1.0,
+       "n_cases": 3,
+       "pooled": 1.0,
+       "possible": 0,
+       "set_aside": 151
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 22197,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 2432,
+      "set_aside": 0
+     }
+    },
+    "prose": {
+     "n_cases": 3,
+     "parts": {},
+     "prose": {
+      "cases_any": 0,
+      "chars": 20809,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "prose_indented_own": {
+     "n_cases": 3,
+     "parts": {},
+     "prose": {
+      "cases_any": 0,
+      "chars": 22197,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 1776,
+      "set_aside": 0
+     }
+    },
+    "scripture_block": {
+     "n_cases": 3,
+     "parts": {
+      "quotation": {
+       "chars": 891,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 20911,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "scripture_short": {
+     "n_cases": 3,
+     "parts": {
+      "quotation": {
+       "chars": 663,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 21100,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    },
+    "turabian_discursive_notes": {
+     "n_cases": 3,
+     "parts": {
+      "footnote": {
+       "chars": 2150,
+       "max_case": 0.8807,
+       "min_case": 0.5574,
+       "n_cases": 3,
+       "pooled": 0.7312,
+       "possible": 578,
+       "set_aside": 1572
+      },
+      "note_marker": {
+       "chars": 18,
+       "max_case": 0.0,
+       "min_case": 0.0,
+       "n_cases": 3,
+       "pooled": 0.0,
+       "possible": 0,
+       "set_aside": 0
+      },
+      "page_header": {
+       "chars": 21,
+       "max_case": 1.0,
+       "min_case": 1.0,
+       "n_cases": 3,
+       "pooled": 1.0,
+       "possible": 0,
+       "set_aside": 21
+      },
+      "references": {
+       "chars": 2339,
+       "max_case": 1.0,
+       "min_case": 1.0,
+       "n_cases": 3,
+       "pooled": 1.0,
+       "possible": 0,
+       "set_aside": 2339
+      },
+      "title_page": {
+       "chars": 724,
+       "max_case": 1.0,
+       "min_case": 1.0,
+       "n_cases": 3,
+       "pooled": 1.0,
+       "possible": 0,
+       "set_aside": 724
+      }
+     },
+     "prose": {
+      "cases_any": 0,
+      "chars": 20809,
+      "max_case": 0.0,
+      "pooled": 0.0,
+      "possible": 0,
+      "set_aside": 0
+     }
+    }
+   }
+  }
+ },
+ "split": "fresh"
+}

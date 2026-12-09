@@ -31,21 +31,37 @@ rows also count each part's characters listed as ``possible`` by
 The hold-out run refuses to run again once ``summary_holdout.json`` exists.
 
 Quotations (``--cases quotes``) read ``cases_quotes.jsonl.xz`` and write
-``*_quotes`` files. Each segmentation row also says, per true kind, how many
-characters the engine did not measure (``measured_out``, which counts what the
-citation cleaner removes as well as what the splitter sets aside), and carries
-``vector_sha256`` of the 109 measurements. ``--split fresh`` is the three fresh
-authors: it writes ``summary_fresh_quotes_after.json`` once and refuses to run
-when that file exists. ``--hashes-only`` writes only
-``hashes_<split>_quotes_before.json`` (record id, flag, hash; no reading, only a
-count is printed), so the fresh authors' "before" can be pinned unseen.
-``--no-guard`` turns the block-quote guard off in each worker (a no-op until
-``original.features.block_quotes`` exists).
+``*_quotes`` files; with ``--after`` they read ``cases_quotes_after.jsonl.xz``
+(``make_cases.py --quotes --reextract``) and write ``*_quotes_after`` files.
+Each segmentation row also says, per true kind, how many characters the
+engine did not measure (``measured_out``, which counts what the citation
+cleaner removes as well as what the splitter sets aside) and how many lie in a
+block quote that counts toward the habit (``counted``,
+``block_quotes.counted_ranges``), and carries ``vector_sha256`` of the 109
+measurements. An after-run's summary carries the README's ``criteria``: no
+true prose in a counted quote, and every record that is not a .docx hashing
+as before (``rows_<split>_quotes.json``, or the pinned
+``hashes_<split>_quotes_before.json``). Hashes are made in pool workers set up
+by ``_hash_init``, or inline set up the same way (``_as_worker``).
+
+``--split fresh`` is the three fresh authors: it runs only with ``--after``
+and without ``--segment-only`` or ``--no-guard``, writes
+``summary_fresh_quotes_after.json`` once and refuses to run when that file
+exists. ``--hashes-only`` writes only ``hashes_<split>_quotes_before.json``
+(record id, flag, hash; no reading, only a count is printed), so the fresh
+authors' "before" can be pinned unseen. ``--no-guard`` turns the block-quote
+guard off in each worker and writes ``*_no_guard`` files.
+
+``--transition`` (dev) scores each author's block_quote .docx, read today,
+against four past papers that each carry a King James block quote as a plain
+paragraph (the shape a .docx read before quote facts has), with the splitter
+off, and on with the guard on and off: ``summary_dev_transition.json``.
 """
 
 from __future__ import annotations
 
 import argparse
+import contextlib
 import copy
 import datetime
 import hashlib
@@ -180,6 +196,9 @@ def segment(rec: dict, flag: str, with_hash: bool = False) -> dict:
         # also drops what the citation cleaner removes after the splitter.
         measured = evidence._kept_cached(text)
         vector_sha = _vector_sha256(text) if with_hash else None
+        # The block quotes that count toward the habit (criterion 1 of the
+        # fresh-author run reads the true prose inside them).
+        counted_ranges = _counted_ranges(text) if with_hash else None
     aside = [True] * len(text)
     for a, b in kept:
         aside[a:b] = [False] * (b - a)
@@ -224,7 +243,7 @@ def segment(rec: dict, flag: str, with_hash: bool = False) -> dict:
         "set_aside": out,
         "measured_out": measured_out,
         "possible": possible,
-        "page_breaks": len(re.findall(r"(?m)^\x1f{1,2}$", text)),
+        "page_breaks": len(MC.PAGE_BREAK.findall(text)),
         "product_kind": confusion,
         "prose_set_aside_examples": _runs(
             text, aside, labels, lambda i: aside[i] and labels[i] == "prose"
@@ -235,7 +254,26 @@ def segment(rec: dict, flag: str, with_hash: bool = False) -> dict:
     }
     if vector_sha is not None:
         row["vector_sha256"] = vector_sha
+    if counted_ranges is not None:
+        inside = [False] * len(text)
+        for a, b in counted_ranges:
+            inside[a:b] = [True] * (min(b, len(text)) - a)
+        counted: dict[str, int] = {}
+        for ch, k, x in zip(text, labels, inside, strict=True):
+            if x and not ch.isspace():
+                counted[k] = counted.get(k, 0) + 1
+        row["counted"] = counted
     return row
+
+
+def _counted_ranges(text: str) -> list[tuple[int, int]]:
+    """``block_quotes.counted_ranges`` under the measurement in force: the
+    stored-text ranges of the block quotes that leave the measured prose and
+    count toward the block-quote habit (always none with the splitter off, and
+    for any text not read from a .docx with facts)."""
+    from original.features import block_quotes
+
+    return block_quotes.counted_ranges(text)
 
 
 # ── Quotation helpers (workers) ──────────────────────────────────────────────
@@ -263,11 +301,47 @@ def _hash_init(no_guard: bool) -> None:
     _set_guard(no_guard)
 
 
+@contextlib.contextmanager
+def _as_worker(no_guard: bool):
+    """This process set up as a pool worker is (``_hash_init``: ``PILOT_ENV``,
+    no ``sentence_transformers``, quiet logging, the guard switch), and put
+    back as it was afterwards. So a measurement made inline (``--workers 1``)
+    is made under the same environment as one made in the pool, and a vector
+    hash from either can be compared with the other."""
+    import logging
+
+    env = dict(os.environ)
+    missing = object()
+    st = sys.modules.get("sentence_transformers", missing)
+    level = logging.root.manager.disable
+    # Nothing of ``original`` is imported here before ``_hash_init``, as in a
+    # fresh pool worker; the guard module, if already loaded, gets its switch
+    # back (a module loaded only now starts with it on).
+    bq = sys.modules.get("original.features.block_quotes")
+    guard = bq.GUARD if bq is not None else True
+    _hash_init(no_guard)
+    try:
+        yield
+    finally:
+        os.environ.clear()
+        os.environ.update(env)
+        if st is missing:
+            sys.modules.pop("sentence_transformers", None)
+        else:
+            sys.modules["sentence_transformers"] = st
+        logging.disable(level)
+        bq = sys.modules.get("original.features.block_quotes")
+        if bq is not None:
+            bq.GUARD = guard
+
+
 def _map(fn, items: list, workers: int) -> list:
     """``fn`` over ``items``, in order; in a pool of ``workers`` processes when
-    there are several (a run of ``run.py`` as a script), else inline."""
+    there are several (a run of ``run.py`` as a script), else inline, set up
+    as a pool worker is (``_as_worker``)."""
     if workers <= 1 or len(items) <= 1:
-        return [fn(i) for i in items]
+        with _as_worker(NO_GUARD[0]):
+            return [fn(i) for i in items]
     with mp.get_context("spawn").Pool(
         workers, initializer=_hash_init, initargs=(NO_GUARD[0],)
     ) as pool:
@@ -370,7 +444,10 @@ def code_hash() -> str:
 def _task_key(task: tuple[str, list[str], list[dict]]) -> str:
     author, baselines, recs = task
     shas = [[r["sha256"], r.get("sha256_on")] for r in recs]
-    h = hashlib.sha256(json.dumps([code_hash(), PILOT_ENV, baselines, shas]).encode())
+    key = [code_hash(), PILOT_ENV, baselines, shas]
+    if NO_GUARD[0]:  # a --no-guard score is never served to a guarded run
+        key.append("no_guard")
+    h = hashlib.sha256(json.dumps(key).encode())
     return f"{author}_{recs[0]['input']}_{h.hexdigest()[:16]}"
 
 
@@ -418,6 +495,9 @@ def _score_task(task: tuple[str, list[str], list[dict]]) -> list[dict]:
                     "action": d["recommendation"]["action"],
                     "measurement": used,
                     "words": len(text.split()),
+                    # The block-quote habit left out of this comparison
+                    # (present in the response only when true).
+                    "quote_guard_applied": bool(d.get("quote_guard_applied", False)),
                 }
             )
     os.environ["MATTER_SPLITTER_ENABLED"] = "0"
@@ -436,6 +516,174 @@ def _determinism_check(baselines: dict, recs: list[dict]) -> dict:
         "identical": same,
         "deviations": [x["deviation"] for x in a + b],
     }
+
+
+# ── Transition scenario (``--transition``) ──────────────────────────────────
+
+# The new papers scored against the transition past papers: the block_quote
+# .docx read today (its quote counted), the same file as read before quote
+# facts were kept (quote measured as prose), and the prose-only .docx read
+# today (nothing counted, so the guard has nothing to do).
+TRANSITION_NEW = (
+    ("block_quote", "after"),
+    ("block_quote", "before"),
+    ("prose", "after"),
+)
+ARMS = ("guard", "no_guard")
+
+
+def _transition_task(task: tuple[str, list[str], list[tuple[str, str, str]]]) -> list[dict]:
+    """One author: four past papers that each carry a King James block quote
+    as a plain paragraph (``make_cases.transition_baselines``, the pre-facts
+    shape), and each new paper scored with the splitter off, and on with the
+    block-quote guard on and off (``block_quotes.GUARD``, switched here
+    between scores). Each score on a fresh copy of the student, as in the
+    main run; the first new paper is scored twice under the guard as a
+    determinism check."""
+    from original.features import block_quotes
+
+    if "client" not in _W:
+        _worker_init()
+    author, past, news = task
+    base = _base(f"transition_{author}", past)
+    c = _W["client"]
+    rows = []
+    plan = [("off", "guard")] + [("on", arm) for arm in ARMS] + [("on", "guard")]
+    for n, (variant, read, text) in enumerate(news):
+        for k, (flag, arm) in enumerate(plan):
+            if k == len(plan) - 1 and n:
+                continue  # the repeat is for the first new paper only
+            os.environ["MATTER_SPLITTER_ENABLED"] = "1" if flag == "on" else "0"
+            block_quotes.GUARD = arm == "guard"
+            sid = _clone(base)
+            r = c.post(f"/students/{sid}/score", json={"text": text, "submission_id": f"{sid}_s"})
+            assert r.status_code == 200, (author, variant, read, r.status_code, r.text[:300])
+            d = r.json()
+            _repo_delete(sid)
+            used = (d.get("measurement") or {}).get("used", "v1")
+            assert used == MEASUREMENT[flag], (author, variant, flag, d.get("measurement"))
+            rows.append(
+                {
+                    "author": author,
+                    "new": f"{variant}/docx/{read}",
+                    "flag": flag,
+                    "arm": arm,
+                    "repeat": k == len(plan) - 1,
+                    "deviation": d["authorship"]["deviation_score"],
+                    "action": d["recommendation"]["action"],
+                    "measurement": used,
+                    "quote_guard_applied": bool(d.get("quote_guard_applied", False)),
+                    "unmeasured_features": d.get("unmeasured_features"),
+                    "block_quote_rate": d["feature_vector"].get("block_quote_rate"),
+                    "past_block_quote_rate": d["baseline_vector"].get("block_quote_rate"),
+                }
+            )
+    block_quotes.GUARD = True
+    os.environ["MATTER_SPLITTER_ENABLED"] = "0"
+    return rows
+
+
+def transition_summary(rows: list[dict]) -> dict:
+    """Per author and new paper: the deviation and action splitter off, and
+    on with the guard on and off; the jump the guard prevents (off minus on);
+    and for the counted-quote paper, today's reading against the same file
+    read before quote facts were kept."""
+    main = [r for r in rows if not r["repeat"]]
+    by = {(r["author"], r["new"], r["flag"], r["arm"]): r for r in main}
+    out: dict = {"per_author": {}, "by_new": {}}
+    for a in sorted({r["author"] for r in main}):
+        pa = out["per_author"].setdefault(a, {})
+        for new in sorted({r["new"] for r in main}):
+            off = by[(a, new, "off", "guard")]
+            on, raw = (by[(a, new, "on", arm)] for arm in ARMS)
+            pa[new] = {
+                "off": round(off["deviation"], 4),
+                "guard": round(on["deviation"], 4),
+                "no_guard": round(raw["deviation"], 4),
+                "jump": round(raw["deviation"] - on["deviation"], 4),
+                "band_guard": on["action"],
+                "band_no_guard": raw["action"],
+                "band_step": BAND[raw["action"]] - BAND[on["action"]],
+                "quote_guard_applied": on["quote_guard_applied"],
+                "block_quote_rate": on["block_quote_rate"],
+                "past_block_quote_rate": on["past_block_quote_rate"],
+            }
+    for new in sorted({r["new"] for r in main}):
+        cells = [out["per_author"][a][new] for a in out["per_author"]]
+        jumps = [c["jump"] for c in cells]
+        out["by_new"][new] = {
+            "n": len(cells),
+            "mean_jump": round(statistics.mean(jumps), 4),
+            "min_jump": min(jumps),
+            "max_jump": max(jumps),
+            "band_up_without_guard": sum(c["band_step"] > 0 for c in cells),
+            "band_down_without_guard": sum(c["band_step"] < 0 for c in cells),
+            "guard_applied": sum(c["quote_guard_applied"] for c in cells),
+            "mean_guard": round(statistics.mean(c["guard"] for c in cells), 4),
+            "mean_no_guard": round(statistics.mean(c["no_guard"] for c in cells), 4),
+            "mean_off": round(statistics.mean(c["off"] for c in cells), 4),
+        }
+    after, before = "block_quote/docx/after", "block_quote/docx/before"
+    if after in out["by_new"] and before in out["by_new"]:
+        diffs = {
+            a: round(pa[after]["guard"] - pa[before]["guard"], 4)
+            for a, pa in out["per_author"].items()
+        }
+        out["after_minus_before_with_guard"] = {
+            "per_author": diffs,
+            "mean": round(statistics.mean(diffs.values()), 4),
+        }
+    repeats = [r for r in rows if r["repeat"]]
+    out["determinism"] = {
+        "repeats": len(repeats),
+        "identical": all(
+            r["deviation"] == by[(r["author"], r["new"], r["flag"], r["arm"])]["deviation"]
+            for r in repeats
+        ),
+    }
+    return out
+
+
+def transition(workers: int) -> None:
+    """``--transition``: the dev authors' block_quote .docx against past papers
+    whose block quotes were read before quote facts were kept, the guard on
+    and off. Writes ``summary_dev_transition.json``."""
+    t0 = time.time()
+    meta, after = load("dev", "cases_quotes_after.jsonl.xz")
+    _, before = load("dev", "cases_quotes.jsonl.xz")
+    texts = {("after", r["case_id"]): r["text"] for r in after}
+    texts.update({("before", r["case_id"]): r["text"] for r in before})
+    tasks = []
+    for a in sorted({r["author"] for r in after}):
+        news = [(v, read, texts[(read, f"{a}/{v}/docx")]) for v, read in TRANSITION_NEW]
+        tasks.append((a, MC.transition_baselines(a), news))
+    rows: list[dict] = []
+    with mp.get_context("spawn").Pool(workers, initializer=_set_guard, initargs=(False,)) as pool:
+        for k, part in enumerate(pool.imap_unordered(_transition_task, tasks), 1):
+            rows += part
+            print(f"scored {k}/{len(tasks)} authors ({time.time() - t0:.0f}s)", flush=True)
+    rows.sort(key=lambda r: (r["author"], r["new"], r["flag"], r["arm"], r["repeat"]))
+    summary = {
+        "split": "dev",
+        "authors": sorted({r["author"] for r in rows}),
+        "commit": subprocess.run(
+            ["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True
+        ).stdout.strip(),
+        "code_hash": code_hash(),
+        "flags": {k: v for k, v in PILOT_ENV.items() if k != "ORIGINAL_DB"},
+        "cases": ["cases_quotes_after.jsonl.xz", "cases_quotes.jsonl.xz"],
+        "past_papers": "make_cases.transition_baselines: each of the four past papers "
+        "carries a different King James block quote as a plain paragraph (no fact "
+        "lines, no .docx tag)",
+        **transition_summary(rows),
+        "rows": rows,
+        "runtime_seconds": round(time.time() - t0),
+    }
+    assert summary["determinism"]["identical"], summary["determinism"]
+    (HERE / "summary_dev_transition.json").write_text(
+        json.dumps(summary, indent=1, sort_keys=True) + "\n"
+    )
+    print(f"done in {time.time() - t0:.0f}s: summary_dev_transition.json", flush=True)
 
 
 # ── Summaries ────────────────────────────────────────────────────────────────
@@ -693,6 +941,88 @@ def quotes_summary(seg_rows: list[dict]) -> dict:
         for k in ("quotation", "prose"):
             g[k]["chars"] += r["chars"].get(k, 0)
             g[k]["measured_out"] += r["measured_out"].get(k, 0)
+            if "counted" in r:
+                g[k]["counted"] = g[k].get("counted", 0) + r["counted"].get(k, 0)
+    return out
+
+
+def _before_hashes(split: str) -> tuple[str, dict] | None:
+    """The "before" vector hashes of a quotation run, by (case_id, flag): the
+    pinned ``hashes_<split>_quotes_before.json`` when it exists (the fresh
+    authors), else the segmentation rows of ``rows_<split>_quotes.json`` (the
+    dev "before" run). Both were made in pool workers (``_hash_init``)."""
+    for name in (f"hashes_{split}_quotes_before.json", f"rows_{split}_quotes.json"):
+        path = HERE / name
+        if path.exists():
+            data = json.loads(path.read_text())
+            rows = data["rows"] if "rows" in data else data["segmentation"]
+            return name, {(r["case_id"], r["flag"]): r["vector_sha256"] for r in rows}
+    return None
+
+
+def criteria(seg_rows: list[dict], split: str) -> dict:
+    """The README's criteria for the quotation run, computed from the
+    segmentation rows of an after-run (``--cases quotes --after``).
+
+    1. No true-prose character (negative controls included) inside a block
+       quote that counts (``block_quotes.counted_ranges``), in any record,
+       either setting. Every record with a count above 0 is listed.
+    2. Every record that is not a .docx has the same ``vector_sha256`` (all
+       109 measurements) as before, both settings.
+
+    Not criteria, reported beside them: .docx records with the splitter off
+    against before (the switch-off identity), and per variant how many .docx
+    records with the splitter on now measure exactly as their indented paste.
+    """
+    nonzero = [
+        {"case_id": r["case_id"], "flag": r["flag"], "prose_chars": r["counted"]["prose"]}
+        for r in seg_rows
+        if r["counted"].get("prose", 0)
+    ]
+    out: dict = {
+        "1_no_prose_in_counted_quotes": {
+            "records": len(seg_rows),
+            "nonzero": nonzero,
+            "verdict": "fail" if nonzero else "pass",
+        }
+    }
+    found = _before_hashes(split)
+    if found is None:
+        out["2_non_docx_unchanged"] = {"verdict": "not compared: no before hashes"}
+        return out
+    name, before = found
+    differ, missing, compared = [], [], 0
+    docx_off = {"compared": 0, "differ": []}
+    for r in seg_rows:
+        key = (r["case_id"], r["flag"])
+        if r["input"] == "docx":
+            if r["flag"] == "off" and key in before:
+                docx_off["compared"] += 1
+                if before[key] != r["vector_sha256"]:
+                    docx_off["differ"].append(r["case_id"])
+            continue
+        if key not in before:
+            missing.append({"case_id": r["case_id"], "flag": r["flag"]})
+            continue
+        compared += 1
+        if before[key] != r["vector_sha256"]:
+            differ.append({"case_id": r["case_id"], "flag": r["flag"]})
+    out["2_non_docx_unchanged"] = {
+        "before": name,
+        "compared": compared,
+        "differ": differ,
+        "missing": missing,
+        "verdict": "fail" if differ or missing or not compared else "pass",
+    }
+    out["docx_switch_off_unchanged"] = docx_off
+    sha = {(r["author"], r["variant"], r["input"], r["flag"]): r["vector_sha256"] for r in seg_rows}
+    like_paste: dict = {}
+    for (a, v, inp, flag), x in sha.items():
+        if inp == "docx" and flag == "on":
+            g = like_paste.setdefault(v, {"n": 0, "same_as_paste": 0})
+            g["n"] += 1
+            g["same_as_paste"] += int(x == sha.get((a, v, "paste", "on")))
+    out["docx_on_same_as_indented_paste"] = like_paste
     return out
 
 
@@ -700,28 +1030,43 @@ def quotes_table(summary: dict) -> str:
     """Per variant and input: share of quotation and of prose measured out
     (off / on), and the mean reading change against the control (off / on)."""
     q, rd = summary["quotes"], summary.get("reading", {})
+    # After the quote rules: also the share of the quotation counted toward
+    # the habit, and the true-prose characters inside counted quotes (on).
+    counted = any("counted" in g["prose"] for inp in q["on"].values() for g in inp.values())
     lines = [
         "| Variant | Input | n | quotation measured out off / on "
-        "| prose measured out off / on | mean reading change off / on |",
-        "|---|---|---|---|---|---|",
+        "| prose measured out off / on | mean reading change off / on |"
+        + (" quotation counted on | prose chars in counted quotes on |" if counted else ""),
+        "|---|---|---|---|---|---|" + ("---|---|" if counted else ""),
     ]
     for v in sorted({v for inp in q["off"].values() for v in inp}):
         for inp in INPUTS:
             off, on = q["off"].get(inp, {}).get(v), q["on"].get(inp, {}).get(v)
             if not off:
                 continue
-
-            def share(g: dict, k: str) -> str:
-                return _pct(_ratio(g[k]["measured_out"], g[k]["chars"]))
-
             ro, rn = (rd.get(f, {}).get(inp, {}).get(v) for f in FLAGS)
             change = f"{ro['mean']:+.3f} / {rn['mean']:+.3f}" if ro and rn else ""
+            extra = (
+                f" {_share(on, 'quotation', 'counted')} | {on['prose'].get('counted', 0)} |"
+                if counted
+                else ""
+            )
             lines.append(
                 f"| {v} | {inp} | {off['n_cases']} "
-                f"| {share(off, 'quotation')} / {share(on, 'quotation')} "
-                f"| {share(off, 'prose')} / {share(on, 'prose')} | {change} |"
+                f"| {_pair(off, on, 'quotation')} | {_pair(off, on, 'prose')} | {change} |" + extra
             )
     return "\n".join(lines)
+
+
+def _share(g: dict, k: str, what: str = "measured_out") -> str:
+    """Share of kind ``k``'s characters in cell ``g`` that are ``what``."""
+    return _pct(_ratio(g[k].get(what, 0), g[k]["chars"]))
+
+
+def _pair(off: dict, on: dict, k: str) -> str:
+    """The shares measured out as "off / on", or nothing when the kind is absent."""
+    a, b = _share(off, k), _share(on, k)
+    return f"{a} / {b}" if a or b else ""
 
 
 def render_tables(summary: dict, variants: list[str]) -> str:
@@ -791,12 +1136,22 @@ def main() -> None:
     ap.add_argument(
         "--after",
         action="store_true",
-        help="read cases_after.jsonl.xz (today's extractor) and write *_after files",
+        help="read cases_after.jsonl.xz (with --cases quotes: cases_quotes_after.jsonl.xz), "
+        "today's extractor, and write *_after files",
+    )
+    ap.add_argument(
+        "--transition",
+        action="store_true",
+        help="dev only: the block_quote .docx against past papers whose block quotes were "
+        "read before quote facts, guard on and off; writes summary_dev_transition.json",
     )
     args = ap.parse_args()
     quotes = args.cases == "quotes"
-    if quotes and args.after:
-        ap.error("--after reads cases_after.jsonl.xz; it does not combine with --cases quotes")
+    if args.transition:
+        if args.split != "dev" or args.no_guard or args.hashes_only or args.segment_only:
+            ap.error("--transition runs the dev split, both guard arms, and scores")
+        transition(args.workers)
+        return
     if args.hashes_only and not quotes:
         ap.error("--hashes-only needs --cases quotes")
     if args.split == "fresh" and not quotes:
@@ -808,6 +1163,15 @@ def main() -> None:
             f"{fresh_done.name} exists: the fresh authors have been run once already. "
             "Do not re-run it to tune against it; see README."
         )
+    if args.split == "fresh" and not args.hashes_only:
+        # One reading of the fresh authors, the full after-run, and no other:
+        # not the cases read before the quote rules, not segmentation alone,
+        # not the unguarded arm.
+        if not args.after or args.segment_only or args.no_guard:
+            ap.error(
+                "--split fresh reads the fresh authors once, with --after and nothing that "
+                "changes what it reads (no --segment-only, no --no-guard); see README"
+            )
     pinned = HERE / f"hashes_{args.split}_quotes_before.json"
     if args.hashes_only and pinned.exists():
         sys.exit(f"{pinned.name} exists: the 'before' hashes are pinned once, before B.")
@@ -819,13 +1183,8 @@ def main() -> None:
         )
 
     t0 = time.time()
-    cases_file = (
-        "cases_quotes.jsonl.xz"
-        if quotes
-        else "cases_after.jsonl.xz"
-        if args.after
-        else "cases.jsonl.xz"
-    )
+    cases_file = ("cases_quotes" if quotes else "cases") + ("_after" if args.after else "")
+    cases_file += ".jsonl.xz"
     meta, recs = load(args.split, cases_file)
     CONTROLS, VARIANTS = MC.CONTROLS, MC.VARIANTS
     if quotes:
@@ -909,6 +1268,9 @@ def main() -> None:
     if quotes:
         summary["quotes"] = quotes_summary(seg_rows)
         summary["cases"] = cases_file
+        summary["guard"] = not NO_GUARD[0]
+        if args.after:
+            summary["criteria"] = criteria(seg_rows, args.split)
     if args.split == "holdout":
         summary["HOLDOUT_LOOKED_AT"] = {
             "at": datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds"),
@@ -918,7 +1280,7 @@ def main() -> None:
     # A segmentation-only run has no reading or extraction sections, so it
     # never overwrites a full run's files.
     stem = args.split + ("_quotes" if quotes else "") + ("_after" if args.after else "")
-    stem += "_after" if args.split == "fresh" else ""
+    stem += "_no_guard" if args.no_guard else ""
     stem += "_segment_only" if args.segment_only else ""
     (HERE / f"rows_{stem}.json").write_text(
         json.dumps({"segmentation": seg_rows, "scores": score_rows}, indent=0) + "\n"
@@ -928,7 +1290,7 @@ def main() -> None:
     )
     if args.split == "dev" and score_rows:
         tables = render_tables(summary, variants) if not quotes else quotes_table(summary)
-        tag = "dev_quotes" if quotes else "dev_after" if args.after else "dev"
+        tag = stem  # dev, dev_after, dev_quotes, dev_quotes_after (+ _no_guard)
         (HERE / f"tables_{tag}.md").write_text(tables + "\n")
         readme = HERE / "README.md"
         if readme.exists() and not quotes:
@@ -940,6 +1302,9 @@ def main() -> None:
                 flags=re.S,
             )
             readme.write_text(new)
+    for name, c in summary.get("criteria", {}).items():
+        if "verdict" in c:
+            print(f"criterion {name}: {c['verdict']}", flush=True)
     print(f"done in {time.time() - t0:.0f}s: summary_{stem}.json", flush=True)
 
 

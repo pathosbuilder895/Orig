@@ -20,6 +20,7 @@ import io
 
 import pytest
 
+from original.features.matter import DOCX_TAG
 from original.upload_utils import extract_text_from_bytes, word_count
 
 # ── .txt ──────────────────────────────────────────────────────────────────────
@@ -102,7 +103,7 @@ def test_docx_round_trip_joins_paragraphs_and_drops_blanks():
     """
     raw = _docx_bytes(["First paragraph.", "   ", "", "Second paragraph."])
     out = extract_text_from_bytes(raw, "paper.docx")
-    assert out == "First paragraph.\n\nSecond paragraph."
+    assert out == "First paragraph.\n\nSecond paragraph." + DOCX_TAG  # a .docx's tag
 
 
 def test_corrupt_docx_raises_valueerror_not_the_library_exception():

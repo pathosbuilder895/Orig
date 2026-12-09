@@ -22,6 +22,11 @@ Reuses (do not reimplement):
 
 Phase 2 has NO scoring impact. Resolvers are pure functions; the orchestrator is
 called from Phase 3 onwards via `original/context/manifest.build_manifest()`.
+
+Every resolver reads the stored text with its page markers, as it always has,
+but without a .docx's fact lines and tag (`features.docx_facts.without_facts`,
+at each public entry), so a .docx read with facts resolves exactly as the
+same text read before facts were kept.
 """
 
 from __future__ import annotations
@@ -43,6 +48,7 @@ from ..constants import (
     LENGTH_REGIME_BOUNDS,
     TOPIC_NOVELTY_BOUNDS,
 )
+from ..features.docx_facts import without_facts
 from ..features.preprocess import CitationData, preprocess
 from ..features.tier1 import TextDoc, _tokenize
 
@@ -84,6 +90,7 @@ def resolve_language(text: str) -> dict[str, Any]:
     Falls back gracefully to {"primary": "unknown", "segments": {}, "code_switched": False}
     when langdetect is unavailable or the text is empty.
     """
+    text = without_facts(text)  # the windows are counted in characters
     text = text or ""
     if not text.strip():
         return {"primary": "unknown", "segments": {}, "code_switched": False}
@@ -169,6 +176,7 @@ def resolve_genre(text: str, citation_data: CitationData | None = None) -> dict[
     """
     from .genre_mode import resolve_mode
 
+    text = without_facts(text)  # v1's rule 6 reads the raw text
     mode = resolve_mode()
     if mode == "off":
         return _resolve_genre_v1(text, citation_data)
@@ -357,6 +365,9 @@ def resolve_topic(text: str, baseline_texts: list[str]) -> dict[str, Any]:
     True} if sklearn is unavailable or fewer than 2 baseline texts are
     supplied.
     """
+    text = without_facts(text)
+    if baseline_texts:  # a missing text stays missing (then the fit fails: degraded)
+        baseline_texts = [without_facts(t) for t in baseline_texts]
     if not baseline_texts or len(baseline_texts) < 1 or not (text or "").strip():
         return {
             "domain": "unknown",
@@ -443,7 +454,7 @@ def resolve_length(text: str) -> dict[str, Any]:
     Token-count bucketing. Emits per-tier reliability flags so the manifest
     layer can mute features that degrade below their reliability floor.
     """
-    tokens = _tokenize(text or "")
+    tokens = _tokenize(without_facts(text) or "")
     n = len(tokens)
 
     regime = "long"
@@ -493,6 +504,7 @@ def resolve_citations(text: str, citation_data: CitationData | None = None) -> d
         "format":             "chicago" | "turabian" | "mla" | "apa" | "informal" | "none",
     }
     """
+    text = without_facts(text)
     text = text or ""
     if citation_data is None:
         _, citation_data = preprocess(text)
@@ -577,6 +589,7 @@ def resolve_composition_mode(
         "software_mediated": bool,
     }
     """
+    text = without_facts(text)  # the error ratio divides by its length
     text = text or ""
     doc = TextDoc(text)
     n = max(1, doc.word_count)
@@ -711,6 +724,9 @@ def run_resolvers(
     Returns a dict with one key per resolver plus an `_errors` list. Each
     successful resolver contributes its native output dict.
     """
+    text = without_facts(text)
+    if baseline_texts:
+        baseline_texts = [without_facts(t) for t in baseline_texts]
     # If citation_data was not pre-extracted, do it once here so both
     # resolve_genre and resolve_citations can share it (cheap regex pass).
     if citation_data is None:
