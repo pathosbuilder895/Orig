@@ -29,16 +29,19 @@ export async function seedPastPapers(request, student, staff) {
 
 // Analyse the paper on Writing State as the teacher; returns the score response.
 // `beforeFill` runs once the form is on the page, before anything is typed into it.
-// Since 2026-10-30 Writing State leads with the essentials and keeps the
-// heatmap, the tier chips and the detail rows in closed "Look closer"
-// sections. A teacher opens them with one click on each heading; the specs do
-// the same before they reach for a bar, a chip or a row.
+// Since 2026-10-30 Writing State keeps the heatmap and the detail rows in a
+// closed "Look closer" section. Since 2026-12-05 the tier profile sits in the
+// left column at all times, with its three families (Surface, Discourse,
+// Rhetoric) folded so the column does not scroll. A teacher opens the section
+// and each family with one click on its heading; the specs do the same before
+// they reach for a bar, a chip or a row.
 export async function openLookCloser(page) {
-  for (const id of ['deep-habits', 'deep-tiers']) {
-    const fold = page.locator(`#${id}`)
-    if (!(await fold.evaluate(el => el.open))) await fold.locator(':scope > summary').click()
-    await expect(fold).toHaveAttribute('open', '')
-  }
+  const fold = page.locator('#deep-habits')
+  if (!(await fold.evaluate(el => el.open))) await fold.locator(':scope > summary').click()
+  await expect(fold).toHaveAttribute('open', '')
+  const shut = page.locator('#tier-chips .tgrp-x[aria-expanded="false"]')
+  while (await shut.count()) await shut.first().click()
+  await expect(page.locator('#tier-chips .tgrp.shut')).toHaveCount(0)
 }
 
 export async function analyse(page, studentId, { beforeFill } = {}) {

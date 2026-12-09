@@ -838,6 +838,20 @@ fresh and asserts it matches the main run (`determinism.main_run_matches_fresh`)
 `--segment-only` writes `rows_dev_segment_only.json` and
 `summary_dev_segment_only.json`, never the full run's files.
 
+Quotations (see "Quotations" below):
+
+```bash
+.venv/bin/python validation/diagnostics/document_parts_v2/make_cases.py --quotes               # cases_quotes.jsonl.xz (needs LibreOffice)
+.venv/bin/python validation/diagnostics/document_parts_v2/make_cases.py --quotes --reextract   # cases_quotes_after.jsonl.xz (today's extractor)
+.venv/bin/python -I validation/diagnostics/document_parts_v2/run.py --cases quotes            # before the quote rules
+.venv/bin/python -I validation/diagnostics/document_parts_v2/run.py --cases quotes --after    # after, with the criteria
+.venv/bin/python -I validation/diagnostics/document_parts_v2/run.py --transition              # the transition scenario
+```
+
+`--no-guard` scores with the block-quote guard off and writes `*_no_guard`
+files. Hashes for the criteria are made in pool workers, or inline set up the
+same way (`run.py:_as_worker`), so they compare with the pinned ones.
+
 ## Holdout after the final rules (run once, 2026-11-21)
 
 `run.py --split holdout --after` was run once on the final rules (engine `code_hash` `c2a0f40b81442000`, the same as `summary_dev_after.json`), stamped `HOLDOUT_LOOKED_AT` 2026-11-21T00:01:48Z, with `determinism.main_run_matches_fresh` true. Files: `summary_holdout_after.json`, `rows_holdout_after.json`. Nothing was tuned on it.
@@ -851,3 +865,162 @@ Corpus: 3 authors (chesterton, kempis, mill), published 19th-century prose with 
 - **Switch off:** all 252 holdout rows score exactly as before.
 
 The holdout is now used: any rule change made because of the kempis findings is tuned on it, and it can no longer test those rules. Nothing here authorises `MATTER_SPLITTER_ENABLED=1`; how often these parts appear in real submissions, and how they are shaped, is what no corpus here can supply.
+
+## Quotations
+
+A diagnostic, not a validation. It measures how block quotations are treated across input types before any rule for them exists (`make_cases.py --quotes`, `run.py --cases quotes`), and fixes the criteria for a later run on three fresh authors. Published 19th-century prose with fabricated parts, not student writing.
+
+### Authors
+
+The 6 dev authors as in the rest of this folder. For the quotation rules, 3 fresh public-domain authors never used in any document-parts work (`emerson`, `thoreau`, `franklin`; `content.SPLIT["fresh"]`) are fixed here, before any quotation rule exists. They are run once, at the end. Before that, only their record hashes are pinned (`run.py --cases quotes --split fresh --hashes-only`), which shows no reading. `run.py --split fresh` writes `summary_fresh_quotes_after.json` and refuses to run again once that file exists. (Since 2026-12-01 it also runs only as `run.py --cases quotes --split fresh --after`: not on the cases read before the quote rules, and not with `--segment-only` or `--no-guard`, so no reading of these authors can come from any other run. It was run once, on 2026-12-01; see "After B".)
+
+### Criteria for the fresh-author run
+
+Written before any quotation rule exists and before anything is run on the fresh authors.
+
+1. No character of a negative control is set aside, in any input type.
+2. No input other than .docx measures differently from before the quotation rules (all 109 measurements, every variant).
+3. Reported, with no bar: the share of quotation characters kept out of a .docx, and the reading change.
+
+How criterion 1 is measured. 'Set aside' means kept out of the measured prose by any step, the citation cleaner included. Prose is already partly measured out before any quotation rule (about 8-9% in every row, the cleaner's ordinary removals), so the test is not that number but this one: after the quotation rules, the count of true-prose characters (negative controls included) that fall inside a block quote the rules count must be 0 for every record, in every input type and both settings. The after-run reports that count per record.
+
+If criterion 1 fails on a fresh author, the rule is not tuned on that author. The quotation rules then ship with the indent-based signals moved to "possible" (only style-based quotes are set aside), or do not ship, and the finding is written up either way.
+
+### What real pastes carry
+
+Checked 2026-11-30 in Microsoft Word and Pages on macOS. A .docx holding one block quote in Word's Quote style and one indented 0.5 inch by hand was copied whole and read as plain text, the form a browser text box receives. In both apps neither quote kept any leading space or tab, and paragraphs were separated by a single line break (a Word-style paste). So a block quote pasted from Word or Pages arrives as an ordinary paragraph, as in the `paste_word` input here. Google Docs was not checked.
+
+### Before: how quotations are treated today (dev, 2026-11-30)
+
+`run.py --cases quotes` on the 6 dev authors (240 records, engine `code_hash` in `summary_dev_quotes.json`; `determinism.main_run_matches_fresh` true). Files: `summary_dev_quotes.json`, `rows_dev_quotes.json`, `tables_dev_quotes.md`. The cases are built by `make_cases.py --quotes` (`cases_quotes.jsonl.xz`, 480 records including the 3 fresh authors, whose hashes alone are pinned in `hashes_fresh_quotes_before.json`; nothing else of theirs has been read).
+
+"Measured out" counts non-whitespace characters of a true kind that the engine did not measure (`evidence._kept_cached`), so it includes what the citation cleaner removes after the splitter, not only what `body_segments` sets aside. Each cell is splitter off / on. The reading change is the paper's deviation minus the same prose alone in the same input type.
+
+| Variant | Input | n | quotation measured out off / on | prose measured out off / on | mean reading change off / on |
+|---|---|---|---|---|---|
+| block_quote | paste | 6 | 100% / 100% | 9% / 9% | +0.004 / +0.004 |
+| block_quote | paste_word | 6 | 0% / 0% | 9% / 9% | -0.016 / -0.016 |
+| block_quote | docx | 6 | 0% / 0% | 9% / 9% | -0.019 / -0.019 |
+| block_quote | pdf | 6 | 0% / 0% | 9% / 9% | -0.008 / -0.019 |
+| block_quote_manual | paste | 6 | 100% / 100% | 9% / 9% | +0.004 / +0.004 |
+| block_quote_manual | paste_word | 6 | 0% / 0% | 9% / 9% | -0.016 / -0.016 |
+| block_quote_manual | docx | 6 | 0% / 0% | 9% / 9% | -0.019 / -0.019 |
+| block_quote_manual | pdf | 6 | 0% / 0% | 9% / 9% | -0.007 / -0.012 |
+| block_quote_note | paste | 6 | 100% / 100% | 9% / 9% | +0.004 / +0.004 |
+| block_quote_note | paste_word | 6 | 0% / 0% | 9% / 9% | -0.016 / -0.016 |
+| block_quote_note | docx | 6 | 0% / 0% | 9% / 9% | -0.018 / -0.018 |
+| block_quote_note | pdf | 6 | 0% / 0% | 9% / 9% | -0.010 / -0.000 |
+| block_quotes_many | paste | 6 | 100% / 100% | 9% / 9% | +0.005 / +0.005 |
+| block_quotes_many | paste_word | 6 | 0% / 0% | 9% / 9% | -0.015 / -0.015 |
+| block_quotes_many | docx | 6 | 0% / 0% | 9% / 9% | -0.019 / -0.019 |
+| block_quotes_many | pdf | 6 | 0% / 0% | 9% / 9% | -0.003 / -0.020 |
+| neg_indented_own | paste | 6 |  /  | 8% / 8% | +0.000 / +0.001 |
+| neg_indented_own | paste_word | 6 |  /  | 8% / 8% | -0.003 / +0.000 |
+| neg_indented_own | docx | 6 |  /  | 8% / 8% | +0.000 / +0.000 |
+| neg_indented_own | pdf | 6 |  /  | 8% / 8% | +0.029 / +0.000 |
+| prose | paste | 6 |  /  | 9% / 9% |  |
+| prose | paste_word | 6 |  /  | 9% / 9% |  |
+| prose | docx | 6 |  /  | 9% / 9% |  |
+| prose | pdf | 6 |  /  | 9% / 9% |  |
+| prose_indented_own | paste | 6 |  /  | 8% / 8% |  |
+| prose_indented_own | paste_word | 6 |  /  | 8% / 8% |  |
+| prose_indented_own | docx | 6 |  /  | 8% / 8% |  |
+| prose_indented_own | pdf | 6 |  /  | 8% / 8% |  |
+| scripture_block | paste | 6 | 100% / 100% | 9% / 9% | +0.001 / +0.001 |
+| scripture_block | paste_word | 6 | 4% / 4% | 9% / 9% | -0.006 / -0.006 |
+| scripture_block | docx | 6 | 4% / 4% | 9% / 9% | -0.010 / -0.010 |
+| scripture_block | pdf | 6 | 4% / 4% | 9% / 9% | -0.007 / -0.010 |
+| scripture_short | paste | 6 | 0% / 0% | 9% / 9% | -0.009 / -0.009 |
+| scripture_short | paste_word | 6 | 0% / 0% | 9% / 9% | -0.005 / -0.005 |
+| scripture_short | docx | 6 | 0% / 0% | 9% / 9% | -0.009 / -0.009 |
+| scripture_short | pdf | 6 | 0% / 0% | 9% / 9% | -0.007 / -0.009 |
+| turabian_discursive_notes | paste | 6 |  /  | 9% / 9% | +0.038 / +0.000 |
+| turabian_discursive_notes | paste_word | 6 |  /  | 9% / 9% | -0.003 / +0.000 |
+| turabian_discursive_notes | docx | 6 |  /  | 9% / 9% | +0.038 / +0.000 |
+| turabian_discursive_notes | pdf | 6 |  /  | 9% / 9% | -0.014 / -0.011 |
+
+What it shows, on these 6 authors and these constructed cases:
+
+- Pasted text with the quote indented ("paste") has all of the quotation measured out in every variant, off and on: the citation cleaner removes an indented block, with or without the splitter. The same quote pasted from Word without an indent ("paste_word") and read from a .docx or a PDF is measured as prose (0%).
+- `scripture_block` is 4% measured out in the .docx, Word-paste and PDF inputs (a short parenthetical reference the cleaner takes); `scripture_short` is not a block quote and is not measured out.
+- True prose is 8% to 9% measured out in every row, prose-only papers included, so that share is not a quotation effect. The negative controls (`neg_indented_own`) read within 0.003 of their prose alone except in the PDF input with the splitter off (+0.029).
+- Setting the splitter on changes nothing for quotations here (the splitter has no quotation rule); the off / on differences in the PDF rows are not explained here (the splitter's PDF clean-up is the likely source, not checked).
+
+Caveats: published 19th-century prose with fabricated parts, not student writing; n = 6 authors per row, so every share and mean is a description of these cases and `uninformative` as a rate; a diagnostic, not validation. The quotations are 100 to 120 words by other authors, built by the harness.
+
+### After B: the quote rules (2026-12-01)
+
+A diagnostic, not a validation; published prose with built quotations, not student writing. **These runs used the first quote rule** (a quotation style, or a hand indent of at least 0.4 inch with one more sign, verified). The final review narrowed it to a quotation style only; see the addendum at the end of this section for the dev re-run under the rule as built. Each run below was made once, in this order, on engine `code_hash` `fc0bd44778a6e66f` (rules version 2; `summary_*` record it, except the dev files the addendum re-ran):
+
+1. `make_cases.py --quotes --reextract` wrote `cases_quotes_after.jsonl.xz`: every quotation .docx and PDF read by today's extractor. All 480 records equal the text in `cases_quotes.jsonl.xz` once the .docx fact lines and tag are dropped (pastes and PDFs byte for byte), and every .docx now ends with the .docx tag.
+2. `run.py --cases quotes --after` on the 6 dev authors (240 records; `summary_dev_quotes_after.json`, `rows_dev_quotes_after.json`, `tables_dev_quotes_after.md`; `determinism.main_run_matches_fresh` true).
+3. `run.py --transition` on the 6 dev authors (`summary_dev_transition.json`; the 6 repeated scores identical).
+4. After checking that the criteria above were unchanged since they were written (`git diff 11302432..HEAD` shows only the e0ddd367 paragraph on how criterion 1 is measured), `run.py --cases quotes --split fresh --after` on the 3 fresh authors, once (120 records; `summary_fresh_quotes_after.json`, `rows_fresh_quotes_after.json`; `determinism.main_run_matches_fresh` true). Nothing was tuned after it.
+
+**Criteria** (the fresh run's, applied to dev too; each run's summary carries them under `criteria`):
+
+| | dev, 6 authors | fresh, 3 authors |
+|---|---|---|
+| 1. True-prose characters (negative controls included) inside a counted block quote | 0, in all 480 rows (240 records x off / on) | 0, in all 240 rows |
+| 2. Rows that are not .docx with the same 109 measurements as before | 360 of 360 (`rows_dev_quotes.json`) | 180 of 180 (`hashes_fresh_quotes_before.json`) |
+| Not a criterion: .docx rows, splitter off, same as before | 60 of 60 | 30 of 30 |
+| Not a criterion: .docx, splitter on, same 109 measurements as its indented paste | 6 of 6 in each of block_quote, block_quote_manual, block_quotes_many, scripture_block (and prose, prose_indented_own, scripture_short) | 3 of 3 in each of the same |
+
+Criteria 1 and 2 pass on both. block_quote_note, turabian_discursive_notes and neg_indented_own differ from their paste by construction (a real footnote against a pasted note number, footnotes against endnotes, and the paste indents the writer's own lines with spaces).
+
+**Criterion 3** (reported, no bar). With the splitter on, every block quote in a .docx is kept out of the measured prose and counted toward the habit: 100% of the quotation characters in block_quote, block_quote_manual, block_quote_note, block_quotes_many and scripture_block, on dev (6 per row) and fresh (3 per row); `scripture_short` (quotations inside sentences) stays prose, as intended. Splitter off, and in every paste, Word paste and PDF row, nothing changed from "Before". Mean reading change of the .docx against the same prose alone as a .docx, splitter off / on. Splitter off, every .docx reads as it did before B (same 109 measurements), and on dev that is also what the splitter on gave before B ("Before" table); fresh has no splitter-on reading from before B:
+
+| Variant | dev (n = 6) | fresh (n = 3) |
+|---|---|---|
+| block_quote | -0.019 / -0.002 (on: -0.0065 to +0.0018) | -0.012 / -0.002 (on: -0.0052 to +0.0014) |
+| block_quote_manual | -0.019 / -0.002 | -0.012 / -0.002 |
+| block_quote_note | -0.018 / -0.002 | -0.011 / -0.002 |
+| block_quotes_many | -0.019 / -0.003 (on: -0.0141 to +0.0048) | -0.066 / -0.019 (on: -0.0561 to +0.0073) |
+| scripture_block | -0.010 / -0.004 | -0.011 / +0.000 |
+| neg_indented_own (against the same paper unindented) | +0.000 / +0.000 | +0.001 / +0.000 |
+
+Band moves against the prose alone, .docx: splitter off, one dev author (augustine) went down a band in each of block_quote, block_quote_manual and block_quote_note, and 2 of the 3 fresh authors in block_quotes_many; splitter on, none of those did. What still moves with the splitter on moves the same way in the paste: dev scripture_block (james, up) and fresh scripture_short (franklin, down; quotations inside sentences, not a block quote). In the negative controls the writer's own hand-indented lines are listed as possible (2,742 prose characters over the 6 dev .docx, 1,371 over the 3 fresh), never counted, and each .docx measures exactly as the same paper unindented (6 of 6, 3 of 3). What that shows is narrow: these controls set the writer's lines in half an inch with the body's own spacing and nothing else, so none carried a second sign the first rule read. Own text that did (single-spaced in a double-spaced paper, a template's right indent, a bracketed ending, a footnote reference) was not tested here, and the final review found the first rule counted it (see the addendum).
+
+These .docx rows are read with the guard: the past papers here are pastes, so in every comparison with a counted quote the block-quote habit is left out. It applied for 3 of the 6 dev authors and 2 of the 3 fresh in each counted variant; for the others every past paper reads 0 on that habit, so it is not compared anyway. That is why a .docx and its indented paste, with the same 109 measurements, can read slightly differently (block_quote dev: paste +0.004, .docx -0.002): the paste's comparison keeps the habit.
+
+Fresh authors' true prose is 0% measured out in every row (dev: 8% to 9%, the cleaner's ordinary removals), so their "prose measured out" column carries nothing.
+
+**Transition scenario** (dev, n = 6). Each author's four past papers carry a different King James block quote (Rom. 8:35-39, 1 Cor. 13:4-8, Isa. 40:28-31, Matt. 5:3-10) as a plain paragraph with no fact line and no tag, the shape a .docx block quote has in a paper read before B, where it is measured as prose. The new paper is the author's block_quote .docx, read today (its quote counted) or as read before B; mean deviation:
+
+| New paper | splitter off | on, guard on | on, guard off | guard off minus on: mean (range) | band up without the guard |
+|---|---|---|---|---|---|
+| block_quote .docx, read today | 0.490 | 0.505 | 0.510 | +0.004 (-0.003 to +0.028) | 1 of 6 |
+| block_quote .docx, read before B | 0.490 | 0.490 | 0.490 | 0 | 0 |
+| prose .docx, read today | 0.505 | 0.505 | 0.505 | 0 | 0 |
+
+- The guard applied for 3 of 6 authors (augustine, edwards, james); for the other 3 every past paper reads 0 on the habit, so it is not compared and there is no jump to prevent. The new papers read 0.33 to 1.00 on it; the largest gap from the past-paper mean was edwards (0.55 against 0.03), whose deviation moved +0.028 without the guard. The one band step was james: no_action at 0.3998 with the guard, monitor at 0.4006 without.
+- What B itself changes for such a student, guard on: the new paper reads +0.016 on average (range -0.013 to +0.059) against the same file read before B, because its quote left its measured prose while the past papers' quotes stay in theirs (the upload-date limit). The remedy is to remove each such past paper and upload it again: a plain re-upload is skipped as a duplicate by the batch upload, or stored as a second copy by a single add, because the duplicate digest drops fact lines.
+- Splitter off, today's read equals the before-B read on every author; the prose .docx reads the same with the guard on and off (nothing counted, so the guard has nothing to do).
+
+Caveats: n = 6 and n = 3 authors per row, so every share and mean describes these cases and is `uninformative` as a rate. Under the first rule every built quote carries a quotation style, a footnote or a closing citation, so all of them verify; a hand-indented quote with no other sign (only possible, so measured) is exercised only by the negative controls. block_quote_note's .docx never measures exactly as its paste (0 of 6 dev, 0 of 3 fresh): the .docx carries a real footnote reference, which is no text, while the paste carries the note number after the quote, so the two differ by construction. The guard asks whether each paper is a tagged .docx, not whether it could show a counted quote: a tagged past paper whose quotes were only possible reads about 0 on the habit, and a new tagged paper with a counted quote against it is not guarded (not exercised here). The .docx files are written by python-docx (Word's Quote style; 0.5-inch indent by hand) and printed by one LibreOffice; files from Word, Pages or Google Docs may set indents and styles differently. Nothing here authorises `MATTER_SPLITTER_ENABLED=1`.
+
+#### Addendum (2026-12-01): only a quotation style verifies
+
+The final whole-branch review found own-text shapes the negative controls above lacked. Those controls set the writer's own lines in half an inch with the body's spacing and nothing else, so none carried a second sign the first rule read. The review built the shapes that do: the writer's own prayer, poem or outline single-spaced in a double-spaced paper; a template whose Normal style has a 0.1-inch right indent; her own lines ending in any bracketed words ("(my notes).") or a verse reference ("(Rom. 5:8)."); her own paragraph with a footnote reference. The first rule verified and counted each of them (her own prayer single-spaced: 64 of 109 measurements moved, `block_quote_rate` 0.093 against 0.0). That is a criterion-1 failure in kind, found on built dev cases rather than on the fresh authors.
+
+So the rule was narrowed to the fallback pre-registered under "Criteria for the fresh-author run": only a quotation style (Quote, Intense Quote, Block Text, a style name holding "quote") verifies, and every paragraph set in by hand by 0.4 inch or more is possible (measured as prose, listed for the teacher), whatever else it carries. The review's shapes, plus text set in on both sides and the writer's own points ending in a verse reference, are now tests (`tests/test_docx_block_quotes.py::test_own_indented_text_with_a_sign_is_only_possible`): each is possible, nothing counts, and the paper measures exactly as the same paper not set in.
+
+Dev re-run under the rule as built: `make_cases.py --quotes --reextract` first (the reader did not change, and `cases_quotes_after.jsonl.xz` came out byte for byte the same), then `run.py --cases quotes --after` on the 6 dev authors (240 records; engine `code_hash` `bc798c199d321f94`, commit `00e364d7`; `summary_dev_quotes_after.json`, `rows_dev_quotes_after.json` and `tables_dev_quotes_after.md` replaced; `determinism.main_run_matches_fresh` true).
+
+| | dev, 6 authors |
+|---|---|
+| 1. True-prose characters inside a counted block quote | 0, in all 480 rows |
+| 2. Rows that are not .docx with the same 109 measurements as before | 360 of 360 |
+| Not a criterion: .docx rows, splitter off, same as before | 60 of 60 |
+| Not a criterion: .docx, splitter on, same 109 measurements as its indented paste | 6 of 6 in block_quote and block_quotes_many (and prose, prose_indented_own, scripture_short); 0 of 6 in block_quote_manual, block_quote_note and scripture_block, which are now measured as prose |
+
+Per variant, .docx, splitter on (n = 6 each):
+
+- block_quote and block_quotes_many (Word's Quote style): 100% of the quotation characters counted, as under the first rule; mean reading change against the prose alone -0.002 and -0.003 (splitter off: -0.019 for both); no band moves.
+- block_quote_manual, block_quote_note and scripture_block (set in by hand, ending in a citation or carrying a footnote reference): nothing counted. Every quotation character is listed as possible (3,178, 3,025 and 1,782 over the 6 papers), and each .docx measures exactly as it did before B (6 of 6 each). Mean reading change -0.019, -0.018 and -0.010, the same as with the splitter off, with the same band moves (augustine down in the first two, james up in scripture_block).
+- neg_indented_own: 2,742 prose characters listed as possible, none counted, and each .docx measures exactly as the same paper unindented (6 of 6), as before.
+
+Transition scenario re-run (`run.py --transition`): every reading in the table above is unchanged; only the engine hash and commit in `summary_dev_transition.json` changed (its new paper's quote is in Word's Quote style, which verifies under both rules).
+
+The fresh-author numbers in this section are for the first rule. The fresh authors have been run once and cannot test the new one: `run.py --split fresh` refuses to run again, and that refusal was not bypassed. Under the rule as built, a .docx keeps its hand-indented quotes in the measured prose, as a Word paste and a PDF do, until a teacher sets them aside; only quotation-style quotes leave the prose on their own.
+

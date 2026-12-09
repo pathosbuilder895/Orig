@@ -12,7 +12,7 @@ const built = await build({
 });
 globalThis.window = { location: { hash: '', pathname: '/bluebook/', search: '' } };
 const {
-  staffOriginalHome, staffHomeRedirect, parseDeepLink, markCollectionsTab, inCollectionsTab, clearCollectionsTab,
+  staffOriginalHome, staffHomeRedirect, studentSignInRequested, parseDeepLink, markCollectionsTab, inCollectionsTab, clearCollectionsTab,
   COLLECTIONS_TAB_KEY,
 } = await import(
   'data:text/javascript;base64,' + Buffer.from(built.outputFiles[0].text).toString('base64'));
@@ -103,6 +103,25 @@ test('the Collections tab mark lives in sessionStorage and is cleared on request
   } finally {
     delete globalThis.sessionStorage;
   }
+});
+
+test('a student sign-in link (?student=1, ?as=student) stays in Collections', () => {
+  assert.equal(at({ search: '?student=1' }), null);
+  assert.equal(at({ search: '?as=student' }), null);
+  assert.equal(at({ search: '?student=0' }), '/original/');
+  assert.equal(at({ search: '?as=teacher' }), '/original/');
+});
+
+test('studentSignInRequested reads ?student=1 and ?as=student only', () => {
+  assert.equal(studentSignInRequested('?student=1'), true);
+  assert.equal(studentSignInRequested('student=1'), true);
+  assert.equal(studentSignInRequested('?as=student'), true);
+  assert.equal(studentSignInRequested('?x=1&student=1'), true);
+  assert.equal(studentSignInRequested('?student=0'), false);
+  assert.equal(studentSignInRequested('?student'), false);
+  assert.equal(studentSignInRequested('?as=teacher'), false);
+  assert.equal(studentSignInRequested(''), false);
+  assert.equal(studentSignInRequested(undefined), false);
 });
 
 test('no arguments at all stays', () => {
