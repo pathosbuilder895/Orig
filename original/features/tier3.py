@@ -104,6 +104,8 @@ def source_integration_style(doc: TextDoc) -> float:
       commentary (≥5 content words, no citation, starts with an evaluative word)
     - cite_with_comment / max(1, citation_count) → normalized
     """
+    if _ff.text_v3():
+        return quotes_and_cites_share_v3(doc)
     lower = doc.clean.lower()
     sents = doc.sentences
     citation_indices, commented = _source_integration_parts(doc)
@@ -1532,10 +1534,32 @@ def _has_quote_frame(text: str, a: int, b: int, toks) -> bool:
     return False
 
 
+def quotes_and_cites_share_v3(doc) -> float:
+    """source_integration_style under FEATURE_SET=3: the share of sentences
+    that quote or name a source (``_citing_sentences_v3``).
+
+    Owner decision 2026-12-10: the habit is renamed "quotes and cites
+    sources" and counts what it counts well. The strict reading (a source
+    followed by the writer's own comment on it, decision of 2026-12-08) did
+    not reach 72% on new papers in three rounds; finding the citing sentence
+    itself is the part the rules do reliably. A paper with no sentences reads
+    0.0, as a paper that cites nothing does."""
+    sents = doc.sentences
+    if not sents:
+        return 0.0
+    return len(_source_integration_parts_v3(doc)[0]) / len(sents)
+
+
 def _source_integration_parts_v3(doc) -> tuple[list[int], list[int]]:
     """_source_integration_parts under FEATURE_SET=3: citing sentences by the
     rule above, and of those the ones the writer then comments on (see
-    source_integration_places_v3)."""
+    source_integration_places_v3). A story told with dialogue
+    (``sources_v3.reads_as_a_story``) has none: its quoted speakers are
+    characters, not sources, as for appeal_to_authority_density (both
+    labellers, items_fs3_quotes: every place marked in a novel was a
+    character speaking)."""
+    if _src3.reads_as_a_story(doc):
+        return [], []
     places = source_integration_places_v3(doc)
     return _citing_sentences_v3(doc), [first for first, _ in places]
 

@@ -552,6 +552,16 @@ _MEASURED_V3: dict[str, tuple[str, str | None]] = {
         "out. 0.5 with no such pronouns.",
         None,
     ),
+    # owner decision 2026-12-10
+    "source_integration_style": (
+        "Share of sentences that quote or name a source: a named person or work brought in "
+        "(“Aristotle observes”, “according to Dr. Pickering”), a quotation with its speaker "
+        "named, or a scripture reference given with the words quoted or in parentheses. "
+        "Unnamed critics, a bare reference line and the characters talking in a story are "
+        "not sources. 0 when nothing is quoted or cited. It counts how often sources are "
+        "brought in, not what the writer does with them afterwards.",
+        None,
+    ),
 }
 _COMPARISON_TEXT_V3: dict[str, str] = {
     "argument_sequence_likelihood": (
@@ -778,6 +788,7 @@ _PERCENT_V3: dict[str, str] = {
     "article_omission_rate": "of singular nouns",
     "structural_centrist_penalty": "of sentences",
     "pronoun_ambiguity_rate": "of he, she, it and they pronouns",
+    "source_integration_style": "of sentences",
 }
 _UNIT_V3: dict[str, tuple[str, float | None, float | None]] = {
     "theological_register_score": ("theology words per 100 words", 15.0, 1.0),

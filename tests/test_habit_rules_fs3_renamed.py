@@ -11,6 +11,10 @@ value, name and evidence output stays as it was.
     structural_centrist_penalty  share of sentences that signal an argument step
     argument_sequence_likelihood mix of argument steps compared with past papers
     pronoun_ambiguity_rate       pronouns with more than one possible earlier noun
+
+Owner decision 2026-12-10 adds an eighth:
+
+    source_integration_style     quotes and cites sources (share of sentences)
 """
 
 from __future__ import annotations
@@ -41,6 +45,7 @@ RENAMED = (
     "structural_centrist_penalty",
     "argument_sequence_likelihood",
     "pronoun_ambiguity_rate",
+    "source_integration_style",
 )
 
 
@@ -59,7 +64,7 @@ def _flagged(text: str) -> tuple[list[str], int]:
 # ── Names ────────────────────────────────────────────────────────────────────
 
 
-def test_renamed_set_is_exactly_the_seven():
+def test_renamed_set_is_exactly_the_eight():
     assert set(FEATURE_PLAIN_NAMES_V3) == set(RENAMED)
 
 

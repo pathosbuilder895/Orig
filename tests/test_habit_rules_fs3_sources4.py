@@ -156,21 +156,26 @@ def test_no_named_or_quoted_source_is_not_a_citing_sentence(text):
 # ── the value and the quoted places ─────────────────────────────────────────
 
 
-def test_value_is_the_commented_share_of_citing_sentences():
+def test_value_is_the_share_of_sentences_that_quote_or_cite():
+    """Owner decision 2026-12-10: "quotes and cites sources" is the share of
+    sentences that quote or name a source, whatever follows them."""
     text = (
         'Christ says, "And I, if I be lifted up, will draw all men unto Me"; and our '
         "business is just to lift up Christ. "
         "Bunyan says that it is hard to get down into the valley of humiliation; but that it "
-        "is very fruitful and beautiful when once we get there."
+        "is very fruitful and beautiful when once we get there. "
+        "We walked home slowly after the long sermon was over."
     )
     with ff.measuring("fs3"):
         doc = TextDoc(text)
         citing, commented = tier3._source_integration_parts(doc)
         assert (citing, commented) == ([0, 1], [0])
-        assert tier3.source_integration_style(doc) == 0.5
+        assert tier3.source_integration_style(doc) == pytest.approx(2 / 3)
+        reading = ev.read_paper(text, "source_integration_style")
+        assert [text[p.start : p.end].split()[0] for p in reading.places] == ["Christ", "Bunyan"]
 
 
-def test_evidence_count_matches_the_commented_places():
+def test_evidence_count_matches_the_citing_sentences():
     text = (
         'Byron says of Jack Bunting, "He knew not what to say, and so he swore." I may say '
         "it of our preposterous use of books, for we know not what to do, and so we read. "
@@ -180,10 +185,16 @@ def test_evidence_count_matches_the_commented_places():
     )
     with ff.measuring("fs3"):
         doc = TextDoc(text)
-        citing, commented = tier3._source_integration_parts(doc)
+        citing, _ = tier3._source_integration_parts(doc)
         reading = ev.read_paper(text, "source_integration_style")
-        assert len(citing) == 2
-        assert len(reading.places) == len(commented) == 1
+        assert len(citing) == len(reading.places) == 2
+
+
+def test_no_source_reads_zero_with_no_places():
+    text = "We walked home slowly. The rain had stopped by then. Nobody said a word to us."
+    with ff.measuring("fs3"):
+        assert tier3.source_integration_style(TextDoc(text)) == 0.0
+        assert not ev.read_paper(text, "source_integration_style").places
 
 
 # ── quotation_spans ──────────────────────────────────────────────────────────
@@ -248,3 +259,16 @@ def test_a_quotation_that_never_closes_stops_running_on():
         doc = TextDoc(text)
         assert tier3._citing_sentences_v3(doc) == [0]
         assert tier3.source_integration_places_v3(doc) == []
+
+
+def test_story_with_dialogue_quotes_no_source():
+    """A story told with dialogue: its quoted speakers are characters, so
+    "quotes and cites sources" finds no place there (items_fs3_quotes)."""
+    from tests.test_habit_rules_fs3_round9 import STORY_DIALOGUE, STORY_SAYS
+
+    for text in (STORY_DIALOGUE, STORY_SAYS):
+        with ff.measuring("fs3"):
+            doc = TextDoc(text)
+            assert sources_v3.reads_as_a_story(doc)
+            assert tier3.source_integration_style(doc) == 0.0
+            assert not ev.read_paper(text, "source_integration_style").places

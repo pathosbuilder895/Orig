@@ -14215,3 +14215,131 @@
 {"id": "f037c540f0999ca1", "label": "yes", "by": "B", "why": "two independent clauses comma-joined before semicolon"}
 {"id": "3ff8516b3b6c88de", "label": "yes", "by": "resolved", "why": "three full clauses joined by commas alone, no conjunction anywhere: each comma joins two clauses (series rule covers only series closed by and/or)"}
 {"id": "253cc3aa55e9c363", "label": "yes", "by": "resolved", "why": "three full clauses joined by commas alone, no conjunction anywhere: each comma joins two clauses (series rule covers only series closed by and/or)"}
+{"id": "bea3728c516a742c", "label": "yes", "by": "A", "why": "quotation with speaker given ('he says')"}
+{"id": "f2a04aa5cddd3ee7", "label": "yes", "by": "A", "why": "quotes what he says of Novalis"}
+{"id": "1ca3b00c4a26d6ad", "label": "yes", "by": "A", "why": "quotation with speaker ('he says')"}
+{"id": "547c6def501ded62", "label": "yes", "by": "A", "why": "quoted figures with speaker ('he says')"}
+{"id": "68e91a5951c841f1", "label": "yes", "by": "A", "why": "Professor Walter Raleigh quoted"}
+{"id": "62a77e30820cae89", "label": "yes", "by": "A", "why": "'According to Gallon' gives source's view"}
+{"id": "037d376d9ddd5f9c", "label": "yes", "by": "A", "why": "'as Kant says' with quoted words"}
+{"id": "d8bc6a78d6b5b64f", "label": "yes", "by": "A", "why": "Phelps quoted with footnote; also spans next sentence"}
+{"id": "823405eab0d57ac9", "label": "yes", "by": "A", "why": "subject's own words quoted ('he himself remarks')"}
+{"id": "6f907960d01d533c", "label": "yes", "by": "A", "why": "'in the words of Condorcet' quotation"}
+{"id": "19e42f70ec0a1bb1", "label": "yes", "by": "A", "why": "Archbishop's pastoral letter quoted"}
+{"id": "7fe368d9686d6907", "label": "yes", "by": "A", "why": "his declared words quoted"}
+{"id": "9386ed78838139af", "label": "yes", "by": "A", "why": "Mr. Trollope quoted"}
+{"id": "ee1b750e7eb71451", "label": "yes", "by": "A", "why": "quotation with speaker ('he elsewhere observes')"}
+{"id": "ba4e612c0e978bd7", "label": "yes", "by": "A", "why": "Hazlitt quoted"}
+{"id": "4e80896240421a5c", "label": "yes", "by": "A", "why": "footnote citing Social Peace; cf. Brentano"}
+{"id": "467cf5455a492dbe", "label": "yes", "by": "A", "why": "'He says' with quotation"}
+{"id": "d9ab88afe0beb643", "label": "yes", "by": "A", "why": "cited quotation, then Spinoza's view named"}
+{"id": "bcf084316a36d905", "label": "yes", "by": "A", "why": "'In the words of Burke' quotation"}
+{"id": "6eccb26b389f8500", "label": "yes", "by": "A", "why": "Heard's book quoted"}
+{"id": "fcce1d79e7f4e5b8", "label": "yes", "by": "A", "why": "letter to Lady Hesketh quoted; spans next sentence"}
+{"id": "117e0fbdc12723c0", "label": "yes", "by": "A", "why": "Bentham quoted"}
+{"id": "4c3691ae48ae0bb2", "label": "yes", "by": "A", "why": "'she adds' with quotation"}
+{"id": "6d55a7a256b94a62", "label": "yes", "by": "A", "why": "'as Lord Brooke says' quotation"}
+{"id": "fb4e7f2cb403f34d", "label": "yes", "by": "A", "why": "Mr. Freeman quoted"}
+{"id": "f0f551803b628deb", "label": "yes", "by": "A", "why": "'according to the Cardinal' gives his view"}
+{"id": "78ab929538e3b64d", "label": "yes", "by": "A", "why": "quoted from his defence of Burns"}
+{"id": "2eea05d23b6eb757", "label": "yes", "by": "A", "why": "footnote citation Ibid. vol./page; cf. also"}
+{"id": "ca25c9cffcee4217", "label": "yes", "by": "A", "why": "Nietzsche quoted"}
+{"id": "7e3b507e1c970f73", "label": "yes", "by": "A", "why": "Le Roy quoted"}
+{"id": "77f4dfe419ad8c37", "label": "yes", "by": "A", "why": "Cardinal Gibbons' letter quoted"}
+{"id": "50baad0b5e1d3e50", "label": "yes", "by": "A", "why": "Dreiser quoted"}
+{"id": "733ee7cbb5aacbc6", "label": "yes", "by": "A", "why": "letter quoted; marked span runs on past quote"}
+{"id": "1bcb2942ada8bbd1", "label": "yes", "by": "A", "why": "named commission quoted"}
+{"id": "628c84caa0c26320", "label": "yes", "by": "A", "why": "Thackeray quoted with work named"}
+{"id": "43a21b2044926986", "label": "yes", "by": "A", "why": "M. Quatrefages quoted"}
+{"id": "fac13a530c11e927", "label": "no", "by": "A", "why": "imagined speakers only; no source brought in"}
+{"id": "2e9e8b70137e6267", "label": "yes", "by": "A", "why": "'Plutarch says' gives his report"}
+{"id": "8d2c86fcff20bcc2", "label": "yes", "by": "A", "why": "cf. Dr. Yeats' named work"}
+{"id": "409e7b03b857b4f6", "label": "yes", "by": "A", "why": "'according to Gautier' gives his account"}
+{"id": "f886c8e43a4ccd2d", "label": "yes", "by": "A", "why": "M. Loisy quoted from his book"}
+{"id": "e7ca9d206d769c79", "label": "yes", "by": "A", "why": "'In the words of Lord Roberts' quotation"}
+{"id": "2015aeda44373263", "label": "yes", "by": "A", "why": "H. G. Wells quoted; but span is four sentences"}
+{"id": "dc42cc40fe8fb7fe", "label": "yes", "by": "A", "why": "Sterne's own declaration, words quoted"}
+{"id": "4669bce63569be0e", "label": "yes", "by": "A", "why": "Helmold quoted"}
+{"id": "a3b69ec9cd79264e", "label": "yes", "by": "A", "why": "Sir John Malcolm quoted"}
+{"id": "569d4e6576fa4884", "label": "no", "by": "A", "why": "sentence cut off before the quotation; fragment"}
+{"id": "99ef356966dddf50", "label": "yes", "by": "A", "why": "Gunton's named article and claim cited"}
+{"id": "7b5b0cd1e5fa8e9d", "label": "yes", "by": "A", "why": "'As Spinoza says' quotation"}
+{"id": "ffe1fdb322735681", "label": "yes", "by": "A", "why": "named work 'A Personal Record' as source"}
+{"id": "826b608a0ddf69cf", "label": "yes", "by": "A", "why": "the critic's words quoted"}
+{"id": "66b16a9ab68e12d0", "label": "unsure", "by": "A", "why": "overheard first-named person; anecdote rather than source"}
+{"id": "f6c8c242b7a34658", "label": "no", "by": "A", "why": "cross-reference to writer's own chapter"}
+{"id": "9514c3bfb9c16c01", "label": "yes", "by": "A", "why": "De Tocqueville quoted"}
+{"id": "753eacbe4c503914", "label": "yes", "by": "A", "why": "Dr. Leon Kellner quoted with citation"}
+{"id": "3fb73ad032b22df1", "label": "yes", "by": "A", "why": "'as he says' quotation from his letter"}
+{"id": "4e1c5f20d2bf6642", "label": "yes", "by": "A", "why": "Professor Fairchild quoted"}
+{"id": "ac3d50168f3b922d", "label": "yes", "by": "A", "why": "'according to the Census Report' figure"}
+{"id": "8e46fa679503ad1f", "label": "yes", "by": "A", "why": "Miss Mary Kingsley quoted"}
+{"id": "e8c1cf095beaa3b0", "label": "yes", "by": "A", "why": "author's words quoted ('he' discussed)"}
+{"id": "0e81c04cd10a343f", "label": "no", "by": "A", "why": "novel narration; characters, not a source"}
+{"id": "891646277165d0f0", "label": "no", "by": "A", "why": "story dialogue"}
+{"id": "dd641e9583f08e76", "label": "no", "by": "A", "why": "story dialogue"}
+{"id": "a1d48fc315ccfbac", "label": "no", "by": "A", "why": "story dialogue"}
+{"id": "bea3728c516a742c", "label": "yes", "by": "B", "why": "named or identified source quoted or its view given"}
+{"id": "f2a04aa5cddd3ee7", "label": "yes", "by": "B", "why": "named or identified source quoted or its view given"}
+{"id": "1ca3b00c4a26d6ad", "label": "unsure", "by": "B", "why": "quotation with 'he says' but no context to tell critic quoting a source from story dialogue"}
+{"id": "547c6def501ded62", "label": "yes", "by": "B", "why": "named or identified source quoted or its view given"}
+{"id": "68e91a5951c841f1", "label": "yes", "by": "B", "why": "named or identified source quoted or its view given"}
+{"id": "62a77e30820cae89", "label": "yes", "by": "B", "why": "named or identified source quoted or its view given"}
+{"id": "037d376d9ddd5f9c", "label": "yes", "by": "B", "why": "named or identified source quoted or its view given"}
+{"id": "d8bc6a78d6b5b64f", "label": "yes", "by": "B", "why": "named or identified source quoted or its view given"}
+{"id": "823405eab0d57ac9", "label": "yes", "by": "B", "why": "named or identified source quoted or its view given"}
+{"id": "6f907960d01d533c", "label": "yes", "by": "B", "why": "named or identified source quoted or its view given"}
+{"id": "19e42f70ec0a1bb1", "label": "yes", "by": "B", "why": "named or identified source quoted or its view given"}
+{"id": "7fe368d9686d6907", "label": "yes", "by": "B", "why": "named or identified source quoted or its view given"}
+{"id": "9386ed78838139af", "label": "yes", "by": "B", "why": "named or identified source quoted or its view given"}
+{"id": "ee1b750e7eb71451", "label": "yes", "by": "B", "why": "named or identified source quoted or its view given"}
+{"id": "ba4e612c0e978bd7", "label": "yes", "by": "B", "why": "named or identified source quoted or its view given"}
+{"id": "4e80896240421a5c", "label": "yes", "by": "B", "why": "citation naming works and cf. Brentano"}
+{"id": "467cf5455a492dbe", "label": "yes", "by": "B", "why": "named or identified source quoted or its view given"}
+{"id": "d9ab88afe0beb643", "label": "yes", "by": "B", "why": "named or identified source quoted or its view given"}
+{"id": "bcf084316a36d905", "label": "yes", "by": "B", "why": "named or identified source quoted or its view given"}
+{"id": "6eccb26b389f8500", "label": "yes", "by": "B", "why": "named or identified source quoted or its view given"}
+{"id": "fcce1d79e7f4e5b8", "label": "yes", "by": "B", "why": "named or identified source quoted or its view given"}
+{"id": "117e0fbdc12723c0", "label": "yes", "by": "B", "why": "named or identified source quoted or its view given"}
+{"id": "4c3691ae48ae0bb2", "label": "yes", "by": "B", "why": "named or identified source quoted or its view given"}
+{"id": "6d55a7a256b94a62", "label": "yes", "by": "B", "why": "named or identified source quoted or its view given"}
+{"id": "fb4e7f2cb403f34d", "label": "yes", "by": "B", "why": "named or identified source quoted or its view given"}
+{"id": "f0f551803b628deb", "label": "yes", "by": "B", "why": "named or identified source quoted or its view given"}
+{"id": "78ab929538e3b64d", "label": "yes", "by": "B", "why": "named or identified source quoted or its view given"}
+{"id": "2eea05d23b6eb757", "label": "yes", "by": "B", "why": "Ibid./cf. citation to a previously named work"}
+{"id": "ca25c9cffcee4217", "label": "yes", "by": "B", "why": "named or identified source quoted or its view given"}
+{"id": "7e3b507e1c970f73", "label": "yes", "by": "B", "why": "named or identified source quoted or its view given"}
+{"id": "77f4dfe419ad8c37", "label": "yes", "by": "B", "why": "named or identified source quoted or its view given"}
+{"id": "50baad0b5e1d3e50", "label": "yes", "by": "B", "why": "named or identified source quoted or its view given"}
+{"id": "733ee7cbb5aacbc6", "label": "yes", "by": "B", "why": "named or identified source quoted or its view given"}
+{"id": "1bcb2942ada8bbd1", "label": "yes", "by": "B", "why": "named or identified source quoted or its view given"}
+{"id": "628c84caa0c26320", "label": "yes", "by": "B", "why": "named or identified source quoted or its view given"}
+{"id": "43a21b2044926986", "label": "yes", "by": "B", "why": "named or identified source quoted or its view given"}
+{"id": "fac13a530c11e927", "label": "no", "by": "B", "why": "imagined speakers ('he asks', the Church 'seems to say'); no outside source"}
+{"id": "2e9e8b70137e6267", "label": "yes", "by": "B", "why": "named or identified source quoted or its view given"}
+{"id": "8d2c86fcff20bcc2", "label": "yes", "by": "B", "why": "cf. Dr. Yeats's named work"}
+{"id": "409e7b03b857b4f6", "label": "yes", "by": "B", "why": "named or identified source quoted or its view given"}
+{"id": "f886c8e43a4ccd2d", "label": "yes", "by": "B", "why": "named or identified source quoted or its view given"}
+{"id": "e7ca9d206d769c79", "label": "yes", "by": "B", "why": "named or identified source quoted or its view given"}
+{"id": "2015aeda44373263", "label": "yes", "by": "B", "why": "named or identified source quoted or its view given"}
+{"id": "dc42cc40fe8fb7fe", "label": "yes", "by": "B", "why": "named or identified source quoted or its view given"}
+{"id": "4669bce63569be0e", "label": "yes", "by": "B", "why": "named or identified source quoted or its view given"}
+{"id": "a3b69ec9cd79264e", "label": "yes", "by": "B", "why": "named or identified source quoted or its view given"}
+{"id": "569d4e6576fa4884", "label": "yes", "by": "B", "why": "names Measure for Measure and gives the Duke's view"}
+{"id": "99ef356966dddf50", "label": "yes", "by": "B", "why": "named or identified source quoted or its view given"}
+{"id": "7b5b0cd1e5fa8e9d", "label": "yes", "by": "B", "why": "named or identified source quoted or its view given"}
+{"id": "ffe1fdb322735681", "label": "yes", "by": "B", "why": "named or identified source quoted or its view given"}
+{"id": "826b608a0ddf69cf", "label": "yes", "by": "B", "why": "named or identified source quoted or its view given"}
+{"id": "66b16a9ab68e12d0", "label": "yes", "by": "B", "why": "named person's words quoted (reported informant)"}
+{"id": "f6c8c242b7a34658", "label": "no", "by": "B", "why": "cf. points to writer's own chapter"}
+{"id": "9514c3bfb9c16c01", "label": "yes", "by": "B", "why": "named or identified source quoted or its view given"}
+{"id": "753eacbe4c503914", "label": "yes", "by": "B", "why": "named or identified source quoted or its view given"}
+{"id": "3fb73ad032b22df1", "label": "yes", "by": "B", "why": "named or identified source quoted or its view given"}
+{"id": "4e1c5f20d2bf6642", "label": "yes", "by": "B", "why": "named or identified source quoted or its view given"}
+{"id": "ac3d50168f3b922d", "label": "yes", "by": "B", "why": "named or identified source quoted or its view given"}
+{"id": "8e46fa679503ad1f", "label": "yes", "by": "B", "why": "named or identified source quoted or its view given"}
+{"id": "e8c1cf095beaa3b0", "label": "yes", "by": "B", "why": "named or identified source quoted or its view given"}
+{"id": "0e81c04cd10a343f", "label": "no", "by": "B", "why": "story narration; characters reporting each other"}
+{"id": "891646277165d0f0", "label": "no", "by": "B", "why": "story dialogue"}
+{"id": "dd641e9583f08e76", "label": "no", "by": "B", "why": "story dialogue"}
+{"id": "a1d48fc315ccfbac", "label": "no", "by": "B", "why": "story dialogue"}
