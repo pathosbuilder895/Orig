@@ -1,4 +1,4 @@
-"""FEATURE_SET=3: seven habits renamed to what they can honestly measure.
+"""FEATURE_SET=3: eight habits renamed to what they can honestly measure.
 
 Owner decision 2026-12-08: keep all seven, each counting what it can measure,
 under a name that says exactly that. Under FEATURE_SET unset, 1 or 2 every
@@ -11,6 +11,7 @@ value, name and evidence output stays as it was.
     structural_centrist_penalty  share of sentences that signal an argument step
     argument_sequence_likelihood mix of argument steps compared with past papers
     pronoun_ambiguity_rate       pronouns with more than one possible earlier noun
+    source_integration_style     quotes and cites sources (habit audit 2026-12-10)
 """
 
 from __future__ import annotations
@@ -41,6 +42,7 @@ RENAMED = (
     "structural_centrist_penalty",
     "argument_sequence_likelihood",
     "pronoun_ambiguity_rate",
+    "source_integration_style",
 )
 
 
@@ -59,7 +61,7 @@ def _flagged(text: str) -> tuple[list[str], int]:
 # ── Names ────────────────────────────────────────────────────────────────────
 
 
-def test_renamed_set_is_exactly_the_seven():
+def test_renamed_set_is_exactly_the_eight():
     assert set(FEATURE_PLAIN_NAMES_V3) == set(RENAMED)
 
 
@@ -415,3 +417,50 @@ def test_fs3_values_inside_their_bounds():
             lo, hi = norm_v3.bounds(code)
             width = hi - lo
             assert lo - width <= raw[code] <= hi + width, code
+
+
+# ── Habit audit 2026-12-10: same name, new fs3 words ─────────────────────────
+
+RECOUNTED = (
+    "imperative_density",
+    "dash_rate",
+    "discourse_marker_density",
+    "additive_ratio",
+    "adversative_ratio",
+    "causal_ratio",
+    "temporal_ratio",
+    "subordination_ratio",
+    "vocabulary_introduction_rate",
+    "repetition_gap_entropy",
+    "sentence_length_variance",
+    "burstiness",
+)
+
+
+@pytest.mark.parametrize("code", RECOUNTED)
+def test_recounted_habits_keep_their_name_and_get_fs3_words(code):
+    with ff.measuring("v1"):
+        v1_name, v1_text = ev.describe(code)
+        assert (v1_name, v1_text) == ev._descriptions()[code]
+    with ff.measuring("fs3"):
+        name, text = ev.describe(code)
+        assert name == v1_name
+        assert text == feature_info()[code]["description"] != v1_text
+
+
+def test_fs3_words_describe_the_audit_rules():
+    with ff.measuring("fs3"):
+        assert ev.plain_name("source_integration_style") == "Quotes and cites sources"
+        assert (
+            "Not measured in a paper with no such sentence"
+            in ev.describe("source_integration_style")[1]
+        )
+        assert "number ranges" in ev.describe("dash_rate")[1]
+        assert "no subject" in ev.describe("imperative_density")[1]
+        assert "every use counted" in ev.describe("causal_ratio")[1]
+        assert display_info("subordination_ratio")["unit"] == "subordinate clauses per 100 words"
+        assert ev.LOCATABLE["temporal_ratio"].what.endswith("every use)")
+        assert "Mix of short and long" in ev.describe("sentence_length_variance")[1]
+    with ff.measuring("v1"):
+        assert ev.plain_name("source_integration_style") == "Commenting on sources"
+        assert ev.LOCATABLE["temporal_ratio"].what.endswith("first use of each)")

@@ -75,6 +75,7 @@ from .constants import (
     TRANSITION_PHRASES,
 )
 from .evidence_features import (
+    _MEASURED_V3,
     WHOLE_PAPER,  # noqa: F401  (re-exported; tests read ev.WHOLE_PAPER)
     display_info,
     feature_info,
@@ -372,6 +373,10 @@ def describe(code: str) -> tuple[str, str]:
         # Renamed under FEATURE_SET=3: feature-data.js carries the v1 name and text.
         return plain_name(code), feature_info()[code]["description"] or ""
     name, desc = _descriptions().get(code, (plain_name(code), ""))
+    if _ff.text_v3() and code in _MEASURED_V3:
+        # Same name, but FEATURE_SET=3 counts it differently (habit audit
+        # 2026-12-10): feature-data.js carries the v1 text.
+        return name, feature_info()[code]["description"] or ""
     return name, desc
 
 
@@ -929,6 +934,7 @@ LOCATABLE: dict[str, Locatable] = {
             _markers(None),
             _per100,
             tier2.discourse_marker_density,
+            what_v3="linking word or phrase (every use)",
         ),
         Locatable(
             "additive_ratio",
@@ -937,6 +943,7 @@ LOCATABLE: dict[str, Locatable] = {
             _markers("additive"),
             _marker_share,
             _ratio("additive"),
+            what_v3="adding-on link (also, furthermore, …; every use)",
         ),
         Locatable(
             "adversative_ratio",
@@ -945,6 +952,7 @@ LOCATABLE: dict[str, Locatable] = {
             _markers("adversative"),
             _marker_share,
             _ratio("adversative"),
+            what_v3="contrasting link (but, however, …; every use)",
         ),
         Locatable(
             "causal_ratio",
@@ -953,6 +961,7 @@ LOCATABLE: dict[str, Locatable] = {
             _markers("causal"),
             _marker_share,
             _ratio("causal"),
+            what_v3="cause-and-effect link (because, therefore, …; every use)",
         ),
         Locatable(
             "temporal_ratio",
@@ -961,6 +970,7 @@ LOCATABLE: dict[str, Locatable] = {
             _markers("temporal"),
             _marker_share,
             _ratio("temporal"),
+            what_v3="sequencing link (first, then, finally, …; every use)",
         ),
         Locatable(
             "transition_density",
@@ -1113,6 +1123,7 @@ LOCATABLE: dict[str, Locatable] = {
             _sentences_where(tier3._is_imperative),
             _per100,
             tier3.imperative_density,
+            what_v3="sentence that gives a command (opens with a plain verb and no subject)",
         ),
         Locatable(
             "that_which_ratio",
