@@ -8,6 +8,7 @@ and SBTS-specific theological register.
 
 import bisect
 import re
+from functools import lru_cache
 
 from ..constants import (
     ASSERTION_WORDS,
@@ -94,6 +95,17 @@ def assertion_density(doc: TextDoc) -> float:
     return _per_100(_count_phrases(doc.clean, ASSERTION_WORDS), doc.word_count)
 
 
+#: source_integration_style under FEATURE_SET=3 for a paper with no citing
+#: sentence (features/opportunity.py reports it unmeasured).
+SOURCE_INTEGRATION_PLACEHOLDER_V3 = 0.0
+
+
+def source_integration_opportunities(doc: TextDoc) -> int:
+    """Citing sentences source_integration_style divides by under
+    FEATURE_SET=3 (features/opportunity.py)."""
+    return len(_citing_sentences_v3(doc))
+
+
 def source_integration_style(doc: TextDoc) -> float:
     """
     Scale 0 → 1 from cite-and-move (0) to full synthesis (1).
@@ -109,6 +121,12 @@ def source_integration_style(doc: TextDoc) -> float:
     citation_indices, commented = _source_integration_parts(doc)
 
     if not citation_indices:
+        if _ff.text_v3():
+            # FEATURE_SET=3 (habit audit 2026-12-10): with no citing sentence
+            # there is nothing to measure, so the placeholder, registered in
+            # features/opportunity.py and left out of the comparison; never a
+            # count of summary phrases under the same name.
+            return SOURCE_INTEGRATION_PLACEHOLDER_V3
         # No citations detected — check if synthesis language present
         synth_markers = {
             "in other words",
@@ -1992,27 +2010,26 @@ def _opens_with_contrast_v3(sentence: str) -> bool:
 
 # ── Commands to the reader ───────────────────────────────────────────────────
 # An imperative has a base-form verb and no subject (Biber et al. 1999,
-# §3.13.3; Quirk et al. 1985, §11.24). A list verb that is followed by a
-# finite verb is a noun subject ("Love is patient", "Love lifts us up"), and
+# §3.13.3; Quirk et al. 1985, §11.24). Under FEATURE_SET=3 the verb is found by
+# the spaCy parse, not a fixed list (habit audit 2026-12-10: the list missed
+# "Start from liberty, and make the rule prove itself."): the sentence opens
+# with a base-form verb (tag VB), optionally after "Please", "Do not",
+# "Don't" or "Never", and that verb has no subject of its own and is not
+# itself a subject or modifier ("Read more books is what he said" opens with
+# a clause that is the subject; "Love is patient" opens with a noun). The verb
+# heads the sentence (ROOT) or a clause the parser hung under a later one
+# (advcl, ccomp: "Come, of course, if in your own judgment it is safe").
 # "See Jowett, vol. iii., p. 448" is a citation, not a command.
 
-_FINITE_AFTER = frozenset(
-    {
-        "is", "was", "are", "were", "has", "had", "does", "did", "will", "would", "can",
-        "cannot", "could", "shall", "should", "must", "may", "might", "'s", "’s",
-        "isn't", "wasn't", "doesn't", "can't", "won't",
-    }
-)  # fmt: skip
-#: List verbs that are also common nouns: a following -s verb makes them subjects.
-_NOUN_TOO = frozenset({"love", "rest", "trust", "note", "grant", "worship", "faith", "peace"})
-_NOT_VERB_S = frozenset(
-    {"us", "his", "hers", "this", "its", "thus", "as", "yes", "less", "unless", "across",
-     "always", "perhaps", "besides", "towards", "ours", "yours", "theirs", "is", "was", "has"}
-)  # fmt: skip
-
-
-#: "Be it so", "Be they ever so": a concessive subjunctive, subject after "be".
-_SUBJECT_PRONOUNS = frozenset({"it", "they", "he", "she", "this", "that", "i", "we", "ye"})
+#: Dependency roles an opening verb may hold and still head a command.
+_IMPERATIVE_HEAD_DEPS = frozenset({"ROOT", "advcl", "ccomp"})
+#: A subject of the opening verb: then it is not a command ("Be it so").
+_SUBJECT_DEPS = frozenset({"nsubj", "nsubjpass", "csubj", "csubjpass", "expl"})
+#: A finite verb or modal straight after the opening word: that word is its
+#: subject, not a command ("Love is patient", "Swinburne himself might").
+_FINITE_TAGS = frozenset({"MD", "VBZ", "VBD", "VBP"})
+#: "Do not" / "Don't" before the verb of a negative command.
+_NEGATIVE_OPENERS = frozenset({"not", "n't", "n\u2019t"})
 #: "Let X ..., and we should be at peace": "let" meaning "if" (Quirk et al.
 #: 1985, §15.30 on imperative-like conditions).
 _LET_CONDITION = re.compile(
@@ -2021,38 +2038,82 @@ _LET_CONDITION = re.compile(
 )
 
 
+@lru_cache(maxsize=4096)
+def _opening_verb(sentence: str) -> tuple[bool, str]:
+    """(the sentence opens with a command verb, the tag of its first word),
+    by the spaCy parse of a sentence with its white space already collapsed
+    (cached: the extractor and the evidence page ask about the same
+    sentences). (False, "") without spaCy: prefer not counting."""
+    from .tier5 import _get_nlp  # deferred, as in TextDoc.spacy_doc
+
+    nlp = _get_nlp()
+    if nlp == "unavailable":
+        return False, ""
+    toks = list(nlp(sentence))
+    i = 0
+    first = toks[0].lower_
+    if first in {"please", "never"}:
+        i = 1  # "Please read the notes.", "Never ban the game."
+    elif first == "do" and len(toks) > 1 and toks[1].lower_ in _NEGATIVE_OPENERS:
+        i = 2  # "Do not ban the game.", "Don't ban the game."
+    verb = toks[min(i, len(toks) - 1)]
+    if verb.tag_ != "VB" or verb.dep_ not in _IMPERATIVE_HEAD_DEPS:
+        return False, toks[0].tag_
+    after = [t for t in toks[i + 1 : i + 3] if not t.is_punct]
+    if after and after[0].lower_.endswith(("self", "selves")):
+        after = after[1:]  # "Swinburne himself might ...": look past the reflexive
+    if after and after[0].tag_ in _FINITE_TAGS:
+        return False, toks[0].tag_  # "Love is patient": a noun subject and its verb
+    # "Let us go", "Let the pamphlet be bought": spaCy can give "let" the
+    # subject of the verb after it; the command is "let", so that is allowed.
+    has_subject = any(c.dep_ in _SUBJECT_DEPS for c in verb.children)
+    return verb.lower_ == "let" or not has_subject, toks[0].tag_
+
+
 def _is_imperative_v3(sentence: str) -> bool:
-    words = re.findall(r"[A-Za-z]+(?:['’][A-Za-z]+)?", sentence)
-    if not words or not re.match(r"\s*[A-Za-z]", sentence):
-        return False
-    first = words[0].lower()
-    if first not in _IMPERATIVE_VERBS:
-        return False
-    if re.search(r"[\"”’]\s*$", sentence) and not re.search(r"[“\"]", sentence[:-1].rstrip()):
+    if not re.match(r"\s*[A-Za-z]", sentence):
+        return False  # opens with a quotation mark, a number or a list marker
+    s = sentence.strip()
+    if re.search(r"\?[\"'”’)\]]*$", s):
+        return False  # a question
+    if not re.search(r"[.!;:][\"'”’)\]_*]*$", s):
+        return False  # no closing mark: a heading or a list line
+    words = re.findall(r"[A-Za-z]+(?:['’][A-Za-z]+)?", s)
+    if re.search(r"[\"”’]\s*$", s) and not re.search(r"[“\"]", s[:-1].rstrip()):
         return False  # "Let me see you try it.”": the close of a character's speech
+    first = words[0].lower()
     second = words[1].lower() if len(words) > 1 else ""
-    if first == "be" and second in _SUBJECT_PRONOUNS:
-        return False  # "Be it so.": a concession, not a command
     if first == "let":
         if second == "me":
             return False  # "Let me begin by ...": the writer announcing a move
         if second != "us" and (
-            "but" in [w.lower() for w in words[2:6]] or _LET_CONDITION.search(sentence)
+            "but" in [w.lower() for w in words[2:6]] or _LET_CONDITION.search(s)
         ):
             return False  # "Let the noble teachers but dissent, it is no matter"
-    if second in _FINITE_AFTER:
-        return False  # "Love is patient", "Rest was ..."
-    if first in _NOUN_TOO and second.endswith("s") and second not in _NOT_VERB_S:
-        return False  # "Love lifts us up": a noun subject and its verb
+    if first == "cf":
+        return False  # "Cf. Miss Collet in ...": a pointer to a source
     if (
         first == "see"
-        and re.search(r"\d", sentence)
-        and (
-            len(words) > 1 and (words[1][0].isupper() or second in {"also", "p", "pp", "vol", "ch"})
-        )
+        and second
+        and re.search(r"\d", s)
+        and (words[1][0].isupper() or second in {"also", "p", "pp", "vol", "ch"})
     ):
         return False  # "See Jowett, vol. iii., p. 448": a citation
-    return True
+    flat = " ".join(s.split())
+    command, first_tag = _opening_verb(flat)
+    if command:
+        return True
+    # The tagger often reads a capitalised first word as a noun ("Follow law,
+    # and ..." tagged as a noun), so a sentence it did not read as a command
+    # is read again with that word in lower case, unless the word was read
+    # as a name ("Baudelaire, like Flaubert, ..."), which lower case would
+    # turn into a verb. A sentence set all in capitals ("LET US DEAL WITH
+    # CAUSES.") is read in lower case throughout.
+    if flat.isupper():
+        return _opening_verb(flat.lower())[0]
+    if first_tag in {"NNP", "NNPS"}:
+        return False
+    return _opening_verb(flat[0].lower() + flat[1:])[0]
 
 
 # ── Public extraction function ───────────────────────────────────────────────

@@ -145,11 +145,13 @@ def test_fs3_below_floor_coincides_with_the_extractor_placeholder(text, monkeypa
     floor returns exactly the registered placeholder from its extractor, and
     ``extract_raw_features`` then holds the midpoint of its bounds instead."""
     from original.features import norm_v3, pipeline
+    from original.features.opportunity import SET_ASIDE_V3
 
     monkeypatch.setenv("FEATURE_SET", "3")
     counts = opportunity_counts(text)
     raw, unmeasured = pipeline.extract_raw_and_unmeasured(text)
-    assert unmeasured == {c for c, s in OPPORTUNITY_FEATURES.items() if counts[c] < s.floor}
+    below = {c for c, s in OPPORTUNITY_FEATURES.items() if counts[c] < s.floor}
+    assert unmeasured == below | SET_ASIDE_V3
     for code in unmeasured:
         lo, hi = norm_v3.bounds(code)
         assert raw[code] == (lo + hi) / 2, code

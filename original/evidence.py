@@ -791,6 +791,15 @@ def _commented_citations(view: EngineView):
     return "clean", [spans[i] for i in commented]
 
 
+def _that_share(n: int, doc: TextDoc) -> float:
+    """that_which_ratio rebuilt from the located "that" count: under
+    FEATURE_SET=3 the 0.5 placeholder below tier6.THAT_WHICH_MIN_CLAUSES_V3."""
+    total = n + tier6._that_which_counts(doc)[1]
+    if _ff.text_v3() and total < tier6.THAT_WHICH_MIN_CLAUSES_V3:
+        return 0.5
+    return _share_or_half(n, total)
+
+
 def _commented_share(n, doc):
     citing, _ = tier3._source_integration_parts(doc)
     return n / len(citing) if citing else float("nan")
@@ -1030,9 +1039,13 @@ LOCATABLE: dict[str, Locatable] = {
             "dash_rate",
             "dash (—, – or --)",
             "per 100 words",
-            _chars("\u2014", "\u2013", "--"),
+            _v3_or(_chars("\u2014", "\u2013", "--"), tier4.dash_spans),
             _per100,
             tier4.dash_rate,
+            what_v3=(
+                "dash (a long or short dash, -- or a hyphen with a space on each side; "
+                "not a number range)"
+            ),
         ),
         Locatable(
             "quote_rate",
@@ -1106,7 +1119,7 @@ LOCATABLE: dict[str, Locatable] = {
             "“that” in a relative-clause pattern, counted against “which”",
             "share of that/which",
             _v3_or(_pattern(tier6.THAT_REL_RE, lower=True), tier6.that_which_spans),
-            lambda n, doc: _share_or_half(n, n + tier6._that_which_counts(doc)[1]),
+            _that_share,
             tier6.that_which_ratio,
         ),
         Locatable(

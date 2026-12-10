@@ -206,13 +206,18 @@ SHORT = "I think so. It is fine."
 
 
 def test_fs3_unmeasured_habits_read_the_middle_of_the_scale():
-    from original.features.opportunity import OPPORTUNITY_FEATURES, opportunity_counts
+    from original.features.opportunity import (
+        OPPORTUNITY_FEATURES,
+        SET_ASIDE_V3,
+        opportunity_counts,
+    )
 
     with ff.measuring("fs3"):
         counts = opportunity_counts(SHORT)
         raw, unmeasured = pipeline.extract_raw_and_unmeasured(SHORT)
         feats = pipeline.extract_features(SHORT)
         want = {c for c, s in OPPORTUNITY_FEATURES.items() if counts[c] < max(1, s.floor)}
+        want |= SET_ASIDE_V3  # never compared under fs3, whatever the paper
         assert unmeasured == want
         # The two the calibration found reading off the middle before.
         assert {"transition_predictability", "filler_hedge_cluster_rate"} <= unmeasured
