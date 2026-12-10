@@ -3833,6 +3833,14 @@
             "title": "Band Words",
             "type": "string"
           },
+          "far_habits": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Far Habits",
+            "type": "array"
+          },
           "habits_compared": {
             "anyOf": [
               {
@@ -3873,6 +3881,21 @@
               }
             ],
             "title": "Score"
+          },
+          "verdict": {
+            "default": "inconclusive",
+            "title": "Verdict",
+            "type": "string"
+          },
+          "verdict_reason": {
+            "default": "",
+            "title": "Verdict Reason",
+            "type": "string"
+          },
+          "verdict_words": {
+            "default": "",
+            "title": "Verdict Words",
+            "type": "string"
           }
         },
         "required": [
@@ -3895,6 +3918,16 @@
           "authenticated_count": {
             "title": "Authenticated Count",
             "type": "integer"
+          },
+          "calibration": {
+            "default": "not run",
+            "title": "Calibration",
+            "type": "string"
+          },
+          "checked": {
+            "default": false,
+            "title": "Checked",
+            "type": "boolean"
           },
           "drift_gate": {
             "default": "hold",
