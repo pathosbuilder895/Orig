@@ -21,7 +21,7 @@ import pytest
 from original import measurement as m
 from original.constants import FEATURE_DIM
 from original.features import feature_flags as ff
-from original.features import rules_stamp
+from original.features import rules_stamp, text_rules
 from original.quantum.state import BaselineSample, StudentState
 from original.repository import get_repository, reset_repository
 
@@ -78,7 +78,7 @@ def test_fs3_backfill_stamps_keeps_vector_and_is_idempotent(repo, measurement):
     assert (first.measured, first.written_students) == (3, 1)
     assert ex.calls == [measurement] * 3
     today = rules_stamp.stamp(measurement)
-    assert today.startswith(f"t1.b{rules_stamp.bounds_tag()}")
+    assert today.startswith(f"t{text_rules.RULES_VERSION}.b{rules_stamp.bounds_tag()}")
     for s in repo.get("t:a").samples:
         assert np.array_equal(s.vector, V1)
         assert s.extra_vector_rules == {measurement: today}

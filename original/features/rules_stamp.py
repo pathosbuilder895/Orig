@@ -24,10 +24,10 @@ unstamped. Unstamped parts are taken as each module's
 ``FEATURE_SET=3`` ids ("fs3", "fs3+matter", "fs3+para", "fs3+matter+para")
 also use the text rules (``features/text_rules.py`` ``RULES_VERSION``) and
 the fs3 bounds (``features/norm_v3.py``, the 0-1 scale every stored value is
-on), so their stamp always leads with ``"t1"`` and the first 8 hex digits of
-``norm_v3.bounds_digest()`` as ``"b<hex>"``, then the parts above:
-``"t1.b<hex>"``, ``"t1.b<hex>.m1"``, ``"t1.b<hex>.p1"``,
-``"t1.b<hex>.m1.p1"``. Those ids did not exist before the text rules were
+on), so their stamp always leads with ``"t<version>"`` (``"t2"`` since
+2026-12-10) and the first 8 hex digits of ``norm_v3.bounds_digest()`` as
+``"b<hex>"``, then the parts above: ``"t2.b<hex>"``, ``"t2.b<hex>.m1"``,
+``"t2.b<hex>.p1"``, ``"t2.b<hex>.m1.p1"``. Those ids did not exist before the text rules were
 versioned, so an fs3 measurement with no text version is never current; one
 with no bounds digest, or another one, is not current either (regenerating
 ``original/data/norm_bounds_fs3.json`` with different bounds makes every
