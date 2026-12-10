@@ -454,11 +454,13 @@
     const word=v?'Original rates this baseline \u201c'+Live.verdictWord(v)+'\u201d. ':'';
     return '<p class="prov-note" id="thin-note"><b>'+esc(word)+'</b>'+esc('With '+EV.plural(nPast,'past paper')+' to compare against, a paper the student wrote themselves can also look different, so treat this comparison as inconclusive.')+'</p>';
   }
+  // The chip names the server's three-way reading (preliminary.verdict_words),
+  // never the action band alone; with no reading sent it says inconclusive.
   function renderChip(pre){
     if(!isObj(pre)||typeof pre.label!=='string') return '';
     const score=num(pre.score);
     return '<span class="chip" id="prelim-chip"><span class="lbl">'+esc(EV.clean(pre.label,'Preliminary · unvalidated · not a judgment'))+'</span>'+
-      (score!=null?'<b>'+esc(score.toFixed(2))+'</b> · ':'')+esc(EV.clean(pre.band_words,''))+'</span>';
+      (score!=null?'<b>'+esc(score.toFixed(2))+'</b> · ':'')+esc(EV.clean(typeof pre.verdict_words==='string'&&pre.verdict_words?pre.verdict_words:'Inconclusive: not clearly like or unlike their past writing',''))+'</span>';
   }
 
   // Rule D (RULE_D_OBSERVATION=on, staff only): the server's own sentences, each passed
