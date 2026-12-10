@@ -26,10 +26,10 @@ Design, fixed before the first run
   10 per author). Other-writer trial: the first 3 new papers of every other
   author against those past papers.
 * Habits: the measured kinds ``range_counts`` counts (``feature_info``).
-* Three rules on identical vectors: ``min_max``; ``interval`` (the shipped
-  rule: spread floored at max(0.005, 0.15/sqrt(n)), the score's own floor);
-  ``interval_nofloor`` (spread floored at 0.005 only; a diagnostic, to show
-  what the score's floor costs).
+* Three rules on identical vectors: ``min_max``; ``interval`` (spread
+  floored at max(0.005, 0.15/sqrt(n)), the score's own floor; not used);
+  ``interval_nofloor`` (spread floored at 0.005 only: the rule the pages use,
+  ``evidence.INTERVAL_SPREAD_FLOOR``).
 * Reported per rule: mean share of habits outside for genuine and for other
   writers, and AUC (P(other writer's share > genuine share), ties half).
   Descriptive only: no criterion is passed or failed here.
@@ -39,6 +39,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -96,7 +97,9 @@ def split_author(words: list[str], length: int) -> tuple[list[str], list[str]]:
 def _bounds(past: list[float], rule: str) -> tuple[float, float]:
     if rule == "min_max":
         return min(past), max(past)
-    found = prediction_interval(past, floor=0.005 if rule == "interval_nofloor" else None)
+    found = prediction_interval(
+        past, floor=0.005 if rule == "interval_nofloor" else max(0.005, 0.15 / math.sqrt(len(past)))
+    )
     assert found is not None
     return found
 

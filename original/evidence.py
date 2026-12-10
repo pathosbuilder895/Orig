@@ -370,6 +370,9 @@ T_95_LARGE = 1.645
 #: readiness floor, before rule B lowered it to three for the alpha.
 THIN_BASELINE_PAPERS = 5
 
+#: Spread floor of the usual-range interval (see ``prediction_interval``).
+INTERVAL_SPREAD_FLOOR = 0.005
+
 
 def baseline_intervals_enabled() -> bool:
     """Usual ranges as 90% prediction intervals: off unless BASELINE_INTERVALS=on."""
@@ -390,17 +393,22 @@ def prediction_interval(
     the engine's 0 to 1 scale: mean +/- t(0.95, n-1) * s * sqrt(1 + 1/n),
     with s the past papers' sample spread (ddof=1).
 
-    s is floored at the score's own spread floor, max(0.005, 0.15/sqrt(n))
-    (``StudentState.baseline_std``), so identical past papers do not collapse
-    the interval to a point; ``floor`` overrides it (the measurement study
-    only). The ends are clipped to [0, 1]. None below two past papers.
+    s is floored at ``INTERVAL_SPREAD_FLOOR`` (0.005), so identical past
+    papers do not collapse the interval to a point; ``floor`` overrides it
+    (the measurement study only). The score's own floor, max(0.005,
+    0.15/sqrt(n)), is deliberately NOT used: at three papers it makes every
+    interval at least 0.58 of the whole scale wide, so an honest paper fell
+    outside on about 3% of habits rather than 10%, and the count barely told
+    writers apart (AUC 0.67-0.76 against 0.79-0.81 with 0.005;
+    ``validation/baseline_intervals/``). The ends are clipped to [0, 1].
+    None below two past papers.
     """
     n = len(values)
     if n < 2:
         return None
     mean = sum(values) / n
     s = math.sqrt(sum((v - mean) ** 2 for v in values) / (n - 1))
-    s = max(s, max(0.005, 0.15 / math.sqrt(n)) if floor is None else floor)
+    s = max(s, INTERVAL_SPREAD_FLOOR if floor is None else floor)
     half = t_95(n - 1) * s * math.sqrt(1.0 + 1.0 / n)
     return max(0.0, mean - half), min(1.0, mean + half)
 
@@ -420,10 +428,10 @@ def thin_baseline_block(papers: int, compared: int | None) -> dict[str, Any]:
     """How firm the comparison is, in plain words, for the staff pages.
 
     ``expected_outside_by_chance`` is the interval's own 10% of the habits
-    compared: about how many a paper the student wrote can show outside the
-    usual range by chance alone. It is a ceiling, worded "up to": the spread
-    floor widens most intervals past 90%, and on ``validation/corpus/`` an
-    honest paper showed about 3 of 90 (``validation/baseline_intervals/``).
+    compared: about how many a paper the student wrote shows outside the
+    usual range by chance alone. On ``validation/corpus/`` an honest paper
+    showed 10.6-11.1% of habits outside, other writers' papers 17.5-18.3%
+    (``validation/baseline_intervals/``).
     """
     expected = round((compared or 0) * (1.0 - INTERVAL_COVERAGE))
     thin = papers < THIN_BASELINE_PAPERS
@@ -433,14 +441,14 @@ def thin_baseline_block(papers: int, compared: int | None) -> dict[str, Any]:
         more = THIN_BASELINE_PAPERS - papers
         note = (
             f"Only {papers_words}. With this few, a writer's usual range is uncertain, "
-            f"so up to about {habits_words} can fall outside it even when the student "
+            f"so about {habits_words} usually fall outside it even when the student "
             f"wrote the paper. Add {more} more approved paper{'' if more == 1 else 's'} "
             "for a firmer comparison."
         )
     else:
         note = (
-            f"Based on {papers_words}. Even when the student wrote the paper, up to "
-            f"about {habits_words} can fall outside the usual range by chance."
+            f"Based on {papers_words}. Even when the student wrote the paper, about "
+            f"{habits_words} usually fall outside the usual range by chance."
         )
     return {
         "papers": papers,

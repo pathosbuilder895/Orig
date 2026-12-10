@@ -88,16 +88,15 @@ def test_three_papers_known_values():
     assert hi - lo == pytest.approx(0.67434, abs=1e-5)
 
 
-def test_identical_papers_take_the_score_floor():
+def test_identical_papers_take_the_interval_floor():
     lo, hi = ev.prediction_interval([0.5, 0.5, 0.5])
-    half = 2.920 * (0.15 / math.sqrt(3)) * math.sqrt(4 / 3)
+    half = 2.920 * ev.INTERVAL_SPREAD_FLOOR * math.sqrt(4 / 3)
     assert (lo, hi) == pytest.approx((0.5 - half, 0.5 + half))
-    # Floor 0.005 is the hard minimum once 0.15/sqrt(n) falls below it.
     lo, hi = ev.prediction_interval([0.5] * 1000)
     assert hi - lo == pytest.approx(2 * 1.645 * 0.005 * math.sqrt(1 + 1 / 1000))
-    # The study's diagnostic override.
-    lo, hi = ev.prediction_interval([0.5, 0.5, 0.5], floor=0.005)
-    assert hi - lo == pytest.approx(2 * 2.920 * 0.005 * math.sqrt(4 / 3))
+    # The study's override (the score's own floor, not used on the pages).
+    lo, hi = ev.prediction_interval([0.5, 0.5, 0.5], floor=0.15 / math.sqrt(3))
+    assert hi - lo == pytest.approx(2 * 2.920 * (0.15 / math.sqrt(3)) * math.sqrt(4 / 3))
 
 
 def test_ends_are_clipped_to_the_engine_scale():
@@ -196,8 +195,8 @@ def test_thin_block():
         "papers": 3,
         "thin": True,
         "expected_outside_by_chance": 9,
-        "note": "Only 3 past papers. With this few, a writer's usual range is uncertain, so up to "
-        "about 9 habits can fall outside it even when the student wrote the paper. "
+        "note": "Only 3 past papers. With this few, a writer's usual range is uncertain, so about "
+        "9 habits usually fall outside it even when the student wrote the paper. "
         "Add 2 more approved papers for a firmer comparison.",
     }
     assert "Add 1 more approved paper for" in ev.thin_baseline_block(4, 90)["note"]

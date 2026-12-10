@@ -419,6 +419,6 @@ test('usual range as an interval: the range shown, the words and the summary', (
   assert.equal(lines[1], 'Each usual range is where 9 in 10 of their papers would fall.');
   assert.equal(lines[2], note);
   const firm = EV.summarySentences(EV.summarize({ ...ev, thin_baseline: { ...ev.thin_baseline, thin: false } }));
-  assert.match(firm[1], /^Each usual range is where 9 in 10 of their papers would fall, worked out from 3 past papers, so up to about 0 of 2 can fall outside/);
+  assert.match(firm[1], /^Each usual range is where 9 in 10 of their papers would fall, worked out from 3 past papers, so about 0 of 2 usually fall outside/);
   lines.concat(firm).forEach((l) => assert.equal(EV.isClean(l), true));
 });

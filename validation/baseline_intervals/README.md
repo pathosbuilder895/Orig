@@ -22,11 +22,11 @@ only; no criterion is passed or failed.
 | Cell | Rule | Honest: habits outside (of 90) | Other writer: habits outside | AUC |
 |---|---|---|---|---|
 | 600 words (124 honest, 468 other, 13 writers) | lowest to highest | 33.2 (36.9%) | 42.2 (46.9%) | 0.848 |
-| | 90% interval, score floor (shipped) | 2.7 (3.0%) | 5.2 (5.8%) | 0.757 |
-| | 90% interval, floor 0.005 only (diagnostic) | 10.0 (11.1%) | 16.5 (18.3%) | 0.815 |
+| | 90% interval, score floor (not used) | 2.7 (3.0%) | 5.2 (5.8%) | 0.757 |
+| | 90% interval, floor 0.005 (shipped) | 10.0 (11.1%) | 16.5 (18.3%) | 0.815 |
 | 1200 words (80 honest, 330 other, 11 writers) | lowest to highest | 34.6 (38.5%) | 42.8 (47.6%) | 0.802 |
-| | 90% interval, score floor (shipped) | 2.5 (2.8%) | 3.8 (4.2%) | 0.669 |
-| | 90% interval, floor 0.005 only (diagnostic) | 9.5 (10.6%) | 15.7 (17.5%) | 0.794 |
+| | 90% interval, score floor (not used) | 2.5 (2.8%) | 3.8 (4.2%) | 0.669 |
+| | 90% interval, floor 0.005 (shipped) | 9.5 (10.6%) | 15.7 (17.5%) | 0.794 |
 
 ## What this says, plainly
 
@@ -37,19 +37,16 @@ only; no criterion is passed or failed.
   for a paper the student wrote, so "outside the range on 46 of 90" is not by
   itself a sign of another writer. Here other writers averaged about 42 to 43,
   so 46 sits at the other-writer end, but the two groups overlap heavily.
-* **The interval as shipped (score floor) is nearly silent.** Honest papers
+* **With the score's own floor the interval is nearly silent.** Honest papers
   show about 3% outside, not 10%: the floor 0.15/sqrt(3) = 0.087 makes the
   interval at least 0.58 of the whole 0 to 1 scale wide, so almost nothing
-  falls outside it, other writers included. It separates honest from other
-  writers worse than the plain count (AUC 0.76 / 0.67 vs 0.85 / 0.80). The
-  thin-baseline note therefore says "up to about 9", a ceiling, not a
-  prediction.
-* **Without the score floor the interval is calibrated.** With a 0.005 floor
-  honest papers show 10.6 to 11.1% outside, the 10% the interval promises,
-  and the count keeps most of its power (AUC 0.79 / 0.81). If the interval is
-  kept, this floor is the better choice for the display; it is one argument
-  (`prediction_interval(..., floor=0.005)`) and was not shipped because the
-  brief asked for the score's floor.
+  falls outside it, other writers included (AUC 0.76 / 0.67). Not used.
+* **With a 0.005 floor the interval is calibrated, and that is what ships.**
+  Honest papers show 10.6 to 11.1% outside, the 10% the interval promises,
+  and the count keeps most of its power (AUC 0.81 / 0.79). So the
+  thin-baseline note can say "about 9 of 90 usually fall outside even when
+  the student wrote the paper" and mean it. (First built with the score's
+  floor as the brief asked; switched after this run.)
 * **Neither count is a verdict.** As a ranking, the plain count was the most
   separating of the three on this corpus; as an absolute number it misleads,
   because its honest level is high and depends on how many past papers there

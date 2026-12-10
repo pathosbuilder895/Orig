@@ -604,8 +604,8 @@
         out.push(sum.thinNote);
       } else {
         out.push('Each usual range is ' + INTERVAL_WORDS + ', worked out from ' + plural(sum.pastCount, 'past paper') +
-          ', so up to about ' + Math.round(sum.active * 0.1) + ' of ' + sum.active +
-          ' can fall outside by chance even when the student wrote the paper.');
+          ', so about ' + Math.round(sum.active * 0.1) + ' of ' + sum.active +
+          ' usually fall outside by chance even when the student wrote the paper.');
       }
     } else {
       out.push('This paper is outside the past-paper range on ' + sum.outside + ' of ' + sum.active +
