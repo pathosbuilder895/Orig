@@ -548,6 +548,24 @@ def _score_submission(student_id: str, req: ScoreSubmissionRequest, force: bool,
         leave_out=_leave_out,
     )
 
+    # ── Habit weights audit line ──────────────────────────────────────────────
+    # One INFO line per scoring call whenever HABIT_WEIGHTS is not "off": the
+    # live and "on" deviation and action, and where the paper sits on the
+    # best-separating habits. No student id.
+    if _scoring_config_env.habit_weights != "off":
+        _hr = result.habit_reference or {}
+        logging.getLogger(__name__).info(
+            "habit_weights mode=%s applied=%d deviation=%.4f action=%s "
+            "deviation_preview=%s action_preview=%s nearest=%s",
+            _scoring_config_env.habit_weights,
+            int(result.habit_weights_applied),
+            result.authorship.deviation_score,
+            result.recommendation.action,
+            result.habit_weights_deviation_preview,
+            result.habit_weights_action_preview,
+            ",".join(f"{k}:{v}" for k, v in (_hr.get("nearest_counts") or {}).items()) or "none",
+        )
+
     # ── Length-match audit line ───────────────────────────────────────────────
     # One INFO line per scoring call whenever LENGTH_MATCHED_BASELINE is not
     # "off". pieces=0 means no past paper was twice this paper's length, so
@@ -838,6 +856,8 @@ def _score_submission(student_id: str, req: ScoreSubmissionRequest, force: bool,
         # Length matching: the fidelity was encoded against a different mean
         # and spread from every stored one. "on" only, as above.
         and not result.length_match_applied
+        # Habit weights: the fidelity was encoded with different weights.
+        and not result.habit_weights_applied
     ):
         try:
             _repo().put_fidelity_score(
@@ -946,6 +966,10 @@ def _score_submission(student_id: str, req: ScoreSubmissionRequest, force: bool,
     _attach_staff_explainability(
         response, request, _text, state, result, student_id, approved=approved, sources=sources
     )
+    # The habit reference reading is for staff only, like rule D.
+    _hr_principal = getattr(getattr(request, "state", None), "principal", None)
+    if request is None or getattr(_hr_principal, "role", None) == "student":
+        response.habit_reference = None
     if _rd_mode == "on" and _rule_d_obs is not None:
         try:
             _attach_rule_d(response, request, _rule_d_obs)

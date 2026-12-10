@@ -350,7 +350,7 @@ def project_headline(name: str, arc: list[dict[str, Any]]) -> dict[str, str]:
 #: here, but a student session's own ``POST /students/{id}/score`` (the
 #: Collections seal call) is not a student projection and receives the whole
 #: score response, which also carries ``unmeasured_features``.
-STAFF_ONLY_KEYS = frozenset({"paper_profile", "quote_guard_applied"})
+STAFF_ONLY_KEYS = frozenset({"paper_profile", "quote_guard_applied", "habit_reference"})
 
 
 def drop_staff_only(blob: Any) -> Any:

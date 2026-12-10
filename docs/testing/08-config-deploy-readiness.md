@@ -52,6 +52,7 @@ Make it one matrix, `tests/config/test_flag_byte_identity.py`:
 | `LENGTH_ADAPTIVE_WEIGHTS` | `0` | — | `deviation_score` |
 | `TOPIC_VARIANCE_INFLATION` | `off` | `shadow` | `deviation_score` when d > 0.25 |
 | `CHARACTERISTIC_WEIGHTS` | `off` | `shadow` | `deviation_score` when peers ≥ floors |
+| `HABIT_WEIGHTS` | `off` | `shadow` | `deviation_score` (v1 measurement only); `habit_reference` staff-only |
 | `RANK_REMEDIATION` | unset | — | density estimator |
 | `AI_LIKELIHOOD_ENABLED` / `_SHADOW` | `0` | `_SHADOW=1` | `ai_probability` |
 | `FUSED_SCORE_ENABLED` / `_SHADOW` | `0` | `_SHADOW=1` | `fused_score` |

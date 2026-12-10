@@ -2983,6 +2983,56 @@
               }
             ]
           },
+          "habit_reference": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Habit Reference"
+          },
+          "habit_weights_action_preview": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Habit Weights Action Preview"
+          },
+          "habit_weights_applied": {
+            "default": false,
+            "title": "Habit Weights Applied",
+            "type": "boolean"
+          },
+          "habit_weights_deviation_preview": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Habit Weights Deviation Preview"
+          },
+          "habit_weights_mode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Habit Weights Mode"
+          },
           "human_explanation": {
             "anyOf": [
               {
