@@ -1376,6 +1376,19 @@ class Layer7OutputResponse(BaseModel):
     length_match_pieces: int | None = None
     length_match_deviation_preview: float | None = None
     length_match_action_preview: str | None = None
+    # Length-matched submission (LENGTH_MATCHED_SUBMISSION): the mirror case,
+    # a paper much longer than the past papers compared through the mean of
+    # its own pieces. Left out of the JSON entirely unless set, so every
+    # response with the flag off is byte-identical.
+    length_match_submission_applied: bool = Field(default=False, exclude_if=lambda v: not v)
+    length_match_submission_mode: str | None = Field(default=None, exclude_if=lambda v: v is None)
+    length_match_submission_pieces: int | None = Field(default=None, exclude_if=lambda v: v is None)
+    length_match_submission_deviation_preview: float | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
+    length_match_submission_action_preview: str | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
     # ADR-013 explainability, staff/teacher only and never on a student
     # session. `evidence` (EVIDENCE_PASSAGES_ENABLED=1): the engine's top
     # differing habits with verbatim located passages from this paper and the

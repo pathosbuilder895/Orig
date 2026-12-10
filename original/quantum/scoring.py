@@ -70,7 +70,11 @@ from ..features.baseline_scope import NOT_COMPUTED_FOR_BASELINES_MASK
 from ..features.feature_flags import is_text_v3
 from .families_fs3 import apply_families
 from .fs3_thresholds import action_thresholds_for
-from .length_match import LENGTH_MATCHED_ACTION_THRESHOLDS, LengthMatchedState
+from .length_match import (
+    LENGTH_MATCHED_ACTION_THRESHOLDS,
+    LengthMatchedState,
+    LengthMatchedSubmission,
+)
 from .state import StudentState, _unit
 
 log = logging.getLogger(__name__)
@@ -584,6 +588,19 @@ def _parse_length_matched_baseline_mode(raw: str) -> str:
     return "off"
 
 
+def _parse_length_matched_submission_mode(raw: str) -> str:
+    """
+    Map LENGTH_MATCHED_SUBMISSION to a mode. Same rules as the parsers around
+    it: "1" is an alias for "on", and anything unrecognised is "off".
+    """
+    value = (raw or "").strip().lower()
+    if value == "1":
+        return "on"
+    if value in _OPPORTUNITY_MASK_MODES:
+        return value
+    return "off"
+
+
 def _parse_opportunity_mask_mode(raw: str) -> str:
     """
     Map OPPORTUNITY_MASK to a mode. Same shape as the two parsers above,
@@ -723,6 +740,18 @@ class ScoringConfig:
     #              pieces. Not validated on real student writing.
     # Only takes effect when the caller passes score(length_matched_state=...).
     length_matched_baseline: str = "off"
+    # The mirror case: compare a paper much LONGER than the student's past
+    # papers using the mean of its own pieces, each about the length of a
+    # typical past paper (length_match.build_length_matched_submission).
+    #   "off"    : DEFAULT. Byte-identical, whatever the caller passes.
+    #   "shadow" : nothing changes; the score "on" would produce is attached
+    #              report-only as length_match_submission_deviation_preview.
+    #   "on"     : CHANGES SCORES. The submission vector is the piece mean.
+    #              Not validated on real student writing.
+    # Only takes effect when the caller passes
+    # score(length_matched_submission=...), and never on a paper the
+    # length-matched baseline (above) was handed for.
+    length_matched_submission: str = "off"
     # The measurement this score actually used (original/measurement.py,
     # ``plan.used``), set by the score route; never read from the environment.
     # Under a FEATURE_SET=3 id ("fs3", "fs3+matter", ...) the action is read
@@ -777,6 +806,9 @@ class ScoringConfig:
             opportunity_mask=_parse_opportunity_mask_mode(os.environ.get("OPPORTUNITY_MASK", "0")),
             length_matched_baseline=_parse_length_matched_baseline_mode(
                 os.environ.get("LENGTH_MATCHED_BASELINE", "0")
+            ),
+            length_matched_submission=_parse_length_matched_submission_mode(
+                os.environ.get("LENGTH_MATCHED_SUBMISSION", "0")
             ),
         )
 
@@ -926,6 +958,24 @@ class Layer7Output:
     # against LENGTH_MATCHED_ACTION_THRESHOLDS. Never influences
     # `recommendation`.
     length_match_action_preview: str | None = field(default=None)
+
+    # ── Length-matched submission (audit trail) ───────────────────────────────
+    # All five stay at their defaults unless config.length_matched_submission
+    # is "on"/"shadow" AND the caller supplied a LengthMatchedSubmission (this
+    # paper is at least twice the median past-paper length) AND no
+    # length-matched baseline applied to it.
+    #
+    # True only in "on" mode: the reported deviation_score compared the mean
+    # of this paper's pieces, not the whole paper.
+    length_match_submission_applied: bool = field(default=False)
+    # "on" | "shadow"; None when the flag is off or the paper was not cut.
+    length_match_submission_mode: str | None = field(default=None)
+    # How many pieces of this paper were measured.
+    length_match_submission_pieces: int | None = field(default=None)
+    # Shadow only: the deviation_score and recommended action "on" would have
+    # produced. Never influence `recommendation`.
+    length_match_submission_deviation_preview: float | None = field(default=None)
+    length_match_submission_action_preview: str | None = field(default=None)
 
     # Corpus-level AI-likelihood (orthogonal signal, set at the API layer
     # after quantum score when AI_LIKELIHOOD_ENABLED=1). Report-only: never
@@ -1191,6 +1241,7 @@ def score(
     unmeasured_mask: np.ndarray | None = None,
     length_matched_state: StudentState | None = None,
     leave_out: np.ndarray | None = None,
+    length_matched_submission: LengthMatchedSubmission | None = None,
 ) -> Layer7Output:
     """
     Score a submission against a student's current quantum state.
@@ -1280,6 +1331,14 @@ def score(
                          mask that marks nothing the student would otherwise be
                          compared on leaves every output exactly as with no
                          mask at all.
+    length_matched_submission : optional ``LengthMatchedSubmission`` for this
+                         paper (quantum/length_match.py): the mean of its
+                         pieces, each about a past paper's length. Only read
+                         when ``config.length_matched_submission`` is "on" or
+                         "shadow" and no length-matched baseline applies to
+                         this call; None, another type, another student's, or
+                         a wrong shape leaves every output exactly as with the
+                         flag off.
     """
     config = scoring_config or ScoringConfig()
 
@@ -1320,6 +1379,59 @@ def score(
                     unmeasured_mask=unmeasured_mask,
                     length_matched_state=_length_state,
                     leave_out=leave_out,
+                    length_matched_submission=length_matched_submission,
+                )
+            )
+
+    # ── Length-matched submission (LENGTH_MATCHED_SUBMISSION) ─────────────────
+    # The mirror case: a paper much longer than the past papers is compared
+    # through the mean of its own pieces. Never together with the
+    # length-matched baseline above (the builder abstains on that case too;
+    # this keeps score() safe whatever a caller hands it). Under "on" the
+    # piece mean replaces the submission vector and, for the same habits,
+    # feature_dict, so the listed differences and the reported values are the
+    # ones compared. Under "shadow" the preview is this same function run
+    # under "on", so it equals "on" by construction.
+    _sub_match: LengthMatchedSubmission | None = None
+    _sub_applied = False
+    _sub_preview: float | None = None
+    _sub_action_preview: str | None = None
+    if (
+        config.length_matched_submission in ("on", "shadow")
+        and _length_state is None
+        and isinstance(length_matched_submission, LengthMatchedSubmission)
+        and length_matched_submission.student_id == state.student_id
+        and np.shape(length_matched_submission.vector) == (FEATURE_DIM,)
+        and np.shape(length_matched_submission.replaced) == (FEATURE_DIM,)
+    ):
+        _sub_match = length_matched_submission
+        if config.length_matched_submission == "on":
+            _replaced = np.asarray(_sub_match.replaced, dtype=bool)
+            submission_vector = np.where(
+                _replaced, np.asarray(_sub_match.vector, dtype=np.float64), submission_vector
+            )
+            feature_dict = dict(feature_dict)
+            for _i in np.flatnonzero(_replaced):
+                feature_dict[ALL_FEATURE_CODES[_i]] = float(submission_vector[_i])
+            _sub_applied = True
+        else:
+            _sub_preview, _sub_action_preview = _length_match_preview(
+                lambda: score(
+                    state=state,
+                    submission_vector=submission_vector,
+                    feature_dict=feature_dict,
+                    submission_id=submission_id,
+                    adaptive_weights=adaptive_weights,
+                    manifest=manifest,
+                    n_tokens=n_tokens,
+                    impostor_stats=impostor_stats,
+                    scoring_config=replace(config, length_matched_submission="on"),
+                    pooled_states=pooled_states,
+                    student_id=student_id,
+                    unmeasured_mask=unmeasured_mask,
+                    length_matched_state=length_matched_state,
+                    leave_out=leave_out,
+                    length_matched_submission=_sub_match,
                 )
             )
 
@@ -1702,6 +1814,9 @@ def score(
         # And again: loo_distances are distances between WHOLE past papers,
         # not between pieces of this paper's length.
         and not _length_applied
+        # Nor from a mean of pieces of a much longer paper, which is
+        # smoother than any one paper.
+        and not _sub_applied
         # And under fs3: when past papers carry habits with nothing to
         # measure, baseline_std is taken over the measured papers only, but
         # loo_distances are not, so the two are not comparable.
@@ -1834,6 +1949,10 @@ def score(
     # Length matching changes the mean and spread the fidelity is encoded
     # against; the stored calibration fidelities used whole papers.
     if _length_applied:
+        _conformal_p = None
+    # A piece mean is encoded where the stored calibration fidelities were
+    # whole papers: the same rule.
+    if _sub_applied:
         _conformal_p = None
 
     # Map to [0,1] via tanh(rms_z / _DEVIATION_TANH_DIVISOR).
@@ -2138,6 +2257,13 @@ def score(
         ),
         length_match_deviation_preview=_length_preview,
         length_match_action_preview=_length_action_preview,
+        length_match_submission_applied=_sub_applied,
+        length_match_submission_mode=(
+            config.length_matched_submission if _sub_match is not None else None
+        ),
+        length_match_submission_pieces=(int(_sub_match.pieces) if _sub_match is not None else None),
+        length_match_submission_deviation_preview=_sub_preview,
+        length_match_submission_action_preview=_sub_action_preview,
     )
 
 
