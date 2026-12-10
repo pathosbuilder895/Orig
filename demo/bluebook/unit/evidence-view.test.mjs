@@ -133,7 +133,7 @@ test('the summary counts active measurements, the outside ones, groups and the u
   };
   const names = { 1: 'Word & Sentence Habits', 4: 'Punctuation Habits' };
   const sum = EV.summarize(ev, (g) => names[g] || '');
-  assert.deepEqual({ ...sum, groups: undefined }, { total: 8, active: 3, outside: 1, within: 2, off: 1, notCompared: 3, otherListed: 1, groups: undefined, pastCount: 3, topCount: 1 });
+  assert.deepEqual({ ...sum, groups: undefined }, { total: 8, active: 3, outside: 1, within: 2, off: 1, notCompared: 3, otherListed: 1, groups: undefined, pastCount: 3, topCount: 1, notEnough: 0 });
   assert.deepEqual(sum.groups.map((g) => [g.name, g.outside, g.active]), [['Word & Sentence Habits', 0, 1], ['Punctuation Habits', 1, 2]]);
   const lines = EV.summarySentences(sum);
   assert.equal(lines[0], 'This paper is outside the past-paper range on 1 of 3 active measurements, and within that range on 2.');

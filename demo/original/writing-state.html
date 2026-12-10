@@ -7,9 +7,9 @@
 <link rel="stylesheet" href="../assets/type.css" />
 <script src="../assets/display-prefs.js"></script>
 <link rel="stylesheet" href="../bluebook/fonts.css" />
-<link rel="stylesheet" href="fonts.css?v=2026-12-09.1" />
-<link rel="stylesheet" href="../assets/tokens.css?v=2026-12-09.1" />
-<link rel="stylesheet" href="suite.css?v=2026-12-09.1" />
+<link rel="stylesheet" href="fonts.css?v=2026-12-10.1" />
+<link rel="stylesheet" href="../assets/tokens.css?v=2026-12-10.1" />
+<link rel="stylesheet" href="suite.css?v=2026-12-10.1" />
 <style>
   *,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
   /* This page's own colours, on top of ../assets/tokens.css. */
@@ -128,6 +128,7 @@
   .evi-sw{width:11px;height:11px;border-radius:3px;background:var(--evc,#c9a028);flex-shrink:0;}
   .evi-head b{font-family:var(--display);font-weight:500;font-size:1.3rem;color:var(--cream);}
   .evi-flag{font-family:var(--mono);font-size:.58rem;letter-spacing:.12em;color:#e05252;border:1px solid rgba(224,82,82,.4);background:rgba(224,82,82,.1);border-radius:4px;padding:.12rem .4rem;}
+  .evi-flag.na{color:var(--dim);border-color:rgba(245,239,224,.2);background:rgba(245,239,224,.06);}
   .evi-nums{margin-left:auto;font-family:var(--mono);font-size:.66rem;letter-spacing:.06em;color:var(--dim);}
   .evi-nums b{font-family:var(--mono);font-size:.66rem;color:var(--evc,#c9a028);}
   .evi-desc{width:100%;font-size:.9rem;font-style:italic;color:var(--dim);margin-top:-.3rem;}
@@ -408,6 +409,7 @@
   .tri-note{flex-basis:100%;font-size:.76rem;font-style:italic;color:var(--dim-2);}
   /* Feature detail and evidence: the server's own reading of each habit */
   .fd-flag.ok{background:rgba(107,191,138,.12);color:var(--ok);border-color:rgba(107,191,138,.3);}
+  .fd-flag.na{background:rgba(245,239,224,.06);color:var(--dim);border-color:rgba(245,239,224,.18);}
   /* The design's .fd-base gradient appends alpha digits to var(), which is not
      valid CSS, so its baseline bar never showed. Same colours, valid syntax. */
   .fd-base{background:linear-gradient(90deg,color-mix(in srgb,var(--fdc,#c9a028) 80%,transparent),color-mix(in srgb,var(--fdc,#c9a028) 40%,transparent));}
@@ -538,10 +540,24 @@
   .gl-sub{font-size:.76rem;color:var(--dim);line-height:1.35;}
   .hl-none{font-size:.84rem;color:var(--dim);font-style:italic;}
   .hl-foot{font-size:.76rem;color:var(--dim);border-top:1px solid var(--line-soft);margin-top:1rem;padding-top:.7rem;line-height:1.45;}
-  .hl-bal{display:flex;height:2rem;border-radius:1rem;overflow:hidden;margin-top:.8rem;font-size:.8rem;font-weight:600;line-height:2rem;}
-  .hl-bal span{padding:0 .8rem;white-space:nowrap;}
-  .hl-bal .d{background:rgba(224,114,90,.22);color:#f6c3b8;border-radius:1rem 0 0 1rem;}
-  .hl-bal .s{background:rgba(107,191,138,.18);color:#bfe8cd;border-radius:0 1rem 1rem 0;text-align:right;}
+  .hl-bal{display:flex;flex-wrap:wrap;min-height:2rem;border-radius:1rem;overflow:hidden;margin-top:.8rem;font-size:.78rem;font-weight:600;line-height:2rem;}
+  .hl-bal span{flex-grow:1 !important;}
+  .hl-bal span{padding:0 .6rem;white-space:nowrap;}
+  .hl-bal .d{background:rgba(224,114,90,.22);color:#f6c3b8;}
+  .hl-bal .s{background:rgba(107,191,138,.18);color:#bfe8cd;text-align:right;}
+  .hl-bal .n{background:rgba(245,239,224,.08);color:var(--dim);text-align:right;}
+  .hl-bal span:first-child{border-top-left-radius:1rem;border-bottom-left-radius:1rem;}
+  .hl-bal span:last-child{border-top-right-radius:1rem;border-bottom-right-radius:1rem;}
+  .hl-card h3.n{color:var(--dim);}
+  .gl-tag{font-family:var(--mono);font-size:.62rem;letter-spacing:.05em;color:#f0a594;line-height:1.4;}
+  .gl-rels{display:flex;flex-wrap:wrap;gap:.25rem;align-items:center;margin:-.15rem 0 .35rem 2.65rem;font-size:.72rem;color:var(--dim);}
+  .gl-rel{font:inherit;font-size:.72rem;color:var(--cream);background:rgba(245,239,224,.08);border:1px solid var(--line-soft);border-radius:999px;padding:.1rem .5rem;cursor:pointer;}
+  .gl-rel:hover,.gl-rel:focus-visible{border-color:#8ba8dd;}
+  .gl-nec{border:1px dashed var(--line-soft);border-radius:10px;padding:.6rem .75rem;font-size:.84rem;line-height:1.55;color:var(--dim);}
+  .gl-nm-btn{display:inline;width:auto;text-align:left;font:inherit;color:var(--cream);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline dotted rgba(245,239,224,.35);text-underline-offset:3px;}
+  .gl-nm-btn:hover,.gl-nm-btn:focus-visible{color:#fff;text-decoration-color:#8ba8dd;}
+  .gl-dot{display:inline;}
+  .gl-why{display:block;margin-top:.35rem;font-size:.76rem;}
 
   /* An example inside its paragraph; a click opens the paper there. */
   .ctx-q{cursor:pointer;border-radius:8px;padding:.35rem .5rem;margin:0 -.5rem;border:1px solid transparent;}
@@ -585,7 +601,7 @@
 <body>
 <div class="frame">
   <nav class="shell" data-audience="teacher" data-current="writing-state" aria-label="Original"></nav>
-  <script src="shell.js?v=2026-12-09.1"></script>
+  <script src="shell.js?v=2026-12-10.1"></script>
 
   <main class="grid" id="live-main">
     <!-- LEFT RAIL -->
@@ -817,6 +833,10 @@
         <div id="hl-diff"></div>
         <h3 class="s">STILL LIKE THEM</h3>
         <div id="hl-alike"></div>
+        <h3 class="n" id="hl-nec-h" hidden>NOT ENOUGH TO COMPARE</h3>
+        <div id="hl-nec"></div>
+        <h3 class="n" id="hl-nc-h" hidden>NOT COMPARED</h3>
+        <div id="hl-nc"></div>
         <p class="hl-foot" id="hl-foot"></p>
       </div>
       <button class="rail-tab" id="show-right" type="button" aria-controls="hl-card">&lsaquo; Habits to look at<span class="rt-sub" id="show-right-sub"></span></button>
@@ -824,14 +844,15 @@
   </main>
 </div>
 
-<script src="live.js?v=2026-12-09.1"></script>
-<script src="js/feature-data.js?v=2026-12-09.1"></script>
-<script src="js/fingerprint.js?v=2026-12-09.1"></script>
-<script src="js/evidence-view.js?v=2026-12-09.1"></script>
-<script src="js/evidence-cards.js?v=2026-12-09.1"></script>
-<script src="js/paper-profile.js?v=2026-12-09.1"></script>
-<script src="js/paper-reader.js?v=2026-12-09.1"></script>
-<script src="js/tier-panel.js?v=2026-12-09.1"></script>
+<script src="live.js?v=2026-12-10.1"></script>
+<script src="js/feature-data.js?v=2026-12-10.1"></script>
+<script src="js/fingerprint.js?v=2026-12-10.1"></script>
+<script src="js/evidence-view.js?v=2026-12-10.1"></script>
+<script src="js/evidence-cards.js?v=2026-12-10.1"></script>
+<script src="js/paper-profile.js?v=2026-12-10.1"></script>
+<script src="js/paper-reader.js?v=2026-12-10.1"></script>
+<script src="js/habit-families.js?v=2026-12-10.1"></script>
+<script src="js/tier-panel.js?v=2026-12-10.1"></script>
 <script>
 (function(){
   'use strict';
@@ -875,7 +896,7 @@
   // ── page state ──
   const S={
     id:'', name:'', student:null, loaded:false, stErr:'', verdict:null, entryId:'',
-    base:null, sub:null, result:null, D:new Map(), C:new Map(), EVI:new Map(),
+    base:null, sub:null, result:null, D:new Map(), C:new Map(), W:new Set(), EVI:new Map(),
     assignment:'', words:0, analysedAt:'', view:'baseline',
     // A sealed Collections exam named in the address (?submission=), the text
     // loaded from it, and the exam the shown analysis was made of ('' if none).
@@ -938,8 +959,17 @@
   // staff evidence entry, its readable numbers (EvidenceView); without it,
   // only which way this paper sits (the numbers here are Original's internal
   // positions, which are not shares or counts, so they are never printed).
-  function habitWords(f){
+  // Why a habit is not compared on this page ('' when it is): the staff evidence
+  // entry's own state (not compared, switched off, too few cases, none in any
+  // paper), else, without it, the comparison habits past papers have no value for.
+  function statusOf(f){
     const e=S.EVI.get(f.code);
+    if(e) return EV.statusWords(e);
+    return EV.NOT_COMPARED_CODES.indexOf(f.code)>=0?'Not compared':'';
+  }
+  function habitWords(f){
+    const e=S.EVI.get(f.code), st=statusOf(f);
+    if(st) return st.toLowerCase();
     if(e&&!EV.isHidden(e)){ const l=EV.differenceLine(e)||EV.oneLine(e); if(l) return l; }
     const v=baseOf(f), s=subOf(f);
     if(v==null) return 'no baseline yet';
@@ -1122,9 +1152,14 @@
         bp.forEach((p,k)=>{ctx.beginPath();ctx.arc(p.x,p.y,hi===k?4:2.6,0,Math.PI*2);ctx.fillStyle=PTS[k].c;ctx.fill();ctx.strokeStyle='#0d1530';ctx.lineWidth=1.2;ctx.stroke();});
       }
     }
+    // The tooltip's way in words reads only the tier's compared habits: a habit
+    // not compared, or with too few cases, carries a stand-in value, not a reading.
     function tipText(p){
       if(p.b==null) return esc(p.name);
-      return esc(p.name)+(p.s!=null?' · this paper <b>'+esc(wayWord(p.s,p.b)==='same'?'about the same as':wayWord(p.s,p.b)+' than')+'</b> their usual, on average':'');
+      const live=p.t.features.filter(f=>!statusOf(f));
+      if(!live.length) return esc(p.name)+' · <b>not compared</b>';
+      const b=mean({features:live},baseOf), sv=S.sub?mean({features:live},subOf):null;
+      return esc(p.name)+(sv!=null&&b!=null?' · this paper <b>'+esc(wayWord(sv,b)==='same'?'about the same as':wayWord(sv,b)+' than')+'</b> their usual, on average':'');
     }
     canvas.addEventListener('pointermove',e=>{const r=canvas.getBoundingClientRect();const mx=e.clientX-r.left,my=e.clientY-r.top;let best=null,bd=15;
       poly(p=>p.b==null?1:p.b).forEach((p,k)=>{const d=Math.hypot(p.x-mx,p.y-my);if(d<bd){bd=d;best={p,k};}});
@@ -1226,22 +1261,25 @@
     // A tier with a habit the server marks outside the usual range gets the warm label.
     // With the staff evidence: each tier and family says how many of its habits are on
     // Original's list (a question mark) or that none are (a tick). Without it, as before.
+    // With the staff evidence: each tier and family says how many of its habits sit
+    // outside the past papers' range (habits not compared, or with too few cases, are
+    // not counted). A count, never a tick: none on Original's list is not "fine".
     function mark(){
       chips.forEach(ch=>{ const t=TIER_BY_KEY.get(ch.dataset.tier); ch.classList.toggle('flag',!!t&&t.features.some(f=>S.D.has(f.code))); });
-      const counts=listCounts();
+      const ev=evidenceNow(), counts=ev&&window.TierPanel?TierPanel.outsideByTier(ev,EV,OF.byCode):null;
       chips.forEach(ch=>{
         let cn=ch.querySelector('.cn');
         if(!counts){ if(cn) cn.remove(); return; }
         if(!cn){ cn=document.createElement('span'); ch.querySelector('.cl').appendChild(cn); }
         const n=counts[ch.dataset.tier]||0;
-        cn.className='cn '+(n?'q':'ok'); cn.textContent=n?n+' ?':'\u2713';
-        cn.setAttribute('aria-label',n?plural(n,'habit')+' on Original\u2019s list':'none on Original\u2019s list');
+        cn.className='cn '+(n?'q':'ok'); cn.textContent=n+' outside';
+        cn.setAttribute('aria-label',plural(n,'habit')+' outside the past papers\u2019 range');
       });
       groups.forEach(grp=>{
         const c=grp.querySelector('.cnt');
         if(!counts){ c.textContent=''; return; }
         const n=TIERS.filter(t=>t.group===grp.dataset.g).reduce((a,t)=>a+(counts[t.key]||0),0);
-        c.innerHTML=n?'<span class="q">'+n+' ?</span>':'<span class="ok">\u2713</span>';
+        c.innerHTML='<span class="'+(n?'q':'ok')+'">'+n+' outside</span>';
       });
     }
     // After an analysis the family holding Original's first listed habit starts open; the others start closed.
@@ -1262,15 +1300,26 @@
     const GCOL={Surface:'#4d90c8',Discourse:'#9a7ad0',Rhetorical:'#5aab7a'};
     function rowHTML(f){
       if(EV.isHidden(f)) return '';  // used in the score, never listed (EvidenceView.HIDDEN_CODES)
-      const v=baseOf(f), s=subOf(f), out=S.D.has(f.code), within=S.C.has(f.code);
+      const v=baseOf(f), s=subOf(f), out=S.D.has(f.code), within=S.W.has(f.code);
       const diff=(v!=null&&s!=null)?s-v:null;
       const sc=out&&diff!=null?(diff<0?'#c0392b':'#2a6b45'):'#c9a028';
-      const badge=out?' <span class="fd-flag" title="Further from their average than their counted samples usually vary">OUTSIDE USUAL RANGE</span>'
+      const e=S.EVI.get(f.code), st=S.sub?statusOf(f):'';
+      // With the staff evidence the tags read the same past range as the habit's
+      // panel: "outside past range" on every habit outside it, "on Original's list"
+      // for the engine's own top habits, and a habit that cannot be compared says so.
+      let badge;
+      if(st) badge=' <span class="fd-flag na">'+esc(st.toUpperCase())+'</span>';
+      else if(e){
+        const far=!!(e.engine_scale&&e.engine_scale.outside_past_range);
+        badge=(out?' <span class="fd-flag" title="One of the habits Original lists as furthest from their usual range">ON ORIGINAL\u2019S LIST</span>':'')+
+          (far?' <span class="fd-flag" title="Outside the lowest to highest of their past papers">OUTSIDE PAST RANGE</span>'
+            :(within?' <span class="fd-flag ok" title="Inside the lowest to highest of their past papers">WITHIN USUAL RANGE</span>':''));
+      } else badge=out?' <span class="fd-flag" title="Further from their average than their counted samples usually vary">OUTSIDE USUAL RANGE</span>'
         :(within?' <span class="fd-flag ok" title="Close to the average of their counted samples">WITHIN USUAL RANGE</span>':'');
       return '<div class="fd-row" data-tier="'+esc(f.tier)+'" data-code="'+esc(f.code)+'">'+
         '<div><div class="fd-nm">'+esc(f.name)+badge+'</div><div class="fd-ds">'+esc(f.desc||'')+'</div></div>'+
-        '<div class="fd-bar"><div class="fd-track"></div>'+(v!=null?'<div class="fd-base" style="width:'+Math.round(clamp01(v)*100)+'%"></div>':'')+(s!=null?'<div class="fd-sub-mark" style="left:'+Math.round(clamp01(s)*100)+'%;--sm:'+sc+'"></div>':'')+'</div>'+
-        '<div class="fd-delta" style="color:'+sc+'">'+esc(wayWord(s,v))+'</div></div>';
+        '<div class="fd-bar"><div class="fd-track"></div>'+(v!=null&&!st?'<div class="fd-base" style="width:'+Math.round(clamp01(v)*100)+'%"></div>':'')+(s!=null&&!st?'<div class="fd-sub-mark" style="left:'+Math.round(clamp01(s)*100)+'%;--sm:'+sc+'"></div>':'')+'</div>'+
+        '<div class="fd-delta" style="color:'+sc+'">'+esc(st?st.toLowerCase():wayWord(s,v))+'</div></div>';
     }
     function paint(color,title,sub,rowsHTML,count){
       card.style.setProperty('--fdc',color); swatch.style.background=color;
@@ -1301,7 +1350,7 @@
         if(S.result){
           // After an analysis: the server's own lists (FeatureContributionOut).
           // In the server's own order.
-          const out=[...S.D.keys()].map(c=>OF.byCode[c]), near=[...S.C.keys()].map(c=>OF.byCode[c]);
+          const out=[...S.D.keys()].map(c=>OF.byCode[c]), near=[...S.W].map(c=>OF.byCode[c]);
           let html='';
           if(out.length) html+='<div class="fd-grp-h" style="--fdg:#e0725a">Furthest from their usual</div>'+out.map(rowHTML).join('');
           if(near.length) html+='<div class="fd-grp-h" style="--fdg:#6bbf8a">Within their usual range</div>'+near.map(rowHTML).join('');
@@ -1398,16 +1447,20 @@
       const code=openCode;
       pastOn=false; pastParts(false);
       const f=OF.byCode[code], t=TIER_BY_KEY.get(f.tier)||{c:'#c9a028'};
-      const v=baseOf(f), s=subOf(f), out=S.D.has(f.code), within=S.C.has(f.code);
-      const e=S.EVI.get(code)||null;
+      const v=baseOf(f), s=subOf(f), out=S.D.has(f.code), within=S.W.has(f.code);
+      const e=S.EVI.get(code)||null, st=s!=null?statusOf(f):'';
       box.style.setProperty('--evc',t.c);
       box.style.setProperty('--evc-bg',hex2rgba(t.c,.24));
       box.style.setProperty('--evc-line',hex2rgba(t.c,.38));
       $('evi-name').textContent=f.name;
-      $('evi-flag').hidden=!out;
-      $('evi-nums').innerHTML=e?eviNums(e):(v==null?'no baseline':s==null?'baseline on file':'this paper <b>'+esc(wayWord(s,v)==='same'?'about the same as':wayWord(s,v)+' than')+'</b> their usual');
+      // The flag reads the same as the habit's rows: a habit that cannot be compared
+      // says why; else, with the staff evidence, the past range and Original's list.
+      const fl=$('evi-flag'), far=!!(e&&e.engine_scale&&e.engine_scale.outside_past_range);
+      const flag=st?st.toUpperCase():e?[out?'ON ORIGINAL\u2019S LIST':'',far?'OUTSIDE PAST RANGE':''].filter(Boolean).join(' \u00b7 '):(out?'OUTSIDE USUAL RANGE':'');
+      fl.textContent=flag; fl.hidden=!flag; fl.classList.toggle('na',!!st);
+      $('evi-nums').innerHTML=st?'<b>'+esc(st)+'</b>':e?eviNums(e):(v==null?'no baseline':s==null?'baseline on file':'this paper <b>'+esc(wayWord(s,v)==='same'?'about the same as':wayWord(s,v)+' than')+'</b> their usual');
       $('evi-desc').textContent=f.desc||'';
-      numbersCols(f,v,s,out,within);
+      numbersCols(f,v,s,out,within,st);
       $('evi-sub-src').removeAttribute('title'); $('evi-base-src').removeAttribute('title');
       // "This paper" beside quoted passages; without them the label stays as before.
       $('evi-sub-lbl').textContent=e?'This paper':'This submission';
@@ -1415,9 +1468,10 @@
       tabs.hidden=true; tabs.innerHTML='';
       if(!e){ one.hidden=true; one.textContent=''; foot.hidden=true; return; }
       // A habit Original does not compare has no past range: the one line would only repeat this paper's number.
-      const line=e.kind==='not_compared'?'':(EV.differenceLine(e)||EV.oneLine(e));
+      const line=e.kind==='not_compared'?'':st&&st!=='Switched off'?EV.statusLine(e):(EV.differenceLine(e)||EV.oneLine(e));
       one.hidden=!line; one.textContent=line;
-      const tp=e.kind==='located'?examplesOf(e.this_paper):[], pp=e.kind==='located'?examplesOf(e.past_papers):[];
+      const cmp=!EV.isUnmeasured(e);
+      const tp=e.kind==='located'&&cmp?examplesOf(e.this_paper):[], pp=e.kind==='located'&&cmp?examplesOf(e.past_papers):[];
       const n=Math.max(tp.length,pp.length);
       if(n>1){
         if(place>=n) place=0;
@@ -1431,24 +1485,35 @@
       }
       // This paper: the passage on the current tab, else the numbers with a plain note.
       const addNone=(id,w)=>{ if(w) $(id).insertAdjacentHTML('beforeend','<p class="none">'+esc(w)+'</p>'); };
-      // A tab past a side's last passage keeps that side's last passage on screen.
-      const q1=tp[Math.min(place,tp.length-1)], q2=pp[Math.min(place,pp.length-1)];
-      if(q1){
+      // A tab past a side's last passage says how many that side has, never
+      // the same passage again ("1 instance found in this paper").
+      const q1=tp[place], q2=pp[place];
+      const fewer=(side,k)=>{
+        const blk=side==='this'?e.this_paper:e.past_papers, c=isObj(blk)&&num(blk.count)!=null?blk.count:k;
+        return '<p class="none">'+esc(plural(c,'instance')+' found in '+(side==='this'?'this paper':'the past papers')+(k===1?', shown under passage 1.':', shown under passages 1 to '+k+'.'))+'</p>';
+      };
+      if(!q1&&tp.length){
+        $('evi-sub').innerHTML=fewer('this',tp.length);
+        $('evi-sub-src').textContent=EV.thisSource(S.assignment,S.analysedAt);
+      } else if(q1){
         $('evi-sub').innerHTML=ctxQuoteHTML(q1,'this');
         setSource('evi-sub-src',q1,EV.thisSource(S.assignment,S.analysedAt));
-      } else if(e.kind!=='not_compared'){
+      } else if(e.kind!=='not_compared'&&!st){
         // Whole-text, switched-off and unquoted habits: the numbers, then why there is no quote.
         addNone('evi-sub',noTextWords(e,'this'));
         addUnmarked('evi-sub','evi-sub-src',e,'this',EV.thisSource(S.assignment,S.analysedAt));
       }
-      if(q2){
+      if(!q2&&pp.length){
+        $('evi-base').innerHTML=fewer('base',pp.length);
+        $('evi-base-src').textContent='';
+      } else if(q2){
         $('evi-base').innerHTML=ctxQuoteHTML(q2,'base');
         setSource('evi-base-src',q2,EV.pastSource(q2.paper,papers()));
       } else if(e.kind==='not_compared'){
         // Why there is nothing here; this paper's number is already in the column beside it.
         $('evi-base').innerHTML='<p class="none">'+esc(EV.NOT_COMPARED_LINE)+'</p>';
         $('evi-base-src').textContent='';
-      } else if(e.kind==='located'){
+      } else if(e.kind==='located'&&!st){
         addNone('evi-base',noTextWords(e,'base'));
         const um=examplesOf({examples:isObj(e.past_papers)?e.past_papers.unmarked:null});
         addUnmarked('evi-base','evi-base-src',e,'base',um.length?EV.pastSource(um[0].paper,papers()):'');
@@ -1481,7 +1546,7 @@
     // server sent plain numbers for both (EvidenceView.numbersOf); else nothing.
     function rangeStrip(e){
       const el=$('evi-range');
-      const n=e&&e.kind!=='not_compared'?EV.numbersOf(e):null;
+      const n=e&&e.kind!=='not_compared'&&!EV.statusWords(e)?EV.numbersOf(e):null;
       const vals=n&&n.plain&&n.thisValue!=null&&n.lo!=null&&n.hi!=null?[n.thisValue,n.lo,n.hi].map(Number):null;
       if(!vals||vals.some(v=>!isFinite(v))){ el.hidden=true; el.innerHTML=''; return; }
       let lo=Math.min(...vals), hi=Math.max(...vals);
@@ -1508,9 +1573,18 @@
     // The numbers as EvidenceView.readable writes them (a percent, a plain unit
     // or a kind); with no everyday unit, or without the staff evidence, which
     // way this paper sits, in words. Original's internal positions are never printed.
-    function numbersCols(f,v,s,out,within){
+    function numbersCols(f,v,s,out,within,st){
       const n=counted()||0;
       const e=S.EVI.get(f.code)||null, r=e?EV.numbersOf(e):null;
+      if(st&&s!=null){
+        // Not compared, too few cases, or none anywhere: say so, no number to set beside the range.
+        const why=e?EV.statusLine(e):EV.NOT_COMPARED_LINE;
+        $('evi-sub').innerHTML='<p class="evi-rel">'+esc(st)+'</p><p>'+esc(EV.clean(why,''))+'</p>';
+        $('evi-sub-src').textContent=(S.assignment||'This paper')+' · '+plural(S.words,'word');
+        $('evi-base').innerHTML='<p class="none">'+esc(st==='Not compared'?EV.NOT_COMPARED_LINE:st+'.')+'</p>';
+        $('evi-base-src').textContent=countedPhrase();
+        return;
+      }
       const readable=!!(r&&r.plain&&r.thisValue!=null);
       const unitP=u=>u?'<p class="evi-unit">'+esc(u)+'</p>':'';
       const unit=r&&r.mode!=='category'?r.unit:'';
@@ -1801,14 +1875,22 @@
   // (interference.destructive_features, at most five), coloured by family as
   // in the design. No count: about a third of the habits sit that far out by
   // chance even in a student's own writing, so a count would mislead.
+  // With the staff evidence the sentence names the same habits as "Habits to look
+  // at": measured on both sides, a family of related habits once (with how many
+  // related habits it stands for).
   function furthestLine(){
-    const list=[...S.D.keys()].map(c=>OF.byCode[c]);
+    const grouped=evidenceNow()?habitLists().diff.filter(x=>has(OF.byCode,x.code)):null;
+    const rel={};
+    if(grouped) grouped.forEach(x=>{ rel[x.code]=Array.isArray(x.related)?x.related.length:0; });
+    const list=grouped?grouped.map(x=>OF.byCode[x.code]):[...S.D.keys()].map(c=>OF.byCode[c]);
     if(!list.length) return 'None of the habits measured in this paper sits outside '+esc(poss())+' usual range by Original\u2019s measure.';
     const named=list.map(f=>{
       const cls=FAMILY_CLS[TIER_BY_KEY.get(f.tier).group]||FAMILY_CLS.Surface, b=baseOf(f), s=subOf(f);
+      const way=b!=null&&s!=null?(s<b?'lower':'higher'):'', r=rel[f.code]||0;
+      const more=r?plural(r,'related habit'):'';
       // Each habit opens its own numbers side by side (the Habit by habit section).
       // Inside the sentence the plain name keeps its lower-case first letter (f.phrase).
-      return '<button type="button" class="hab '+cls+'" data-code="'+esc(f.code)+'">'+esc(f.phrase)+'</button>'+(b!=null&&s!=null?' ('+(s<b?'lower':'higher')+')':'');
+      return '<button type="button" class="hab '+cls+'" data-code="'+esc(f.code)+'">'+esc(f.phrase)+'</button>'+(way||more?' ('+[way,more?'and '+more:''].filter(Boolean).join(', ')+')':'');
     });
     const joined=named.length>1?named.slice(0,-1).join(', ')+' and '+named[named.length-1]:named[0];
     return (list.length>1?'The habits furthest from ':'The habit furthest from ')+esc(poss())+' usual range in this paper '+(list.length>1?'are ':'is ')+joined+'.';
@@ -2020,7 +2102,7 @@
   function evidenceNow(){ return S.result&&hasEvidence(S.result)?S.result.evidence:null; }
   function habitLists(){
     const ev=evidenceNow();
-    if(!ev||!window.TierPanel) return {diff:[],alike:[]};
+    if(!ev||!window.TierPanel) return {diff:[],alike:[],notEnough:[],notCompared:[]};
     // Measured steadiness (how steadily writers keep a habit) orders the lists only
     // where that table has been loaded; otherwise the server's own order stands.
     const st=(window.HabitSteadiness&&typeof EV.steadinessAt==='function')?EV.steadinessAt(window.HabitSteadiness,S.words):null;
@@ -2060,20 +2142,26 @@
   }
   function renderHabits(){
     const ev=evidenceNow();
-    if(!ev||!window.TierPanel){ $('hl-diff').innerHTML=''; $('hl-alike').innerHTML=''; railSubs(); return; }
+    if(!ev||!window.TierPanel){ $('hl-diff').innerHTML=''; $('hl-alike').innerHTML=''; $('hl-nec').innerHTML=''; $('hl-nc').innerHTML=''; $('hl-nec-h').hidden=true; $('hl-nc-h').hidden=true; railSubs(); return; }
     const L=habitLists();
     const ctx={esc:esc,EV:EV,byCode:OF.byCode,tierWord:tierWordOf};
     $('hl-diff').innerHTML=L.diff.length?TierPanel.rowsHTML(L.diff,'diff',ctx):'<p class="hl-none">'+esc('No habit sits far enough from '+poss()+' usual range to make Original’s list.')+'</p>';
     $('hl-alike').innerHTML=L.alike.length?TierPanel.rowsHTML(L.alike,'alike',ctx):'<p class="hl-none">No habit with past-paper values to compare.</p>';
-    const bal=$('hl-bal'), nd=L.diff.length, na=L.alike.length;
-    if(nd+na){
-      bal.innerHTML=(nd?'<span class="d" style="flex:'+nd+'">'+esc(plural(nd,'habit'))+' on the list</span>':'')+(na?'<span class="s" style="flex:'+na+'">'+esc(na+' held steady')+'</span>':'');
+    // Habits that cannot be compared, by name, each opening its panel: too few cases
+    // in a paper, and the comparison habits past papers have no value for.
+    $('hl-nec').innerHTML=TierPanel.namesHTML(L.notEnough,'Too few cases in this paper or the past papers to compare, so this page leaves these out.',ctx);
+    $('hl-nec-h').hidden=!L.notEnough.length;
+    $('hl-nc').innerHTML=TierPanel.namesHTML(L.notCompared,'Past papers have no value for these.',ctx);
+    $('hl-nc-h').hidden=!L.notCompared.length;
+    const bal=$('hl-bal'), nd=L.diff.length, na=L.alike.length, nn=L.notEnough.length;
+    if(nd+na+nn){
+      bal.innerHTML=(nd?'<span class="d" style="flex:'+nd+'">'+esc(nd+' on the list')+'</span>':'')+(na?'<span class="s" style="flex:'+na+'">'+esc(na+' held steady')+'</span>':'')+(nn?'<span class="n" style="flex:'+Math.max(2,Math.min(nn,4))+'">'+esc(nn+' not enough')+'</span>':'');
       bal.hidden=false;
     } else bal.hidden=true;
     $('hl-sub').textContent=window.HabitSteadiness&&typeof EV.steadinessAt==='function'
       ?'steadiest habits first · click one to see the examples'
       :'in Original’s order · click one to see the examples';
-    $('hl-foot').textContent='Looks different: the habits Original lists as furthest from '+poss()+' usual range. Still like them: habits inside the range of the past papers, closest to their average. Neither says who wrote the paper.';
+    $('hl-foot').textContent='Looks different: the habits Original lists as furthest from '+poss()+' usual range, with habits that move together (such as sentence length and its relatives) in one place; a place left free goes to the next habit outside the range of the past papers. Still like them: habits inside that range, closest to their average. Neither says who wrote the paper.';
     markListed(EVI.code());
     railSubs();
   }
@@ -2357,6 +2445,13 @@
     // The staff-only evidence entries by habit code (absent unless EVIDENCE_PASSAGES_ENABLED=1).
     S.EVI=new Map();
     if(hasEvidence(d)) d.evidence.all_features.forEach(x=>{ if(x&&typeof x==='object'&&typeof x.code==='string'&&has(OF.byCode,x.code)) S.EVI.set(x.code,x); });
+    // "Within usual range" tags: Original's closest habits, and with the staff evidence
+    // only those inside the past papers' range that can be compared (the panel's own rule).
+    S.W=new Set([...S.C.keys()].filter(c=>{
+      const e=S.EVI.get(c);
+      if(!e) return !S.EVI.size&&EV.NOT_COMPARED_CODES.indexOf(c)<0;
+      return EV.isComparable(e)&&!EV.isNoneAnywhere(e)&&!(e.engine_scale&&e.engine_scale.outside_past_range);
+    }));
     S.assignment=assignment; S.words=words; S.analysedAt=analysedAt||new Date().toISOString();
     showEvidenceLink();
   }

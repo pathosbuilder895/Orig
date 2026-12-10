@@ -49,14 +49,58 @@
       }).map(function (x) { return x.f; });
   }
 
+  // The column's lists. diff: Original's list with each habit family in one
+  // place (HabitFamilies.group: the strongest member shown, the rest as
+  // related chips) and only habits measured on both sides; a freed place goes
+  // to the next habit outside the past papers' range. alike: habits that held
+  // steady, never one listed above. notEnough: habits with too few cases to
+  // compare; notCompared: habits past papers have no value for. Switched-off
+  // and hidden habits are in none of them.
   function lists(ev, EV, opts) {
     var o = opts || {};
-    var diff = ordered(topList(ev, EV), o.steadiness);
+    var HF = o.families || root.HabitFamilies || null;
+    var full = isObj(ev) && Array.isArray(ev.all_features) ? ev.all_features.filter(isObj) : [];
+    var has = function (name) { return !!EV && typeof EV[name] === 'function'; };
+    var ok = function (f) {
+      return has('isComparable') ? EV.isComparable(f) && !(has('isNoneAnywhere') && EV.isNoneAnywhere(f)) : true;
+    };
+    var far = function (f) { return !!(isObj(f.engine_scale) && f.engine_scale.outside_past_range); };
+    var top = topList(ev, EV);
+    var rows = HF && typeof HF.group === 'function'
+      ? HF.group(top, full, ok, far)
+      : top.filter(ok).map(function (f) { return { f: f, related: [], filled: false }; });
+    var diff = ordered(rows.map(function (r) {
+      var copy = {};
+      Object.keys(r.f).forEach(function (k) { copy[k] = r.f[k]; });
+      copy.related = r.related;
+      copy.filled = r.filled;
+      return copy;
+    }), o.steadiness);
     var seen = {};
-    diff.forEach(function (f) { seen[f.code] = true; });
-    var alike = EV && typeof EV.steady === 'function' ? EV.steady(ev, 4, 2) : [];
+    diff.forEach(function (f) {
+      seen[f.code] = true;
+      f.related.forEach(function (x) { seen[x.code] = true; });
+    });
+    var alike = has('steady') ? EV.steady(ev, 4, 2) : [];
     alike = ordered(alike.filter(function (f) { return isObj(f) && !seen[f.code]; }), o.steadiness);
-    return { diff: diff, alike: alike };
+    var shown = function (f) { return !(has('isHidden') && EV.isHidden(f)); };
+    var notEnough = has('isUnmeasured')
+      ? full.filter(function (f) { return EV.isActive(f) && shown(f) && EV.isUnmeasured(f); })
+      : [];
+    var notCompared = has('isNotCompared') ? full.filter(function (f) { return EV.isNotCompared(f) && shown(f); }) : [];
+    return { diff: diff, alike: alike, notEnough: notEnough, notCompared: notCompared };
+  }
+
+  // How many habits outside the past papers' range each tier holds, from the
+  // full list ({ tierKey: n }, every tier with a compared habit present).
+  function outsideByTier(ev, EV, byCode) {
+    var out = {};
+    (isObj(ev) && Array.isArray(ev.all_features) ? ev.all_features : []).forEach(function (f) {
+      var meta = isObj(f) && byCode && byCode[f.code];
+      if (!meta || !EV.isComparable(f) || EV.isNoneAnywhere(f)) return;
+      out[meta.tier] = (out[meta.tier] || 0) + (f.engine_scale && f.engine_scale.outside_past_range ? 1 : 0);
+    });
+    return out;
   }
 
   // tier key ("tier4", "tiercomp") as the number glanceHTML uses (4, 0).
@@ -93,20 +137,50 @@
       ? '<span class="gl-ic q" aria-hidden="true">?</span>'
       : '<span class="gl-ic ok" aria-hidden="true">✓</span>';
     var what = kind === 'diff' ? 'Looks different: ' : 'Still like them: ';
+    var nameOf = function (f) {
+      var meta = byCode[f.code] || {};
+      return EV && EV.clean ? EV.clean(f.name || meta.name, f.code) : (f.name || meta.name || f.code);
+    };
     return '<ul class="gl-list">' + list.map(function (f, i) {
       var meta = byCode[f.code] || {};
-      var name = EV && EV.clean ? EV.clean(f.name || meta.name, f.code) : (f.name || meta.name || f.code);
+      var name = nameOf(f);
       var line = shortLine(f, EV);
       var sub = [tierWord(meta.tier), line].filter(Boolean).join(' · ');
+      // Why a habit is on the "looks different" list: Original's own list, or
+      // a place freed by a family or an unmeasured habit (outside the range).
+      var tags = [];
+      if (kind === 'diff') {
+        if (f.in_top_list && !f.filled) tags.push('on Original\u2019s list');
+        if (f.engine_scale && f.engine_scale.outside_past_range) tags.push('outside past range');
+      }
+      var related = kind === 'diff' && Array.isArray(f.related) && f.related.length
+        ? '<span class="gl-rels"><span class="gl-rels-l">+ related:</span> ' + f.related.map(function (x) {
+          return '<button type="button" class="gl-rel gl-link" data-code="' + esc(x.code) + '" aria-label="' + esc('Related: ' + nameOf(x)) + '">' + esc(nameOf(x)) + '</button>';
+        }).join(' ') + '</span>'
+        : '';
       return '<li class="gl-row" data-code="' + esc(f.code) + '" data-group="' + tierNumber(meta.tier) + '" data-tier="' + esc(meta.tier || '') + '" data-rank="' + (i + 1) + '">' +
         '<a class="gl-link" href="#ex-' + esc(f.code) + '" data-code="' + esc(f.code) + '" aria-label="' + esc(what + name) + '">' + icon +
-        '<span class="gl-txt"><span class="gl-nm">' + esc(name) + '</span>' + (sub ? '<span class="gl-sub">' + esc(sub) + '</span>' : '') + '</span></a></li>';
+        '<span class="gl-txt"><span class="gl-nm">' + esc(name) + '</span>' + (sub ? '<span class="gl-sub">' + esc(sub) + '</span>' : '') +
+        (tags.length ? '<span class="gl-tag">' + esc(tags.join(' · ')) + '</span>' : '') + '</span></a>' + related + '</li>';
     }).join('') + '</ul>';
+  }
+
+  // A short box of habits that are not compared, each name opening its panel,
+  // then one plain sentence saying why.
+  function namesHTML(list, why, ctx) {
+    var c = ctx || {}, esc = c.esc, EV = c.EV, byCode = c.byCode || {};
+    if (!list.length) return '';
+    return '<div class="gl-nec">' + list.map(function (f) {
+      var meta = byCode[f.code] || {};
+      var name = EV && EV.clean ? EV.clean(f.name || meta.name, f.code) : (f.name || meta.name || f.code);
+      return '<button type="button" class="gl-nm-btn gl-link" data-code="' + esc(f.code) + '">' + esc(name) + '</button>';
+    }).join('<span class="gl-dot" aria-hidden="true"> · </span>') + '<span class="gl-why">' + esc(why) + '</span></div>';
   }
 
   var API = {
     hidden: hidden, setHidden: setHidden, topList: topList, ordered: ordered, lists: lists,
-    tierNumber: tierNumber, countByTier: countByTier, shortLine: shortLine, rowsHTML: rowsHTML
+    tierNumber: tierNumber, countByTier: countByTier, shortLine: shortLine, rowsHTML: rowsHTML,
+    outsideByTier: outsideByTier, namesHTML: namesHTML
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else root.TierPanel = API;
