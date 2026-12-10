@@ -553,11 +553,6 @@ _MEASURED_V3: dict[str, tuple[str, str | None]] = {
         None,
     ),
     # ── Habit audit 2026-12-10: fs3 counting changed, so the words did too ──
-    "source_integration_style": (
-        "Of the sentences that bring in a named or quoted source, the share the writer "
-        "then comments on in their own words. Not measured in a paper with no such sentence.",
-        "share of citing sentences",
-    ),
     "imperative_density": (
         "Sentences that give a command, per 100 words: any sentence that opens with a verb "
         "in its plain form and has no subject (Consider the cost. Start from liberty. Do "
@@ -631,6 +626,16 @@ _MEASURED_V3: dict[str, tuple[str, str | None]] = {
         "divided by the average, so long sentences alone do not raise it. Higher means "
         "more spread between short and long sentences.",
         "standard deviation ÷ mean",
+    ),
+    # owner decision 2026-12-10
+    "source_integration_style": (
+        "Share of sentences that quote or name a source: a named person or work brought in "
+        "(“Aristotle observes”, “according to Dr. Pickering”), a quotation with its speaker "
+        "named, or a scripture reference given with the words quoted or in parentheses. "
+        "Unnamed critics, a bare reference line and the characters talking in a story are "
+        "not sources. 0 when nothing is quoted or cited. It counts how often sources are "
+        "brought in, not what the writer does with them afterwards.",
+        None,
     ),
 }
 _COMPARISON_TEXT_V3: dict[str, str] = {
@@ -858,6 +863,7 @@ _PERCENT_V3: dict[str, str] = {
     "article_omission_rate": "of singular nouns",
     "structural_centrist_penalty": "of sentences",
     "pronoun_ambiguity_rate": "of he, she, it and they pronouns",
+    "source_integration_style": "of sentences",
 }
 _UNIT_V3: dict[str, tuple[str, float | None, float | None]] = {
     "theological_register_score": ("theology words per 100 words", 15.0, 1.0),

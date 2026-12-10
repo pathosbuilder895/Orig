@@ -200,13 +200,6 @@ _V3_FEATURES: dict[str, OpportunityFeature] = {
     "appeal_to_authority_density": OpportunityFeature(
         lambda d, _c: tier3.authority_opportunities(d), 0.0
     ),
-    # Quotes and cites sources (habit audit 2026-12-10): a share of citing
-    # sentences, so a paper with none is not measured (it used to score
-    # summary phrases such as "in other words" instead).
-    "source_integration_style": OpportunityFeature(
-        lambda d, _c: tier3.source_integration_opportunities(d),
-        tier3.SOURCE_INTEGRATION_PLACEHOLDER_V3,
-    ),
 }
 
 

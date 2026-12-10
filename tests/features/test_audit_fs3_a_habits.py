@@ -114,6 +114,9 @@ def test_fs3_evidence_marks_the_counted_dashes():
 
 
 # ── 2. Quotes and cites sources ──────────────────────────────────────────────
+# Owner decision 2026-12-10 (merged from #398): under fs3 the habit is the share
+# of sentences that quote or name a source, so a paper that cites nothing reads
+# a real 0, never a count of summary phrases.
 
 NO_SOURCES = (
     "The rule is simple. In other words, a law must answer for itself before "
@@ -122,15 +125,9 @@ NO_SOURCES = (
 )
 
 
-def test_fs3_no_citing_sentence_is_the_placeholder_not_summary_phrases():
+def test_fs3_no_citing_sentence_reads_zero_not_summary_phrases():
     with ff.measuring("fs3"):
-        doc = TextDoc(NO_SOURCES)
-        assert tier3.source_integration_opportunities(doc) == 0
-        assert tier3.source_integration_style(doc) == tier3.SOURCE_INTEGRATION_PLACEHOLDER_V3
-        counts = op.opportunity_counts(NO_SOURCES)
-        assert counts["source_integration_style"] == 0
-        assert "source_integration_style" in op.below_floor(counts)
-        assert op.unmeasured_mask(NO_SOURCES)[_IDX["source_integration_style"]]
+        assert tier3.source_integration_style(TextDoc(NO_SOURCES)) == 0.0
 
 
 @pytest.mark.parametrize("measurement", ["v1", "fs2"])
@@ -140,20 +137,6 @@ def test_summary_phrase_score_unchanged_outside_fs3(measurement):
         # Three summary phrases over four sentences, times 3, capped at 1.
         assert tier3.source_integration_style(doc) == 1.0
         assert "source_integration_style" not in op.OPPORTUNITY_FEATURES
-
-
-@needs_spacy
-def test_fs3_a_citing_sentence_is_counted():
-    text = (
-        'Nietzsche builds this image when he states "people sacrificed the strongest '
-        'instincts they had." Here he equates morality with sacrifice.'
-    )
-    with ff.measuring("fs3"):
-        doc = TextDoc(text)
-        n = tier3.source_integration_opportunities(doc)
-        assert n >= 1
-        assert op.opportunity_counts(text)["source_integration_style"] == n
-        assert "source_integration_style" not in op.below_floor(op.opportunity_counts(text))
 
 
 # ── 3. Commands ──────────────────────────────────────────────────────────────

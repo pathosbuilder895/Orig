@@ -783,16 +783,17 @@ def _pattern(pattern: re.Pattern, *, lower: bool = False):
 
 def _commented_citations(view: EngineView):
     citing, commented = tier3._source_integration_parts(view.doc)
+    if not citing and _ff.text_v3():
+        return "clean", []  # fs3: no sentence quotes or names a source, value 0
     if not citing:  # no citations: the extractor scores summary phrases instead
         return "unplaced:no_citations", None
     spans = _sentence_spans(view)
     if spans is None:
         return "clean", None
     if _ff.text_v3():
-        # fs3 (decision of 2026-12-08): the example shows the source together
-        # with the writer's own comment on it, so a teacher can see both.
-        places = tier3.source_integration_places_v3(view.doc)
-        return "clean", [(spans[a][0], spans[b][1]) for a, b in places]
+        # fs3 (owner decision 2026-12-10, "quotes and cites sources"): each
+        # sentence that quotes or names a source is a place.
+        return "clean", [spans[i] for i in citing]
     return "clean", [spans[i] for i in commented]
 
 
@@ -806,6 +807,8 @@ def _that_share(n: int, doc: TextDoc) -> float:
 
 
 def _commented_share(n, doc):
+    if _ff.text_v3():
+        return n / len(doc.sentences) if doc.sentences else 0.0
     citing, _ = tier3._source_integration_parts(doc)
     return n / len(citing) if citing else float("nan")
 
@@ -1107,6 +1110,8 @@ LOCATABLE: dict[str, Locatable] = {
             _commented_citations,
             _commented_share,
             tier3.source_integration_style,
+            what_v3="sentence that quotes or names a source",
+            unit_v3="share of sentences",
         ),
         Locatable(
             "counter_argument_ratio",

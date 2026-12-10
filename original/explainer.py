@@ -152,8 +152,7 @@ FEATURE_PLAIN_NAMES_V3: dict[str, str] = {
     "structural_centrist_penalty": "share of sentences that signal an argument step",
     "argument_sequence_likelihood": "mix of argument steps compared with past papers",
     "pronoun_ambiguity_rate": "pronouns with more than one possible earlier noun",
-    # Habit audit 2026-12-10: under fs3 a paper with no citing sentence is
-    # not measured, so the habit is quoting and citing, not commenting alone.
+    # owner decision 2026-12-10: counts quotations and named sources
     "source_integration_style": "quotes and cites sources",
 }
 

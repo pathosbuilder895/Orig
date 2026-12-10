@@ -11,7 +11,10 @@ value, name and evidence output stays as it was.
     structural_centrist_penalty  share of sentences that signal an argument step
     argument_sequence_likelihood mix of argument steps compared with past papers
     pronoun_ambiguity_rate       pronouns with more than one possible earlier noun
-    source_integration_style     quotes and cites sources (habit audit 2026-12-10)
+
+Owner decision 2026-12-10 adds an eighth:
+
+    source_integration_style     quotes and cites sources (share of sentences)
 """
 
 from __future__ import annotations
@@ -452,7 +455,7 @@ def test_fs3_words_describe_the_audit_rules():
     with ff.measuring("fs3"):
         assert ev.plain_name("source_integration_style") == "Quotes and cites sources"
         assert (
-            "Not measured in a paper with no such sentence"
+            "0 when nothing is quoted or cited"
             in ev.describe("source_integration_style")[1]
         )
         assert "number ranges" in ev.describe("dash_rate")[1]

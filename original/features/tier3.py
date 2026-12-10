@@ -95,17 +95,6 @@ def assertion_density(doc: TextDoc) -> float:
     return _per_100(_count_phrases(doc.clean, ASSERTION_WORDS), doc.word_count)
 
 
-#: source_integration_style under FEATURE_SET=3 for a paper with no citing
-#: sentence (features/opportunity.py reports it unmeasured).
-SOURCE_INTEGRATION_PLACEHOLDER_V3 = 0.0
-
-
-def source_integration_opportunities(doc: TextDoc) -> int:
-    """Citing sentences source_integration_style divides by under
-    FEATURE_SET=3 (features/opportunity.py)."""
-    return len(_citing_sentences_v3(doc))
-
-
 def source_integration_style(doc: TextDoc) -> float:
     """
     Scale 0 → 1 from cite-and-move (0) to full synthesis (1).
@@ -116,17 +105,13 @@ def source_integration_style(doc: TextDoc) -> float:
       commentary (≥5 content words, no citation, starts with an evaluative word)
     - cite_with_comment / max(1, citation_count) → normalized
     """
+    if _ff.text_v3():
+        return quotes_and_cites_share_v3(doc)
     lower = doc.clean.lower()
     sents = doc.sentences
     citation_indices, commented = _source_integration_parts(doc)
 
     if not citation_indices:
-        if _ff.text_v3():
-            # FEATURE_SET=3 (habit audit 2026-12-10): with no citing sentence
-            # there is nothing to measure, so the placeholder, registered in
-            # features/opportunity.py and left out of the comparison; never a
-            # count of summary phrases under the same name.
-            return SOURCE_INTEGRATION_PLACEHOLDER_V3
         # No citations detected — check if synthesis language present
         synth_markers = {
             "in other words",
@@ -1550,10 +1535,32 @@ def _has_quote_frame(text: str, a: int, b: int, toks) -> bool:
     return False
 
 
+def quotes_and_cites_share_v3(doc) -> float:
+    """source_integration_style under FEATURE_SET=3: the share of sentences
+    that quote or name a source (``_citing_sentences_v3``).
+
+    Owner decision 2026-12-10: the habit is renamed "quotes and cites
+    sources" and counts what it counts well. The strict reading (a source
+    followed by the writer's own comment on it, decision of 2026-12-08) did
+    not reach 72% on new papers in three rounds; finding the citing sentence
+    itself is the part the rules do reliably. A paper with no sentences reads
+    0.0, as a paper that cites nothing does."""
+    sents = doc.sentences
+    if not sents:
+        return 0.0
+    return len(_source_integration_parts_v3(doc)[0]) / len(sents)
+
+
 def _source_integration_parts_v3(doc) -> tuple[list[int], list[int]]:
     """_source_integration_parts under FEATURE_SET=3: citing sentences by the
     rule above, and of those the ones the writer then comments on (see
-    source_integration_places_v3)."""
+    source_integration_places_v3). A story told with dialogue
+    (``sources_v3.reads_as_a_story``) has none: its quoted speakers are
+    characters, not sources, as for appeal_to_authority_density (both
+    labellers, items_fs3_quotes: every place marked in a novel was a
+    character speaking)."""
+    if _src3.reads_as_a_story(doc):
+        return [], []
     places = source_integration_places_v3(doc)
     return _citing_sentences_v3(doc), [first for first, _ in places]
 

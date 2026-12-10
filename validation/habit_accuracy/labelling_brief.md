@@ -57,8 +57,24 @@ common reasons for "no" per habit. Do not edit any file other than your output f
      brings a source in AND then comments on it in their own words (explains, applies,
      agrees or disagrees). Reporting more of what the source says is not a comment. A
      sentence with no named or quoted source is not a place.
+     Superseded by the decision of 2026-12-10 (below).
   6. A degree or manner adverb ("judge clearly", "shall be certainly known", "evidently
      preparing", "inevitably settle") is NOT a confidence word; it says how something is
      done, not how sure the writer is.
   7. Concessive "may" ("Though they may obstruct us...", "may be hard in many respects,
      but...") and wishing "may" ("may it never fail") are NOT softening words.
+
+## Decision of 2026-12-10
+
+Source integration (`source_integration_style`) is renamed "quotes and cites sources"
+under FEATURE_SET=3 (Andrew, 2026-12-10). A place is one sentence. It is right ("yes")
+when that sentence brings in a source by quoting it or naming it: a named person, work
+or body whose words or views are given ("Aristotle observes", "according to Dr.
+Pickering", a quotation with its speaker named, a scripture reference with the words
+quoted or in parentheses, "cf." pointing to another author's work). It is "no" when
+nothing outside the writer is brought in: the writer's own earlier chapter, unnamed or
+imagined speakers ("some say", "the Englishman now says"), characters talking in a
+story, or a name used only as the subject of the writer's own claim ("Napoleon lost the
+war") with no words or views of theirs given. What the writer does with the source
+afterwards does not matter.
+
