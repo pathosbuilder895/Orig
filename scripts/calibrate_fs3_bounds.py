@@ -49,6 +49,13 @@ and P95 rests on fewer than 5 papers. It was 20, which let
 citation_style_consistency in on 25 papers with hi = 1.05, above that
 share's natural maximum of 1. paraphrase_density (115 papers) still passes.
 
+A fourth rule was added on 2026-12-10, after the habit-audit run: SET_ASIDE.
+A habit fs3 never compares (``opportunity.SET_ASIDE_V3``, today
+sentence_length_variance) carries its bounds midpoint on every paper, so its
+"percentiles" are that one constant; it gets no fs3 bounds and keeps
+NORM_BOUNDS. The habit-audit run had given it (644.3, 712.1) around its old
+midpoint.
+
 Deterministic: papers are read in sorted order, raw values are cached on disk
 keyed by the text, the measurement and a digest of the feature code, so a
 re-run after a code change re-measures and a re-run without one is quick.
@@ -253,12 +260,27 @@ _TIGHT = frozenset({"LO_TOO_TIGHT", "HI_TOO_TIGHT"})
 
 def analyse(v1: list[dict], v3: list[dict]) -> list[dict]:
     from original.features import feature_flags as ff
-    from original.features.opportunity import OPPORTUNITY_FEATURES
+    from original.features.opportunity import OPPORTUNITY_FEATURES, SET_ASIDE_V3
 
     with ff.measuring("fs3"):
         placeholders = {c: spec.placeholder for c, spec in OPPORTUNITY_FEATURES.items()}
     rows = []
     for code in CODES:
+        if code in SET_ASIDE_V3:
+            lo, hi = NORM_BOUNDS[code]
+            rows.append(
+                {
+                    "code": code,
+                    "n": 0,
+                    "n_placeholder": len(v3),
+                    "old": [lo, hi],
+                    "placeholder": None,
+                    "decision": "set_aside",
+                    "flags": [],
+                    "changed": False,
+                }
+            )
+            continue
         keep = [
             i
             for i in range(len(v3))
