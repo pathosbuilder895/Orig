@@ -121,6 +121,17 @@
     "tampered": 401,
     "expired": 401
   },
+  "GET /students/{A_student}/verdicts/none": {
+    "anonymous": 401,
+    "student_own": 403,
+    "student_other": 403,
+    "professor_own": 404,
+    "professor_other": 403,
+    "operator": 404,
+    "tampered": 401,
+    "expired": 401,
+    "_note": "Teacher verdicts: staff of the student's own workspace only (students 403, other workspaces 403 from the tenant check); no verdict on this analysis is 404."
+  },
   "GET /tenants/{A}/stats": {
     "anonymous": 401,
     "student_own": 401,
