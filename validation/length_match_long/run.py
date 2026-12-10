@@ -182,17 +182,22 @@ def _pieces_of(state: StudentState, text: str) -> list[str]:
 
 
 def _all_texts(material: dict) -> list[str]:
+    """Every text the cell will measure: past papers, new papers, and the
+    pieces of every new paper (one dry state: all past papers share a
+    length, so the pieces do not depend on the claimed author)."""
     texts = []
+    dry = StudentState(student_id="dry")
     for baseline, probes in material.values():
         texts += baseline + probes
-        state = StudentState(student_id="dry")
-        for t in baseline:
-            state.add_sample(
-                BaselineSample(text=t, vector=np.full(FEATURE_DIM, 0.5), auth_weight=1.0)
+    for t in next(iter(material.values()))[0]:
+        dry.add_sample(
+            BaselineSample(
+                text=t, vector=np.full(FEATURE_DIM, 0.5), provenance="verified", auth_weight=1.0
             )
-        for _other, (_b, other_probes) in material.items():
-            for p in other_probes:
-                texts += _pieces_of(state, p)
+        )
+    for _baseline, probes in material.values():
+        for p in probes:
+            texts += _pieces_of(dry, p)
     return texts
 
 
