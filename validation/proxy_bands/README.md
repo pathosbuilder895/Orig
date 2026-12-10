@@ -108,3 +108,25 @@ schedule_conversation or escalate.
 - These papers are short (about 400-600 words). The pilot case that
   prompted this (a 9,321-word paper against shorter past papers) is not
   represented; length is its own open problem.
+
+## With the 2026-12-10 fixes switched on
+
+After PRs 403-406 merged, the same hold-out trials were scored three ways
+(`validation/proxy_band_rates.json` is the default run;
+`runs/2026-12-10-*.json` hold the others). Every switch is still off in
+the product; these runs set them only for the measurement.
+
+| Settings | Own papers at "worth a conversation"+ (bar 5%) | Other writers at "worth a conversation"+ (bar 50%) | Own papers read "consistent" | Other writers read "consistent" | Separation (0.5 = none) |
+|---|---|---|---|---|---|
+| Default | 16.0% (15/94, 95% range 10-25%) | 47.9% (46/96) | 5 of 94 | 1 of 96 | 0.73 |
+| `HABIT_WEIGHTS=on`, `BASELINE_INTERVALS=on` | 13.8% (13/94, 8-22%) | 50.0% (48/96) | 9 of 94 | 1 of 96 | 0.75 |
+| `QUOTE_STRIP_ENABLED=1`, `BASELINE_INTERVALS=on` | 18.1% (17/94, 12-27%) | 44.8% (43/96) | 4 of 94 | 1 of 96 | 0.72 |
+
+All three FAIL the honest leg. The three-way reading (PR 404, always on)
+called a paper "different" exactly when its band was "worth a conversation"
+or above, in every run, so it moves no paper out of that count.
+`BASELINE_INTERVALS` changes only the displayed habit counts, not the band
+or the reading. Habit weights and quote removal cannot run together yet:
+habit weights abstain under any measurement other than `v1`, and quote
+removal is the `quote` measurement. `LENGTH_MATCHED_SUBMISSION` stayed off
+(negative result).
