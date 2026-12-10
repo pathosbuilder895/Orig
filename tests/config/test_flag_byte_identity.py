@@ -260,6 +260,7 @@ FLAG_OFF_VALUES: dict[str, str] = {
     "OPPORTUNITY_MASK": "off",
     "LENGTH_MATCHED_BASELINE": "off",
     "HABIT_WEIGHTS": "off",
+    "LENGTH_MATCHED_SUBMISSION": "off",
     "RANK_REMEDIATION": "none",
     "AI_LIKELIHOOD_ENABLED": "0",
     "AI_LIKELIHOOD_SHADOW": "0",
@@ -277,12 +278,16 @@ FLAG_OFF_VALUES: dict[str, str] = {
     # Teacher-only paper profile (original/paper_profile.py): descriptive,
     # never moves a score; off by default.
     "PAPER_PROFILE_ENABLED": "0",
+    # Usual ranges as 90% prediction intervals (original/evidence.py): staff
+    # evidence and preliminary wording only, never moves a score; off by default.
+    "BASELINE_INTERVALS": "off",
     # Rule D: report-only, staff-only consistency observation; never moves a score.
     "RULE_D_OBSERVATION": "off",
     # Measurement versions (features/feature_flags.py): off = the old measurement.
     "FEATURE_SET": "1",
     "MATTER_SPLITTER_ENABLED": "0",
     "PARAGRAPH_BREAKS_ENABLED": "0",
+    "QUOTE_STRIP_ENABLED": "0",
     # ADR-014: a second stored measurement on new uploads; never moves a score.
     "UPLOAD_ALSO_MEASURE": "",
 }
@@ -757,6 +762,7 @@ UNIT_OFF_ARMS: dict[str, dict[str, Any]] = {
     "opportunity_mask": {"opportunity_mask": "off"},
     "length_matched_baseline": {"length_matched_baseline": "off"},
     "habit_weights": {"habit_weights": "off"},
+    "length_matched_submission": {"length_matched_submission": "off"},
     "authentic_fidelities": {"authentic_fidelities": None},
     "genre_stats": {"genre_stats": None},
     "tuned_action_thresholds": {"tuned_action_thresholds": None},
@@ -1343,6 +1349,12 @@ API_ON_ARMS: dict[str, tuple[dict[str, str], dict[str, str], set[str] | None, st
         _MEASUREMENT_STAMP_PATHS,
         "",
     ),
+    "QUOTE_STRIP_ENABLED=1": (
+        {},
+        {"QUOTE_STRIP_ENABLED": "1"},
+        _MEASUREMENT_STAMP_PATHS,
+        "",
+    ),
     "UPLOAD_ALSO_MEASURE=fs2+matter": (
         {},
         {"UPLOAD_ALSO_MEASURE": "fs2+matter"},
@@ -1371,6 +1383,7 @@ _EXACT_API_ON_ARMS = frozenset(
         "FEATURE_SET=3",
         "MATTER_SPLITTER_ENABLED=1",
         "PARAGRAPH_BREAKS_ENABLED=1",
+        "QUOTE_STRIP_ENABLED=1",
     }
 )
 

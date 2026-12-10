@@ -1251,6 +1251,16 @@ class BandRateOut(BaseModel):
     date: str
 
 
+class ThinBaselineOut(BaseModel):
+    """How firm a comparison against this many past papers is
+    (BASELINE_INTERVALS=on; ``evidence.thin_baseline_block``). Staff only."""
+
+    papers: int
+    thin: bool
+    expected_outside_by_chance: int
+    note: str
+
+
 class PreliminaryScoreOut(BaseModel):
     """Optional preliminary score (ADR-013). Staff and teachers only, never a
     student session; null unless PRELIMINARY_SCORE_ENABLED=1. Built only from
@@ -1267,6 +1277,12 @@ class PreliminaryScoreOut(BaseModel):
     habits_compared: int | None = None
     band_rate: BandRateOut | None = None
     band_rate_status: BandRateStatusOut | None = None
+    # BASELINE_INTERVALS=on only: the counts above were read against 90%
+    # prediction intervals ("interval"), and how firm a baseline of this many
+    # papers is. Left out of the JSON entirely when absent, so with the switch
+    # off the response is byte-identical.
+    range_rule: str | None = Field(default=None, exclude_if=lambda v: v is None)
+    thin_baseline: ThinBaselineOut | None = Field(default=None, exclude_if=lambda v: v is None)
 
 
 class RuleDObservationOut(BaseModel):
@@ -1427,6 +1443,19 @@ class Layer7OutputResponse(BaseModel):
     )
     habit_weights_action_preview: str | None = Field(default=None, exclude_if=lambda v: v is None)
     habit_reference: dict[str, Any] | None = Field(default=None, exclude_if=lambda v: v is None)
+    # Length-matched submission (LENGTH_MATCHED_SUBMISSION): the mirror case,
+    # a paper much longer than the past papers compared through the mean of
+    # its own pieces. Left out of the JSON entirely unless set, so every
+    # response with the flag off is byte-identical.
+    length_match_submission_applied: bool = Field(default=False, exclude_if=lambda v: not v)
+    length_match_submission_mode: str | None = Field(default=None, exclude_if=lambda v: v is None)
+    length_match_submission_pieces: int | None = Field(default=None, exclude_if=lambda v: v is None)
+    length_match_submission_deviation_preview: float | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
+    length_match_submission_action_preview: str | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
     # ADR-013 explainability, staff/teacher only and never on a student
     # session. `evidence` (EVIDENCE_PASSAGES_ENABLED=1): the engine's top
     # differing habits with verbatim located passages from this paper and the

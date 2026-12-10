@@ -19,6 +19,10 @@ length; it is not another paper.
 Gated by ``LENGTH_MATCHED_BASELINE`` (off | shadow | on), default off. This
 module changes nothing by itself: ``score()`` only reads the state it is
 handed under that flag.
+
+The mirror case, a new paper much LONGER than the past papers, is
+``build_length_matched_submission`` below, gated by its own flag
+``LENGTH_MATCHED_SUBMISSION``. The two never apply to one paper.
 """
 
 from __future__ import annotations
@@ -221,4 +225,137 @@ def build_length_matched_state(
         piece_weights=np.asarray(weights, dtype=np.float64),
         papers_cut=int(sum(cut)),
         piece_words=int(n_words),
+    )
+
+
+# ── The mirror case: a new paper much LONGER than the past papers ─────────────
+#
+# Gated by ``LENGTH_MATCHED_SUBMISSION`` (off | shadow | on), default off, and
+# separate from ``LENGTH_MATCHED_BASELINE`` so what that validated flag does is
+# unchanged. Some measurements shift with length by construction (a
+# type-token ratio falls as a text grows, hapax rates fall, rare punctuation
+# appears at all only in a long text), so a 9,000-word paper compared with
+# 2,000-word past papers can read as a different writer on those habits
+# whoever wrote it. Here the PAST papers stay whole and the NEW paper is
+# re-measured in consecutive pieces about the length of a typical past paper:
+# a type-token ratio taken over 2,000 words is comparable with one taken over
+# a 2,000-word past paper. The submission vector is the mean of the pieces'
+# vectors, habit by habit.
+
+#: Ceiling on feature extractions for the new paper's pieces. Pieces past it
+#: are dropped evenly through the paper (every piece is still a whole
+#: consecutive slice), so the cost is bounded whatever the paper's length.
+LENGTH_MATCH_SUBMISSION_MAX_PIECES = LENGTH_MATCH_MAX_PIECES
+
+
+@dataclass(frozen=True, eq=False)
+class LengthMatchedSubmission:
+    """The new paper measured in pieces about a past paper's length.
+
+    ``vector`` is the submission vector ``score()`` compares under "on";
+    ``replaced`` marks the habits it took from the pieces (every other habit
+    is the whole paper's own value: the comparison measurements, which past
+    papers have no value for, the keystroke habits, which are not measured
+    from text, and any habit no piece had anything to measure).
+    """
+
+    student_id: str
+    vector: np.ndarray  # (FEATURE_DIM,)
+    replaced: np.ndarray  # (FEATURE_DIM,) bool
+    pieces: int
+    piece_words: int  # the reference length: median past-paper body
+    body_words: int  # the new paper's body
+
+
+def _keystroke_mask() -> np.ndarray:
+    from ..constants import ALL_FEATURE_CODES, TIER17_CODES
+
+    return np.array([c in TIER17_CODES for c in ALL_FEATURE_CODES], dtype=bool)
+
+
+def build_length_matched_submission(
+    state: StudentState,
+    text: str,
+    whole_vector: np.ndarray,
+    vectorise: Callable[[str], np.ndarray],
+    *,
+    unmeasured: Callable[[str], np.ndarray] | None = None,
+    max_pieces: int = LENGTH_MATCH_SUBMISSION_MAX_PIECES,
+) -> LengthMatchedSubmission | None:
+    """The new paper ``text`` measured in pieces the length of a typical past
+    paper, or None (the caller then scores exactly as if the flag were off).
+
+    The reference length is the MEDIAN body length of the contributing past
+    papers: the mean is pulled by one unusually long or short paper, and the
+    shortest would cut the new paper into pieces shorter than most of what it
+    is compared with. Pieces are cut by ``split_into_pieces`` from the body
+    (``_body``: back matter removed, a teacher's choice of parts honoured,
+    the same rules as the past papers' own measurement), so every piece is at
+    least that long.
+
+    Abstains when any contributing past paper has no retained text (its
+    length is unknown), when the reference length is under
+    ``LENGTH_MATCH_MIN_WORDS``, when the new paper's body is under twice the
+    reference length, or when any contributing past paper is at least twice
+    the new paper's length: that is ``LENGTH_MATCHED_BASELINE``'s case, and
+    the two corrections never apply to one paper (whatever either flag says,
+    so turning one flag on or off never moves the other's result).
+
+    Each habit's value is the mean over the pieces that MEASURED it
+    (``unmeasured``, default ``features.opportunity.unmeasured_mask``): a
+    share habit with nothing to measure in one piece returns a placeholder,
+    and averaging that in would move the value toward the placeholder. A
+    habit no piece measured keeps the whole paper's value, as do the
+    comparison measurements and the keystroke habits.
+    """
+    contributing = [s for s in state.samples if s.auth_weight > 0]
+    if not contributing:
+        return None
+    if any(not (s.text or "").strip() for s in contributing):
+        return None
+    whole_vector = np.asarray(whole_vector, dtype=np.float64)
+    if whole_vector.shape != (FEATURE_DIM,):
+        return None
+    past_words = [len(_body(_part_overrides.text_of(s)).split()) for s in contributing]
+    reference = int(np.median(past_words))
+    if reference < LENGTH_MATCH_MIN_WORDS:
+        return None
+    body = _body(text)
+    body_words = len(body.split())
+    if body_words < 2 * reference:
+        return None
+    if any(w >= 2 * body_words for w in past_words):
+        return None
+    pieces = split_into_pieces(body, reference)
+    if len(pieces) < 2:
+        return None
+    if len(pieces) > max_pieces:
+        step = len(pieces) / max_pieces
+        pieces = [pieces[int(j * step)] for j in range(max_pieces)]
+
+    if unmeasured is None:
+        from ..features.opportunity import unmeasured_mask as unmeasured
+
+    rows: list[np.ndarray] = []
+    measured: list[np.ndarray] = []
+    for piece in pieces:
+        row = np.asarray(vectorise(piece), dtype=np.float64)
+        mask = np.asarray(unmeasured(piece), dtype=bool)
+        if row.shape != (FEATURE_DIM,) or mask.shape != (FEATURE_DIM,):
+            return None
+        rows.append(row)
+        measured.append(~mask)
+    V = np.stack(rows)
+    M = np.stack(measured)
+    counts = M.sum(axis=0)
+    sums = np.where(M, V, 0.0).sum(axis=0)
+    piece_mean = np.divide(sums, counts, out=np.zeros(FEATURE_DIM), where=counts > 0)
+    replaced = (counts > 0) & ~NOT_COMPUTED_FOR_BASELINES_MASK & ~_keystroke_mask()
+    return LengthMatchedSubmission(
+        student_id=state.student_id,
+        vector=np.where(replaced, piece_mean, whole_vector),
+        replaced=replaced,
+        pieces=len(pieces),
+        piece_words=reference,
+        body_words=body_words,
     )

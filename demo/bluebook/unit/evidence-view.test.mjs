@@ -385,3 +385,40 @@ test('a habit name loses its capitals inside a sentence, but acronyms and proper
   assert.equal(nm(''), 'this habit');
   assert.equal(nm(null), 'this habit');
 });
+
+// BASELINE_INTERVALS: the server sends `usual_range` (a 90% prediction
+// interval) and the words switch to "their usual range"; without it, as before.
+test('usual range as an interval: the range shown, the words and the summary', () => {
+  const iv = (over = {}) => feature({
+    ...over,
+    engine_scale: { ...feature().engine_scale, usual_range: [0.3, 0.9], ...(over.engine_scale || {}) },
+    plain: { ...feature().plain, usual_range: [6.5, 10.5], usual_range_rule: 'interval', ...(over.plain || {}) },
+  });
+  const n = EV.readable(iv());
+  assert.equal(n.interval, true);
+  assert.deepEqual([n.lo, n.hi], [6.5, 10.5]);
+  assert.equal(EV.readable(feature()).interval, false);
+  assert.equal(EV.oneLine(iv()), 'This paper 3.3; usual range 6.5 to 10.5 (per 100 words).');
+  assert.equal(EV.differenceLine(iv()), 'This paper uses far fewer commas: 3.3 vs 6.5 to 10.5 per 100 words.');
+  assert.match(EV.noticeFor(iv(), []), /^This paper is lower than their usual range on comma rate \(3\.3 against a usual range of 6\.5 to 10\.5 per 100 words\)\./);
+  const inside = iv({ in_top_list: false, engine_scale: { outside_past_range: false }, plain: { this_paper: 8.1 } });
+  assert.equal(EV.differenceLine(inside), 'This paper sits within their usual range: 8.1 vs 6.5 to 10.5 per 100 words.');
+  assert.equal(EV.positionSentence(inside), 'This paper is within their usual range (where 9 in 10 of their papers would fall).');
+  assert.equal(EV.positionSentence(iv()), 'This paper is below their usual range (where 9 in 10 of their papers would fall).');
+  // A plain range the server could not read back stays lowest-to-highest, worded so.
+  const minMax = iv({ plain: { usual_range: [8.01, 8.23], usual_range_rule: 'min_max' } });
+  assert.equal(EV.readable(minMax).interval, false);
+  assert.equal(EV.oneLine(minMax), 'This paper 3.3; past papers 8.0 to 8.2 (per 100 words).');
+  // The summary: counts against the interval, and the thin-baseline note.
+  const note = 'Only 3 past papers. With this few, a writer’s usual range is uncertain.';
+  const ev = { features: [iv()], all_features: [iv(), inside], thin_baseline: { papers: 3, thin: true, expected_outside_by_chance: 0, note } };
+  const sum = EV.summarize(ev);
+  assert.equal(sum.interval, true);
+  const lines = EV.summarySentences(sum);
+  assert.equal(lines[0], 'This paper is outside their usual range on 1 of 2 active measurements, and within it on 1.');
+  assert.equal(lines[1], 'Each usual range is where 9 in 10 of their papers would fall.');
+  assert.equal(lines[2], note);
+  const firm = EV.summarySentences(EV.summarize({ ...ev, thin_baseline: { ...ev.thin_baseline, thin: false } }));
+  assert.match(firm[1], /^Each usual range is where 9 in 10 of their papers would fall, worked out from 3 past papers, so about 0 of 2 usually fall outside/);
+  lines.concat(firm).forEach((l) => assert.equal(EV.isClean(l), true));
+});

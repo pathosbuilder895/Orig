@@ -7,9 +7,9 @@
 <link rel="stylesheet" href="../assets/type.css" />
 <script src="../assets/display-prefs.js"></script>
 <link rel="stylesheet" href="../bluebook/fonts.css" />
-<link rel="stylesheet" href="fonts.css?v=2026-12-10.1" />
-<link rel="stylesheet" href="../assets/tokens.css?v=2026-12-10.1" />
-<link rel="stylesheet" href="suite.css?v=2026-12-10.1" />
+<link rel="stylesheet" href="fonts.css?v=2026-12-10.3" />
+<link rel="stylesheet" href="../assets/tokens.css?v=2026-12-10.3" />
+<link rel="stylesheet" href="suite.css?v=2026-12-10.3" />
 <style>
   *,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
   /* This page's own colours, on top of ../assets/tokens.css. */
@@ -446,6 +446,8 @@
   .ess-nums{margin-top:.5rem;display:flex;flex-direction:column;gap:.3rem;font-size:.88rem;color:var(--dim);line-height:1.5;}
   .ess-nums b{color:var(--cream);font-family:var(--mono);font-weight:600;}
   .ess-chip{display:inline-block;font-family:var(--mono);font-size:.58rem;letter-spacing:.1em;text-transform:uppercase;color:var(--gold);border:1px solid rgba(201,160,40,.35);border-radius:4px;padding:.1rem .4rem;margin-left:.45rem;vertical-align:middle;}
+  /* BASELINE_INTERVALS: how firm the comparison is. Calm, not an alarm. */
+  .ess-thin{border-left:3px solid rgba(201,160,40,.55);padding:.35rem .6rem;background:rgba(201,160,40,.07);border-radius:0 6px 6px 0;color:var(--cream);}
   .ess .triage{margin-top:1rem;}
   /* .deep-head, details.deep and .deep-body: suite.css (shared with every page that has a Look closer). */
   .deep-body.radar-card{padding-top:.2rem;}
@@ -605,7 +607,7 @@
 <body>
 <div class="frame">
   <nav class="shell" data-audience="teacher" data-current="writing-state" aria-label="Original"></nav>
-  <script src="shell.js?v=2026-12-10.1"></script>
+  <script src="shell.js?v=2026-12-10.3"></script>
 
   <main class="grid" id="live-main">
     <!-- LEFT RAIL -->
@@ -854,15 +856,15 @@
   </main>
 </div>
 
-<script src="live.js?v=2026-12-10.1"></script>
-<script src="js/feature-data.js?v=2026-12-10.1"></script>
-<script src="js/fingerprint.js?v=2026-12-10.1"></script>
-<script src="js/evidence-view.js?v=2026-12-10.1"></script>
-<script src="js/evidence-cards.js?v=2026-12-10.1"></script>
-<script src="js/paper-profile.js?v=2026-12-10.1"></script>
-<script src="js/paper-reader.js?v=2026-12-10.1"></script>
-<script src="js/habit-families.js?v=2026-12-10.1"></script>
-<script src="js/tier-panel.js?v=2026-12-10.1"></script>
+<script src="live.js?v=2026-12-10.3"></script>
+<script src="js/feature-data.js?v=2026-12-10.3"></script>
+<script src="js/fingerprint.js?v=2026-12-10.3"></script>
+<script src="js/evidence-view.js?v=2026-12-10.3"></script>
+<script src="js/evidence-cards.js?v=2026-12-10.3"></script>
+<script src="js/paper-profile.js?v=2026-12-10.3"></script>
+<script src="js/paper-reader.js?v=2026-12-10.3"></script>
+<script src="js/habit-families.js?v=2026-12-10.3"></script>
+<script src="js/tier-panel.js?v=2026-12-10.3"></script>
 <script>
 (function(){
   'use strict';
@@ -1321,9 +1323,11 @@
       if(st) badge=' <span class="fd-flag na">'+esc(st.toUpperCase())+'</span>';
       else if(e){
         const far=!!(e.engine_scale&&e.engine_scale.outside_past_range);
+        // BASELINE_INTERVALS: the range is where 9 in 10 of their papers would fall.
+        const iv=EV.isInterval(e), rw=iv?EV.INTERVAL_WORDS:'the lowest to highest of their past papers';
         badge=(out?' <span class="fd-flag" title="One of the habits Original lists as furthest from their usual range">ON ORIGINAL\u2019S LIST</span>':'')+
-          (far?' <span class="fd-flag" title="Outside the lowest to highest of their past papers">OUTSIDE PAST RANGE</span>'
-            :(within?' <span class="fd-flag ok" title="Inside the lowest to highest of their past papers">WITHIN USUAL RANGE</span>':''));
+          (far?' <span class="fd-flag" title="Outside '+rw+'">'+(iv?'OUTSIDE USUAL RANGE':'OUTSIDE PAST RANGE')+'</span>'
+            :(within?' <span class="fd-flag ok" title="Inside '+rw+'">WITHIN USUAL RANGE</span>':''));
       } else badge=out?' <span class="fd-flag" title="Further from their average than their counted samples usually vary">OUTSIDE USUAL RANGE</span>'
         :(within?' <span class="fd-flag ok" title="Close to the average of their counted samples">WITHIN USUAL RANGE</span>':'');
       return '<div class="fd-row" data-tier="'+esc(f.tier)+'" data-code="'+esc(f.code)+'">'+
@@ -1466,7 +1470,7 @@
       // The flag reads the same as the habit's rows: a habit that cannot be compared
       // says why; else, with the staff evidence, the past range and Original's list.
       const fl=$('evi-flag'), far=!!(e&&e.engine_scale&&e.engine_scale.outside_past_range);
-      const flag=st?st.toUpperCase():e?[out?'ON ORIGINAL\u2019S LIST':'',far?'OUTSIDE PAST RANGE':''].filter(Boolean).join(' \u00b7 '):(out?'OUTSIDE USUAL RANGE':'');
+      const flag=st?st.toUpperCase():e?[out?'ON ORIGINAL\u2019S LIST':'',far?(EV.isInterval(e)?'OUTSIDE USUAL RANGE':'OUTSIDE PAST RANGE'):''].filter(Boolean).join(' \u00b7 '):(out?'OUTSIDE USUAL RANGE':'');
       fl.textContent=flag; fl.hidden=!flag; fl.classList.toggle('na',!!st);
       $('evi-nums').innerHTML=st?'<b>'+esc(st)+'</b>':e?eviNums(e):(v==null?'no baseline':s==null?'baseline on file':'this paper <b>'+esc(wayWord(s,v)==='same'?'about the same as':wayWord(s,v)+' than')+'</b> their usual');
       $('evi-desc').textContent=f.desc||'';
@@ -1568,7 +1572,7 @@
       const mid=(n.lo+n.hi)/2, far=Math.abs((n.thisValue-mid)/(hi-lo))>0.18;
       el.innerHTML='<span class="ax"></span><span class="band" style="left:'+at(n.lo)+';width:'+w+'"></span><span class="dot" style="left:'+at(n.thisValue)+'"></span>'+
         lab(n.thisValue,at(n.thisValue),'this paper '+n.show(n.thisValue))+
-        (far?lab(mid,at(mid),'past papers '+EV.rangeText(n)):'');
+        (far?lab(mid,at(mid),(n.interval?'usual range ':'past papers ')+EV.rangeText(n)):'');
       el.hidden=false;
     }
     // With an evidence entry, the header carries the same numbers and unit as the
@@ -1577,7 +1581,7 @@
       const n=EV.numbersOf(e);
       if(!n.plain){ const cw=EV.compareWords(e); return cw?'this paper <b>'+esc(EV.clean(cw,''))+'</b>':''; }
       const range=EV.rangeText(n), unit=n.unit&&n.mode!=='category'?n.unit:'';
-      return esc(EV.clean((range?'past papers '+range+' · ':'')+'this paper ',''))+'<b>'+esc(n.show(n.thisValue))+'</b>'+esc(EV.clean(unit?' ('+unit+')':'',''));
+      return esc(EV.clean((range?(n.interval?'usual range ':'past papers ')+range+' · ':'')+'this paper ',''))+'<b>'+esc(n.show(n.thisValue))+'</b>'+esc(EV.clean(unit?' ('+unit+')':'',''));
     }
     // The two numbers, as the panel showed before passages existed.
     // The numbers as EvidenceView.readable writes them (a percent, a plain unit
@@ -1616,7 +1620,8 @@
       }
       if(v!=null){
         const range=readable?EV.rangeText(r):'';
-        $('evi-base').innerHTML=(range?'<span class="evi-big">'+esc(range)+'</span>'+unitP(unit)+'<p>'+esc('From the lowest to the highest of the past papers set beside this paper.')+'</p>'
+        const rangeWhat=r&&r.interval?'Their usual range: '+EV.INTERVAL_WORDS+', worked out from the past papers set beside this paper.':'From the lowest to the highest of the past papers set beside this paper.';
+        $('evi-base').innerHTML=(range?'<span class="evi-big">'+esc(range)+'</span>'+unitP(unit)+'<p>'+esc(rangeWhat)+'</p>'
           :'<p class="evi-rel">'+esc(poss()+' usual level')+'</p><p>'+esc('The average across '+plural(n,'counted sample')+' of '+poss()+' writing.')+'</p>');
         $('evi-base-src').textContent=countedPhrase();
       } else {
@@ -1992,7 +1997,14 @@
     const score=num(pre.score);
     if(score!=null) rows.push('<div>Distance from their usual writing: <b>'+Math.round(clamp01(score)*100)+'</b> on a 0 to 100 scale<span class="ess-chip">'+esc(EV.clean(pre.label,'Preliminary · unvalidated · not a judgment'))+'</span></div>');
     const out=num(pre.habits_outside), cmp=num(pre.habits_compared);
-    if(out!=null&&cmp!=null) rows.push('<div>Outside the range of their past papers on <b>'+Math.round(out)+'</b> of '+Math.round(cmp)+' habits compared.</div>');
+    // BASELINE_INTERVALS (range_rule "interval"): the count is read against
+    // where 9 in 10 of their papers would fall, with a note on how firm a
+    // baseline of this many papers is. Without the marker, the line as before.
+    const iv=pre.range_rule==='interval';
+    if(out!=null&&cmp!=null) rows.push(iv?'<div>Outside their usual range ('+esc(EV.INTERVAL_WORDS)+') on <b>'+Math.round(out)+'</b> of '+Math.round(cmp)+' habits compared.</div>'
+      :'<div>Outside the range of their past papers on <b>'+Math.round(out)+'</b> of '+Math.round(cmp)+' habits compared.</div>');
+    const tb=iv&&pre.thin_baseline&&typeof pre.thin_baseline==='object'?pre.thin_baseline:null;
+    if(tb&&typeof tb.note==='string') rows.push('<div class="ess-thin'+(tb.thin?' thin':'')+'" role="note">'+esc(EV.clean(tb.note,''))+'</div>');
     rows.push('<div class="ess-rate">'+rateSentence(pre.band_rate)+'</div>');
     nums.innerHTML=rows.join(''); nums.hidden=false;
   }

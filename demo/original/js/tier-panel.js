@@ -151,7 +151,7 @@
       var tags = [];
       if (kind === 'diff') {
         if (f.in_top_list && !f.filled) tags.push('on Original\u2019s list');
-        if (f.engine_scale && f.engine_scale.outside_past_range) tags.push('outside past range');
+        if (f.engine_scale && f.engine_scale.outside_past_range) tags.push(Array.isArray(f.engine_scale.usual_range) ? 'outside usual range' : 'outside past range');
       }
       var related = kind === 'diff' && Array.isArray(f.related) && f.related.length
         ? '<span class="gl-rels"><span class="gl-rels-l">+ related:</span> ' + f.related.map(function (x) {

@@ -224,7 +224,13 @@
     return String(Number(v.toPrecision(3)));
   }
 
-  // { mode, unit, plain, thisValue, past, lo, hi, show(v), words(v) }
+  // BASELINE_INTERVALS: the server marks a habit's usual range as a 90%
+  // prediction interval (engine_scale.usual_range): where 9 in 10 of the
+  // writer's papers would fall. Without that key every line reads as before.
+  var INTERVAL_WORDS = 'where 9 in 10 of their papers would fall';
+  function isInterval(f) { return !!(f && f.engine_scale && Array.isArray(f.engine_scale.usual_range)); }
+
+  // { mode, unit, plain, thisValue, past, lo, hi, show(v), words(v), interval }
   // `plain` is true when the numbers mean something to a teacher as they are
   // (mode percent, unit or category); for compare it is false and the page
   // says where this paper sits in words (compareWords) instead.
@@ -235,14 +241,17 @@
     var style = spec.style || 'compare';
     var src = pl;
     if (!src && spec.engine_is_raw === true && (style === 'percent' || style === 'unit' || style === 'category')) {
-      src = { this_paper: eng.this_paper, past_papers: eng.past_papers, past_range: eng.past_range };
+      src = { this_paper: eng.this_paper, past_papers: eng.past_papers, past_range: eng.past_range, usual_range: eng.usual_range };
     }
     if (!src || style === 'compare' || style === 'hidden') {
-      src = { this_paper: eng.this_paper, past_papers: eng.past_papers, past_range: eng.past_range };
+      src = { this_paper: eng.this_paper, past_papers: eng.past_papers, past_range: eng.past_range, usual_range: eng.usual_range };
       style = style === 'hidden' ? 'hidden' : 'compare';
     }
     var past = Array.isArray(src.past_papers) ? src.past_papers.filter(function (p) { return p && num(p.value) != null; }) : [];
-    var range = Array.isArray(src.past_range) ? src.past_range : null;
+    // A plain range the server could not read back as an interval stays the
+    // lowest to highest (usual_range_rule "min_max") and is worded that way.
+    var interval = isInterval(f) && Array.isArray(src.usual_range) && src.usual_range_rule !== 'min_max';
+    var range = interval ? src.usual_range : Array.isArray(src.past_range) ? src.past_range : null;
     var lo = range ? num(range[0]) : null, hi = range ? num(range[1]) : null;
     var unit = '', show;
     if (style === 'percent') {
@@ -272,7 +281,7 @@
     // This paper's value and an end of the past range that differ but round to
     // the same shown number ("49% vs 49% to 51%") are shown one step finer, all
     // of them, so the line never reads as a tie.
-    var range0 = Array.isArray(src.past_range) ? src.past_range : null;
+    var range0 = range;
     var t0 = num(src.this_paper);
     var ends = range0 ? [num(range0[0]), num(range0[1])].filter(function (v) { return v != null; }) : [];
     if ((style === 'percent' || (style === 'unit' && num(spec.scale) == null)) && t0 != null && collides(t0, ends, show)) {
@@ -287,6 +296,7 @@
       mode: style, unit: unit, plain: style === 'percent' || style === 'unit' || style === 'category',
       thisValue: num(src.this_paper), past: past, lo: lo, hi: hi, show: show, words: words,
       neutral: typeof spec.neutral === 'string' ? spec.neutral : '',
+      interval: interval,
     };
   }
   // One plain value in words, for a page holding a habit's `display` and its
@@ -411,6 +421,10 @@
     var n = ((f.engine_scale || {}).past_papers || []).length;
     var pos = position(f);
     if (pos === 'none') return 'There are no past papers to compare with.';
+    if (isInterval(f)) {
+      if (pos === 'within') return 'This paper is within their usual range (' + INTERVAL_WORDS + ').';
+      return 'This paper is ' + pos + ' their usual range (' + INTERVAL_WORDS + ').';
+    }
     if (pos === 'within') return n === 1 ? 'This paper matches the past paper.' : 'This paper is within the past papers’ range.';
     if (n === 1) return 'This paper is ' + (pos === 'above' ? 'above' : 'below') + ' the past paper.';
     return 'This paper is ' + (pos === 'above' ? 'above the highest' : 'below the lowest') + ' of the ' + n + ' past papers.';
@@ -431,7 +445,7 @@
       return cw ? clean('This paper is ' + cw + '.', '') : '';
     }
     var range = rangeText(n);
-    var s = 'This paper ' + n.show(n.thisValue) + (range ? '; past papers ' + range : '') + (n.unit && n.mode !== 'category' ? ' (' + n.unit + ')' : '') + '.';
+    var s = 'This paper ' + n.show(n.thisValue) + (range ? (n.interval ? '; usual range ' : '; past papers ') + range : '') + (n.unit && n.mode !== 'category' ? ' (' + n.unit + ')' : '') + '.';
     return clean(s, '');
   }
 
@@ -494,7 +508,7 @@
     var n = readable(f);
     if (!n.plain || n.thisValue == null || n.lo == null || n.hi == null) return '';
     var unit = n.unit && n.mode !== 'category' ? ' ' + n.unit : '';
-    return ' (' + n.show(n.thisValue) + ' against ' + rangeText(n) + unit + ')';
+    return ' (' + n.show(n.thisValue) + ' against ' + (n.interval ? 'a usual range of ' : '') + rangeText(n) + unit + ')';
   }
   // The sentence a whole-text habit carries: the server's own note (a
   // whole-paper pattern, or why it is numbers only), else the generic words.
@@ -517,7 +531,8 @@
       // (more than one standard deviation), which can still be inside the span
       // from lowest to highest past paper. "In line" would contradict the list.
       var lead = f.in_top_list
-        ? 'This paper sits inside the past papers\u2019 range here, but far from where they usually sit.'
+        ? (isInterval(f) ? 'This paper sits inside their usual range here, but far from where their papers usually sit.'
+          : 'This paper sits inside the past papers\u2019 range here, but far from where they usually sit.')
         : 'This habit is in line with the past papers.';
       return clean(lead + (whole ? ' ' + wholeWords(f) : ''), '');
     }
@@ -532,7 +547,7 @@
       ['this habit', ''],
     ];
     for (var i = 0; i < tries.length; i++) {
-      var s = 'This paper is ' + dir + ' than the past papers on ' + tries[i][0] + tries[i][1] + '.' + tail;
+      var s = 'This paper is ' + dir + (isInterval(f) ? ' than their usual range on ' : ' than the past papers on ') + tries[i][0] + tries[i][1] + '.' + tail;
       if (isClean(s)) return s;
     }
     return '';
@@ -545,6 +560,7 @@
     var notEnough = full.filter(function (f) { return isActive(f) && isUnmeasured(f); }).length;
     var active = full.filter(function (f) { return isActive(f) && !isUnmeasured(f); });
     var outside = active.filter(function (f) { return f.engine_scale && f.engine_scale.outside_past_range; });
+    var interval = active.some(isInterval);
     var unused = full.filter(function (f) { return f && !isListed(f); });
     var off = unused.filter(function (f) { return f.kind === 'off'; }).length;
     var notCompared = unused.filter(isNotCompared).length;
@@ -561,11 +577,18 @@
     groups.sort(function (a, b) { return a.group - b.group; });
     var pastCount = 0;
     if (full.length && full[0].engine_scale && Array.isArray(full[0].engine_scale.past_papers)) pastCount = full[0].engine_scale.past_papers.length;
-    return {
+    var sum = {
       total: full.length, active: active.length, outside: outside.length, within: active.length - outside.length,
       off: off, notCompared: notCompared, otherListed: otherListed, groups: groups, pastCount: pastCount, notEnough: notEnough,
       topCount: Array.isArray(ev && ev.features) ? ev.features.length : 0,
     };
+    if (interval) {
+      // BASELINE_INTERVALS only, so the summary is unchanged without it.
+      sum.interval = true;
+      var tb = ev.thin_baseline;
+      sum.thinNote = tb && tb.thin && typeof tb.note === 'string' ? tb.note : '';
+    }
+    return sum;
   }
 
   // opts.groups === false leaves the by-group sentence out (a page showing
@@ -573,9 +596,22 @@
   function summarySentences(sum, opts) {
     var out = [];
     if (!sum.active) return ['No measurement in this analysis could be compared with past papers.'];
-    out.push('This paper is outside the past-paper range on ' + sum.outside + ' of ' + sum.active +
-      ' active measurements, and within that range on ' + sum.within + '.');
-    if (sum.pastCount) {
+    if (sum.interval) {
+      out.push('This paper is outside their usual range on ' + sum.outside + ' of ' + sum.active +
+        ' active measurements, and within it on ' + sum.within + '.');
+      if (sum.thinNote) {
+        out.push('Each usual range is ' + INTERVAL_WORDS + '.');
+        out.push(sum.thinNote);
+      } else {
+        out.push('Each usual range is ' + INTERVAL_WORDS + ', worked out from ' + plural(sum.pastCount, 'past paper') +
+          ', so about ' + Math.round(sum.active * 0.1) + ' of ' + sum.active +
+          ' usually fall outside by chance even when the student wrote the paper.');
+      }
+    } else {
+      out.push('This paper is outside the past-paper range on ' + sum.outside + ' of ' + sum.active +
+        ' active measurements, and within that range on ' + sum.within + '.');
+    }
+    if (sum.pastCount && !sum.interval) {
       out.push('Each range is simply the lowest to the highest of ' + plural(sum.pastCount, 'past paper') +
         ', so a paper the student wrote can still fall outside it on many measurements, especially with few past papers.');
     }
@@ -675,9 +711,13 @@
     // Which way, from the plain numbers (they are what the line shows).
     var dir = n.thisValue > n.hi ? 'above' : n.thisValue < n.lo ? 'below' : 'within';
     if (dir === 'within') {
-      var where = f.in_top_list || pos !== 'within'
-        ? 'This paper sits inside the past papers\u2019 range, but far from where they usually sit: '
-        : 'This paper sits within the past papers\u2019 range: ';
+      var where = n.interval
+        ? (f.in_top_list || pos !== 'within'
+          ? 'This paper sits inside their usual range, but far from where their papers usually sit: '
+          : 'This paper sits within their usual range: ')
+        : f.in_top_list || pos !== 'within'
+          ? 'This paper sits inside the past papers\u2019 range, but far from where they usually sit: '
+          : 'This paper sits within the past papers\u2019 range: ';
       return clean(where + nums + '.', '');
     }
     var up = dir === 'above';
@@ -690,7 +730,7 @@
       if (far) phrase = phrase.replace(/\b(more|fewer|longer|shorter|less)\b/, 'far $1');
       line = 'This paper ' + phrase + ': ' + nums + '.';
     } else {
-      line = 'This paper is ' + (far ? 'far ' : '') + (up ? 'higher' : 'lower') + ' than the past papers on ' + habitName(f) + ': ' + nums + '.';
+      line = 'This paper is ' + (far ? 'far ' : '') + (up ? 'higher' : 'lower') + (n.interval ? ' than their usual range on ' : ' than the past papers on ') + habitName(f) + ': ' + nums + '.';
     }
     return clean(line, clean('This paper is ' + (up ? 'higher' : 'lower') + ' than the past papers: ' + nums + '.', ''));
   }
@@ -816,6 +856,7 @@
     SEP: SEP, pastSource: pastSource, quoteSource: quoteSource, thisSource: thisSource,
     differenceLine: differenceLine, unmarkedLead: unmarkedLead, PHRASES: PHRASES,
     displayOf: displayOf, isHidden: isHidden, HIDDEN_CODES: HIDDEN_CODES, readable: readable, pct: pct, unitNum: unitNum,
+    isInterval: isInterval, INTERVAL_WORDS: INTERVAL_WORDS,
     rangeText: rangeText, rangeWords: rangeWords, compareWords: compareWords, positionDetail: positionDetail,
     valueWords: valueWords, breakdownOf: breakdownOf, tooShort: tooShort,
     NOT_COMPARED_CODES: NOT_COMPARED_CODES, isUnmeasured: isUnmeasured, isNoneAnywhere: isNoneAnywhere, isComparable: isComparable,

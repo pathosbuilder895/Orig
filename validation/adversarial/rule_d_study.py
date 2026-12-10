@@ -732,7 +732,8 @@ def _prepare_environment() -> None:
     if measurement != MEASUREMENT:
         raise RuntimeError(
             f"the environment asks for measurement {measurement!r}, not {MEASUREMENT!r}: "
-            "unset FEATURE_SET, MATTER_SPLITTER_ENABLED and PARAGRAPH_BREAKS_ENABLED"
+            "unset FEATURE_SET, MATTER_SPLITTER_ENABLED, PARAGRAPH_BREAKS_ENABLED and "
+            "QUOTE_STRIP_ENABLED"
         )
 
 

@@ -3097,6 +3097,55 @@
             ],
             "title": "Length Match Pieces"
           },
+          "length_match_submission_action_preview": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Length Match Submission Action Preview"
+          },
+          "length_match_submission_applied": {
+            "default": false,
+            "title": "Length Match Submission Applied",
+            "type": "boolean"
+          },
+          "length_match_submission_deviation_preview": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Length Match Submission Deviation Preview"
+          },
+          "length_match_submission_mode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Length Match Submission Mode"
+          },
+          "length_match_submission_pieces": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Length Match Submission Pieces"
+          },
           "measurement": {
             "anyOf": [
               {
@@ -3913,6 +3962,17 @@
             "title": "Note",
             "type": "string"
           },
+          "range_rule": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Range Rule"
+          },
           "score": {
             "anyOf": [
               {
@@ -3923,6 +3983,16 @@
               }
             ],
             "title": "Score"
+          },
+          "thin_baseline": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ThinBaselineOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -5184,6 +5254,35 @@
           "layer7"
         ],
         "title": "TestScoreResponse",
+        "type": "object"
+      },
+      "ThinBaselineOut": {
+        "description": "How firm a comparison against this many past papers is\n(BASELINE_INTERVALS=on; ``evidence.thin_baseline_block``). Staff only.",
+        "properties": {
+          "expected_outside_by_chance": {
+            "title": "Expected Outside By Chance",
+            "type": "integer"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "papers": {
+            "title": "Papers",
+            "type": "integer"
+          },
+          "thin": {
+            "title": "Thin",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "papers",
+          "thin",
+          "expected_outside_by_chance",
+          "note"
+        ],
+        "title": "ThinBaselineOut",
         "type": "object"
       },
       "TrajectoryConformanceOut": {

@@ -45,6 +45,7 @@ Nothing here changes a score or the recommended action.
 from __future__ import annotations
 
 import json
+import math
 import os
 import re
 from bisect import bisect_right
@@ -309,6 +310,154 @@ def band_rate_for(action: str | None, rates: dict[str, Any] | None) -> dict[str,
     }
 
 
+# ── Usual range as a prediction interval (BASELINE_INTERVALS) ───────────────
+#
+# Report-only and staff-only. With n past papers, a new paper by the SAME
+# writer falls outside the lowest-to-highest of those papers on a given habit
+# with probability 2/(n+1): one in two at n = 3. So "outside the range on 46
+# of 90 habits" is about what an honest paper shows against three past papers.
+# With the switch on, each habit's usual range is instead a 90% prediction
+# interval for one new paper by the same writer, and the "outside" counts and
+# flags are read against it. Never changes a score, an action or a vector.
+
+#: Values that switch BASELINE_INTERVALS on. Anything else (unset, "off", a
+#: typo) leaves it off, and every page and payload is exactly as before.
+_INTERVAL_ON_VALUES = frozenset({"1", "on", "true", "yes"})
+
+#: Share of a writer's own papers the interval is meant to hold.
+INTERVAL_COVERAGE = 0.90
+
+#: One-sided 95% points of Student's t (two-sided 90%), degrees of freedom
+#: 1 to 30; beyond 30 the normal value 1.645 is used.
+T_95: dict[int, float] = {
+    1: 6.314,
+    2: 2.920,
+    3: 2.353,
+    4: 2.132,
+    5: 2.015,
+    6: 1.943,
+    7: 1.895,
+    8: 1.860,
+    9: 1.833,
+    10: 1.812,
+    11: 1.796,
+    12: 1.782,
+    13: 1.771,
+    14: 1.761,
+    15: 1.753,
+    16: 1.746,
+    17: 1.740,
+    18: 1.734,
+    19: 1.729,
+    20: 1.725,
+    21: 1.721,
+    22: 1.717,
+    23: 1.714,
+    24: 1.711,
+    25: 1.708,
+    26: 1.706,
+    27: 1.703,
+    28: 1.701,
+    29: 1.699,
+    30: 1.697,
+}
+T_95_LARGE = 1.645
+
+#: A baseline below this many past papers is called thin. At 5 papers the
+#: interval's multiplier t(0.95, 4) * sqrt(1 + 1/5) = 2.34 is about 1.4 times
+#: the 1.645 it would be if the writer's spread were known exactly; at 3
+#: papers it is 3.37, about twice. Five is also the product's earlier
+#: readiness floor, before rule B lowered it to three for the alpha.
+THIN_BASELINE_PAPERS = 5
+
+#: Spread floor of the usual-range interval (see ``prediction_interval``).
+INTERVAL_SPREAD_FLOOR = 0.005
+
+
+def baseline_intervals_enabled() -> bool:
+    """Usual ranges as 90% prediction intervals: off unless BASELINE_INTERVALS=on."""
+    return os.environ.get("BASELINE_INTERVALS", "off").strip().lower() in _INTERVAL_ON_VALUES
+
+
+def t_95(df: int) -> float:
+    """t(0.95, df) from ``T_95``, 1.645 beyond 30 degrees of freedom."""
+    if df < 1:
+        raise ValueError("a prediction interval needs at least two past papers")
+    return T_95.get(df, T_95_LARGE)
+
+
+def prediction_interval(
+    values: Sequence[float], *, floor: float | None = None
+) -> tuple[float, float] | None:
+    """The 90% prediction interval for one new paper by the same writer, on
+    the engine's 0 to 1 scale: mean +/- t(0.95, n-1) * s * sqrt(1 + 1/n),
+    with s the past papers' sample spread (ddof=1).
+
+    s is floored at ``INTERVAL_SPREAD_FLOOR`` (0.005), so identical past
+    papers do not collapse the interval to a point; ``floor`` overrides it
+    (the measurement study only). The score's own floor, max(0.005,
+    0.15/sqrt(n)), is deliberately NOT used: at three papers it makes every
+    interval at least 0.58 of the whole scale wide, so an honest paper fell
+    outside on about 3% of habits rather than 10%, and the count barely told
+    writers apart (AUC 0.67-0.76 against 0.79-0.81 with 0.005;
+    ``validation/baseline_intervals/``). The ends are clipped to [0, 1].
+    None below two past papers.
+    """
+    n = len(values)
+    if n < 2:
+        return None
+    mean = sum(values) / n
+    s = math.sqrt(sum((v - mean) ** 2 for v in values) / (n - 1))
+    s = max(s, INTERVAL_SPREAD_FLOOR if floor is None else floor)
+    half = t_95(n - 1) * s * math.sqrt(1.0 + 1.0 / n)
+    return max(0.0, mean - half), min(1.0, mean + half)
+
+
+def _usual_bounds(past: Sequence[float], intervals: bool) -> tuple[float, float]:
+    """The range a habit's "outside" flag is read against: the 90% interval
+    when ``intervals`` and there are two or more past papers, else the
+    lowest to highest past paper. ``past`` must not be empty."""
+    if intervals:
+        found = prediction_interval(past)
+        if found is not None:
+            return found
+    return min(past), max(past)
+
+
+def thin_baseline_block(papers: int, compared: int | None) -> dict[str, Any]:
+    """How firm the comparison is, in plain words, for the staff pages.
+
+    ``expected_outside_by_chance`` is the interval's own 10% of the habits
+    compared: about how many a paper the student wrote shows outside the
+    usual range by chance alone. On ``validation/corpus/`` an honest paper
+    showed 10.6-11.1% of habits outside, other writers' papers 17.5-18.3%
+    (``validation/baseline_intervals/``).
+    """
+    expected = round((compared or 0) * (1.0 - INTERVAL_COVERAGE))
+    thin = papers < THIN_BASELINE_PAPERS
+    papers_words = f"{papers} past paper" + ("" if papers == 1 else "s")
+    habits_words = f"{expected} habit" + ("" if expected == 1 else "s")
+    if thin:
+        more = THIN_BASELINE_PAPERS - papers
+        note = (
+            f"Only {papers_words}. With this few, a writer's usual range is uncertain, "
+            f"so about {habits_words} usually fall outside it even when the student "
+            f"wrote the paper. Add {more} more approved paper{'' if more == 1 else 's'} "
+            "for a firmer comparison."
+        )
+    else:
+        note = (
+            f"Based on {papers_words}. Even when the student wrote the paper, about "
+            f"{habits_words} usually fall outside the usual range by chance."
+        )
+    return {
+        "papers": papers,
+        "thin": thin,
+        "expected_outside_by_chance": expected,
+        "note": note,
+    }
+
+
 def range_counts(
     submission_vector: Any, baseline_vectors: Sequence[Any]
 ) -> tuple[int | None, int | None]:
@@ -317,19 +466,21 @@ def range_counts(
     were compared at all. The same rule and tolerance as the side-by-side
     page's summary (``build_all_features``: measured kinds only, so neither
     the switched-off tiers nor the comparison codes count). ``(None, None)``
-    without a past paper."""
+    without a past paper. With BASELINE_INTERVALS on, the range is the 90%
+    prediction interval instead (``_usual_bounds``)."""
     past_rows = [_as_row(v) for v in baseline_vectors]
     if not past_rows:
         return None, None
     this_row = _as_row(submission_vector)
     info = feature_info()
+    intervals = baseline_intervals_enabled()
     outside = compared = 0
     for d, code in enumerate(ALL_FEATURE_CODES):
         if info[code]["kind"] != "measured":
             continue
         compared += 1
         past = [row[d] for row in past_rows]
-        lo, hi = min(past), max(past)
+        lo, hi = _usual_bounds(past, intervals)
         if not (lo - 1e-9 <= this_row[d] <= hi + 1e-9):
             outside += 1
     return outside, compared
@@ -1853,6 +2004,12 @@ def build_evidence(
             if f["code"] in by_code
         )
         out["all_features"] = full
+        if baseline_intervals_enabled() and len(baselines) >= 2:
+            # Which rule the "outside" flags follow, and how firm the
+            # comparison is (BASELINE_INTERVALS; absent when off).
+            compared = sum(1 for f in full if f["kind"] in ("located", "whole_text"))
+            out["range_rule"] = "interval"
+            out["thin_baseline"] = thin_baseline_block(len(baselines), compared)
     return out
 
 
@@ -2233,6 +2390,61 @@ def _none_anywhere(
     return all(v <= 1e-12 for v in (this, *past))
 
 
+def _plain_end(value: float, code: str) -> float:
+    """An interval end on the engine scale read back into plain units. Inside
+    (0, 1) that is ``_unnormalise``; an end clipped to 0 or 1 is shown as the
+    bound itself (the interval reaches the end of the range Original expects).
+    NaN when the habit has no bounds."""
+    from .features.norm_v3 import bounds_for
+
+    if 0.0 < value < 1.0:
+        return _unnormalise(value, code)
+    bounds = bounds_for(code, _ff.text_v3())
+    if bounds is None or bounds[1] <= bounds[0]:
+        return float("nan")
+    return bounds[0] if value <= 0.0 else bounds[1]
+
+
+def _add_plain_usual_range(
+    plain: dict[str, Any],
+    code: str,
+    this: float,
+    past: Sequence[float],
+    ulo: float,
+    uhi: float,
+) -> None:
+    """BASELINE_INTERVALS: the usual range in plain units, ``plain["usual_range"]``.
+
+    The engine-scale interval ends are read back through the habit's bounds,
+    which is only right when the plain values shown ARE the engine values read
+    back. That is checked on every paper whose engine value is inside (0, 1);
+    when it fails (a plain unit counted another way), or nothing can be
+    checked, the plain lowest-to-highest stays and ``usual_range_rule`` says
+    so (``min_max``), so a page never pairs interval words with min-max numbers.
+    """
+    shown = [plain.get("this_paper")] + [
+        p.get("value") for p in plain.get("past_papers") or [] if isinstance(p, dict)
+    ]
+    engine = [this, *past]
+    checked = 0
+    agrees = len(shown) == len(engine)
+    for v, e in zip(shown, engine, strict=False) if agrees else ():
+        if v is None or not 0.0 < e < 1.0:
+            continue
+        back = _unnormalise(e, code)
+        if back != back or abs(back - float(v)) > 1e-3 * max(1.0, abs(float(v))):
+            agrees = False
+            break
+        checked += 1
+    lo, hi = _plain_end(ulo, code), _plain_end(uhi, code)
+    if agrees and checked and lo == lo and hi == hi:
+        plain["usual_range"] = [_round(lo), _round(hi)]
+        plain["usual_range_rule"] = "interval"
+    else:
+        plain["usual_range"] = plain.get("past_range")
+        plain["usual_range_rule"] = "min_max"
+
+
 def build_all_features(
     submission_text: str,
     baselines: Sequence[tuple[str, str]],
@@ -2278,6 +2490,9 @@ def build_all_features(
     labels = [label for label, _ in baselines]
     this_unmeasured = _nothing.unmeasured_codes(submission_text)
     past_unmeasured = [_nothing.unmeasured_codes(text) for _, text in baselines]
+    # BASELINE_INTERVALS: the usual range is a 90% prediction interval (needs
+    # two past papers); off, nothing below differs from before the switch.
+    intervals = baseline_intervals_enabled() and len(past_rows) >= 2
     entries: list[tuple[tuple[float, int], dict[str, Any]]] = []
     for d, code in enumerate(ALL_FEATURE_CODES):
         tier = FEATURE_TIER[code]
@@ -2287,6 +2502,7 @@ def build_all_features(
         size = abs(delta) * TIER_WEIGHTS[tier]
         past = [row[d] for row in past_rows]
         lo, hi = (min(past), max(past)) if past else (None, None)
+        ulo, uhi = _usual_bounds(past, intervals) if past else (None, None)
         direction = "higher" if delta > 1e-9 else "lower" if delta < -1e-9 else "same"
         entry: dict[str, Any] = {
             "code": code,
@@ -2307,9 +2523,11 @@ def build_all_features(
                 "difference": _round(delta),
                 "weighted_size": _round(size),
                 "group_weight": TIER_WEIGHTS[tier],
-                "outside_past_range": bool(past) and not (lo - 1e-9 <= this <= hi + 1e-9),
+                "outside_past_range": bool(past) and not (ulo - 1e-9 <= this <= uhi + 1e-9),
             },
         }
+        if intervals:
+            entry["engine_scale"]["usual_range"] = [_round(ulo), _round(uhi)]
         # Report only: too few cases to measure on a paper, or none of a counted
         # habit in any paper. The pages leave such habits out of their lists.
         entry["unmeasured"] = _cases(code, this_unmeasured, past_unmeasured)
@@ -2329,6 +2547,8 @@ def build_all_features(
             for key in ("plain", "what_is_marked", "this_paper", "past_papers", "note"):
                 if key in located:
                     entry[key] = located[key]
+            if intervals and isinstance(entry.get("plain"), dict):
+                _add_plain_usual_range(entry["plain"], code, this, past, ulo, uhi)
             kind = "located" if located["locatable"] else "whole_text"
         elif kind == "measured":
             kind = "whole_text"
@@ -2351,6 +2571,8 @@ def build_all_features(
                     ],
                     "past_range": [_rr(min(raw_past)), _rr(max(raw_past))] if raw_past else None,
                 }
+                if intervals:
+                    _add_plain_usual_range(entry["plain"], code, this, past, ulo, uhi)
             else:
                 entry["plain_note"] = OWN_SCORE_NOTE
             entry["note"] = whole_text_note(code)
@@ -2369,6 +2591,7 @@ def build_all_features(
                     "difference": None,
                     "weighted_size": None,
                     "outside_past_range": None,
+                    **({"usual_range": None} if intervals else {}),
                 }
             )
             entry["note"] = NOT_COMPARED_WORDS[0].upper() + NOT_COMPARED_WORDS[1:] + "."
