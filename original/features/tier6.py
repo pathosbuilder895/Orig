@@ -146,6 +146,18 @@ def _that_which_counts(doc: TextDoc) -> tuple[int, int]:
     return that_rel, which_rel
 
 
+def _citation_format_counts(doc: TextDoc) -> Counter:
+    """{citation format: matches} for each format used. Shared with
+    features/nothing_to_measure.py: no citation of any format means
+    ``citation_style_consistency`` returns its 0.0 stand-in."""
+    format_counts: Counter = Counter()
+    for fmt_name, pattern in CITATION_PATTERNS.items():
+        matches = len(pattern.findall(doc.raw))
+        if matches > 0:
+            format_counts[fmt_name] = matches
+    return format_counts
+
+
 def citation_style_consistency(doc: TextDoc) -> float:
     """
     Entropy of citation format variants used in the text.
@@ -154,11 +166,7 @@ def citation_style_consistency(doc: TextDoc) -> float:
     High entropy = mixed citation formats (or no citations).
     Returns 0.0 when no citations are found (perfectly consistent = no citations).
     """
-    format_counts = Counter()
-    for fmt_name, pattern in CITATION_PATTERNS.items():
-        matches = len(pattern.findall(doc.raw))
-        if matches > 0:
-            format_counts[fmt_name] = matches
+    format_counts = _citation_format_counts(doc)
 
     if len(format_counts) <= 1:
         return 0.0  # single format or none = fully consistent

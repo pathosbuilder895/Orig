@@ -48,7 +48,7 @@ const FEATURE_ROWS = Object.freeze([
   [
     "modal_verb_ratio",
     "Modal Verb Ratio",
-    "use of might, could, must",
+    "modal verbs (can, may, might, must, should, would)",
     1,
     "token"
   ],
@@ -181,7 +181,7 @@ const FEATURE_ROWS = Object.freeze([
   [
     "source_integration_style",
     "Source Integration Style",
-    "commenting on sources",
+    "quotes and cites sources",
     3,
     "sentence"
   ],
@@ -440,7 +440,7 @@ const FEATURE_ROWS = Object.freeze([
   [
     "clausulae_consistency",
     "Clausulae Consistency",
-    "steady final-syllable stress",
+    "ending sentences on a short word",
     8,
     "sentence"
   ],
@@ -566,7 +566,7 @@ const FEATURE_ROWS = Object.freeze([
   [
     "pronoun_ambiguity_rate",
     "Pronoun Ambiguity Rate",
-    "possibly unclear pronouns",
+    "pronouns after noun-heavy sentences",
     14,
     "sentence"
   ],

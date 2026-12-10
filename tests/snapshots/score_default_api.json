@@ -272,7 +272,7 @@
     "severity": "watch",
     "summary": "This submission shows minor stylistic variations from the baseline (deviation score: 56%), which may reflect topic differences or natural writing variation. No immediate action required, but continued monitoring is recommended.",
     "top_reasons": [
-      "commenting on sources is dramatically higher than usual",
+      "quotes and cites sources is dramatically higher than usual",
       "use of passive voice is dramatically higher than usual",
       "bunching of hedge words is dramatically higher than usual"
     ],

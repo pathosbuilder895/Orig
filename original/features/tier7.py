@@ -261,20 +261,14 @@ def vocabulary_introduction_rate(doc: TextDoc) -> float:
     return auc
 
 
-def filler_hedge_cluster_rate(doc: TextDoc) -> float:
-    """
-    Whether hedging language clusters in specific locations (human) or
-    distributes uniformly (LLM).
+def _hedge_positions(doc: TextDoc) -> list[float]:
+    """Where each hedge sits, as a fraction of the text ([] under 20 words).
 
-    Measured as Gini coefficient of hedge word positions (as fraction of
-    document length).
-
-    High Gini = clustered hedging (human-like).
-    Low Gini = uniform hedging (LLM-like).
+    Shared with features/nothing_to_measure.py: fewer than three positions
+    means ``filler_hedge_cluster_rate`` returns its 0.0 stand-in.
     """
     if not doc.lower_words or len(doc.lower_words) < 20:
-        return 0.0
-
+        return []
     total_words = len(doc.lower_words)
     hedge_positions: list[float] = []
     if _ff.lexicon_v2():
@@ -287,7 +281,21 @@ def filler_hedge_cluster_rate(doc: TextDoc) -> float:
         for i, w in enumerate(doc.lower_words):
             if w in HEDGE_WORDS:
                 hedge_positions.append(i / total_words)
+    return hedge_positions
 
+
+def filler_hedge_cluster_rate(doc: TextDoc) -> float:
+    """
+    Whether hedging language clusters in specific locations (human) or
+    distributes uniformly (LLM).
+
+    Measured as Gini coefficient of hedge word positions (as fraction of
+    document length).
+
+    High Gini = clustered hedging (human-like).
+    Low Gini = uniform hedging (LLM-like).
+    """
+    hedge_positions = _hedge_positions(doc)
     if len(hedge_positions) < 3:
         return 0.0  # too few hedges to measure clustering
 
