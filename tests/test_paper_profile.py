@@ -390,3 +390,23 @@ def test_an_appendix_after_the_list_is_listed_however_it_is_decorated(heading):
     )  # fmt: skip
     (appendix,) = [p for p in pp.paper_parts(text) if p["kind"] == "appendix"]
     assert appendix["status"] == "measured" and appendix["first_line"] == heading
+
+
+# ── How much of what is measured is quoted (QUOTE_STRIP_ENABLED) ─────────────
+
+_EIGHT = "we are more than conquerors through him that loved us"
+
+
+def test_paper_profile_reports_the_quoted_share_measured():
+    from original.features import feature_flags as ff
+
+    text = f'Paul says "{_EIGHT}" and calls it "grace" in the end of the chapter.'
+    with ff.measuring("v1"):
+        before = pp.paper_profile(text)["quotes"]
+    with ff.measuring("quote"):
+        after = pp.paper_profile(text)["quotes"]
+    assert before["quoted_measured_words"] == 11 and before["measured_words"] == 22
+    assert before["quoted_measured_share"] == 0.5
+    assert after["quoted_measured_words"] == 1 and after["measured_words"] == 12
+    assert after["quoted_measured_share"] == round(1 / 12, 3)
+    assert pp.paper_profile("")["quotes"]["quoted_measured_share"] == 0.0
