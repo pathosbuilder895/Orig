@@ -8,7 +8,7 @@
  "writers": {
   "rj_00b941": {
    "pool": "modern_everyday",
-   "split": "holdout",
+   "split": "derivation",
    "name": null,
    "past": [
     "validation/adversarial/corpus/riddell_juola/baselines/00b941/00b941_01.txt",
@@ -48,7 +48,7 @@
   },
   "rj_0bea01": {
    "pool": "modern_everyday",
-   "split": "holdout",
+   "split": "derivation",
    "name": null,
    "past": [
     "validation/adversarial/corpus/riddell_juola/baselines/0bea01/0bea01_01.txt",
@@ -88,7 +88,7 @@
   },
   "rj_16eac2": {
    "pool": "modern_everyday",
-   "split": "holdout",
+   "split": "derivation",
    "name": null,
    "past": [
     "validation/adversarial/corpus/riddell_juola/baselines/16eac2/16eac2_01.txt",
@@ -98,7 +98,7 @@
   },
   "rj_185ccf": {
    "pool": "modern_everyday",
-   "split": "holdout",
+   "split": "derivation",
    "name": null,
    "past": [
     "validation/adversarial/corpus/riddell_juola/baselines/185ccf/185ccf_01.txt",
@@ -138,7 +138,7 @@
   },
   "rj_2c5493": {
    "pool": "modern_everyday",
-   "split": "holdout",
+   "split": "derivation",
    "name": null,
    "past": [
     "validation/adversarial/corpus/riddell_juola/baselines/2c5493/2c5493_01.txt",
@@ -158,7 +158,7 @@
   },
   "rj_320392": {
    "pool": "modern_everyday",
-   "split": "holdout",
+   "split": "derivation",
    "name": null,
    "past": [
     "validation/adversarial/corpus/riddell_juola/baselines/320392/320392_01.txt",
@@ -218,7 +218,7 @@
   },
   "rj_435853": {
    "pool": "modern_everyday",
-   "split": "holdout",
+   "split": "derivation",
    "name": null,
    "past": [
     "validation/adversarial/corpus/riddell_juola/baselines/435853/435853_01.txt",
@@ -238,7 +238,7 @@
   },
   "rj_44d761": {
    "pool": "modern_everyday",
-   "split": "derivation",
+   "split": "holdout",
    "name": null,
    "past": [
     "validation/adversarial/corpus/riddell_juola/baselines/44d761/44d761_01.txt",
@@ -258,7 +258,7 @@
   },
   "rj_4f01e3": {
    "pool": "modern_everyday",
-   "split": "holdout",
+   "split": "derivation",
    "name": null,
    "past": [
     "validation/adversarial/corpus/riddell_juola/baselines/4f01e3/4f01e3_01.txt",
@@ -268,7 +268,7 @@
   },
   "rj_5157d2": {
    "pool": "modern_everyday",
-   "split": "derivation",
+   "split": "holdout",
    "name": null,
    "past": [
     "validation/adversarial/corpus/riddell_juola/baselines/5157d2/5157d2_01.txt",
@@ -288,7 +288,7 @@
   },
   "rj_57d76b": {
    "pool": "modern_everyday",
-   "split": "derivation",
+   "split": "holdout",
    "name": null,
    "past": [
     "validation/adversarial/corpus/riddell_juola/baselines/57d76b/57d76b_01.txt",
@@ -298,7 +298,7 @@
   },
   "rj_58473c": {
    "pool": "modern_everyday",
-   "split": "holdout",
+   "split": "derivation",
    "name": null,
    "past": [
     "validation/adversarial/corpus/riddell_juola/baselines/58473c/58473c_01.txt",
@@ -338,7 +338,7 @@
   },
   "rj_6ec9c0": {
    "pool": "modern_everyday",
-   "split": "holdout",
+   "split": "derivation",
    "name": null,
    "past": [
     "validation/adversarial/corpus/riddell_juola/baselines/6ec9c0/6ec9c0_01.txt",
@@ -398,7 +398,7 @@
   },
   "rj_7e5890": {
    "pool": "modern_everyday",
-   "split": "derivation",
+   "split": "holdout",
    "name": null,
    "past": [
     "validation/adversarial/corpus/riddell_juola/baselines/7e5890/7e5890_01.txt",
@@ -408,7 +408,7 @@
   },
   "rj_81f6d4": {
    "pool": "modern_everyday",
-   "split": "derivation",
+   "split": "holdout",
    "name": null,
    "past": [
     "validation/adversarial/corpus/riddell_juola/baselines/81f6d4/81f6d4_01.txt",
@@ -428,7 +428,7 @@
   },
   "rj_8ec2f0": {
    "pool": "modern_everyday",
-   "split": "derivation",
+   "split": "holdout",
    "name": null,
    "past": [
     "validation/adversarial/corpus/riddell_juola/baselines/8ec2f0/8ec2f0_01.txt",
@@ -438,7 +438,7 @@
   },
   "rj_96131a": {
    "pool": "modern_everyday",
-   "split": "holdout",
+   "split": "derivation",
    "name": null,
    "past": [
     "validation/adversarial/corpus/riddell_juola/baselines/96131a/96131a_01.txt",
@@ -468,7 +468,7 @@
   },
   "rj_afcd47": {
    "pool": "modern_everyday",
-   "split": "holdout",
+   "split": "derivation",
    "name": null,
    "past": [
     "validation/adversarial/corpus/riddell_juola/baselines/afcd47/afcd47_01.txt",
@@ -478,7 +478,7 @@
   },
   "rj_b17b9d": {
    "pool": "modern_everyday",
-   "split": "derivation",
+   "split": "holdout",
    "name": null,
    "past": [
     "validation/adversarial/corpus/riddell_juola/baselines/b17b9d/b17b9d_01.txt",
@@ -488,7 +488,7 @@
   },
   "rj_b2f054": {
    "pool": "modern_everyday",
-   "split": "derivation",
+   "split": "holdout",
    "name": null,
    "past": [
     "validation/adversarial/corpus/riddell_juola/baselines/b2f054/b2f054_01.txt",
@@ -498,7 +498,7 @@
   },
   "rj_b456c9": {
    "pool": "modern_everyday",
-   "split": "holdout",
+   "split": "derivation",
    "name": null,
    "past": [
     "validation/adversarial/corpus/riddell_juola/baselines/b456c9/b456c9_01.txt",
@@ -508,7 +508,7 @@
   },
   "rj_bade61": {
    "pool": "modern_everyday",
-   "split": "holdout",
+   "split": "derivation",
    "name": null,
    "past": [
     "validation/adversarial/corpus/riddell_juola/baselines/bade61/bade61_01.txt",
@@ -518,7 +518,7 @@
   },
   "rj_bc588e": {
    "pool": "modern_everyday",
-   "split": "holdout",
+   "split": "derivation",
    "name": null,
    "past": [
     "validation/adversarial/corpus/riddell_juola/baselines/bc588e/bc588e_01.txt",
@@ -548,7 +548,7 @@
   },
   "rj_d0856f": {
    "pool": "modern_everyday",
-   "split": "derivation",
+   "split": "holdout",
    "name": null,
    "past": [
     "validation/adversarial/corpus/riddell_juola/baselines/d0856f/d0856f_01.txt",
@@ -558,7 +558,7 @@
   },
   "rj_d1a692": {
    "pool": "modern_everyday",
-   "split": "holdout",
+   "split": "derivation",
    "name": null,
    "past": [
     "validation/adversarial/corpus/riddell_juola/baselines/d1a692/d1a692_01.txt",
@@ -588,7 +588,7 @@
   },
   "rj_de8b9e": {
    "pool": "modern_everyday",
-   "split": "derivation",
+   "split": "holdout",
    "name": null,
    "past": [
     "validation/adversarial/corpus/riddell_juola/baselines/de8b9e/de8b9e_01.txt",
@@ -598,7 +598,7 @@
   },
   "rj_de9184": {
    "pool": "modern_everyday",
-   "split": "holdout",
+   "split": "derivation",
    "name": null,
    "past": [
     "validation/adversarial/corpus/riddell_juola/baselines/de9184/de9184_01.txt",
@@ -608,7 +608,7 @@
   },
   "rj_e7ea00": {
    "pool": "modern_everyday",
-   "split": "holdout",
+   "split": "derivation",
    "name": null,
    "past": [
     "validation/adversarial/corpus/riddell_juola/baselines/e7ea00/e7ea00_01.txt",
@@ -658,7 +658,7 @@
   },
   "seminary_06": {
    "pool": "theology",
-   "split": "holdout",
+   "split": "derivation",
    "name": "D. L. Moody",
    "past": [
     "validation/corpus/seminary_06_001.txt",
@@ -678,7 +678,7 @@
   },
   "seminary_08": {
    "pool": "theology",
-   "split": "holdout",
+   "split": "derivation",
    "name": "Andrew Murray",
    "past": [
     "validation/corpus/seminary_08_001.txt",
@@ -688,7 +688,7 @@
   },
   "seminary_09": {
    "pool": "theology",
-   "split": "holdout",
+   "split": "derivation",
    "name": "Henry Drummond",
    "past": [
     "validation/corpus/seminary_09_001.txt",
@@ -1349,10 +1349,16 @@
    "by": "rj_7383a8"
   },
   {
-   "writer": "rj_7383a8",
+   "writer": "rj_760018",
    "kind": "own",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/7383a8/7383a8_05.txt",
-   "by": "rj_7383a8"
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/760018/760018_09.txt",
+   "by": "rj_760018"
+  },
+  {
+   "writer": "rj_760018",
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/760018/760018_11.txt",
+   "by": "rj_760018"
   },
   {
    "writer": "rj_760018",
@@ -1361,16 +1367,10 @@
    "by": "rj_760018"
   },
   {
-   "writer": "rj_760018",
+   "writer": "rj_76b6bf",
    "kind": "own",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/760018/760018_05.txt",
-   "by": "rj_760018"
-  },
-  {
-   "writer": "rj_760018",
-   "kind": "own",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/760018/760018_04.txt",
-   "by": "rj_760018"
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/76b6bf/76b6bf_08.txt",
+   "by": "rj_76b6bf"
   },
   {
    "writer": "rj_76b6bf",
@@ -1381,19 +1381,19 @@
   {
    "writer": "rj_76b6bf",
    "kind": "own",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/76b6bf/76b6bf_11.txt",
-   "by": "rj_76b6bf"
-  },
-  {
-   "writer": "rj_76b6bf",
-   "kind": "own",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/76b6bf/76b6bf_04.txt",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/76b6bf/76b6bf_05.txt",
    "by": "rj_76b6bf"
   },
   {
    "writer": "rj_7c5ab3",
    "kind": "own",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/7c5ab3/7c5ab3_05.txt",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/7c5ab3/7c5ab3_06.txt",
+   "by": "rj_7c5ab3"
+  },
+  {
+   "writer": "rj_7c5ab3",
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/7c5ab3/7c5ab3_11.txt",
    "by": "rj_7c5ab3"
   },
   {
@@ -1403,45 +1403,39 @@
    "by": "rj_7c5ab3"
   },
   {
-   "writer": "rj_7c5ab3",
-   "kind": "own",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/7c5ab3/7c5ab3_10.txt",
-   "by": "rj_7c5ab3"
-  },
-  {
    "writer": "rj_7e5890",
    "kind": "own",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/7e5890/7e5890_16.txt",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/7e5890/7e5890_05.txt",
    "by": "rj_7e5890"
   },
   {
    "writer": "rj_7e5890",
    "kind": "own",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/7e5890/7e5890_17.txt",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/7e5890/7e5890_04.txt",
    "by": "rj_7e5890"
   },
   {
    "writer": "rj_7e5890",
    "kind": "own",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/7e5890/7e5890_10.txt",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/7e5890/7e5890_14.txt",
    "by": "rj_7e5890"
   },
   {
    "writer": "rj_81f6d4",
    "kind": "own",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/81f6d4/81f6d4_05.txt",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/81f6d4/81f6d4_16.txt",
    "by": "rj_81f6d4"
   },
   {
    "writer": "rj_81f6d4",
    "kind": "own",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/81f6d4/81f6d4_09.txt",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/81f6d4/81f6d4_14.txt",
    "by": "rj_81f6d4"
   },
   {
    "writer": "rj_81f6d4",
    "kind": "own",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/81f6d4/81f6d4_11.txt",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/81f6d4/81f6d4_10.txt",
    "by": "rj_81f6d4"
   },
   {
@@ -1459,26 +1453,20 @@
   {
    "writer": "rj_8ec2f0",
    "kind": "own",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/8ec2f0/8ec2f0_08.txt",
-   "by": "rj_8ec2f0"
-  },
-  {
-   "writer": "rj_8ec2f0",
-   "kind": "own",
    "paper": "validation/adversarial/corpus/riddell_juola/baselines/8ec2f0/8ec2f0_09.txt",
    "by": "rj_8ec2f0"
   },
   {
    "writer": "rj_8ec2f0",
    "kind": "own",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/8ec2f0/8ec2f0_13.txt",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/8ec2f0/8ec2f0_11.txt",
    "by": "rj_8ec2f0"
   },
   {
-   "writer": "rj_96131a",
+   "writer": "rj_8ec2f0",
    "kind": "own",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/96131a/96131a_06.txt",
-   "by": "rj_96131a"
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/8ec2f0/8ec2f0_08.txt",
+   "by": "rj_8ec2f0"
   },
   {
    "writer": "rj_96131a",
@@ -1489,8 +1477,20 @@
   {
    "writer": "rj_96131a",
    "kind": "own",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/96131a/96131a_07.txt",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/96131a/96131a_08.txt",
    "by": "rj_96131a"
+  },
+  {
+   "writer": "rj_96131a",
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/96131a/96131a_09.txt",
+   "by": "rj_96131a"
+  },
+  {
+   "writer": "rj_9ab97e",
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/9ab97e/9ab97e_08.txt",
+   "by": "rj_9ab97e"
   },
   {
    "writer": "rj_9ab97e",
@@ -1501,68 +1501,68 @@
   {
    "writer": "rj_9ab97e",
    "kind": "own",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/9ab97e/9ab97e_14.txt",
-   "by": "rj_9ab97e"
-  },
-  {
-   "writer": "rj_9ab97e",
-   "kind": "own",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/9ab97e/9ab97e_12.txt",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/9ab97e/9ab97e_07.txt",
    "by": "rj_9ab97e"
   },
   {
    "writer": "rj_9d8268",
    "kind": "own",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/9d8268/9d8268_09.txt",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/9d8268/9d8268_05.txt",
    "by": "rj_9d8268"
   },
   {
    "writer": "rj_9d8268",
    "kind": "own",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/9d8268/9d8268_11.txt",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/9d8268/9d8268_04.txt",
    "by": "rj_9d8268"
   },
   {
    "writer": "rj_9d8268",
    "kind": "own",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/9d8268/9d8268_07.txt",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/9d8268/9d8268_08.txt",
    "by": "rj_9d8268"
   },
   {
    "writer": "rj_afcd47",
    "kind": "own",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/afcd47/afcd47_05.txt",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/afcd47/afcd47_09.txt",
    "by": "rj_afcd47"
   },
   {
    "writer": "rj_afcd47",
    "kind": "own",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/afcd47/afcd47_08.txt",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/afcd47/afcd47_14.txt",
    "by": "rj_afcd47"
   },
   {
    "writer": "rj_afcd47",
    "kind": "own",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/afcd47/afcd47_11.txt",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/afcd47/afcd47_10.txt",
    "by": "rj_afcd47"
   },
   {
    "writer": "rj_b17b9d",
    "kind": "own",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/b17b9d/b17b9d_04.txt",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/b17b9d/b17b9d_06.txt",
    "by": "rj_b17b9d"
   },
   {
    "writer": "rj_b17b9d",
    "kind": "own",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/b17b9d/b17b9d_16.txt",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/b17b9d/b17b9d_12.txt",
    "by": "rj_b17b9d"
   },
   {
    "writer": "rj_b17b9d",
    "kind": "own",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/b17b9d/b17b9d_22.txt",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/b17b9d/b17b9d_18.txt",
    "by": "rj_b17b9d"
+  },
+  {
+   "writer": "rj_b2f054",
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/b2f054/b2f054_04.txt",
+   "by": "rj_b2f054"
   },
   {
    "writer": "rj_b2f054",
@@ -1574,12 +1574,6 @@
    "writer": "rj_b2f054",
    "kind": "own",
    "paper": "validation/adversarial/corpus/riddell_juola/baselines/b2f054/b2f054_13.txt",
-   "by": "rj_b2f054"
-  },
-  {
-   "writer": "rj_b2f054",
-   "kind": "own",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/b2f054/b2f054_12.txt",
    "by": "rj_b2f054"
   },
   {
@@ -1873,887 +1867,881 @@
   {
    "writer": "rj_00b941",
    "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/7383a8/7383a8_04.txt",
-   "by": "rj_7383a8"
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/5f393f/5f393f_08.txt",
+   "by": "rj_5f393f"
   },
   {
    "writer": "rj_00b941",
    "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/db3506/db3506_06.txt",
-   "by": "rj_db3506"
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/bc588e/bc588e_14.txt",
+   "by": "rj_bc588e"
   },
   {
    "writer": "rj_00b941",
    "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/f730e4/f730e4_11.txt",
-   "by": "rj_f730e4"
-  },
-  {
-   "writer": "rj_0429aa",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/16eac2/16eac2_05.txt",
-   "by": "rj_16eac2"
-  },
-  {
-   "writer": "rj_0429aa",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/9ab97e/9ab97e_08.txt",
-   "by": "rj_9ab97e"
-  },
-  {
-   "writer": "rj_0429aa",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/185ccf/185ccf_04.txt",
-   "by": "rj_185ccf"
-  },
-  {
-   "writer": "rj_071975",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/8c70d4/8c70d4_05.txt",
-   "by": "rj_8c70d4"
-  },
-  {
-   "writer": "rj_071975",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/5f393f/5f393f_05.txt",
-   "by": "rj_5f393f"
-  },
-  {
-   "writer": "rj_071975",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/de8b9e/de8b9e_15.txt",
-   "by": "rj_de8b9e"
-  },
-  {
-   "writer": "rj_0a03f9",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/e7ea00/e7ea00_04.txt",
-   "by": "rj_e7ea00"
-  },
-  {
-   "writer": "rj_0a03f9",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/00b941/00b941_08.txt",
-   "by": "rj_00b941"
-  },
-  {
-   "writer": "rj_0a03f9",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/9d8268/9d8268_09.txt",
-   "by": "rj_9d8268"
-  },
-  {
-   "writer": "rj_0bea01",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/071975/071975_04.txt",
-   "by": "rj_071975"
-  },
-  {
-   "writer": "rj_0bea01",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/141722/141722_06.txt",
-   "by": "rj_141722"
-  },
-  {
-   "writer": "rj_0bea01",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/2ce4c4/2ce4c4_05.txt",
-   "by": "rj_2ce4c4"
-  },
-  {
-   "writer": "rj_1165b4",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/2ce4c4/2ce4c4_05.txt",
-   "by": "rj_2ce4c4"
-  },
-  {
-   "writer": "rj_1165b4",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/f730e4/f730e4_10.txt",
-   "by": "rj_f730e4"
-  },
-  {
-   "writer": "rj_1165b4",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/7e5890/7e5890_05.txt",
-   "by": "rj_7e5890"
-  },
-  {
-   "writer": "rj_11dfae",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/d50ff5/d50ff5_05.txt",
-   "by": "rj_d50ff5"
-  },
-  {
-   "writer": "rj_11dfae",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/1b7827/1b7827_14.txt",
-   "by": "rj_1b7827"
-  },
-  {
-   "writer": "rj_11dfae",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/b456c9/b456c9_05.txt",
-   "by": "rj_b456c9"
-  },
-  {
-   "writer": "rj_141722",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/44d761/44d761_07.txt",
-   "by": "rj_44d761"
-  },
-  {
-   "writer": "rj_141722",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/0bea01/0bea01_06.txt",
-   "by": "rj_0bea01"
-  },
-  {
-   "writer": "rj_141722",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/81f6d4/81f6d4_15.txt",
-   "by": "rj_81f6d4"
-  },
-  {
-   "writer": "rj_16eac2",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/de9184/de9184_05.txt",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/de9184/de9184_06.txt",
    "by": "rj_de9184"
   },
   {
-   "writer": "rj_16eac2",
+   "writer": "rj_0429aa",
    "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/de8b9e/de8b9e_07.txt",
-   "by": "rj_de8b9e"
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/ed1b70/ed1b70_14.txt",
+   "by": "rj_ed1b70"
   },
   {
-   "writer": "rj_16eac2",
+   "writer": "rj_0429aa",
    "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/0429aa/0429aa_04.txt",
-   "by": "rj_0429aa"
-  },
-  {
-   "writer": "rj_185ccf",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/f0932e/f0932e_06.txt",
-   "by": "rj_f0932e"
-  },
-  {
-   "writer": "rj_185ccf",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/461e6a/461e6a_08.txt",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/461e6a/461e6a_04.txt",
    "by": "rj_461e6a"
   },
   {
-   "writer": "rj_185ccf",
+   "writer": "rj_0429aa",
    "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/76b6bf/76b6bf_12.txt",
-   "by": "rj_76b6bf"
-  },
-  {
-   "writer": "rj_1b7827",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/54e4e8/54e4e8_07.txt",
-   "by": "rj_54e4e8"
-  },
-  {
-   "writer": "rj_1b7827",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/2ce4c4/2ce4c4_05.txt",
-   "by": "rj_2ce4c4"
-  },
-  {
-   "writer": "rj_1b7827",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/4f01e3/4f01e3_04.txt",
-   "by": "rj_4f01e3"
-  },
-  {
-   "writer": "rj_20a782",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/d1a692/d1a692_08.txt",
-   "by": "rj_d1a692"
-  },
-  {
-   "writer": "rj_20a782",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/4f01e3/4f01e3_04.txt",
-   "by": "rj_4f01e3"
-  },
-  {
-   "writer": "rj_20a782",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/7e5890/7e5890_15.txt",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/7e5890/7e5890_09.txt",
    "by": "rj_7e5890"
   },
   {
-   "writer": "rj_241e50",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/2ce4c4/2ce4c4_04.txt",
-   "by": "rj_2ce4c4"
-  },
-  {
-   "writer": "rj_241e50",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/57d76b/57d76b_04.txt",
-   "by": "rj_57d76b"
-  },
-  {
-   "writer": "rj_241e50",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/e7ea00/e7ea00_09.txt",
-   "by": "rj_e7ea00"
-  },
-  {
-   "writer": "rj_2c5493",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/33f186/33f186_07.txt",
-   "by": "rj_33f186"
-  },
-  {
-   "writer": "rj_2c5493",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/9ab97e/9ab97e_08.txt",
-   "by": "rj_9ab97e"
-  },
-  {
-   "writer": "rj_2c5493",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/f730e4/f730e4_09.txt",
-   "by": "rj_f730e4"
-  },
-  {
-   "writer": "rj_2ce4c4",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/42609c/42609c_10.txt",
-   "by": "rj_42609c"
-  },
-  {
-   "writer": "rj_2ce4c4",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/de8b9e/de8b9e_14.txt",
-   "by": "rj_de8b9e"
-  },
-  {
-   "writer": "rj_2ce4c4",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/4f01e3/4f01e3_05.txt",
-   "by": "rj_4f01e3"
-  },
-  {
-   "writer": "rj_320392",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/42609c/42609c_15.txt",
-   "by": "rj_42609c"
-  },
-  {
-   "writer": "rj_320392",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/20a782/20a782_07.txt",
-   "by": "rj_20a782"
-  },
-  {
-   "writer": "rj_320392",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/0429aa/0429aa_06.txt",
-   "by": "rj_0429aa"
-  },
-  {
-   "writer": "rj_33f186",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/4f01e3/4f01e3_04.txt",
-   "by": "rj_4f01e3"
-  },
-  {
-   "writer": "rj_33f186",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/185ccf/185ccf_07.txt",
-   "by": "rj_185ccf"
-  },
-  {
-   "writer": "rj_33f186",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/141722/141722_08.txt",
-   "by": "rj_141722"
-  },
-  {
-   "writer": "rj_3b79ad",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/461e6a/461e6a_09.txt",
-   "by": "rj_461e6a"
-  },
-  {
-   "writer": "rj_3b79ad",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/241e50/241e50_10.txt",
-   "by": "rj_241e50"
-  },
-  {
-   "writer": "rj_3b79ad",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/54e4e8/54e4e8_06.txt",
-   "by": "rj_54e4e8"
-  },
-  {
-   "writer": "rj_3e44dd",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/65f633/65f633_08.txt",
-   "by": "rj_65f633"
-  },
-  {
-   "writer": "rj_3e44dd",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/70e0c0/70e0c0_06.txt",
-   "by": "rj_70e0c0"
-  },
-  {
-   "writer": "rj_3e44dd",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/de8b9e/de8b9e_15.txt",
-   "by": "rj_de8b9e"
-  },
-  {
-   "writer": "rj_3f5fcd",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/f0932e/f0932e_06.txt",
-   "by": "rj_f0932e"
-  },
-  {
-   "writer": "rj_3f5fcd",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/58473c/58473c_04.txt",
-   "by": "rj_58473c"
-  },
-  {
-   "writer": "rj_3f5fcd",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/0bea01/0bea01_05.txt",
-   "by": "rj_0bea01"
-  },
-  {
-   "writer": "rj_42609c",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/435853/435853_04.txt",
-   "by": "rj_435853"
-  },
-  {
-   "writer": "rj_42609c",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/3b79ad/3b79ad_10.txt",
-   "by": "rj_3b79ad"
-  },
-  {
-   "writer": "rj_42609c",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/0429aa/0429aa_10.txt",
-   "by": "rj_0429aa"
-  },
-  {
-   "writer": "rj_435853",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/76b6bf/76b6bf_06.txt",
-   "by": "rj_76b6bf"
-  },
-  {
-   "writer": "rj_435853",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/e7ea00/e7ea00_04.txt",
-   "by": "rj_e7ea00"
-  },
-  {
-   "writer": "rj_435853",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/071975/071975_08.txt",
-   "by": "rj_071975"
-  },
-  {
-   "writer": "rj_4465e4",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/2ce4c4/2ce4c4_04.txt",
-   "by": "rj_2ce4c4"
-  },
-  {
-   "writer": "rj_4465e4",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/6ec9c0/6ec9c0_09.txt",
-   "by": "rj_6ec9c0"
-  },
-  {
-   "writer": "rj_4465e4",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/b2f054/b2f054_14.txt",
-   "by": "rj_b2f054"
-  },
-  {
-   "writer": "rj_44d761",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/141722/141722_05.txt",
-   "by": "rj_141722"
-  },
-  {
-   "writer": "rj_44d761",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/afcd47/afcd47_09.txt",
-   "by": "rj_afcd47"
-  },
-  {
-   "writer": "rj_44d761",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/33f186/33f186_09.txt",
-   "by": "rj_33f186"
-  },
-  {
-   "writer": "rj_461e6a",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/d50ff5/d50ff5_08.txt",
-   "by": "rj_d50ff5"
-  },
-  {
-   "writer": "rj_461e6a",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/5f393f/5f393f_05.txt",
-   "by": "rj_5f393f"
-  },
-  {
-   "writer": "rj_461e6a",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/59db82/59db82_04.txt",
-   "by": "rj_59db82"
-  },
-  {
-   "writer": "rj_4f01e3",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/81f6d4/81f6d4_10.txt",
-   "by": "rj_81f6d4"
-  },
-  {
-   "writer": "rj_4f01e3",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/6ec9c0/6ec9c0_06.txt",
-   "by": "rj_6ec9c0"
-  },
-  {
-   "writer": "rj_4f01e3",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/d0856f/d0856f_08.txt",
-   "by": "rj_d0856f"
-  },
-  {
-   "writer": "rj_5157d2",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/320392/320392_20.txt",
-   "by": "rj_320392"
-  },
-  {
-   "writer": "rj_5157d2",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/9ab97e/9ab97e_10.txt",
-   "by": "rj_9ab97e"
-  },
-  {
-   "writer": "rj_5157d2",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/20a782/20a782_06.txt",
-   "by": "rj_20a782"
-  },
-  {
-   "writer": "rj_54e4e8",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/de8b9e/de8b9e_08.txt",
-   "by": "rj_de8b9e"
-  },
-  {
-   "writer": "rj_54e4e8",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/b2f054/b2f054_06.txt",
-   "by": "rj_b2f054"
-  },
-  {
-   "writer": "rj_54e4e8",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/96131a/96131a_07.txt",
-   "by": "rj_96131a"
-  },
-  {
-   "writer": "rj_57d76b",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/42609c/42609c_12.txt",
-   "by": "rj_42609c"
-  },
-  {
-   "writer": "rj_57d76b",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/d1a692/d1a692_09.txt",
-   "by": "rj_d1a692"
-  },
-  {
-   "writer": "rj_57d76b",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/9ab97e/9ab97e_09.txt",
-   "by": "rj_9ab97e"
-  },
-  {
-   "writer": "rj_58473c",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/f730e4/f730e4_13.txt",
-   "by": "rj_f730e4"
-  },
-  {
-   "writer": "rj_58473c",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/96131a/96131a_18.txt",
-   "by": "rj_96131a"
-  },
-  {
-   "writer": "rj_58473c",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/9d8268/9d8268_07.txt",
-   "by": "rj_9d8268"
-  },
-  {
-   "writer": "rj_59db82",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/461e6a/461e6a_13.txt",
-   "by": "rj_461e6a"
-  },
-  {
-   "writer": "rj_59db82",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/11dfae/11dfae_17.txt",
-   "by": "rj_11dfae"
-  },
-  {
-   "writer": "rj_59db82",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/320392/320392_06.txt",
-   "by": "rj_320392"
-  },
-  {
-   "writer": "rj_5f393f",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/8ec2f0/8ec2f0_11.txt",
-   "by": "rj_8ec2f0"
-  },
-  {
-   "writer": "rj_5f393f",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/81f6d4/81f6d4_13.txt",
-   "by": "rj_81f6d4"
-  },
-  {
-   "writer": "rj_5f393f",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/0a03f9/0a03f9_20.txt",
-   "by": "rj_0a03f9"
-  },
-  {
-   "writer": "rj_65f633",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/d1a692/d1a692_06.txt",
-   "by": "rj_d1a692"
-  },
-  {
-   "writer": "rj_65f633",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/5157d2/5157d2_09.txt",
-   "by": "rj_5157d2"
-  },
-  {
-   "writer": "rj_65f633",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/3e44dd/3e44dd_13.txt",
-   "by": "rj_3e44dd"
-  },
-  {
-   "writer": "rj_6ec9c0",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/9ab97e/9ab97e_11.txt",
-   "by": "rj_9ab97e"
-  },
-  {
-   "writer": "rj_6ec9c0",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/44d761/44d761_04.txt",
-   "by": "rj_44d761"
-  },
-  {
-   "writer": "rj_6ec9c0",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/59db82/59db82_05.txt",
-   "by": "rj_59db82"
-  },
-  {
-   "writer": "rj_70e0c0",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/de8b9e/de8b9e_12.txt",
-   "by": "rj_de8b9e"
-  },
-  {
-   "writer": "rj_70e0c0",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/435853/435853_07.txt",
-   "by": "rj_435853"
-  },
-  {
-   "writer": "rj_70e0c0",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/33f186/33f186_04.txt",
-   "by": "rj_33f186"
-  },
-  {
-   "writer": "rj_7383a8",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/20a782/20a782_09.txt",
-   "by": "rj_20a782"
-  },
-  {
-   "writer": "rj_7383a8",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/b17b9d/b17b9d_05.txt",
-   "by": "rj_b17b9d"
-  },
-  {
-   "writer": "rj_7383a8",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/db3506/db3506_04.txt",
-   "by": "rj_db3506"
-  },
-  {
-   "writer": "rj_760018",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/65f633/65f633_07.txt",
-   "by": "rj_65f633"
-  },
-  {
-   "writer": "rj_760018",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/81f6d4/81f6d4_08.txt",
-   "by": "rj_81f6d4"
-  },
-  {
-   "writer": "rj_760018",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/70e0c0/70e0c0_05.txt",
-   "by": "rj_70e0c0"
-  },
-  {
-   "writer": "rj_76b6bf",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/d0856f/d0856f_06.txt",
-   "by": "rj_d0856f"
-  },
-  {
-   "writer": "rj_76b6bf",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/0bea01/0bea01_12.txt",
-   "by": "rj_0bea01"
-  },
-  {
-   "writer": "rj_76b6bf",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/7383a8/7383a8_05.txt",
-   "by": "rj_7383a8"
-  },
-  {
-   "writer": "rj_7c5ab3",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/d50ff5/d50ff5_15.txt",
-   "by": "rj_d50ff5"
-  },
-  {
-   "writer": "rj_7c5ab3",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/81f6d4/81f6d4_07.txt",
-   "by": "rj_81f6d4"
-  },
-  {
-   "writer": "rj_7c5ab3",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/8ec2f0/8ec2f0_11.txt",
-   "by": "rj_8ec2f0"
-  },
-  {
-   "writer": "rj_7e5890",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/4465e4/4465e4_06.txt",
-   "by": "rj_4465e4"
-  },
-  {
-   "writer": "rj_7e5890",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/461e6a/461e6a_12.txt",
-   "by": "rj_461e6a"
-  },
-  {
-   "writer": "rj_7e5890",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/16eac2/16eac2_04.txt",
-   "by": "rj_16eac2"
-  },
-  {
-   "writer": "rj_81f6d4",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/3e44dd/3e44dd_08.txt",
-   "by": "rj_3e44dd"
-  },
-  {
-   "writer": "rj_81f6d4",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/4f01e3/4f01e3_04.txt",
-   "by": "rj_4f01e3"
-  },
-  {
-   "writer": "rj_81f6d4",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/afcd47/afcd47_09.txt",
-   "by": "rj_afcd47"
-  },
-  {
-   "writer": "rj_8c70d4",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/96131a/96131a_12.txt",
-   "by": "rj_96131a"
-  },
-  {
-   "writer": "rj_8c70d4",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/4465e4/4465e4_09.txt",
-   "by": "rj_4465e4"
-  },
-  {
-   "writer": "rj_8c70d4",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/b17b9d/b17b9d_17.txt",
-   "by": "rj_b17b9d"
-  },
-  {
-   "writer": "rj_8ec2f0",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/6ec9c0/6ec9c0_04.txt",
-   "by": "rj_6ec9c0"
-  },
-  {
-   "writer": "rj_8ec2f0",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/3e44dd/3e44dd_11.txt",
-   "by": "rj_3e44dd"
-  },
-  {
-   "writer": "rj_8ec2f0",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/7c5ab3/7c5ab3_15.txt",
-   "by": "rj_7c5ab3"
-  },
-  {
-   "writer": "rj_96131a",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/435853/435853_06.txt",
-   "by": "rj_435853"
-  },
-  {
-   "writer": "rj_96131a",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/54e4e8/54e4e8_06.txt",
-   "by": "rj_54e4e8"
-  },
-  {
-   "writer": "rj_96131a",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/d0856f/d0856f_04.txt",
-   "by": "rj_d0856f"
-  },
-  {
-   "writer": "rj_9ab97e",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/44d761/44d761_10.txt",
-   "by": "rj_44d761"
-  },
-  {
-   "writer": "rj_9ab97e",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/76b6bf/76b6bf_08.txt",
-   "by": "rj_76b6bf"
-  },
-  {
-   "writer": "rj_9ab97e",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/d50ff5/d50ff5_07.txt",
-   "by": "rj_d50ff5"
-  },
-  {
-   "writer": "rj_9d8268",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/de9184/de9184_15.txt",
-   "by": "rj_de9184"
-  },
-  {
-   "writer": "rj_9d8268",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/2ce4c4/2ce4c4_04.txt",
-   "by": "rj_2ce4c4"
-  },
-  {
-   "writer": "rj_9d8268",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/435853/435853_10.txt",
-   "by": "rj_435853"
-  },
-  {
-   "writer": "rj_afcd47",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/f787de/f787de_10.txt",
-   "by": "rj_f787de"
-  },
-  {
-   "writer": "rj_afcd47",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/3f5fcd/3f5fcd_08.txt",
-   "by": "rj_3f5fcd"
-  },
-  {
-   "writer": "rj_afcd47",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/071975/071975_04.txt",
-   "by": "rj_071975"
-  },
-  {
-   "writer": "rj_b17b9d",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/9ab97e/9ab97e_05.txt",
-   "by": "rj_9ab97e"
-  },
-  {
-   "writer": "rj_b17b9d",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/8ec2f0/8ec2f0_11.txt",
-   "by": "rj_8ec2f0"
-  },
-  {
-   "writer": "rj_b17b9d",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/bade61/bade61_09.txt",
-   "by": "rj_bade61"
-  },
-  {
-   "writer": "rj_b2f054",
+   "writer": "rj_071975",
    "kind": "other",
    "paper": "validation/adversarial/corpus/riddell_juola/baselines/16eac2/16eac2_10.txt",
    "by": "rj_16eac2"
   },
   {
-   "writer": "rj_b2f054",
+   "writer": "rj_071975",
    "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/9d8268/9d8268_08.txt",
-   "by": "rj_9d8268"
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/2c5493/2c5493_05.txt",
+   "by": "rj_2c5493"
   },
   {
-   "writer": "rj_b2f054",
+   "writer": "rj_071975",
    "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/8ec2f0/8ec2f0_11.txt",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/59db82/59db82_09.txt",
+   "by": "rj_59db82"
+  },
+  {
+   "writer": "rj_0a03f9",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/58473c/58473c_06.txt",
+   "by": "rj_58473c"
+  },
+  {
+   "writer": "rj_0a03f9",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/bc588e/bc588e_11.txt",
+   "by": "rj_bc588e"
+  },
+  {
+   "writer": "rj_0a03f9",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/6ec9c0/6ec9c0_04.txt",
+   "by": "rj_6ec9c0"
+  },
+  {
+   "writer": "rj_0bea01",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/8c70d4/8c70d4_05.txt",
+   "by": "rj_8c70d4"
+  },
+  {
+   "writer": "rj_0bea01",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/00b941/00b941_04.txt",
+   "by": "rj_00b941"
+  },
+  {
+   "writer": "rj_0bea01",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/241e50/241e50_04.txt",
+   "by": "rj_241e50"
+  },
+  {
+   "writer": "rj_1165b4",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/1b7827/1b7827_08.txt",
+   "by": "rj_1b7827"
+  },
+  {
+   "writer": "rj_1165b4",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/0a03f9/0a03f9_23.txt",
+   "by": "rj_0a03f9"
+  },
+  {
+   "writer": "rj_1165b4",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/65f633/65f633_04.txt",
+   "by": "rj_65f633"
+  },
+  {
+   "writer": "rj_11dfae",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/de8b9e/de8b9e_08.txt",
+   "by": "rj_de8b9e"
+  },
+  {
+   "writer": "rj_11dfae",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/7e5890/7e5890_17.txt",
+   "by": "rj_7e5890"
+  },
+  {
+   "writer": "rj_11dfae",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/8ec2f0/8ec2f0_13.txt",
    "by": "rj_8ec2f0"
   },
   {
-   "writer": "rj_b456c9",
+   "writer": "rj_141722",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/8ec2f0/8ec2f0_12.txt",
+   "by": "rj_8ec2f0"
+  },
+  {
+   "writer": "rj_141722",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/70e0c0/70e0c0_10.txt",
+   "by": "rj_70e0c0"
+  },
+  {
+   "writer": "rj_141722",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/33f186/33f186_04.txt",
+   "by": "rj_33f186"
+  },
+  {
+   "writer": "rj_16eac2",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/9d8268/9d8268_06.txt",
+   "by": "rj_9d8268"
+  },
+  {
+   "writer": "rj_16eac2",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/1b7827/1b7827_04.txt",
+   "by": "rj_1b7827"
+  },
+  {
+   "writer": "rj_16eac2",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/1165b4/1165b4_08.txt",
+   "by": "rj_1165b4"
+  },
+  {
+   "writer": "rj_185ccf",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/435853/435853_07.txt",
+   "by": "rj_435853"
+  },
+  {
+   "writer": "rj_185ccf",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/241e50/241e50_04.txt",
+   "by": "rj_241e50"
+  },
+  {
+   "writer": "rj_185ccf",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/d1a692/d1a692_05.txt",
+   "by": "rj_d1a692"
+  },
+  {
+   "writer": "rj_1b7827",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/4f01e3/4f01e3_05.txt",
+   "by": "rj_4f01e3"
+  },
+  {
+   "writer": "rj_1b7827",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/071975/071975_08.txt",
+   "by": "rj_071975"
+  },
+  {
+   "writer": "rj_1b7827",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/db3506/db3506_06.txt",
+   "by": "rj_db3506"
+  },
+  {
+   "writer": "rj_20a782",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/7c5ab3/7c5ab3_15.txt",
+   "by": "rj_7c5ab3"
+  },
+  {
+   "writer": "rj_20a782",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/5f393f/5f393f_08.txt",
+   "by": "rj_5f393f"
+  },
+  {
+   "writer": "rj_20a782",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/e7ea00/e7ea00_13.txt",
+   "by": "rj_e7ea00"
+  },
+  {
+   "writer": "rj_241e50",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/435853/435853_07.txt",
+   "by": "rj_435853"
+  },
+  {
+   "writer": "rj_241e50",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/185ccf/185ccf_06.txt",
+   "by": "rj_185ccf"
+  },
+  {
+   "writer": "rj_241e50",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/3e44dd/3e44dd_04.txt",
+   "by": "rj_3e44dd"
+  },
+  {
+   "writer": "rj_2c5493",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/bade61/bade61_08.txt",
+   "by": "rj_bade61"
+  },
+  {
+   "writer": "rj_2c5493",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/3e44dd/3e44dd_04.txt",
+   "by": "rj_3e44dd"
+  },
+  {
+   "writer": "rj_2c5493",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/6ec9c0/6ec9c0_05.txt",
+   "by": "rj_6ec9c0"
+  },
+  {
+   "writer": "rj_2ce4c4",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/435853/435853_04.txt",
+   "by": "rj_435853"
+  },
+  {
+   "writer": "rj_2ce4c4",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/d1a692/d1a692_09.txt",
+   "by": "rj_d1a692"
+  },
+  {
+   "writer": "rj_2ce4c4",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/20a782/20a782_05.txt",
+   "by": "rj_20a782"
+  },
+  {
+   "writer": "rj_320392",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/7c5ab3/7c5ab3_08.txt",
+   "by": "rj_7c5ab3"
+  },
+  {
+   "writer": "rj_320392",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/de9184/de9184_15.txt",
+   "by": "rj_de9184"
+  },
+  {
+   "writer": "rj_320392",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/b456c9/b456c9_09.txt",
+   "by": "rj_b456c9"
+  },
+  {
+   "writer": "rj_33f186",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/3f5fcd/3f5fcd_07.txt",
+   "by": "rj_3f5fcd"
+  },
+  {
+   "writer": "rj_33f186",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/f787de/f787de_17.txt",
+   "by": "rj_f787de"
+  },
+  {
+   "writer": "rj_33f186",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/76b6bf/76b6bf_10.txt",
+   "by": "rj_76b6bf"
+  },
+  {
+   "writer": "rj_3b79ad",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/b2f054/b2f054_12.txt",
+   "by": "rj_b2f054"
+  },
+  {
+   "writer": "rj_3b79ad",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/44d761/44d761_06.txt",
+   "by": "rj_44d761"
+  },
+  {
+   "writer": "rj_3b79ad",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/d50ff5/d50ff5_13.txt",
+   "by": "rj_d50ff5"
+  },
+  {
+   "writer": "rj_3e44dd",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/16eac2/16eac2_10.txt",
+   "by": "rj_16eac2"
+  },
+  {
+   "writer": "rj_3e44dd",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/00b941/00b941_09.txt",
+   "by": "rj_00b941"
+  },
+  {
+   "writer": "rj_3e44dd",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/320392/320392_10.txt",
+   "by": "rj_320392"
+  },
+  {
+   "writer": "rj_3f5fcd",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/141722/141722_04.txt",
+   "by": "rj_141722"
+  },
+  {
+   "writer": "rj_3f5fcd",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/11dfae/11dfae_14.txt",
+   "by": "rj_11dfae"
+  },
+  {
+   "writer": "rj_3f5fcd",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/f730e4/f730e4_11.txt",
+   "by": "rj_f730e4"
+  },
+  {
+   "writer": "rj_42609c",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/b17b9d/b17b9d_09.txt",
+   "by": "rj_b17b9d"
+  },
+  {
+   "writer": "rj_42609c",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/ed1b70/ed1b70_12.txt",
+   "by": "rj_ed1b70"
+  },
+  {
+   "writer": "rj_42609c",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/d0856f/d0856f_05.txt",
+   "by": "rj_d0856f"
+  },
+  {
+   "writer": "rj_435853",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/3e44dd/3e44dd_09.txt",
+   "by": "rj_3e44dd"
+  },
+  {
+   "writer": "rj_435853",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/7c5ab3/7c5ab3_14.txt",
+   "by": "rj_7c5ab3"
+  },
+  {
+   "writer": "rj_435853",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/9d8268/9d8268_07.txt",
+   "by": "rj_9d8268"
+  },
+  {
+   "writer": "rj_4465e4",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/de8b9e/de8b9e_11.txt",
+   "by": "rj_de8b9e"
+  },
+  {
+   "writer": "rj_4465e4",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/461e6a/461e6a_12.txt",
+   "by": "rj_461e6a"
+  },
+  {
+   "writer": "rj_4465e4",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/f730e4/f730e4_06.txt",
+   "by": "rj_f730e4"
+  },
+  {
+   "writer": "rj_44d761",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/d0856f/d0856f_14.txt",
+   "by": "rj_d0856f"
+  },
+  {
+   "writer": "rj_44d761",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/7e5890/7e5890_04.txt",
+   "by": "rj_7e5890"
+  },
+  {
+   "writer": "rj_44d761",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/4465e4/4465e4_09.txt",
+   "by": "rj_4465e4"
+  },
+  {
+   "writer": "rj_461e6a",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/ed1b70/ed1b70_05.txt",
+   "by": "rj_ed1b70"
+  },
+  {
+   "writer": "rj_461e6a",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/0429aa/0429aa_06.txt",
+   "by": "rj_0429aa"
+  },
+  {
+   "writer": "rj_461e6a",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/c416a5/c416a5_08.txt",
+   "by": "rj_c416a5"
+  },
+  {
+   "writer": "rj_4f01e3",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/00b941/00b941_17.txt",
+   "by": "rj_00b941"
+  },
+  {
+   "writer": "rj_4f01e3",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/0a03f9/0a03f9_13.txt",
+   "by": "rj_0a03f9"
+  },
+  {
+   "writer": "rj_4f01e3",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/bade61/bade61_11.txt",
+   "by": "rj_bade61"
+  },
+  {
+   "writer": "rj_5157d2",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/0429aa/0429aa_12.txt",
+   "by": "rj_0429aa"
+  },
+  {
+   "writer": "rj_5157d2",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/3b79ad/3b79ad_05.txt",
+   "by": "rj_3b79ad"
+  },
+  {
+   "writer": "rj_5157d2",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/11dfae/11dfae_13.txt",
+   "by": "rj_11dfae"
+  },
+  {
+   "writer": "rj_54e4e8",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/f787de/f787de_14.txt",
+   "by": "rj_f787de"
+  },
+  {
+   "writer": "rj_54e4e8",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/44d761/44d761_07.txt",
+   "by": "rj_44d761"
+  },
+  {
+   "writer": "rj_54e4e8",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/57d76b/57d76b_09.txt",
+   "by": "rj_57d76b"
+  },
+  {
+   "writer": "rj_57d76b",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/d50ff5/d50ff5_15.txt",
+   "by": "rj_d50ff5"
+  },
+  {
+   "writer": "rj_57d76b",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/c416a5/c416a5_15.txt",
+   "by": "rj_c416a5"
+  },
+  {
+   "writer": "rj_57d76b",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/11dfae/11dfae_06.txt",
+   "by": "rj_11dfae"
+  },
+  {
+   "writer": "rj_58473c",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/4f01e3/4f01e3_08.txt",
+   "by": "rj_4f01e3"
+  },
+  {
+   "writer": "rj_58473c",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/760018/760018_07.txt",
+   "by": "rj_760018"
+  },
+  {
+   "writer": "rj_58473c",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/bade61/bade61_14.txt",
+   "by": "rj_bade61"
+  },
+  {
+   "writer": "rj_59db82",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/435853/435853_04.txt",
+   "by": "rj_435853"
+  },
+  {
+   "writer": "rj_59db82",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/58473c/58473c_13.txt",
+   "by": "rj_58473c"
+  },
+  {
+   "writer": "rj_59db82",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/2c5493/2c5493_13.txt",
+   "by": "rj_2c5493"
+  },
+  {
+   "writer": "rj_5f393f",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/6ec9c0/6ec9c0_10.txt",
+   "by": "rj_6ec9c0"
+  },
+  {
+   "writer": "rj_5f393f",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/58473c/58473c_06.txt",
+   "by": "rj_58473c"
+  },
+  {
+   "writer": "rj_5f393f",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/b456c9/b456c9_08.txt",
+   "by": "rj_b456c9"
+  },
+  {
+   "writer": "rj_65f633",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/1b7827/1b7827_12.txt",
+   "by": "rj_1b7827"
+  },
+  {
+   "writer": "rj_65f633",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/7c5ab3/7c5ab3_10.txt",
+   "by": "rj_7c5ab3"
+  },
+  {
+   "writer": "rj_65f633",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/16eac2/16eac2_08.txt",
+   "by": "rj_16eac2"
+  },
+  {
+   "writer": "rj_6ec9c0",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/241e50/241e50_09.txt",
+   "by": "rj_241e50"
+  },
+  {
+   "writer": "rj_6ec9c0",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/bc588e/bc588e_08.txt",
+   "by": "rj_bc588e"
+  },
+  {
+   "writer": "rj_6ec9c0",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/96131a/96131a_09.txt",
+   "by": "rj_96131a"
+  },
+  {
+   "writer": "rj_70e0c0",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/d0856f/d0856f_06.txt",
+   "by": "rj_d0856f"
+  },
+  {
+   "writer": "rj_70e0c0",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/33f186/33f186_08.txt",
+   "by": "rj_33f186"
+  },
+  {
+   "writer": "rj_70e0c0",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/ed1b70/ed1b70_10.txt",
+   "by": "rj_ed1b70"
+  },
+  {
+   "writer": "rj_7383a8",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/5157d2/5157d2_09.txt",
+   "by": "rj_5157d2"
+  },
+  {
+   "writer": "rj_7383a8",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/8ec2f0/8ec2f0_09.txt",
+   "by": "rj_8ec2f0"
+  },
+  {
+   "writer": "rj_7383a8",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/f787de/f787de_11.txt",
+   "by": "rj_f787de"
+  },
+  {
+   "writer": "rj_760018",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/7c5ab3/7c5ab3_07.txt",
+   "by": "rj_7c5ab3"
+  },
+  {
+   "writer": "rj_760018",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/8c70d4/8c70d4_04.txt",
+   "by": "rj_8c70d4"
+  },
+  {
+   "writer": "rj_760018",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/bc588e/bc588e_04.txt",
+   "by": "rj_bc588e"
+  },
+  {
+   "writer": "rj_76b6bf",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/33f186/33f186_04.txt",
+   "by": "rj_33f186"
+  },
+  {
+   "writer": "rj_76b6bf",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/f730e4/f730e4_09.txt",
+   "by": "rj_f730e4"
+  },
+  {
+   "writer": "rj_76b6bf",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/9ab97e/9ab97e_14.txt",
+   "by": "rj_9ab97e"
+  },
+  {
+   "writer": "rj_7c5ab3",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/65f633/65f633_08.txt",
+   "by": "rj_65f633"
+  },
+  {
+   "writer": "rj_7c5ab3",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/071975/071975_08.txt",
+   "by": "rj_071975"
+  },
+  {
+   "writer": "rj_7c5ab3",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/d1a692/d1a692_15.txt",
+   "by": "rj_d1a692"
+  },
+  {
+   "writer": "rj_7e5890",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/70e0c0/70e0c0_07.txt",
+   "by": "rj_70e0c0"
+  },
+  {
+   "writer": "rj_7e5890",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/b2f054/b2f054_06.txt",
+   "by": "rj_b2f054"
+  },
+  {
+   "writer": "rj_7e5890",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/9ab97e/9ab97e_06.txt",
+   "by": "rj_9ab97e"
+  },
+  {
+   "writer": "rj_81f6d4",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/54e4e8/54e4e8_09.txt",
+   "by": "rj_54e4e8"
+  },
+  {
+   "writer": "rj_81f6d4",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/b17b9d/b17b9d_09.txt",
+   "by": "rj_b17b9d"
+  },
+  {
+   "writer": "rj_81f6d4",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/5157d2/5157d2_07.txt",
+   "by": "rj_5157d2"
+  },
+  {
+   "writer": "rj_8c70d4",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/d1a692/d1a692_14.txt",
+   "by": "rj_d1a692"
+  },
+  {
+   "writer": "rj_8c70d4",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/00b941/00b941_18.txt",
+   "by": "rj_00b941"
+  },
+  {
+   "writer": "rj_8c70d4",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/1165b4/1165b4_06.txt",
+   "by": "rj_1165b4"
+  },
+  {
+   "writer": "rj_8ec2f0",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/3b79ad/3b79ad_04.txt",
+   "by": "rj_3b79ad"
+  },
+  {
+   "writer": "rj_8ec2f0",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/7e5890/7e5890_18.txt",
+   "by": "rj_7e5890"
+  },
+  {
+   "writer": "rj_8ec2f0",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/70e0c0/70e0c0_05.txt",
+   "by": "rj_70e0c0"
+  },
+  {
+   "writer": "rj_96131a",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/8c70d4/8c70d4_04.txt",
+   "by": "rj_8c70d4"
+  },
+  {
+   "writer": "rj_96131a",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/bc588e/bc588e_04.txt",
+   "by": "rj_bc588e"
+  },
+  {
+   "writer": "rj_96131a",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/7c5ab3/7c5ab3_08.txt",
+   "by": "rj_7c5ab3"
+  },
+  {
+   "writer": "rj_9ab97e",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/7e5890/7e5890_10.txt",
+   "by": "rj_7e5890"
+  },
+  {
+   "writer": "rj_9ab97e",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/461e6a/461e6a_08.txt",
+   "by": "rj_461e6a"
+  },
+  {
+   "writer": "rj_9ab97e",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/44d761/44d761_05.txt",
+   "by": "rj_44d761"
+  },
+  {
+   "writer": "rj_9d8268",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/b456c9/b456c9_06.txt",
+   "by": "rj_b456c9"
+  },
+  {
+   "writer": "rj_9d8268",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/0a03f9/0a03f9_21.txt",
+   "by": "rj_0a03f9"
+  },
+  {
+   "writer": "rj_9d8268",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/59db82/59db82_08.txt",
+   "by": "rj_59db82"
+  },
+  {
+   "writer": "rj_afcd47",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/bade61/bade61_07.txt",
+   "by": "rj_bade61"
+  },
+  {
+   "writer": "rj_afcd47",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/65f633/65f633_07.txt",
+   "by": "rj_65f633"
+  },
+  {
+   "writer": "rj_afcd47",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/6ec9c0/6ec9c0_06.txt",
+   "by": "rj_6ec9c0"
+  },
+  {
+   "writer": "rj_b17b9d",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/7e5890/7e5890_06.txt",
+   "by": "rj_7e5890"
+  },
+  {
+   "writer": "rj_b17b9d",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/42609c/42609c_12.txt",
+   "by": "rj_42609c"
+  },
+  {
+   "writer": "rj_b17b9d",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/141722/141722_04.txt",
+   "by": "rj_141722"
+  },
+  {
+   "writer": "rj_b2f054",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/3b79ad/3b79ad_08.txt",
+   "by": "rj_3b79ad"
+  },
+  {
+   "writer": "rj_b2f054",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/42609c/42609c_05.txt",
+   "by": "rj_42609c"
+  },
+  {
+   "writer": "rj_b2f054",
    "kind": "other",
    "paper": "validation/adversarial/corpus/riddell_juola/baselines/54e4e8/54e4e8_06.txt",
    "by": "rj_54e4e8"
@@ -2761,146 +2749,158 @@
   {
    "writer": "rj_b456c9",
    "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/5157d2/5157d2_11.txt",
-   "by": "rj_5157d2"
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/760018/760018_08.txt",
+   "by": "rj_760018"
   },
   {
    "writer": "rj_b456c9",
    "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/320392/320392_15.txt",
-   "by": "rj_320392"
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/2ce4c4/2ce4c4_05.txt",
+   "by": "rj_2ce4c4"
+  },
+  {
+   "writer": "rj_b456c9",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/8c70d4/8c70d4_05.txt",
+   "by": "rj_8c70d4"
   },
   {
    "writer": "rj_bade61",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/7383a8/7383a8_05.txt",
-   "by": "rj_7383a8"
-  },
-  {
-   "writer": "rj_bade61",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/9ab97e/9ab97e_06.txt",
-   "by": "rj_9ab97e"
-  },
-  {
-   "writer": "rj_bade61",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/f730e4/f730e4_06.txt",
-   "by": "rj_f730e4"
-  },
-  {
-   "writer": "rj_bc588e",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/185ccf/185ccf_07.txt",
-   "by": "rj_185ccf"
-  },
-  {
-   "writer": "rj_bc588e",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/0bea01/0bea01_06.txt",
-   "by": "rj_0bea01"
-  },
-  {
-   "writer": "rj_bc588e",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/461e6a/461e6a_10.txt",
-   "by": "rj_461e6a"
-  },
-  {
-   "writer": "rj_c416a5",
    "kind": "other",
    "paper": "validation/adversarial/corpus/riddell_juola/baselines/58473c/58473c_04.txt",
    "by": "rj_58473c"
   },
   {
-   "writer": "rj_c416a5",
+   "writer": "rj_bade61",
    "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/435853/435853_09.txt",
-   "by": "rj_435853"
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/241e50/241e50_11.txt",
+   "by": "rj_241e50"
+  },
+  {
+   "writer": "rj_bade61",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/65f633/65f633_09.txt",
+   "by": "rj_65f633"
+  },
+  {
+   "writer": "rj_bc588e",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/2c5493/2c5493_09.txt",
+   "by": "rj_2c5493"
+  },
+  {
+   "writer": "rj_bc588e",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/3e44dd/3e44dd_08.txt",
+   "by": "rj_3e44dd"
+  },
+  {
+   "writer": "rj_bc588e",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/afcd47/afcd47_04.txt",
+   "by": "rj_afcd47"
   },
   {
    "writer": "rj_c416a5",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/3f5fcd/3f5fcd_10.txt",
+   "by": "rj_3f5fcd"
+  },
+  {
+   "writer": "rj_c416a5",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/461e6a/461e6a_08.txt",
+   "by": "rj_461e6a"
+  },
+  {
+   "writer": "rj_c416a5",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/70e0c0/70e0c0_07.txt",
+   "by": "rj_70e0c0"
+  },
+  {
+   "writer": "rj_cfe6f9",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/7383a8/7383a8_04.txt",
+   "by": "rj_7383a8"
+  },
+  {
+   "writer": "rj_cfe6f9",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/de8b9e/de8b9e_15.txt",
+   "by": "rj_de8b9e"
+  },
+  {
+   "writer": "rj_cfe6f9",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/33f186/33f186_05.txt",
+   "by": "rj_33f186"
+  },
+  {
+   "writer": "rj_d0856f",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/de8b9e/de8b9e_13.txt",
+   "by": "rj_de8b9e"
+  },
+  {
+   "writer": "rj_d0856f",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/76b6bf/76b6bf_13.txt",
+   "by": "rj_76b6bf"
+  },
+  {
+   "writer": "rj_d0856f",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/d50ff5/d50ff5_15.txt",
+   "by": "rj_d50ff5"
+  },
+  {
+   "writer": "rj_d1a692",
    "kind": "other",
    "paper": "validation/adversarial/corpus/riddell_juola/baselines/241e50/241e50_08.txt",
    "by": "rj_241e50"
   },
   {
-   "writer": "rj_cfe6f9",
+   "writer": "rj_d1a692",
    "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/3e44dd/3e44dd_10.txt",
-   "by": "rj_3e44dd"
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/071975/071975_04.txt",
+   "by": "rj_071975"
   },
   {
-   "writer": "rj_cfe6f9",
+   "writer": "rj_d1a692",
    "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/de9184/de9184_08.txt",
-   "by": "rj_de9184"
-  },
-  {
-   "writer": "rj_cfe6f9",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/3f5fcd/3f5fcd_04.txt",
-   "by": "rj_3f5fcd"
-  },
-  {
-   "writer": "rj_d0856f",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/b456c9/b456c9_08.txt",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/b456c9/b456c9_09.txt",
    "by": "rj_b456c9"
   },
   {
-   "writer": "rj_d0856f",
+   "writer": "rj_d50ff5",
    "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/461e6a/461e6a_09.txt",
-   "by": "rj_461e6a"
-  },
-  {
-   "writer": "rj_d0856f",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/1b7827/1b7827_07.txt",
-   "by": "rj_1b7827"
-  },
-  {
-   "writer": "rj_d1a692",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/0a03f9/0a03f9_06.txt",
-   "by": "rj_0a03f9"
-  },
-  {
-   "writer": "rj_d1a692",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/461e6a/461e6a_12.txt",
-   "by": "rj_461e6a"
-  },
-  {
-   "writer": "rj_d1a692",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/0bea01/0bea01_05.txt",
-   "by": "rj_0bea01"
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/5157d2/5157d2_05.txt",
+   "by": "rj_5157d2"
   },
   {
    "writer": "rj_d50ff5",
    "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/96131a/96131a_06.txt",
-   "by": "rj_96131a"
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/9ab97e/9ab97e_11.txt",
+   "by": "rj_9ab97e"
   },
   {
    "writer": "rj_d50ff5",
    "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/42609c/42609c_09.txt",
-   "by": "rj_42609c"
-  },
-  {
-   "writer": "rj_d50ff5",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/320392/320392_08.txt",
-   "by": "rj_320392"
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/57d76b/57d76b_09.txt",
+   "by": "rj_57d76b"
   },
   {
    "writer": "rj_db3506",
    "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/20a782/20a782_05.txt",
-   "by": "rj_20a782"
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/1165b4/1165b4_08.txt",
+   "by": "rj_1165b4"
+  },
+  {
+   "writer": "rj_db3506",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/7c5ab3/7c5ab3_11.txt",
+   "by": "rj_7c5ab3"
   },
   {
    "writer": "rj_db3506",
@@ -2909,196 +2909,184 @@
    "by": "rj_760018"
   },
   {
-   "writer": "rj_db3506",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/320392/320392_16.txt",
-   "by": "rj_320392"
-  },
-  {
    "writer": "rj_de8b9e",
    "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/5f393f/5f393f_06.txt",
-   "by": "rj_5f393f"
-  },
-  {
-   "writer": "rj_de8b9e",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/db3506/db3506_05.txt",
-   "by": "rj_db3506"
-  },
-  {
-   "writer": "rj_de8b9e",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/f787de/f787de_13.txt",
-   "by": "rj_f787de"
-  },
-  {
-   "writer": "rj_de9184",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/0429aa/0429aa_05.txt",
-   "by": "rj_0429aa"
-  },
-  {
-   "writer": "rj_de9184",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/4465e4/4465e4_07.txt",
-   "by": "rj_4465e4"
-  },
-  {
-   "writer": "rj_de9184",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/afcd47/afcd47_14.txt",
-   "by": "rj_afcd47"
-  },
-  {
-   "writer": "rj_e7ea00",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/8ec2f0/8ec2f0_11.txt",
-   "by": "rj_8ec2f0"
-  },
-  {
-   "writer": "rj_e7ea00",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/4465e4/4465e4_05.txt",
-   "by": "rj_4465e4"
-  },
-  {
-   "writer": "rj_e7ea00",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/5f393f/5f393f_08.txt",
-   "by": "rj_5f393f"
-  },
-  {
-   "writer": "rj_ed1b70",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/d0856f/d0856f_04.txt",
-   "by": "rj_d0856f"
-  },
-  {
-   "writer": "rj_ed1b70",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/b2f054/b2f054_04.txt",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/b2f054/b2f054_05.txt",
    "by": "rj_b2f054"
   },
   {
-   "writer": "rj_ed1b70",
+   "writer": "rj_de8b9e",
    "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/d50ff5/d50ff5_11.txt",
-   "by": "rj_d50ff5"
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/42609c/42609c_09.txt",
+   "by": "rj_42609c"
   },
   {
-   "writer": "rj_f0932e",
+   "writer": "rj_de8b9e",
    "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/57d76b/57d76b_05.txt",
-   "by": "rj_57d76b"
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/7e5890/7e5890_12.txt",
+   "by": "rj_7e5890"
   },
   {
-   "writer": "rj_f0932e",
+   "writer": "rj_de9184",
    "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/20a782/20a782_08.txt",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/db3506/db3506_08.txt",
+   "by": "rj_db3506"
+  },
+  {
+   "writer": "rj_de9184",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/7c5ab3/7c5ab3_09.txt",
+   "by": "rj_7c5ab3"
+  },
+  {
+   "writer": "rj_de9184",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/59db82/59db82_11.txt",
+   "by": "rj_59db82"
+  },
+  {
+   "writer": "rj_e7ea00",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/5f393f/5f393f_04.txt",
+   "by": "rj_5f393f"
+  },
+  {
+   "writer": "rj_e7ea00",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/20a782/20a782_07.txt",
    "by": "rj_20a782"
   },
   {
+   "writer": "rj_e7ea00",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/1165b4/1165b4_11.txt",
+   "by": "rj_1165b4"
+  },
+  {
+   "writer": "rj_ed1b70",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/3b79ad/3b79ad_07.txt",
+   "by": "rj_3b79ad"
+  },
+  {
+   "writer": "rj_ed1b70",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/70e0c0/70e0c0_12.txt",
+   "by": "rj_70e0c0"
+  },
+  {
+   "writer": "rj_ed1b70",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/b17b9d/b17b9d_21.txt",
+   "by": "rj_b17b9d"
+  },
+  {
    "writer": "rj_f0932e",
    "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/f787de/f787de_13.txt",
-   "by": "rj_f787de"
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/2c5493/2c5493_14.txt",
+   "by": "rj_2c5493"
+  },
+  {
+   "writer": "rj_f0932e",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/185ccf/185ccf_06.txt",
+   "by": "rj_185ccf"
+  },
+  {
+   "writer": "rj_f0932e",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/00b941/00b941_08.txt",
+   "by": "rj_00b941"
   },
   {
    "writer": "rj_f730e4",
    "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/2ce4c4/2ce4c4_05.txt",
-   "by": "rj_2ce4c4"
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/7383a8/7383a8_05.txt",
+   "by": "rj_7383a8"
   },
   {
    "writer": "rj_f730e4",
    "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/b456c9/b456c9_10.txt",
-   "by": "rj_b456c9"
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/3b79ad/3b79ad_04.txt",
+   "by": "rj_3b79ad"
   },
   {
    "writer": "rj_f730e4",
    "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/e7ea00/e7ea00_07.txt",
-   "by": "rj_e7ea00"
-  },
-  {
-   "writer": "rj_f787de",
-   "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/70e0c0/70e0c0_10.txt",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/70e0c0/70e0c0_12.txt",
    "by": "rj_70e0c0"
   },
   {
    "writer": "rj_f787de",
    "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/4465e4/4465e4_13.txt",
-   "by": "rj_4465e4"
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/81f6d4/81f6d4_05.txt",
+   "by": "rj_81f6d4"
   },
   {
    "writer": "rj_f787de",
    "kind": "other",
-   "paper": "validation/adversarial/corpus/riddell_juola/baselines/f0932e/f0932e_05.txt",
-   "by": "rj_f0932e"
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/57d76b/57d76b_13.txt",
+   "by": "rj_57d76b"
+  },
+  {
+   "writer": "rj_f787de",
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/42609c/42609c_14.txt",
+   "by": "rj_42609c"
   },
   {
    "writer": "seminary_06",
    "kind": "own",
-   "paper": "validation/corpus/seminary_06_011.txt",
+   "paper": "validation/corpus/seminary_06_008.txt",
    "by": "seminary_06"
   },
   {
    "writer": "seminary_06",
    "kind": "own",
-   "paper": "validation/corpus/seminary_06_017.txt",
+   "paper": "validation/corpus/seminary_06_009.txt",
    "by": "seminary_06"
   },
   {
    "writer": "seminary_06",
    "kind": "own",
-   "paper": "validation/corpus/seminary_06_006.txt",
+   "paper": "validation/corpus/seminary_06_007.txt",
    "by": "seminary_06"
   },
   {
    "writer": "seminary_07",
    "kind": "own",
-   "paper": "validation/corpus/seminary_07_017.txt",
+   "paper": "validation/corpus/seminary_07_004.txt",
    "by": "seminary_07"
   },
   {
    "writer": "seminary_07",
    "kind": "own",
-   "paper": "validation/corpus/seminary_07_013.txt",
+   "paper": "validation/corpus/seminary_07_010.txt",
    "by": "seminary_07"
   },
   {
    "writer": "seminary_07",
    "kind": "own",
-   "paper": "validation/corpus/seminary_07_007.txt",
+   "paper": "validation/corpus/seminary_07_020.txt",
    "by": "seminary_07"
   },
   {
    "writer": "seminary_08",
    "kind": "own",
-   "paper": "validation/corpus/seminary_08_016.txt",
+   "paper": "validation/corpus/seminary_08_006.txt",
    "by": "seminary_08"
   },
   {
    "writer": "seminary_08",
    "kind": "own",
-   "paper": "validation/corpus/seminary_08_021.txt",
+   "paper": "validation/corpus/seminary_08_020.txt",
    "by": "seminary_08"
   },
   {
    "writer": "seminary_08",
    "kind": "own",
-   "paper": "validation/corpus/seminary_08_014.txt",
+   "paper": "validation/corpus/seminary_08_022.txt",
    "by": "seminary_08"
-  },
-  {
-   "writer": "seminary_09",
-   "kind": "own",
-   "paper": "validation/corpus/seminary_09_011.txt",
-   "by": "seminary_09"
   },
   {
    "writer": "seminary_09",
@@ -3109,19 +3097,25 @@
   {
    "writer": "seminary_09",
    "kind": "own",
-   "paper": "validation/corpus/seminary_09_009.txt",
+   "paper": "validation/corpus/seminary_09_012.txt",
+   "by": "seminary_09"
+  },
+  {
+   "writer": "seminary_09",
+   "kind": "own",
+   "paper": "validation/corpus/seminary_09_015.txt",
    "by": "seminary_09"
   },
   {
    "writer": "seminary_10",
    "kind": "own",
-   "paper": "validation/corpus/seminary_10_009.txt",
+   "paper": "validation/corpus/seminary_10_014.txt",
    "by": "seminary_10"
   },
   {
    "writer": "seminary_10",
    "kind": "own",
-   "paper": "validation/corpus/seminary_10_015.txt",
+   "paper": "validation/corpus/seminary_10_009.txt",
    "by": "seminary_10"
   },
   {
@@ -3133,7 +3127,13 @@
   {
    "writer": "seminary_11",
    "kind": "own",
-   "paper": "validation/corpus/seminary_11_013.txt",
+   "paper": "validation/corpus/seminary_11_005.txt",
+   "by": "seminary_11"
+  },
+  {
+   "writer": "seminary_11",
+   "kind": "own",
+   "paper": "validation/corpus/seminary_11_009.txt",
    "by": "seminary_11"
   },
   {
@@ -3143,33 +3143,69 @@
    "by": "seminary_11"
   },
   {
-   "writer": "seminary_11",
-   "kind": "own",
-   "paper": "validation/corpus/seminary_11_016.txt",
+   "writer": "seminary_06",
+   "kind": "other",
+   "paper": "validation/corpus/seminary_11_005.txt",
    "by": "seminary_11"
   },
   {
    "writer": "seminary_06",
    "kind": "other",
-   "paper": "validation/corpus/seminary_08_021.txt",
+   "paper": "validation/corpus/seminary_08_007.txt",
    "by": "seminary_08"
   },
   {
    "writer": "seminary_06",
    "kind": "other",
-   "paper": "validation/corpus/seminary_10_004.txt",
-   "by": "seminary_10"
+   "paper": "validation/corpus/seminary_09_016.txt",
+   "by": "seminary_09"
   },
   {
    "writer": "seminary_06",
-   "kind": "other",
-   "paper": "validation/corpus/seminary_11_006.txt",
-   "by": "seminary_11"
+   "kind": "ai",
+   "paper": "validation/corpus/ai_004.txt",
+   "by": "ai_claude"
+  },
+  {
+   "writer": "seminary_06",
+   "kind": "ai",
+   "paper": "validation/corpus/ai_007.txt",
+   "by": "ai_claude"
+  },
+  {
+   "writer": "seminary_06",
+   "kind": "ai",
+   "paper": "validation/corpus/ai_010.txt",
+   "by": "ai_claude"
   },
   {
    "writer": "seminary_06",
    "kind": "ai",
    "paper": "validation/corpus/ai_008.txt",
+   "by": "ai_claude"
+  },
+  {
+   "writer": "seminary_06",
+   "kind": "ai",
+   "paper": "validation/corpus/ai_009.txt",
+   "by": "ai_claude"
+  },
+  {
+   "writer": "seminary_06",
+   "kind": "ai",
+   "paper": "validation/corpus/ai_003.txt",
+   "by": "ai_claude"
+  },
+  {
+   "writer": "seminary_06",
+   "kind": "ai",
+   "paper": "validation/corpus/ai_002.txt",
+   "by": "ai_claude"
+  },
+  {
+   "writer": "seminary_06",
+   "kind": "ai",
+   "paper": "validation/corpus/ai_005.txt",
    "by": "ai_claude"
   },
   {
@@ -3185,40 +3221,22 @@
    "by": "ai_claude"
   },
   {
-   "writer": "seminary_06",
-   "kind": "ai",
-   "paper": "validation/corpus/ai_019.txt",
-   "by": "ai_claude"
-  },
-  {
-   "writer": "seminary_06",
-   "kind": "ai",
-   "paper": "validation/corpus/ai_003.txt",
-   "by": "ai_claude"
-  },
-  {
    "writer": "seminary_07",
    "kind": "other",
-   "paper": "validation/corpus/seminary_09_010.txt",
-   "by": "seminary_09"
-  },
-  {
-   "writer": "seminary_07",
-   "kind": "other",
-   "paper": "validation/corpus/seminary_06_015.txt",
-   "by": "seminary_06"
-  },
-  {
-   "writer": "seminary_07",
-   "kind": "other",
-   "paper": "validation/corpus/seminary_10_010.txt",
+   "paper": "validation/corpus/seminary_10_015.txt",
    "by": "seminary_10"
   },
   {
    "writer": "seminary_07",
-   "kind": "ai",
-   "paper": "validation/corpus/ai_008.txt",
-   "by": "ai_claude"
+   "kind": "other",
+   "paper": "validation/corpus/seminary_10_007.txt",
+   "by": "seminary_10"
+  },
+  {
+   "writer": "seminary_07",
+   "kind": "other",
+   "paper": "validation/corpus/seminary_10_011.txt",
+   "by": "seminary_10"
   },
   {
    "writer": "seminary_07",
@@ -3229,55 +3247,121 @@
   {
    "writer": "seminary_07",
    "kind": "ai",
-   "paper": "validation/corpus/ai_010.txt",
+   "paper": "validation/corpus/ai_013.txt",
    "by": "ai_claude"
   },
   {
    "writer": "seminary_07",
    "kind": "ai",
-   "paper": "validation/corpus/ai_004.txt",
+   "paper": "validation/corpus/ai_014.txt",
    "by": "ai_claude"
   },
   {
    "writer": "seminary_07",
+   "kind": "ai",
+   "paper": "validation/corpus/ai_018.txt",
+   "by": "ai_claude"
+  },
+  {
+   "writer": "seminary_07",
+   "kind": "ai",
+   "paper": "validation/corpus/ai_011.txt",
+   "by": "ai_claude"
+  },
+  {
+   "writer": "seminary_07",
+   "kind": "ai",
+   "paper": "validation/corpus/ai_015.txt",
+   "by": "ai_claude"
+  },
+  {
+   "writer": "seminary_07",
+   "kind": "ai",
+   "paper": "validation/corpus/ai_017.txt",
+   "by": "ai_claude"
+  },
+  {
+   "writer": "seminary_07",
+   "kind": "ai",
+   "paper": "validation/corpus/ai_012.txt",
+   "by": "ai_claude"
+  },
+  {
+   "writer": "seminary_07",
+   "kind": "ai",
+   "paper": "validation/corpus/ai_019.txt",
+   "by": "ai_claude"
+  },
+  {
+   "writer": "seminary_07",
+   "kind": "ai",
+   "paper": "validation/corpus/ai_020.txt",
+   "by": "ai_claude"
+  },
+  {
+   "writer": "seminary_08",
+   "kind": "other",
+   "paper": "validation/corpus/seminary_06_005.txt",
+   "by": "seminary_06"
+  },
+  {
+   "writer": "seminary_08",
+   "kind": "other",
+   "paper": "validation/corpus/seminary_09_012.txt",
+   "by": "seminary_09"
+  },
+  {
+   "writer": "seminary_08",
+   "kind": "other",
+   "paper": "validation/corpus/seminary_11_014.txt",
+   "by": "seminary_11"
+  },
+  {
+   "writer": "seminary_08",
+   "kind": "ai",
+   "paper": "validation/corpus/ai_008.txt",
+   "by": "ai_claude"
+  },
+  {
+   "writer": "seminary_08",
+   "kind": "ai",
+   "paper": "validation/corpus/ai_002.txt",
+   "by": "ai_claude"
+  },
+  {
+   "writer": "seminary_08",
    "kind": "ai",
    "paper": "validation/corpus/ai_005.txt",
    "by": "ai_claude"
   },
   {
    "writer": "seminary_08",
-   "kind": "other",
-   "paper": "validation/corpus/seminary_10_005.txt",
-   "by": "seminary_10"
-  },
-  {
-   "writer": "seminary_08",
-   "kind": "other",
-   "paper": "validation/corpus/seminary_06_015.txt",
-   "by": "seminary_06"
-  },
-  {
-   "writer": "seminary_08",
-   "kind": "other",
-   "paper": "validation/corpus/seminary_11_012.txt",
-   "by": "seminary_11"
-  },
-  {
-   "writer": "seminary_08",
    "kind": "ai",
-   "paper": "validation/corpus/ai_013.txt",
+   "paper": "validation/corpus/ai_010.txt",
    "by": "ai_claude"
   },
   {
    "writer": "seminary_08",
    "kind": "ai",
-   "paper": "validation/corpus/ai_019.txt",
+   "paper": "validation/corpus/ai_001.txt",
    "by": "ai_claude"
   },
   {
    "writer": "seminary_08",
    "kind": "ai",
-   "paper": "validation/corpus/ai_012.txt",
+   "paper": "validation/corpus/ai_004.txt",
+   "by": "ai_claude"
+  },
+  {
+   "writer": "seminary_08",
+   "kind": "ai",
+   "paper": "validation/corpus/ai_007.txt",
+   "by": "ai_claude"
+  },
+  {
+   "writer": "seminary_08",
+   "kind": "ai",
+   "paper": "validation/corpus/ai_009.txt",
    "by": "ai_claude"
   },
   {
@@ -3289,26 +3373,44 @@
   {
    "writer": "seminary_08",
    "kind": "ai",
-   "paper": "validation/corpus/ai_011.txt",
+   "paper": "validation/corpus/ai_006.txt",
    "by": "ai_claude"
   },
   {
    "writer": "seminary_09",
    "kind": "other",
-   "paper": "validation/corpus/seminary_11_004.txt",
-   "by": "seminary_11"
-  },
-  {
-   "writer": "seminary_09",
-   "kind": "other",
-   "paper": "validation/corpus/seminary_08_018.txt",
+   "paper": "validation/corpus/seminary_08_016.txt",
    "by": "seminary_08"
   },
   {
    "writer": "seminary_09",
    "kind": "other",
-   "paper": "validation/corpus/seminary_07_017.txt",
-   "by": "seminary_07"
+   "paper": "validation/corpus/seminary_06_018.txt",
+   "by": "seminary_06"
+  },
+  {
+   "writer": "seminary_09",
+   "kind": "other",
+   "paper": "validation/corpus/seminary_11_014.txt",
+   "by": "seminary_11"
+  },
+  {
+   "writer": "seminary_09",
+   "kind": "ai",
+   "paper": "validation/corpus/ai_010.txt",
+   "by": "ai_claude"
+  },
+  {
+   "writer": "seminary_09",
+   "kind": "ai",
+   "paper": "validation/corpus/ai_003.txt",
+   "by": "ai_claude"
+  },
+  {
+   "writer": "seminary_09",
+   "kind": "ai",
+   "paper": "validation/corpus/ai_008.txt",
+   "by": "ai_claude"
   },
   {
    "writer": "seminary_09",
@@ -3319,55 +3421,61 @@
   {
    "writer": "seminary_09",
    "kind": "ai",
-   "paper": "validation/corpus/ai_013.txt",
+   "paper": "validation/corpus/ai_002.txt",
    "by": "ai_claude"
   },
   {
    "writer": "seminary_09",
    "kind": "ai",
-   "paper": "validation/corpus/ai_020.txt",
+   "paper": "validation/corpus/ai_004.txt",
    "by": "ai_claude"
   },
   {
    "writer": "seminary_09",
    "kind": "ai",
-   "paper": "validation/corpus/ai_012.txt",
+   "paper": "validation/corpus/ai_009.txt",
    "by": "ai_claude"
   },
   {
    "writer": "seminary_09",
    "kind": "ai",
-   "paper": "validation/corpus/ai_003.txt",
+   "paper": "validation/corpus/ai_001.txt",
    "by": "ai_claude"
   },
   {
-   "writer": "seminary_10",
-   "kind": "other",
-   "paper": "validation/corpus/seminary_08_009.txt",
-   "by": "seminary_08"
+   "writer": "seminary_09",
+   "kind": "ai",
+   "paper": "validation/corpus/ai_006.txt",
+   "by": "ai_claude"
   },
   {
-   "writer": "seminary_10",
-   "kind": "other",
-   "paper": "validation/corpus/seminary_07_005.txt",
-   "by": "seminary_07"
-  },
-  {
-   "writer": "seminary_10",
-   "kind": "other",
-   "paper": "validation/corpus/seminary_11_006.txt",
-   "by": "seminary_11"
-  },
-  {
-   "writer": "seminary_10",
+   "writer": "seminary_09",
    "kind": "ai",
    "paper": "validation/corpus/ai_005.txt",
    "by": "ai_claude"
   },
   {
    "writer": "seminary_10",
+   "kind": "other",
+   "paper": "validation/corpus/seminary_07_018.txt",
+   "by": "seminary_07"
+  },
+  {
+   "writer": "seminary_10",
+   "kind": "other",
+   "paper": "validation/corpus/seminary_07_014.txt",
+   "by": "seminary_07"
+  },
+  {
+   "writer": "seminary_10",
+   "kind": "other",
+   "paper": "validation/corpus/seminary_07_006.txt",
+   "by": "seminary_07"
+  },
+  {
+   "writer": "seminary_10",
    "kind": "ai",
-   "paper": "validation/corpus/ai_012.txt",
+   "paper": "validation/corpus/ai_016.txt",
    "by": "ai_claude"
   },
   {
@@ -3379,55 +3487,91 @@
   {
    "writer": "seminary_10",
    "kind": "ai",
-   "paper": "validation/corpus/ai_011.txt",
+   "paper": "validation/corpus/ai_012.txt",
    "by": "ai_claude"
   },
   {
    "writer": "seminary_10",
+   "kind": "ai",
+   "paper": "validation/corpus/ai_015.txt",
+   "by": "ai_claude"
+  },
+  {
+   "writer": "seminary_10",
+   "kind": "ai",
+   "paper": "validation/corpus/ai_018.txt",
+   "by": "ai_claude"
+  },
+  {
+   "writer": "seminary_10",
+   "kind": "ai",
+   "paper": "validation/corpus/ai_017.txt",
+   "by": "ai_claude"
+  },
+  {
+   "writer": "seminary_10",
+   "kind": "ai",
+   "paper": "validation/corpus/ai_020.txt",
+   "by": "ai_claude"
+  },
+  {
+   "writer": "seminary_10",
+   "kind": "ai",
+   "paper": "validation/corpus/ai_013.txt",
+   "by": "ai_claude"
+  },
+  {
+   "writer": "seminary_10",
+   "kind": "ai",
+   "paper": "validation/corpus/ai_014.txt",
+   "by": "ai_claude"
+  },
+  {
+   "writer": "seminary_10",
+   "kind": "ai",
+   "paper": "validation/corpus/ai_011.txt",
+   "by": "ai_claude"
+  },
+  {
+   "writer": "seminary_11",
+   "kind": "other",
+   "paper": "validation/corpus/seminary_09_007.txt",
+   "by": "seminary_09"
+  },
+  {
+   "writer": "seminary_11",
+   "kind": "other",
+   "paper": "validation/corpus/seminary_06_016.txt",
+   "by": "seminary_06"
+  },
+  {
+   "writer": "seminary_11",
+   "kind": "other",
+   "paper": "validation/corpus/seminary_08_004.txt",
+   "by": "seminary_08"
+  },
+  {
+   "writer": "seminary_11",
+   "kind": "ai",
+   "paper": "validation/corpus/ai_003.txt",
+   "by": "ai_claude"
+  },
+  {
+   "writer": "seminary_11",
+   "kind": "ai",
+   "paper": "validation/corpus/ai_001.txt",
+   "by": "ai_claude"
+  },
+  {
+   "writer": "seminary_11",
    "kind": "ai",
    "paper": "validation/corpus/ai_002.txt",
    "by": "ai_claude"
   },
   {
    "writer": "seminary_11",
-   "kind": "other",
-   "paper": "validation/corpus/seminary_09_005.txt",
-   "by": "seminary_09"
-  },
-  {
-   "writer": "seminary_11",
-   "kind": "other",
-   "paper": "validation/corpus/seminary_10_019.txt",
-   "by": "seminary_10"
-  },
-  {
-   "writer": "seminary_11",
-   "kind": "other",
-   "paper": "validation/corpus/seminary_07_017.txt",
-   "by": "seminary_07"
-  },
-  {
-   "writer": "seminary_11",
    "kind": "ai",
-   "paper": "validation/corpus/ai_016.txt",
-   "by": "ai_claude"
-  },
-  {
-   "writer": "seminary_11",
-   "kind": "ai",
-   "paper": "validation/corpus/ai_014.txt",
-   "by": "ai_claude"
-  },
-  {
-   "writer": "seminary_11",
-   "kind": "ai",
-   "paper": "validation/corpus/ai_020.txt",
-   "by": "ai_claude"
-  },
-  {
-   "writer": "seminary_11",
-   "kind": "ai",
-   "paper": "validation/corpus/ai_017.txt",
+   "paper": "validation/corpus/ai_010.txt",
    "by": "ai_claude"
   },
   {
@@ -3435,24 +3579,55 @@
    "kind": "ai",
    "paper": "validation/corpus/ai_009.txt",
    "by": "ai_claude"
+  },
+  {
+   "writer": "seminary_11",
+   "kind": "ai",
+   "paper": "validation/corpus/ai_008.txt",
+   "by": "ai_claude"
+  },
+  {
+   "writer": "seminary_11",
+   "kind": "ai",
+   "paper": "validation/corpus/ai_004.txt",
+   "by": "ai_claude"
+  },
+  {
+   "writer": "seminary_11",
+   "kind": "ai",
+   "paper": "validation/corpus/ai_007.txt",
+   "by": "ai_claude"
+  },
+  {
+   "writer": "seminary_11",
+   "kind": "ai",
+   "paper": "validation/corpus/ai_006.txt",
+   "by": "ai_claude"
+  },
+  {
+   "writer": "seminary_11",
+   "kind": "ai",
+   "paper": "validation/corpus/ai_005.txt",
+   "by": "ai_claude"
   }
  ],
  "sha256": {
   "validation/adversarial/corpus/riddell_juola/baselines/00b941/00b941_01.txt": "44967496b608f0ec76d071e3d1e933c96c8c80a440d7c9fc8f9d033832338a6b",
   "validation/adversarial/corpus/riddell_juola/baselines/00b941/00b941_02.txt": "19548e29e005d3c68a4c3da0c5a4012d0ff630165cffe1809efa8312563cfd07",
   "validation/adversarial/corpus/riddell_juola/baselines/00b941/00b941_03.txt": "8a616fcdc610dbaab61d6ec105212afe9f31555825bbf9aee36332b5058c6d7b",
+  "validation/adversarial/corpus/riddell_juola/baselines/00b941/00b941_04.txt": "7009f86703638f94315e1f28d467b78f86719a58effd350510617b1a66d2baf7",
   "validation/adversarial/corpus/riddell_juola/baselines/00b941/00b941_08.txt": "203e2764874139ed8f85f3bb2a43cfa844a2c1241df9750b3b084099aeb22198",
+  "validation/adversarial/corpus/riddell_juola/baselines/00b941/00b941_09.txt": "01ad2951586979c74abcfea4305991fb5d8a9e33ce5f147dbf8df8820178f767",
   "validation/adversarial/corpus/riddell_juola/baselines/00b941/00b941_11.txt": "28402a9a5f019e3e2b43ee66e3e8ff5f48f1e9fc169d2686cf535376f846aab1",
   "validation/adversarial/corpus/riddell_juola/baselines/00b941/00b941_13.txt": "00415a819c6018c1361ac13068ccab7928949dc944a37176455ef5d3670260b2",
+  "validation/adversarial/corpus/riddell_juola/baselines/00b941/00b941_17.txt": "204c49d9f3f3ec2be959f6be239e722deae9d62ea8383c2978c0314e3274290e",
+  "validation/adversarial/corpus/riddell_juola/baselines/00b941/00b941_18.txt": "d3ece832f76306a25fef2b81679c1429d16b1a5c8208e76d38910ba217ae9c46",
   "validation/adversarial/corpus/riddell_juola/baselines/00b941/00b941_19.txt": "2fb80f1c1b7122ec4c533c3409be60775b7b225f20ee69dda36cb59b3fe4afe3",
   "validation/adversarial/corpus/riddell_juola/baselines/0429aa/0429aa_01.txt": "bdc848a9d8e51db2dfa39545730adb6007728e54dce6393884b14c30618cdd3c",
   "validation/adversarial/corpus/riddell_juola/baselines/0429aa/0429aa_02.txt": "d028dd8cff1cc8ef9e20e93a14b0889faf2a41cff7b05b47590baaf5ccfe89ad",
   "validation/adversarial/corpus/riddell_juola/baselines/0429aa/0429aa_03.txt": "27e69645017e2985e4bbc117313c762a740c3998168496eeec7477b2321c600b",
-  "validation/adversarial/corpus/riddell_juola/baselines/0429aa/0429aa_04.txt": "8d1af1d6261fd8ae74ea10947f98e9245adbf08d73e81f69aa78e38523ad43cf",
-  "validation/adversarial/corpus/riddell_juola/baselines/0429aa/0429aa_05.txt": "3a9d60ab3e5cb7ee7d5ccbff682d08ffcc0aeeb0ad4b8de1f6f94aca9af1df11",
   "validation/adversarial/corpus/riddell_juola/baselines/0429aa/0429aa_06.txt": "5d7b281c8ec791dfbed4c8004caa362036ba1dd86189005fc6de7ee414941801",
   "validation/adversarial/corpus/riddell_juola/baselines/0429aa/0429aa_07.txt": "4e0a02b8e751f96b6dacfe7c12ff6da26b6f909d46fcce63bf40520e4ba17be9",
-  "validation/adversarial/corpus/riddell_juola/baselines/0429aa/0429aa_10.txt": "3bb2c3f8f652d63cb68c71cb4306072611201ffa05f8b24b709a2faa0f4c25dc",
   "validation/adversarial/corpus/riddell_juola/baselines/0429aa/0429aa_12.txt": "153b5c7820f1e7a13a1be1c8c0ba596a96722e35943fe1d3928e1355530b9e15",
   "validation/adversarial/corpus/riddell_juola/baselines/071975/071975_01.txt": "02492f98b51ec10644791a84b200484897094094c433665e68d52a537e600c35",
   "validation/adversarial/corpus/riddell_juola/baselines/071975/071975_02.txt": "7df3674358cdbc1c77f62194a788b6400a03b498034e4603c595275716fbd8d3",
@@ -3464,29 +3639,31 @@
   "validation/adversarial/corpus/riddell_juola/baselines/0a03f9/0a03f9_01.txt": "cd59057df18ef5f80d02e4b87350534b26ce30533afb705d260f9665a49520e4",
   "validation/adversarial/corpus/riddell_juola/baselines/0a03f9/0a03f9_02.txt": "c2c78c81b03a5ee36048e463c3f9d589068ff9d933081399040eeb3bbf170aa5",
   "validation/adversarial/corpus/riddell_juola/baselines/0a03f9/0a03f9_03.txt": "ec21f1925a29748b5a823cf53dac8336456465911369479870b1ebff44cffb3b",
-  "validation/adversarial/corpus/riddell_juola/baselines/0a03f9/0a03f9_06.txt": "7c869e9097ca57a197228361b638840a16a5da878fcf65b6ca64a2f2d06e3d00",
   "validation/adversarial/corpus/riddell_juola/baselines/0a03f9/0a03f9_08.txt": "897437189e7b08d7c2a150f4663fe0c8923cce588188b01b37351f20c7d1bc80",
+  "validation/adversarial/corpus/riddell_juola/baselines/0a03f9/0a03f9_13.txt": "6ee861224d1daa3e368d772aaa4b38c08cd50e73a6746d70105f336a928fcd3f",
   "validation/adversarial/corpus/riddell_juola/baselines/0a03f9/0a03f9_15.txt": "5fd299b9bfe0e43d78359127c2d6fb16c8b6579e50d739e9c471d671ace00281",
-  "validation/adversarial/corpus/riddell_juola/baselines/0a03f9/0a03f9_20.txt": "7e445f019f969bac754b725473cb6049403ed506c1b92c8f791774f0a5364935",
   "validation/adversarial/corpus/riddell_juola/baselines/0a03f9/0a03f9_21.txt": "401ee4fe8c17afd668e5442b85601ae3bbae2757211707009de84456f28744e4",
+  "validation/adversarial/corpus/riddell_juola/baselines/0a03f9/0a03f9_23.txt": "ca7b0ba21c289c8bc72ea9566a76373a071f34e2313f594d7c99072f6a9e7705",
   "validation/adversarial/corpus/riddell_juola/baselines/0bea01/0bea01_01.txt": "0995c604b3cd690b7d3805b0320ca426da5530e13d180e8acd4b628425bf9e47",
   "validation/adversarial/corpus/riddell_juola/baselines/0bea01/0bea01_02.txt": "9dc0b65e3bd235ae196f949cc15e3437e4578fa36e9a4d7e95a9847818f4fe39",
   "validation/adversarial/corpus/riddell_juola/baselines/0bea01/0bea01_03.txt": "bd68ec1a094ac5fc3b5d75bdf2a499f10f58004d8f97775d0a9bf7167caa856a",
-  "validation/adversarial/corpus/riddell_juola/baselines/0bea01/0bea01_05.txt": "b951765834cc47025221092642387dd5fb42c35a7164844378042a90365b55f8",
   "validation/adversarial/corpus/riddell_juola/baselines/0bea01/0bea01_06.txt": "b70ac75d72793261f64e4776bc386b8e05ec22af719666a9bef705122795f67b",
   "validation/adversarial/corpus/riddell_juola/baselines/0bea01/0bea01_08.txt": "61f581fb5e4b0e0f277db32086801ec0bedc5c057bb40587c062a84d63327a92",
   "validation/adversarial/corpus/riddell_juola/baselines/0bea01/0bea01_11.txt": "5ea3d78f2882a89fa194f4a0480cf6ab4de40f7f6291bc7ff19194078d7d5d19",
-  "validation/adversarial/corpus/riddell_juola/baselines/0bea01/0bea01_12.txt": "c43f502378f40b39ba79783d5c4652505b7b69da9e6766f203e02334bef2dfb9",
   "validation/adversarial/corpus/riddell_juola/baselines/1165b4/1165b4_01.txt": "efdc1cc469abb38788157eb92beb1eb2e5211294c92748c89c777ea182f39758",
   "validation/adversarial/corpus/riddell_juola/baselines/1165b4/1165b4_02.txt": "45cea71c50ea2889fc41b0aa3ff42df810d2f397e5ffcc048b7386c1ba5fe380",
   "validation/adversarial/corpus/riddell_juola/baselines/1165b4/1165b4_03.txt": "831e0bad3aae1b82e6c9213183d19b96f3b845f63696a35ca8f8ffddbae3d754",
   "validation/adversarial/corpus/riddell_juola/baselines/1165b4/1165b4_04.txt": "824cc3f2df05f2c245172e93afaebbc43a129e8bee476e22a5a599c71d081012",
+  "validation/adversarial/corpus/riddell_juola/baselines/1165b4/1165b4_06.txt": "3b6258ce10cc1a1c71a5b2fc8dceb1e81f205cfbc003a45389bff60f62df25a4",
   "validation/adversarial/corpus/riddell_juola/baselines/1165b4/1165b4_08.txt": "5c505850b20222f8aa6d3a806e4bd3a88ed3ce49e891ad1b97bea1e2e1b1f060",
   "validation/adversarial/corpus/riddell_juola/baselines/1165b4/1165b4_10.txt": "67942b9bb4eb0ca78c693f2794f628d9e257949c97b559f3e76882155c57e0a8",
+  "validation/adversarial/corpus/riddell_juola/baselines/1165b4/1165b4_11.txt": "637fb63952700f7bf0256e7d6bc88a65887bc1938358978e1b077d59445d49c6",
   "validation/adversarial/corpus/riddell_juola/baselines/11dfae/11dfae_01.txt": "066cd1835d5d6b231515d4be7b8e80d567d8c8da8b8edf24db06349a8516823b",
   "validation/adversarial/corpus/riddell_juola/baselines/11dfae/11dfae_02.txt": "c4386994a850cb77f0a7d84ea48e955564ea8dff52d11c8244393ab30b1f78a2",
   "validation/adversarial/corpus/riddell_juola/baselines/11dfae/11dfae_03.txt": "47fc567f8b7c7cede810d1a06c666604885f44d9d792f6f5349b52bf7218aa85",
   "validation/adversarial/corpus/riddell_juola/baselines/11dfae/11dfae_05.txt": "728e55b4332f20e4688b690e4c7257e681258c5dbfd9937806df69f1f138d2a3",
+  "validation/adversarial/corpus/riddell_juola/baselines/11dfae/11dfae_06.txt": "29323718a7904eede9f888ed2ae195c33eabea013867592e03676f9bb8eca81a",
+  "validation/adversarial/corpus/riddell_juola/baselines/11dfae/11dfae_13.txt": "a2de54cb370c13b93f17e29dd073c2c2424978ed7a129e0844c2eeae9a406014",
   "validation/adversarial/corpus/riddell_juola/baselines/11dfae/11dfae_14.txt": "123b652fbcc8e004303e5f4e3518693117e92b4f8c52b7da68de05daf2b4d0a4",
   "validation/adversarial/corpus/riddell_juola/baselines/11dfae/11dfae_17.txt": "7a4b75c9bcdefe2af015c8f332b73eee55f3e7367491331b6e2ccaefe98dbaec",
   "validation/adversarial/corpus/riddell_juola/baselines/141722/141722_01.txt": "4b3554cfddfb435ebd7542755547605aeaaf2df97b395132303e7f2bd329489c",
@@ -3494,16 +3671,13 @@
   "validation/adversarial/corpus/riddell_juola/baselines/141722/141722_03.txt": "a903a16b2cbdfa95c8b410ec5bea5a36618ce9bdef1fd9821e71681a034b9116",
   "validation/adversarial/corpus/riddell_juola/baselines/141722/141722_04.txt": "8a424c3a02adf64f685be4251c00f89ede977bd3c2f61f006ac589a7c7008d92",
   "validation/adversarial/corpus/riddell_juola/baselines/141722/141722_05.txt": "bb05284e5bc7205b701d64e4b255f347db8d369dc85360f45b00c0a0808e8868",
-  "validation/adversarial/corpus/riddell_juola/baselines/141722/141722_06.txt": "08a5d79d5b34caffe4025f4a7bb30e332cb236f9542ff1f0b0b91af1f621df3f",
   "validation/adversarial/corpus/riddell_juola/baselines/141722/141722_07.txt": "ef52c901d09a6a9d7acf5e9f9974a683643d25708f011248f8fb75b43dc4c9b4",
-  "validation/adversarial/corpus/riddell_juola/baselines/141722/141722_08.txt": "6cd022fe553cf1489cf6998f9ef8cd74f8f3b54106fa58ed23fd320ee032640b",
   "validation/adversarial/corpus/riddell_juola/baselines/16eac2/16eac2_01.txt": "c3ee76b546a4da2c172fdf6f7ca877649c392d6405096068d471ac1db7b48136",
   "validation/adversarial/corpus/riddell_juola/baselines/16eac2/16eac2_02.txt": "fc779e058cc0902008961038bc1ec4960e7a5e17290646d40e0f9585a09695a3",
   "validation/adversarial/corpus/riddell_juola/baselines/16eac2/16eac2_03.txt": "ce646adf06ec9f674fc89b996ed78bdffd61d45e328a392d6ccf37bf89a26441",
-  "validation/adversarial/corpus/riddell_juola/baselines/16eac2/16eac2_04.txt": "f8094e1d68353b0744b41e231789bb35a239fa73cfbb67d5f03f3ccf236e5f00",
-  "validation/adversarial/corpus/riddell_juola/baselines/16eac2/16eac2_05.txt": "6fb05652448c9a8ee749bc3b84776994c5f60119b7ef7b0e99bbf5a9104265fd",
   "validation/adversarial/corpus/riddell_juola/baselines/16eac2/16eac2_06.txt": "4e978b2e1b08da3a94a2f74d1d29a0ba44de86e96f6b2595537a997bcbbffd17",
   "validation/adversarial/corpus/riddell_juola/baselines/16eac2/16eac2_07.txt": "b94dd9c7dc2dd9b0466e448f7968c6ba05fa0f8b0cd7aaad8d9e16f1650bc792",
+  "validation/adversarial/corpus/riddell_juola/baselines/16eac2/16eac2_08.txt": "775bb55875187f25d004d06073c6f3af277261bccdc6ae0827d8556490e31890",
   "validation/adversarial/corpus/riddell_juola/baselines/16eac2/16eac2_09.txt": "f014ace62bb2b21ae98fdbe2fb815a4935f1bd0cb83eb76530a2e59c72a426af",
   "validation/adversarial/corpus/riddell_juola/baselines/16eac2/16eac2_10.txt": "cd4ffdea937edecfdc0e488af48d263c1619618c6c7fe4bb39658ee3a3fc33fc",
   "validation/adversarial/corpus/riddell_juola/baselines/185ccf/185ccf_01.txt": "ab67d0c191afe2f4870926be21a4c950a0b7e8323f4947658aa805c22374ddcb",
@@ -3512,20 +3686,18 @@
   "validation/adversarial/corpus/riddell_juola/baselines/185ccf/185ccf_04.txt": "df468afe6f2df6f027d2eaa5d91d099013a5bbc5808f1c920970ea80bdb45acb",
   "validation/adversarial/corpus/riddell_juola/baselines/185ccf/185ccf_05.txt": "3493bd3e705b047103ac0c24f28318702f07d1592130ace072dffbfd4badec15",
   "validation/adversarial/corpus/riddell_juola/baselines/185ccf/185ccf_06.txt": "b80b5353b50f366b7482e966b58c48c4c2453c27925303cc92926a0a4f45758f",
-  "validation/adversarial/corpus/riddell_juola/baselines/185ccf/185ccf_07.txt": "c998059c62f79a933c9ab7742809374c45e504ebbe5862089e30a6b244e7e633",
   "validation/adversarial/corpus/riddell_juola/baselines/1b7827/1b7827_01.txt": "b6e27713e58da9c1ab3a623b7be7fab2aff83603008047934e5b01285e8c1c21",
   "validation/adversarial/corpus/riddell_juola/baselines/1b7827/1b7827_02.txt": "6ae5ecdde2648c3d1eb1f2a56d763bb8fd1229757bc36f753b9afbedc82239b5",
   "validation/adversarial/corpus/riddell_juola/baselines/1b7827/1b7827_03.txt": "13e222538cca11ad0109b5677917cef7a0408df506aa12edcce62e41bdb7e135",
-  "validation/adversarial/corpus/riddell_juola/baselines/1b7827/1b7827_07.txt": "90a7751a8d5fbbd612e84c46e06c8e30ab3a7ae7d27a118317bed9d5d8c5386d",
+  "validation/adversarial/corpus/riddell_juola/baselines/1b7827/1b7827_04.txt": "29b57b32c8cad4eb58b319b53204df46922da497056cb18bc5d77f662dbd5c1c",
   "validation/adversarial/corpus/riddell_juola/baselines/1b7827/1b7827_08.txt": "eee28c5f1bfc823180ebf0046b0a3f062cd07bb1553debf3fdb1af4ba6d5089b",
   "validation/adversarial/corpus/riddell_juola/baselines/1b7827/1b7827_09.txt": "01e6e6e8e0a5a99e4cf68fa539da13d0075fbfa026205738be6917dca7cff96b",
   "validation/adversarial/corpus/riddell_juola/baselines/1b7827/1b7827_10.txt": "a6657f02f245a22e69872022c06db7d9f7e8aaf5d15d26d61abee03733ada4a4",
-  "validation/adversarial/corpus/riddell_juola/baselines/1b7827/1b7827_14.txt": "df2c649e38cadf133285fdaead28fb7b20fd00f6534c27fd4e534186770df71a",
+  "validation/adversarial/corpus/riddell_juola/baselines/1b7827/1b7827_12.txt": "b5a387827f33155d0f61f7431e4a90ea84c077047d952bf1737982a9b25da8d3",
   "validation/adversarial/corpus/riddell_juola/baselines/20a782/20a782_01.txt": "f1d3fdfb9a506f4db05c7772065136cb2fe9e606de46c7267d4db551140cbfe5",
   "validation/adversarial/corpus/riddell_juola/baselines/20a782/20a782_02.txt": "b2028e24722d19fcdf893460d22750a5434d9de710b2aca47495a0438524e9f0",
   "validation/adversarial/corpus/riddell_juola/baselines/20a782/20a782_03.txt": "4747da7bc6c1f4b5374911449e69d368b4415c87188cf07a2fb17147add17899",
   "validation/adversarial/corpus/riddell_juola/baselines/20a782/20a782_05.txt": "cf830adca9dbc5ac16f708f3bc6001fb0c9a7111825baa445b7bbddf7e0d248b",
-  "validation/adversarial/corpus/riddell_juola/baselines/20a782/20a782_06.txt": "da1b2b5a5178673adc4cd9f9fcb89b4f8dbe0cf2e93812ca69107104730844a6",
   "validation/adversarial/corpus/riddell_juola/baselines/20a782/20a782_07.txt": "5cf77a0fbc6a580ad53e29748bc873203a64668664e9593281d7440ce4493299",
   "validation/adversarial/corpus/riddell_juola/baselines/20a782/20a782_08.txt": "9c8b87bfc923d08f2e73abf16d0cf10a896ecc734b607bf62e7e0cbd9a7bf1dd",
   "validation/adversarial/corpus/riddell_juola/baselines/20a782/20a782_09.txt": "53828aeadd59d9f0eb5a2b864529a7610ab5c81b82a38ac75ae22b2a2ea4a368",
@@ -3536,13 +3708,18 @@
   "validation/adversarial/corpus/riddell_juola/baselines/241e50/241e50_04.txt": "1bfd82215c7e93c735554e0f8fa380fef790ecf1b2db8a5240c22d3de4c4dbc9",
   "validation/adversarial/corpus/riddell_juola/baselines/241e50/241e50_06.txt": "28710277793365a12b60d207f1c2b798849e07e956e78438c50f0949001b9838",
   "validation/adversarial/corpus/riddell_juola/baselines/241e50/241e50_08.txt": "e06120f5af35f7755a7d374772fdf1c12f57aaf704efb268eba73e4c087c1325",
+  "validation/adversarial/corpus/riddell_juola/baselines/241e50/241e50_09.txt": "20788ac08a15af53f44e1133fa08546f927bf3a78bbc977a503c1d1d8fd850f1",
   "validation/adversarial/corpus/riddell_juola/baselines/241e50/241e50_10.txt": "f8fe38133eb56c6643702c679164d89f01e85b23e61f22961196b2c96e04d89d",
+  "validation/adversarial/corpus/riddell_juola/baselines/241e50/241e50_11.txt": "c920460f1b4f3943444646edcc78063e7eca34a644d7fbfe39dd2eb5f9196ce1",
   "validation/adversarial/corpus/riddell_juola/baselines/2c5493/2c5493_01.txt": "c6877ff5cb092070e7751d7611523c35b3edb8e61d160830c5067ac1f7728f98",
   "validation/adversarial/corpus/riddell_juola/baselines/2c5493/2c5493_02.txt": "05ad9c5549c3d7aa3550030e10e0b85266772194c7eb4983dc32f4e51a1ff5e6",
   "validation/adversarial/corpus/riddell_juola/baselines/2c5493/2c5493_03.txt": "fd2aa989ce44fe3f7ddd61c437c185e16e94bcfb7b2f0a838b2b1804a138d557",
+  "validation/adversarial/corpus/riddell_juola/baselines/2c5493/2c5493_05.txt": "13394da40fb244859797b5f75d5510cbe510e4fb6d22d1a09c96da7e0f6a8783",
   "validation/adversarial/corpus/riddell_juola/baselines/2c5493/2c5493_07.txt": "9c3027d25da96d1f6e7a73364b339eff3303721a28b2319730904fb43916bd6e",
+  "validation/adversarial/corpus/riddell_juola/baselines/2c5493/2c5493_09.txt": "c3b62553326a650202733a8655104217dda08eb99db48f32ef59395903d30e26",
   "validation/adversarial/corpus/riddell_juola/baselines/2c5493/2c5493_10.txt": "8020364cd4683f224ad2abde7df723e1c301da68c872d6477db7ef5d368624fe",
   "validation/adversarial/corpus/riddell_juola/baselines/2c5493/2c5493_13.txt": "11e1c704eb25edab243e948235dd9ea37d537bfc1348be5095b1357f68ebdc8c",
+  "validation/adversarial/corpus/riddell_juola/baselines/2c5493/2c5493_14.txt": "f7f3a6660039b0c4abd4f50b6dc5a5fad46cc6f35be182c3accecb213a6cf525",
   "validation/adversarial/corpus/riddell_juola/baselines/2ce4c4/2ce4c4_01.txt": "3c12f953167c1b4e5d6c9eab47e3a38c7efb3bf65de707574417648e029d2ce7",
   "validation/adversarial/corpus/riddell_juola/baselines/2ce4c4/2ce4c4_02.txt": "d92866a56851d03a94e2e11c32254db04d6f3f64e6780a5d4d23e8fa189369d0",
   "validation/adversarial/corpus/riddell_juola/baselines/2ce4c4/2ce4c4_03.txt": "38fc38cd3978e97cd9e42060ceb5efd622d381431dc66b510934675cb739fcd9",
@@ -3551,91 +3728,81 @@
   "validation/adversarial/corpus/riddell_juola/baselines/320392/320392_01.txt": "1a5801ecaef4dd2e657c0c1c724b597c286bf8b828d936325238ba457247d1b0",
   "validation/adversarial/corpus/riddell_juola/baselines/320392/320392_02.txt": "1828b7e551101354da2893fcb74806562ad85ddb6c8cb306f68fdca688ba5690",
   "validation/adversarial/corpus/riddell_juola/baselines/320392/320392_03.txt": "5a7ffeb2268d3ee15a66e350688fa9b3c2914e7a26d8f7ab93367240e76f7429",
-  "validation/adversarial/corpus/riddell_juola/baselines/320392/320392_06.txt": "a773150a77dd9f1e8ac0570a097ebad5ff3d3d74687921270bd4e186b6f1b9ea",
-  "validation/adversarial/corpus/riddell_juola/baselines/320392/320392_08.txt": "b297da332c9982df0842d9618d8333490cfeb8c04b9d5402d95f995a241f8c1c",
+  "validation/adversarial/corpus/riddell_juola/baselines/320392/320392_10.txt": "7ba7142c63819719d8e493fffbff8262f57028fde150cf68552b96ebf3e762de",
   "validation/adversarial/corpus/riddell_juola/baselines/320392/320392_12.txt": "bb551d45995fe0c79a2f2a69448c0e5408aeb675d3bbfb49e9e8f0ca33469c0e",
   "validation/adversarial/corpus/riddell_juola/baselines/320392/320392_15.txt": "f539fe0b260554ff4475cc3734bdd3fee6e30b7ba9f1c7ab200f436140950c64",
-  "validation/adversarial/corpus/riddell_juola/baselines/320392/320392_16.txt": "e50ae0e98e2aed75a4328408ff246e9dd2d5f20a8119009ff783dd6859dc3bf8",
   "validation/adversarial/corpus/riddell_juola/baselines/320392/320392_19.txt": "e1cf0aeb8ab7de348a159bae42aaebceae7ac1118c015db4fa73f216259813c9",
-  "validation/adversarial/corpus/riddell_juola/baselines/320392/320392_20.txt": "2758a9289f97f4327527ca1e160f0e080b4fd89d29c98f4d2ad9edd801358c6c",
   "validation/adversarial/corpus/riddell_juola/baselines/33f186/33f186_01.txt": "2326b2e2a2072f20037cb5f7e103414a77ae78af30b4fdbd083fbcf21c86fe7c",
   "validation/adversarial/corpus/riddell_juola/baselines/33f186/33f186_02.txt": "6f1335548536630cd1660da6d947823006844a3c0eb593d548e16198c2d5d4ee",
   "validation/adversarial/corpus/riddell_juola/baselines/33f186/33f186_03.txt": "9bac5c3c1143fe215c308170f3aded85d26d9be69562ba96924696de093f7d0c",
   "validation/adversarial/corpus/riddell_juola/baselines/33f186/33f186_04.txt": "cc65d6843c02f54d2d5254437a094204bbec4f3b17dbcac83f6dcde3a3c06f13",
   "validation/adversarial/corpus/riddell_juola/baselines/33f186/33f186_05.txt": "dbf31dcf8584c85e6bd59156242dbde5e3f31d9ad36b0502928bc29146b30eaa",
   "validation/adversarial/corpus/riddell_juola/baselines/33f186/33f186_06.txt": "2f5df04a5bf515f7f427cc297ab05cd99e3d94c7f4063f7f4266f38fced0b346",
-  "validation/adversarial/corpus/riddell_juola/baselines/33f186/33f186_07.txt": "e5a0e3be813d0af82152aaf33c1c3373dc62902d8a9c0b8c8709ba2bfb2115fd",
-  "validation/adversarial/corpus/riddell_juola/baselines/33f186/33f186_09.txt": "05ad29c470e41c5c30eb1c631fec442c00c6a7027fc0504faf32ddc41871bc97",
+  "validation/adversarial/corpus/riddell_juola/baselines/33f186/33f186_08.txt": "35efc940e9ec373d5d0d6b419382315013b8ea0a63fc87b58638224e4b83416d",
   "validation/adversarial/corpus/riddell_juola/baselines/3b79ad/3b79ad_01.txt": "ab22b5210ace779f80e6a18cd42c4553a25f598853403769fb2929681e117cc4",
   "validation/adversarial/corpus/riddell_juola/baselines/3b79ad/3b79ad_02.txt": "007e2e8cdc69f60fccdf6f1d76b1422478b46622b86d1008a5a71c6799ff2bf8",
   "validation/adversarial/corpus/riddell_juola/baselines/3b79ad/3b79ad_03.txt": "75d33aa374dd1c40575f0ac78046ae3cade5228ea2eb00a7d1dcca041401aed2",
   "validation/adversarial/corpus/riddell_juola/baselines/3b79ad/3b79ad_04.txt": "6a89431e056989da5dd18f0025dea41f7cbe5fcccb57b7a784ccc029ded037da",
+  "validation/adversarial/corpus/riddell_juola/baselines/3b79ad/3b79ad_05.txt": "eef943c08dee44bdd0a752956fc8586d2ffc058319a9408a7993a51a295df5f8",
   "validation/adversarial/corpus/riddell_juola/baselines/3b79ad/3b79ad_07.txt": "f914774e2a1c3f93f4abf3bd8c30ca2f1fc6bf8ca132a85f2f4d15252fb6db00",
-  "validation/adversarial/corpus/riddell_juola/baselines/3b79ad/3b79ad_10.txt": "998994e941eccf4e1b638953384be525b6322e8df5407214f622feb61ae0cd71",
+  "validation/adversarial/corpus/riddell_juola/baselines/3b79ad/3b79ad_08.txt": "19f16a5b325fdcb8553e0537a64236d2c922f2a2814b34ba5c9fbf662cfc1c85",
   "validation/adversarial/corpus/riddell_juola/baselines/3b79ad/3b79ad_11.txt": "2012c918098563d75ebd11982565ea14e1eeae70f26e02942b6b21628385c4c2",
   "validation/adversarial/corpus/riddell_juola/baselines/3e44dd/3e44dd_01.txt": "940168f43793cc7dfa19b9caa16d4965efd9979ccd3606718e9d32463769ba29",
   "validation/adversarial/corpus/riddell_juola/baselines/3e44dd/3e44dd_02.txt": "3dff1b86d5ff83f7ef1a47229383df21ffebd03b4a3ced0f388a1994f40aabdf",
   "validation/adversarial/corpus/riddell_juola/baselines/3e44dd/3e44dd_03.txt": "433174f99009da0e1db30e0a716d15feb897108eaa24929d11ba56668d7e1830",
+  "validation/adversarial/corpus/riddell_juola/baselines/3e44dd/3e44dd_04.txt": "124764aad29297d0d085a41362ec814c4ca1d493d3e9eac4c7c3e7f6bef5a8f3",
   "validation/adversarial/corpus/riddell_juola/baselines/3e44dd/3e44dd_08.txt": "23efbc74f1a7d71cf2646e8779b7074f8ac0b9fe14c5685d4b10a72aca550b70",
+  "validation/adversarial/corpus/riddell_juola/baselines/3e44dd/3e44dd_09.txt": "b113ddb7e43f469990ed770c2fe0e9bd3b7b63d1ac1d3d409368f540377028bd",
   "validation/adversarial/corpus/riddell_juola/baselines/3e44dd/3e44dd_10.txt": "b410751facc19684913f70c29e76c448a2c6a0c5356959e7367176573ee3234c",
   "validation/adversarial/corpus/riddell_juola/baselines/3e44dd/3e44dd_11.txt": "0d22e68a6968f327dba5b334b80226511031ef521da5a1caf3a324626adb6592",
   "validation/adversarial/corpus/riddell_juola/baselines/3e44dd/3e44dd_13.txt": "031175fa441a83b54d16f0c7c3460e3e48f0765c7267717d1fe1f857858d7481",
   "validation/adversarial/corpus/riddell_juola/baselines/3f5fcd/3f5fcd_01.txt": "82842812d6b38bd18a395e923507d5549165d0f08d6fcdb311dd6cac4ecc5273",
   "validation/adversarial/corpus/riddell_juola/baselines/3f5fcd/3f5fcd_02.txt": "49520bce5d6ef6879471fab1c5ec7bcbb1b881286051e1f3f2f2b333d0510217",
   "validation/adversarial/corpus/riddell_juola/baselines/3f5fcd/3f5fcd_03.txt": "cfd73dadafff9f93c8ef95d18280f1d4e1ef9f88ab8a83bb0f69accfd5a2fda6",
-  "validation/adversarial/corpus/riddell_juola/baselines/3f5fcd/3f5fcd_04.txt": "2ffa82986489d99007fdd3cad9cfc5c89b0f17f5d6f0a40aac86c991fdd1b26a",
   "validation/adversarial/corpus/riddell_juola/baselines/3f5fcd/3f5fcd_06.txt": "df161d117498c646f41f5da59da37a3c8cec1a81778566ac4b752ce1963f4d4e",
   "validation/adversarial/corpus/riddell_juola/baselines/3f5fcd/3f5fcd_07.txt": "c02c8f0917d3b07f21d28a3a9f953851cfa165764a687189b7eca881b184d823",
-  "validation/adversarial/corpus/riddell_juola/baselines/3f5fcd/3f5fcd_08.txt": "7180baeb72a26c2f879e5fade78a6fb10cb03995ba65efc781185691f4ffe56e",
+  "validation/adversarial/corpus/riddell_juola/baselines/3f5fcd/3f5fcd_10.txt": "78c7f75726c194869de62902fa598d45ea397a9b5a37d9501618c35b415f1d18",
   "validation/adversarial/corpus/riddell_juola/baselines/3f5fcd/3f5fcd_11.txt": "232bf26b49a0e4e6f788471553c1160d8751b60cb02de5e17af53136c5d97909",
   "validation/adversarial/corpus/riddell_juola/baselines/42609c/42609c_01.txt": "29039149ad2490f4957a216f86b7ce829960aeb5f39a93f3f345e20431e79c3b",
   "validation/adversarial/corpus/riddell_juola/baselines/42609c/42609c_02.txt": "a17addc85905f016a150d2ca479a177309127024bbf418b734d1fb79d606b37d",
   "validation/adversarial/corpus/riddell_juola/baselines/42609c/42609c_03.txt": "678d8cd5c26fc09549c5d43d1eecace38cfd5bbd32d30f03e19477a735808dff",
   "validation/adversarial/corpus/riddell_juola/baselines/42609c/42609c_04.txt": "2fde0cc8b6eaa8736c29eb46a8fd2470a23ab83e74e7931026b9d161ee1a67cd",
+  "validation/adversarial/corpus/riddell_juola/baselines/42609c/42609c_05.txt": "509e45b49aa8cdc21249c07ede1f849505f6fa913a97f7d0ea8c449530d33458",
   "validation/adversarial/corpus/riddell_juola/baselines/42609c/42609c_06.txt": "e7a4603758e679da0e7a0ea38baf20ccec49087eeb9cc45f43b8da2db31a9556",
   "validation/adversarial/corpus/riddell_juola/baselines/42609c/42609c_09.txt": "833fcad464ad0509f094f195cda89d4d460732eb719e4940bb5c2ce34dc4cb70",
-  "validation/adversarial/corpus/riddell_juola/baselines/42609c/42609c_10.txt": "3b40df7569731f78e386e7e953ac29aa26fdec47c19398d724df410482c45404",
   "validation/adversarial/corpus/riddell_juola/baselines/42609c/42609c_12.txt": "9d1b0066e9652f8df7d297bd2d1af910017f8d3535b2caa2d417a097dcc20c9a",
   "validation/adversarial/corpus/riddell_juola/baselines/42609c/42609c_14.txt": "d88b1a09f9ddd880b9d15c3429a332f044e379585401a1e1060588a39cd676ab",
-  "validation/adversarial/corpus/riddell_juola/baselines/42609c/42609c_15.txt": "1bfd98ed588941e39bdf028da86c5c443b5799ee0c9b419eb5a378678fdbb6ab",
   "validation/adversarial/corpus/riddell_juola/baselines/435853/435853_01.txt": "1c49d96985f534229d9677b54c31d63e2eae94822223e54127e02c8cc0717270",
   "validation/adversarial/corpus/riddell_juola/baselines/435853/435853_02.txt": "b91e1e7027225b5ee7b77a85720214da56d9ebf0abc93930826f63749a91356a",
   "validation/adversarial/corpus/riddell_juola/baselines/435853/435853_03.txt": "811334da31ccd043dd286141355125d249b1f01026f5ceca62c18837faf657bd",
   "validation/adversarial/corpus/riddell_juola/baselines/435853/435853_04.txt": "f84162b0f98d31ea0518f4bb882c018c01125f2c62aefda2c917272f8e2652fd",
   "validation/adversarial/corpus/riddell_juola/baselines/435853/435853_06.txt": "fc1541da6258e6166ba944456fcc26b00a174dfdd3c517e10c5122554c6fa506",
   "validation/adversarial/corpus/riddell_juola/baselines/435853/435853_07.txt": "53f34c36c63d0187aeecd5b953afa889e490a070cafccc10d4c67c75549f099a",
-  "validation/adversarial/corpus/riddell_juola/baselines/435853/435853_09.txt": "902af2de060c2a1005fc686080c0a78dc37f845b9094aace2d58fdf395a9c797",
-  "validation/adversarial/corpus/riddell_juola/baselines/435853/435853_10.txt": "df99e73f7aa370e1fc2f47978138e18c349f7b07cef8e74bcb403262aca3c7a2",
   "validation/adversarial/corpus/riddell_juola/baselines/4465e4/4465e4_01.txt": "073d0d501ad3fa7abdb0d08617f86b3dc724abb9c65831b96da71ac209bad0d1",
   "validation/adversarial/corpus/riddell_juola/baselines/4465e4/4465e4_02.txt": "356960469ee02ae0f9f8a0c914925d1f38ec653aa9f44d27c71d4da04e53390d",
   "validation/adversarial/corpus/riddell_juola/baselines/4465e4/4465e4_03.txt": "75ff5e0c153c5c09bfdc12199a5c0faa45ada8b6847be0879c26c35dc5676a24",
   "validation/adversarial/corpus/riddell_juola/baselines/4465e4/4465e4_05.txt": "b03eadd430afd64c04bae72ad9d93d2bcb0075296fd6040256e227a3973efa4e",
-  "validation/adversarial/corpus/riddell_juola/baselines/4465e4/4465e4_06.txt": "46072fbd9b66acac2984ff30cdd213fc0f5d939cfc6da91347f56566900937fb",
-  "validation/adversarial/corpus/riddell_juola/baselines/4465e4/4465e4_07.txt": "cafb14e4591a8927657459bb3ab51e661cdeaef87301a7c28c278ec6f11bf0e3",
   "validation/adversarial/corpus/riddell_juola/baselines/4465e4/4465e4_09.txt": "9ef99c55f98f90b721dd0cb7c5fedc1ed4532850ca35b5b70091a9aa61baf8b4",
   "validation/adversarial/corpus/riddell_juola/baselines/4465e4/4465e4_11.txt": "0425c58a9e69226823ebc90a51f1ad80feb8fc74d66069df6445af866b69bd79",
-  "validation/adversarial/corpus/riddell_juola/baselines/4465e4/4465e4_13.txt": "1ea4b3a200605e223e8bb7c8a18bd9645dfff932c19332033d29e7f0116651fb",
   "validation/adversarial/corpus/riddell_juola/baselines/44d761/44d761_01.txt": "303a44ef0faaa088fe54d453b6556bae33cd176b76d44310cb279406f355417a",
   "validation/adversarial/corpus/riddell_juola/baselines/44d761/44d761_02.txt": "f6d5577f88f0d2ae08f1b6c6750100e07e938b49f343b325f6454c056e52d24c",
   "validation/adversarial/corpus/riddell_juola/baselines/44d761/44d761_03.txt": "b2c95949f1aeb51c391efd5fbbcedf724e647afa906adeb43657edf16cd087af",
   "validation/adversarial/corpus/riddell_juola/baselines/44d761/44d761_04.txt": "d43cebe6d7a1838dada35a568db8d865170f34013866fe0543055fcb2bb10e35",
+  "validation/adversarial/corpus/riddell_juola/baselines/44d761/44d761_05.txt": "431317704df6ba95889fb361b13b62a2c6560ec87a46e943dd68af286f6625e3",
+  "validation/adversarial/corpus/riddell_juola/baselines/44d761/44d761_06.txt": "5f9024ba56adb7f609f66d2dd0c18ea1f2c83db308fa008f9417cc05b18e74e5",
   "validation/adversarial/corpus/riddell_juola/baselines/44d761/44d761_07.txt": "da4b41d4c930d4b353fa5a6491bdabab7055d2f0e36e70d66b5a1f1e054af57b",
-  "validation/adversarial/corpus/riddell_juola/baselines/44d761/44d761_10.txt": "cd32e2257da6c5dc6da594b047e8fd400b560decfa52646cf0cada12f6580657",
   "validation/adversarial/corpus/riddell_juola/baselines/44d761/44d761_11.txt": "f6f6eeacbc8b377edd56edbc7eb8bb8698676aaa80e7703d30091385d8111268",
   "validation/adversarial/corpus/riddell_juola/baselines/461e6a/461e6a_01.txt": "4890329fbe72ae48197ba6b157757583c24a393b5082b76fd7c5d5eb00a9a181",
   "validation/adversarial/corpus/riddell_juola/baselines/461e6a/461e6a_02.txt": "4577eb071678e5acaf85e56d704845db5ea13e22bbbca92b9437a07e61d60de4",
   "validation/adversarial/corpus/riddell_juola/baselines/461e6a/461e6a_03.txt": "e3158587b3f5245ce37d77f1a2cb9359ffec9fdd1847ef38ccfcd57f84c69eac",
+  "validation/adversarial/corpus/riddell_juola/baselines/461e6a/461e6a_04.txt": "7e77c30c15eeb24c4309242c107260eb62556bacdfd73bdabe75cbb83afd84dc",
   "validation/adversarial/corpus/riddell_juola/baselines/461e6a/461e6a_05.txt": "b8c6a13dfbdc0814933efe9e2cd1370083a08897846e67594bb564f2368557c3",
   "validation/adversarial/corpus/riddell_juola/baselines/461e6a/461e6a_07.txt": "34287eb65cc0510c520b6f08bb8722f91779c5da8c86b984000563c044c3d97b",
   "validation/adversarial/corpus/riddell_juola/baselines/461e6a/461e6a_08.txt": "c269d6b0255baae42109cfd9197a5eef8834c816cf8f35b2e251c416afa807f6",
-  "validation/adversarial/corpus/riddell_juola/baselines/461e6a/461e6a_09.txt": "e1e162240b037aa45c222d4539a77c2b76f1615e54da3063e0c4e95b686ec12b",
-  "validation/adversarial/corpus/riddell_juola/baselines/461e6a/461e6a_10.txt": "4508964796a0ec7cf105434d1d95b5a617f64537e4ad484fe3fa49da2a8d931c",
   "validation/adversarial/corpus/riddell_juola/baselines/461e6a/461e6a_12.txt": "381f01452c39245b045186bad63fdbcedda2ae27eb1fc267c46c1cba00f2b944",
-  "validation/adversarial/corpus/riddell_juola/baselines/461e6a/461e6a_13.txt": "0d8b50f82c06d47f3e81886b81e67490ba7801e949a810cce364d54ead636a9e",
   "validation/adversarial/corpus/riddell_juola/baselines/4f01e3/4f01e3_01.txt": "cbf22a9b25b1574f4e4889555e1715d064e1f58dcb940b31c606a3f86fcaf553",
   "validation/adversarial/corpus/riddell_juola/baselines/4f01e3/4f01e3_02.txt": "93b594cd36deca197b3c934f2e3a2219a50705c4f336c72db71fffe5ed9c162b",
   "validation/adversarial/corpus/riddell_juola/baselines/4f01e3/4f01e3_03.txt": "e7e13bf89c173503516db82c29195cda83ebb9364b81f665a307f93259b9c9d6",
-  "validation/adversarial/corpus/riddell_juola/baselines/4f01e3/4f01e3_04.txt": "d4d96cb642ba4418616de827c16e8d09bb9a4974fae773db09bcd6ac2e0ae8c6",
   "validation/adversarial/corpus/riddell_juola/baselines/4f01e3/4f01e3_05.txt": "c5456d17318ec0ffbaf68b9da2acdfec1462189f65c0b889d5a506d96412cb57",
   "validation/adversarial/corpus/riddell_juola/baselines/4f01e3/4f01e3_06.txt": "2ad93cc2d0d03f1aa07859d1f9b38923283efea530f268a360cb0378ed148d43",
   "validation/adversarial/corpus/riddell_juola/baselines/4f01e3/4f01e3_08.txt": "2cb65d9172d767648c3a42802469a0be8fd7c79196a90509c6138d150a5c8a68",
@@ -3644,6 +3811,7 @@
   "validation/adversarial/corpus/riddell_juola/baselines/5157d2/5157d2_03.txt": "629623525123c95dcd463b69506afd2de95fbecad07483ce8aabc839c23de1cd",
   "validation/adversarial/corpus/riddell_juola/baselines/5157d2/5157d2_04.txt": "0e10bc3008264e37e429b6f8154b2a0615bf36c502aee4e6ce72b6ae1d53da24",
   "validation/adversarial/corpus/riddell_juola/baselines/5157d2/5157d2_05.txt": "819fa7f062437ef3b85653231aab29d1e497809afdbaeef713d5c8b4441f7520",
+  "validation/adversarial/corpus/riddell_juola/baselines/5157d2/5157d2_07.txt": "9952a59c2e0d8a26147a6bd12fd0a1664cfe6a8c4fc625d9a7ea7ba3f62fb308",
   "validation/adversarial/corpus/riddell_juola/baselines/5157d2/5157d2_09.txt": "e4470e159ccb17e20e52561fa65062e79f747e56654a8dff49976b44fd55e35f",
   "validation/adversarial/corpus/riddell_juola/baselines/5157d2/5157d2_11.txt": "795d5c39ea7c8beb489efd6490ecd1df5f9666c1b72dd50fda980a56f8cbc2be",
   "validation/adversarial/corpus/riddell_juola/baselines/54e4e8/54e4e8_01.txt": "a581e6d074238c63614a97f708ba7f387b0d8b6bf2f654e6c1f47b84bf4118a8",
@@ -3651,34 +3819,37 @@
   "validation/adversarial/corpus/riddell_juola/baselines/54e4e8/54e4e8_03.txt": "7bbbdb2f9aa172f314e68ceb2cf515b5db25cfc5cfae8d522213773819320894",
   "validation/adversarial/corpus/riddell_juola/baselines/54e4e8/54e4e8_05.txt": "13415e6c24b91e2a31e4ede0b1cf12e5e7813652cd4499a579e6566b3d57bd08",
   "validation/adversarial/corpus/riddell_juola/baselines/54e4e8/54e4e8_06.txt": "849bcad89afbdd124874b8f0638692338550f0f6e5c18946e6c5ce2befe8d9de",
-  "validation/adversarial/corpus/riddell_juola/baselines/54e4e8/54e4e8_07.txt": "7190e17f8befd201ec7e58a8dd3f8275f5f1b3f42e5b1fd5bdd6b8e3b46965a2",
   "validation/adversarial/corpus/riddell_juola/baselines/54e4e8/54e4e8_09.txt": "fae8b045128d8f8731ef95bf78ba46287519d6d19507eff2ffab6982fb4167a1",
   "validation/adversarial/corpus/riddell_juola/baselines/54e4e8/54e4e8_10.txt": "eda85654a497fd72c77b05e55a39620ed2cdbcad7623e087c4c19b3bb27f2e98",
   "validation/adversarial/corpus/riddell_juola/baselines/57d76b/57d76b_01.txt": "8d6aa68567df49e83e97ff7f0f766253cc0b3465d56f8ef3868b3fcc54eb40ca",
   "validation/adversarial/corpus/riddell_juola/baselines/57d76b/57d76b_02.txt": "e21dc262e6312e74df6cd95709a76ccb384495aab8fd8cba8c91805c96536d53",
   "validation/adversarial/corpus/riddell_juola/baselines/57d76b/57d76b_03.txt": "ca0897588b47c9b27e4c95e84228de4a697655a801d5986afc86c545446776c6",
-  "validation/adversarial/corpus/riddell_juola/baselines/57d76b/57d76b_04.txt": "214c52fc72089c739bdbd1f06616206353b64efb10be40d39f8c0d09376ed62a",
   "validation/adversarial/corpus/riddell_juola/baselines/57d76b/57d76b_05.txt": "e1f155e29814245d92b09bea406d3c936c1fe6060556b60a14eff8e4792ec06b",
   "validation/adversarial/corpus/riddell_juola/baselines/57d76b/57d76b_06.txt": "9e8084738d6b1247c103a6579febb71c19448badafbc24a42218b471cdb5b653",
+  "validation/adversarial/corpus/riddell_juola/baselines/57d76b/57d76b_09.txt": "44bf181bc0ee7e4099fc8a273e127769409af44d6da824dd7d30c15f9f3333f5",
   "validation/adversarial/corpus/riddell_juola/baselines/57d76b/57d76b_11.txt": "43b176204c3f8b6dd3262bcc050917966fd7eda47828d974b30c2313b0ce6676",
+  "validation/adversarial/corpus/riddell_juola/baselines/57d76b/57d76b_13.txt": "154e3b210249a9723c34143276f830354b94954e566e72327d4f6a8a97776451",
   "validation/adversarial/corpus/riddell_juola/baselines/58473c/58473c_01.txt": "e5484788eaf001295321d2b5b6915943e35dcc1a64d455eea5c070f32bbea355",
   "validation/adversarial/corpus/riddell_juola/baselines/58473c/58473c_02.txt": "765c45fe504f9e3c349f60788fd1a894e64a4a3cb2b2b0083c36a37f39067a45",
   "validation/adversarial/corpus/riddell_juola/baselines/58473c/58473c_03.txt": "afd8827c70a31bbb5b9a3db7973dadcc3dab1bf2cfae4dd2b68672b31325ba7f",
   "validation/adversarial/corpus/riddell_juola/baselines/58473c/58473c_04.txt": "609f9303da5a82a1f312526fa685ab89279a29da34171a1a11128eea972f8f11",
+  "validation/adversarial/corpus/riddell_juola/baselines/58473c/58473c_06.txt": "2ce8d726a0ab0a6063e9fa3c9c0fafa3a0edc56710de7519eae5f81dd070935f",
   "validation/adversarial/corpus/riddell_juola/baselines/58473c/58473c_07.txt": "7ffabb185bc010ad2a400e906699391e67ae2570679f4a0859515180bcbb2c84",
   "validation/adversarial/corpus/riddell_juola/baselines/58473c/58473c_11.txt": "3c05a62dc5fffcd7c5000d56793d98313ce217059e384117383b33f4834e6869",
   "validation/adversarial/corpus/riddell_juola/baselines/58473c/58473c_12.txt": "2e7c2a37084aeccc9834aa7459543bb0ffeeee12fc7537665d9073f9c7bcc764",
+  "validation/adversarial/corpus/riddell_juola/baselines/58473c/58473c_13.txt": "61196a34dda98b7df1d6a4ee5afe0b6724077327e231b4789997e769699d2a7e",
   "validation/adversarial/corpus/riddell_juola/baselines/59db82/59db82_01.txt": "af7c4808edf478f12e7a1ff0ca6048789997898cdc7f0361f7fa1caab068148f",
   "validation/adversarial/corpus/riddell_juola/baselines/59db82/59db82_02.txt": "317c6c9ff955abf05f9f1f3118abfbc37ff854504b7879f77af789d1ed60fc5f",
   "validation/adversarial/corpus/riddell_juola/baselines/59db82/59db82_03.txt": "f03e1630a08d501554f10bdf1b3f56f5309414a65800e655beacb73a47163946",
   "validation/adversarial/corpus/riddell_juola/baselines/59db82/59db82_04.txt": "ffdc2edefe36852880ad77bd251194f7d50a927ad07f3f6a723657ae25d55371",
   "validation/adversarial/corpus/riddell_juola/baselines/59db82/59db82_05.txt": "033e4700c6741915f5ac5602c8339b2c01e6717a3869783f35e40fc3be5afe8e",
+  "validation/adversarial/corpus/riddell_juola/baselines/59db82/59db82_08.txt": "33278b97909d47062bb07281fbed10a4d7d8fd8f63e86b9dc9a18b43f7ca2ae7",
   "validation/adversarial/corpus/riddell_juola/baselines/59db82/59db82_09.txt": "7fd483678c6b14cc04d830cef77135d55d0696b5cae662eada57d24a65db826e",
+  "validation/adversarial/corpus/riddell_juola/baselines/59db82/59db82_11.txt": "1d8615328f8c3daaf367c43910208a3ea466ae392cd3edeca64a2b51362e6b01",
   "validation/adversarial/corpus/riddell_juola/baselines/5f393f/5f393f_01.txt": "463e217b8d3d4bb8d732a371683e30056dc961d8bc8f04c957de78ccfa8602df",
   "validation/adversarial/corpus/riddell_juola/baselines/5f393f/5f393f_02.txt": "f868640d415c9489e68ccb6abd7324727ea23f7f932627cbcf6aa7865a205dff",
   "validation/adversarial/corpus/riddell_juola/baselines/5f393f/5f393f_03.txt": "1221324be168e14ed843bf1e6be78516d18e6a9cfb4e5fb70eaba455e82ef62e",
   "validation/adversarial/corpus/riddell_juola/baselines/5f393f/5f393f_04.txt": "6705e1d5ffe5deff044c748c751ca596d4e10bdd6b8f1698b079efb239ba1531",
-  "validation/adversarial/corpus/riddell_juola/baselines/5f393f/5f393f_05.txt": "f5a1af9cab89d11af4bf907b3b3f37f0b14148e23679ff8c4639a52c2e559ea9",
   "validation/adversarial/corpus/riddell_juola/baselines/5f393f/5f393f_06.txt": "ebf8539e02c45cdd41bee35fa8fb940541f9494b1219ce4f2567374ec69e1089",
   "validation/adversarial/corpus/riddell_juola/baselines/5f393f/5f393f_07.txt": "4cba18e5575870f04095bd277a8ce624317c1884feb88af1b8f7fbc80ee05914",
   "validation/adversarial/corpus/riddell_juola/baselines/5f393f/5f393f_08.txt": "3627066a2530d972cf859c19bc7e9c5f68f503f29887b3710096c0aba828d006",
@@ -3689,21 +3860,22 @@
   "validation/adversarial/corpus/riddell_juola/baselines/65f633/65f633_06.txt": "f0817795cb12d9257318743fae8ca0ae356e237ff5c54672ef4ccdf39da214c3",
   "validation/adversarial/corpus/riddell_juola/baselines/65f633/65f633_07.txt": "a9e242a26a5cf0a6e232f767d1e41b7c6d85d9b1cff3b8fdd5532d24d1b6c320",
   "validation/adversarial/corpus/riddell_juola/baselines/65f633/65f633_08.txt": "a1a4427a88d069dc624a0ae845b8738bad14fc3dd78278e3e6ab093e02cb4cac",
+  "validation/adversarial/corpus/riddell_juola/baselines/65f633/65f633_09.txt": "bb9e89d788b590b8ad97cedfb5e40c5e607d56606cc02ce2fa39176baec7107b",
   "validation/adversarial/corpus/riddell_juola/baselines/65f633/65f633_10.txt": "4946f9f71847715c540d462abed7034a334410f0c79f84f71fc26cb89b22cdb6",
   "validation/adversarial/corpus/riddell_juola/baselines/6ec9c0/6ec9c0_01.txt": "b44b954c28b55c00af0eee2d4faf50003939b7061b34c5ee9961ff5ab308cf0a",
   "validation/adversarial/corpus/riddell_juola/baselines/6ec9c0/6ec9c0_02.txt": "76226a1f2f574f5249e6a1f4f759c8b5698021676e3863879614d4d72a55af65",
   "validation/adversarial/corpus/riddell_juola/baselines/6ec9c0/6ec9c0_03.txt": "798461362863df677fe12c41f89e9b8e9fff61953940c3b4eaee2cf973b82328",
   "validation/adversarial/corpus/riddell_juola/baselines/6ec9c0/6ec9c0_04.txt": "9d9a1a840b10af2487056091c882ce7f19697267833ea9af3edf1ec1f03a42d1",
+  "validation/adversarial/corpus/riddell_juola/baselines/6ec9c0/6ec9c0_05.txt": "a9529631871c2c56789f0506d28da774527964a7035a3cdfc3fe21b1550d177b",
   "validation/adversarial/corpus/riddell_juola/baselines/6ec9c0/6ec9c0_06.txt": "b6c3db6ca34036ae61165b3ab653a857f63a72ec07e0823ec9e30795febe1556",
   "validation/adversarial/corpus/riddell_juola/baselines/6ec9c0/6ec9c0_07.txt": "621ed83e6cf63a0c324700c52b47671bb0fbc033f0583438c7164b191f4c74a8",
   "validation/adversarial/corpus/riddell_juola/baselines/6ec9c0/6ec9c0_08.txt": "3189744669cf23650a85ce8b88b4f109875b6bc75ac4f506a0c5633c8fcd2d0c",
-  "validation/adversarial/corpus/riddell_juola/baselines/6ec9c0/6ec9c0_09.txt": "5224588f5b096e0d4f3bd6fa578299fcb9572fcc64d4a88d7267e9417f69e8df",
   "validation/adversarial/corpus/riddell_juola/baselines/6ec9c0/6ec9c0_10.txt": "0b9454b0dc30d74213daf3530e2267e818f79db45e5fee061b893ec89dd0d5e4",
   "validation/adversarial/corpus/riddell_juola/baselines/70e0c0/70e0c0_01.txt": "888a8c5f10b2c44dc23b9fb4e303d9213635b05cfd17addb00abdfdacc9eff6d",
   "validation/adversarial/corpus/riddell_juola/baselines/70e0c0/70e0c0_02.txt": "e9f7fee9c3b401ec56b8570624039476b052d0256973dbe476ddd0edd7f91c76",
   "validation/adversarial/corpus/riddell_juola/baselines/70e0c0/70e0c0_03.txt": "8d9c9b85e3ca77f07db88851d6f25dd4df53731e23425a12a576b0f0fdb09f76",
   "validation/adversarial/corpus/riddell_juola/baselines/70e0c0/70e0c0_05.txt": "69922375b02cbac0e3bdc979cd47531d9622562de3274c108fc1d26b1e40b674",
-  "validation/adversarial/corpus/riddell_juola/baselines/70e0c0/70e0c0_06.txt": "26505564b8bac9dc5459c5193c8e18b0ab451718a432627e355ffac1bb7c669c",
+  "validation/adversarial/corpus/riddell_juola/baselines/70e0c0/70e0c0_07.txt": "c7f1a797e274a1ccf06004c26c26dbf50f0f6871411b5112c873107f6337b5e3",
   "validation/adversarial/corpus/riddell_juola/baselines/70e0c0/70e0c0_08.txt": "4957b64a461e4f6df831353a04c79a8f1ea37527d0550619e933b0d32eb577c4",
   "validation/adversarial/corpus/riddell_juola/baselines/70e0c0/70e0c0_09.txt": "1491211801932324141e63f7f92807dd246fb4f20fe85e0d8d72fe9bc071043d",
   "validation/adversarial/corpus/riddell_juola/baselines/70e0c0/70e0c0_10.txt": "91204ac98ce8eda3175e08669c70906aa57e248dfd5398ceb7bbe827fb8bfe54",
@@ -3716,44 +3888,49 @@
   "validation/adversarial/corpus/riddell_juola/baselines/760018/760018_01.txt": "ce612d7935b172a76fca27a75499725a043b8a916614b12efe5c1c0c749ad652",
   "validation/adversarial/corpus/riddell_juola/baselines/760018/760018_02.txt": "25615593647c51e221c2e18fd56aa701fdfac358d92cf2cbc0d29d11a9d3ea9a",
   "validation/adversarial/corpus/riddell_juola/baselines/760018/760018_03.txt": "bfa4ce522d1a21a01aec78bc795e81a0e8628669dd4ecb9e693eec035fdfd00d",
-  "validation/adversarial/corpus/riddell_juola/baselines/760018/760018_04.txt": "1b10d4d84680750f17cd0d98cd1ad810c8b97dfdb52bc1ad332f3614f61af184",
-  "validation/adversarial/corpus/riddell_juola/baselines/760018/760018_05.txt": "26997125c9cbc2b7275093c78e664bdb5ec13ddafb6b03f17f559094e27dd38c",
   "validation/adversarial/corpus/riddell_juola/baselines/760018/760018_07.txt": "579c8187585fde98b71ce10f9e22716e1a4152c7d319559ea7d29749eb23f7b0",
   "validation/adversarial/corpus/riddell_juola/baselines/760018/760018_08.txt": "b06f3db2e54c2115c1b28dbd98ca85e0b70bb821e9d99b95ac026fee0f902d7a",
+  "validation/adversarial/corpus/riddell_juola/baselines/760018/760018_09.txt": "b81573cd9620723a77c008bbbffe1b8f3acbd19ba77cba25563748144e0474ef",
+  "validation/adversarial/corpus/riddell_juola/baselines/760018/760018_11.txt": "40a9aa9585a0418ad6737549b3c7b7c15435d4bd6f30e0228679dd224e557751",
   "validation/adversarial/corpus/riddell_juola/baselines/76b6bf/76b6bf_01.txt": "376287c01304eab0f5abdb3d7669c73d04b1a4265ab4638bb95dde9981691416",
   "validation/adversarial/corpus/riddell_juola/baselines/76b6bf/76b6bf_02.txt": "1fdc3cf1d7c7cfebf7a9123d056bdb9dca4116d4b6f6f4123916daa3884b0819",
   "validation/adversarial/corpus/riddell_juola/baselines/76b6bf/76b6bf_03.txt": "12ed6e13824251e482fe8b6cfe43740abb2b6e5e4580c16d919aee2c753225ae",
-  "validation/adversarial/corpus/riddell_juola/baselines/76b6bf/76b6bf_04.txt": "b5b63497506cde5b2a063d783d27ce9d19296c38ee9c93d8f6e2c0cf523a2894",
+  "validation/adversarial/corpus/riddell_juola/baselines/76b6bf/76b6bf_05.txt": "f349b4593b8a4471800775918f02c322998b4c63884273c13b6bf46e4b68eb15",
   "validation/adversarial/corpus/riddell_juola/baselines/76b6bf/76b6bf_06.txt": "dc1885073efe1400e0dcecbaf499422e79facee1a4ef32c0cb2ea8129555bf4f",
   "validation/adversarial/corpus/riddell_juola/baselines/76b6bf/76b6bf_08.txt": "37c75b2d0177e9de637b4536ba97e42b5ac7066c7fe3ab30201c1bb9e064de2b",
-  "validation/adversarial/corpus/riddell_juola/baselines/76b6bf/76b6bf_11.txt": "bb97aeb6af05d95c1d39dd3050fcc36b579a60357c2f8a015c9d631130add52e",
-  "validation/adversarial/corpus/riddell_juola/baselines/76b6bf/76b6bf_12.txt": "3506bda01572a858b913eadbfe3708064143719c97e1f7f9c04823ed63bf6499",
+  "validation/adversarial/corpus/riddell_juola/baselines/76b6bf/76b6bf_10.txt": "06b06b2bc6b2863f75ba3ea37aa4b79e012bea1474dee84540a383c032e1f87e",
+  "validation/adversarial/corpus/riddell_juola/baselines/76b6bf/76b6bf_13.txt": "f864afe78926fd62d139cf5c73ac4870bbbd0edc911e5ea2ed51280533b31cb0",
   "validation/adversarial/corpus/riddell_juola/baselines/7c5ab3/7c5ab3_01.txt": "88b43ca6932c535051e3256a72b968f61698ea05970647b9561bb23936cd65c9",
   "validation/adversarial/corpus/riddell_juola/baselines/7c5ab3/7c5ab3_02.txt": "c3e144ac4a6bc3ed5a9ee2dc11aaeba10ebfef6cc8f847c7b3ca9c79f64254bc",
   "validation/adversarial/corpus/riddell_juola/baselines/7c5ab3/7c5ab3_03.txt": "aba4896b38bfd12603c7c8e658cf51e1f10bf0a570373dcac3329611a589ea82",
   "validation/adversarial/corpus/riddell_juola/baselines/7c5ab3/7c5ab3_04.txt": "febc0bf0bbc478ed727eb419fac3667324716d4a3937101f390573be96277a81",
-  "validation/adversarial/corpus/riddell_juola/baselines/7c5ab3/7c5ab3_05.txt": "1bb0a0ffcdf31e9e9c2c80181b89853fb298c9846e5ab5aa5c3255087280c0cf",
+  "validation/adversarial/corpus/riddell_juola/baselines/7c5ab3/7c5ab3_06.txt": "e2eab890a94d00219ab00c2d5ba1868aa6fe10e01c7d9729984c0f32058a0823",
+  "validation/adversarial/corpus/riddell_juola/baselines/7c5ab3/7c5ab3_07.txt": "d2155e678980057c3da66355f551637b641abb666b35b112a5d7d855b63613ec",
+  "validation/adversarial/corpus/riddell_juola/baselines/7c5ab3/7c5ab3_08.txt": "23444e2d86ff4d2cce9e38f164cd1a67df9b40fd8f55d961c6de055482cd9cac",
+  "validation/adversarial/corpus/riddell_juola/baselines/7c5ab3/7c5ab3_09.txt": "ddc2da64b90c030c1fd6435504d07e8306c2061ddd6e3d79ea1776a9434aea23",
   "validation/adversarial/corpus/riddell_juola/baselines/7c5ab3/7c5ab3_10.txt": "62294472ee038e61cba2cc66f21621d867811ab91e6c5bd7823c0d96604afd89",
+  "validation/adversarial/corpus/riddell_juola/baselines/7c5ab3/7c5ab3_11.txt": "f5523ef7dbabe026ef869f420f739ebaa004e7283374067d66dd8ef56366752e",
+  "validation/adversarial/corpus/riddell_juola/baselines/7c5ab3/7c5ab3_14.txt": "9b52d7427daf379d3542ddc51b47655486a9a2ee2c7072bc8604f1839952673b",
   "validation/adversarial/corpus/riddell_juola/baselines/7c5ab3/7c5ab3_15.txt": "06fe76547292e10b9d200348ab899d449e225f049b28896169544aa5d748fd5e",
   "validation/adversarial/corpus/riddell_juola/baselines/7e5890/7e5890_01.txt": "c34e9ae93abb78acdb70268e128b05aba1ebb930ff44bd22cd3e9885ae55ac99",
   "validation/adversarial/corpus/riddell_juola/baselines/7e5890/7e5890_02.txt": "f13344b9df4421492b3604796274f0fa28f735419ae808269497ad93b96e5a69",
   "validation/adversarial/corpus/riddell_juola/baselines/7e5890/7e5890_03.txt": "05d736609bbb2c7afb6f1008e1b189afff493a9fc682264378829cb77d805260",
+  "validation/adversarial/corpus/riddell_juola/baselines/7e5890/7e5890_04.txt": "8ab6d8f0007fa5dfbb41e1ec3116493fea9d0a3b1e47401b79c30678d81f0408",
   "validation/adversarial/corpus/riddell_juola/baselines/7e5890/7e5890_05.txt": "e85460f820431c94959ddacaa1d377026a04e239491933bfa24283ee5c3a142c",
+  "validation/adversarial/corpus/riddell_juola/baselines/7e5890/7e5890_06.txt": "0b98493a31754bd7a3b5a37e8543b5f74101e57d89a5640fb1a1e31dc19d47d9",
+  "validation/adversarial/corpus/riddell_juola/baselines/7e5890/7e5890_09.txt": "9ab5383c4e229a9b7bcd0af88327b4702fcae66809102d4ba43abb7a5871308d",
   "validation/adversarial/corpus/riddell_juola/baselines/7e5890/7e5890_10.txt": "0eee04d6a9ee510eabb0bfeeaa64ac2830130d1d907fa6542f38208204b44d34",
-  "validation/adversarial/corpus/riddell_juola/baselines/7e5890/7e5890_15.txt": "3ca6930951b532f85e9e408bc338e706efc520275fe1b0d93bd6ff2869015d8d",
-  "validation/adversarial/corpus/riddell_juola/baselines/7e5890/7e5890_16.txt": "a3d48493826d90d24b3153dc73d2a2e55aaec24a279bde927113b6e651651ffc",
+  "validation/adversarial/corpus/riddell_juola/baselines/7e5890/7e5890_12.txt": "b8ad8cdd605d5dfaacfdf86711f9c80602164f3f9f632ebeb26f543bb807a6ed",
+  "validation/adversarial/corpus/riddell_juola/baselines/7e5890/7e5890_14.txt": "f5055533508ec7f7a0cf817f439132e6ce54c537853c0d0a51da3ae1e0f49fa0",
   "validation/adversarial/corpus/riddell_juola/baselines/7e5890/7e5890_17.txt": "1d7734bfcaf2a41e7434707783b5c7c6506105a088364f19937247259c284530",
+  "validation/adversarial/corpus/riddell_juola/baselines/7e5890/7e5890_18.txt": "59f53e5b4ed0d08c068510fc13299812e88fb8e081dd59b01780a02a3b26b318",
   "validation/adversarial/corpus/riddell_juola/baselines/81f6d4/81f6d4_01.txt": "cd50ab45678b576e758ef6006bf166879f1052b4abef45600d0abe9dda5cfde4",
   "validation/adversarial/corpus/riddell_juola/baselines/81f6d4/81f6d4_02.txt": "e999ad1bb56f8bdf55663245cdad9bd9153f3fa47b39ed65bc0795b7fd534852",
   "validation/adversarial/corpus/riddell_juola/baselines/81f6d4/81f6d4_03.txt": "ceec6bb78ed430c7b42216cf04f79450ff3d82062eb950a2e81e3e5f8b04175c",
   "validation/adversarial/corpus/riddell_juola/baselines/81f6d4/81f6d4_05.txt": "421ddaa43212d82d43966a91989db4f3096ef79cb252bee970122e8aa5dd87c1",
-  "validation/adversarial/corpus/riddell_juola/baselines/81f6d4/81f6d4_07.txt": "a3ef5d6cee13eef30127b288969d439b8bb822082a7d9b493273a1d1b4e49ace",
-  "validation/adversarial/corpus/riddell_juola/baselines/81f6d4/81f6d4_08.txt": "a9132bbb554f0de87d401759386ca7df26393b9b694648f484e63499687d0970",
-  "validation/adversarial/corpus/riddell_juola/baselines/81f6d4/81f6d4_09.txt": "5d5b1e6b0a7cc25b29d3da9745ca005fcc5b54f766e19e1a8eaa9813489be501",
   "validation/adversarial/corpus/riddell_juola/baselines/81f6d4/81f6d4_10.txt": "40b12626fce61a7ad70c97cf770bb79857a05c6566824de94db6f8e36cebad08",
-  "validation/adversarial/corpus/riddell_juola/baselines/81f6d4/81f6d4_11.txt": "8b9eb1dbfb2badf35fbfa66d06ed274695fc5a90864998775f7fb1a39ffb5524",
-  "validation/adversarial/corpus/riddell_juola/baselines/81f6d4/81f6d4_13.txt": "e877c6b3813a5a6e222268a85a97ef4da841dddb8c671d7cc797719990b049f6",
-  "validation/adversarial/corpus/riddell_juola/baselines/81f6d4/81f6d4_15.txt": "85dc51e94916833232ad9301ffe66178e58f1c2ec3c95cac584be6e6b8fa0c15",
+  "validation/adversarial/corpus/riddell_juola/baselines/81f6d4/81f6d4_14.txt": "114cbe175acaf788f147ee458b3b11f0cecf5acc48bc1e6d969ca8e5d194e467",
+  "validation/adversarial/corpus/riddell_juola/baselines/81f6d4/81f6d4_16.txt": "5db9fd938eab3c01555cac1b42fff0ea9a0d21d210c9ed5309a09bc1e0cdd65a",
   "validation/adversarial/corpus/riddell_juola/baselines/8c70d4/8c70d4_01.txt": "d48de87276636c0feb021ae17a4a1f93967052ab0116c2c09896702c72afcd87",
   "validation/adversarial/corpus/riddell_juola/baselines/8c70d4/8c70d4_02.txt": "ba671d33dc341fcf53adcac245958460f6afed7245f89e87a268f25520085410",
   "validation/adversarial/corpus/riddell_juola/baselines/8c70d4/8c70d4_03.txt": "c5f3941a277143045eecdb2d3bffd64f1b8c3e6ed1a398c4b84259b104fa4668",
@@ -3765,62 +3942,59 @@
   "validation/adversarial/corpus/riddell_juola/baselines/8ec2f0/8ec2f0_08.txt": "6065b3bd58af773e7e848575ab93aa0bc6628e799db080acc07ff6677b8fff69",
   "validation/adversarial/corpus/riddell_juola/baselines/8ec2f0/8ec2f0_09.txt": "4f9f8306ef899b1d6a4b7933cc8a5f2e7ae99cd8602fd28f9a9be1e870ff694c",
   "validation/adversarial/corpus/riddell_juola/baselines/8ec2f0/8ec2f0_11.txt": "21822d8d5c4ab908fe8a0514284bb0caadf079af5123214b43f18d5283d5352d",
+  "validation/adversarial/corpus/riddell_juola/baselines/8ec2f0/8ec2f0_12.txt": "d46891387e46de01ceee36af188ebbd087ede846c670053a67a4267b58a90da2",
   "validation/adversarial/corpus/riddell_juola/baselines/8ec2f0/8ec2f0_13.txt": "de276853cc1059e0e7cad44b322326844e44715f1332f1c3dc0316c95c4cb4ca",
   "validation/adversarial/corpus/riddell_juola/baselines/96131a/96131a_01.txt": "de8705a16fcadec5644bd5a7a58563cfec135f0feb8c0577cf04094f1007990e",
   "validation/adversarial/corpus/riddell_juola/baselines/96131a/96131a_02.txt": "0780bb187ab18fd80444921da9c6666cb9b6807ff611f21f0ecd8fb9ffbc9573",
   "validation/adversarial/corpus/riddell_juola/baselines/96131a/96131a_03.txt": "7c841bed7aa14bcb0020b37b3f212e9401381b47c348c60c054c85a430ab2426",
-  "validation/adversarial/corpus/riddell_juola/baselines/96131a/96131a_06.txt": "b7458568af07177a3bc90c99a587f20f2fffb7b6d3ff69d97859e1d81405073a",
-  "validation/adversarial/corpus/riddell_juola/baselines/96131a/96131a_07.txt": "65bff679ec774b38afc8c3b0c6c8726cb2479aa972a25a62387572d44a4bbe37",
-  "validation/adversarial/corpus/riddell_juola/baselines/96131a/96131a_12.txt": "bb5fd6574750c99389ed0e21933ade85ae8bf910b7189956fee7d8c665dacb2b",
+  "validation/adversarial/corpus/riddell_juola/baselines/96131a/96131a_08.txt": "5c9bc11161f68893a900143c073eabcde94b64146465d5c447dd04a9192682ce",
+  "validation/adversarial/corpus/riddell_juola/baselines/96131a/96131a_09.txt": "29fc0da73e36db244d7b23f346591c4ccfc15b20d361fbd2a759f4772a057c48",
   "validation/adversarial/corpus/riddell_juola/baselines/96131a/96131a_16.txt": "addc994553733a0e925601f769a3d9dd54e4617354763223ce23cd99cf575b61",
-  "validation/adversarial/corpus/riddell_juola/baselines/96131a/96131a_18.txt": "1bc2cc56cce63267bb31867bcfbecac0cde759142fe85ad0b0a0ea9595aeea0e",
   "validation/adversarial/corpus/riddell_juola/baselines/9ab97e/9ab97e_01.txt": "6404c8cb52c35dc9e0232e7bdd5a1ec3cc7f5625621b237fbbc7267a116343ba",
   "validation/adversarial/corpus/riddell_juola/baselines/9ab97e/9ab97e_02.txt": "6248b4a1ce7009e95896fb32ae5fabe1f42807592da74ef435f2972d1812c373",
   "validation/adversarial/corpus/riddell_juola/baselines/9ab97e/9ab97e_03.txt": "8896412711ecccc4faae7b262045149af26a4b16642a1d06d67f47730819cbe7",
   "validation/adversarial/corpus/riddell_juola/baselines/9ab97e/9ab97e_05.txt": "f90e1e9ae68962e7fb1161d4156ce350b02c721695b39365188083449baf2e10",
   "validation/adversarial/corpus/riddell_juola/baselines/9ab97e/9ab97e_06.txt": "78ee134d30d72b67be39f9841a461d66de5a2191b3ae2d4c435bdaa997d8cf92",
+  "validation/adversarial/corpus/riddell_juola/baselines/9ab97e/9ab97e_07.txt": "f7a010d0b826a7f75bf9cc8b7e9d6fc88658bd1ea0a0419f73c78e1ded5aa240",
   "validation/adversarial/corpus/riddell_juola/baselines/9ab97e/9ab97e_08.txt": "7386263bafc9013e31a0993e4ac614e16952767430794f242917689774e22f53",
-  "validation/adversarial/corpus/riddell_juola/baselines/9ab97e/9ab97e_09.txt": "07536e9dd17554b9d02471157f8f9b2770c3967952dfb9d304f509b141b4c4ff",
-  "validation/adversarial/corpus/riddell_juola/baselines/9ab97e/9ab97e_10.txt": "b62175b75f6917ff05b66c7642ddbc27a88c77ab1f35c1eac8f8567b7babf817",
   "validation/adversarial/corpus/riddell_juola/baselines/9ab97e/9ab97e_11.txt": "4cae02f9ea0d4cde9e760e07f36f1bb941d792480853a4eca78275d25cb28b1d",
-  "validation/adversarial/corpus/riddell_juola/baselines/9ab97e/9ab97e_12.txt": "b391e91b3d2e14e8b8097ad50c01b66e4cc48616c5210c6905e83d8b68bece67",
   "validation/adversarial/corpus/riddell_juola/baselines/9ab97e/9ab97e_14.txt": "4c26b1666c01109707a0aa8218013fabdd897700e1970b5bf7a952aa64c5af74",
   "validation/adversarial/corpus/riddell_juola/baselines/9d8268/9d8268_01.txt": "0e58b4bbdb3e724c9af2fcd8d2f616f5674489bcfb68ed3d864cecc673ced398",
   "validation/adversarial/corpus/riddell_juola/baselines/9d8268/9d8268_02.txt": "cb6efe6fe8214bc8bd17bcc45cbceba0454134bd8499659159aaaddc1e488739",
   "validation/adversarial/corpus/riddell_juola/baselines/9d8268/9d8268_03.txt": "937df906063162e888ed274499e998f614b19da03e5df5b61fe25d71ea24f239",
+  "validation/adversarial/corpus/riddell_juola/baselines/9d8268/9d8268_04.txt": "9e054fedef0bd0587164909dcb83b33be35123ac1ecaa8382c7e9cb4e03d622e",
+  "validation/adversarial/corpus/riddell_juola/baselines/9d8268/9d8268_05.txt": "30e8a28b167020b1a9c26751668be1576871fc31126eb7a5e07b6cccfbb041e5",
+  "validation/adversarial/corpus/riddell_juola/baselines/9d8268/9d8268_06.txt": "63538aea0e1c5e7c845547835ea0a9a497afc6b6d3e9bf8db0f246e68b954462",
   "validation/adversarial/corpus/riddell_juola/baselines/9d8268/9d8268_07.txt": "82e13ddb7996b3068f00b4c45e064fac5de1e5c6d54046b62f8577ff59be286d",
   "validation/adversarial/corpus/riddell_juola/baselines/9d8268/9d8268_08.txt": "35470d3d4f84424b7ff35e8f98ae65490d45ba48e834e5bfb47a816c09c2565e",
-  "validation/adversarial/corpus/riddell_juola/baselines/9d8268/9d8268_09.txt": "9437f419f4d975b105326aa1f24b3b2c9048b3da017df0bf2aac2e2d238fd3d8",
-  "validation/adversarial/corpus/riddell_juola/baselines/9d8268/9d8268_11.txt": "0dd212cf0b9cf3feb01b18288d7b5e68e1f008a72061d6bbea163a9885f013f3",
   "validation/adversarial/corpus/riddell_juola/baselines/afcd47/afcd47_01.txt": "6d4de31108a6bb36d8659d6a329a0a4c759e7482a506fb6d3f69117d4f3a6ecb",
   "validation/adversarial/corpus/riddell_juola/baselines/afcd47/afcd47_02.txt": "65847330bd4dff06061d73e286d263fb217858ce9cb2ee6a5610156cb5835209",
   "validation/adversarial/corpus/riddell_juola/baselines/afcd47/afcd47_03.txt": "ce54f40f336a804fd980144e15a2e4173831424c9037c8b77db2203bd1d89b81",
-  "validation/adversarial/corpus/riddell_juola/baselines/afcd47/afcd47_05.txt": "9d56cc7deffc7ec3e92534f729660da18260e0c2c4a09d17b063fe4605aff925",
-  "validation/adversarial/corpus/riddell_juola/baselines/afcd47/afcd47_08.txt": "22e56fa9e22614831314d8fbdb397f399be1f142f6e36acc1f4062c6a55f4559",
+  "validation/adversarial/corpus/riddell_juola/baselines/afcd47/afcd47_04.txt": "babfabf6420651b15e1dbaa149c756f7525f7f9d316cd5d71ff603d10502424b",
   "validation/adversarial/corpus/riddell_juola/baselines/afcd47/afcd47_09.txt": "b061e17c20d21203b9a6cdf936514d7c9d5e9b342abb48315619ddaffcfcfb8e",
-  "validation/adversarial/corpus/riddell_juola/baselines/afcd47/afcd47_11.txt": "4d46b5cf20c4c353dc15eab689eb6030954856a3ae4ebc4f7b18860fa76d6b1d",
+  "validation/adversarial/corpus/riddell_juola/baselines/afcd47/afcd47_10.txt": "b8d41e161600b9d4a1e68a355543759322db1a71b5369b023236cb39f5a1f5b8",
   "validation/adversarial/corpus/riddell_juola/baselines/afcd47/afcd47_14.txt": "6ba4d51850181c8daef47fb46e36e2a4f44d941f273d9da01999c526592bff2f",
   "validation/adversarial/corpus/riddell_juola/baselines/b17b9d/b17b9d_01.txt": "49755379d46ef0c312dee2fda43eb8efa91380e96aa7e09b5449ffeadadd4fb4",
   "validation/adversarial/corpus/riddell_juola/baselines/b17b9d/b17b9d_02.txt": "490d5cf624f4122cf961364ef8f9ec0ab80ce63b7cc32258111ee0900935692d",
   "validation/adversarial/corpus/riddell_juola/baselines/b17b9d/b17b9d_03.txt": "bb390b9c0999ef99fce51ec7622ea1a7bedf7c8a5d192642e80d37445b615a18",
-  "validation/adversarial/corpus/riddell_juola/baselines/b17b9d/b17b9d_04.txt": "24a02f590fa84b475b485258bd1f1b74f1ee9825be430a651b1c4280a9d44c24",
-  "validation/adversarial/corpus/riddell_juola/baselines/b17b9d/b17b9d_05.txt": "1ad534070da0310d2bec85b82bcb1976a6cadfde2c995fcdc1349ab2369cf161",
-  "validation/adversarial/corpus/riddell_juola/baselines/b17b9d/b17b9d_16.txt": "59b4ca3a67e714d2229bc1ef641b6974616bfa2dd714a5da897b2c7916607660",
-  "validation/adversarial/corpus/riddell_juola/baselines/b17b9d/b17b9d_17.txt": "ad2c3097d547e0be72cab2d3b22733425ffe54eb062d23faf2b7456423fd7903",
-  "validation/adversarial/corpus/riddell_juola/baselines/b17b9d/b17b9d_22.txt": "17fcd1e35e3268e3ac330f6ac870dcaad41cfc11934a9240cd391ccffec2a77a",
+  "validation/adversarial/corpus/riddell_juola/baselines/b17b9d/b17b9d_06.txt": "f225b17016cd4bc85c09d6420e6de6b687ab4330d5cd8900d577d50228b3bcb6",
+  "validation/adversarial/corpus/riddell_juola/baselines/b17b9d/b17b9d_09.txt": "cf922aac65fd348d0f7b83aff5345b2fc03a15be375607b31ea84865b21493fd",
+  "validation/adversarial/corpus/riddell_juola/baselines/b17b9d/b17b9d_12.txt": "ce684ad533e7ce9c859a3245c8b9ae0c216ca07305e49654e219e9d08266e1bd",
+  "validation/adversarial/corpus/riddell_juola/baselines/b17b9d/b17b9d_18.txt": "aa64c1dbe76fbbf8fe7c2af087f12d9c6f845131a64fb32eae13bb90a5c5b642",
+  "validation/adversarial/corpus/riddell_juola/baselines/b17b9d/b17b9d_21.txt": "56ba1f864110c2e34fed1e70bd93182d88bf99477b05bb3e8beb8c9da3eea15f",
   "validation/adversarial/corpus/riddell_juola/baselines/b2f054/b2f054_01.txt": "acf2ab5a4f0574071399187dc17cdba5416e1797816cc19551b1264b40ac8ff7",
   "validation/adversarial/corpus/riddell_juola/baselines/b2f054/b2f054_02.txt": "7befec32158c2b049b143e9c85ff868cc797e9309c8ed6f52a8b35305952a152",
   "validation/adversarial/corpus/riddell_juola/baselines/b2f054/b2f054_03.txt": "7bd996857bbecf204e4109e9b605f9bc0797e06c7b157b93d56e8a8d8bc2610d",
   "validation/adversarial/corpus/riddell_juola/baselines/b2f054/b2f054_04.txt": "353896766cfec8f79fa625e47edd67d7860d832a4eb7c17605c89a4fa67d2c6f",
+  "validation/adversarial/corpus/riddell_juola/baselines/b2f054/b2f054_05.txt": "3a34acdd729b3b7e26580d76cb67e6d4f7d6747e2be0c09a7a2d85da2830034c",
   "validation/adversarial/corpus/riddell_juola/baselines/b2f054/b2f054_06.txt": "488db2c63c2b9c102ae154664107db337347087287a811bcc881cd017757cc71",
   "validation/adversarial/corpus/riddell_juola/baselines/b2f054/b2f054_10.txt": "053829a8530b5c7ee78f6a5dcdcdc90c51f0cdcd1208cbd9a7a3670c305a5471",
   "validation/adversarial/corpus/riddell_juola/baselines/b2f054/b2f054_12.txt": "895e3fe7ab11cc507081279c54fb4e8ac5b5764796669144ca3a81a64858b82e",
   "validation/adversarial/corpus/riddell_juola/baselines/b2f054/b2f054_13.txt": "fcc184a34a40a853043fac7746d25bb2f0101080796d854ba5f22af09fa06dca",
-  "validation/adversarial/corpus/riddell_juola/baselines/b2f054/b2f054_14.txt": "203122feeeeba9a02b2f7d713fa859eff3d72523825ed8f5ca3488e576ae3608",
   "validation/adversarial/corpus/riddell_juola/baselines/b456c9/b456c9_01.txt": "c5f1f546b5c328ff5ef85f579d1bfe31bc62d708ea10846c0a1ee2af686e019f",
   "validation/adversarial/corpus/riddell_juola/baselines/b456c9/b456c9_02.txt": "be2bd4d2ed5975243f435e57f2601ac05dfc6fdbb61240e0b1985823fb9419a9",
   "validation/adversarial/corpus/riddell_juola/baselines/b456c9/b456c9_03.txt": "a14c13b8f06d1e5268f19a588f04e91fc8e1a4a919b2b8ac70d6a405f31965d6",
-  "validation/adversarial/corpus/riddell_juola/baselines/b456c9/b456c9_05.txt": "36dc41e3b68b8cfb169c5dc7aa964eda3f35e3a4e6de7657504e37ed76da8a6c",
+  "validation/adversarial/corpus/riddell_juola/baselines/b456c9/b456c9_06.txt": "6b2afc1b183194336cb84bcc81170a46d37c8501357a0361f5501112c0e7ad5f",
   "validation/adversarial/corpus/riddell_juola/baselines/b456c9/b456c9_08.txt": "f0de3e0ef1864a3a70342dfcb948111a0dbb0c903ae76a13c45575fa539ca4ed",
   "validation/adversarial/corpus/riddell_juola/baselines/b456c9/b456c9_09.txt": "625860fceb5808d753c547be59024e39a8a362535021959ba3049cf50f988857",
   "validation/adversarial/corpus/riddell_juola/baselines/b456c9/b456c9_10.txt": "e217da755336d2abda11325e72142872b4c6819686a8b7da78643d544f042e35",
@@ -3830,19 +4004,26 @@
   "validation/adversarial/corpus/riddell_juola/baselines/bade61/bade61_03.txt": "85fc4e19a7ec29d238516d4344185a63c5a94f979710c0a8f9bd2e371efb9a0a",
   "validation/adversarial/corpus/riddell_juola/baselines/bade61/bade61_05.txt": "2955cc556543975af51b1b4dbf9cc7a6836f3d7976640794de851cbc024d8861",
   "validation/adversarial/corpus/riddell_juola/baselines/bade61/bade61_06.txt": "ed12a64f6f642fa1ba63de9f309796db0573752b685a50591670eb0c9e6421d2",
-  "validation/adversarial/corpus/riddell_juola/baselines/bade61/bade61_09.txt": "c664596e5bc92674b8cc20f7b10e808f7f48c444ba7058ef32dfad58bf137793",
+  "validation/adversarial/corpus/riddell_juola/baselines/bade61/bade61_07.txt": "0d8638ccd87cfe7833594d3e88adf4a93463ffbd4574c21049efd6f23abb3b91",
+  "validation/adversarial/corpus/riddell_juola/baselines/bade61/bade61_08.txt": "cb10805d5061eb02112ad5ccec4a83482ad99363205d8ea7058cbc0cca57db3d",
   "validation/adversarial/corpus/riddell_juola/baselines/bade61/bade61_11.txt": "96cae2460c133e1d49d6ba4f378375bbcd894722dacd37b949ffb7fd5eb8e772",
+  "validation/adversarial/corpus/riddell_juola/baselines/bade61/bade61_14.txt": "6bd85e8a4935fbea15c6bb3732f3c378227aba4ef9fe5cf92a162b782b7183cb",
   "validation/adversarial/corpus/riddell_juola/baselines/bc588e/bc588e_01.txt": "a9c866d9ed5c643454cbbca66a8315f31d8d6ae71dceaa5fb180da22eaacd327",
   "validation/adversarial/corpus/riddell_juola/baselines/bc588e/bc588e_02.txt": "7acf561f484127c8c0ac1c6cec66868d5d3c6b416de4255622a6c397d0e59b4d",
   "validation/adversarial/corpus/riddell_juola/baselines/bc588e/bc588e_03.txt": "d77bd379328bc3c2ab32fdf160c0bfe6907b6b772b66a19dd520479f7dbd4353",
+  "validation/adversarial/corpus/riddell_juola/baselines/bc588e/bc588e_04.txt": "78eddb70fe9d0a9d8911dd6a130d0eac3991a40b0f93f1ab936f386acc6beabb",
   "validation/adversarial/corpus/riddell_juola/baselines/bc588e/bc588e_08.txt": "bc22304de5ae16d61bc4ca8a357b811526e859d2e5ee458a1ce46322a35fe493",
+  "validation/adversarial/corpus/riddell_juola/baselines/bc588e/bc588e_11.txt": "a18048304a8ea416681689ef1ab8070e7d4a612a7bfad9cb0bb53fbdfba470d5",
   "validation/adversarial/corpus/riddell_juola/baselines/bc588e/bc588e_12.txt": "4043619d3c763b406092a5f785cff006f0f367467a93311890da240ab79ea353",
   "validation/adversarial/corpus/riddell_juola/baselines/bc588e/bc588e_13.txt": "880dffd90d1b50757e1e49d01094922fd0ae790ce9adaf932ac71f1dfc850deb",
+  "validation/adversarial/corpus/riddell_juola/baselines/bc588e/bc588e_14.txt": "8c1d2a7933cd592cc1b4c221627e73777041cd3fb686188ae2c62a5af02ed533",
   "validation/adversarial/corpus/riddell_juola/baselines/c416a5/c416a5_01.txt": "6e60c5df303b61d7e7c865ceaf41f7c30da726d355b811af7fd0873dcc3fda4a",
   "validation/adversarial/corpus/riddell_juola/baselines/c416a5/c416a5_02.txt": "b02ead7ef9b4e6223ecd04d1561bbe2d7372fcde423ab8257c0040b8e6c96296",
   "validation/adversarial/corpus/riddell_juola/baselines/c416a5/c416a5_03.txt": "fdf3a7bd9516d4e026fefcb0b6e79fd81ce586320fb5f4a3901ff01171c9a30f",
   "validation/adversarial/corpus/riddell_juola/baselines/c416a5/c416a5_05.txt": "7cb79ee2968deb1c980d7fd4c4e5e723136c4640700e0182616794db27e427a7",
   "validation/adversarial/corpus/riddell_juola/baselines/c416a5/c416a5_07.txt": "c91b30290fe7305d7ae47d04f171384d10fd9a2e6fdf920c08a2faf529e382aa",
+  "validation/adversarial/corpus/riddell_juola/baselines/c416a5/c416a5_08.txt": "8cdb5c23dbdd14a9e657824cba67067a22363f4f8a916608c98b0bdc26bf39c1",
+  "validation/adversarial/corpus/riddell_juola/baselines/c416a5/c416a5_15.txt": "91d31d2ed1e817830047958bace52c627307173d7a7cf4cc761edf6ca58899ca",
   "validation/adversarial/corpus/riddell_juola/baselines/c416a5/c416a5_18.txt": "865dea6980c020f88ef5232dd198c74a66ba8880f91ce6a61dc489eca26b1d63",
   "validation/adversarial/corpus/riddell_juola/baselines/cfe6f9/cfe6f9_01.txt": "b45f7e6988b1c6fc418a1d77de683be29d447ce9b30cda80e03b742a0929a10e",
   "validation/adversarial/corpus/riddell_juola/baselines/cfe6f9/cfe6f9_02.txt": "f5187ec68ea72f1e46b675a147dadd40245d7c79941408beee3bc4d0f79413d2",
@@ -3853,33 +4034,31 @@
   "validation/adversarial/corpus/riddell_juola/baselines/d0856f/d0856f_01.txt": "13c89e254e6695e6c3d2b7c80b9f9af0f6992590df966c2a80a75d51568686f4",
   "validation/adversarial/corpus/riddell_juola/baselines/d0856f/d0856f_02.txt": "6d5c5ed87caf1f7ca02f95aa0c91b9bc50ce8f5439e085694ed80cd8427856fe",
   "validation/adversarial/corpus/riddell_juola/baselines/d0856f/d0856f_03.txt": "ef540923564a8d46d39c370b0293abae6478b2886841dc19dc8f7ecf8d053563",
-  "validation/adversarial/corpus/riddell_juola/baselines/d0856f/d0856f_04.txt": "e71defac896da4f478a229e09b01579a63f6b58720713bdfb501515eec46376c",
+  "validation/adversarial/corpus/riddell_juola/baselines/d0856f/d0856f_05.txt": "904864d2899608994eac4afd1482c90e58c034ed85cda4593ca812ddb01722cf",
   "validation/adversarial/corpus/riddell_juola/baselines/d0856f/d0856f_06.txt": "8cf71530e7106a0a49704c7104d93d5ffa4ff27297d42c7392183294886ef3ad",
   "validation/adversarial/corpus/riddell_juola/baselines/d0856f/d0856f_08.txt": "386f6556e44445f1e44e7647ac0ead2a83466b21155dcaa59afda3efa7166980",
   "validation/adversarial/corpus/riddell_juola/baselines/d0856f/d0856f_11.txt": "62ba456749ba597af8c8d264cb1b13ee4ef581e38f0c374bbfbc8e13cc96d7e5",
   "validation/adversarial/corpus/riddell_juola/baselines/d0856f/d0856f_13.txt": "c474648fdaacb7d44fdc01775ff3b94d558c5d83b722fedf8f3cd5e1ff6b74a7",
+  "validation/adversarial/corpus/riddell_juola/baselines/d0856f/d0856f_14.txt": "adaa0939fee8cd3cc3f84c6eb7bda0eca8fe06bd1f66625fd56fce2650ac650d",
   "validation/adversarial/corpus/riddell_juola/baselines/d1a692/d1a692_01.txt": "a0759819b81ee7023201b0558bbb13c2b75a2915352916e598427325ac22886c",
   "validation/adversarial/corpus/riddell_juola/baselines/d1a692/d1a692_02.txt": "8e41d9f134d3329c58b73a274f06d054a9b03323575d2e1eeb0db0e2e5683fde",
   "validation/adversarial/corpus/riddell_juola/baselines/d1a692/d1a692_03.txt": "f4386653122b2441a826f56ca27663a31817eb1a83406900f09794184fc9d01a",
   "validation/adversarial/corpus/riddell_juola/baselines/d1a692/d1a692_04.txt": "9785b923f97522bc15768270078f5d59d24d505866d73fc151e84cde68f11888",
   "validation/adversarial/corpus/riddell_juola/baselines/d1a692/d1a692_05.txt": "c4940069a67b80a362bef95ba79660080d9f44bb870127a848f81534ff8c772b",
-  "validation/adversarial/corpus/riddell_juola/baselines/d1a692/d1a692_06.txt": "3d7e176a598613583e9af3638c9f3bd03369df4f3471d9efd3b11fdb9a48237b",
-  "validation/adversarial/corpus/riddell_juola/baselines/d1a692/d1a692_08.txt": "4c331773d9178e473d41b0a1105278a5f480e355b632f78a072aae48667cc94e",
   "validation/adversarial/corpus/riddell_juola/baselines/d1a692/d1a692_09.txt": "8a43e99691a95101ef27a19cc8518299cd2e969cb5b534a81b650a900dab37fc",
   "validation/adversarial/corpus/riddell_juola/baselines/d1a692/d1a692_11.txt": "a0348c96948680a010ca18dddc4dcbbbd9265a2bd2838e312aa7257bdcc8fd7b",
+  "validation/adversarial/corpus/riddell_juola/baselines/d1a692/d1a692_14.txt": "f7dc5d1e70c98fdae00c9c89d9d21aaf2df1ecac04c374a4af7293f2057ba751",
+  "validation/adversarial/corpus/riddell_juola/baselines/d1a692/d1a692_15.txt": "6808065e86215d599aafc897a34e7f88d6d9ca59960f11eaf7d74ff59901ade1",
   "validation/adversarial/corpus/riddell_juola/baselines/d50ff5/d50ff5_01.txt": "eeb622612d6980e541ba0dfdc655c3f5685ee5b8f3d3ab504b0be6a10c90e6d4",
   "validation/adversarial/corpus/riddell_juola/baselines/d50ff5/d50ff5_02.txt": "db40d813ae4675ee832d6f435ac28c50e5be53a676ee8626fcb8745ee7f0ef53",
   "validation/adversarial/corpus/riddell_juola/baselines/d50ff5/d50ff5_03.txt": "8c68e124dce09300355d01765fcb7b20391132f4355b6297afcd8a19daefa2b9",
   "validation/adversarial/corpus/riddell_juola/baselines/d50ff5/d50ff5_04.txt": "7c377541ceda06f0169819d1348a36078d926b347234ec3c0d2280bf5be37416",
-  "validation/adversarial/corpus/riddell_juola/baselines/d50ff5/d50ff5_05.txt": "dc715db27dfbab968b0d4744c7a6bf097f0206d2f7ad1021f60a63cafd1d8090",
-  "validation/adversarial/corpus/riddell_juola/baselines/d50ff5/d50ff5_07.txt": "cbf9bf5bc3b2954edd65a0d2c0278a77e149aa014b1aa53fc8a0d21dc2d5d004",
   "validation/adversarial/corpus/riddell_juola/baselines/d50ff5/d50ff5_08.txt": "6033d65e0477606c5461912b2b6c262daa496e0c73924d46a2c11037f578ed02",
-  "validation/adversarial/corpus/riddell_juola/baselines/d50ff5/d50ff5_11.txt": "38003026ace4838b5471967db072b74f365a59a1d12ec1421d053bfe23986d10",
+  "validation/adversarial/corpus/riddell_juola/baselines/d50ff5/d50ff5_13.txt": "d5173854e22a96014ec1b87671fe380130208977e603248e17869780d7e981cf",
   "validation/adversarial/corpus/riddell_juola/baselines/d50ff5/d50ff5_15.txt": "f859a6a439b92b0ae4c4cf60d826c09af540cd989bf5877d83db96ca81682792",
   "validation/adversarial/corpus/riddell_juola/baselines/db3506/db3506_01.txt": "02cb62fb05511e6d17882c0b5258c37e070fc98dbdb8fa288574e41ce180e3e3",
   "validation/adversarial/corpus/riddell_juola/baselines/db3506/db3506_02.txt": "4feefd854a3b93aac4cebe02fbc2550a23877ed29c379b54e8d8902743e4f133",
   "validation/adversarial/corpus/riddell_juola/baselines/db3506/db3506_03.txt": "4be978ca2986cfa59e733d94d65e73bea6f00f343aa96f2089048510b8ed4ae1",
-  "validation/adversarial/corpus/riddell_juola/baselines/db3506/db3506_04.txt": "cd3e3ac1f9cefa1b4609ef9b9fdcb8fa95fdfa548bbf344a4363be7a7e7323af",
   "validation/adversarial/corpus/riddell_juola/baselines/db3506/db3506_05.txt": "8ee7eb16b4af3f5c1eb6fa71a93356d0aa28e8e520ba9d0315b10e13a76a4427",
   "validation/adversarial/corpus/riddell_juola/baselines/db3506/db3506_06.txt": "3b291f492182d20edb9e5cee9d02d946383daf11f06b5b5b44a43ed69fc44a69",
   "validation/adversarial/corpus/riddell_juola/baselines/db3506/db3506_07.txt": "f72f7718304072baf448e39d4227a4aa15bde92e509a91f9805fbe295afe5b84",
@@ -3889,10 +4068,9 @@
   "validation/adversarial/corpus/riddell_juola/baselines/de8b9e/de8b9e_03.txt": "e3231f3e3204a84b0fb64e4e4f4256e18220d56a8a3edd6327dac50312498a1e",
   "validation/adversarial/corpus/riddell_juola/baselines/de8b9e/de8b9e_04.txt": "1c93aa12d62a6445e72339e375f0c54a733f7420a817f7e40ef9a16a2f024edb",
   "validation/adversarial/corpus/riddell_juola/baselines/de8b9e/de8b9e_05.txt": "7d517be260ee924539a97506163aa3847c2d07615a43dac2e760997ad26cb9e7",
-  "validation/adversarial/corpus/riddell_juola/baselines/de8b9e/de8b9e_07.txt": "8eb9681264a3f0fc1a72a8fd5ac7fc5bf8541e1a1fef6522f4c4f81d4c7c73fd",
   "validation/adversarial/corpus/riddell_juola/baselines/de8b9e/de8b9e_08.txt": "4f38bb161341548f2f50457c6c370cb3c239b8c8069ed9056d3646c3ccff16ca",
-  "validation/adversarial/corpus/riddell_juola/baselines/de8b9e/de8b9e_12.txt": "d22c727555bed164c7e8130f34b82ad262bb559b1ee4e434ee1bf7eb62f9a2b9",
-  "validation/adversarial/corpus/riddell_juola/baselines/de8b9e/de8b9e_14.txt": "63ac4e5fd685891e2a503710f53ae62db811e108ced1823dc918ddf6ecd82301",
+  "validation/adversarial/corpus/riddell_juola/baselines/de8b9e/de8b9e_11.txt": "9d2ddacb5a8c4b57edd6fc2b10e9e54e65f0475d828ec051b7f5c9e0a0d19187",
+  "validation/adversarial/corpus/riddell_juola/baselines/de8b9e/de8b9e_13.txt": "ae9314bdc0a4a895af877bc08767681cd7f13892bc85719e3bed921fec9b447f",
   "validation/adversarial/corpus/riddell_juola/baselines/de8b9e/de8b9e_15.txt": "ee230076e28940ca94597c527557d8e16f4a20338b43189738f4dfb200df9784",
   "validation/adversarial/corpus/riddell_juola/baselines/de8b9e/de8b9e_17.txt": "f840fd0e7b148e3563ea99f4e72d901902578310e5145a8080637bf9ebc31a5c",
   "validation/adversarial/corpus/riddell_juola/baselines/de9184/de9184_01.txt": "99bc9a06a6dde8ee4d2bc7b24f7c1164382b4fc732de2c480729ded30feab6e2",
@@ -3900,7 +4078,6 @@
   "validation/adversarial/corpus/riddell_juola/baselines/de9184/de9184_03.txt": "8286c95e773f6ff49251796c2e83575bf810291551a39ae87ec6dba59991e7e0",
   "validation/adversarial/corpus/riddell_juola/baselines/de9184/de9184_05.txt": "1236f26b1e0d9f8d4afe442cd1a7fef5ddd77f203a33b812604549062f713c86",
   "validation/adversarial/corpus/riddell_juola/baselines/de9184/de9184_06.txt": "5f9e635d0e6e77bd99cfd1935b46e407867445e3ae794aecd7f4d31d14fa51c6",
-  "validation/adversarial/corpus/riddell_juola/baselines/de9184/de9184_08.txt": "fb174b31a4c5da02f8dcfac786839953142512136be0c501e6cd197154ca37e9",
   "validation/adversarial/corpus/riddell_juola/baselines/de9184/de9184_13.txt": "9aeae873496670ad6f9fb521f6c3d5baa49a05a1a014bb8c68ed3210266280b9",
   "validation/adversarial/corpus/riddell_juola/baselines/de9184/de9184_15.txt": "3d6b7a235996c8a3f16333dcd607b745b62f895226f02512a37b81d3317685cc",
   "validation/adversarial/corpus/riddell_juola/baselines/e7ea00/e7ea00_01.txt": "ea36ab0fdd2a73af1cec07d9e01e154555daa4b4c60f13df63a8672443d24e1e",
@@ -3908,20 +4085,20 @@
   "validation/adversarial/corpus/riddell_juola/baselines/e7ea00/e7ea00_03.txt": "882c39542f9643e94ccbb653995089abcba0b700249c6f8de999b60556c66f7c",
   "validation/adversarial/corpus/riddell_juola/baselines/e7ea00/e7ea00_04.txt": "87f69f1e9043eff446bfdf52156d5c8a8f96bb7e50b4fd6f6316451dafdf87b7",
   "validation/adversarial/corpus/riddell_juola/baselines/e7ea00/e7ea00_05.txt": "30c2227a8e481e8fabdc80fa1c63a2a09f0d12096eec6ffa031a7233c61a6d01",
-  "validation/adversarial/corpus/riddell_juola/baselines/e7ea00/e7ea00_07.txt": "5f0591de4bd7155823d10feef348615ed744b8d6e8f5fb750408781aa74b91fa",
-  "validation/adversarial/corpus/riddell_juola/baselines/e7ea00/e7ea00_09.txt": "c485c7264df72a9d77311990422b36dae6e0b30fa1a8fbe105fc87b84da24678",
   "validation/adversarial/corpus/riddell_juola/baselines/e7ea00/e7ea00_13.txt": "51a733fe735962cf93acc09057788ea36c393568d7731d5f0fd03b9a7ea66c02",
   "validation/adversarial/corpus/riddell_juola/baselines/ed1b70/ed1b70_01.txt": "6b700153e4ae84924337b713de57e56694b75966c67f4518f53d068aca268689",
   "validation/adversarial/corpus/riddell_juola/baselines/ed1b70/ed1b70_02.txt": "b68e5d5e7f3a7b7000f6373f362bc07587fdf39d760ad9bf70dd0b0f8f4535ff",
   "validation/adversarial/corpus/riddell_juola/baselines/ed1b70/ed1b70_03.txt": "95900ca82787cf12431e234d2d8ffd04024e182bdc681cae819e03f612194a6d",
+  "validation/adversarial/corpus/riddell_juola/baselines/ed1b70/ed1b70_05.txt": "21ef72ef255daf38a1050aac91d4d4ec990871c7a4341d9b70ba09573d7e9926",
   "validation/adversarial/corpus/riddell_juola/baselines/ed1b70/ed1b70_06.txt": "3a08f7e0f50871e772f9fd891b186e7c734f26d0d7e1e7b34192ca25ad485461",
+  "validation/adversarial/corpus/riddell_juola/baselines/ed1b70/ed1b70_10.txt": "f064528bf6d3b5c7c975616d580d978b5d79b5075ca7f027191f2f4df83fc321",
+  "validation/adversarial/corpus/riddell_juola/baselines/ed1b70/ed1b70_12.txt": "1818da82dcf267f615a162d4dfecc40a7487b3172f12178ba22bdfcd30175547",
   "validation/adversarial/corpus/riddell_juola/baselines/ed1b70/ed1b70_13.txt": "d25581825c38626c17449cdcb65cae2649bb7359d4ce9a54e5862a6d1f68f180",
   "validation/adversarial/corpus/riddell_juola/baselines/ed1b70/ed1b70_14.txt": "191663effb2bffbe452599b67971ae09796ea34a67576ca238317864408d28d3",
   "validation/adversarial/corpus/riddell_juola/baselines/f0932e/f0932e_01.txt": "284db1916d9e33f9b5ce035e45c693e92f78cc4000bdf9116c0542ce649232a1",
   "validation/adversarial/corpus/riddell_juola/baselines/f0932e/f0932e_02.txt": "ddb6d70b9a12a805fb668d477b1fa5a3dd4222da3afebec5d2b86764dba9b864",
   "validation/adversarial/corpus/riddell_juola/baselines/f0932e/f0932e_03.txt": "db4045386558f2f0cbf2740183f8e53f54ac99e9bf4556b892be14aa30dbdfb0",
   "validation/adversarial/corpus/riddell_juola/baselines/f0932e/f0932e_04.txt": "36f6f0c2595a5573e4e38067f8140952444a8964e1f66be9c3929e9b0ce0e6fb",
-  "validation/adversarial/corpus/riddell_juola/baselines/f0932e/f0932e_05.txt": "d807a419b4c3dead7b5a9f309f3a854828560ce0f01696d05de2c0b8144ed526",
   "validation/adversarial/corpus/riddell_juola/baselines/f0932e/f0932e_06.txt": "d1ab606024214a3e3fdada69bb194579ca981de95f1a0a1696ce49a9a4b72bcb",
   "validation/adversarial/corpus/riddell_juola/baselines/f0932e/f0932e_10.txt": "3b2ede1e81708bd04da1a5b27c889e1869b248ea0f5e2555bd8ada01575c594c",
   "validation/adversarial/corpus/riddell_juola/baselines/f730e4/f730e4_01.txt": "b33449d4ec0c9dc01d5572e23bc6151a52219ac57156418b016ff83d347ab38e",
@@ -3930,17 +4107,14 @@
   "validation/adversarial/corpus/riddell_juola/baselines/f730e4/f730e4_06.txt": "a1ceb9b02ee5e395aff277a90916954f12e3e707de7a0a6955539e51b759bebd",
   "validation/adversarial/corpus/riddell_juola/baselines/f730e4/f730e4_08.txt": "2b666a055cb5bbb7d2eecc134ff77078bc8b6674cbfd4c593fa5439374364149",
   "validation/adversarial/corpus/riddell_juola/baselines/f730e4/f730e4_09.txt": "9a44bdb4bf00599e364e6586ee420e0146026841b90a2fad3f16964e05f605ce",
-  "validation/adversarial/corpus/riddell_juola/baselines/f730e4/f730e4_10.txt": "f53ef81addcc12cd00c4757f9fb8a1d077a1695d64381927f0443a6bf016f263",
   "validation/adversarial/corpus/riddell_juola/baselines/f730e4/f730e4_11.txt": "e196852f5ac21424d943560f623afc8598790f9e2f32f652ac9cd1119b1d950d",
   "validation/adversarial/corpus/riddell_juola/baselines/f730e4/f730e4_12.txt": "51544c2d5601dd2f76ed5f0c1cd9e7ec4a1f61ffef3aad08f0f0ab574099e0c6",
-  "validation/adversarial/corpus/riddell_juola/baselines/f730e4/f730e4_13.txt": "a3089d30216468dab713e4d1e46199c4afcf5d85cf61ac73b2d5128ac0a83018",
   "validation/adversarial/corpus/riddell_juola/baselines/f787de/f787de_01.txt": "abf7f1210b39aba39c36f287cc71ad29d8e945ec360bcdeeb0b586bb41685b53",
   "validation/adversarial/corpus/riddell_juola/baselines/f787de/f787de_02.txt": "f4d291f663cf99af043edd3195014c5cfef18f4e89686177887f1a9b7bdd3830",
   "validation/adversarial/corpus/riddell_juola/baselines/f787de/f787de_03.txt": "b0183893e5a8484145261f557d65bc2f67b0a2db56e5c2aafe7d1c503c521e55",
   "validation/adversarial/corpus/riddell_juola/baselines/f787de/f787de_08.txt": "9b1735cd859a7f1a1097a20547457c91ed60c0f272681f1ad3846f07f71fea23",
-  "validation/adversarial/corpus/riddell_juola/baselines/f787de/f787de_10.txt": "5703c08d1432d2202ab0f369a6975e9423164d378257173dfd454131855bcdd4",
   "validation/adversarial/corpus/riddell_juola/baselines/f787de/f787de_11.txt": "227b46155412ef9b37efb5b7e4ff9f461e69444d0d676be23a0476a14461fad8",
-  "validation/adversarial/corpus/riddell_juola/baselines/f787de/f787de_13.txt": "08b2a6f4cbb3314302bbb04b95a18ce0d28d953c50976e5cba46f84dc5fdffa3",
+  "validation/adversarial/corpus/riddell_juola/baselines/f787de/f787de_14.txt": "ba5464abf91e9df16e70d1f0c2fade2bcd4ea751b421a87b9dd73cc2444cda6c",
   "validation/adversarial/corpus/riddell_juola/baselines/f787de/f787de_17.txt": "493aed004d9ba78746c860561dab5e6d04d69a0bd29e8cb1797a3e1e7a83a4c4",
   "validation/corpus/ai_001.txt": "3b7563097cee18f784de56ebed7d72c7b907c563a778e6f81bc09e43a786c204",
   "validation/corpus/ai_002.txt": "24040adf461f854ba2fa8f967932ffdf28d04d51fc922c9702903c326fcc395f",
@@ -3956,57 +4130,61 @@
   "validation/corpus/ai_012.txt": "d7ad8e8f9e05e89b5b812a9773a6f982447595549e3dbb03e10b6b1d966745dd",
   "validation/corpus/ai_013.txt": "0941cce230b0a7082c6db557148d651fafac019b48eb093be972f7fd6d979738",
   "validation/corpus/ai_014.txt": "5ecdca6197096e640d574ec1d2d0b29ac0cb92d5f2034c32a92867a0a1d473ea",
+  "validation/corpus/ai_015.txt": "59e972449413b4fda17b99918e3e304b2d0e8482d6c1f8b0f76d49ebe378d24c",
   "validation/corpus/ai_016.txt": "7db4b5853ee50afda4aab1de6c9ff6b5b722015f9b2e2656f97f04141acb7f4e",
   "validation/corpus/ai_017.txt": "acf9fec51bb8e46d96641c5d2462b76202dcbf42cd25d6b50241e281fee8a550",
+  "validation/corpus/ai_018.txt": "a5db57aedb7f86225c5c8f77b968f5a2d540f0ccbf57bfe6a283a0185e402ac6",
   "validation/corpus/ai_019.txt": "5cec99b04141ac2f9b12bda3fdefc884d574a543f8644aa48f8962c79384942d",
   "validation/corpus/ai_020.txt": "66201c3a27504ed0b9a81b9ff27e38e8139bc96e9ef7fb8c6dd0c2e9d4bfaf4f",
   "validation/corpus/seminary_06_001.txt": "d938de03a4acdeed7a139dc5046e7eacada27abecb948fb666d8070ba2635d2f",
   "validation/corpus/seminary_06_002.txt": "159d75ef283bbc3de00aecc5e9e50d4145b096a8f03aae24f64e8fb1b0176312",
   "validation/corpus/seminary_06_003.txt": "0368e3e19fd6e8fbb07b576c9f6b9c3d676afb0f3bfb408a9aae6df4853e247d",
-  "validation/corpus/seminary_06_006.txt": "2a7aa686842fe609e3904820ef1c057948a41188c5800c9f0f5f58d1fb3b5c13",
-  "validation/corpus/seminary_06_011.txt": "65d994941c60ca17069f4fa60c9926aec04e076950935fcf63f03c46909f10f1",
-  "validation/corpus/seminary_06_015.txt": "f8f3dd11d4d6304931c7b7c2e67f7a34ef1044caac7c129953fb1a734082786a",
-  "validation/corpus/seminary_06_017.txt": "351932bd4627d00312215c6bbce5e922eba81783decff6759894f0e6ac179151",
+  "validation/corpus/seminary_06_005.txt": "0fa4ddf2fc8c616653b584adf9e27af1dbbd2ae9924436543b242b6385a90227",
+  "validation/corpus/seminary_06_007.txt": "42f3ba85bb40d99e0ff4bbd26979c766f90ac26e73c95963cce3b9cd4a9be860",
+  "validation/corpus/seminary_06_008.txt": "63a68432295cc722b36d14b1abdb617454f8fef6062f8e8a75942dcb1627a419",
+  "validation/corpus/seminary_06_009.txt": "442e07b760ad6420596c3c09516f88b5de481c6b7a441928300202debc2c2de5",
+  "validation/corpus/seminary_06_016.txt": "33f471c888d7b4c433ca599dd1d76a8db69cc516229a50bd979034511c65461b",
+  "validation/corpus/seminary_06_018.txt": "ca6f5fa3bb59839e42069f3e2044faea2e6d9f62d617d09fca98a134bd4db32e",
   "validation/corpus/seminary_07_001.txt": "9dc9e3743b5f34120a8ca4044194eab1c7e443d85a72a0f63c139a4fc618bd1a",
   "validation/corpus/seminary_07_002.txt": "5a90a814b4051ba9822080821ad3ad6e5e1f14d4b51054636f7b9960a6f535cc",
   "validation/corpus/seminary_07_003.txt": "a6ef790ce343c071c01bfa32091e583b4ae5c1de8bd2c54049e1f89d96a52be2",
-  "validation/corpus/seminary_07_005.txt": "69b97748e0b1e18f7664cb7afb5efeed6cde40642cdc47ac37e4d1e1f853c818",
-  "validation/corpus/seminary_07_007.txt": "7e78597eeba040d32a5fdc27172af0e205c293e5ebddae8beee289af1487d9db",
-  "validation/corpus/seminary_07_013.txt": "0b9361571bb0e4de29a396bab2d46028d8cab5d23d7ef91f7deb0bf2a463b20c",
-  "validation/corpus/seminary_07_017.txt": "52e4d41e12b611ad4d32817165aea80529b508daa2b25cbf4c261bc6f2b32fae",
+  "validation/corpus/seminary_07_004.txt": "08d326c5d0f182f1d9c9bf96494125dd71f895a47b4d4327ba523dc041fd25e8",
+  "validation/corpus/seminary_07_006.txt": "b4fa7c7e2a002a98cd0bd7680d368ea5b9c56416dd6c5fc35c8fd05461481da7",
+  "validation/corpus/seminary_07_010.txt": "7b6aaa2c5b9fb0386bf50169d286f73d3ec28df789243e3916120a5f14e989e5",
+  "validation/corpus/seminary_07_014.txt": "2ab074248e3f07b06a498615f1ac382f5cd9c4e6d6739116f28ab5526df33765",
+  "validation/corpus/seminary_07_018.txt": "8d03b0894962ccbdbdc8311d0047820927b73096d97154e03fbb0ef02c95ebd2",
+  "validation/corpus/seminary_07_020.txt": "ecfd29b8af31870959deea1cad0964edc0aee80ee3c619c72b13fe69dff56e63",
   "validation/corpus/seminary_08_001.txt": "cfa18a1a230aee79d0a6c9e4befe589ca6fdb3be5ed75e2a13ce16d1ded02090",
   "validation/corpus/seminary_08_002.txt": "78c97d6a78d0dd90ac4f05c2c3a228662d3636545902d111e4a2b057396cdb3c",
   "validation/corpus/seminary_08_003.txt": "ec7e5559db58d234eecfe3304297889c758ac4d134d70777325daafd509ce3bd",
-  "validation/corpus/seminary_08_009.txt": "0c27ffd4afd66bc246bd01ee994014ba7d0112d43f1faf6323327ffb5332939b",
-  "validation/corpus/seminary_08_014.txt": "be809af68365b609583faa30ebf7382242870fd21ca1eb76a03d62c4035cae1e",
+  "validation/corpus/seminary_08_004.txt": "6ab1764dd8dece4a94a446fbbdefd95d407ae616d4024af0cd67670ebbe262a8",
+  "validation/corpus/seminary_08_006.txt": "c387958abe312aa1f838ba75e7b48060eeee5471c7fa9214e3d20151e69371ba",
+  "validation/corpus/seminary_08_007.txt": "ce5527d6363ceac94d4b3c72314ddbd878968dfd787911846d21438b5648feba",
   "validation/corpus/seminary_08_016.txt": "71cd3daf7aa99620dd31b06c0146e316a6f6bc67d3d59f2cd1be7c3eb8e012e1",
-  "validation/corpus/seminary_08_018.txt": "a396f18371899afa17c7a724a24f909062948ac3c7b6366bceb31a598dd0907b",
-  "validation/corpus/seminary_08_021.txt": "ed7d8532bd47aba5d0b7bb384f853fb7e4ae8b4d7e1faad81fbb18cbe78366e3",
+  "validation/corpus/seminary_08_020.txt": "47c998be1d2f7f51c34ce028cd44c13c34e501b10fe1afc7bb19bd2d6188bc05",
+  "validation/corpus/seminary_08_022.txt": "46937b8b3a2f104581c45a19d1a5fcec92fce32c29e7cc88ce4cf0d01b58fdf3",
   "validation/corpus/seminary_09_001.txt": "1c6f9e96c0d2a981d236c5f1d4a69064f944c4a6a659cbd61db54f38c6751117",
   "validation/corpus/seminary_09_002.txt": "1f7eb124676f6258349ec0423245abc628ad67c372fd0d183b5d5ae5fd29ca48",
   "validation/corpus/seminary_09_003.txt": "3fa09eb091e56e6cc4c74b50c9b5b7617eb2765c9288661f1c8ae537fa89bbed",
-  "validation/corpus/seminary_09_005.txt": "94927fd467e2e8ab7dadf91b766454016ccb035cef2606507e37a12e06c91cc9",
-  "validation/corpus/seminary_09_009.txt": "d9bc577a7261a9ff9f55f3836e7f33f36b41c2639967a571d57bc9026282aca8",
-  "validation/corpus/seminary_09_010.txt": "27f07524f07b6c1df02bcbd462631f1f8df905290c04b64735da9d70f25b7829",
-  "validation/corpus/seminary_09_011.txt": "5a3be785eef8e5ef84850f8f5108b2148284aeed775a4556b7a30268f8a116dc",
+  "validation/corpus/seminary_09_007.txt": "decbe21094c03adff31584c91b5bd0a160149c90b7aa7f2fc86b844099a7c129",
+  "validation/corpus/seminary_09_012.txt": "e84ad41e07a39870b85178585928024f3ffd31eab1f8f121381b0d848bd71cfd",
   "validation/corpus/seminary_09_014.txt": "4584e558127d3063928d8464f779b7c4dabec8e8d74e8a5cc4e3cb4f814e133e",
+  "validation/corpus/seminary_09_015.txt": "4ee1b5f786f4c8c0cad680c958387450fe8f8c5fed59654c8538484f357ae252",
+  "validation/corpus/seminary_09_016.txt": "4b648e0817f5d56b9515d295711f638ce39c4403de6bf6461b683e84d5ba3483",
   "validation/corpus/seminary_10_001.txt": "d74abc5dea5dce606096e721390870d411910d066628454baedb55440b91d704",
   "validation/corpus/seminary_10_002.txt": "99e205e4d2257746003805f2fdb9884c6039358e3783419be100eff8388083f9",
   "validation/corpus/seminary_10_003.txt": "19604257f44cfa90f23b18eec9e05318783b16140b3c0bd9126bf109b05c37de",
-  "validation/corpus/seminary_10_004.txt": "bf6063d11c354089a7c22b344c7c7f959e8698aedc240d3e32df42f1c2fe24e9",
-  "validation/corpus/seminary_10_005.txt": "d12e10b9a8754d675191936076240fa42ea01f3ed7abef440f9395716a465bb6",
   "validation/corpus/seminary_10_007.txt": "d68b82e55a1c6a318157c94ee3378fc78f9347124f3dac1faf45db49267775be",
   "validation/corpus/seminary_10_009.txt": "4d7f729d1777dc7675aabca452c3f9431744360a7c5e30019f319e8c744e10b1",
-  "validation/corpus/seminary_10_010.txt": "91605289fad71b366e140de910b1a30af53cb39152c0764931d3337cf9683a0d",
+  "validation/corpus/seminary_10_011.txt": "148993854da0e97a5b80a7f82979f99b4f1bab925f24816d4e223928a3fe0bb8",
+  "validation/corpus/seminary_10_014.txt": "4d16323dbd5e226651948ed2cc9e0006b2f01cc122c9e83f4d31ba5896173723",
   "validation/corpus/seminary_10_015.txt": "eb733ee24ef9caa0f011eaa26031466f22a54298d73bc94ae90913e848268376",
-  "validation/corpus/seminary_10_019.txt": "c51d760c2a9a950904206bfbb8d79fda12a9dc1bfe1d0ac229b6b4750500366d",
   "validation/corpus/seminary_11_001.txt": "4d1b4fe4c9ea406df2c6519096846d9f215b6f28b6ca734e83803a53d6833b5a",
   "validation/corpus/seminary_11_002.txt": "5c2ccd62f393273fffc691d1a15eec56c0de77909467b291ab5fdd4306a84684",
   "validation/corpus/seminary_11_003.txt": "17861929d5ddc253c4709162f877d0855b90c11e5484a4a0455be30603e48ab5",
-  "validation/corpus/seminary_11_004.txt": "30ff445279c481d0495dd56bf3474566fdb033e5f1e0c2206fda9e73ad4483dc",
+  "validation/corpus/seminary_11_005.txt": "04c554a5516c0229cd66eae832bcec8e40b0630882b25494d72138657dd4750c",
   "validation/corpus/seminary_11_006.txt": "85f7c650aefe4934fc47ea133ed188947427d00a95b85b2227942eaa1068c48c",
-  "validation/corpus/seminary_11_012.txt": "8b8f06b08d7177984bbb377de9fe3431f7a29d5882418ed2bb7d2c5596c29478",
-  "validation/corpus/seminary_11_013.txt": "078c65bdb7a4a13defcaa9d1f641d09ebd5da1190fb4ce96684bc4059bb9a9e7",
-  "validation/corpus/seminary_11_016.txt": "9b0115e4d4bfd80817386d89cbcc9a115290b7958253a996605eb60826612b76"
+  "validation/corpus/seminary_11_009.txt": "93c3d6afbd93b0eaa50451a61ebd3fa7599c7aed79d481e2554bb9add758a543",
+  "validation/corpus/seminary_11_014.txt": "275986c3f5be6cd7a6570d84ff92686872315bd9d6736c664093b9715ee21f4e"
  }
 }

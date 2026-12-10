@@ -45,7 +45,7 @@ SEED = 20261210
 PAST_PAPERS = 3
 OWN_PER_WRITER = 3
 OTHER_PER_WRITER = 3
-AI_PER_WRITER = 5
+AI_PER_WRITER = 10
 
 RIDDELL_DIR = "validation/adversarial/corpus/riddell_juola/baselines"
 CORPUS_DIR = "validation/corpus"
@@ -67,8 +67,33 @@ def _sha(rel: str) -> str:
     return hashlib.sha256((ROOT / rel).read_bytes()).hexdigest()
 
 
+# Splits are shared with the habit-weights work (2026-12-10), which fits on
+# derivation writers only: modern writers by the parity of sha256 of their
+# bare Riddell-Juola id (even = derivation), theology writers by the fs3
+# development list, AI essays ai_001-010 vs ai_011-020.
+THEOLOGY_HOLDOUT = {"seminary_07", "seminary_10"}
+AI_HOLDOUT_FROM = 11
+# An "own" paper that shares this share of its 8-word runs with one of the
+# writer's past papers is a draft or a revision of it, not a new paper.
+MAX_SHINGLE_OVERLAP = 0.30
+
+
 def _split(writer: str) -> str:
-    return "holdout" if int(hashlib.sha256(writer.encode()).hexdigest(), 16) % 2 else "derivation"
+    if writer.startswith("rj_"):
+        bare = writer[3:]
+        return "holdout" if int(hashlib.sha256(bare.encode()).hexdigest(), 16) % 2 else "derivation"
+    return "holdout" if writer in THEOLOGY_HOLDOUT else "derivation"
+
+
+def _shingles(rel: str) -> set[tuple[str, ...]]:
+    words = re.findall(r"[a-z0-9']+", (ROOT / rel).read_text(encoding="utf-8").lower())
+    return {tuple(words[i : i + 8]) for i in range(len(words) - 7)}
+
+
+def overlap(a: str, b: str) -> float:
+    """Share of a's 8-word runs that also occur in b."""
+    sa, sb = _shingles(a), _shingles(b)
+    return len(sa & sb) / len(sa) if sa else 0.0
 
 
 def _num_key(p: Path) -> tuple:
@@ -92,8 +117,7 @@ def build() -> dict:
     rng = random.Random(SEED)
     pools = _pools()
     ai_files = [
-        str(f.relative_to(ROOT))
-        for f in sorted((ROOT / CORPUS_DIR).glob(AI_GLOB), key=_num_key)
+        str(f.relative_to(ROOT)) for f in sorted((ROOT / CORPUS_DIR).glob(AI_GLOB), key=_num_key)
     ]
     files: dict[str, str] = {}
     writers: dict[str, dict] = {}
@@ -115,19 +139,35 @@ def build() -> dict:
             }
             for rel in past:
                 files[rel] = _sha(rel)
-            for rel in rng.sample(rest, min(OWN_PER_WRITER, len(rest))):
+            fresh = [r for r in rest if all(overlap(r, p) <= MAX_SHINGLE_OVERLAP for p in past)]
+            for rel in rng.sample(fresh, min(OWN_PER_WRITER, len(fresh))):
                 trials.append({"writer": w, "kind": "own", "paper": rel, "by": w})
                 files[rel] = _sha(rel)
         for w in eligible:
-            others = [o for o in eligible if o != w]
-            for o in rng.sample(others, min(OTHER_PER_WRITER, len(others))):
-                # A paper the other writer did not use as a past paper, so the
-                # same text is never both someone's baseline and a trial.
-                rel = rng.choice(eligible[o][PAST_PAPERS:])
+            others = [o for o in eligible if o != w and _split(o) == _split(w)]
+            # Papers the other writers did not use as past papers, so the same
+            # text is never both someone's baseline and a trial. One paper per
+            # other writer where there are enough writers; otherwise (the
+            # small theology hold-out) several papers from the few there are.
+            if len(others) >= OTHER_PER_WRITER:
+                picks = [
+                    (o, rng.choice(eligible[o][PAST_PAPERS:]))
+                    for o in rng.sample(others, OTHER_PER_WRITER)
+                ]
+            else:
+                pooled = [(o, rel) for o in others for rel in eligible[o][PAST_PAPERS:]]
+                picks = rng.sample(pooled, min(OTHER_PER_WRITER, len(pooled)))
+            for o, rel in picks:
                 trials.append({"writer": w, "kind": "other", "paper": rel, "by": o})
                 files[rel] = _sha(rel)
             if pool == "theology":
-                for rel in rng.sample(ai_files, min(AI_PER_WRITER, len(ai_files))):
+                hold = writers[w]["split"] == "holdout"
+                ai_pool = [
+                    a
+                    for a in ai_files
+                    if (int(re.search(r"(\d+)", Path(a).name).group(1)) >= AI_HOLDOUT_FROM) == hold
+                ]
+                for rel in rng.sample(ai_pool, min(AI_PER_WRITER, len(ai_pool))):
                     trials.append({"writer": w, "kind": "ai", "paper": rel, "by": "ai_claude"})
                     files[rel] = _sha(rel)
 

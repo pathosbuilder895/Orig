@@ -43,6 +43,7 @@ LEG_GATES: dict[str, tuple[str, ...]] = {
     "G7": ("G7",),
     "G8": ("G8",),
     "G9": ("G9",),
+    "G9P": ("G9P",),
     "G-REBIND": ("G-REBIND",),
     "G-WRITERLINE": ("G-WRITERLINE",),
     "T": ("T-1", "T-2", "T-3", "T-4"),
