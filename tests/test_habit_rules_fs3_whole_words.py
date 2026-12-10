@@ -98,13 +98,18 @@ def test_clause_depth_without_spacy_is_the_neutral_value(fs3, monkeypatch):
     ],
 )
 def test_subordination_counts_finite_dependent_clauses(text, clauses):
-    assert _v(tier5.subordination_ratio, text) == clauses
+    # Clauses per 100 words (habit audit 2026-12-10), words counted as typed.
+    with ff.measuring("fs3"):
+        doc = TextDoc(text)
+        words = sum(1 for s in tier5._sentences_v3(doc.spacy_doc) for t in s if tier5._is_word(t))
+    assert _v(tier5.subordination_ratio, text) == pytest.approx(clauses / words * 100)
 
 
 @needs_spacy
-def test_subordination_is_per_parsed_sentence():
+def test_subordination_is_per_100_words_of_parsed_sentences():
+    # One relative clause in 13 words: per 100 words, not per sentence.
     text = "The dog that barked woke me up. We went home. I slept well."
-    assert _v(tier5.subordination_ratio, text) == pytest.approx(1 / 3)
+    assert _v(tier5.subordination_ratio, text) == pytest.approx(100 / 13)
 
 
 @needs_spacy

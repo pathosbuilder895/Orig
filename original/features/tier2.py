@@ -73,7 +73,8 @@ def _share_parse(doc: TextDoc) -> None:
 
 
 def discourse_marker_density(doc: TextDoc) -> float:
-    """Total discourse markers per 100 words."""
+    """Total discourse markers per 100 words: each different marker once, or
+    under FEATURE_SET=3 every linking use (``lexicon_v2.marker_uses_v3``)."""
     if not doc.word_count:
         return 0.0
     _share_parse(doc)
@@ -82,7 +83,9 @@ def discourse_marker_density(doc: TextDoc) -> float:
 
 
 def _marker_category_ratios(doc: TextDoc) -> dict[str, float]:
-    """Fraction of all markers belonging to each category."""
+    """Fraction of all markers belonging to each category. Under
+    FEATURE_SET=3 the markers are every linking use, so a family's share is
+    its uses over all linking uses."""
     _share_parse(doc)
     markers = _find_discourse_markers(doc.clean)
     if not markers:

@@ -663,10 +663,12 @@ _REPEATED = ["river", "stone", "garden", "window", "letter"]
 
 
 def test_fs3_repetition_spacing_bunched_vs_even():
-    n = 400
-    even = _place(n, {w: [10 + k + 75 * j for j in range(5)] for k, w in enumerate(_REPEATED)})
+    # One 250-word window (spacing is read over fixed 250-word pieces since the
+    # habit audit of 2026-12-10), so every repeat sits in the same piece.
+    n = 250
+    even = _place(n, {w: [10 + k + 50 * j for j in range(5)] for k, w in enumerate(_REPEATED)})
     bunched = _place(
-        n, {w: [10 + 20 * k + j for j in range(4)] + [300 + k] for k, w in enumerate(_REPEATED)}
+        n, {w: [10 + 20 * k + j for j in range(4)] + [240 + k] for k, w in enumerate(_REPEATED)}
     )
     with ff.measuring("fs3"):
         v_even = tier7.repetition_gap_entropy(TextDoc(even))

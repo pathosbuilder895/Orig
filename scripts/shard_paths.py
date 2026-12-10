@@ -110,6 +110,8 @@ SHARDS: dict[str, list[str] | str] = {
         "tests/test_fs3_*.py",
         "tests/test_block_quote*.py",
         "tests/test_docx_*.py",
+        # 2026-12-10: the fs3 habit-audit tests (tests/features/) join them.
+        "tests/features",
     ],
     # Everything else under tests/. Expressed as the root with --ignore for
     # every path the other shards own (see module docstring).

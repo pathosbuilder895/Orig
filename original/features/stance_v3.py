@@ -472,7 +472,35 @@ def _modal_not_hedge(text: str, a: int, b: int, w: str, tok, after: list[str]) -
             )  # "may come to see": epistemic
         ):
             return True  # "he may come to and remain at Louisville": permission
+    if w == "may" and _licence_do(text, tok, head):
+        return True  # "what a government may do to us": permission, not a hedge
     return False
+
+
+#: Subjects too vague to hold a licence: "This may do more harm than good",
+#: "It may do to us what war did" (possibility).
+_NOT_AGENTS = frozenset({"it", "this", "that", "these", "those", "which", "what", "there"})
+#: After "may do": an act done to someone ("may do to us") or whatever the
+#: doer pleases ("may do whatever they like"), the licence sense of "may"
+#: (Coates 1983, 4.1, root "may" of permission). "may do harm" stays a hedge.
+_LICENCE_AFTER_DO = re.compile(
+    r"\s+(?:to\s+[a-z]|(?:what|whatever|as)\b[^.;:!?]{0,40}?\b(?:please|pleases|pleased|"
+    r"like|likes|liked|choose|chooses|chose|wish|wishes|wished|will|wills)\b)",
+    re.IGNORECASE,
+)
+
+
+def _licence_do(text: str, tok, head) -> bool:
+    """FEATURE_SET=3, audit of 2026-12-10: "may do" with a noun or personal
+    subject in the licence sense, as the pronoun rule above has it for verbs
+    of motion and choice: "a government may do to us", "The rulers may do
+    whatever they please"."""
+    if head.i < tok.i or head.lower_ != "do":  # the bare form "may" takes
+        return False
+    subj = _subject_up(head)
+    if not subj or subj in _NOT_AGENTS:
+        return False
+    return bool(_LICENCE_AFTER_DO.match(text, head.idx + len(head.text)))
 
 
 #: Verbs whose "that" clause reports a thought, a statement or a finding, so

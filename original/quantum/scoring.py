@@ -67,6 +67,8 @@ from ..constants import (
     TRAJECTORY_REGRESSIVE_THRESHOLD,
 )
 from ..features.baseline_scope import NOT_COMPUTED_FOR_BASELINES_MASK
+from ..features.feature_flags import is_text_v3
+from .families_fs3 import apply_families
 from .fs3_thresholds import action_thresholds_for
 from .length_match import LENGTH_MATCHED_ACTION_THRESHOLDS, LengthMatchedState
 from .state import StudentState, _unit
@@ -1582,6 +1584,24 @@ def score(
             if config.length_adaptive_weights:
                 _opp_weight_vec = _opp_weight_vec * _LENGTH_SCALE_VECTORS[_bucket]
 
+    # ── Habit families counted once (fs3 measurement only) ───────────────────
+    # Last step, so the order is select -> characteristic -> length -> family.
+    # Each vector is reweighted over the active set its own rms_z sums over,
+    # with that set's Σ(w²) preserved (quantum/families_fs3.py): the live
+    # vector over `active` (a member left out of the comparison does not
+    # count toward k), the characteristic shadow preview over the same set,
+    # and the opportunity shadow preview over the set "on" would use, so each
+    # preview still equals what its "on" produces. Not an fs3 id: nothing runs.
+    _family_applied = False
+    if is_text_v3(config.measurement):
+        _family_vec = apply_families(weight_vec, active)
+        _family_applied = _family_vec is not weight_vec
+        weight_vec = _family_vec
+        if _char_weight_vec is not None:
+            _char_weight_vec = apply_families(_char_weight_vec, active)
+        if _opp_weight_vec is not None:
+            _opp_weight_vec = apply_families(_opp_weight_vec, _active_measured)
+
     # Winsorise individual feature z-scores before weighting.
     # A single feature with |z| > 4 contributes 16× to the rms_z² sum —
     # far more than any neighbouring feature, regardless of tier weight.
@@ -1671,6 +1691,8 @@ def score(
         and adaptive_weights is None
         and not _sigma_was_inflated
         and not _characteristic_applied
+        # Family weighting reweights the vector too (fs3 only).
+        and not _family_applied
         # Same reason again: loo_distances are distances over the student's
         # full active set, and an rms_z averaged over fewer features is not
         # drawn from that distribution. "on" (or the block-quote guard) only;

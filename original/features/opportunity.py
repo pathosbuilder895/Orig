@@ -58,6 +58,15 @@ class OpportunityFeature:
 
 
 def _marker_count(doc: TextDoc, _cd: CitationData) -> int:
+    """Linking uses the four family shares divide by: the first use of each
+    different marker, or under FEATURE_SET=3 every linking use, by the same
+    ``lexicon_v2.marker_uses_v3`` the shares count with (handed the paper's own
+    parse first, as ``tier2._share_parse`` does, so both read one parse)."""
+    if _ff.text_v3():
+        from .lexicon_v2 import marker_uses_v3, remember_parse
+
+        remember_parse(doc.clean, doc.spacy_doc)
+        return len(marker_uses_v3(doc.clean))
     return len(_find_discourse_markers(doc.clean))
 
 
@@ -109,6 +118,11 @@ def _paragraphs_of_two(doc: TextDoc, _cd: CitationData) -> int:
 #: is always at least one, so it is never a placeholder and is not registered.
 _V3_FEATURES: dict[str, OpportunityFeature] = {
     "paragraph_topic_position": OpportunityFeature(_paragraphs_counted, 0.5),
+    # That vs. which (habit audit 2026-12-10): a share read off one to four
+    # relative clauses is noise, so it needs five "that" + "which" clauses.
+    "that_which_ratio": OpportunityFeature(
+        lambda d, _c: sum(_that_which_counts(d)), 0.5, floor=tier6.THAT_WHICH_MIN_CLAUSES_V3
+    ),
     # Whole-paper habits rewritten under FEATURE_SET=3 (2026-12-07): each
     # returns ``placeholder`` when its count is below ``floor``.
     # Citing (tier16.citation_opportunities).
@@ -189,6 +203,23 @@ _V3_FEATURES: dict[str, OpportunityFeature] = {
 }
 
 
+#: Habits never compared under FEATURE_SET=3, whatever the paper. Not in the
+#: registry above (there is no count and no extractor placeholder), but
+#: ``below_floor`` and ``mask_from_counts`` report them unmeasured, so the
+#: pipeline puts the bounds midpoint in their place, every stored fs3
+#: measurement lists them in ``extra_unmeasured`` and the score leaves them out.
+#: ``sentence_length_variance`` (habit audit 2026-12-10): the raw variance of
+#: sentence length grows with the mean length, and the part that does not is
+#: "Mix of short and long" (``burstiness``, under fs3 a coefficient of
+#: variation of the same lengths), so comparing both counts one habit twice.
+#: It stays in ALL_FEATURE_CODES (the order of the vector never changes).
+SET_ASIDE_V3: frozenset[str] = frozenset({"sentence_length_variance"})
+
+
+def _set_aside() -> frozenset[str]:
+    return SET_ASIDE_V3 if _ff.text_v3() else frozenset()
+
+
 class _Registry(Mapping):
     """The registered features for the measurement in force: the base set,
     plus ``_V3_FEATURES`` while ``feature_flags.text_v3()`` is on. Read at
@@ -230,9 +261,10 @@ def opportunity_counts(text: str) -> dict[str, int]:
 
 def below_floor(counts: Mapping[str, int]) -> frozenset[str]:
     """The registered features ``counts`` gives fewer opportunities than their
-    floor (at least 1): the ones whose extractor returned its placeholder.
+    floor (at least 1): the ones whose extractor returned its placeholder,
+    plus under FEATURE_SET=3 the habits in ``SET_ASIDE_V3``.
     The same rule as ``mask_from_counts`` at its default ``min_count=1``."""
-    return frozenset(
+    return _set_aside() | frozenset(
         code for code, spec in OPPORTUNITY_FEATURES.items() if counts[code] < max(1, spec.floor)
     )
 
@@ -252,6 +284,8 @@ def mask_from_counts(counts: dict[str, int], min_count: int = 1) -> np.ndarray:
     for code, spec in OPPORTUNITY_FEATURES.items():
         if counts[code] < max(min_count, spec.floor):
             mask[_INDEX[code]] = True
+    for code in _set_aside():
+        mask[_INDEX[code]] = True
     return mask
 
 
