@@ -315,6 +315,85 @@ What this says, plainly:
     --out /tmp/ga2_length_matched.json
 ```
 
+**Follow-up 2026-11-30 (report-only): what the two flagged groups share.**
+The imitations and the same-length excerpts take their distance from the
+same tiers in about the same proportions, and both sit further from the past
+papers than the full-length documents in nearly every tier. Eight
+measurements that read differently on any short text, picked by a rule
+chosen after looking, carry 25% (excerpts) to 36% (imitations) of that extra
+distance. The rest is spread across most other measurements. One of the
+eight is a stand-in value (where comma splices fall, on texts with fewer
+than two). Some single measurements did separate the imitations from the
+excerpts after the fact: word length, function words and stop words each
+reach a separation of about 0.9 on their own, in both victim sets. The
+score counts them, but they carry little weight, and the short-text effects
+outweigh them. That was found by trying 70 measurements on the same 25
+documents, so it is a hypothesis, and it may be an era effect. All 125 scores match this addendum's. See
+`docs/research/2026-11-30-short-text-tier-overlap.md`. Its section 4
+(2026-12-01) adds direction, also after the fact on the same 25 imitations:
+the imitations move toward plainer, more common words, which the excerpts
+do not, and further than the excerpts toward even sentence lengths, and a
+pattern learned on twelve authors ranked every imitation above both
+excerpts of its own cell when its author was left out. Every author there
+is old and the generator modern, so it may be era rather than authorship,
+and it is untested on modern writers.
+
+**Follow-up 2026-12-02 (report-only): the direction on modern writers.**
+Claude imitations of 58 Riddell-Juola writers, from three of each writer's
+own past papers, scored against those papers beside the writer's held-out
+text cut to the same length (protocol committed before generation). The
+imitations again leave in a consistent direction: 35 of 63 measurements on
+a consistent side across writers (shuffle 95th 7), leave-one-writer-out
+AUROC 0.954, and shorter words, more function words, fewer nominalizations
+and less bursty sentences, the same way as on the old authors. A model
+trained only on the old authors gives 0.766 on the modern writers. So the
+"plainer words" direction is not only an era effect. The live score does
+not use it (imitation above excerpt 34% of the time). Two caveats from
+post hoc checks: 7 of the 35 measurements are mostly an artifact of cutting
+the honest excerpt mid-sentence (the four named ones hold against the uncut
+text), and for most writers the honest text likely comes from the same
+documents as the past papers, so the separation is probably optimistic.
+One generator, MTurk writers' prior writing, untested on honest writers who
+simplify; not a detector. See
+`docs/research/2026-12-02-modern-imitation-direction.md`.
+
+**Follow-up 2026-12-02 (report-only): does that direction mistake plain
+human writing for AI?** The same 58 writers each also wrote one piece by
+hand in the original study, all to the same prompt ("describe your
+neighbourhood") under one of three instructions: none (honest, the
+control, 19), write like Cormac McCarthy (15), disguise your style (24).
+Scored against the same past papers (protocol committed before scoring;
+all 290 earlier documents rescored identically), with the
+leave-one-writer-out model minus tier 16 and minus the 7 measurements that
+did not hold against the uncut chunk in PR #389's cut check (6 of them
+shown to move with cutting alone). Is the writer's imitation scored above
+the writer's own piece? McCarthy 8 of 15 and disguise 12 of 24, both
+"cannot tell them apart" (upper bounds 75% and 69%: a paired share like
+PR #389's, where the imitation scored above both of the writer's slices
+for 52 of 58 writers, is ruled out; a modest edge is not); honest 14 of
+19, "uninformative" (Holm p 0.19). At the score that catches 80% of the
+imitations, 58% of the honest pieces, 93% of the McCarthy pieces and 71%
+of the disguise pieces also reach it, against 7-8% of the writers' own
+held-out prior writing (descriptive). So the 0.954 above was measured
+against text from the same body of writing as the past papers. Between
+the three groups the prompt is held fixed; topic, genre and setting were
+not measured and may differ (McCarthy pieces may drift toward
+narrative), and against the past papers they all change with plainness
+at once and cannot be separated. The honest group, new writing in the
+writer's own voice and the within-study control for the prompt and the
+study setting (not a measured control for genre), is the one that asks
+whether the imitation still stands out from new writing, and its reading
+is uninformative. The McCarthy and disguise
+groups add an instruction to change style, so their "cannot tell" cannot
+be put down to new writing alone; set beside the honest group, they are
+different writers, so that comparison is descriptive only. Imitations of
+the plainest third of these 58 writers are still separated from their own
+prior writing (AUROC 0.982, "still separated"); that third is plain only
+next to these adult writers. One generator (Claude Opus 5.5, one
+generation prompt); adult MTurk writers, 15-24 per group; no students,
+second-language or younger writers; not a detector. See
+`docs/research/2026-12-02-plain-writer-direction.md`.
+
 ## What was measured, and how
 
 **Scoring path.** Every number below is the **live** `deviation_score`,
