@@ -65,7 +65,11 @@ OPENINGS = HERE / "OPENINGS.tsv"
 #: 2026-12-10: a second study under the same criteria, after the habit-audit
 #: counting fixes changed fs3 (README.md, "Re-run 2026-12-10"). The first
 #: study's id was "fs3-thresholds-2026-12-08" (report_2026-12-08.json).
-STUDY_ID = "fs3-thresholds-2026-12-10"
+#: Later on 2026-12-10: a third study, after fs3 began counting the
+#: sentence-length family once (quantum/families_fs3.py; README.md, "Re-run
+#: 2026-12-10, family weighting"). The second study's id was
+#: "fs3-thresholds-2026-12-10" (report_2026-12-10.json).
+STUDY_ID = "fs3-thresholds-2026-12-10-families"
 MEASUREMENT = "fs3"
 
 # Authors, keyed by the file-name prefix in validation/corpus/ (sample.py's
@@ -631,7 +635,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("phase", choices=("derive", "holdout"))
     ap.add_argument("--jobs", type=int, default=max(1, (mp.cpu_count() or 2) - 2))
-    ap.add_argument("--out", type=Path, default=HERE / "report_2026-12-10.json")
+    ap.add_argument("--out", type=Path, default=HERE / "report_2026-12-10-families.json")
     args = ap.parse_args(argv)
     if args.phase == "derive":
         return derive(args.jobs)

@@ -1,15 +1,15 @@
 {
-  "criteria_hash": "678bd52d50bef9e8",
+  "criteria_hash": "b9da6af92a253457",
   "cut_points": {
     "escalate": 0.835,
-    "monitor": 0.488,
-    "schedule_conversation": 0.681
+    "monitor": 0.484,
+    "schedule_conversation": 0.682
   },
   "derivation": "pass",
   "how": {
     "escalate": {
       "fs3_honest_rate": 0.0,
-      "fs3_other_rate": 0.0225,
+      "fs3_other_rate": 0.0247,
       "rule": "other_writer",
       "v1_events": 23,
       "v1_rate": 0.0247
@@ -22,8 +22,8 @@
       "v1_rate": 0.9438
     },
     "schedule_conversation": {
-      "fs3_honest_rate": 0.1348,
-      "fs3_other_rate": 0.6609,
+      "fs3_honest_rate": 0.1461,
+      "fs3_other_rate": 0.6395,
       "rule": "honest",
       "v1_events": 26,
       "v1_rate": 0.1461
@@ -47,13 +47,13 @@
       "seminary_05"
     ]
   },
-  "study_id": "fs3-thresholds-2026-12-10",
+  "study_id": "fs3-thresholds-2026-12-10-families",
   "summary": {
     "action_agreement": 1.0,
     "auc": {
-      "mismatched_fs3": 0.7651,
+      "mismatched_fs3": 0.7613,
       "mismatched_v1": 0.7468,
-      "same_fs3": 0.8407,
+      "same_fs3": 0.8367,
       "same_v1": 0.8229
     },
     "by_cell": {
@@ -99,12 +99,12 @@
               ]
             },
             "fs3_product": {
-              "k": 222,
+              "k": 221,
               "n": 360,
-              "rate": 0.6167,
+              "rate": 0.6139,
               "wilson95": [
-                0.5655,
-                0.6654
+                0.5626,
+                0.6627
               ]
             },
             "v1_product": {
@@ -210,12 +210,12 @@
           },
           "other_writer": {
             "fs3_new": {
-              "k": 337,
+              "k": 334,
               "n": 360,
-              "rate": 0.9361,
+              "rate": 0.9278,
               "wilson95": [
-                0.906,
-                0.9571
+                0.8963,
+                0.9502
               ]
             },
             "fs3_product": {
@@ -281,12 +281,12 @@
               ]
             },
             "fs3_product": {
-              "k": 156,
+              "k": 157,
               "n": 572,
-              "rate": 0.2727,
+              "rate": 0.2745,
               "wilson95": [
-                0.2378,
-                0.3107
+                0.2395,
+                0.3125
               ]
             },
             "v1_product": {
@@ -363,21 +363,21 @@
         "schedule_conversation_or_higher": {
           "honest": {
             "fs3_new": {
-              "k": 12,
+              "k": 14,
               "n": 97,
-              "rate": 0.1237,
+              "rate": 0.1443,
               "wilson95": [
-                0.0722,
-                0.2039
+                0.088,
+                0.2278
               ]
             },
             "fs3_product": {
-              "k": 52,
+              "k": 54,
               "n": 97,
-              "rate": 0.5361,
+              "rate": 0.5567,
               "wilson95": [
-                0.4374,
-                0.6321
+                0.4576,
+                0.6515
               ]
             },
             "v1_product": {
@@ -392,21 +392,21 @@
           },
           "other_writer": {
             "fs3_new": {
-              "k": 375,
+              "k": 362,
               "n": 572,
-              "rate": 0.6556,
+              "rate": 0.6329,
               "wilson95": [
-                0.6157,
-                0.6934
+                0.5926,
+                0.6714
               ]
             },
             "fs3_product": {
-              "k": 524,
+              "k": 521,
               "n": 572,
-              "rate": 0.9161,
+              "rate": 0.9108,
               "wilson95": [
-                0.8905,
-                0.9361
+                0.8847,
+                0.9315
               ]
             },
             "v1_product": {
@@ -454,21 +454,21 @@
           },
           "other_writer": {
             "fs3_new": {
-              "k": 7,
+              "k": 9,
               "n": 360,
-              "rate": 0.0194,
+              "rate": 0.025,
               "wilson95": [
-                0.0094,
-                0.0396
+                0.0132,
+                0.0468
               ]
             },
             "fs3_product": {
-              "k": 114,
+              "k": 109,
               "n": 360,
-              "rate": 0.3167,
+              "rate": 0.3028,
               "wilson95": [
-                0.2708,
-                0.3664
+                0.2576,
+                0.3521
               ]
             },
             "v1_product": {
@@ -554,12 +554,12 @@
               ]
             },
             "fs3_product": {
-              "k": 37,
+              "k": 36,
               "n": 81,
-              "rate": 0.4568,
+              "rate": 0.4444,
               "wilson95": [
-                0.3527,
-                0.5648
+                0.3412,
+                0.5527
               ]
             },
             "v1_product": {
@@ -574,21 +574,21 @@
           },
           "other_writer": {
             "fs3_new": {
-              "k": 241,
+              "k": 234,
               "n": 360,
-              "rate": 0.6694,
+              "rate": 0.65,
               "wilson95": [
-                0.6193,
-                0.716
+                0.5994,
+                0.6975
               ]
             },
             "fs3_product": {
-              "k": 323,
+              "k": 322,
               "n": 360,
-              "rate": 0.8972,
+              "rate": 0.8944,
               "wilson95": [
-                0.8615,
-                0.9245
+                0.8584,
+                0.9221
               ]
             },
             "v1_product": {
@@ -606,7 +606,7 @@
     },
     "fs3_agreement_checked": true,
     "mean_deviation_honest_same": {
-      "fs3": 0.6015,
+      "fs3": 0.601,
       "v1": 0.521
     },
     "mismatched": {
@@ -651,12 +651,12 @@
             ]
           },
           "fs3_product": {
-            "k": 222,
+            "k": 221,
             "n": 360,
-            "rate": 0.6167,
+            "rate": 0.6139,
             "wilson95": [
-              0.5655,
-              0.6654
+              0.5626,
+              0.6627
             ]
           },
           "v1_product": {
@@ -762,12 +762,12 @@
         },
         "other_writer": {
           "fs3_new": {
-            "k": 337,
+            "k": 334,
             "n": 360,
-            "rate": 0.9361,
+            "rate": 0.9278,
             "wilson95": [
-              0.906,
-              0.9571
+              0.8963,
+              0.9502
             ]
           },
           "fs3_product": {
@@ -796,86 +796,86 @@
     "n_other_same": 932,
     "per_author_same_length": {
       "burke": {
-        "fs3_new_flagged": 1,
+        "fs3_new_flagged": 3,
         "honest": 20,
-        "mean_fs3": 0.5831,
+        "mean_fs3": 0.5838,
         "mean_v1": 0.5248,
         "v1_product_flagged": 4
       },
       "douglass": {
-        "fs3_new_flagged": 7,
+        "fs3_new_flagged": 6,
         "honest": 20,
-        "mean_fs3": 0.6493,
+        "mean_fs3": 0.6484,
         "mean_v1": 0.5754,
         "v1_product_flagged": 6
       },
       "fed_hamilton": {
-        "fs3_new_flagged": 3,
+        "fs3_new_flagged": 2,
         "honest": 20,
-        "mean_fs3": 0.6243,
+        "mean_fs3": 0.624,
         "mean_v1": 0.5122,
         "v1_product_flagged": 1
       },
       "fed_jay": {
         "fs3_new_flagged": 1,
         "honest": 20,
-        "mean_fs3": 0.5626,
+        "mean_fs3": 0.5611,
         "mean_v1": 0.471,
         "v1_product_flagged": 0
       },
       "paine": {
         "fs3_new_flagged": 6,
         "honest": 20,
-        "mean_fs3": 0.6423,
+        "mean_fs3": 0.6411,
         "mean_v1": 0.6063,
         "v1_product_flagged": 12
       },
       "seminary_02": {
         "fs3_new_flagged": 0,
         "honest": 3,
-        "mean_fs3": 0.5838,
+        "mean_fs3": 0.5821,
         "mean_v1": 0.5185,
         "v1_product_flagged": 0
       },
       "seminary_04": {
         "fs3_new_flagged": 0,
         "honest": 2,
-        "mean_fs3": 0.5078,
+        "mean_fs3": 0.5101,
         "mean_v1": 0.4569,
         "v1_product_flagged": 0
       },
       "seminary_05": {
         "fs3_new_flagged": 0,
         "honest": 2,
-        "mean_fs3": 0.5239,
+        "mean_fs3": 0.5194,
         "mean_v1": 0.4531,
         "v1_product_flagged": 0
       },
       "seminary_06": {
         "fs3_new_flagged": 0,
         "honest": 18,
-        "mean_fs3": 0.5989,
+        "mean_fs3": 0.5951,
         "mean_v1": 0.5103,
         "v1_product_flagged": 2
       },
       "seminary_08": {
         "fs3_new_flagged": 2,
         "honest": 20,
-        "mean_fs3": 0.5956,
+        "mean_fs3": 0.5953,
         "mean_v1": 0.4995,
         "v1_product_flagged": 0
       },
       "seminary_09": {
-        "fs3_new_flagged": 1,
+        "fs3_new_flagged": 2,
         "honest": 16,
-        "mean_fs3": 0.57,
+        "mean_fs3": 0.5705,
         "mean_v1": 0.4889,
         "v1_product_flagged": 0
       },
       "seminary_11": {
-        "fs3_new_flagged": 3,
+        "fs3_new_flagged": 4,
         "honest": 17,
-        "mean_fs3": 0.6005,
+        "mean_fs3": 0.6038,
         "mean_v1": 0.5044,
         "v1_product_flagged": 1
       }
@@ -913,21 +913,21 @@
         },
         "other_writer": {
           "fs3_new": {
-            "k": 21,
+            "k": 23,
             "n": 932,
-            "rate": 0.0225,
+            "rate": 0.0247,
             "wilson95": [
-              0.0148,
-              0.0342
+              0.0165,
+              0.0368
             ]
           },
           "fs3_product": {
-            "k": 270,
+            "k": 266,
             "n": 932,
-            "rate": 0.2897,
+            "rate": 0.2854,
             "wilson95": [
-              0.2615,
-              0.3196
+              0.2573,
+              0.3152
             ]
           },
           "v1_product": {
@@ -1004,21 +1004,21 @@
       "schedule_conversation_or_higher": {
         "honest": {
           "fs3_new": {
-            "k": 24,
+            "k": 26,
             "n": 178,
-            "rate": 0.1348,
+            "rate": 0.1461,
             "wilson95": [
-              0.0923,
-              0.1928
+              0.1017,
+              0.2054
             ]
           },
           "fs3_product": {
-            "k": 89,
+            "k": 90,
             "n": 178,
-            "rate": 0.5,
+            "rate": 0.5056,
             "wilson95": [
-              0.4273,
-              0.5727
+              0.4328,
+              0.5782
             ]
           },
           "v1_product": {
@@ -1033,21 +1033,21 @@
         },
         "other_writer": {
           "fs3_new": {
-            "k": 616,
+            "k": 596,
             "n": 932,
-            "rate": 0.6609,
+            "rate": 0.6395,
             "wilson95": [
-              0.6299,
-              0.6906
+              0.6081,
+              0.6697
             ]
           },
           "fs3_product": {
-            "k": 847,
+            "k": 843,
             "n": 932,
-            "rate": 0.9088,
+            "rate": 0.9045,
             "wilson95": [
-              0.8886,
-              0.9256
+              0.8839,
+              0.9217
             ]
           },
           "v1_product": {
