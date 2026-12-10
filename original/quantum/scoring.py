@@ -69,8 +69,8 @@ from ..constants import (
 from ..features.baseline_scope import NOT_COMPUTED_FOR_BASELINES_MASK
 from ..features.feature_flags import is_text_v3
 from .families_fs3 import apply_families
-from .habit_weights import habit_weight_factor, preserve_sum_of_squares, reference_reading
 from .fs3_thresholds import action_thresholds_for
+from .habit_weights import habit_weight_factor, preserve_sum_of_squares, reference_reading
 from .length_match import LENGTH_MATCHED_ACTION_THRESHOLDS, LengthMatchedState
 from .state import StudentState, _unit
 
@@ -2247,9 +2247,7 @@ def _habit_reading(factor, submission_vector, state, active) -> dict | None:
     if factor is None:
         return None
     try:
-        return reference_reading(
-            submission_vector, state.baseline_mean, state.baseline_std, active
-        )
+        return reference_reading(submission_vector, state.baseline_mean, state.baseline_std, active)
     except Exception:
         log.exception("habit reference reading failed: reported without it")
         return None

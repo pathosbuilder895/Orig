@@ -185,11 +185,15 @@ def genre_distinctness_factor(baseline_mean: np.ndarray, ref: dict, group: str) 
     spread = np.asarray(g["spread"], dtype=np.float64)
     measured = spread > np.sqrt(_VAR_FLOOR)
     d = np.zeros(FEATURE_DIM)
-    d[measured] = (np.asarray(baseline_mean)[measured] - np.asarray(g["mean"])[measured]) / spread[measured]
+    d[measured] = (np.asarray(baseline_mean)[measured] - np.asarray(g["mean"])[measured]) / spread[
+        measured
+    ]
     return _median_clip(np.sqrt(1.0 + d**2), measured)
 
 
-def preserve_sum_of_squares(base: np.ndarray, factor: np.ndarray, active: np.ndarray) -> np.ndarray | None:
+def preserve_sum_of_squares(
+    base: np.ndarray, factor: np.ndarray, active: np.ndarray
+) -> np.ndarray | None:
     """``base * factor`` rescaled so ``sum(w**2)`` over ``active`` equals the base's.
 
     None when nothing would change or the active weights are degenerate, so
@@ -292,8 +296,11 @@ def reference_reading(
     sigma = np.maximum(np.asarray(baseline_std, dtype=np.float64), 1e-3)
     sub = np.asarray(submission, dtype=np.float64)
     mu = np.asarray(baseline_mean, dtype=np.float64)
-    groups = {g: np.asarray(ref["groups"][g]["mean"], dtype=np.float64)
-              for g in GROUPS if g in ref.get("groups", {})}
+    groups = {
+        g: np.asarray(ref["groups"][g]["mean"], dtype=np.float64)
+        for g in GROUPS
+        if g in ref.get("groups", {})
+    }
     counts = {"student": 0, **{g: 0 for g in groups}}
     habits = []
     for i in idx:
@@ -302,8 +309,17 @@ def reference_reading(
             dist[g] = float(abs(sub[i] - m[i]) / sigma[i])
         nearest = min(dist, key=dist.get)
         counts[nearest] += 1
-        habits.append({"code": ALL_FEATURE_CODES[i], "weight": round(float(factor[i]), 3),
-                       "nearest": nearest,
-                       "distance": {k: round(v, 3) for k, v in dist.items()}})
-    return {"habits_compared": len(idx), "nearest_counts": counts, "habits": habits,
-            "reference": "habit_reference_v1"}
+        habits.append(
+            {
+                "code": ALL_FEATURE_CODES[i],
+                "weight": round(float(factor[i]), 3),
+                "nearest": nearest,
+                "distance": {k: round(v, 3) for k, v in dist.items()},
+            }
+        )
+    return {
+        "habits_compared": len(idx),
+        "nearest_counts": counts,
+        "habits": habits,
+        "reference": "habit_reference_v1",
+    }
