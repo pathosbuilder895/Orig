@@ -1035,7 +1035,7 @@ def _attach_staff_explainability(
         load_band_rates,
         preliminary_enabled,
         preliminary_score,
-        range_counts,
+        range_detail,
     )
     from ..paper_profile import build_paper_profiles, paper_profile_enabled
 
@@ -1059,12 +1059,14 @@ def _attach_staff_explainability(
         # The counted samples' own vectors, the same ones the score compared
         # against; a count that cannot be made is simply absent.
         try:
-            outside, compared = range_counts(
+            detail = range_detail(
                 result.feature_vector, [s.vector for s in state.samples if s.auth_weight > 0]
             )
         except Exception:
             logging.getLogger(__name__).exception("range counts failed; omitted")
-            outside = compared = None
+            detail = None
+        outside = detail["outside"] if detail else None
+        compared = detail["compared"] if detail else None
         response.preliminary = PreliminaryScoreOut(
             **preliminary_score(
                 result.authorship.deviation_score,
@@ -1073,6 +1075,7 @@ def _attach_staff_explainability(
                 habits_outside=outside,
                 habits_compared=compared,
                 band_rates=load_band_rates(),
+                range_info=detail,
             )
         )
     if want_evidence:

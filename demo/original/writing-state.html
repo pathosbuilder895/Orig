@@ -7,9 +7,9 @@
 <link rel="stylesheet" href="../assets/type.css" />
 <script src="../assets/display-prefs.js"></script>
 <link rel="stylesheet" href="../bluebook/fonts.css" />
-<link rel="stylesheet" href="fonts.css?v=2026-12-10.1" />
-<link rel="stylesheet" href="../assets/tokens.css?v=2026-12-10.1" />
-<link rel="stylesheet" href="suite.css?v=2026-12-10.1" />
+<link rel="stylesheet" href="fonts.css?v=2026-12-10.2" />
+<link rel="stylesheet" href="../assets/tokens.css?v=2026-12-10.2" />
+<link rel="stylesheet" href="suite.css?v=2026-12-10.2" />
 <style>
   *,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
   /* This page's own colours, on top of ../assets/tokens.css. */
@@ -601,7 +601,7 @@
 <body>
 <div class="frame">
   <nav class="shell" data-audience="teacher" data-current="writing-state" aria-label="Original"></nav>
-  <script src="shell.js?v=2026-12-10.1"></script>
+  <script src="shell.js?v=2026-12-10.2"></script>
 
   <main class="grid" id="live-main">
     <!-- LEFT RAIL -->
@@ -844,15 +844,15 @@
   </main>
 </div>
 
-<script src="live.js?v=2026-12-10.1"></script>
-<script src="js/feature-data.js?v=2026-12-10.1"></script>
-<script src="js/fingerprint.js?v=2026-12-10.1"></script>
-<script src="js/evidence-view.js?v=2026-12-10.1"></script>
-<script src="js/evidence-cards.js?v=2026-12-10.1"></script>
-<script src="js/paper-profile.js?v=2026-12-10.1"></script>
-<script src="js/paper-reader.js?v=2026-12-10.1"></script>
-<script src="js/habit-families.js?v=2026-12-10.1"></script>
-<script src="js/tier-panel.js?v=2026-12-10.1"></script>
+<script src="live.js?v=2026-12-10.2"></script>
+<script src="js/feature-data.js?v=2026-12-10.2"></script>
+<script src="js/fingerprint.js?v=2026-12-10.2"></script>
+<script src="js/evidence-view.js?v=2026-12-10.2"></script>
+<script src="js/evidence-cards.js?v=2026-12-10.2"></script>
+<script src="js/paper-profile.js?v=2026-12-10.2"></script>
+<script src="js/paper-reader.js?v=2026-12-10.2"></script>
+<script src="js/habit-families.js?v=2026-12-10.2"></script>
+<script src="js/tier-panel.js?v=2026-12-10.2"></script>
 <script>
 (function(){
   'use strict';
@@ -889,13 +889,14 @@
   const OTHER_ACTION={words:'See the habits below',cls:'inc',color:'#8ba8dd',line:'rgba(139,168,221,0.42)',gold:'rgba(139,168,221,0.9)'};
   // The answer line when the baseline is not rated ready: no band words at all (NORTH_STAR rule 3).
   const INCONCLUSIVE_ANSWER='Inconclusive: not enough past writing to compare yet';
+  const READING_INCONCLUSIVE='Inconclusive: not clearly like or unlike their past writing';
   const BASE_LOOK={line:'rgba(247,243,234,0.5)',gold:'rgba(201,160,40,0.85)',color:'#8ba8dd'};
   // The server's baseline verdict is named only in the suite's one set of words (Live.VERDICT_WORDS).
-  const rated=v=>'\u201c'+Live.verdictWord(v)+'\u201d';
+  const rated=v=>'\u201c'+Live.verdictWord(v,S.checked)+'\u201d';
 
   // ── page state ──
   const S={
-    id:'', name:'', student:null, loaded:false, stErr:'', verdict:null, entryId:'',
+    id:'', name:'', student:null, loaded:false, stErr:'', verdict:null, checked:false, entryId:'',
     base:null, sub:null, result:null, D:new Map(), C:new Map(), W:new Set(), EVI:new Map(),
     assignment:'', words:0, analysedAt:'', view:'baseline',
     // A sealed Collections exam named in the address (?submission=), the text
@@ -948,7 +949,24 @@
   const READY_NEEDS='ready needs 3 or more counted samples';
   const hasBaseline=()=>!!S.student&&(counted()||0)>0;
   const actionOf=()=>(S.result&&S.result.recommendation)?S.result.recommendation.action:'';
-  const look=()=>has(ACTION,actionOf())?ACTION[actionOf()]:OTHER_ACTION;
+  // The headline is the server's three-way reading (preliminary.verdict,
+  // original/evidence.py reading_verdict): consistent only when the paper is
+  // close overall AND no more habits sit outside the past range than the
+  // student's own papers usually show; different only when it is far overall
+  // AND several habits from different areas sit well outside. Anything else,
+  // or no reading sent, is inconclusive (fails closed).
+  const READING={
+    consistent:{cls:'ok',color:'#6bbf8a',line:'rgba(107,191,138,0.42)',gold:'rgba(107,191,138,0.9)'},
+    inconclusive:{cls:'inc',color:'#8ba8dd',line:'rgba(139,168,221,0.42)',gold:'rgba(139,168,221,0.9)'},
+    different:{cls:'talk',color:'#e0725a',line:'rgba(224,114,90,0.42)',gold:'rgba(224,114,90,0.9)'}
+  };
+  const readingOf=()=>{
+    const pre=S.result&&S.result.preliminary;
+    const v=pre&&typeof pre==='object'&&has(READING,pre.verdict)?pre.verdict:'inconclusive';
+    const words=pre&&typeof pre==='object'&&has(READING,pre.verdict)?EV.clean(pre.verdict_words,''):'';
+    return {verdict:v,words:words||READING_INCONCLUSIVE,reason:pre&&typeof pre==='object'?EV.clean(pre.verdict_reason,''):''};
+  };
+  const look=()=>{ const r=readingOf(); return Object.assign({},READING[r.verdict],{words:r.words}); };
   function contrib(f){ return S.D.get(f.code)||S.C.get(f.code)||null; }
   function baseOf(f){
     const c=contrib(f);
@@ -1954,12 +1972,11 @@
       setAnswer(INCONCLUSIVE_ANSWER,'inc',who());
       pr.innerHTML=furthestLine()+thinResultLine();
     } else {
-      const lk=look();
+      const lk=look(), rd=readingOf();
       setAnswer(lk.words,lk.cls,who());
-      const act=actionOf();
-      sub.textContent=(act==='schedule_conversation'||act==='escalate'?Live.BAND_INNOCENT_CLAUSE+' ':'')+'A reading, not a conclusion.';
+      sub.textContent=(rd.verdict==='different'?Live.BAND_INNOCENT_CLAUSE+' ':'')+'A reading, not a conclusion.';
       sub.hidden=false;
-      pr.innerHTML=furthestLine();
+      pr.innerHTML=(rd.reason?'<span class="ess-why">'+esc(rd.reason)+'</span> ':'')+furthestLine();
     }
     bindHabitLinks(pr);
     // A baseline of the student's own uploads only can be "Ready" by count; say what it rests on.
@@ -2362,7 +2379,7 @@
     }
     const list=ro.students.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),undefined,{sensitivity:'base'})||(a.id<b.id?-1:a.id>b.id?1:0));
     sel.innerHTML='<option value="">Choose a student</option>'+list.map(s=>
-      '<option value="'+esc(s.id)+'">'+esc(String(s.name)+' · Baseline: '+Live.verdictWord(s.verdict))+'</option>').join('');
+      '<option value="'+esc(s.id)+'">'+esc(String(s.name)+' · Baseline: '+Live.verdictWord(s.verdict,s.checked))+'</option>').join('');
     sel.disabled=false;
     sel.addEventListener('change',()=>{ if(sel.value) location.href='writing-state.html?student='+encodeURIComponent(sel.value); });
   }
@@ -2421,7 +2438,7 @@
       const ro=await Live.roster();
       const me=ro&&ro.ok?ro.students.find(s=>s.id===S.id):null;
       if(me){
-        S.name=String(me.name||S.id); S.verdict=me.verdict||null;
+        S.name=String(me.name||S.id); S.verdict=me.verdict||null; S.checked=me.checked===true;
         if(!S.result) renderAll(); else { renderHead(); renderReadout(); renderEssentials(); }
         if(!S.stErr&&hasBaseline()) note(thinNote());
         if(!hasBaseline()&&!S.stErr) notEnough();

@@ -261,6 +261,22 @@ def get_student_readiness(student_id: str):
             "All samples come from one assignment — collect baselines "
             "across different assignments to capture the student's range."
         )
+    # "Ready" also needs the calibration check (gate G9, validation/band_rates.json)
+    # to have passed: enough papers to compare is not the same as readings that
+    # have been checked on student writing. Until it passes, a teacher sees
+    # "Enough to compare", never "Ready" (demo/original/live.js verdictWord).
+    from ..evidence import load_band_rates
+
+    rates = load_band_rates()
+    calibration = rates["verdict"] if rates else "not run"
+    checked = calibration == "pass"
+    if verdict == "ready" and not checked:
+        recs.append(
+            "There are enough approved papers to compare, but how often Original's "
+            "readings are right has not been checked on student writing yet "
+            f"(calibration check: {calibration}). Read every result as a reason to "
+            "look closely, not as an answer."
+        )
     if not recs:
         recs.append("Baseline is in good shape — no action needed.")
 
@@ -274,6 +290,8 @@ def get_student_readiness(student_id: str):
         provenance_mix=provenance_mix,
         word_stats=word_stats,
         verdict=verdict,
+        calibration=calibration,
+        checked=checked,
         recommendations=recs,
         drift_gate="advisory" if drift_gate_advisory() else "hold",
     )
