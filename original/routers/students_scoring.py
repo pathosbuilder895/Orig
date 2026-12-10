@@ -1106,8 +1106,9 @@ def _attach_staff_explainability(
         ready = approved >= min_baseline_samples()
         # The counted samples' own vectors, the same ones the score compared
         # against; a count that cannot be made is simply absent.
-        counted_vectors = [s.vector for s in state.samples if s.auth_weight > 0]
+        counted_vectors: list = []
         try:
+            counted_vectors = [s.vector for s in state.samples if s.auth_weight > 0]
             outside, compared = range_counts(result.feature_vector, counted_vectors)
         except Exception:
             logging.getLogger(__name__).exception("range counts failed; omitted")
