@@ -6,7 +6,9 @@ epistemic stance, source integration style, argumentation posture,
 and SBTS-specific theological register.
 """
 
+import bisect
 import re
+from functools import lru_cache
 
 from ..constants import (
     ASSERTION_WORDS,
@@ -22,6 +24,8 @@ from ..constants import (
 )
 from . import feature_flags as _ff
 from . import lexicon_v2 as _v2
+from . import sources_v3 as _src3
+from . import stance_v3 as _stance3
 from .tier1 import TextDoc, _tokenize
 
 # ── Helpers ──────────────────────────────────────────────────────────────────
@@ -64,6 +68,8 @@ def _epistemic_counts(doc: TextDoc) -> tuple[int, int]:
     """(hedge markers, assertion markers). Shared with features/opportunity.py,
     so the mask counts what the extractor divides by under either word-list
     version (FEATURE_SET)."""
+    if _ff.text_v3():
+        return _epistemic_counts_v3(doc)
     if _ff.lexicon_v2():
         return len(_v2.hedge_spans(doc)), len(_v2.assertion_spans(doc))
     hedges = _count_phrases(doc.clean, HEDGE_WORDS)
@@ -73,6 +79,8 @@ def _epistemic_counts(doc: TextDoc) -> tuple[int, int]:
 
 def hedging_density(doc: TextDoc) -> float:
     """Hedge markers per 100 words."""
+    if _ff.text_v3():
+        return _per_100(len(hedge_spans(doc)), doc.word_count)
     if _ff.lexicon_v2():
         return _per_100(len(_v2.hedge_spans(doc)), doc.word_count)
     return _per_100(_count_phrases(doc.clean, HEDGE_WORDS), doc.word_count)
@@ -80,6 +88,8 @@ def hedging_density(doc: TextDoc) -> float:
 
 def assertion_density(doc: TextDoc) -> float:
     """Strong assertion markers per 100 words."""
+    if _ff.text_v3():
+        return _per_100(len(assertion_spans(doc)), doc.word_count)
     if _ff.lexicon_v2():
         return _per_100(len(_v2.assertion_spans(doc)), doc.word_count)
     return _per_100(_count_phrases(doc.clean, ASSERTION_WORDS), doc.word_count)
@@ -95,6 +105,8 @@ def source_integration_style(doc: TextDoc) -> float:
       commentary (≥5 content words, no citation, starts with an evaluative word)
     - cite_with_comment / max(1, citation_count) → normalized
     """
+    if _ff.text_v3():
+        return quotes_and_cites_share_v3(doc)
     lower = doc.clean.lower()
     sents = doc.sentences
     citation_indices, commented = _source_integration_parts(doc)
@@ -120,6 +132,8 @@ def _source_integration_parts(doc: TextDoc) -> tuple[list[int], list[int]]:
     as sentence indices in document order. source_integration_style's rule;
     shared with original/evidence.py, which quotes the second list."""
     sents = doc.sentences
+    if _ff.text_v3():
+        return _source_integration_parts_v3(doc)
     citation_indices = []
     for i, sent in enumerate(sents):
         has_ref = any(re.search(p, sent) for p in SCRIPTURE_PATTERNS)
@@ -162,7 +176,10 @@ _ADVERSATIVE_OPENERS = {
 
 def _opens_with_contrast(sentence: str) -> bool:
     """counter_argument_ratio's rule for one sentence: a contrast or concession
-    word among its first six words. Shared with original/evidence.py."""
+    word among its first six words. Shared with original/evidence.py.
+    FEATURE_SET=3: the opening rule in _opens_with_contrast_v3."""
+    if _ff.text_v3():
+        return _opens_with_contrast_v3(sentence)
     first_words = " ".join(_tokenize(sentence)[:6]).lower()
     # Use word-boundary regex to avoid false positives from substring matches
     # (e.g. "but" inside "about"). Check only the first ~6 tokens.
@@ -182,6 +199,8 @@ def counter_argument_ratio(doc: TextDoc) -> float:
 
 def claim_density(doc: TextDoc) -> float:
     """Toulmin claim/conclusion markers per 100 words."""
+    if _ff.text_v3():
+        return _per_100(len(claim_spans(doc)), doc.word_count)
     return _per_100(_count_phrases(doc.clean, CLAIM_MARKERS), doc.word_count)
 
 
@@ -254,7 +273,10 @@ _IMPERATIVE_VERBS = _ACADEMIC_IMPERATIVES | _PASTORAL_IMPERATIVES
 def _is_imperative(sentence: str) -> bool:
     """imperative_density's rule for one sentence: it starts with a verb from the list.
 
-    Shared with original/evidence.py, which re-runs it to quote the sentences counted."""
+    Shared with original/evidence.py, which re-runs it to quote the sentences counted.
+    FEATURE_SET=3: the rule in _is_imperative_v3."""
+    if _ff.text_v3():
+        return _is_imperative_v3(sentence)
     first = re.match(r"(\w+)", sentence.lstrip())
     return bool(first and first.group(1).lower() in _IMPERATIVE_VERBS)
 
@@ -291,6 +313,8 @@ def first_person_ratio(doc: TextDoc) -> float:
 
 def appeal_to_authority_density(doc: TextDoc) -> float:
     """Citation and authority-appeal language per 100 words."""
+    if _ff.text_v3():
+        return _per_100(len(authority_spans(doc)), doc.word_count)
     return _per_100(_count_phrases(doc.clean, set(AUTHORITY_MARKERS)), doc.word_count)
 
 
@@ -304,6 +328,8 @@ def conclusion_strategy_score(doc: TextDoc) -> float:
     - Open-ended markers ("further research", "future work", "remains to be seen",
                           "question for", "invites further")
     """
+    if _ff.text_v3():
+        return _conclusion_strategy_v3(doc)
     lower = doc.clean.lower()
     # Only look in the last 20% of text
     cutoff = max(0, int(len(lower) * 0.8))
@@ -359,6 +385,8 @@ def theological_register_score(doc: TextDoc) -> float:
     """
     if not doc.word_count:
         return 0.0
+    if _ff.text_v3():
+        return min(len(theology_spans(doc)) / doc.word_count / 0.15, 1.0)
     hits = sum(1 for w in doc.lower_words if w in THEOLOGICAL_TERMS)
     # Also check for multi-word theological phrases (conservative count: each phrase = 1 hit)
     lower = doc.clean.lower()
@@ -370,6 +398,1729 @@ def theological_register_score(doc: TextDoc) -> float:
     # Cap at 0.15 raw rate → maps to 1.0
     raw_rate = hits / doc.word_count
     return min(raw_rate / 0.15, 1.0)
+
+
+# ── FEATURE_SET=3: theology words and conclusion moves ───────────────────────
+#
+# theological_register_score counts words of Christian theology, each use.
+# The list is the core of a standard glossary of theological terms (Grenz,
+# Guretzki & Nordling, Pocket Dictionary of Theological Terms, 1999), minus
+# words with a common everyday or political sense ("text", "passage",
+# "narrative", "federal", "economic", "autonomy", "election", "kingdom",
+# "ministry", "covenant", "redemption", "reconciliation", "spirit", ...) that
+# made an English or history paper read as theology. Phrases are matched as
+# phrases, every time they occur, and a word inside a counted phrase is not
+# counted again. It is topic vocabulary: it moves when the subject of the
+# assignment moves.
+_THEOLOGY_WORDS = frozenset(
+    """
+    god gods god's christ christ's jesus jesus' christian christians christianity
+    christological christology gospel gospels scripture scriptures scriptural
+    bible bible's biblical theology theologies theological theologian theologians
+    doctrine doctrines doctrinal sin sins sinned sinning sinful sinfulness sinner
+    sinners grace atonement atoning justification justified justify justifies
+    sanctification sanctified sanctify sanctifies glorification regeneration
+    regenerate salvation saviour savior soteriology propitiation expiation
+    imputation imputed incarnation incarnate trinity trinitarian triune
+    resurrection eschatology eschatological ecclesiology ecclesial pneumatology
+    hamartiology sacrament sacraments sacramental baptism baptisms baptize
+    baptized baptise baptised eucharist liturgy liturgical exegesis exegetical
+    exegete eisegesis hermeneutic hermeneutics hermeneutical apostle apostles
+    apostolic messiah messianic repent repented repentance prayer prayers pray
+    prayed praying worship worshipped worshiped church churches clergy pastor
+    pastors pastoral sermon sermons preach preached preaching preacher
+    righteousness unrighteousness holiness piety godliness godly ungodly
+    heresy heresies heretical heretic orthodoxy crucifixion crucified
+    crucify divine divinity deity heaven heavenly hell damnation angel angels
+    devil satan gentile gentiles torah testament epistle epistles pentecost
+    pentecostal parousia kenosis perichoresis pericope perspicuity covenantal
+    ecclesiastical evangelical protestant catholic congregationalism
+    cessationism continuationism hypostatic kerygmatic doxological protology
+    inerrancy infallibility predestination predestined providence apostasy
+    depravity creeds creed confessional
+    """.split()
+)
+_THEOLOGY_PHRASES = (
+    "holy spirit", "holy ghost", "word of god", "son of god", "kingdom of god",
+    "kingdom of heaven", "body of christ", "lord's supper", "lord’s supper",
+    "original sin", "means of grace", "sola scriptura", "sola fide", "sola gratia",
+    "new testament", "old testament", "baptist faith and message", "by faith",
+    "the lord", "our lord", "eternal life", "the cross",
+)  # fmt: skip
+_THEOLOGY_PHRASE_RE = re.compile(
+    r"\b(?:"
+    + "|".join(
+        re.escape(p).replace(r"\ ", r"\s+")
+        for p in sorted(_THEOLOGY_PHRASES, key=len, reverse=True)
+    )
+    + r")\b",
+    re.IGNORECASE,
+)
+_THEOLOGY_WORD_RE = re.compile(r"\b[A-Za-z]+(?:['’][A-Za-z]*)?")
+
+
+def theology_spans(doc) -> list[tuple[int, int]]:
+    """Theology words and phrases in ``doc.clean`` (see the note above)."""
+    text = doc.clean
+    spans = [m.span() for m in _THEOLOGY_PHRASE_RE.finditer(text)]
+    taken = bytearray(len(text))
+    for a, b in spans:
+        taken[a:b] = b"\x01" * (b - a)
+    for m in _THEOLOGY_WORD_RE.finditer(text):
+        a, b = m.span()
+        if any(taken[a:b]):
+            continue
+        w = m.group(0).lower().replace("’", "'")
+        if w in _THEOLOGY_WORDS or (w.endswith("'s") and w[:-2] in _THEOLOGY_WORDS):
+            spans.append((a, b))
+    return sorted(spans)
+
+
+# conclusion_strategy_score: how the paper ends. The conclusion is the last
+# paragraph of at least ``CONCLUSION_MIN_WORDS`` words (a closing line such
+# as a signature is skipped), or the last three sentences of a paper written
+# as one paragraph. Three moves of a conclusion are looked for (Swales 1990;
+# Yang & Allison 2003; Bunton 2005): it sums up, it draws out what follows
+# (an implication, a recommendation, or an inference opened by "Thus" or
+# "Therefore"), it opens a further question. The value is
+# the share of the three that are there: 0, 1/3, 2/3 or 1.
+CONCLUSION_MIN_WORDS = 15
+#: A paragraph that is a note ("[1] This objection ...", "2. Ibid."), not prose.
+_NOTE_OPEN = re.compile(r"^\s*(?:\[\d+\]|\(\d+\)|\d+[.)]\s)")
+_SUMMARY_OPENERS = re.compile(
+    r"(?:^|(?<=[.!?]\s)|(?<=[.!?][\"'”’]\s))[\"'“‘]?"
+    r"(?:in conclusion|in summary|to sum up|to summ?ari[sz]e|in sum|overall|all in all|"
+    r"in short|in brief|in the end|to conclude|to recapitulate|in a word|on the whole)\b",
+    re.IGNORECASE,
+)
+_SUMMARY_ANYWHERE = re.compile(
+    r"\b(?:(?:I|we) (?:have |may |must |shall |can )?(?:conclude|concluded)|"
+    r"(?:led|bound|forced) to conclude|we (?:have )?(?:seen|shown|found)|"
+    r"as (?:I|we) have (?:seen|shown|argued|noted)|this (?:paper|essay|study) has "
+    r"(?:shown|argued|examined|explored|considered))\b",
+    re.IGNORECASE,
+)
+#: A sentence that opens by drawing an inference ("Thus we perceive that
+#: ...", "Therefore, ..."). Only at the start of a sentence: "and therefore an
+#: impossibility" inside a clause is not a concluding move.
+_INFERENCE_OPENERS = re.compile(
+    r"(?:^|(?<=[.!?]\s)|(?<=[.!?][\"'\u201d\u2019]\s))"
+    r"(?:thus|therefore|hence|consequently|accordingly)\b",
+    re.IGNORECASE,
+)
+_IMPLICATION = re.compile(
+    r"\b(?:(?:this|that|which|it) (?:shows|means|matters|implies|suggests|teaches)|"
+    r"(?:this|that|it) is (?:important|significant|why)|"
+    r"the (?:lesson|implication|implications|significance)|"
+    r"so (?:we|you|I) (?:should|can|must)|it follows that|"
+    r"(?:we|you|one|christians|believers|the church|students|people|everyone|"
+    r"society|pastors|readers) (?:should|must|ought to|need to)\b|let us)",
+    re.IGNORECASE,
+)
+_OPEN = re.compile(
+    r"\b(?:further (?:research|study|work|inquiry|investigation|reflection)|"
+    r"remains? to be (?:seen|answered|explored|determined)|i wonder|in the future|"
+    r"some ?day|more (?:work|research|study) (?:is|will be) (?:needed|required)|"
+    r"(?:an|one) open question|yet to be (?:answered|resolved|determined|seen)|"
+    r"(?:deserves|invites|merits|warrants) (?:further|more))\b",
+    re.IGNORECASE,
+)
+
+
+def conclusion_text(doc) -> str:
+    """The paper's conclusion (see the note above), whitespace collapsed."""
+    paras = [p for p in doc.paragraphs if p and p[0].strip() and not _NOTE_OPEN.match(p[0])]
+    if len(paras) >= 2:
+        for para in reversed(paras):
+            joined = " ".join(" ".join(para).split())
+            if len(joined.split()) >= CONCLUSION_MIN_WORDS:
+                return joined
+    return " ".join(" ".join(doc.sentences[-3:]).split())
+
+
+def conclusion_moves(doc) -> tuple[bool, bool, bool]:
+    """(sums up, draws out what follows, opens a further question)."""
+    text = conclusion_text(doc)
+    sents = _v2_split(text)
+    summary = bool(_SUMMARY_OPENERS.search(text) or _SUMMARY_ANYWHERE.search(text))
+    implication = bool(_IMPLICATION.search(text) or _INFERENCE_OPENERS.search(text))
+    opens = bool(_OPEN.search(text)) or any(
+        s.rstrip().rstrip("\"'”’)").endswith("?") for s in sents
+    )
+    return summary, implication, opens
+
+
+def _v2_split(text: str) -> list[str]:
+    from .text_rules import split_sentences
+
+    return split_sentences(text)
+
+
+def _conclusion_strategy_v3(doc) -> float:
+    if not doc.word_count:
+        return 0.0
+    return sum(conclusion_moves(doc)) / 3.0
+
+
+# ── FEATURE_SET=3 rules (fs3 only) ───────────────────────────────────────────
+# Under ``feature_flags.text_v3()`` the stance, source and argument habits
+# below count by the rules a reader would apply. Every function here returns
+# ``(start, end)`` spans in ``TextDoc.clean`` (or decides one sentence), and the
+# extractor counts exactly what it returns, so the staff evidence page can
+# quote the same places. With FEATURE_SET unset, 1 or 2 none of it runs.
+#
+# Word classes come from the paper's own spaCy parse (``TextDoc.spacy_doc``).
+# Without spaCy each rule falls back to a narrower word rule that prefers not
+# counting over counting wrong.
+
+_WORD_RE = re.compile(r"[A-Za-z]+(?:['’][A-Za-z]+)?")
+_MODALS = frozenset(
+    {"can", "could", "may", "might", "must", "shall", "should", "will", "would", "cannot"}
+)
+_DEGREE_BEFORE = frozenset({"so", "very", "too", "how", "as", "more", "most", "less", "quite"})
+_PREPOSITIONS = frozenset(
+    {
+        "in", "at", "on", "by", "with", "from", "to", "into", "upon", "for", "of", "under",
+        "over", "through", "during", "within", "without", "after", "before", "among",
+    }
+)  # fmt: skip
+
+
+def _tokens_by_offset(doc) -> dict | None:
+    """{character offset in doc.clean: spaCy token}, or None without spaCy."""
+    sp = doc.spacy_doc
+    if sp is None:
+        return None
+    return {t.idx: t for t in sp}
+
+
+def _words_after(text: str, b: int, n: int) -> list[str]:
+    return [m.group(0).lower() for m in _WORD_RE.finditer(text, b, min(len(text), b + 120))][:n]
+
+
+def _words_before(text: str, a: int, n: int) -> list[str]:
+    return [m.group(0).lower() for m in _WORD_RE.finditer(text, max(0, a - 120), a)][-n:]
+
+
+def _next_char(text: str, b: int) -> str:
+    rest = text[b:].lstrip()
+    return rest[:1]
+
+
+def _sentence_is_question(text: str, b: int) -> bool:
+    """The sentence holding offset ``b`` ends with a question mark."""
+    m = re.search(r"[.!?]", text[b:])
+    return bool(m) and m.group(0) == "?"
+
+
+def _past_clause(tok) -> bool:
+    """The clause of ``tok`` is in the past tense (narrative, not a claim)."""
+    head = tok.head
+    for _ in range(4):
+        if head.pos_ in {"VERB", "AUX"} or head.head is head:
+            break
+        head = head.head
+    if head.tag_ == "VBD":
+        return True
+    return any(c.dep_ in {"aux", "auxpass"} and c.tag_ == "VBD" for c in head.children)
+
+
+def _first_person_clause(tok) -> bool:
+    """The clause of ``tok`` has the writer as subject ("I sometimes find",
+    "my heart has often melted")."""
+    head = tok.head
+    for _ in range(4):
+        if head.pos_ in {"VERB", "AUX"} or head.head is head:
+            break
+        head = head.head
+    for c in head.children:
+        if c.dep_ in {"nsubj", "nsubjpass"}:
+            if c.lower_ in {"i", "we"}:
+                return True
+            return any(p.dep_ == "poss" and p.lower_ in {"my", "our"} for p in c.children)
+    return False
+
+
+def _is_passive_participle(tok) -> bool:
+    """``tok`` (a verb after a modal) heads a passive: "may be altered"."""
+    return tok.tag_ == "VBN" and any(c.dep_ == "auxpass" for c in tok.children)
+
+
+# ── Hedges (Hyland 2005) ─────────────────────────────────────────────────────
+# Hyland (Metadiscourse, 2005, appendix) lists hedges for academic writing and
+# asks that "every instance should be studied in its sentential co-text": a
+# hedge withholds full commitment to a proposition. So, on top of the
+# FEATURE_SET=2 rules (features/lexicon_v2.py), a modal of ability, condition,
+# purpose or wish, a frequency word in a past-tense narrative clause, and a
+# degree word that only intensifies are not counted.
+
+#: "could" softens a claim before these verbs ("it could be", "could mean").
+_COULD_EPISTEMIC = frozenset(
+    {
+        "be", "have", "mean", "suggest", "indicate", "imply", "explain", "account",
+        "reflect", "represent", "argue", "say", "lead", "result", "become", "prove",
+        "point", "signal", "help",
+    }
+)  # fmt: skip
+#: A passive after "may" is permission or procedure ("may be altered"), except
+#: with a verb of thinking ("it may be regarded as"). "It may be said / argued /
+#: objected that" introduces another's objection, not the writer's softening.
+_MAY_PASSIVE_HEDGE = frozenset(
+    {
+        "thought", "supposed", "expected", "considered", "regarded", "seen", "described",
+        "called", "termed", "doubted", "questioned",
+    }
+)  # fmt: skip
+#: "might have seen", "could have known": what someone was able to do, a
+#: counterfactual of ability (Coates 1983), not a softened claim.
+_ABILITY_PARTICIPLES = frozenset(
+    {"seen", "known", "heard", "perceived", "observed", "noticed", "found", "discovered",
+     "foreseen", "learned", "learnt", "done", "made"}
+)  # fmt: skip
+#: "we may trace the causes": "may" meaning "can" with a verb of finding out.
+_MAY_ABILITY_VERBS = frozenset(
+    {"trace", "see", "observe", "find", "learn", "notice", "discover", "perceive", "gather",
+     "infer", "add", "remark", "read", "behold", "distinguish", "collect", "judge"}
+)  # fmt: skip
+#: Cognition verbs: in a question ("Shall I believe ...?") they ask, not soften.
+_COGNITION = frozenset(
+    {"think", "believe", "feel", "felt", "suppose", "guess", "suspect", "doubt", "assume"}
+)
+_THINK_NOT_HEDGE = frozenset(
+    {"of", "about", "how", "what", "why", "where", "who", "whom", "on", "upon", "over", "much"}
+)
+_WOULD_ANY_SUBJECT = frozenset({"seem", "appear", "suggest", "indicate"})
+_WOULD_OPINION_SUBJECTS = frozenset({"i", "we", "one"})
+_INVERTED_SUBJECTS = frozenset({"he", "she", "it", "they", "we", "i", "you", "thy", "his", "god"})
+#: Hyland's verbs of supposing hedge only the writer's own claim.
+_FIRST_PERSON_ONLY = frozenset(
+    {"suppose", "supposes", "assume", "assumes", "assumed", "postulate", "postulates"}
+)
+_PURPOSE_BEFORE = frozenset(
+    {"lest", "what", "whatever", "however", "howsoever", "whoever", "wherever", "whatsoever"}
+)
+_FREQUENCY_HEDGES = frozenset(
+    {"often", "sometimes", "usually", "frequently", "generally", "typically", "mostly"}
+)
+_EPISTEMIC_ADJECTIVES = frozenset(
+    {
+        "possible", "plausible", "probable", "doubtful", "uncertain", "unclear", "likely",
+        "unlikely", "apparent", "typical",
+    }
+)  # fmt: skip
+#: "quite" intensifies as often as it softens ("quite futile"): not counted.
+#: "indicate" reports evidence ("this acceptance indicates that"): it points
+#: to a conclusion rather than withholding commitment from it.
+_DROPPED_HEDGES = frozenset({"quite", "indicate", "indicates", "indicated"})
+
+
+def hedge_spans(doc) -> list[tuple[int, int]]:
+    """Softening words hedging_density counts. FEATURE_SET=3: the
+    FEATURE_SET=2 spans less the uses above; otherwise lexicon_v2's spans."""
+    if not _ff.text_v3():
+        return _v2.hedge_spans(doc)
+    text = doc.clean
+    toks = _tokens_by_offset(doc)
+    out = [(a, b) for a, b in _v2.hedge_spans(doc) if _hedge_here(text, a, b, toks)]
+    if toks is not None:  # "may at first appear strange": appear + adjective (Hyland)
+        taken = {a for a, _ in out}
+        for tok in doc.spacy_doc:
+            if (
+                tok.lower_ in _v2._APPEAR
+                and tok.idx not in taken
+                and tok.i + 1 < len(tok.doc)
+                and tok.doc[tok.i + 1].pos_ == "ADJ"
+            ):
+                out.append((tok.idx, tok.idx + len(tok.text)))
+    # Fifth round: "some" loosening a number ("some fifty years"), an
+    # approximator (Hyland 2005; decision 1 of 2026-12-08).
+    taken = {a for a, _ in out}
+    out += [(a, b) for a, b in _stance3.approximator_spans(text) if a not in taken]
+    # Third round (features/stance_v3.py): senses that are not epistemic.
+    return sorted((a, b) for a, b in out if not _stance3.hedge_rejected(text, a, b, toks))
+
+
+def _hedge_here(text: str, a: int, b: int, toks) -> bool:
+    w = text[a:b].lower().replace("’", "'")
+    tok = toks.get(a) if toks is not None else None
+    if " " in w:
+        if w == "in general" and tok is not None and tok.head.pos_ in {"NOUN", "PRON"}:
+            return False  # "human activity in general": as a whole
+        return True  # Hyland's phrases ("in my view", "it is possible that")
+    before = _words_before(text, a, 3)
+    after = _words_after(text, b, 3)
+    prev = before[-1] if before else ""
+    nxt = after[0] if after else ""
+    if w in _DROPPED_HEDGES:
+        return False
+    if w in {"could", "couldn't"}:
+        if w == "couldn't" or nxt in {"not", "never", "hardly", "scarcely"}:
+            return False  # "could not": inability
+        if _sentence_is_question(text, b) or "than" in before[-2:] or "as" in before[-2:]:
+            return False
+        rest = [x for x in after if not x.endswith("ly") and x not in {"well", "also"}]
+        if len(rest) >= 2 and rest[0] == "have" and rest[1] != "been":
+            return False  # "could have mastered me": was able to, not softening
+        if tok is not None and _is_passive_participle(tok.head):
+            return tok.head.lower_ in _MAY_PASSIVE_HEDGE  # "could be obtained": ability
+        return bool(rest) and rest[0] in _COULD_EPISTEMIC
+    if w in {"would", "wouldn't"}:
+        if nxt in _WOULD_ANY_SUBJECT:
+            return True  # "it would seem"
+        return prev in _WOULD_OPINION_SUBJECTS  # "I would argue", not "they would say"
+    if w in {"may", "might"}:
+        if _v2._at_sentence_start(text, a) or _sentence_is_question(text, b):
+            return False  # "May He stir us": a wish; "May I ...?": a request
+        if re.search(r"\bhow\b", re.split(r"[,;:.!?]", text[max(0, a - 160) : a])[-1], re.I):
+            return False  # "how much richer it might have been": exclamation
+        if len(after) >= 2 and after[0] == "have" and after[1] in _ABILITY_PARTICIPLES:
+            return False  # "any one might have seen": could have, not softening
+        if w == "may" and prev in {"we", "i", "you", "ye"} and nxt in _MAY_ABILITY_VERBS:
+            return False  # "we may trace some of the causes": we can
+        if w == "may" and prev in {"you", "ye", "thou"}:
+            return False  # "You may bury the frail tenement ..., but": permission, concession
+        if re.search(
+            r"\b(?:through|by|in|into|with|from|to)\s+(?:which|whom)\b",
+            text[max(0, a - 80) : a].split(",")[-1],
+            re.I,
+        ):
+            return False  # "a gateway through which the peoples may pass": can
+        if (
+            tok is not None
+            and tok.head.dep_ == "advcl"
+            and any(c.dep_ == "mark" and c.lower_ in {"that", "lest"} for c in tok.head.children)
+        ):
+            return False  # "that the name of saint may be synonymous": purpose
+        nxt_raw = text[b:].lstrip()
+        if w == "may" and (nxt in _INVERTED_SUBJECTS or nxt_raw[:1].isupper()):
+            return False  # "And may He stir us": a wish, subject after the modal
+        wider = _words_before(text, a, 5)
+        if any(x in _PURPOSE_BEFORE for x in wider) or "that" in wider or "as" in before[-2:]:
+            return False  # purpose, wish or concession: "that all the world may see",
+            # "however disgraceful it may be", "as we may think proper"
+        if w == "may" and re.match(r"\s*,?\s+(?:at any time|from time to time)\b", text[b:], re.I):
+            return False  # "he may at any time convene them": permission
+        if w == "may":
+            if tok is not None:
+                head = tok.head
+                if _is_passive_participle(head):
+                    return head.text.lower() in _MAY_PASSIVE_HEDGE
+            else:
+                m = re.match(r"\s+(?:\w+ly\s+)*be\s+(?:\w+ly\s+)*(\w+(?:ed|en))\b", text[b:])
+                if m:
+                    return m.group(1).lower() in _MAY_PASSIVE_HEDGE
+        return True
+    if w in _FREQUENCY_HEDGES:
+        if prev in _DEGREE_BEFORE:
+            return False  # "very often": emphasis
+        if tok is not None and _past_clause(tok):
+            return False  # "we sometimes faltered": what happened, not a claim
+        if tok is not None and _first_person_clause(tok):
+            return False  # "My heart has often melted": the writer's own life
+        if tok is None and prev in {"i", "we"}:
+            return False
+        return True
+    if w in {"almost", "nearly"}:
+        if tok is not None and tok.head.i > tok.i and tok.head.tag_ in {"VBD", "VBN"}:
+            return False  # "I almost agreed with him", "having nearly reached": it happened
+        if tok is None and nxt.endswith("ed"):
+            return False
+        return nxt not in _PREPOSITIONS  # "almost in the very moments": emphasis
+    if w == "possible" and prev == "if":
+        return False  # "endeavour, if possible, to find": a condition, not a softened claim
+    if w == "possibly":
+        return prev not in _MODALS and prev not in {"not", "can't", "couldn't", "cannot"}
+    if w in _EPISTEMIC_ADJECTIVES:
+        if tok is not None and tok.pos_ == "ADV":
+            return True  # "will likely"
+        return nxt in {"that", "to", "whether", "if"}  # "it is possible that"
+    if w in {"feel", "felt"}:
+        if tok is not None:  # Hyland: "I feel that ...": a clause follows
+            return nxt == "that" or any(c.dep_ == "ccomp" for c in tok.children)
+        return nxt == "that"  # not "I felt a degree of freedom", "I felt cold"
+    if w == "rather":  # Hyland: "rather" softens only a following adjective or adverb
+        return (
+            tok is not None
+            and tok.i + 1 < len(tok.doc)
+            and tok.doc[tok.i + 1].pos_ in {"ADJ", "ADV"}
+        )
+    if w in _v2._APPEAR | {"seem", "seems", "seemed"}:
+        if before[-2:] and before[-1] in {"may", "might"} and "as" in before:
+            return False  # "Strange as it may seem": a concession
+        if after[:2] in (["to", "him"], ["to", "her"], ["to", "them"]):
+            return False  # "did the institution seem to him": a character's view
+    if w in {"seemed", "appeared"}:
+        return prev in {"it", "there", "this", "that"}  # not a character's look in a story
+    if w in _COGNITION and _sentence_is_question(text, b):
+        return False  # "Shall I believe that ...?": a question, not a softened claim
+    if w in {"suggested", "indicated"} and nxt == "by":
+        return False  # "the lessons suggested by the passages": prompted
+    if w in _v2.HEDGE_VERBS_V2 and tok is not None and _is_passive_participle(tok):
+        return False  # "reasons have been suggested": proposed, not softened
+    if w in _FIRST_PERSON_ONLY:
+        return prev in {"i", "we", "us", "one"}  # "which supposes that": not the writer
+    if w == "think":
+        return nxt not in _THINK_NOT_HEDGE  # "when I think how men go": consider
+    if w == "doubt" and ("impossible" in before or prev in {"not", "cannot", "never"}):
+        return False  # "It is impossible to doubt that": certainty
+    if (
+        w in {"believe", "think"}
+        and prev == "i"
+        and len(before) >= 2
+        and before[-2] in {"what", "which"}
+    ):
+        return False  # "what I believe": the writer's conviction, not a softener
+    if w == "doubt" and tok is not None:
+        return tok.pos_ == "VERB"
+    return True
+
+
+# ── Boosters (Hyland 2005) ───────────────────────────────────────────────────
+# Hyland's boosters signal the writer's certainty in a proposition. "must"
+# counts only in its epistemic sense (Hyland: "must (possibility)"; Coates
+# 1983: a conclusion drawn, typically "must have been", "there must be", or a
+# stative verb), never as duty ("we must pray", "must be read in"). A degree
+# word ("absolutely false") is not a booster, and a manner adverb ("defines it
+# clearly", "so clearly as") says how something is done, not how sure the
+# writer is.
+
+
+def assertion_spans(doc) -> list[tuple[int, int]]:
+    """Confident-statement words assertion_density counts. FEATURE_SET=3: the
+    rules above; otherwise lexicon_v2's spans."""
+    if not _ff.text_v3():
+        return _v2.assertion_spans(doc)
+    # Eighth round (features/stance_v3.py): a whitelist of unmistakable forms.
+    return _stance3.booster_spans(doc.clean, _tokens_by_offset(doc))
+
+
+def _epistemic_counts_v3(doc) -> tuple[int, int]:
+    return len(hedge_spans(doc)), len(assertion_spans(doc))
+
+
+# ── Claim and conclusion markers ─────────────────────────────────────────────
+# Halliday & Hasan (1976, ch. 5) separate the causal conjunctive "thus" /
+# "hence" ("as a result") from the same words meaning "in this way" or "from
+# here", which do not link a conclusion to what came before.
+
+_THUS_DEGREE = frozenset({"far", "much", "early", "long", "little", "soon", "late", "low"})
+
+
+def claim_spans(doc) -> list[tuple[int, int]]:
+    """Claim markers claim_density counts under FEATURE_SET=3."""
+    text = doc.clean
+    toks = _tokens_by_offset(doc)
+    return [
+        (a, b)
+        for a, b, p in _v2._longest_first(text, CLAIM_MARKERS)
+        if _claim_here(text, a, b, p, toks)
+    ]
+
+
+def _claim_here(text: str, a: int, b: int, phrase: str, toks) -> bool:
+    before = _words_before(text, a, 2)
+    prev = before[-1] if before else ""
+    after = _words_after(text, b, 1)
+    nxt = after[0] if after else ""
+    tight = text[b : b + 1]  # the character right after the marker
+    if phrase == "thus":
+        if tight in ".!?;:," and not _v2._at_sentence_start(text, a) and prev not in {"and", "but"}:
+            return False  # "Let him rejoice even thus!", "When left thus,": in this way
+        if nxt in _THUS_DEGREE:
+            return False  # "thus far", "thus early"
+        tok = toks.get(a) if toks is not None else None
+        if tok is not None and _past_clause(tok) and not _v2._at_sentence_start(text, a):
+            return False  # "and thus ended her life": by that means, in a narrative
+        if tok is not None and tok.i + 1 < len(tok.doc):
+            nt = tok.doc[tok.i + 1]
+            if nt.tag_ == "VBN" or (nt.pos_ == "ADV" and nt.lower_.endswith("ly")):
+                return False  # "thus recited", "thus unexpectedly"
+            if nt.pos_ == "ADP" and not _v2._after_pause(text, a) and prev != "and":
+                return False  # "honouring God's will thus in everything"
+        elif tok is None and (nxt.endswith("ly") or nxt.endswith("ed")):
+            return False
+        return True
+    if phrase == "hence":
+        if tight in ".!?;:," and not _v2._at_sentence_start(text, a):
+            return False  # "half a century hence.": from now
+        return nxt not in {"from", "forth", "forward", "away"} and prev != "from"
+    if phrase in {"this means", "which means"}:
+        return prev not in {"by", "if", "what"}  # "by this means": by this method
+    if phrase == "i submit":
+        return nxt == "that" or tight == ","
+    return True
+
+
+# ── Appeals to an outside source ─────────────────────────────────────────────
+# A reporting verb attributes a claim to a source only when its subject is a
+# person, a named work or a source ("Aristotle observes", "the Confession
+# states", "scholars argue"): Hyland (1999, "Academic attribution") and
+# Swales (1990) on reporting verbs. "States" the noun, "It suggests", and
+# "according to" meaning "in keeping with" ("administered according to the
+# Gospel", "according to his kind") are not appeals.
+
+_REPORTING_VERBS = frozenset(
+    {
+        "argues", "asserts", "claims", "contends", "maintains", "suggests", "notes",
+        "observes", "states", "writes", "explains", "demonstrates", "says", "insists",
+        "affirms", "teaches", "declares", "concludes", "acknowledges",
+    }
+)  # fmt: skip
+_REPORTING_PLURAL = frozenset(
+    {
+        "argue", "assert", "claim", "contend", "maintain", "suggest", "note", "observe",
+        "state", "write", "explain", "demonstrate", "say", "insist", "affirm", "teach",
+        "declare", "conclude", "acknowledge", "agree",
+    }
+)  # fmt: skip
+SOURCE_NOUNS = frozenset(
+    {
+        "author", "authors", "writer", "writers", "scholar", "scholars", "historian",
+        "historians", "theologian", "theologians", "scientist", "scientists",
+        "researcher", "researchers", "expert", "experts", "critic", "critics",
+        "commentator", "commentators", "philosopher", "philosophers", "study",
+        "studies", "research", "report", "article", "book", "text", "bible",
+        "scripture", "scriptures", "gospel", "passage", "verse", "apostle", "prophet",
+        "psalmist", "evangelist", "confession", "catechism", "creed", "council",
+        "father", "fathers", "reformer", "reformers", "narrator", "poet", "essay",
+        "letter", "epistle", "survey", "source", "document",
+    }
+)  # fmt: skip
+_PERSON_PRONOUNS = frozenset({"he", "she"})
+_POSSESSIVES = frozenset(
+    {"his", "her", "its", "their", "thy", "thine", "my", "our", "your", "whose"}
+)
+_AUTHORITY_FIXED = (
+    "as argued by", "as noted by", "as stated by", "as observed by", "as suggested by",
+    "ibid", "op cit", "op. cit.", "see also",
+)  # fmt: skip
+
+
+def authority_opportunities(doc) -> int:
+    """FEATURE_SET=3: the chances a paper gives appeal_to_authority_density,
+    its words, or none at all when the paper reads as a story
+    (``sources_v3.reads_as_a_story``): then the habit is not measured, and
+    ``features/opportunity.py`` reports it unmeasured."""
+    return 0 if _src3.reads_as_a_story(doc) else doc.word_count
+
+
+def authority_spans(doc) -> list[tuple[int, int]]:
+    """Appeals to an outside source appeal_to_authority_density counts under
+    FEATURE_SET=3. A paper that reads as a story has none: its "X says" are
+    its characters speaking (``sources_v3.reads_as_a_story``). Elsewhere a
+    speaker inside the story the paper tells, or a character of the work it
+    discusses, is left out here only (rules below); source_integration_style
+    reads ``_authority_places`` unchanged."""
+    if _src3.reads_as_a_story(doc):
+        return []  # a story's characters speak; the habit is not measured here
+    places = _authority_places(doc)
+    toks = _tokens_by_offset(doc)
+    if toks is None or not places:
+        return [(a, b) for a, b, _ in places]
+    text = doc.clean
+    narrated: list[bool] = []  # computed once, when first needed
+    characters: dict[str, bool] = {}
+    n_tags, speakers = _src3.dialogue_speakers(text)
+    story = n_tags >= _src3._MIN_DIALOGUE_TAGS
+    out = []
+    for a, b, _ in places:
+        if story and _src3.in_a_turn_of_speech(text, a):
+            continue  # "..., in the words of Aslan ...," Susan said: a character speaking
+        tok = toks.get(a)
+        subj = _src3.nearest_subject(tok) if tok is not None and tok.pos_ == "VERB" else None
+        if subj is not None:
+            if _thing_before_verb(subj, tok):
+                continue  # "for Dinétah, the existence of capitalism ... suggests"
+            if _bare_name(subj):
+                if story and subj.text in speakers:
+                    continue  # a speaker in the story's own dialogue ("..., said Tommen")
+                if _dialogue_tag(text, b, tok, subj):
+                    if not narrated:
+                        narrated.append(_told_in_first_person(doc))
+                    if narrated[0]:
+                        continue  # "When I was fifty yards off, Jim says: “Dah you goes”"
+                if subj.text not in characters:
+                    characters[subj.text] = _character_of_the_work(doc.spacy_doc, subj.text)
+                if characters[subj.text]:
+                    continue  # "Chanticleer claims that “I am so ful of joy”"
+        out.append((a, b))
+    return out
+
+
+# ── Speakers inside the work (appeal to authority only) ──────────────────────
+# A citation brings in a source the writer uses as evidence (Swales 1990,
+# ch. 7; Hyland 1999). A character speaking in the story a paper tells, or in
+# the novel, poem or film a paper discusses, is part of what the paper is
+# about, not a source. Three simple rules, precision first; each applies only
+# to a subject that is a bare name: one capitalised name with no first name,
+# title, hyphen or other name part ("Jim", "Chanticleer"; not "Mr. Wright",
+# "Sainte-Beuve", "Elon Musk").
+#  1. A dialogue tag in a story told in the first person: "says" or "said"
+#     right next to a quotation, in a paper whose own narration (outside
+#     quotation marks) has "I" as the subject of a past-tense verb at least
+#     10 times per 1,000 words ("When I was fifty yards off, Jim says: “Dah
+#     you goes”").
+#  2. A character of the work under discussion: a bare name that nowhere in
+#     the paper carries a first name or a title, and that somewhere is
+#     joined by "and" to another name as the subject of a verb other than one
+#     of reporting or research ("Chanticleer and Pertelote are distracted",
+#     "Maggie and Kai are meant to become"; scholars are joined as
+#     co-authors of a reporting verb, "Lin and Huang assert"), or carries an
+#     adjective that describes a character ("young Wiglaf rejoins him").
+#  3. A parse repair: when a comma sets a common noun phrase after the name
+#     and that phrase runs up to the verb ("for Dinétah, the existence of
+#     capitalism ... suggests"), the noun phrase is the subject, and it names
+#     a thing, not a source.
+
+#: Narration in the first person: "I" + past-tense verb per 1,000 words.
+_FIRST_PERSON_PAST_RATE = 10.0
+_SPEECH_TAGS = frozenset({"says", "say", "said"})
+#: A quotation right after the tag: "says, kind of solemn: “He ain’t”",
+#: "says: “Dah”", "says, “Water".
+_QUOTE_AFTER = re.compile(r"^(?:\s*[,:]?\s*[\u201c\"]|[^.!?\u201c\"\n]{0,40}[,:]\s*[\u201c\"])")
+#: A quotation right before the subject: "“Meddling with who?” Tom says".
+_QUOTE_BEFORE = re.compile(r"[\u201d\"]\s*$")
+#: A name joined by "and" to the writer ("between Violet and I", "me and
+#: Violet") is someone in the writer's own story, not a source cited.
+_FIRST_PERSON = frozenset({"i", "me", "we", "us"})
+#: Adjectives that describe a character, not an author: "young Wiglaf".
+_CHARACTER_ADJECTIVES = frozenset({"young", "little", "poor", "dear", "brave"})
+#: Verbs whose pair of subjects are co-authors: "Kovner and Fink demonstrate".
+_SCHOLARLY_VERBS = (
+    _REPORTING_VERBS
+    | _REPORTING_PLURAL
+    | frozenset(
+        {"believe", "believes", "find", "finds", "found", "show", "shows", "showed", "think",
+         "thinks", "said", "wrote", "writes", "report", "reports", "reported", "study",
+         "studied", "describe", "describes", "propose", "proposes", "highlight",
+         "highlights", "discuss", "discusses", "examine", "examines", "argued", "noted"}
+    )
+)  # fmt: skip
+_NAME_PARTS = frozenset({"compound", "flat", "appos", "det", "poss", "amod", "nmod"})
+_TITLES = frozenset(
+    {"mr", "mrs", "ms", "miss", "dr", "prof", "professor", "sir", "saint", "st", "rev"}
+)
+
+
+def _bare_name(subj) -> bool:
+    """One capitalised proper name with no other name part, title, hyphen or
+    determiner: "Jim", "Chanticleer"; not "Mr. Wright", "Sainte-Beuve"."""
+    if subj.pos_ != "PROPN" or not subj.text[:1].isupper() or "-" in subj.text:
+        return False
+    doc = subj.doc
+    if subj.i > 0 and (doc[subj.i - 1].text in {"-", "\u2010"} or doc[subj.i - 1].pos_ == "PROPN"):
+        return False
+    if subj.i + 1 < len(doc) and doc[subj.i + 1].text in {"-", "\u2010"}:
+        return False
+    return not any(c.dep_ in _NAME_PARTS for c in subj.children)
+
+
+def _dialogue_tag(text: str, b: int, verb, subj) -> bool:
+    if verb.lower_ not in _SPEECH_TAGS:
+        return False
+    return bool(_QUOTE_AFTER.match(text[b : b + 60]) or _QUOTE_BEFORE.search(text[: subj.idx]))
+
+
+def _told_in_first_person(doc) -> bool:
+    """The paper tells a story in the first person: "I" + a past-tense verb,
+    outside quotation marks, at least 10 times per 1,000 words."""
+    quotes, _ = _src3.quotation_spans(doc.clean)
+    starts = [a for a, _ in quotes]
+    n = 0
+    for t in doc.spacy_doc:
+        if t.lower_ == "i" and t.dep_ == "nsubj" and t.head.tag_ == "VBD":
+            k = bisect.bisect_right(starts, t.idx) - 1
+            if k < 0 or t.idx >= quotes[k][1]:
+                n += 1
+    return doc.word_count > 0 and 1000 * n / doc.word_count >= _FIRST_PERSON_PAST_RATE
+
+
+def _character_of_the_work(sp, name: str) -> bool:
+    """Rule 2 above."""
+    character = False
+    for t in sp:
+        if t.text != name:
+            continue
+        if any(
+            c.dep_ == "compound" and c.pos_ == "PROPN" and not _across_a_stop(sp, c, t)
+            for c in t.children
+        ) or (
+            t.dep_ == "compound" and t.head.pos_ == "PROPN" and not _across_a_stop(sp, t, t.head)
+        ):
+            return False  # "Friedrich Nietzsche": a full name somewhere
+        if t.i > 0 and sp[t.i - 1].lower_.rstrip(".") in _TITLES:
+            return False  # "Mr. Wright", "Dr. Pickering"
+        if any(c.dep_ == "amod" and c.lower_ in _CHARACTER_ADJECTIVES for c in t.children):
+            character = True  # "young Wiglaf rejoins him"
+        if any(c.dep_ == "conj" and _first_person(c) for c in t.children) or (
+            t.dep_ == "conj" and _first_person(t.head)
+        ):
+            character = True  # "between Violet and I", "me and Violet": the writer's own circle
+        if t.dep_ in {"nsubj", "nsubjpass"}:
+            partner = [c for c in t.children if c.dep_ == "conj" and c.pos_ in {"PROPN", "NOUN"}]
+            if partner and t.head.lower_ not in _SCHOLARLY_VERBS:
+                character = True  # "Chanticleer and Pertelote are distracted"
+    return character
+
+
+def _first_person(tok) -> bool:
+    return tok.lower_.rstrip(".") in _FIRST_PERSON  # the parse may keep "I." whole
+
+
+def _across_a_stop(sp, a, b) -> bool:
+    """A sentence ends between the tokens ``a`` and ``b`` ("... there Al.
+    Violet goes"): the parse joined two names that are not one name."""
+    lo, hi = sorted((a.i, b.i))
+    return any(sp[k].text in {".", "!", "?"} for k in range(lo, hi + 1))
+
+
+def _thing_before_verb(subj, verb) -> bool:
+    """The parse took a name for the subject, but a common noun phrase set
+    after it by a comma runs up to the verb: that phrase is the subject."""
+    return any(
+        c.dep_ == "appos"
+        and c.pos_ == "NOUN"
+        and c.lower_ not in SOURCE_NOUNS
+        and c.right_edge.i + 1 == verb.i
+        for c in subj.children
+    )
+
+
+def _authority_places(doc) -> list[tuple[int, int, bool]]:
+    """(start, end, named) for every appeal; ``named`` is True when the
+    source is a named one (a person, a named work, a quoted page), which is
+    what source_integration_style takes as bringing in a source."""
+    text = doc.clean
+    toks = _tokens_by_offset(doc)
+    used = bytearray(len(text))
+    out: list[tuple[int, int, bool]] = []
+
+    def take(a: int, b: int, named: bool) -> None:
+        if not any(used[a:b]):
+            used[a:b] = b"\x01" * (b - a)
+            out.append((a, b, named))
+
+    for a, b, _ in _v2._longest_first(text, _AUTHORITY_FIXED):
+        if _src3.internal_reference(text, b):  # "See also below": the same book
+            continue
+        by_tok = toks.get(b - 2) if toks is not None and text[a:b].endswith(" by") else None
+        if by_tok is not None and _src3.not_a_source_agent(by_tok, SOURCE_NOUNS):
+            continue  # "as suggested by the creation of groups": no one cited
+        take(a, b, True)
+    for m in re.finditer(r"(?<![\w'])(?:et al\b\.?|cf\.)", text):
+        take(*m.span(), True)
+    for m in _v2._pattern("according to").finditer(text):
+        a, b = m.span()
+        if not (_v2._at_sentence_start(text, a) or _v2._after_pause(text, a)):
+            continue  # "administered according to the Gospel": in keeping with
+        source = _according_source(text, b, toks)
+        if source:
+            take(a, b, source == "named")  # "according to Dr. Pickering"
+    for m in _v2._pattern("in the words of").finditer(text):
+        a, b = m.span()
+        nxt = text[b:].lstrip()[:1]
+        if nxt.isupper() or _words_after(text, b, 1)[:1] in (["the"], ["one"]):
+            take(a, b, nxt.isupper())  # not "the words of institution"
+    for m in _WORD_RE.finditer(text):
+        a, b = m.span()
+        w = m.group(0)
+        if w.lower() not in _REPORTING_VERBS | _REPORTING_PLURAL or w[0].isupper():
+            continue  # a capital "States" is the noun
+        how = _reports_source(text, a, b, w.lower(), toks)
+        if how:
+            take(a, b, how == "named")
+    return sorted(out)
+
+
+# "according to" names a source only when what follows is one: a person or a
+# named work ("according to Dr. Pickering", "according to the new
+# Constitution", "according to the scriptures"). In keeping with a standard,
+# a plan or a manner ("according to the best of his conscience", "according to
+# the terms", "according to time and opportunity", "according to which") it
+# appeals to no one (OED "according to", sense 1 vs. sense 2; Hyland 1999 on
+# attribution).
+#: Capitalised words after "according to" that are not sources: the
+#: theological "according to the flesh / the Spirit" (Rom. 1:3-4).
+_ACCORDING_NOT_SOURCE = frozenset({"spirit", "flesh"})
+#: Common nouns naming a source only as a body of authoritative writing.
+_ACCORDING_SOURCE_NOUNS = frozenset(
+    SOURCE_NOUNS
+    - {"text", "passage", "verse", "letter", "essay", "survey", "source", "document",
+       "research", "report", "father", "book"}
+)  # fmt: skip
+_DETERMINERS = frozenset({"the", "a", "an", "this", "that", "these", "those"})
+
+
+def _according_source(text: str, b: int, toks) -> str:
+    """ "named", "unnamed" or "" for the object of "according to" at ``b``."""
+    if _words_after(text, b, 1)[:1] and _words_after(text, b, 1)[0] in _POSSESSIVES:
+        return ""  # "according to his kind"
+    to_tok = toks.get(b - 2) if toks is not None else None
+    if to_tok is not None and to_tok.lower_ == "to":
+        obj = next((c for c in to_tok.children if c.dep_ == "pobj"), None)
+        if obj is None or obj.lower_ in _ACCORDING_NOT_SOURCE:
+            return ""
+        if obj.pos_ == "PROPN" and obj.text[:1].isupper():
+            if any(c.lower_ in {"this", "these", "that", "those"} for c in obj.children):
+                return ""
+            if _src3.people_or_doctrine(obj):
+                return "unnamed"  # "according to Christianity": no one named
+            return "named"
+        if obj.lower_ in _ACCORDING_SOURCE_NOUNS:
+            return "unnamed"  # "according to the scriptures": a source, not named
+        return ""
+    # without a parse: the first word after an article must be capitalised
+    m = re.match(
+        r"\s*(?:(?:the|a|an)\s+)?(?:(?:new|old|holy|late|learned)\s+)?([A-Za-z]+)", text[b:]
+    )
+    if not m:
+        return ""
+    word = m.group(1)
+    if word.lower() in _ACCORDING_NOT_SOURCE or word.lower() in _DETERMINERS:
+        return ""
+    if word[:1].isupper():
+        return "unnamed" if _src3.doctrine_word(word) else "named"
+    return "unnamed" if word.lower() in _ACCORDING_SOURCE_NOUNS else ""
+
+
+def _introduces_report(text: str, b: int) -> bool:
+    """What follows a reporting verb introduces the reported words: "that",
+    a quotation, a colon or comma, or "in"/"of" ("Paul says in Romans 5 that")."""
+    rest = text[b:].lstrip()
+    if rest[:1] in {",", ":", '"', "\u201c", "\u2018", "'", "\u2014", "-"}:
+        return True
+    nxt = _words_after(text, b, 1)
+    return bool(nxt) and nxt[0] in {"that", "in", "of", "so"}
+
+
+#: Singular source nouns that pick out one known source ("Scripture
+#: teaches", "the Confession states"); "a study argues" names no one.
+_UNIQUE_SOURCES = frozenset(
+    {
+        "scripture", "bible", "gospel", "confession", "catechism", "creed", "apostle",
+        "psalmist", "prophet", "evangelist", "narrator", "former", "latter",
+    }
+)  # fmt: skip
+
+
+#: The person addressed ("Thou didst maintain, also, that ..."): in a dialogue
+#: the writer reminds the listener what the listener said; no one is cited.
+_ADDRESSEES = frozenset({"thou", "ye", "you"})
+
+
+def _reports_source(text: str, a: int, b: int, w: str, toks) -> str:
+    """ "named" / "unnamed" when the reporting verb at text[a:b] attributes a
+    claim to a source ("Aristotle observes", "critics argue"), else ""."""
+    tok = toks.get(a) if toks is not None else None
+    if _src3.imagined_or_quoted(text, a, tok):
+        return ""  # "if the Antiquarian says", a verb inside a quotation
+    if tok is None:  # without a parse: only after a source noun ("scholars argue")
+        prev = _words_before(text, a, 1)
+        if not prev or prev[0] not in SOURCE_NOUNS:
+            return ""
+        if (w in _REPORTING_VERBS) != (not prev[0].endswith("s") or prev[0] in {"its"}):
+            return ""
+        return "named" if prev[0] in _UNIQUE_SOURCES else "unnamed"
+    if tok.pos_ != "VERB" or tok.tag_ not in {"VBZ", "VBP"}:
+        return ""
+    if _src3.in_a_scene(text, _src3.sentence_start(text, a, tok), a):
+        return ""  # "a moment in The Stranger where ... he explains": a character
+    if not _introduces_report(text, b):
+        return ""  # "God declares the sinner righteous": an act, not a report
+    if (tok.tag_ == "VBZ") != (w in _REPORTING_VERBS):
+        return ""
+    if _src3.relative_on_a_thing(tok) or _src3.shown_by_doing(tok):
+        return ""  # "the things Trump says"; "In sending ..., X demonstrates"
+    subj = _src3.nearest_subject(tok)
+    if subj is None or subj.lower_ in _ADDRESSEES:
+        return ""  # "Thou didst maintain": the listener, not a cited source
+    if subj.lower_ in _src3.WORK_VOICES:
+        return ""  # "the narrator says": a voice inside the work analysed
+    # a lower-case word the parser took for a name ("gender schema") is a
+    # common noun: a concept, judged by the common-noun rules below
+    if subj.pos_ == "PROPN" and subj.text[:1].isupper():
+        if subj.lower_ in {"states"} or _src3.type_of_person(subj, _UNIQUE_SOURCES):
+            return ""  # "the Evolutionist says": a kind of person, not a source
+        return "unnamed" if _src3.people_or_doctrine(subj) else "named"
+    if _src3.type_of_person(subj, _UNIQUE_SOURCES) and subj.lower_ not in SOURCE_NOUNS:
+        return ""  # "the man of science says"
+    if subj.lower_ in SOURCE_NOUNS:
+        if subj.lower_ in _UNIQUE_SOURCES or any(
+            c.pos_ == "PROPN" and c.dep_ in {"compound", "poss"} for c in subj.children
+        ):
+            return "named"
+        return "unnamed"  # "critics argue": a source, but no one in particular
+    if tok.tag_ == "VBP":
+        return ""  # plural: only "scholars argue", "critics contend" (above)
+    if subj.lower_ in _PERSON_PRONOUNS:
+        if _src3.pronoun_unidentified(subj):
+            return ""  # "a physician may tell you ... He distinctly says"
+        if _src3.speaks_of_self(tok, subj):
+            return ""  # "She states that she does not visit": no source cited
+        return "named" if w != "says" else ""  # "he says": usually a speech tag
+    return ""
+
+
+# ── Sources followed by the writer's own comment ─────────────────────────────
+# A source is a quotation or a citation (the definition shown to teachers):
+# an appeal to a source (above), a scripture reference by book, chapter and
+# verse, or a quotation of three or more words introduced by a present-tense
+# reporting verb ("The former provides, that “the Senate ...”"). A
+# capitalised word before a number ("July 1863") is not a citation, and a
+# quoted phrase with no source is not one either.
+
+_BIBLE_BOOKS = (
+    "Genesis|Gen|Exodus|Exod|Ex|Leviticus|Lev|Numbers|Num|Deuteronomy|Deut|Joshua|Josh|"
+    "Judges|Judg|Ruth|Samuel|Sam|Kings|Kgs|Chronicles|Chron|Chr|Ezra|Nehemiah|Neh|Esther|"
+    "Esth|Job|Psalms|Psalm|Pss|Ps|Proverbs|Prov|Ecclesiastes|Eccl|Song|Isaiah|Isa|"
+    "Jeremiah|Jer|Lamentations|Lam|Ezekiel|Ezek|Daniel|Dan|Hosea|Hos|Joel|Amos|Obadiah|"
+    "Obad|Jonah|Micah|Mic|Nahum|Nah|Habakkuk|Hab|Zephaniah|Zeph|Haggai|Hag|Zechariah|"
+    "Zech|Malachi|Mal|Matthew|Matt|Mt|Mark|Mk|Luke|Lk|John|Jn|Acts|Romans|Rom|"
+    "Corinthians|Cor|Galatians|Gal|Ephesians|Eph|Philippians|Phil|Colossians|Col|"
+    "Thessalonians|Thess|Timothy|Tim|Titus|Philemon|Phlm|Hebrews|Heb|James|Jas|Peter|"
+    "Pet|Jude|Revelation|Rev"
+)
+_SCRIPTURE_REF = re.compile(r"\b(?:[1-3]\s?)?(?:" + _BIBLE_BOOKS + r")\.?\s+\d+:\d+")
+_QUOTED = re.compile(r"[\"“]([^\"“”]+)[\"”]")
+_QUOTE_FRAMES = frozenset(
+    _REPORTING_VERBS
+    | {"provides", "reads", "puts", "defines", "describes", "adds", "remarks",
+       "records", "tells", "warns", "speaks", "prays", "commands", "enjoins", "directs"}
+)  # fmt: skip
+_AMBIGUOUS_FRAMES = frozenset({"states", "claims", "notes", "calls", "reads", "puts", "records"})
+
+
+def _sentence_offsets(doc) -> list[tuple[int, int] | None]:
+    """Where each of doc.sentences sits in doc.clean (None if not found)."""
+    out: list[tuple[int, int] | None] = []
+    cursor = 0
+    for s in doc.sentences:
+        i = doc.clean.find(s, cursor)
+        if i == -1:
+            out.append(None)
+            continue
+        out.append((i, i + len(s)))
+        cursor = i + len(s)
+    return out
+
+
+#: A sentence the splitter left joined to the next ("political.--In the
+#: first"): quoting it would show two sentences as one.
+_JOINED_SENTENCES = re.compile(r"[a-z][.!?](?:--|\u2014)\s*[A-Z]")
+_PAREN_REF = re.compile(
+    r"\(\s*(?:see\s+|cf\.\s+)?(?:[1-3]\s?)?(?:" + _BIBLE_BOOKS + r")\.?\s+\d+:\d+"
+)
+
+
+def _citing_sentences_v3(doc) -> list[int]:
+    """Sentences that bring in a source. Under FEATURE_SET=3 the source must be
+    named or quoted (the definition shown to teachers): a named appeal
+    ("Aristotle observes", "according to Dr. Pickering"), a quotation framed by
+    a named speaker, or a scripture reference given with the words quoted or in
+    parentheses. A bare reference line ("Dan. 12:3."), a lead-in whose
+    quotation is missing ("As Whittier says-- ..."), unnamed critics and
+    "according to" meaning "in keeping with" bring in no source."""
+    text = doc.clean
+    toks = _tokens_by_offset(doc)
+    appeals = [(a, b) for a, b, named in _authority_places(doc) if named]
+    citing = []
+    for i, (sent, where) in enumerate(zip(doc.sentences, _sentence_offsets(doc), strict=True)):
+        if (
+            len(_WORD_RE.findall(sent)) < 5
+            or _JOINED_SENTENCES.search(sent)
+            or _src3.broken_sentence(sent)
+        ):
+            continue
+        quoted = any(len(q.split()) >= 3 for q in _QUOTED.findall(sent))
+        if not quoted and _ff.text_v3():
+            # a quotation that opens here and closes in a later sentence
+            spans, still_open = _src3.quotation_spans(sent)
+            quoted = still_open and len(sent[spans[-1][0] :].split()) >= 3
+        if _PAREN_REF.search(sent) or (quoted and _SCRIPTURE_REF.search(sent)):
+            citing.append(i)
+            continue
+        if re.search(r"\bcf\.\s+[A-Z]", sent):
+            citing.append(i)
+            continue
+        if where is None:
+            continue
+        a, b = where
+        if any(a <= s < b and _brings_in(text, a, s, quoted, toks) for s, _ in appeals):
+            citing.append(i)
+            continue
+        if quoted and _has_quote_frame(text, a, b, toks):
+            citing.append(i)
+    return citing
+
+
+#: "..., as Dante says, ...": a name dropped in passing inside the writer's
+#: own sentence; "All that Shakspeare says of the king", "what she says":
+#: the source's words as a whole, not one claim brought in.
+_IN_PASSING = re.compile(r"[,;(\u2014-]\s*as\s+(?:[A-Z][\w.'\u2019-]*\s+){1,4}$")
+_ALL_HE_SAYS = re.compile(
+    r"\b(?i:what|all\s+that|whatever|everything\s+that)\s+(?:[A-Z][\w.'\u2019-]*\s+){0,3}"
+    r"(?:(?:he|she|they)\s+)?$"
+)
+
+
+#: "Thou didst maintain": in a dialogue, the writer reminds the listener what
+#: the listener said; no source is named.
+_ADDRESSED = re.compile(r"\b(?:thou|ye|you)\s+(?:\w+\s+){0,2}$", re.IGNORECASE)
+
+
+def _allusion(text: str, a: int, s: int) -> bool:
+    """The appeal at ``s`` (in a sentence starting at ``a`` that quotes
+    nothing) only alludes to a source. Owner decision 2026-12-08
+    (labelling_brief.md, decision 5): an allusion with no quotation is not a
+    place. Swales (1990, ch. 7) counts a citation where a source is brought
+    in as the origin of a claim; a name in passing brings in none."""
+    before = text[max(a, s - 80) : s]
+    return bool(
+        _IN_PASSING.search(before) or _ALL_HE_SAYS.search(before) or _ADDRESSED.search(before)
+    )
+
+
+def _brings_in(text: str, a: int, s: int, quoted: bool, toks) -> bool:
+    """The named appeal at ``s`` (in a sentence starting at ``a``) brings a
+    source into the sentence. Not: an allusion with no quotation (above); a
+    source known only as "he"/"she" with no quotation, since the sentence
+    then names no one and quotes nothing ("He argues that many people will
+    buy insurance": decision 5, a sentence with no named or quoted source
+    is not a place); a source that reports the writer's own experience
+    ("According to Jane, we were visibly shaking")."""
+    if not quoted and _allusion(text, a, s):
+        return False
+    tok = toks.get(s) if toks is not None else None
+    if tok is None:
+        return True
+    if not quoted and tok.pos_ == "VERB" and _src3.pronoun_speaker(tok):
+        return False
+    return not _src3.reports_the_writer(tok)
+
+
+def _has_quote_frame(text: str, a: int, b: int, toks) -> bool:
+    """A present-tense reporting verb in text[a:b] with a named speaker ("The
+    former provides", "says Lotze"); "the soul says" frames no source."""
+    for m in _WORD_RE.finditer(text, a, b):
+        w = m.group(0).lower()
+        if w not in _QUOTE_FRAMES:
+            continue
+        tok = toks.get(m.start()) if toks is not None else None
+        if _src3.imagined_or_quoted(text, m.start(), tok):
+            continue  # "If Cinderella says", "It is possible that God says"
+        if tok is None:
+            prev = _words_before(text, m.start(), 1)
+            before = text[max(a, m.start() - 40) : m.start()].split()
+            if w not in _AMBIGUOUS_FRAMES and (
+                (prev and prev[0] in _PERSON_PRONOUNS)
+                or (before and before[-1][:1].isupper() and len(before) > 1)
+            ):
+                return True
+        elif tok.tag_ == "VBZ":
+            subj = _src3.nearest_subject(tok)
+            if subj is None:  # "Augsburg Confession Article II defines": misparsed name
+                subj = next(
+                    (c for c in tok.lefts if c.dep_ == "compound" and c.pos_ == "PROPN"), None
+                )
+            if subj is None:
+                continue
+            if subj.pos_ == "PROPN" and not (
+                _src3.type_of_person(subj, _UNIQUE_SOURCES) or _src3.people_or_doctrine(subj)
+            ):
+                return True
+            if subj.lower_ in _PERSON_PRONOUNS and not _src3.pronoun_unidentified(subj):
+                return True
+            if subj.lower_ in _UNIQUE_SOURCES:
+                return True
+    return False
+
+
+def quotes_and_cites_share_v3(doc) -> float:
+    """source_integration_style under FEATURE_SET=3: the share of sentences
+    that quote or name a source (``_citing_sentences_v3``).
+
+    Owner decision 2026-12-10: the habit is renamed "quotes and cites
+    sources" and counts what it counts well. The strict reading (a source
+    followed by the writer's own comment on it, decision of 2026-12-08) did
+    not reach 72% on new papers in three rounds; finding the citing sentence
+    itself is the part the rules do reliably. A paper with no sentences reads
+    0.0, as a paper that cites nothing does."""
+    sents = doc.sentences
+    if not sents:
+        return 0.0
+    return len(_source_integration_parts_v3(doc)[0]) / len(sents)
+
+
+def _source_integration_parts_v3(doc) -> tuple[list[int], list[int]]:
+    """_source_integration_parts under FEATURE_SET=3: citing sentences by the
+    rule above, and of those the ones the writer then comments on (see
+    source_integration_places_v3). A story told with dialogue
+    (``sources_v3.reads_as_a_story``) has none: its quoted speakers are
+    characters, not sources, as for appeal_to_authority_density (both
+    labellers, items_fs3_quotes: every place marked in a novel was a
+    character speaking)."""
+    if _src3.reads_as_a_story(doc):
+        return [], []
+    places = source_integration_places_v3(doc)
+    return _citing_sentences_v3(doc), [first for first, _ in places]
+
+
+# ── The writer's own comment after a source ──────────────────────────────────
+# Owner decision 2026-12-08 (labelling_brief.md, decision 5): a place counts
+# only where the writer brings a source in AND then comments on it in their
+# own words. Research basis, in plain words:
+# * Petric (2007) and Swales (1990, ch. 7): integrating a source means the
+#   writer does something with it after citing it (explains it, applies it,
+#   agrees or disagrees, draws a conclusion), not just reports it.
+# * Hyland (1999, "Academic attribution"): a reporting verb whose subject is
+#   the cited author ("he says", "he gives", "he proceeds") hands the floor to
+#   the source, so a clause opening that way is still the source talking.
+# * Hyland (2005, "Metadiscourse"): the writer's own voice shows in self
+#   mention (I, we, our), attitude and booster words (surely, mistaken, true),
+#   and in pointers back to what was cited (this, such, "his words").
+#   Halliday & Hasan (1976): "this"/"such" and "so"/"thus"/"therefore" tie
+#   a sentence back to the one before, which is how a comment attaches.
+# A comment sits after the source: either in the same sentence, after the
+# quotation or after a semicolon ("Christ says, “...”; and our business
+# is just to lift up Christ"), or in the next sentence. Words inside a
+# quotation are the source's, never the writer's comment.
+
+#: Verbs that report what a source says or does with words (Hyland 1999),
+#: with the continuing ones ("he proceeds", "he goes on", "he dwells upon").
+_SOURCE_REPORTS_V3 = frozenset(
+    _QUOTE_FRAMES
+    | {
+        "say", "said", "thinks", "thought", "gives", "gave", "added", "continues",
+        "continued", "proceeds", "proceeded", "goes", "went", "told", "wrote", "stated",
+        "declared", "observed", "remarked", "maintained", "insisted", "described", "spoke",
+        "holds", "held", "believes", "believed", "taught", "affirmed", "noted", "asserted",
+        "claimed", "suggested", "argued", "explained", "points", "pointed", "dwells",
+        "dwelt", "mentions", "mentioned", "quotes", "quoted", "cites", "cited", "called",
+        "replies", "replied", "answers", "answered", "asks", "asked", "urges", "urged",
+        "warned", "concluded", "shows", "showed", "demonstrated", "provided", "directed",
+        "defined", "recorded", "informs", "informed", "assures", "assured", "reminds",
+        "reminded", "exhorts", "exhorted", "begins", "began", "ends", "ended", "repeats",
+        "repeated", "lays", "laid", "considers", "considered", "regards", "regarded",
+        "reckons", "supposes", "supposed", "allows", "allowed", "admits", "admitted",
+        "denies", "denied", "grants", "granted", "represents", "represented", "compares",
+        "compared", "ascribes", "attributes", "traces", "relates", "related", "narrates",
+        "recounts", "notices", "noticed", "touches", "touched",
+        # what a study or a book does with its claims ("Sinfield's history makes
+        # the further distinction", "the report found")
+        "makes", "made", "draws", "drew", "offers", "offered", "presents", "presented",
+        "proposes", "proposed", "posits", "posited", "finds", "found", "reports", "reported",
+    }
+)  # fmt: skip
+#: Words that may come before the subject of a clause that still reports the
+#: source ("and accordingly he thinks", "then he explains").
+_REPORT_LEADS_V3 = (
+    r"(?:(?:and|but|or|then|so|thus|accordingly|again|further|also|now|later|elsewhere"
+    r"|afterwards|moreover|furthermore|here|there|finally|lastly"
+    r"|therefore|hence|consequently|similarly|likewise|however|additionally|in\s+addition"
+    r"|(?:after|in|on|of|at|from|with|for|to)\s+(?:this|that|these|those|it|which|another"
+    r"\s+\w+|the\s+\w+|his\s+\w+|her\s+\w+|their\s+\w+))\s*,?\s+)*"
+)
+_SOURCE_NOUN_SUBJECT = (
+    r"the\s+(?:author|apostle|prophet|psalmist|poet|evangelist"
+    r"|preacher|speaker|text|passage|verse|book|confession|catechism|creed|scripture"
+    r"|bible|gospel|saint|doctor|professor|investigator|traveller|traveler|historian"
+    r"|philosopher|lord)"
+    # a study or a report the writer cites, also pointed back to ("This report
+    # went on to say"); "This verse shows" stays the writer reading the verse
+    r"|(?:the|this|that|these|those)\s+(?:report|reports|article|study|studies|survey"
+    r"|researchers?|scholars?|critics?|authors|organi[sz]ation|website)"
+)
+#: A clause opening on the source as subject with a reporting verb, up to three
+#: words apart ("he distinctly says", "the apostle then adds").
+_SOURCE_REPORT_OPENING = re.compile(
+    r"^(?i:" + _REPORT_LEADS_V3 + r")(?P<subj>(?i:he|she|they|it|" + _SOURCE_NOUN_SUBJECT
+    + r")|[A-Z][\w.'\u2019-]*(?:\s+[A-Z][\w.'\u2019-]*){0,3})"
+    r"(?P<mid>(?:\s+[a-z]+){0,3}?)\s+(?P<verb>"
+    + "|".join(sorted(_SOURCE_REPORTS_V3, key=len, reverse=True))
+    + r")\b"
+)  # fmt: skip
+#: A clause that carries on the source's indirect speech ("Bunyan says that it
+#: is steep; but that it is fruitful") or opens on the verb ("adds he").
+_REPORT_CONTINUES = re.compile(r"^(?:(?:and|but|or)\s+)?that\b", re.IGNORECASE)
+#: "as he maintains" inside a clause: the clause is the source's view.
+_AS_HE_SAYS = re.compile(
+    r"\bas\s+(?:he|she|they|[A-Z][\w.'\u2019-]*(?:\s+[A-Z][\w.'\u2019-]*){0,2})"
+    r"(?:\s+[a-z]+)?\s+([a-z]+)\b"
+)
+#: Capitalised words that cannot be the source's name as a subject.
+_NOT_A_NAME = frozenset(
+    {"this", "these", "that", "those", "such", "here", "there", "it", "i", "we", "the",
+     "a", "an", "thus", "so", "but", "and", "or", "yet", "then", "later", "now", "what",
+     "which", "who", "how", "why", "when", "where", "our", "my", "you", "one", "all",
+     "no", "not", "if", "in", "on", "at", "of", "to", "for", "by", "with", "as"}
+)  # fmt: skip
+#: Self mention (Hyland 2005): the writer speaking. "I" only in capitals.
+#: "us" only in lower case or as "Us": "the US" is the country.
+_SELF_MENTION = re.compile(r"\bI\b|\b(?i:we|our|ours|ourselves|me|my|mine|myself)\b|\b(?:us|Us)\b")
+#: A pointer back to what was cited (Halliday & Hasan 1976 reference and
+#: conjunction): "this", "these", "such", "here", "thus", "therefore", "hence",
+#: and "so" only where it opens a clause ("so depressed that" is degree).
+_BACK_REFERENCE = re.compile(
+    r"^\W*(?:this|these|such)\b"
+    r"|\b(?:this|these|such)\s+(?!(?:is|are|was|were|be|been|being|has|have|had|may|might"
+    r"|can|could|will|would|shall|should|must|do|does|did|that|as)\b)[a-z]"
+    r"|\b(?:here|thus|therefore|hence|consequently|because|in other words"
+    r"|that is to say|that is why|which is why|i\.\s?e\.)\b"
+    r"|(?:^|[;:,]\s*)(?:and\s+)?so\b",
+    re.IGNORECASE,
+)
+#: The cited words named as such ("his observations", "the words").
+_CITED_WORDS = re.compile(
+    r"\b(?:his|her|their|its|the|this|that|these|those|such)\s+(?:\w+\s+)?"
+    r"(?:words?|views?|point|observations?|arguments?|claims?|meaning|remarks?|statements?"
+    r"|sayings?|teaching|doctrine|position|account|testimony|language|phrase|definition"
+    r"|thought|idea|principle|maxim|advice|counsel|answer|reply|description|conclusions?"
+    r"|sentence|expression|metaphor|image|lesson|verdict|opinion|judgment|judgement)\b",
+    re.IGNORECASE,
+)
+#: Attitude markers and boosters (Hyland 2005): the writer judging.
+_WRITER_JUDGES = re.compile(
+    r"\b(?:surely|obviously|plainly|clearly|evidently|certainly|indeed|of course|true|truly"
+    r"|false|falsely|wrong|wrongly|rightly|mistaken|mistake|error|misstatement"
+    r"|contradiction|absurd|absurdity|nonsense|wise|wisely|foolish|important|significant"
+    r"|remarkable|striking|admirable|excellent|profound|valid|correct|incorrect|fair|unfair"
+    r"|strange|curious|interesting|unfortunately|fortunately|justly|confirms?|confirmed"
+    r"|agree|agrees|disagree|doubt|doubtless|undoubtedly)\b",
+    re.IGNORECASE,
+)
+
+
+#: Where one clause of the writer's ends and the next begins: a semicolon, a
+#: colon or a long dash.
+_CLAUSE_BREAK = re.compile(r"\s*(?:[;:]|\u2014|--)\s*")
+
+
+def _writer_voice(clause: str) -> bool:
+    """The clause shows the writer speaking: self mention, a pointer back to
+    the source, the cited words named, or a judgment (Hyland 2005)."""
+    return bool(
+        _SELF_MENTION.search(clause)
+        or _BACK_REFERENCE.search(clause)
+        or _CITED_WORDS.search(clause)
+        or _WRITER_JUDGES.search(clause)
+    )
+
+
+def _reports_the_source(clause: str, names: frozenset) -> bool:
+    """The clause is the source still talking: its subject is the source
+    (he, she, they, the author, a name from the citing sentence) with a
+    reporting verb (Hyland 1999), or it carries on the source's "that" clause."""
+    s = clause.lstrip(" \t\n,;:.!?)]}\u2014-\u2013\"'“”‘’")
+    s = re.sub(r"^\(?\d{1,3}\)\s*", "", s)  # a note number left after a quotation: "(14) And he"
+    if _REPORT_CONTINUES.match(s):
+        return True
+    first = _WORD_RE.match(s)
+    if first and first.group(0).lower() in _SOURCE_REPORTS_V3:
+        return True  # "adds he", "says the apostle"
+    m = _SOURCE_REPORT_OPENING.match(s)
+    if not m:
+        return False
+    subj = m.group("subj")
+    if subj[:1].isupper() and subj.split()[0].lower() not in {"he", "she", "they", "it"}:
+        if not re.match(r"(?i)(?:the|this|that|these|those)\s", subj):
+            # "Sinfield's history": the name with its possessive ending
+            words = [re.sub(r"['\u2019]s$", "", w) for w in subj.split()]
+            bare = {re.sub(r"['\u2019]s$", "", n) for n in names}
+            if words[0].lower() in _NOT_A_NAME or not any(w in bare for w in words):
+                return False  # "This shows", "Later botanists confirm"
+    return not any(w in {"i", "we"} for w in m.group("mid").lower().split())
+
+
+def _content_words(text: str) -> int:
+    return sum(1 for w in _tokenize(text) if w.lower() not in STOP_WORDS and len(w) > 3)
+
+
+#: A lead-in to the next quotation ("Let me quote from some typical cases"):
+#: the writer brings in another source rather than commenting on this one.
+_ANNOUNCES_QUOTE = re.compile(
+    r"\b(?:let\s+(?:me|us)|I\s+(?:will|shall|now|may))\s+(?:quote|cite|give|read|turn)\b"
+    r"|\bas\s+follows\b",
+    re.IGNORECASE,
+)
+
+
+_PRONOUNS_3 = frozenset({"he", "she", "they", "it"})
+
+
+def _another_source(clause: str) -> bool:
+    """The clause opens on a named source of its own with a reporting verb
+    ("York aptly offers a missiological understanding"): the writer has
+    moved on to another source, so the clause is that source's report."""
+    s = clause.lstrip(" \t\n,;:.!?)]}\u2014-\u2013\"'“”‘’")
+    m = _SOURCE_REPORT_OPENING.match(s)
+    if not m:
+        return False
+    first = m.group("subj").split()[0]
+    # a name, not a capitalised opening word ("While it may be said")
+    return first[:1].isupper() and first.lower() not in _NOT_A_NAME | STOP_WORDS | _PRONOUNS_3
+
+
+def _writer_comment(text: str, names: frozenset, min_words: int, source: str = "") -> bool:
+    """``text`` (quotations already removed) holds a clause that is the
+    writer's own comment: not the source still talking, not another source,
+    not a lead-in to the next quotation, with ``min_words`` content words, and
+    with a plain sign of the writer's own voice (round 6: accepted only on
+    such a sign, ``sources_v3.plain_writer_voice``). ``source`` is the citing
+    sentence."""
+    for clause in re.split(_CLAUSE_BREAK, text):
+        if _content_words(clause) < min_words or _reports_the_source(clause, names):
+            continue
+        if _ANNOUNCES_QUOTE.search(clause) or _another_source(clause):
+            continue
+        if _src3.plain_writer_voice(clause, source) or _src3.reading_here(
+            clause, _SOURCE_REPORTS_V3
+        ):
+            return True
+    return False
+
+
+def _without_quotations(text: str, spans: list[tuple[int, int]]) -> list[str]:
+    """The pieces of ``text`` outside its quotations, in order."""
+    out, cursor = [], 0
+    for a, b in spans:
+        out.append(text[cursor:a])
+        cursor = b
+    out.append(text[cursor:])
+    return out
+
+
+def _is_frame(piece: str) -> bool:
+    """A piece between two quotations that only says who is speaking
+    (", says Saint Teresa,", ", he says elsewhere,")."""
+    words = _WORD_RE.findall(piece)
+    return (
+        0 < len(words) <= 8
+        and ";" not in piece
+        and any(w.lower() in _SOURCE_REPORTS_V3 for w in words)
+    )
+
+
+def _source_names(sentence: str) -> frozenset:
+    """Capitalised words of the citing sentence: the source's name, if named."""
+    return frozenset(
+        w for w in re.findall(r"[A-Z][\w'’-]*", sentence) if w.lower() not in _NOT_A_NAME
+    )
+
+
+#: A clause that brings the source in: a reporting verb or "according to".
+_BRINGS_SOURCE = re.compile(
+    r"\b(?i:according\s+to|as\s+\w+\s+by)\b|\b(?:"
+    + "|".join(sorted(_SOURCE_REPORTS_V3, key=len, reverse=True))
+    + r")\b"
+)
+
+
+def _comment_in_sentence(sentence: str, names: frozenset) -> bool:
+    """The writer comments on the source in the citing sentence itself, after
+    it: after a quotation ("..., “All chairs are quite different,” he
+    utters not merely a misstatement"), or, with no quotation, after a
+    semicolon or colon ("Marcus Aurelius insists upon small things; it is
+    because he has not hate or love enough")."""
+    if _src3.attribution_at_end(sentence):
+        return False  # "..., according to the Foundation.": all the source's
+    spans, _ = _src3.quotation_spans(sentence)
+    spans = [(a, b) for a, b in spans if len(sentence[a:b].split()) >= 1]
+    if spans:
+        pieces = _without_quotations(sentence, spans)[1:]  # after the first quotation
+        tail = " ".join(p for p in pieces if not _is_frame(p))
+        # the source is what runs up to the end of its last quotation
+        return _writer_comment(tail, names, 2, sentence[: spans[-1][1]])
+    # with no quotation: the clauses after the one that brings the source in,
+    # past a semicolon, a colon or a dash ("His tendency to rely on memory, a
+    # dash, Ignazio notes that ..., a dash, make it difficult for him to admit
+    # that he might be wrong")
+    clauses = re.split(_CLAUSE_BREAK, sentence)
+    for i, clause in enumerate(clauses[:-1]):
+        if _BRINGS_SOURCE.search(clause):
+            source = " ".join(clauses[: i + 1])
+            return _writer_comment(" ; ".join(clauses[i + 1 :]), names, 3, source)
+    return False
+
+
+def _comment_in_next(sentence: str, nxt: str, names: frozenset) -> bool:
+    """The next sentence is the writer's own comment on the source: not the
+    source's words (a quotation still open, or a sentence that opens on a
+    quotation mark), not the source still talking, and in the writer's voice."""
+    if _src3.quotation_spans(sentence)[1]:
+        return False  # the quotation runs on: the next sentence is still the source's
+    if nxt.lstrip()[:1] in "\"“‘'":
+        return False
+    spans, _ = _src3.quotation_spans(nxt)
+    own = " ".join(_without_quotations(nxt, spans))
+    first = re.split(_CLAUSE_BREAK, own, maxsplit=1)[0]
+    if _reports_the_source(first, names) or _src3.pronoun_for_the_source(first):
+        return False  # "And he gives a large number of examples"; "It pushes us"
+    return _content_words(own) >= 4 and _writer_comment(own, names, 2, sentence)
+
+
+_CONCESSIVE_MARKS = frozenset({"although", "though", "while", "whereas"})
+
+
+def _comment_after_concession(doc, where, toks) -> bool:
+    """ "Although, according to Fanon, violence is the key to decolonization,
+    its true importance is questionable": the source sits in a concessive
+    clause and the writer's own main clause answers it (Halliday & Hasan
+    1976, concessive conjunction; Hyland 2005 on the writer conceding a
+    source's point before taking a position). The main clause after the
+    concessive one is judged as a comment."""
+    if toks is None or where is None:
+        return False
+    a, b = where
+    first = toks.get(a)
+    if first is None:
+        return False
+    mark = first
+    if first.lower_ == "even" and first.i + 1 < len(first.doc):
+        mark = first.doc[first.i + 1]
+    if mark.lower_ not in _CONCESSIVE_MARKS or mark.dep_ != "mark" or mark.head.dep_ != "advcl":
+        return False
+    sub = list(mark.head.subtree)
+    end = sub[-1].idx + len(sub[-1].text)
+    if end >= b or not _BRINGS_SOURCE.search(doc.clean[a:end]):
+        return False
+    tail = doc.clean[end:b]
+    return _writer_comment(tail, _source_names(doc.clean[a:end]), 3, doc.clean[a:b])
+
+
+#: How many sentences a quotation may run on past the citing sentence before
+#: the run is taken as an unclosed mark rather than a block quotation.
+_QUOTATION_RUNS_ON_MAX = 8
+
+
+def source_integration_places_v3(doc) -> list[tuple[int, int]]:
+    """(citing sentence, last sentence of its comment) for each source the
+    writer comments on, as sentence indices. The source runs on to the
+    sentence where its quotation closes (a block quotation of several
+    sentences is one source); the comment is either in that sentence after
+    the quotation, or the sentence after it. A teacher shown a place should
+    see both the source and the comment, so the place covers both."""
+    sents = doc.sentences
+    citing_list = _citing_sentences_v3(doc)
+    citing = set(citing_list)
+    offsets = _sentence_offsets(doc)
+    toks = _tokens_by_offset(doc)
+    places = []
+    for idx in citing_list:
+        if _src3.unmarked_block_quote(sents[idx], _SOURCE_REPORTS_V3):
+            continue  # "Grossman writes: Grendal fights ...": unmarked words
+        names = _source_names(sents[idx])
+        last, source = idx, sents[idx]
+        while (
+            _src3.quotation_spans(source)[1]
+            and last + 1 < len(sents)
+            and last - idx < _QUOTATION_RUNS_ON_MAX
+            and (last + 1) not in citing
+        ):
+            last += 1
+            source = source + " " + sents[last]
+        if _comment_in_sentence(source, names) or (
+            last == idx and _comment_after_concession(doc, offsets[idx], toks)
+        ):
+            places.append((idx, last))
+        elif (
+            last + 1 < len(sents)
+            and (last + 1) not in citing
+            and _comment_in_next(source, sents[last + 1], names)
+        ):
+            places.append((idx, last + 1))
+    return places
+
+
+# ── Contrast and concession at the opening of a sentence ─────────────────────
+# Halliday & Hasan (1976, ch. 5) adversative and concessive conjunction links a
+# sentence to what came before, so the word must open the sentence (or be set
+# off by commas near its start: "It should be noted, however, that ..."). A
+# "but" inside a sentence ("not regulations but descriptions") contrasts two
+# phrases, and an enumerating "But lastly", a temporal "while a slave" and
+# "yet" meaning "still" or "once more" set up no contrast.
+
+_CONTRAST_START = (
+    "however", "nevertheless", "nonetheless", "yet", "but", "although", "though",
+    "even though", "while", "whilst", "whereas", "despite", "in spite of", "granted",
+    "admittedly", "notwithstanding", "on the other hand", "in contrast", "by contrast",
+    "conversely", "on the contrary", "even so", "all the same",
+)  # fmt: skip
+_CONTRAST_START_RE = re.compile(
+    r"^(?:and\s*,?\s+)?("
+    + "|".join(
+        re.escape(p).replace(r"\ ", r"\s+") for p in sorted(_CONTRAST_START, key=len, reverse=True)
+    )
+    + r"|still(?=\s*,)|instead(?=\s*,))(?![\w'])",
+    re.IGNORECASE,
+)
+_CONTRAST_SET_OFF = re.compile(
+    r",\s*(however|nevertheless|nonetheless|though|notwithstanding|admittedly)\s*[,;]",
+    re.IGNORECASE,
+)
+_OBJECTION_FRAMES = (
+    "it might be objected", "one might argue", "some would argue", "critics contend",
+    "it could be said", "one could argue", "it may be objected", "some may argue",
+)  # fmt: skip
+_BUT_ENUMERATING = frozenset(
+    {"lastly", "first", "firstly", "secondly", "thirdly", "finally", "further",
+     "furthermore", "moreover", "besides", "again", "also"}
+)  # fmt: skip
+_YET_NOT_CONTRAST = frozenset({"once", "again", "more", "another", "further", "also"})
+_WHILE_TEMPORAL = frozenset(
+    {"a", "an", "yet", "still", "young", "here", "there", "in", "at", "on", "with", "under"}
+)
+_CONCESSION_CUES = re.compile(
+    r"\b(may|might|could be|of course|certainly|to be sure|it is true|no doubt|admittedly"
+    r"|granted)\b",
+    re.IGNORECASE,
+)
+
+
+#: "Whilst the Parliaments existed", "While thus engaged": time, not contrast.
+_WHILE_PAST_STATE = frozenset(
+    {"was", "were", "existed", "lived", "remained", "stayed", "continued", "lasted", "thus", "so"}
+)
+
+
+def _opens_with_contrast_v3(sentence: str) -> bool:
+    if not re.search(r"[.!?:;][\"'”’)\]_*]*\s*$", sentence) or _JOINED_SENTENCES.search(sentence):
+        return False  # a fragment or two sentences joined: not one whole sentence
+    s = sentence.lstrip(" \"'\u201c\u2018([\u2014-")
+    m = _CONTRAST_START_RE.match(s)
+    if m:
+        word = re.sub(r"\s+", " ", m.group(1).lower())
+        nxt = _words_after(s, m.end(), 1)
+        nxt = nxt[0] if nxt else ""
+        if word == "but" and nxt in _BUT_ENUMERATING:
+            return False  # "But lastly": the next point in a list
+        if word == "yet" and nxt in _YET_NOT_CONTRAST:
+            return False  # "And yet once more"
+        if word in {"while", "whilst"} and (nxt in _WHILE_TEMPORAL or nxt.endswith("ing")):
+            return False  # "while a slave", "while walking": time
+        if word in {"while", "whilst"}:
+            clause = re.split(r"[,;:]", s[m.end() :], maxsplit=1)[0]
+            cw = _WORD_RE.findall(clause.lower())
+            if any(w in _WHILE_PAST_STATE for w in cw[:5]) and not ({"true", "not"} & set(cw)):
+                return False  # "Whilst the Parliaments existed": while = during the time
+        return True
+    words = list(re.finditer(r"\S+", s))
+    head = s[: words[min(len(words), 8) - 1].end()] if words else ""
+    if _CONTRAST_SET_OFF.search(head):
+        return True
+    six = " ".join(_tokenize(s)[:6]).lower()
+    if any(re.search(r"\b" + re.escape(p) + r"\b", six) for p in _OBJECTION_FRAMES):
+        return True
+    head10 = s[: words[min(len(words), 10) - 1].end()] if words else ""
+    but = re.search(r",\s+but\b", head10, re.IGNORECASE)
+    return bool(but and _CONCESSION_CUES.search(s[: but.start()]))  # "X may be ..., but"
+
+
+# ── Commands to the reader ───────────────────────────────────────────────────
+# An imperative has a base-form verb and no subject (Biber et al. 1999,
+# §3.13.3; Quirk et al. 1985, §11.24). Under FEATURE_SET=3 the verb is found by
+# the spaCy parse, not a fixed list (habit audit 2026-12-10: the list missed
+# "Start from liberty, and make the rule prove itself."): the sentence opens
+# with a base-form verb (tag VB), optionally after "Please", "Do not",
+# "Don't" or "Never", and that verb has no subject of its own and is not
+# itself a subject or modifier ("Read more books is what he said" opens with
+# a clause that is the subject; "Love is patient" opens with a noun). The verb
+# heads the sentence (ROOT) or a clause the parser hung under a later one
+# (advcl, ccomp: "Come, of course, if in your own judgment it is safe").
+# "See Jowett, vol. iii., p. 448" is a citation, not a command.
+
+#: Dependency roles an opening verb may hold and still head a command.
+_IMPERATIVE_HEAD_DEPS = frozenset({"ROOT", "advcl", "ccomp"})
+#: A subject of the opening verb: then it is not a command ("Be it so").
+_SUBJECT_DEPS = frozenset({"nsubj", "nsubjpass", "csubj", "csubjpass", "expl"})
+#: A finite verb or modal straight after the opening word: that word is its
+#: subject, not a command ("Love is patient", "Swinburne himself might").
+_FINITE_TAGS = frozenset({"MD", "VBZ", "VBD", "VBP"})
+#: "Do not" / "Don't" before the verb of a negative command.
+_NEGATIVE_OPENERS = frozenset({"not", "n't", "n\u2019t"})
+#: "Let X ..., and we should be at peace": "let" meaning "if" (Quirk et al.
+#: 1985, §15.30 on imperative-like conditions).
+_LET_CONDITION = re.compile(
+    r"[,;]\s*(?:and|then)\s+(?:we|you|it|they|he|she|i|there)\s+(?:should|would|shall|will|must|might)\b",
+    re.IGNORECASE,
+)
+
+
+@lru_cache(maxsize=4096)
+def _opening_verb(sentence: str) -> tuple[bool, str]:
+    """(the sentence opens with a command verb, the tag of its first word),
+    by the spaCy parse of a sentence with its white space already collapsed
+    (cached: the extractor and the evidence page ask about the same
+    sentences). (False, "") without spaCy: prefer not counting."""
+    from .tier5 import _get_nlp  # deferred, as in TextDoc.spacy_doc
+
+    nlp = _get_nlp()
+    if nlp == "unavailable":
+        return False, ""
+    toks = list(nlp(sentence))
+    i = 0
+    first = toks[0].lower_
+    if first in {"please", "never"}:
+        i = 1  # "Please read the notes.", "Never ban the game."
+    elif first == "do" and len(toks) > 1 and toks[1].lower_ in _NEGATIVE_OPENERS:
+        i = 2  # "Do not ban the game.", "Don't ban the game."
+    verb = toks[min(i, len(toks) - 1)]
+    if verb.tag_ != "VB" or verb.dep_ not in _IMPERATIVE_HEAD_DEPS:
+        return False, toks[0].tag_
+    after = [t for t in toks[i + 1 : i + 3] if not t.is_punct]
+    if after and after[0].lower_.endswith(("self", "selves")):
+        after = after[1:]  # "Swinburne himself might ...": look past the reflexive
+    if after and after[0].tag_ in _FINITE_TAGS:
+        return False, toks[0].tag_  # "Love is patient": a noun subject and its verb
+    # "Let us go", "Let the pamphlet be bought": spaCy can give "let" the
+    # subject of the verb after it; the command is "let", so that is allowed.
+    has_subject = any(c.dep_ in _SUBJECT_DEPS for c in verb.children)
+    return verb.lower_ == "let" or not has_subject, toks[0].tag_
+
+
+def _is_imperative_v3(sentence: str) -> bool:
+    if not re.match(r"\s*[A-Za-z]", sentence):
+        return False  # opens with a quotation mark, a number or a list marker
+    s = sentence.strip()
+    if re.search(r"\?[\"'”’)\]]*$", s):
+        return False  # a question
+    if not re.search(r"[.!;:][\"'”’)\]_*]*$", s):
+        return False  # no closing mark: a heading or a list line
+    words = re.findall(r"[A-Za-z]+(?:['’][A-Za-z]+)?", s)
+    if re.search(r"[\"”’]\s*$", s) and not re.search(r"[“\"]", s[:-1].rstrip()):
+        return False  # "Let me see you try it.”": the close of a character's speech
+    first = words[0].lower()
+    second = words[1].lower() if len(words) > 1 else ""
+    if first == "let":
+        if second == "me":
+            return False  # "Let me begin by ...": the writer announcing a move
+        if second != "us" and (
+            "but" in [w.lower() for w in words[2:6]] or _LET_CONDITION.search(s)
+        ):
+            return False  # "Let the noble teachers but dissent, it is no matter"
+    if first == "cf":
+        return False  # "Cf. Miss Collet in ...": a pointer to a source
+    if (
+        first == "see"
+        and second
+        and re.search(r"\d", s)
+        and (words[1][0].isupper() or second in {"also", "p", "pp", "vol", "ch"})
+    ):
+        return False  # "See Jowett, vol. iii., p. 448": a citation
+    flat = " ".join(s.split())
+    command, first_tag = _opening_verb(flat)
+    if command:
+        return True
+    # The tagger often reads a capitalised first word as a noun ("Follow law,
+    # and ..." tagged as a noun), so a sentence it did not read as a command
+    # is read again with that word in lower case, unless the word was read
+    # as a name ("Baudelaire, like Flaubert, ..."), which lower case would
+    # turn into a verb. A sentence set all in capitals ("LET US DEAL WITH
+    # CAUSES.") is read in lower case throughout.
+    if flat.isupper():
+        return _opening_verb(flat.lower())[0]
+    if first_tag in {"NNP", "NNPS"}:
+        return False
+    return _opening_verb(flat[0].lower() + flat[1:])[0]
 
 
 # ── Public extraction function ───────────────────────────────────────────────

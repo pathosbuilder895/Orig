@@ -14,6 +14,7 @@ import logging
 import math
 from collections import Counter
 
+from . import feature_flags as _ff
 from .tier1 import TextDoc
 
 log = logging.getLogger(__name__)
@@ -106,11 +107,159 @@ def _get_dep_depths(doc: TextDoc) -> list[int] | None:
     return depths
 
 
+# ── FEATURE_SET=3 helpers ───────────────────────────────────────────────────
+#
+# Under fs3 every Tier-5 habit counts WORDS as the writer typed them, not
+# spaCy tokens: punctuation, symbols and spaces are not words, and the pieces
+# spaCy splits a contraction into ("do" + "n't", "it" + "'s") are one word,
+# as TextDoc.words counts them under fs3. With FEATURE_SET unset, 1 or 2
+# nothing here runs.
+
+
+def _is_word(token) -> bool:
+    """A spaCy token that is a word as typed: it holds a letter and is not
+    the clitic half of a contraction ("n't", "'s", "'ll", "’re" ...)."""
+    text = token.text
+    if not any(c.isalpha() for c in text):
+        return False
+    if text[0] in "'\u2019" or text.lower() in ("n't", "n\u2019t"):
+        return False
+    return True
+
+
+def _sentences_v3(spacy_doc) -> list:
+    """spaCy sentences holding at least 3 words. Shorter "sentences" are
+    headings, page lines and stray fragments the parser cut off ("Chapter 2",
+    "Introduction"), not sentences the writer built."""
+    return [s for s in spacy_doc.sents if sum(1 for t in s if _is_word(t)) >= 3]
+
+
+#: Size of one equal piece for the fs3 grammar-pattern entropies, counted in
+#: tag n-grams. A plug-in entropy rises with the amount of text it is
+#: measured on (a 300-word paper reads about 1 bit "less varied" in POS
+#: trigrams than a 1,200-word one by length alone), so under fs3 it is
+#: measured on equal pieces and averaged, as MATTR does for type-token
+#: ratio (Covington & McFall 2010).
+POS_WINDOW = 200
+
+
+def _pos_ngram_entropy_v3(doc: TextDoc, n: int) -> float:
+    """Mean Shannon entropy (bits) of word-class n-grams over equal pieces.
+
+    Only words carry a tag (punctuation is left out), and an n-gram never
+    runs across a sentence end. The n-grams are taken in order and cut into
+    consecutive pieces of ``POS_WINDOW``; a last piece shorter than that is
+    dropped unless it is the only one (a short paper is measured whole)."""
+    spacy_doc = doc.spacy_doc
+    if spacy_doc is None:
+        return 0.0
+    grams: list[tuple] = []
+    for sent in spacy_doc.sents:
+        tags = [t.pos_ for t in sent if _is_word(t)]
+        grams.extend(tuple(tags[i : i + n]) for i in range(len(tags) - n + 1))
+    if not grams:
+        return 0.0
+    pieces = [grams[i : i + POS_WINDOW] for i in range(0, len(grams), POS_WINDOW)]
+    if len(pieces) > 1 and len(pieces[-1]) < POS_WINDOW:
+        pieces.pop()
+    return sum(_shannon_entropy(Counter(p)) for p in pieces) / len(pieces)
+
+
+#: Old verb forms the small spaCy model reads as nouns or names ("the latter
+#: hath been found": 'hath' NOUN in 27 of 61 Paine uses, 'doth' 5 of 5). They
+#: are auxiliaries or verbs, never nouns. 'saith' and 'giveth'-type forms are
+#: lexical verbs; the rest are auxiliaries, left out of both counts like
+#: 'has', 'does', 'is'.
+ARCHAIC_AUXILIARIES = frozenset(
+    {
+        "hath", "hast", "doth", "dost", "art", "wilt", "shalt", "canst",
+        "didst", "hadst", "wouldst", "couldst", "shouldst", "mayst", "mightst",
+    }
+)  # fmt: skip
+ARCHAIC_VERBS = frozenset({"saith", "sayeth", "cometh", "giveth", "maketh", "knoweth", "seeth"})
+
+
+def _beside_thou(t) -> bool:
+    """'art' is the old verb only next to 'thou' ("thou art", "art thou");
+    elsewhere it is the noun ("the art of rhetoric")."""
+    doc = t.doc
+    return any(0 <= j < len(doc) and doc[j].lower_ == "thou" for j in (t.i - 1, t.i + 1))
+
+
+#: Adjectives spaCy tags ADJ that work as quantifiers or determiners
+#: ("many people", "such a case", "the same day", "their own"), not as
+#: description. Biber et al. (1999, ch. 4.4) class them with the
+#: determiners and quantifiers, not with descriptive adjectives.
+DETERMINER_LIKE_ADJECTIVES = frozenset(
+    {"other", "such", "same", "own", "many", "few", "more", "most", "much", "several"}
+)
+
+#: Linking adverbs (Biber et al. 1999, sec. 10.2 "linking adverbials"): they
+#: join one idea to the next rather than describe how, how much or how often,
+#: and the linking-words habit already counts them.
+LINKING_ADVERBS = frozenset(
+    {
+        "however", "therefore", "thus", "hence", "moreover", "furthermore",
+        "nevertheless", "nonetheless", "consequently", "accordingly", "also",
+        "besides", "otherwise", "meanwhile", "likewise", "similarly",
+        "additionally", "instead", "namely", "thereby", "wherefore",
+    }
+)  # fmt: skip
+
+#: Universal Dependencies clausal relations (de Marneffe et al. 2014): a
+#: word attached by one of these heads a clause inside another clause.
+CLAUSE_DEPS = frozenset({"advcl", "ccomp", "csubj", "csubjpass", "acl", "relcl", "xcomp"})
+#: The subordinate clauses Hunt (1965) counts: finite dependent clauses
+#: (adverbial, noun and relative). xcomp is never finite.
+DEPENDENT_CLAUSE_DEPS = frozenset({"advcl", "ccomp", "csubj", "csubjpass", "acl", "relcl"})
+_FINITE_TAGS = frozenset({"VBD", "VBP", "VBZ", "MD"})
+_SUBJECT_DEPS = frozenset({"nsubj", "nsubjpass", "expl", "csubj", "csubjpass"})
+
+
+def _has_subject(token) -> bool:
+    return any(child.dep_ in _SUBJECT_DEPS for child in token.children)
+
+
+def _is_finite_clause(token) -> bool:
+    """A clause head that is finite: it has a subject of its own ("which he
+    so warmly urged"), or its verb or one of its auxiliaries carries tense or
+    a modal ("as can be furnished"). Participles and infinitives with no
+    subject ("having finished", "to leave") are not."""
+    if _has_subject(token) or token.tag_ in _FINITE_TAGS:
+        return True
+    return any(
+        child.dep_ in ("aux", "auxpass") and child.tag_ in _FINITE_TAGS for child in token.children
+    )
+
+
+def _is_dependent_clause(token) -> bool:
+    """A finite dependent clause, or a second one joined to it by a
+    conjunction ("because she left and because he stayed" is two). A clause
+    modifying a noun (acl) or a joined one must have its own subject: without
+    one it is a participle the small model tagged as a past tense ("the law
+    PASSED in 1850", "found in Article I and DEVELOPED in the Apology")."""
+    dep = token.dep_
+    if token.pos_ not in ("VERB", "AUX"):
+        return False  # a verbless small clause ("makes people GUILTY")
+    if dep in ("acl", "conj"):
+        if not _has_subject(token):
+            return False
+        if dep == "acl":
+            return True
+        head = token.head
+        while head.dep_ == "conj" and head.head.i != head.i:
+            head = head.head
+        return head.dep_ in DEPENDENT_CLAUSE_DEPS
+    return dep in DEPENDENT_CLAUSE_DEPS and _is_finite_clause(token)
+
+
 # ── Tier 5 feature extractors ───────────────────────────────────────────────
 
 
 def pos_bigram_entropy(doc: TextDoc) -> float:
     """Shannon entropy of POS tag bigram distribution."""
+    if _ff.text_v3():  # FEATURE_SET=3: words only, inside sentences, equal pieces
+        return _pos_ngram_entropy_v3(doc, 2)
     tags = _get_pos_tags(doc)
     if not tags or len(tags) < 2:
         return 0.0
@@ -122,6 +271,8 @@ def pos_bigram_entropy(doc: TextDoc) -> float:
 
 def pos_trigram_entropy(doc: TextDoc) -> float:
     """Shannon entropy of POS tag trigram distribution."""
+    if _ff.text_v3():  # FEATURE_SET=3: words only, inside sentences, equal pieces
+        return _pos_ngram_entropy_v3(doc, 3)
     tags = _get_pos_tags(doc)
     if not tags or len(tags) < 3:
         return 0.0
@@ -133,6 +284,8 @@ def pos_trigram_entropy(doc: TextDoc) -> float:
 
 def noun_verb_ratio(doc: TextDoc) -> float:
     """NOUN / VERB count — captures nominal vs. verbal writing style."""
+    if _ff.text_v3():
+        return _noun_verb_ratio_v3(doc)
     tags = _get_pos_tags(doc)
     if not tags:
         return 1.0  # neutral default
@@ -145,6 +298,8 @@ def noun_verb_ratio(doc: TextDoc) -> float:
 
 def adjective_rate(doc: TextDoc) -> float:
     """ADJ tags per 100 words — measures descriptive density."""
+    if _ff.text_v3():
+        return _adjective_rate_v3(doc)
     tags = _get_pos_tags(doc)
     if not tags:
         return 0.0
@@ -154,6 +309,8 @@ def adjective_rate(doc: TextDoc) -> float:
 
 def adverb_rate(doc: TextDoc) -> float:
     """ADV tags per 100 words — measures qualification tendency."""
+    if _ff.text_v3():
+        return _adverb_rate_v3(doc)
     tags = _get_pos_tags(doc)
     if not tags:
         return 0.0
@@ -166,6 +323,8 @@ def subordination_ratio(doc: TextDoc) -> float:
     Subordinating conjunctions (SCONJ) per sentence.
     Measures syntactic complexity.
     """
+    if _ff.text_v3():
+        return _subordination_ratio_v3(doc)
     tags = _get_pos_tags(doc)
     if not tags or not doc.sentence_count:
         return 0.0
@@ -178,9 +337,128 @@ def clause_depth_mean(doc: TextDoc) -> float:
     Average max depth of dependency parse tree per sentence.
     Captures syntactic embedding habits.
     """
+    if _ff.text_v3():
+        return _clause_depth_mean_v3(doc)
     depths = _get_dep_depths(doc)
     if not depths:
         return 3.0  # neutral fallback
+    return sum(depths) / len(depths)
+
+
+# ── FEATURE_SET=3 rules ─────────────────────────────────────────────────────
+
+
+def _noun_verb_ratio_v3(doc: TextDoc) -> float:
+    """Common nouns per lexical verb (Biber 1988, Dimension 1 nominal vs
+    verbal style; Wells 1960). Auxiliaries (is, was, have, will, do) are not
+    verbs here, so a passive or progressive ("was being considered") does not
+    add three verbs; proper names are not counted as nouns, since a paper
+    about Paul and Augustine is not thereby nominal in style."""
+    spacy_doc = doc.spacy_doc
+    if spacy_doc is None:
+        return 1.0  # neutral default, as without spaCy before
+    nouns = verbs = 0
+    for t in spacy_doc:
+        low = t.text.lower()
+        if low in ARCHAIC_AUXILIARIES and (low != "art" or _beside_thou(t)):
+            continue
+        if low in ARCHAIC_VERBS or t.pos_ == "VERB":
+            verbs += 1
+        elif t.pos_ == "NOUN":
+            nouns += 1
+    if verbs == 0:
+        return 3.0  # cap for heavily nominal text, as before
+    return min(nouns / verbs, 5.0)
+
+
+def _words_and(doc: TextDoc, keep) -> float | None:
+    """100 x (words for which ``keep(token)``) / words, or None (no parse or
+    no words)."""
+    spacy_doc = doc.spacy_doc
+    if spacy_doc is None:
+        return None
+    words = [t for t in spacy_doc if _is_word(t)]
+    if not words:
+        return None
+    return sum(1 for t in words if keep(t)) / len(words) * 100
+
+
+def _adjective_rate_v3(doc: TextDoc) -> float:
+    """Descriptive adjectives per 100 words (not per 100 tokens: commas and
+    full stops were 8-12% of the tokens, so a writer who used more commas
+    read as less descriptive). Quantifier-like adjectives are left out."""
+    rate = _words_and(
+        doc, lambda t: t.pos_ == "ADJ" and t.text.lower() not in DETERMINER_LIKE_ADJECTIVES
+    )
+    return 0.0 if rate is None else rate
+
+
+def _adverb_rate_v3(doc: TextDoc) -> float:
+    """Adverbs of manner, degree, time, place and frequency ("quickly",
+    "very", "often", "here") per 100 words. Linking adverbs ("however",
+    "therefore") and question/relative adverbs ("when", "where", "how", "why",
+    tag WRB, which open a clause) are left out."""
+    rate = _words_and(
+        doc,
+        lambda t: t.pos_ == "ADV" and t.tag_ != "WRB" and t.text.lower() not in LINKING_ADVERBS,
+    )
+    return 0.0 if rate is None else rate
+
+
+def _subordination_ratio_v3(doc: TextDoc) -> float:
+    """Finite dependent clauses per 100 words (Hunt 1965): adverbial
+    ("because she left"), noun ("that he thought") and relative ("which he
+    urged", "the dog that barked") clauses, read from the dependency parse
+    rather than from subordinating-conjunction tags (which counted "upon",
+    "than", "despite" and missed every relative clause). Both counts come
+    from the parser's own sentences of 3 words or more, so a heading neither
+    adds words nor clauses.
+
+    Per 100 words, not per sentence: a long sentence has room for more
+    clauses, so clauses per sentence mostly restated sentence length (r 0.73
+    with mean sentence length on 432 papers, 2026-12-10), a habit the
+    sentence-length measures already count."""
+    spacy_doc = doc.spacy_doc
+    if spacy_doc is None:
+        return 0.0
+    sents = _sentences_v3(spacy_doc)
+    if not sents:
+        return 0.0
+    words = sum(1 for s in sents for t in s if _is_word(t))
+    clauses = sum(1 for s in sents for t in s if _is_dependent_clause(t))
+    return clauses / words * 100
+
+
+def clause_depths_v3(spacy_doc) -> list[int]:
+    """Deepest clause nesting in each sentence: 1 for a main clause alone,
+    plus one for each clause opened inside a clause on the way from a word up
+    to the root ("I know [that she said [that he thought [that it
+    rained]]]" is 4; a list of fruit is 1, however long)."""
+    depths = []
+    for sent in _sentences_v3(spacy_doc):
+        deepest = 0
+        for tok in sent:
+            d, t = 0, tok
+            while t.head.i != t.i:
+                if t.dep_ in CLAUSE_DEPS:
+                    d += 1
+                t = t.head
+            deepest = max(deepest, d)
+        depths.append(1 + deepest)
+    return depths
+
+
+def _clause_depth_mean_v3(doc: TextDoc) -> float:
+    """Mean over sentences of the deepest clause nesting (embedding depth of
+    clauses, Hunt 1965 and Yngve 1960, on UD clausal relations, de Marneffe et
+    al. 2014). The old number was the longest chain of word-to-word links,
+    which a long list or a stack of adjectives drove up."""
+    spacy_doc = doc.spacy_doc
+    if spacy_doc is None:
+        return 3.0  # neutral fallback, as before
+    depths = clause_depths_v3(spacy_doc)
+    if not depths:
+        return 3.0
     return sum(depths) / len(depths)
 
 

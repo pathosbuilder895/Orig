@@ -5,6 +5,7 @@ Transforms quantitative authorship signals into human-readable verdicts
 for professors and instructors, emphasizing the "why" behind the score.
 """
 
+from .features import feature_flags as _ff
 from .quantum.scoring import Layer7Output
 
 # ── Feature code → plain English name (comprehensive) ──────────────────────────
@@ -17,7 +18,7 @@ FEATURE_PLAIN_NAMES: dict[str, str] = {
     "sentence_length_variance": "variation in sentence length",
     "function_word_ratio": "small everyday words (the, of)",
     "passive_voice_ratio": "use of passive voice",
-    "modal_verb_ratio": "use of might, could, must",
+    "modal_verb_ratio": "modal verbs (can, may, might, must, should, would)",
     "stop_word_ratio": "very common words (a, is, at)",
     "avg_word_length": "average word length",
     # Tier 2 — Discourse structure
@@ -38,7 +39,7 @@ FEATURE_PLAIN_NAMES: dict[str, str] = {
     "epistemic_certainty_ratio": "certainty versus hedging",
     "hedging_density": "use of hedging words",
     "assertion_density": "certainty words (clearly, obviously)",
-    "source_integration_style": "commenting on sources",
+    "source_integration_style": "quotes and cites sources",
     "counter_argument_ratio": "sentences that concede or contrast",
     "claim_density": "claim words (therefore, this shows)",
     "question_ratio": "use of questions",
@@ -80,7 +81,7 @@ FEATURE_PLAIN_NAMES: dict[str, str] = {
     # Tier 8 — Prosodic Rhythm
     "stress_entropy_unigram": "balance of stressed syllables",
     "stress_entropy_bigram": "variety in syllable rhythm",
-    "clausulae_consistency": "steady final-syllable stress",
+    "clausulae_consistency": "ending sentences on a short word",
     "breath_group_variance": "variation in syllables per sentence",
     # Tier 9 — Cognitive Sequencing
     "structural_centrist_penalty": "repetitive argument steps",
@@ -104,7 +105,7 @@ FEATURE_PLAIN_NAMES: dict[str, str] = {
     # Tier 14 — Error Topology
     "error_topology_consistency": "where comma splices fall",
     "article_omission_rate": "likely missing a, an, the",
-    "pronoun_ambiguity_rate": "possibly unclear pronouns",
+    "pronoun_ambiguity_rate": "pronouns after noun-heavy sentences",
     "comma_splice_rate": "comma splice frequency",
     # Tier 15 — Lexical Architecture
     "semantic_field_concentration": "how related the main nouns are",
@@ -139,6 +140,29 @@ FEATURE_PLAIN_NAMES: dict[str, str] = {
     "char_trigram_profile_divergence": "drift in letter patterns",
     "function_word_profile_divergence": "drift in small everyday words",
 }
+
+#: Under FEATURE_SET=3 (``feature_flags.text_v3()``) these habits measure
+#: something other than their old names said, so each is named for what it
+#: counts. v1 and FEATURE_SET=2 keep ``FEATURE_PLAIN_NAMES`` exactly.
+FEATURE_PLAIN_NAMES_V3: dict[str, str] = {
+    "theological_register_score": "theology words per 100 words",
+    "perplexity_proxy": "word rarity against the 200 most common words",
+    "article_omission_rate": "singular nouns without a, an or the",
+    "semantic_field_concentration": "how often the same main nouns come back",
+    "structural_centrist_penalty": "share of sentences that signal an argument step",
+    "argument_sequence_likelihood": "mix of argument steps compared with past papers",
+    "pronoun_ambiguity_rate": "pronouns with more than one possible earlier noun",
+    # owner decision 2026-12-10: counts quotations and named sources
+    "source_integration_style": "quotes and cites sources",
+}
+
+
+def plain_names() -> dict[str, str]:
+    """The plain names for the measurement in force: ``FEATURE_PLAIN_NAMES``,
+    with ``FEATURE_PLAIN_NAMES_V3`` over it under FEATURE_SET=3."""
+    if _ff.text_v3():
+        return {**FEATURE_PLAIN_NAMES, **FEATURE_PLAIN_NAMES_V3}
+    return FEATURE_PLAIN_NAMES
 
 
 def _delta_intensity(delta: float) -> str:
@@ -224,7 +248,7 @@ def explain(result: Layer7Output) -> dict:
     )[:3]
 
     for feature in destructive:
-        plain_name = FEATURE_PLAIN_NAMES.get(
+        plain_name = plain_names().get(
             feature.code,
             feature.name.lower(),
         )

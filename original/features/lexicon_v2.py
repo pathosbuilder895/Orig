@@ -43,9 +43,14 @@ staff evidence pages can quote exactly what was counted (``evidence.py``).
 from __future__ import annotations
 
 import re
+import threading
 from collections.abc import Iterable
 
 from ..constants import ASSERTION_WORDS, DISCOURSE_MARKERS, MODAL_VERBS, TRANSITION_PHRASES
+from . import feature_flags as _ff
+from . import text_rules as _text_rules
+
+_OLD_TOKEN = re.compile(r"\b\w+(?:'\w+)?\b")
 
 Span = tuple[int, int]
 
@@ -279,9 +284,12 @@ def modal_spans(doc) -> list[Span]:
     text = doc.clean
     tags = _tags(doc)
     out = []
-    for m in re.finditer(r"\b\w+(?:'\w+)?\b", text):
-        word = m.group(0)
-        if not word.isalpha() or word.lower() not in MODAL_VERBS:
+    v3 = _ff.text_v3()
+    token = _text_rules._TOKEN if v3 else _OLD_TOKEN
+    for m in token.finditer(text):
+        word = _text_rules.straight(m.group(0)) if v3 else m.group(0)
+        is_word = _text_rules.is_word(word) if v3 else word.isalpha()
+        if not is_word or word.lower() not in MODAL_VERBS:
             continue
         a, b = m.span()
         if _prev_word(text, a) in _DETERMINERS:
@@ -293,8 +301,44 @@ def modal_spans(doc) -> list[Span]:
             continue  # "Will Smith", "in May"
         elif _month_like(text, a, b):
             continue
+        if v3 and word.lower() in _NOUN_MODALS and _noun_not_modal(text, b, tags):
+            continue
         out.append((a, b))
     return out
+
+
+#: Modal words that are also nouns: "the will of the people", "a need",
+#: "with all his might", "a must".
+_NOUN_MODALS = frozenset({"will", "need", "can", "might", "must"})
+#: Tags that cannot follow a modal verb: another modal or a finite verb
+#: ("their interest and will should be": two finite verbs in a row).
+_NOT_AFTER_MODAL = frozenset({"MD", "VBZ", "VBD", "VBP"})
+_FINITE_WORDS = frozenset(
+    {"is", "are", "was", "were", "has", "had", "does", "did", "of"}
+    | {w for w in MODAL_VERBS if "'" not in w}
+)
+
+
+def _noun_not_modal(text: str, b: int, tags) -> bool:
+    """FEATURE_SET=3, audit of 2026-12-10: a noun the tagger read as a modal.
+    A modal verb is followed (past any adverbs) by its verb, by "not", by its
+    subject ("Can the state ...?"), by "and" or a comma ("can and does"), or
+    by nothing ("as far as they can."); a noun may be followed by "of" or by
+    the clause's own finite verb ("their interest and will should be")."""
+    i = b
+    for _ in range(4):
+        m = _WORD.match(text, len(text) - len(text[i:].lstrip()))
+        if not m:
+            return False  # punctuation or the end: an elided verb
+        w = m.group(0).lower()
+        tag = tags.get(m.start(), ("", ""))[0] if tags is not None else ""
+        if tags is not None and tag.startswith("RB") and w not in {"not", "n't"}:
+            i = m.end()  # "will probably be", "can only be"
+            continue
+        if tags is None:
+            return w in _FINITE_WORDS
+        return tag in _NOT_AFTER_MODAL or w == "of"
+    return False
 
 
 # ── Linking words ────────────────────────────────────────────────────────────
@@ -314,17 +358,25 @@ def _links_here(text: str, a: int, b: int, phrase: str) -> bool:
 
 
 def transition_spans(doc) -> list[Span]:
+    if _ff.text_v3():
+        return transition_spans_v3(doc)
     return [(a, b) for a, b, _ in _longest_first(doc.clean, TRANSITION_PHRASES, _links_here)]
 
 
 def discourse_markers(text: str) -> list[tuple[str, str]]:
     """(marker, category) for each different marker used as a link at least
-    once, in ``DISCOURSE_MARKERS`` order (the old function's shape)."""
+    once, in ``DISCOURSE_MARKERS`` order (the old function's shape). Under
+    FEATURE_SET=3, one pair for every linking use, in text order (audit of
+    2026-12-10: the habits say how often linking words are used)."""
+    if _ff.text_v3():
+        return [(mk, cat) for mk, cat, _ in marker_uses_v3(text)]
     return [(mk, cat) for mk, cat, _ in _first_markers(text)]
 
 
 def first_marker_spans(text: str, category: str | None) -> list[Span]:
-    found = _first_markers(text)
+    """Spans the marker habits count: the first use of each marker, or under
+    FEATURE_SET=3 every linking use (``marker_uses_v3``)."""
+    found = marker_uses_v3(text) if _ff.text_v3() else _first_markers(text)
     return sorted(span for _, cat, span in found if category is None or cat == category)
 
 
@@ -336,3 +388,1158 @@ def _first_markers(text: str) -> list[tuple[str, str, Span]]:
                 found.append((marker, cat, m.span()))
                 break
     return found
+
+
+# ── FEATURE_SET=3: linking words counted only where they link ─────────────────
+#
+# Definition followed: Halliday & Hasan (1976, Cohesion in English, ch. 5),
+# conjunction as a cohesive relation between clauses or sentences, in four
+# classes (additive, adversative, causal, temporal). A listed word counts only
+# where it does that job. Its other uses are left out:
+#
+# * "so" as a degree word ("so much", "so simple") or a pro-form ("said so",
+#   "do so"), and "as ..., so ..." (a comparison); "and so" and "so that" count.
+# * ordinals as adjectives or in names ("the first musket", "Second Vatican
+#   Council"): "first / second / third / next" count only opening a sentence
+#   as an enumerator ("Second, ...", "First we ...").
+# * "then" meaning "at that time" ("the union then forming") or "in that case"
+#   ("would then owe", "if ..., then ..."); "then, too" adds. Under the
+#   temporal class "then" counts only as a sequence link ("and then",
+#   "Then he rose."); as a transition an inferential "then" between commas also
+#   counts (Halliday & Hasan list it as causal).
+# * "yet" meaning "so far / still" ("not yet", "buried Daniel yet"); "while"
+#   meaning "during" ("while on a visit", "for a while"); "but" meaning
+#   "except / only" ("no hand but His", "cannot but see", "but 2500 men");
+#   "besides" meaning "other than" ("something else besides himself");
+#   "however" as a degree word ("however well disposed"); "as though" (a
+#   comparison); "may / might as well" and "about as well as he did".
+# * "but" joining two phrases rather than two clauses ("not regulations but
+#   descriptions"): structural coordination, not cohesion (Halliday & Hasan
+#   1976, 5.2; Biber et al. 1999, 2.4.7 on phrasal vs clausal coordination).
+#   "not only ... but (also)" is additive, so it is not a contrast.
+# * prepositions: "instead of", "despite" (except "despite this, ..."),
+#   "since" before a noun phrase ("since the patristic period", time).
+# * part of a longer phrase: "as well as" and "at first" are matched whole,
+#   so "as well" or "first" is never quoted out of them.
+#
+# A few common connectives missing from the old list are added (in the same
+# four classes): "at first", "after that", "afterwards", "meanwhile", "in the
+# end", "even so", "on the contrary", "that is why", "because of this", "for
+# that reason", "as a consequence", "on top of that", "what is more", "to sum
+# up". "as well as" is listed only so that "as well" is never quoted out of it:
+# it joins words or phrases, so it never counts (round 2 answer key).
+#
+# Round 2 (answer key on the places FEATURE_SET=3 marked): a linking word
+# counts only where it links clauses or sentences, so time adverbs inside one
+# clause ("was afterwards claimed", "at first" mid-clause), adverbs before a
+# participle or gerund ("and then offering"), "also" focusing one item, "if
+# ..., then" (a condition), "so that" meaning "provided that", "some time
+# since" (ago), and, for transitions, "but" joining two predicates of one
+# clause are left out. See ``_time_adverb_links`` and ``_also_links``.
+#
+# Round 3 (answer key misses on the held-out places, read as kinds; tuned on
+# the dev split only), same principle: "not X but Y" counts only before a
+# finite clause of its own; "while" opening a progressive clause before its
+# main clause is time; sentence-opening "Then" before "let", an inverted
+# modal or I / we / you in the present is "in that case" (causal); "then
+# again" adds a point; "and then" inside one to-infinitive phrase is left
+# out; "at first" before a noun ("at first view"); "besides" only opening a
+# sentence or after a pause; "also" / "as well" closing a clause after a
+# noun, "See also" and "as also"; "in addition" and "in the same way" with
+# no pause before them, and "in the same way that"; "for this reason, that
+# ..." (the reason follows); "indeed" closing a clause, after a noun or after
+# "not"; "but" meaning "only / except / were it not for"; "though" between
+# two adjectives; and "to sum up", "to illustrate" as verb phrases. See the
+# comments at each rule.
+#
+# Round 4 (answer key on ten fresh writers, items_fs3_fresh; checked against
+# the dev split so no yes-place is lost), same principle: "as well" after
+# "be" (advisable) or in "such as well <verb>"; "moreover" closing one noun
+# phrase of a list; "likewise" closing its clause (manner); "not only ... but
+# also" before no clause of its own; "as ..., even so ..." (a comparison);
+# "while" with "be" and only a place or "yet / still" (time); "else but"
+# (except); "though" before a verbless noun phrase; "first, then <noun
+# phrase>" and "first of all" closing its clause (priority inside a clause);
+# "Then" after a condition or requirement, or inverted before a pronoun
+# ("Then is He"), is "in that case" (causal); "And then I may ..." adds a
+# point. See the comments at each rule.
+#
+# Word classes come from the paper's own spaCy parse (the shared pipeline Tier
+# 5 runs). Without spaCy the rules fall back to word position only and are
+# conservative: a use they cannot tell apart is not counted.
+
+LINK_EXTRA_V3: dict[str, str] = {
+    "as well as": "additive",
+    "on top of that": "additive",
+    "what is more": "additive",
+    "even so": "adversative",
+    "on the contrary": "adversative",
+    "that is why": "causal",
+    "because of this": "causal",
+    "for that reason": "causal",
+    "as a consequence": "causal",
+    "at first": "temporal",
+    "after that": "temporal",
+    "afterwards": "temporal",
+    "meanwhile": "temporal",
+    "in the end": "temporal",
+    "to sum up": "temporal",
+}
+#: Marker list under FEATURE_SET=3: the old list (same order) plus the additions.
+DISCOURSE_MARKERS_V3: dict[str, str] = {**DISCOURSE_MARKERS, **LINK_EXTRA_V3}
+TRANSITION_PHRASES_V3 = frozenset(TRANSITION_PHRASES | set(LINK_EXTRA_V3))
+
+_SUBJECT_WORDS = frozenset(
+    {"i", "we", "you", "he", "she", "it", "they", "there", "this", "these", "those", "let", "let's"}
+)
+_CLAUSE_START = _SUBJECT_WORDS | frozenset({"the", "a", "an", "our", "my", "his", "her", "their"})
+_BE_DO = frozenset(
+    {"is", "was", "are", "were", "be", "been", "being", "not", "just", "only", "if", "do",
+     "did", "does", "done"}
+)  # fmt: skip
+_BUT_EXCEPT_BEFORE = frozenset(
+    {"cannot", "can't", "couldn't", "nothing", "none", "all", "anything", "everything",
+     "nobody", "anyone", "everyone", "no", "else"}
+)  # fmt: skip
+# "else" (round 4): "nothing else but God's mere will", "but" as a preposition
+# meaning "except" after a word of exclusion (Quirk et al. 1985, 9.4).
+_BUT_ONLY_AFTER = frozenset({"few", "little", "seldom", "once", "lately", "recently", "too"})
+_AS_WELL_COMPARATIVE = frozenset(
+    {"may", "might", "could", "would", "just", "about", "quite", "nearly", "almost", "fully",
+     "equally", "not", "so", "very", "pretty", "every", "twice", "full"}
+)  # fmt: skip
+_WHILE_NOUN = frozenset(
+    {"a", "the", "worth", "little", "long", "short", "great", "good", "this", "was", "is", "were"}
+)  # "for a while"; "It was while he ...": time
+_STANCE_ADVERBS = frozenset(
+    {"clearly", "evidently", "notably", "importantly", "significantly", "specifically"}
+)
+_DEGREE_AFTER = frozenset(
+    {"much", "many", "little", "few", "great", "small", "long", "far", "hard", "well", "often"}
+)
+_ORDINAL_LINKS = frozenset({"first", "second", "third", "next"})
+#: A clause opened by comparative "as" earlier in the sentence ("as Thou hast
+#: said, even so ..."), at its start or after a comma, semicolon or colon.
+_AS_CLAUSE_BEFORE = re.compile(
+    r"(?:^|[,;:]\s*)(?:(?:and|but|for)\s+)?(?:just\s+|even\s+)?as\s+"
+    r"(?:i|we|you|thou|ye|he|she|it|they|the|this|that|his|her|their|our|my|thy)\b"
+)
+
+
+# A small cache of spaCy parses by text, so the engine and the evidence page
+# (which pass only the text) read one parse. Same pipeline as
+# ``TextDoc.spacy_doc``, so the tags are identical whichever filled it.
+# Requests are scored on several threads at once, so every read and write of
+# the cache holds ``_PARSES_LOCK`` (eviction iterates the dict, which another
+# thread's write would otherwise change underneath it). spaCy itself runs
+# outside the lock: two threads parsing the same text both get an identical
+# parse, and the later one is kept.
+_PARSES: dict[str, object] = {}
+_PARSE_KEEP = 4
+_PARSES_LOCK = threading.Lock()
+
+
+def remember_parse(text: str, parsed) -> None:
+    """Hand this module a parse of ``text`` already made (``TextDoc.spacy_doc``)."""
+    if parsed is None:
+        return
+    with _PARSES_LOCK:
+        _PARSES.pop(text, None)
+        _PARSES[text] = parsed
+        while len(_PARSES) > _PARSE_KEEP:
+            _PARSES.pop(next(iter(_PARSES)))
+
+
+def _cached_parse(text: str):
+    with _PARSES_LOCK:
+        return _PARSES.get(text)
+
+
+def _parse(text: str):
+    parsed = _cached_parse(text)
+    if parsed is not None:
+        return parsed
+    from .tier5 import _get_nlp  # deferred, as in tier1.TextDoc.spacy_doc
+
+    nlp = _get_nlp()
+    if nlp == "unavailable":
+        return None
+    parsed = nlp(text)
+    remember_parse(text, parsed)
+    return parsed
+
+
+def _tokens_at(parsed) -> dict | None:
+    if parsed is None:
+        return None
+    return {t.idx: t for t in parsed}
+
+
+def _next_char(text: str, b: int) -> str:
+    rest = text[b:].lstrip()
+    return rest[:1]
+
+
+def _prev_char(text: str, a: int) -> str:
+    j = a - 1
+    while j >= 0 and text[j].isspace():
+        j -= 1
+    return text[j] if j >= 0 else ""
+
+
+def _sentence_prefix(text: str, a: int) -> str:
+    """Lower-cased text from the start of the sentence holding ``a`` up to it."""
+    j = a
+    while j > 0:
+        if text[j - 1] in ".!?" and (j == len(text) or text[j].isspace()):
+            break
+        j -= 1
+    return text[j:a].lower().lstrip(" \"'(“‘[")
+
+
+def _linked_pause(text: str, a: int) -> bool:
+    """After a pause, or right after an "and" / "but" that is itself a link."""
+    if _after_pause(text, a):
+        return True
+    m = re.search(r"\b(and|but)\s+$", text[max(0, a - 8) : a], re.IGNORECASE)
+    return bool(m)
+
+
+def _clause_verb(tok) -> bool:
+    return tok is not None and tok.pos_ in {"VERB", "AUX"}
+
+
+def _but_joins_clauses(tok, own_subject: bool = False) -> bool | None:
+    """True when "but" joins two clauses (its second conjunct is a verb), False
+    when it joins phrases, None when the parse does not say."""
+    if tok.dep_ != "cc":
+        return False if tok.dep_ in {"prep", "pobj"} else None
+    conj = [c for c in tok.head.children if c.dep_ == "conj" and c.i > tok.i]
+    if not conj:
+        return None
+    second = min(conj, key=lambda c: c.i)
+    if not _clause_verb(second) or not own_subject:
+        return _clause_verb(second)
+    # Transitions (round 2 answer key): a second verb with no subject of its
+    # own ("distinguished but never separated", "does not abandon X but
+    # situates them") joins two predicates of one clause, not two clauses.
+    # The contrast-share key counts those, so only transitions ask this.
+    return any(c.dep_ in _SUBJECT_DEPS for c in second.children)
+
+
+def _clause_prefix(text: str, a: int) -> str:
+    """``_sentence_prefix`` cut back to the last colon, semicolon or dash."""
+    return re.split(r"[:;\u2014\u2013]", _sentence_prefix(text, a))[-1].lstrip(" \"'(\u201c\u2018")
+
+
+_SUBJECT_DEPS = frozenset({"nsubj", "nsubjpass", "expl", "csubj", "csubjpass"})
+_NP_INNER_DEPS = frozenset({"det", "amod", "compound", "poss", "nummod", "quantmod", "nmod"})
+_FINITE_TAGS = frozenset({"VBD", "VBZ", "VBP", "MD", "VB"})
+_NONFINITE_TAGS = frozenset({"VBG", "VBN"})
+#: Time adverbs that link only at a clause boundary (see the round-2 note below).
+_TIME_ADVERBS = frozenset(
+    {"at first", "afterwards", "afterward", "subsequently", "finally", "initially",
+     "previously", "ultimately", "meanwhile", "in the end"}
+)  # fmt: skip
+#: "since" after these means "ago" ("some time since", "twenty years since").
+_SINCE_AGO = frozenset(
+    {"ever", "time", "long", "years", "year", "months", "weeks", "days", "hours", "ages"}
+)
+_AUX_WORDS = frozenset(
+    {"is", "was", "are", "were", "be", "been", "am", "has", "have", "had", "will", "would",
+     "can", "could", "may", "might", "shall", "should", "must", "do", "does", "did"}
+)  # fmt: skip
+_NOMINATIVE = frozenset({"i", "we", "you", "he", "she", "it", "they", "there"})
+_PREPOSITIONS = frozenset(
+    {"about", "in", "of", "for", "to", "from", "by", "with", "on", "at", "into", "upon",
+     "through", "under", "over", "against", "within", "without"}
+)  # fmt: skip
+
+
+def _so_that_provided(text: str, b: int) -> bool:
+    """ "so that" followed by a bare "be" with no modal ("so that the lands when
+    sold be applied"): the old subjunctive sense "provided that", a condition
+    rather than a purpose or result."""
+    window = re.split(r"[.;:!?]", text[b : b + 160], maxsplit=1)[0]
+    for m in re.finditer(r"\bbe\b", window):
+        before = re.findall(r"[A-Za-z']+", window[: m.start()])
+        if not before or before[-1].lower() not in {
+            "may", "might", "can", "could", "will", "would", "shall", "should", "must", "to",
+            "not", "never", "always", "also", "then",
+        }:  # fmt: skip
+            return True
+    return False
+
+
+def _tok_after(text: str, b: int, toks):
+    """The spaCy token of the first word after ``b``, skipping spaces and commas."""
+    if toks is None:
+        return None
+    m = re.compile(r"[\s,]*").match(text, b)
+    return toks.get(m.end()) if m else None
+
+
+def _tok_before(text: str, a: int, toks):
+    """The spaCy token of the word right before ``a``, or None."""
+    if toks is None:
+        return None
+    m = re.search(r"([A-Za-z]+(?:['\u2019][A-Za-z]+)?)\s*$", text[max(0, a - 40) : a])
+    return toks.get(max(0, a - 40) + m.start(1)) if m else None
+
+
+def _word_after(text: str, b: int) -> str:
+    m = re.match(r"[\s,]*([A-Za-z]+(?:['\u2019][A-Za-z]+)?)", text[b:])
+    return m.group(1).lower().replace("\u2019", "'") if m else ""
+
+
+def _what_follows(text: str, b: int, toks) -> str:
+    """What starts right after ``b`` (commas skipped): "clause" (a subject with
+    its own verb), "finite" (a finite or bare verb: a coordinated predicate),
+    "nonfinite" (a participle or gerund), or "other". Without a parse only a
+    subject pronoun is read as a clause, which is the conservative side."""
+    t = _tok_after(text, b, toks)
+    if t is None:
+        return "clause" if _word_after(text, b) in _NOMINATIVE else "other"
+    if t.dep_ in _SUBJECT_DEPS:
+        return "clause"
+    if t.pos_ in {"VERB", "AUX"}:
+        if t.tag_ in _NONFINITE_TAGS:
+            return "nonfinite"
+        if t.tag_ == "VBD" and t.dep_ == "conj" and t.head.tag_ in _NONFINITE_TAGS:
+            return "nonfinite"  # "had been brought ..., and then laid aside"
+        return "finite" if t.tag_ in _FINITE_TAGS else "other"
+    head = t
+    for _ in range(4):
+        if head.dep_ not in _NP_INNER_DEPS or head.head is head:
+            break
+        head = head.head
+    if head.dep_ in _SUBJECT_DEPS and head.head.i > t.i:
+        return "clause"
+    return "other"
+
+
+_CLAUSE_SUBORDINATORS = frozenset({"that", "because", "when", "if", "since", "though", "although"})
+
+
+def _to_infinitive(verb) -> bool:
+    """The verb heads a to-infinitive ("to pick out")."""
+    return any(c.tag_ == "TO" and c.dep_ == "aux" for c in verb.children)
+
+
+def _finite(verb) -> bool:
+    return verb.tag_ in _FINITE_TAGS - {"VB"} or any(
+        c.dep_ in {"aux", "auxpass"} and c.tag_ in _FINITE_TAGS - {"VB"} for c in verb.children
+    )
+
+
+def _finite_clause_follows(text: str, b: int, toks) -> bool:
+    """A finite clause with its own subject starts right after ``b``: "but he
+    did", "but the wind shook it"; not "but the rough wind shaking the tree"
+    (a participle clause) nor "but led by ..." (a predicate without a
+    subject). Without a parse, only a subject pronoun."""
+    word = _word_after(text, b)
+    if word in {"neither", "nor"}:
+        return True  # "but neither does it regard ...": an inverted clause
+    if word in _CLAUSE_SUBORDINATORS:
+        # "not that ..., but that the living believer has no warrant",
+        # "not only from his authority, but because it displays ...": a
+        # subordinate clause with its own subject and verb
+        m = re.match(r"[\s,]*[A-Za-z]+", text[b:])
+        return _finite_clause_follows(text, b + m.end(), toks)
+    t = _tok_after(text, b, toks)
+    if t is None:
+        return word in _NOMINATIVE
+    head = t
+    for _ in range(4):
+        if head.dep_ in _SUBJECT_DEPS or head.dep_ not in _NP_INNER_DEPS or head.head is head:
+            break
+        head = head.head
+    return head.dep_ in _SUBJECT_DEPS and head.head.i > t.i and _finite(head.head)
+
+
+#: After a sentence-opening "Then", a speaker or hearer as subject in the
+#: present tense or with a modal draws a conclusion ("Then you do not expect",
+#: "Then we must ..."); a narrative sequence reports a past event ("Then he
+#: rose.") or a third person ("Then he says to his master").
+_DIALOGUE_SUBJECTS = frozenset({"i", "we", "you"})
+_PRESENT_AFTER_SUBJECT = frozenset(
+    {"do", "don't", "must", "can", "cannot", "can't", "will", "shall", "may", "should",
+     "need", "are", "am", "have", "know", "see", "think", "mean", "say"}
+)  # fmt: skip
+
+
+#: Round 4: present-tense operators that, put before a personal pronoun right
+#: after "Then", invert subject and operator ("Then is He but coincident",
+#: "Then must we confess"): the consequence of a condition, not a narrative step.
+_PRESENT_OPERATORS = frozenset(
+    {"is", "are", "am", "can", "must", "may", "do", "does", "has", "have"}
+)  # not "will / shall": "Then shall He say unto me" can be "at that time"
+_PERSONAL = frozenset({"i", "we", "you", "thou", "ye", "he", "she", "it", "they"})
+#: A condition ("if", "unless", "suppose") or a requirement ("must", "are to
+#: be") in the sentence before; "as if", "than if" and "even if" are left
+#: out (comparisons and a concession, not a condition).
+_CONDITION_BEFORE = re.compile(
+    r"(?<!\bas )(?<!\beven )(?<!\bthan )\b(?:if|unless|suppose|supposing|provided)\b"
+    r"|\b(?:must|ought|(?:is|are) to be)\b",
+    re.IGNORECASE,
+)
+
+
+def _previous_sentence(text: str, a: int) -> str:
+    """The sentence before the one holding ``a`` (``_sentence_prefix``'s rule)."""
+    j = a
+    while j > 0 and not (text[j - 1] in ".!?" and (j == len(text) or text[j].isspace())):
+        j -= 1
+    k = j - 1
+    while k > 0 and not (text[k - 1] in ".!?" and text[k].isspace()):
+        k -= 1
+    return text[max(k, 0) : j]
+
+
+def _present_clause_after(b: int, text: str, toks) -> bool:
+    """The clause right after ``b`` has a present-tense or modal verb and no
+    past one, and is not a future with "shall / will" ("Then the humble
+    garment shall put on beauty": "at that time"). Needs the parse; without
+    it, False (the conservative side)."""
+    t = _tok_after(text, b, toks)
+    if t is None:
+        return False
+    verb = t.sent.root
+    auxes = [c for c in verb.children if c.dep_ in {"aux", "auxpass"}]
+    if any(c.lower_ in {"shall", "will", "'ll"} for c in auxes):
+        return False
+    tags = {verb.tag_} | {c.tag_ for c in auxes}
+    return bool(tags & {"VBP", "VBZ", "MD"}) and "VBD" not in tags
+
+
+def _inferential_then(text: str, b: int, toks, a: int | None = None) -> bool:
+    """A sentence-opening "Then" meaning "in that case" (see ``_link_v3``):
+    before a command with "let", before an inverted "would / should / could /
+    might" ("Then would my task be light"), or before I / we / you with a
+    present-tense or modal verb.
+
+    Round 4 (fresh-writer answer key), same sense, Halliday & Hasan 1976, 5.5
+    (conditional "then": "in that case", following a condition): before an
+    inverted present operator and a personal pronoun ("Then is He but
+    coincident with the laws"), and before a present-tense clause when the
+    sentence before states a condition or a requirement ("all public facts
+    are to be individualized. Then at once History becomes fluid"). A
+    narrative "Then he says to his master" follows no condition, so it stays
+    a step in a sequence."""
+    nxt = _word_after(text, b)
+    if nxt in {"let", "let's"}:
+        return True
+    if nxt in {"would", "should", "could", "might"} and _next_char(text, b) != ",":
+        return True  # "Then would my task be light": the consequence of a condition
+    second = re.match(r"[\s,]*[A-Za-z]+\s+([A-Za-z]+)", text[b:])
+    if (
+        nxt in _PRESENT_OPERATORS
+        and _next_char(text, b) != ","
+        and second is not None
+        and second.group(1).lower() in _PERSONAL
+    ):
+        return True  # "Then is He but coincident": inverted, a consequence
+    if (
+        a is not None
+        and _CONDITION_BEFORE.search(_previous_sentence(text, a))
+        and _present_clause_after(b, text, toks)
+    ):
+        return True
+    if nxt not in _DIALOGUE_SUBJECTS:
+        return False
+    t = _tok_after(text, b, toks)
+    if t is None or t.dep_ not in _SUBJECT_DEPS:
+        m = re.match(r"[\s,]*[A-Za-z]+\s+([A-Za-z']+)", text[b:])
+        return bool(m) and m.group(1).lower() in _PRESENT_AFTER_SUBJECT
+    verb = t.head
+    tags = {verb.tag_} | {c.tag_ for c in verb.children if c.dep_ in {"aux", "auxpass"}}
+    return bool(tags & {"VBP", "VBZ", "MD"}) and "VBD" not in tags
+
+
+def _time_adverb_links(text: str, a: int, b: int, toks, prv: str, start: bool) -> bool:
+    """A time adverb ("at first", "afterwards", "finally", sequence "then") links
+    only at a clause boundary: opening a sentence, after a semicolon, colon or
+    dash, after "and" / "but" before a new clause or a finite predicate ("and
+    then he sat down", "and then declare it"), or after a comma before a new
+    clause. Inside one clause ("was afterwards claimed", "in Babylon at
+    first", "two weeks afterwards") or before a participle or gerund ("and
+    then offering", "and subsequently refined") it is a time adverbial, not a
+    link (Halliday & Hasan 1976, 5.6: temporal conjunction relates two
+    successive sentences or clauses)."""
+    if start:
+        return True
+    prev = _prev_char(text, a)
+    follows = _what_follows(text, b, toks)
+    nxt_tok = _tok_after(text, b, toks)
+    if (
+        follows == "finite"
+        and nxt_tok.tag_ == "VB"
+        and nxt_tok.dep_ == "conj"
+        and _to_infinitive(nxt_tok.head)
+    ):
+        # Round 3: "to pick out some field and then ask": the second verb of
+        # one to-infinitive phrase, a non-finite clause like a gerund (Quirk
+        # et al. 1985, 13.9 on coordinated non-finite predicates).
+        follows = "nonfinite"
+    lo = max(0, a - 10)
+    m = re.search(r"\b(?:and|but)\s*,?\s*$", text[lo:a], re.IGNORECASE)
+    if m:
+        if re.search(r"\bnow\s+and\s+$", text[max(0, a - 12) : a], re.IGNORECASE):
+            return False  # "now and then": occasionally
+        if _at_sentence_start(text, lo + m.start()):
+            return True  # "And then he sat down."
+        return follows in {"clause", "finite"}
+    if prev in ";:\u2014\u2013":
+        return follows in {"clause", "finite"}
+    if prev == ",":
+        # Round 3: the clause must be finite ("the princess, afterwards Queen
+        # Anne, ...": an appositive noun phrase, not a clause).
+        return follows == "clause" and _finite_clause_follows(text, b, toks)
+    return False
+
+
+# Verbs reporting what someone else assumes, believes or says (not factive:
+# the writer does not vouch for the clause; Quirk et al. 1985, 16.33).
+_OPINION_VERBS = frozenset(
+    {w + e for w in ("assume", "believe", "suppose", "imagine", "presume", "claim")
+     for e in ("", "s", "d")}
+    | {"think", "thinks", "thought", "say", "says", "said", "feel", "feels", "felt",
+       "expect", "expects", "expected", "guess", "guesses", "guessed"}
+)  # fmt: skip
+
+
+def _in_embedded_clause(tok) -> bool:
+    """``tok`` (an adverb) sits in a clause that is the object of a verb of
+    saying, thinking or finding out ("assume they also practice", "determine
+    if these were also in force"), not in a clause of the writer's own: a
+    clause opened by "if" / "whether", or the complement clause of a verb of
+    assuming, believing or saying placed before it, whose subject is not the
+    writer ("I" / "we")."""
+    verb = tok.head
+    if any(c.dep_ == "mark" and c.lower_ in {"if", "whether"} for c in verb.children):
+        return True
+    if verb.dep_ != "ccomp" or verb.head.i >= verb.i:
+        return False  # not a complement clause, or the verb comes after it
+    gov = verb.head
+    if gov.lower_ not in _OPINION_VERBS:
+        return False  # "tales show us it is also not merely ...": the writer's own point
+    subj = next((c for c in gov.children if c.dep_ in _SUBJECT_DEPS), None)
+    return subj is None or subj.lower_ not in {"i", "we"}
+
+
+def _also_links(text: str, a: int, b: int, toks, prv: str, nxt: str) -> bool:
+    """ "also" adds a clause ("He also had the sense", "is also important").
+    Left out where it only focuses one item inside a clause: inside brackets,
+    before an adverb ("watch for it also indirectly"), after a noun before a
+    relative or a subject ("this thing also that ...", "the difference also it
+    made"), in a comparison ("even as I also overcame"), or adding one noun
+    phrase to a list ("and also the relations ..."). Biber et al. 1999, 10.2:
+    "also" as a focus adverb versus a linking adverbial."""
+    if _prev_char(text, a) == "(":
+        return False
+    if re.search(r"\b(?:even|just)\s+as\s+\w+\s+$", text[max(0, a - 30) : a], re.IGNORECASE):
+        return False
+    nch = _next_char(text, b)
+    if (nxt in {"that", "which", "whom"} and nch != ",") or nxt == "of":
+        return False  # "this thing also that ...", "the organs also of the state"
+    own = toks.get(a) if toks is not None else None
+    if own is not None and own.head.pos_ in {"NOUN", "PROPN"} and own.head.i < own.i:
+        return False  # "The organs also of the state": focuses one noun phrase
+    t = _tok_after(text, b, toks)
+    if (
+        (t.tag_.startswith("RB") if t is not None else True)
+        and nxt.endswith("ly")
+        and prv not in _AUX_WORDS
+    ):
+        return False  # "watch for it also indirectly"; "is also systematically" counts
+    if nxt in _NOMINATIVE and prv and prv not in _NOMINATIVE and _prev_char(text, a).isalpha():
+        return False
+    if re.search(r"\bas\s+(?:do|does|did|is|was|are|were|has|have)\s+$", text[max(0, a - 12) : a]):
+        return False  # "as does also Virginia": a comparison
+    if prv == "but" and re.search(
+        r"\bnot\s+(?:only|merely|just|simply)\b", _sentence_prefix(text, a)
+    ):
+        # Round 4: "the house not only where God hath his throne, but also
+        # where he doth keep his table": the second half of "not only ... but
+        # also" adds a clause only when one with its own subject follows;
+        # here it adds a second relative clause inside one noun phrase
+        # (Quirk et al. 1985, 13.38 on correlative coordination).
+        return _finite_clause_follows(text, b, toks)
+    joined = prv in {"and", "but", "or"} or _prev_char(text, a) in "\u2014\u2013"
+    if joined and t is not None and t.tag_ == "VBG":
+        # Round 5: "saving us, sanctifying us but also sending us": "also"
+        # adds one more participle phrase to a list inside a clause, not a
+        # clause (Halliday & Hasan 1976, 5.3: additive conjunction relates
+        # clauses and sentences; the labelling brief: links inside a phrase
+        # do not count).
+        return False
+    if own is not None and _in_embedded_clause(own):
+        # Round 5: "assume they also practice those mannerisms", "to
+        # determine if these properties were also in force": "also" inside a
+        # reported or embedded clause focuses a word of that clause ("too");
+        # the writer is not adding a point of their own (Quirk et al. 1985,
+        # 8.116 on additive subjuncts; Biber et al. 1999, 10.2 on "also" as
+        # a focus adverb).
+        return False
+    if joined and t is not None:
+        if t.pos_ in {"DET", "NOUN", "PROPN", "ADJ", "NUM", "ADP"} and t.dep_ not in _SUBJECT_DEPS:
+            # "and also the relations ...", "and likewise in two others"
+            return _what_follows(text, b, toks) == "clause"
+    return True
+
+
+def _link_v3(text: str, a: int, b: int, phrase: str, toks, purpose: str) -> bool | str:
+    """Does this occurrence of ``phrase`` link two clauses or sentences?
+    ``purpose`` is "marker" (the four-class share and marker density) or
+    "transition" (transition density). A string answer is yes, in that class
+    rather than the list's (only "then" as an inference: causal)."""
+    p = phrase.lower()
+    nxt = _next_word(text, b)
+    nch = _next_char(text, b)
+    start = _at_sentence_start(text, a)
+    # The word right before, with only spaces between (else "").
+    m_prev = re.search(r"([A-Za-z]+(?:['\u2019][A-Za-z]+)?)\s+$", text[max(0, a - 40) : a])
+    prv = m_prev.group(1).lower().replace("\u2019", "'") if m_prev and not start else ""
+    pause = _after_pause(text, a)
+    tok = toks.get(a) if toks is not None else None
+    nxt_tok = None
+    if toks is not None:
+        m = _WORD.match(text, len(text) - len(text[b:].lstrip()))
+        nxt_tok = toks.get(m.start()) if m else None
+
+    if p == "so":
+        if nxt in {"on", "forth"} or prv in {"or", "in", "do", "did", "does", "done"}:
+            return False
+        if nxt == "that":
+            if _so_that_provided(text, b):
+                return False  # "so that the lands be applied": provided that
+            return prv not in _BE_DO
+        if nxt == "only" or re.match(r"\s*,\s*and\s+so\b", text[b:], re.IGNORECASE):
+            return False  # "So, and so only, ...": manner
+        if not _linked_pause(text, a) or nxt in _SO_NOT_LINKING:
+            return False
+        if re.match(r"\s*[A-Za-z]+\s+an?\b", text[b:]):
+            return False  # "so prostitute an attempt": degree
+        if nch in ".!?;:)" or (nch == "," and not start):
+            return False  # "it was so; ...": a pro-form
+        if re.match(r"(?:(?:and|but|for) )?(?:just |even )?as\b", _clause_prefix(text, a)):
+            return False  # "(and) as ..., so ...": a comparison
+        if re.match(r"\s*[A-Za-z]+\s*,?\s+(?:that|as)\b", text[b:], re.IGNORECASE):
+            return False  # "so wide, that ...": degree
+        if nxt_tok is not None and nch != ",":
+            if nxt_tok.tag_ in {"JJ", "JJR", "JJS", "VBN", "VBG"}:
+                return False
+            if nxt_tok.tag_.startswith("RB") and nxt.endswith("ly"):
+                return False
+        elif nxt.endswith("ly"):
+            return False
+        return True
+
+    if p == "then":
+        if nxt == "too" or text[b:].lstrip().lower().startswith(", too"):
+            return False  # "then, too": adds
+        prefix = _sentence_prefix(text, a)
+        if re.search(r"\bif\b", prefix) and _prev_char(text, a) in ",\u2014\u2013":
+            # "if ..., then ...": the second half of a condition, not a cause
+            # (round 2 answer key); a transition all the same.
+            return purpose == "transition"
+        if re.search(r"\bbut\s*,?\s*$", text[max(0, a - 8) : a], re.IGNORECASE):
+            return purpose == "transition"  # "but then": concessive, not a sequence
+        if re.match(r"\s*,?\s*again\b", text[b:], re.IGNORECASE):
+            # "Then, again, if ...": "besides / on the other hand", adding a
+            # point rather than a step in time (round 3); a transition.
+            return purpose == "transition"
+        if (start or _prev_char(text, a) in ";:") and _inferential_then(text, b, toks, a):
+            # "Then let the country give us ...", "Then you do not expect ...":
+            # "in that case", Halliday & Hasan's conditional "then" (1976,
+            # 5.5), a causal link rather than a step in a sequence (round 3).
+            return "causal"
+        m_and = re.search(r"\band\s+$", text[max(0, a - 8) : a], re.IGNORECASE)
+        if (
+            m_and
+            and _at_sentence_start(text, max(0, a - 8) + m_and.start())
+            and _word_after(text, b) in _DIALOGUE_SUBJECTS
+            and _inferential_then(text, b, toks)
+        ):
+            # Round 4: "And then I may be reminded that ...": a speaker adding
+            # a further point in the present ("besides"), not a later event
+            # (Quirk et al. 1985, ch. 8 on conjuncts: "then" as a reinforcing
+            # additive). A transition, not a step in time.
+            return purpose == "transition"
+        if start or prv == "and" or _prev_char(text, a) in ";:\u2014\u2013":
+            # a sequence: "Then he rose.", "and then he sat down"
+            return _time_adverb_links(text, a, b, toks, prv, start)
+        if _prev_char(text, a) == "," and nch == ",":
+            return "causal"  # inferential ", then,": "Grace, then, is ..."
+        return False
+
+    if p in _ORDINAL_LINKS:
+        m_then = re.match(r"\s*,?\s*(?:and\s+)?then\b", text[b:], re.IGNORECASE)
+        if p == "first" and m_then:
+            # "make him righteous first and then declare it": the first of two
+            # steps, each a clause or predicate of its own. Round 4: "must go
+            # first, then conventional society, then business": ranks noun
+            # phrases inside one clause, an adverb of order, not a link
+            # (Halliday & Hasan 1976, 5.6 on temporal conjunction between
+            # clauses).
+            return _what_follows(text, b + m_then.end(), toks) in {"clause", "finite"}
+        if not start:
+            return False
+        if nch == ",":
+            return True
+        if nxt[:1].isupper() or not nxt:
+            return False
+        rest = text[b:].lstrip()
+        if rest[:1].isupper():
+            return False  # "Second Vatican Council": part of a name
+        if tok is not None:
+            return tok.dep_ == "advmod" and nxt in _CLAUSE_START
+        return nxt in _SUBJECT_WORDS
+
+    if p == "yet":
+        if prv in {"not", "as", "nor"} or nch in ".!?;:)":
+            return False
+        if not (start or pause or prv in {"and", "but", "or"}):
+            return False
+        if nch == "," and not (start or prv in {"and", "but"}):
+            return False
+        if prv in {"and", "but", "or"} and toks is not None and nch != ",":
+            if not _at_sentence_start(text, a - len(prv) - 1) and _what_follows(
+                text, b, toks
+            ) not in {"clause", "finite"}:
+                return False  # "in the midst of humanity, and yet at the head of it"
+        return not nxt.endswith("ing")  # "yet trembling": still
+
+    if p == "but":
+        if prv in _BUT_EXCEPT_BEFORE or re.search(r"\bno\s+\w+\s+$", text[max(0, a - 30) : a]):
+            return False  # "nothing but", "cannot but", "no hand but His"
+        if re.search(r"\b(?:not|n't)\s+(?:know|doubt)\s+$", text[max(0, a - 20) : a], re.I):
+            return False  # "I do not know but ...": that
+        if nxt in _PREPOSITIONS and re.search(
+            r"\bnot\s+(?:\w+\s+){0,3}" + nxt + r"\b", _sentence_prefix(text, a)
+        ):
+            return False  # "not (a claim) about X but about Y": two parallel phrases
+        if not start and (nxt in _BUT_ONLY_AFTER or nch.isdigit()):
+            return False  # "but 2500 men", "but seldom": only
+        # Round 3: "but" as an adverb or preposition, not a conjunction (Quirk
+        # et al. 1985, 9.4 and 13.5): "let but his temper be stirred", "we
+        # think it but just" (only); "could do very little but bear burdens"
+        # (except); "but for the hope of being free" (were it not for).
+        if prv == "let" or (
+            prv in {"it", "him", "her", "them", "us", "me"}
+            and nxt_tok is not None
+            and nxt_tok.tag_ in {"JJ", "JJR", "JJS"}
+            and _prev_char(text, a).isalpha()
+        ):
+            return False
+        if prv in {"little", "nothing"} and (
+            (nxt_tok is not None and nxt_tok.tag_ == "VB") or (nxt_tok is None and nxt != "")
+        ):
+            return False
+        if nxt == "for" and re.match(
+            r"\s*for\s+(?:the|this|that|his|her|my|your|our|their|its|a|an)\b",
+            text[b:],
+            re.IGNORECASE,
+        ):
+            return False
+        if nxt == "that" and re.search(
+            r"\b(?:seldom|hardly|scarcely|rarely)\b", _sentence_prefix(text, a)
+        ):
+            return False  # "It seldom happens ... but that ...": that ... not
+        if purpose == "marker" and (
+            nxt == "also"
+            or re.search(r"\bnot\s+(only|merely|just|simply)\b", _sentence_prefix(text, a))
+        ):
+            return False  # "not only ... but also": adds
+        if start:
+            return True
+        if _prev_char(text, a) in ";:":
+            return True  # "...; but open a new door": a new clause, imperative too
+        if re.search(r"\b(?:not|never)\b|n't\b", _clause_prefix(text, a)):
+            # Round 3: "not X but Y" corrects X within one clause ("not the
+            # April shower ..., but the rough wind shaking the tree", "not
+            # governed by rules, but led by a Person"): structural
+            # coordination, not cohesion (Halliday & Hasan 1976, 5.2; the
+            # labelling brief's decision). It links only when a finite
+            # clause with its own subject follows ("did not go, but he did").
+            return _finite_clause_follows(text, b, toks)
+        if tok is not None:
+            joined = _but_joins_clauses(tok, own_subject=purpose == "transition")
+            if joined is not None:
+                return joined
+        prev = _prev_char(text, a)
+        return prev in ";:\u2014\u2013" or (prev == "," and nxt in _SUBJECT_WORDS)
+
+    if p == "while":
+        if prv in _WHILE_NOUN:
+            return False
+        if not (start or prv in {"and", "but", "that"} or _prev_char(text, a) in ",;:\u2014\u2013"):
+            return False  # "held while it was fastened": time (no pause before it)
+        if tok is not None:
+            if tok.dep_ != "mark":
+                return False
+            head = tok.head
+            if (
+                head.tag_ == "VBG"
+                and head.head.i > head.i
+                and any(
+                    c.dep_ == "aux" and c.lower_ in {"was", "were", "is", "are", "am", "be"}
+                    for c in head.children
+                )
+            ):
+                # Round 3: "And while she was sitting there, what happened?":
+                # a progressive clause placed before its main clause gives the
+                # time during which something happens, not a contrast (Quirk
+                # et al. 1985, 15.25 on temporal "while"). Placed after it
+                # (", while she was cramming her own") it can contrast.
+                return False
+            kids = {c.dep_ for c in head.children}
+            if head.lemma_ == "be" and (
+                any(c.dep_ == "advmod" and c.lower_ in {"yet", "still"} for c in head.children)
+                or ("prep" in kids and not kids & {"acomp", "attr", "xcomp", "ccomp", "oprd"})
+            ):
+                # Round 4: "long ago, while we were yet at Carthage, Nebridius
+                # used to propound": "be" with only a place or "yet / still"
+                # says where or when someone was, the period during which the
+                # main clause holds; Quirk et al. 1985, 15.25 on temporal
+                # "while" (durative). "while His power is but little
+                # manifest" (a quality) can still contrast.
+                return False
+            if kids & {"nsubj", "nsubjpass", "expl"}:
+                return True
+            return False  # "while riding along", "while on a visit": during
+        if start and re.match(
+            r"\s+\w+\s+(?:was|were|is|are|am)\s+\w+ing\b", text[b:], re.IGNORECASE
+        ):
+            return False  # "While she was sitting there, ...": time (see above)
+        return (start or _prev_char(text, a) == ",") and nxt in _CLAUSE_START
+
+    if p == "though":
+        if (
+            not start
+            and _prev_char(text, a).isalpha()
+            and prv not in {"and", "but", "that", "even", "or", "yet"}
+            and nxt_tok is not None
+            and nxt_tok.tag_ in {"JJ", "JJR", "JJS"}
+            and nxt_tok.dep_ in {"amod", "conj"}
+        ):
+            return False  # "the desired though unexpected effect": inside a noun phrase
+        if not start and _prev_char(text, a) == "," and toks is not None:
+            # Round 4: "a tradition, though a recent one, endeavoring ...": a
+            # noun phrase with no verb of its own, set beside the noun before
+            # it, qualifies that noun inside one clause; it joins no clauses
+            # (Halliday & Hasan 1976, 5.1: conjunction relates clauses).
+            after = _tok_after(text, b, toks)
+            if (
+                after is not None
+                and after.pos_ == "DET"
+                and after.dep_ in _NP_INNER_DEPS
+                and after.head.dep_ not in _SUBJECT_DEPS  # "though the means ... vary"
+                and (tok is None or tok.dep_ != "mark")
+            ):
+                for t in after.doc[after.i :]:
+                    if t.pos_ in {"VERB", "AUX"}:
+                        break  # "though that is not his real name": a clause
+                    if t.is_punct:
+                        return False
+        return prv != "as"
+
+    if p == "even so" and _AS_CLAUSE_BEFORE.search(_sentence_prefix(text, a)):
+        # Round 4: "as Thou hast said and promised, even so let it be unto
+        # me": the second half of a comparison "as X, even so Y" ("in the
+        # same way"), not a concession; Halliday & Hasan 1976, 5.3 give
+        # comparison its own place apart from contrast. Same shape as the
+        # "as ..., so ..." rule for "so".
+        return False
+
+    if p == "however":
+        if nch in {",", ".", ";", ":", "!", "?", ""}:
+            return True
+        if nxt in _DEGREE_AFTER:
+            return False
+        if nxt_tok is not None:
+            return not (
+                nxt_tok.tag_.startswith("JJ")
+                or nxt_tok.tag_.startswith("RB")
+                or nxt_tok.tag_ in {"VBN", "VBG"}  # "however shattered", "however damning"
+            )
+        return not nxt.endswith("ly")
+
+    if p == "instead":
+        return nxt != "of"
+
+    if p == "thus":
+        if (
+            prv in _AUX_WORDS | {"being"}
+            and nxt_tok is not None
+            and (nxt_tok.tag_ == "VBN" or (nxt_tok.tag_.startswith("RB") and nxt.endswith("ly")))
+        ):
+            return False  # "they had thus gratuitously received": manner
+        if pause or prv == "and":
+            return True
+        if nxt_tok is not None:
+            # "honouring God's will thus in everything": manner, not inference
+            return nxt_tok.pos_ not in {"ADP", "PUNCT"}
+        return nch not in ".!?;:,"
+
+    if p == "because" and nxt == "of":
+        return False  # "because of all your sin": a preposition before a noun phrase
+
+    if p == "hence" and prv in _SINCE_AGO:
+        return False  # "an hundred years hence": from now
+
+    if p == "because" and nxt_tok is not None and not start:
+        if nxt_tok.pos_ in {"ADJ", "ADV"} and nxt_tok.head.pos_ == "ADJ":
+            return False  # "iniquitous because very illogical": joins two adjectives
+        if nxt_tok.pos_ == "ADJ" and nxt_tok.dep_ == "amod":
+            return False
+
+    if p == "in particular" and not (pause or nch == ","):
+        return False  # "The Carmelite tradition in particular has ...": focus, not a link
+
+    if p == "despite":
+        m = re.match(r"\s*(?:all\s+)?(this|that|these|those|it)\s*,", text[b:], re.IGNORECASE)
+        return bool(m)
+
+    if p == "since":
+        if prv in _SINCE_AGO or nxt in {"then", "when"}:
+            return False  # "ever since", "some time since" (ago), "long since"
+        if tok is not None:
+            if tok.dep_ != "mark":
+                return False  # "since the patristic period": time
+            main = tok.head.head
+            # "has come ... since they found": a perfect main clause marks time
+            return not any(
+                c.dep_ == "aux" and c.lower_ in {"has", "have", "had"} for c in main.children
+            )
+        return nxt in _SUBJECT_WORDS
+
+    if p == "besides":
+        # Round 3: "whatever they may know besides, know nothing": after a
+        # verb it means "other things", not "in addition". A linking
+        # "besides" opens its sentence or follows a pause ("and, besides,").
+        return start or (nch == "," and _linked_pause(text, a))
+
+    if p in {"also", "likewise", "as well"} and nch in {".", "!", "?", ";"} and not start:
+        # Round 3: "to have postponement also.", "doctor of divinity as
+        # well.": closing its clause right after a noun, the word focuses that
+        # noun phrase rather than adding a clause (Quirk et al. 1985, 8.116 on
+        # additive subjuncts); "and he was tired as well." still adds. Without
+        # a parse, left out (the conservative side).
+        before = _tok_before(text, a, toks)
+        if before is None or before.pos_ in {"NOUN", "PROPN"}:
+            return False
+        if p == "likewise" and not _after_pause(text, a):
+            # Round 4: "seeing He hath made me likewise.", "go and do
+            # likewise.": closing its clause with no pause, "likewise" says
+            # how ("in the same way"), a manner adjunct inside the clause
+            # rather than an additive conjunct (Quirk et al. 1985, ch. 8 on
+            # adjuncts vs conjuncts).
+            return False
+
+    if (
+        p in {"moreover", "furthermore"}
+        and not start
+        and nch == ","
+        and _prev_char(text, a).isalpha()
+        and toks is not None
+    ):
+        # Round 4: "as the firmament of heaven, all angels moreover, and all
+        # the spiritual inhabitants": right after a noun that is not a
+        # subject, with no pause before it, the word adds one more item to a
+        # list of noun phrases, not a clause or sentence (Halliday & Hasan
+        # 1976, 5.3: additive conjunction relates clauses). "The higher the
+        # structure, moreover, ..." has the pause and still counts.
+        before = _tok_before(text, a, toks)
+        if (
+            before is not None
+            and before.pos_ in {"NOUN", "PROPN"}
+            and before.dep_ not in _SUBJECT_DEPS
+        ):
+            return False
+
+    if p == "as well as":
+        # Joins words or phrases ("physician as well as judge", "in the
+        # country ... as well as in this"): coordination inside a clause, not
+        # a link between clauses (Biber et al. 1999, 2.4.7; round 2 answer key).
+        return False
+
+    if p == "as well":
+        if prv in _AS_WELL_COMPARATIVE or start:
+            return False  # "might as well", "As well try ...": no addition
+        if prv in {"be", "is", "are", "was", "were", "been", "such"}:
+            # Round 4: "it will be as well if Jones does not ...": "as well"
+            # as the complement of "be" means "advisable" (an idiom, not an
+            # addition); "such as well beseemeth thy authority": "such as" is
+            # a relative and "well" a manner adverb of the verb after it
+            # (Quirk et al. 1985, ch. 8 on additive subjuncts vs other uses).
+            return False
+        if nxt == "as":
+            return False  # matched whole as "as well as"
+        if re.match(r"[^.;:!?]*\bas\b", text[b:]):
+            return False  # "as well in nations as in individuals": correlative
+        return True
+
+    if p == "also" and prv in {"see", "as"}:
+        return False  # "See also ...": a cross-reference; "as also the hands": a phrase
+
+    if p == "in addition" and not (start or _linked_pause(text, a)):
+        return False  # "check the laws in addition to the terms": a phrase, no pause
+
+    if p in {"also", "likewise"}:
+        return _also_links(text, a, b, toks, prv, nxt)
+
+    if p == "similarly" and not (start or _linked_pause(text, a)):
+        # Round 5: "are similarly chosen", "to similarly ask", "who are
+        # similarly able": inside its clause, with no pause before it,
+        # "similarly" says how ("in a similar way"), a manner adjunct, not
+        # the additive conjunct that opens a clause ("Similarly, ...";
+        # Halliday & Hasan 1976, 5.3 on comparison; Quirk et al. 1985, ch. 8
+        # on adjuncts vs conjuncts).
+        return False
+
+    if p in {"in the same way", "similarly"} and nxt in {"that", "as", "to"} and nch != ",":
+        # Round 3: "received it in the same way that we receive ours": a
+        # comparison inside one clause, not a link between two.
+        return False
+
+    if p == "in the same way" and not (start or _linked_pause(text, a)):
+        return False  # "treated in the same way.": manner, inside one clause
+
+    if p in {"for this reason", "for that reason"} and re.match(
+        r"\s*,?\s*(?:that|namely|viz|because)\b|\s*:", text[b:], re.IGNORECASE
+    ):
+        # Round 3: "for this reason, that he is joined to the Lord": the reason
+        # is given in the same sentence (cataphoric), so the phrase does not
+        # link back to what came before (Halliday & Hasan 1976, 5.1).
+        return False
+
+    if p == "first of all" and not (start or pause) and nch in {",", ".", ";", ":", "!", "?"}:
+        # Round 4: "refer everything to Me first of all, for ...", "Keep
+        # always thine eye upon thyself first of all, and ...": closing its
+        # clause after the object it ranks, it says what comes first in
+        # priority inside that clause, not the first step of a text sequence
+        # (Halliday & Hasan 1976, 5.6). "he learns first of all to see God"
+        # still opens what it orders.
+        return False
+
+    if p in _TIME_ADVERBS:
+        if p == "at first" and (
+            nxt in {"sight", "glance", "hand", "blush", "view"}
+            or (nxt_tok is not None and nxt_tok.pos_ == "NOUN" and nch.isalpha())
+        ):
+            return False  # "at first view": a phrase of manner, "first" an adjective
+        if p in {"in the end"} and nxt == "of":
+            return False
+        return _time_adverb_links(text, a, b, toks, prv, start)
+
+    if (
+        p in {"consequently", "therefore", "thus", "hence", "accordingly"}
+        and prv == "and"
+        and _what_follows(text, b, toks) == "nonfinite"
+    ):
+        return False  # "and consequently having little influence": a participle phrase
+
+    if p == "of course" and prv == "matter":
+        return False  # "a matter of course": a noun phrase
+
+    if p in {"to sum up", "to summarize", "to illustrate"}:
+        # Round 3: "it is easy to sum up the value", "proof to illustrate a
+        # position": a verb phrase; the link opens its sentence or clause and
+        # is set off ("To sum up, ...").
+        return (start or pause) and nch in {",", ":"}
+
+    if p == "to begin":
+        return nxt == "with" or (start and nch == ",")
+
+    if p == "accordingly":
+        return pause or nch not in ".!?;"
+
+    if p == "that is":
+        if text[b:].lstrip().lower().startswith("to say"):
+            return True
+        if nch not in {",", ":", "\u2014", "\u2013", "-"}:
+            return False
+        if nch == "," and _prev_char(text, a) in {",", ";"}:
+            # Decision of 2026-12-10: "that is" meaning "in other words", set
+            # off by commas, links even before a phrase ("accountable to the
+            # community, that is, to the strongest party").
+            return True
+        # "that is, without the fear of God": a gloss on a phrase, not a link
+        return _what_follows(text, b + len(text[b:]) - len(text[b:].lstrip()) + 1, toks) == "clause"
+
+    if p in _STANCE_ADVERBS:
+        lead = start or (prv in {"more", "most"} and _at_sentence_start(text, a - len(prv) - 1))
+        if nch == ",":
+            return lead or pause
+        return start and nxt in _CLAUSE_START
+
+    if p == "indeed":
+        # Round 3: "indeed" adds an emphatic point when it opens a sentence or
+        # clause, is set off ("Many, indeed, were deceived"), or follows the
+        # verb's auxiliary ("It has indeed happened"). Closing its clause
+        # ("great, indeed.") or after a noun ("A pretty business indeed") it
+        # intensifies one word, and after "not" ("not indeed concerning ...")
+        # it focuses a negated phrase: not links (Halliday & Hasan 1976, 5.3;
+        # Quirk et al. 1985, 8.136 on "indeed" as an emphasizer).
+        if prv in {"not", "nor", "never"} or nch in {".", "!", "?", ";"}:
+            return False
+        return start or pause or prv in _AUX_WORDS | {"and", "but", "or", "it"}
+
+    if p == "after that":
+        return (start or pause) and (nch == "," or nxt in _SUBJECT_WORDS)
+
+    if p == "as a consequence":
+        return nxt != "of"
+
+    if p == "what is more":
+        return (start or pause) and nch == ","
+
+    return True
+
+
+def _occurrences_v3(
+    text: str, phrases: Iterable[str], purpose: str
+) -> list[tuple[int, int, str, str | None]]:
+    """Whole-word matches, longest phrase first. A match that overlaps one
+    already seen is skipped, whether or not that one linked, so a word inside
+    a longer phrase ("well" in "as well as") is never counted on its own."""
+    toks = _tokens_at(_parse(text))
+    seen = bytearray(len(text))
+    taken: list[tuple[int, int, str]] = []
+    for phrase in sorted(phrases, key=lambda p: (-len(p), p)):
+        for m in _pattern(phrase).finditer(text):
+            a, b = m.span()
+            if any(seen[a:b]):
+                continue
+            seen[a:b] = b"\x01" * (b - a)
+            linked = _link_v3(text, a, b, phrase, toks, purpose)
+            if linked:
+                taken.append((a, b, phrase, linked if isinstance(linked, str) else None))
+    return sorted(taken)
+
+
+def transition_spans_v3(doc) -> list[Span]:
+    """Every transition used as a link (FEATURE_SET=3); spans in ``doc.clean``."""
+    remember_parse(doc.clean, doc.spacy_doc)
+    found = _occurrences_v3(doc.clean, TRANSITION_PHRASES_V3, "transition")
+    return [(a, b) for a, b, _, _ in found]
+
+
+def marker_uses_v3(text: str) -> list[tuple[str, str, Span]]:
+    """Every linking use of a marker (FEATURE_SET=3), in text order, as
+    (marker, class, span). The class is the list's, or the one the use is
+    read in ("then" as an inference: causal). Since the audit of 2026-12-10
+    each use counts, not only the first use of each different marker: the
+    linking habits say how often the writer links, and the four family
+    shares are uses in a family over all linking uses."""
+    return [
+        (phrase, cat or DISCOURSE_MARKERS_V3[phrase], (a, b))
+        for a, b, phrase, cat in _occurrences_v3(text, DISCOURSE_MARKERS_V3, "marker")
+    ]
+
+
+def marker_spans_v3(text: str, category: str | None = None) -> list[Span]:
+    """Spans the marker habits count under FEATURE_SET=3 (every linking use);
+    ``first_marker_spans`` returns the same under FEATURE_SET=3."""
+    return sorted(span for _, cat, span in marker_uses_v3(text) if category in (None, cat))

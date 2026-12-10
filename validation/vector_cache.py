@@ -49,6 +49,9 @@ ENV_VAR = "CALIBRATION_GATE_VECTOR_CACHE"
 KEY_SCHEME = (
     "sha256(FEATURE_DIM, ALL_FEATURE_CODES, sorted DISABLED_FEATURE_GROUPS, tier10 backend, text)"
 )
+# Under FEATURE_SET=3 the key also holds the switch state, the text rules'
+# RULES_VERSION and norm_v3.bounds_digest(); KEY_SCHEME (recorded in reports)
+# is unchanged because every key outside fs3 is byte-identical to before.
 
 
 def semantic_backend() -> str:
@@ -63,10 +66,17 @@ def semantic_backend() -> str:
 def vector_cache_key(text: str, backend: str | None = None) -> str:
     from original.constants import ALL_FEATURE_CODES, DISABLED_FEATURE_GROUPS, FEATURE_DIM
     from original.features.feature_flags import cache_key
+    from original.features.norm_v3 import bounds_digest
+    from original.features.text_rules import RULES_VERSION
 
     flags = cache_key()
     parts = [
         *([f"flags={flags}"] if flags != (1, False) else []),  # default key unchanged
+        # fs3 rules change between versions: a cached fs3 vector is stale then.
+        *([f"rules={RULES_VERSION}"] if flags[0] >= 3 else []),
+        # fs3 values are normalised through the fs3 bounds table
+        # (original/data/norm_bounds_fs3.json): a moved bound makes them stale.
+        *([f"bounds={bounds_digest()}"] if flags[0] >= 3 else []),
         str(FEATURE_DIM),
         ",".join(ALL_FEATURE_CODES),
         ",".join(sorted(DISABLED_FEATURE_GROUPS)),

@@ -26,7 +26,7 @@ from original import measurement as m
 from original import store
 from original.constants import FEATURE_DIM
 from original.features import feature_flags as ff
-from original.features import matter, paragraphs
+from original.features import matter, paragraphs, text_rules
 from original.features import part_overrides as po
 from original.features import rules_stamp as rs
 from original.quantum.state import BaselineSample, StudentState
@@ -82,6 +82,8 @@ def _sample(text="paper", extra=None, rules=None):
 
 
 def test_stamp_format_per_measurement_id():
+    bounds = f"b{rs.bounds_tag()}"  # the fs3 bounds digest (features/norm_v3.py)
+    text = f"t{text_rules.RULES_VERSION}"  # the fs3 text rules (features/text_rules.py)
     assert paragraphs.RULES_VERSION == paragraphs.UNSTAMPED_RULES_VERSION == 1
     assert matter.RULES_VERSION == 2
     assert rs.stamp("v1") is None and rs.stamp("fs2") is None
@@ -95,6 +97,10 @@ def test_stamp_format_per_measurement_id():
         "fs2+para": "p1",
         "matter+para": "m2.p1",
         "fs2+matter+para": "m2.p1",
+        "fs3": f"{text}.{bounds}",
+        "fs3+matter": f"{text}.{bounds}.m2",
+        "fs3+para": f"{text}.{bounds}.p1",
+        "fs3+matter+para": f"{text}.{bounds}.m2.p1",
     }
 
 

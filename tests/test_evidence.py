@@ -300,6 +300,7 @@ def test_preliminary_score_is_the_engines_numbers_with_its_label():
                         re.IGNORECASE)
     for words in [ev.PRELIMINARY_LABEL, ev.PRELIMINARY_NOTE, *ev.BAND_WORDS.values(), ev.NUMBERS_ONLY_NOTE,
                   ev.NOT_POINTED_NOTE, ev.ENGINE_SCALE_NOTE, ev.PLAIN_UNREADABLE_NOTE, ev.OWN_SCORE_NOTE,
+                  ev.NOTHING_TO_MEASURE_NOTE,
                   *set(ev.WHOLE_PAPER.values()),
                   ev.NOT_LOCATED_NOTE, ev.BAND_INNOCENT_CLAUSE, ev.BAND_RATE_NOT_MEASURED]:
         assert not banned.search(words), words

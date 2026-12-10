@@ -67,6 +67,9 @@ from ..constants import (
     TRAJECTORY_REGRESSIVE_THRESHOLD,
 )
 from ..features.baseline_scope import NOT_COMPUTED_FOR_BASELINES_MASK
+from ..features.feature_flags import is_text_v3
+from .families_fs3 import apply_families
+from .fs3_thresholds import action_thresholds_for
 from .length_match import LENGTH_MATCHED_ACTION_THRESHOLDS, LengthMatchedState
 from .state import StudentState, _unit
 
@@ -720,6 +723,13 @@ class ScoringConfig:
     #              pieces. Not validated on real student writing.
     # Only takes effect when the caller passes score(length_matched_state=...).
     length_matched_baseline: str = "off"
+    # The measurement this score actually used (original/measurement.py,
+    # ``plan.used``), set by the score route; never read from the environment.
+    # Under a FEATURE_SET=3 id ("fs3", "fs3+matter", ...) the action is read
+    # against FS3_ACTION_THRESHOLDS (original/quantum/fs3_thresholds.py),
+    # since ACTION_THRESHOLDS were set on v1 scores. "v1" (the default) and
+    # every fs2/splitter/paragraph id leave the action exactly as before.
+    measurement: str = "v1"
 
     # ── formerly call-time `from ..store import ...` ──────────────────────────
     # Confirmed-authentic fidelity scores for this student, for the conformal
@@ -1574,6 +1584,24 @@ def score(
             if config.length_adaptive_weights:
                 _opp_weight_vec = _opp_weight_vec * _LENGTH_SCALE_VECTORS[_bucket]
 
+    # ── Habit families counted once (fs3 measurement only) ───────────────────
+    # Last step, so the order is select -> characteristic -> length -> family.
+    # Each vector is reweighted over the active set its own rms_z sums over,
+    # with that set's Σ(w²) preserved (quantum/families_fs3.py): the live
+    # vector over `active` (a member left out of the comparison does not
+    # count toward k), the characteristic shadow preview over the same set,
+    # and the opportunity shadow preview over the set "on" would use, so each
+    # preview still equals what its "on" produces. Not an fs3 id: nothing runs.
+    _family_applied = False
+    if is_text_v3(config.measurement):
+        _family_vec = apply_families(weight_vec, active)
+        _family_applied = _family_vec is not weight_vec
+        weight_vec = _family_vec
+        if _char_weight_vec is not None:
+            _char_weight_vec = apply_families(_char_weight_vec, active)
+        if _opp_weight_vec is not None:
+            _opp_weight_vec = apply_families(_opp_weight_vec, _active_measured)
+
     # Winsorise individual feature z-scores before weighting.
     # A single feature with |z| > 4 contributes 16× to the rms_z² sum —
     # far more than any neighbouring feature, regardless of tier weight.
@@ -1663,6 +1691,8 @@ def score(
         and adaptive_weights is None
         and not _sigma_was_inflated
         and not _characteristic_applied
+        # Family weighting reweights the vector too (fs3 only).
+        and not _family_applied
         # Same reason again: loo_distances are distances over the student's
         # full active set, and an rms_z averaged over fewer features is not
         # drawn from that distribution. "on" (or the block-quote guard) only;
@@ -1672,6 +1702,10 @@ def score(
         # And again: loo_distances are distances between WHOLE past papers,
         # not between pieces of this paper's length.
         and not _length_applied
+        # And under fs3: when past papers carry habits with nothing to
+        # measure, baseline_std is taken over the measured papers only, but
+        # loo_distances are not, so the two are not comparable.
+        and getattr(state, "_unmeasured_rows", None) is None
     ):
         from .typicality import NO_ACTION_CENTRAL_THRESHOLD, band_from_p, p_central
         from .typicality import p_far as p_far_fn
@@ -1948,10 +1982,13 @@ def score(
         llr_deviation_score=llr_deviation_score,
         identity_axis_enabled=config.identity_axis_enabled,
         null_model=config.null_model,
-        # A matched reference reads against its own cut points: the product's
-        # and an admin-tuned set were both made for whole-paper references.
-        tuned_action_thresholds=(
-            LENGTH_MATCHED_ACTION_THRESHOLDS if _length_applied else config.tuned_action_thresholds
+        # A matched reference and an fs3 measurement read against their own
+        # cut points: the product's and an admin-tuned set were both made for
+        # whole-paper v1 references. Precedence: fs3_thresholds.py.
+        tuned_action_thresholds=action_thresholds_for(
+            config.measurement,
+            LENGTH_MATCHED_ACTION_THRESHOLDS if _length_applied else None,
+            config.tuned_action_thresholds,
         ),
     )
 

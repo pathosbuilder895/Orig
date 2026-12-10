@@ -10,6 +10,7 @@ import re
 
 from ..constants import FUNCTION_WORDS, MODAL_VERBS, PASSIVE_PATTERNS, STOP_WORDS
 from . import feature_flags as _ff
+from . import text_rules as _text_rules
 
 # ── TextDoc: lightweight NLP container ──────────────────────────────────────
 
@@ -21,10 +22,20 @@ class TextDoc:
         self.raw = text
         self.text = text  # alias — used by tension_arc via pipeline
         self.clean = _clean(text)
-        self.sentences: list[str] = _split_sentences(self.clean)
-        self.paragraphs: list[list[str]] = _split_paragraphs(text)
-        self.tokens: list[str] = _tokenize(self.clean)
-        self.words: list[str] = [t for t in self.tokens if t.isalpha()]
+        if _ff.text_v3():  # FEATURE_SET=3: corrected text handling
+            self.sentences: list[str] = _text_rules.sentences_of(text)
+            self.paragraphs: list[list[str]] = _text_rules.paragraphs_of(text)
+            self.tokens: list[str] = _text_rules.tokenize(self.clean)
+            # One spelling per word whichever apostrophe was typed ("don’t" is
+            # "don't"), so word lists match either.
+            self.words: list[str] = [
+                _text_rules.straight(t) for t in self.tokens if _text_rules.is_word(t)
+            ]
+        else:
+            self.sentences = _split_sentences(self.clean)
+            self.paragraphs = _split_paragraphs(text)
+            self.tokens = _tokenize(self.clean)
+            self.words = [t for t in self.tokens if t.isalpha()]
         self.lower_words: list[str] = [w.lower() for w in self.words]
         self.word_count: int = len(self.words)
         self.sentence_count: int = len(self.sentences)
@@ -107,17 +118,69 @@ def _split_paragraphs(text: str) -> list[list[str]]:
 
 
 def _tokenize(text: str) -> list[str]:
-    """Simple word-boundary tokenizer that preserves apostrophes."""
+    """Simple word-boundary tokenizer that preserves apostrophes (under
+    FEATURE_SET=3 a curly apostrophe too: features/text_rules.py)."""
+    if _ff.text_v3():
+        return _text_rules.tokenize(text)
     return re.findall(r"\b\w+(?:'\w+)?\b", text)
 
 
 # ── Tier 1 feature extractors ────────────────────────────────────────────────
 
 
+#: Window, in words, of the fs3 moving-average vocabulary measures. Plain
+#: type-token ratio falls as a paper grows (rho -0.75 with word count on the
+#: dev papers), so a 300-word paper compared with 1,200-word past papers read
+#: as "wider vocabulary" by length alone. MATTR (Covington & McFall 2010)
+#: averages the ratio over every window of this many consecutive words, which
+#: does not depend on how long the paper is. 100 words keeps a short school
+#: paper measurable with many windows.
+MATTR_WINDOW = 100
+
+
+def _moving_average(words: list[str], window: int, hapax: bool) -> float:
+    """Mean, over every run of ``window`` consecutive words, of the share of
+    the run's words that are different words (``hapax=False``: MATTR) or
+    that occur only once in the run (``hapax=True``). Fewer words than the
+    window: the whole text is the one run."""
+    n = len(words)
+    if n <= window:
+        counts: dict[str, int] = {}
+        for w in words:
+            counts[w] = counts.get(w, 0) + 1
+        if hapax:
+            return sum(1 for v in counts.values() if v == 1) / n
+        return len(counts) / n
+    counts = {}
+    for w in words[:window]:
+        counts[w] = counts.get(w, 0) + 1
+    types = len(counts)
+    once = sum(1 for v in counts.values() if v == 1)
+    total = once if hapax else types
+    for i in range(window, n):
+        out, inc = words[i - window], words[i]
+        if out != inc:
+            c = counts[out]
+            once += (c == 2) - (c == 1)
+            types -= c == 1
+            if c == 1:
+                del counts[out]
+            else:
+                counts[out] = c - 1
+            c = counts.get(inc, 0)
+            once += (c == 0) - (c == 1)
+            types += c == 0
+            counts[inc] = c + 1
+        total += once if hapax else types
+    return total / (n - window + 1) / window
+
+
 def type_token_ratio(doc: TextDoc) -> float:
     """Unique word types / total word tokens."""
     if not doc.lower_words:
         return 0.0
+    if _ff.text_v3():  # FEATURE_SET=3: MATTR, length-robust (Covington & McFall 2010)
+        return _moving_average(doc.lower_words, MATTR_WINDOW, hapax=False)
     return len(set(doc.lower_words)) / doc.word_count
 
 
@@ -125,6 +188,12 @@ def hapax_legomena_rate(doc: TextDoc) -> float:
     """Words appearing exactly once / total word tokens."""
     if not doc.lower_words:
         return 0.0
+    if _ff.text_v3():
+        # FEATURE_SET=3: the share of words used once, averaged over every
+        # MATTR_WINDOW-word run (the MATTR moving window, Covington & McFall
+        # 2010, applied to hapax legomena, Baayen 2001), so it no longer
+        # mostly restates paper length.
+        return _moving_average(doc.lower_words, MATTR_WINDOW, hapax=True)
     freq: dict[str, int] = {}
     for w in doc.lower_words:
         freq[w] = freq.get(w, 0) + 1
@@ -153,6 +222,10 @@ def function_word_ratio(doc: TextDoc) -> float:
     """Function words / total words."""
     if not doc.lower_words:
         return 0.0
+    if _ff.text_v3():
+        rate = _function_word_ratio_v3(doc)
+        if rate is not None:
+            return rate
     fn = sum(1 for w in doc.lower_words if w in FUNCTION_WORDS)
     return fn / doc.word_count
 
@@ -184,6 +257,8 @@ def stop_word_ratio(doc: TextDoc) -> float:
     """Stop words / total word tokens."""
     if not doc.lower_words:
         return 0.0
+    if _ff.text_v3():
+        return _stop_word_ratio_v3(doc)
     stops = sum(1 for w in doc.lower_words if w in STOP_WORDS)
     return stops / doc.word_count
 
@@ -192,7 +267,103 @@ def avg_word_length(doc: TextDoc) -> float:
     """Mean character length of alphabetic word tokens."""
     if not doc.words:
         return 0.0
+    if _ff.text_v3():
+        return _avg_word_length_v3(doc)
     return sum(len(w) for w in doc.words) / len(doc.words)
+
+
+# ── FEATURE_SET=3 rules ──────────────────────────────────────────────────────
+
+#: Closed grammatical classes (Biber et al. 1999, sec. 2.4): determiners,
+#: prepositions, pronouns, conjunctions, auxiliary verbs and particles ("to",
+#: "not"), as universal POS tags.
+FUNCTION_POS = frozenset({"DET", "ADP", "PRON", "CCONJ", "SCONJ", "AUX", "PART"})
+
+
+def _function_word_ratio_v3(doc: TextDoc) -> float | None:
+    """Share of words that are grammar words, read from the word-class
+    tagger rather than a fixed list: the list missed "not", "no", "every",
+    "upon", "over", "himself" and counted the verb "need" and "following".
+    None without spaCy (the caller then keeps the list)."""
+    from .tier5 import _is_word
+
+    spacy_doc = doc.spacy_doc
+    if spacy_doc is None:
+        return None
+    words = [t for t in spacy_doc if _is_word(t)]
+    if not words:
+        return None
+    return sum(1 for t in words if t.pos_ in FUNCTION_POS) / len(words)
+
+
+#: The stop list under fs3: constants.STOP_WORDS with the common grammar
+#: words it missed (the review found "upon", "every", "over", "himself" never
+#: counted) and without three words that are mostly content words in student
+#: prose ("Students need time", "the following example", "dare"). spaCy's
+#: published 326-word list was tried and put 48% of the dev papers above this
+#: habit's NORM_BOUNDS ceiling of 0.60, so the project list is kept.
+STOP_WORDS_V3 = (
+    frozenset(STOP_WORDS)
+    | frozenset(
+        {
+            "not", "no", "nor", "every", "each", "any", "all", "some", "both",
+            "either", "neither", "upon", "over", "under", "off", "down", "up",
+            "out", "toward", "towards", "like", "onto", "till", "until",
+            "himself", "herself", "itself", "themselves", "myself", "yourself",
+            "ourselves", "mine", "yours", "ours", "theirs", "hers", "being",
+            "having", "whom", "whose",
+        }
+    )
+) - frozenset({"need", "dare", "following"})  # fmt: skip
+
+
+def _stop_word_ratio_v3(doc: TextDoc) -> float:
+    """Share of words that are very common grammar words (STOP_WORDS_V3). A
+    contraction counts when its first word does ("don't": "do"; "it's":
+    "it"), whichever apostrophe was typed: under fs3 it is one word."""
+    n = 0
+    for w in doc.lower_words:
+        if w in STOP_WORDS_V3 or _contraction_head(w) in STOP_WORDS_V3:
+            n += 1
+    return n / doc.word_count
+
+
+_NT_HEADS = {"ca": "can", "wo": "will", "sha": "shall"}
+
+
+def _contraction_head(word: str) -> str:
+    """The first word of a contraction ("didn't": "did", "can't": "can",
+    "won't": "will", "it's": "it"); the word itself when it has no
+    apostrophe."""
+    if word.endswith("n't"):
+        head = word[:-3]
+        return _NT_HEADS.get(head, head)
+    return word.split("'", 1)[0]
+
+
+#: A word for average word length: letters, with inner apostrophes and inner
+#: hyphens kept inside the one word ("don't", "well-known"); never touching a
+#: digit or another letter run ("21st" is not a word). Underscores and
+#: asterisks around a word (markdown italics) are not part of it.
+_LETTERS = r"[^\W\d_]"
+_LENGTH_WORD = re.compile(rf"(?<![^\W_]){_LETTERS}+(?:['\u2019-]{_LETTERS}+)*(?![^\W_])")
+#: Fragments of abbreviations, not words a writer chose: "e.g.", "i.e.",
+#: and citation shorthand ("pp. 10", "cf.", "ch. 3", "vol.").
+_ABBREVIATION_FRAGMENT = re.compile(
+    r"\b(?:[A-Za-z]\.[A-Za-z]\.|(?:pp|p|cf|ch|chap|vol|vols|ibid|op|cit|ff)\.)",
+    re.IGNORECASE,
+)
+
+
+def _avg_word_length_v3(doc: TextDoc) -> float:
+    """Mean number of LETTERS per word (Mendenhall 1887): apostrophes and
+    hyphens are not letters, a hyphenated compound is one word, and
+    abbreviation pieces ("e.g.", "pp.") are not words."""
+    text = _ABBREVIATION_FRAGMENT.sub(" ", doc.clean)
+    lengths = [sum(1 for c in m.group() if c.isalpha()) for m in _LENGTH_WORD.finditer(text)]
+    if not lengths:
+        return 0.0
+    return sum(lengths) / len(lengths)
 
 
 # ── Public extraction function ───────────────────────────────────────────────

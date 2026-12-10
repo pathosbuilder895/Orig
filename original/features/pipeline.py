@@ -2,7 +2,8 @@
 features/pipeline.py — Feature extraction orchestrator.
 
 Runs all twelve tiers and normalises raw values to [0, 1] using
-the per-feature bounds in constants.NORM_BOUNDS.
+the per-feature bounds in constants.NORM_BOUNDS (under FEATURE_SET=3, the
+fs3 bounds of features/norm_v3.py where a habit has one).
 
 Returns a FeatureVector: an ordered dict of normalised values
 keyed by the exact feature codes used in the frontend.
@@ -19,6 +20,7 @@ during unit tests that don't have the full dependency stack.
 from __future__ import annotations
 
 import math
+import re
 
 import numpy as np
 
@@ -26,11 +28,15 @@ from ..constants import (
     ALL_FEATURE_CODES,
     BASE_FEATURE_CODES,
     DISABLED_FEATURE_GROUPS,
-    NORM_BOUNDS,
+    NORM_BOUNDS,  # noqa: F401  (the dict norm_v3.bounds reads; tests patch it here)
     TIER17_CODES,
     TIER18_CODES,
 )
+from . import feature_flags as _ff
 from .baseline_scope import NOT_COMPUTED_FOR_BASELINES
+from .norm_v3 import bounds as _bounds
+from .opportunity import below_floor as _below_floor
+from .opportunity import counts_for as _counts_for
 from .preprocess import preprocess  # backmatter strip + citation data
 from .prosodic import extract_prosodic  # Tiers 13–15
 from .tier1 import TextDoc, extract_tier1
@@ -50,7 +56,7 @@ from .uniformity import extract_uniformity  # Tier 18 — Uniformity
 
 
 def _normalise(raw: float, code: str) -> float:
-    lo, hi = NORM_BOUNDS[code]
+    lo, hi = _bounds(code)
     if hi <= lo:
         return 0.0
     return float(np.clip((raw - lo) / (hi - lo), 0.0, 1.0))
@@ -72,7 +78,13 @@ def _extract_catastrophe_index(doc: TextDoc) -> float:
 
     Falls back to 0.5 (neutral) on any import or computation error so that
     tier8–11 remain testable without the full sentence-transformer stack.
+
+    Under FEATURE_SET=3 the per-paragraph resolution comes from how each
+    paragraph ends (``_catastrophe_index_v3``), because the tension-arc
+    detector found no unresolved tension in 99% of papers.
     """
+    if _ff.text_v3():
+        return _catastrophe_index_v3(doc)
     try:
         from ..tension_arc import analyze_tension_arc
 
@@ -83,6 +95,44 @@ def _extract_catastrophe_index(doc: TextDoc) -> float:
         return 0.5
 
 
+# The 2026-12-07 review: the tension-arc analysis's syntactic term is ~0 by
+# construction (a subordinate clause's head is always in its own sentence), its
+# cohesion term needs sentence-transformers (absent in the pilot), and what is
+# left only clears the peak bar in a paragraph's first sentences, where it is
+# always "resolved", so κ was 0 on 99% of papers. The fs3 reading takes the
+# habit's plain meaning, loose ends across paragraphs, from how each paragraph
+# ENDS: a paragraph is left open when its last sentence is a question, trails
+# off (ends in an ellipsis or a dash), or turns on a contrast (opens with But,
+# Yet, However, Still, Nevertheless, Nonetheless, On the other hand) and so
+# raises a point the paragraph does not answer (Labov 1972, Language in the
+# Inner City, ch. 9: complicating action against resolution). The paragraph's
+# resolution ρ is 0 when left open, 1 when closed, and κ = σ(ρ)·(1 − μ(ρ))
+# exactly as the tension-arc formula, ÷ 0.3 and capped at 1: 0 when every
+# paragraph closes (or every one is left open), highest when a minority of
+# paragraphs is closed. Needs 3 paragraphs of 2 or more sentences.
+_OPEN_END = re.compile(r"(\?|\.\.\.|\u2026|\u2014|\u2013|--|\s-)[\"'\u201d\u2019)\]]*\s*$")
+_CONTRAST_OPENER = re.compile(
+    r"^[\"'\u201c\u2018(\[]*"
+    r"(but|yet|however|still|nevertheless|nonetheless|and yet|on the other hand)\b",
+    re.I,
+)
+_CATASTROPHE_MIN_PARAGRAPHS = 3
+
+
+def paragraph_left_open_v3(last_sentence: str) -> bool:
+    s = last_sentence.strip()
+    return bool(_OPEN_END.search(s) or _CONTRAST_OPENER.search(s))
+
+
+def _catastrophe_index_v3(doc: TextDoc) -> float:
+    paras = [p for p in doc.paragraphs if len(p) >= 2]
+    if len(paras) < _CATASTROPHE_MIN_PARAGRAPHS:
+        return 0.5
+    rho = np.array([0.0 if paragraph_left_open_v3(p[-1]) else 1.0 for p in paras])
+    kappa = float(rho.std() * (1.0 - rho.mean()))
+    return float(np.clip(kappa / 0.3, 0.0, 1.0))
+
+
 # ── Feature extraction ────────────────────────────────────────────────────────
 
 
@@ -91,12 +141,36 @@ def extract_raw_features(
     keystroke_data: dict | None = None,
 ) -> dict[str, float]:
     """
-    Every base feature's raw extractor value, before ``NORM_BOUNDS``.
+    Every base feature's raw value, before ``NORM_BOUNDS``.
 
     ``extract_features`` is exactly ``_normalise`` over this dict plus the
     comparison placeholders, so the two can never drift apart. The staff
     evidence pages (ADR-013) use the raw values to show plain units.
+
+    Not every value is a measurement. A habit that is switched off (Tier 17
+    without keystroke data, Tier 18 while disabled) holds the midpoint of its
+    bounds, which reads 0.5 on the 0-1 scale. Under ``FEATURE_SET=3`` so does
+    every habit registered in ``opportunity.OPPORTUNITY_FEATURES`` whose paper
+    gave it fewer opportunities than its floor ("nothing to measure"), instead
+    of the extractor's own placeholder: that placeholder mapped through the
+    fs3 bounds could read anywhere on the scale (0.5 for
+    ``transition_predictability`` read 1.0; 0.0 for
+    ``filler_hedge_cluster_rate`` read 0). ``extract_raw_and_unmeasured``
+    also says which habits those are; under v1 and FEATURE_SET=2 nothing
+    changes and that set is always empty.
     """
+    return extract_raw_and_unmeasured(text, keystroke_data)[0]
+
+
+def extract_raw_and_unmeasured(
+    text: str,
+    keystroke_data: dict | None = None,
+) -> tuple[dict[str, float], frozenset[str]]:
+    """``(extract_raw_features(text), unmeasured)``: ``unmeasured`` names the
+    habits set to their bounds midpoint because the paper gave them nothing to
+    measure (under ``FEATURE_SET=3`` only; empty otherwise). The opportunity
+    counts are read from the same ``preprocess`` output and ``TextDoc`` as the
+    extraction, so the text is not prepared or parsed twice."""
     # ── Preprocessing: strip back-matter + clean citations from prose ─────────
     prose, citation_data = preprocess(text)
 
@@ -109,7 +183,7 @@ def extract_raw_features(
     raw.update(extract_tier3(doc))
     raw.update(extract_tier4(doc))
     raw.update(extract_tier5(doc))
-    raw.update(extract_tier6(doc))
+    raw.update(extract_tier6(doc, citation_data))
     raw.update(extract_tier7(doc))
     raw.update(extract_tier8(doc))  # Tier 8 — Prosodic Rhythm
     raw.update(extract_tier9_standalone(doc))  # Tier 9 standalone
@@ -117,6 +191,16 @@ def extract_raw_features(
     raw["catastrophe_index"] = _extract_catastrophe_index(doc)  # Tier 12
     raw.update(extract_prosodic(doc))  # Tiers 13–15 (15 features)
     raw.update(extract_tier16(citation_data))  # Tier 16 — Citation Fingerprint
+
+    # FEATURE_SET=3: a registered habit with nothing to measure gets the
+    # midpoint of its bounds (0.5 after normalisation), as Tier 17/18 below do
+    # when off, never the extractor's placeholder (features/opportunity.py).
+    unmeasured: frozenset[str] = frozenset()
+    if _ff.text_v3():
+        unmeasured = _below_floor(_counts_for(doc, citation_data))
+        for code in unmeasured:
+            lo, hi = _bounds(code)
+            raw[code] = (lo + hi) / 2
 
     # Tier 18 — Uniformity (second-moment generation-artifact signal)
     # Disabled by default pending gates G2b/G6 (design spec §8). When
@@ -126,7 +210,7 @@ def extract_raw_features(
         raw.update(extract_uniformity(doc))
     else:
         for code in TIER18_CODES:
-            lo, hi = NORM_BOUNDS[code]
+            lo, hi = _bounds(code)
             raw[code] = (lo + hi) / 2  # midpoint → 0.5 after normalisation
 
     # Tier 17 — Behavioral Biometrics (keystroke data from Bbook)
@@ -139,10 +223,10 @@ def extract_raw_features(
         raw.update(extract_tier17(keystroke_data))
     else:
         for code in TIER17_CODES:
-            lo, hi = NORM_BOUNDS[code]
+            lo, hi = _bounds(code)
             raw[code] = (lo + hi) / 2  # midpoint → 0.5 after normalisation
 
-    return raw
+    return raw, unmeasured
 
 
 def extract_features(
@@ -354,6 +438,14 @@ def compute_full_features(
         baseline_texts = [
             baseline_texts[i] for i in baseline_indices if 0 <= i < len(baseline_texts)
         ]
+
+    # FEATURE_SET=3: the seven comparison habits count what their names say
+    # (features/comparison_v3.py). Off: the v1 path below, unchanged.
+    if baseline_texts and _ff.text_v3():
+        from .comparison_v3 import compare
+
+        features.update(compare(text, baseline_texts))
+        return features
 
     # If we have baseline texts, compute real comparison features
     if baseline_texts:

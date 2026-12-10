@@ -74,17 +74,26 @@ from .constants import (
     TIER_WEIGHTS,
     TRANSITION_PHRASES,
 )
-from .evidence_features import WHOLE_PAPER, display_info, feature_info
-from .explainer import FEATURE_PLAIN_NAMES
+from .evidence_features import (
+    _MEASURED_V3,
+    WHOLE_PAPER,  # noqa: F401  (re-exported; tests read ev.WHOLE_PAPER)
+    display_info,
+    feature_info,
+    whole_paper_note,
+)
+from .explainer import FEATURE_PLAIN_NAMES_V3 as _FEATURE_PLAIN_NAMES_V3
+from .explainer import plain_names
 from .features import block_quotes as _block_quotes
 from .features import docx_facts as _docx_facts
 from .features import feature_flags as _ff
 from .features import lexicon_v2 as _lex2
 from .features import matter as _matter
+from .features import nothing_to_measure as _nothing
 from .features import paragraphs as _para
 from .features import pdf_reflow as _reflow
 from .features import preprocess as _pp
 from .features import prosodic, tier1, tier2, tier3, tier4, tier6
+from .features import text_rules as _text_rules
 from .features.baseline_scope import NOT_COMPARED_WORDS
 from .features.tier1 import TextDoc, _tokenize
 
@@ -131,7 +140,7 @@ def whole_text_note(code: str) -> str:
     """The plain note for a measured habit with no located places: the
     whole-paper sentence when no single sentence can show it, else the
     numbers-only note."""
-    return WHOLE_PAPER.get(code, NOT_POINTED_NOTE)
+    return whole_paper_note(code) or NOT_POINTED_NOTE
 
 
 #: Why a quotable habit has no places in some paper, by design (not a mismatch).
@@ -349,18 +358,26 @@ def _descriptions() -> dict[str, tuple[str, str]]:
 
 
 def plain_name(code: str) -> str:
-    """The habit's teacher-facing name: its plain name (``FEATURE_PLAIN_NAMES``)
-    with the first letter capitalised, which is exactly what feature-data.js
-    carries. The engine's own label (``FEATURE_NAMES``), then the code, only
-    for a code with no plain name."""
-    plain = FEATURE_PLAIN_NAMES.get(code)
+    """The habit's teacher-facing name: its plain name (``FEATURE_PLAIN_NAMES``,
+    or ``FEATURE_PLAIN_NAMES_V3`` under FEATURE_SET=3) with the first letter
+    capitalised, which is exactly what feature-data.js carries for v1. The
+    engine's own label (``FEATURE_NAMES``), then the code, only for a code
+    with no plain name."""
+    plain = plain_names().get(code)
     if plain:
         return plain[0].upper() + plain[1:]
     return FEATURE_NAMES.get(code, code)
 
 
 def describe(code: str) -> tuple[str, str]:
+    if _ff.text_v3() and code in _FEATURE_PLAIN_NAMES_V3:
+        # Renamed under FEATURE_SET=3: feature-data.js carries the v1 name and text.
+        return plain_name(code), feature_info()[code]["description"] or ""
     name, desc = _descriptions().get(code, (plain_name(code), ""))
+    if _ff.text_v3() and code in _MEASURED_V3:
+        # Same name, but FEATURE_SET=3 counts it differently (habit audit
+        # 2026-12-10): feature-data.js carries the v1 text.
+        return name, feature_info()[code]["description"] or ""
     return name, desc
 
 
@@ -492,7 +509,7 @@ def engine_view(text: str) -> EngineView | None:
     m = _msub(m_q, _pp._DOUBLE_QUOTE_BLOCK, _quote)
     m = _drop(m, _pp._PAREN_CITATION)
     m = _drop(m, _pp._SCRIPTURE_PAREN)
-    m = _drop(m, _pp._FOOTNOTE_SUPERSCRIPT)
+    m = _drop(m, _pp._footnote_re())
     m = _collapse(m, re.compile(r" {2,}"))
     m_p = m
     m = _msub(
@@ -536,6 +553,13 @@ def _phrase_spans(lower: str, phrases: Iterable[str]) -> list[tuple[int, int]]:
 
 
 def _token_spans(clean: str, vocabulary: set[str]) -> list[tuple[int, int]]:
+    if _ff.text_v3():  # TextDoc.words under FEATURE_SET=3 (features/text_rules.py)
+        return [
+            mt.span()
+            for mt in _text_rules._TOKEN.finditer(clean)
+            if _text_rules.is_word(mt.group(0))
+            and _text_rules.straight(mt.group(0)).lower() in vocabulary
+        ]
     return [
         mt.span()
         for mt in re.finditer(r"\b\w+(?:'\w+)?\b", clean)
@@ -588,6 +612,18 @@ def _lower(view: EngineView) -> str | None:
     return lower if len(lower) == len(view.clean.text) else None
 
 
+def _v3_or(old, v3: Callable[[TextDoc], list[tuple[int, int]] | None]):
+    """``old`` locator, or under FEATURE_SET=3 the span rule the extractor itself
+    counts from (features/tier3.py, tier6.py, prosodic.py)."""
+
+    def locate(view: EngineView):
+        if _ff.text_v3():
+            return "clean", v3(view.doc)
+        return old(view)
+
+    return locate
+
+
 def _phrases(vocabulary, v2: Callable[[TextDoc], list[tuple[int, int]]] | None = None):
     """Spans of the old phrase count, or, under FEATURE_SET=2, of the
     ``features.lexicon_v2`` rule ``v2`` (which counts on ``TextDoc.clean``)."""
@@ -637,6 +673,8 @@ def _quote_marks(view: EngineView):
 
 
 def _contractions(view: EngineView):
+    if _ff.text_v3():
+        return "clean", tier6.contraction_spans(view.doc)
     pattern = re.compile(r"\b\w+'(?:t|s|re|ve|ll|d|m|nt)\b", re.IGNORECASE)
     return "prose", [mt.span() for mt in pattern.finditer(view.prose.text)]
 
@@ -684,12 +722,24 @@ def _first_person_share(n, doc):
 @dataclass(frozen=True)
 class Locatable:
     code: str
-    what: str  # what one located place is, in plain words
-    unit: str  # unit of the plain value
+    what_text: str  # what one located place is, in plain words
+    unit_text: str  # unit of the plain value
     locate: Callable[[EngineView], tuple[str, list[tuple[int, int]] | None]] | None
     formula: Callable[[int, TextDoc], float] | None  # rebuilds the value from the count
     value: Callable[[TextDoc], float]  # the extractor's own function
     sentence_length: str | None = None  # "mean" | "spread" for the two length habits
+    #: ``what_text`` / ``unit_text`` under FEATURE_SET=3, for a habit whose fs3
+    #: rule counts something else (None: the same words under every measurement).
+    what_v3: str | None = None
+    unit_v3: str | None = None
+
+    @property
+    def what(self) -> str:
+        return self.what_v3 if self.what_v3 is not None and _ff.text_v3() else self.what_text
+
+    @property
+    def unit(self) -> str:
+        return self.unit_v3 if self.unit_v3 is not None and _ff.text_v3() else self.unit_text
 
 
 def _ratio(category):
@@ -734,20 +784,39 @@ def _pattern(pattern: re.Pattern, *, lower: bool = False):
 
 def _commented_citations(view: EngineView):
     citing, commented = tier3._source_integration_parts(view.doc)
+    if not citing and _ff.text_v3():
+        return "clean", []  # fs3: no sentence quotes or names a source, value 0
     if not citing:  # no citations: the extractor scores summary phrases instead
         return "unplaced:no_citations", None
     spans = _sentence_spans(view)
     if spans is None:
         return "clean", None
+    if _ff.text_v3():
+        # fs3 (owner decision 2026-12-10, "quotes and cites sources"): each
+        # sentence that quotes or names a source is a place.
+        return "clean", [spans[i] for i in citing]
     return "clean", [spans[i] for i in commented]
 
 
+def _that_share(n: int, doc: TextDoc) -> float:
+    """that_which_ratio rebuilt from the located "that" count: under
+    FEATURE_SET=3 the 0.5 placeholder below tier6.THAT_WHICH_MIN_CLAUSES_V3."""
+    total = n + tier6._that_which_counts(doc)[1]
+    if _ff.text_v3() and total < tier6.THAT_WHICH_MIN_CLAUSES_V3:
+        return 0.5
+    return _share_or_half(n, total)
+
+
 def _commented_share(n, doc):
+    if _ff.text_v3():
+        return n / len(doc.sentences) if doc.sentences else 0.0
     citing, _ = tier3._source_integration_parts(doc)
     return n / len(citing) if citing else float("nan")
 
 
 def _abbreviations(view: EngineView):
+    if _ff.text_v3():
+        return "clean", tier6.abbreviation_spans(view.doc)
     lower = _lower(view)
     if lower is None:
         return "clean", None
@@ -759,13 +828,22 @@ def _abbreviations(view: EngineView):
     return "clean", sorted(spans)
 
 
+def _engine_word_count(text: str) -> int:
+    """Words in ``text`` by the engine's own word rule (``TextDoc.words``)."""
+    if _ff.text_v3():
+        return sum(1 for t in _text_rules.tokenize(text) if _text_rules.is_word(t))
+    return sum(1 for t in _tokenize(text) if t.isalpha())
+
+
 def _latinate_words(view: EngineView):
     spans = []
-    for mt in re.finditer(r"\b\w+(?:'\w+)?\b", view.clean.text):  # TextDoc's own tokenizer
-        word = mt.group(0)
+    v3 = _ff.text_v3()
+    token = _text_rules._TOKEN if v3 else re.compile(r"\b\w+(?:'\w+)?\b")  # TextDoc's own tokenizer
+    for mt in token.finditer(view.clean.text):
+        word = _text_rules.straight(mt.group(0)) if v3 else mt.group(0)
         low = word.lower()
         if (
-            word.isalpha()
+            (_text_rules.is_word(word) if v3 else word.isalpha())
             and low not in FUNCTION_WORDS
             and len(low) >= 3
             and prosodic._LATINATE_SUFFIXES.search(low)
@@ -789,12 +867,15 @@ def _paragraph_openers(view: EngineView):
         pos = mt.end()
     segments.append((pos, len(prose)))
     segments = [(a, b) for a, b in segments if prose[a:b].strip()]
+    if _ff.text_v3():  # headings are not paragraphs (features/text_rules.py)
+        segments = [(a, b) for a, b in segments if not _text_rules.is_heading_block(prose[a:b])]
     paragraphs = view.doc.paragraphs
     if len(segments) != len(paragraphs):
         return "prose", None
+    flags = tier2.paragraph_topic_flags(view.doc) if _ff.text_v3() else None
     spans = []
-    for (a, b), para in zip(segments, paragraphs, strict=True):
-        if not tier2._paragraph_fronted(para):
+    for k, ((a, b), para) in enumerate(zip(segments, paragraphs, strict=True)):
+        if not (flags[k] if flags is not None else tier2._paragraph_fronted(para)):
             continue
         i = prose.find(para[0], a, b)
         if i == -1:
@@ -844,7 +925,7 @@ LOCATABLE: dict[str, Locatable] = {
         ),
         Locatable(
             "modal_verb_ratio",
-            "modal verb (can, could, should, must, …)",
+            "modal verb (can, may, might, must, should, would)",
             "share of words",
             _tokens(MODAL_VERBS, _lex2.modal_spans),
             _per_word,
@@ -857,6 +938,7 @@ LOCATABLE: dict[str, Locatable] = {
             _markers(None),
             _per100,
             tier2.discourse_marker_density,
+            what_v3="linking word or phrase (every use)",
         ),
         Locatable(
             "additive_ratio",
@@ -865,6 +947,7 @@ LOCATABLE: dict[str, Locatable] = {
             _markers("additive"),
             _marker_share,
             _ratio("additive"),
+            what_v3="adding-on link (also, furthermore, …; every use)",
         ),
         Locatable(
             "adversative_ratio",
@@ -873,6 +956,7 @@ LOCATABLE: dict[str, Locatable] = {
             _markers("adversative"),
             _marker_share,
             _ratio("adversative"),
+            what_v3="contrasting link (but, however, …; every use)",
         ),
         Locatable(
             "causal_ratio",
@@ -881,6 +965,7 @@ LOCATABLE: dict[str, Locatable] = {
             _markers("causal"),
             _marker_share,
             _ratio("causal"),
+            what_v3="cause-and-effect link (because, therefore, …; every use)",
         ),
         Locatable(
             "temporal_ratio",
@@ -889,6 +974,7 @@ LOCATABLE: dict[str, Locatable] = {
             _markers("temporal"),
             _marker_share,
             _ratio("temporal"),
+            what_v3="sequencing link (first, then, finally, …; every use)",
         ),
         Locatable(
             "transition_density",
@@ -902,7 +988,7 @@ LOCATABLE: dict[str, Locatable] = {
             "hedging_density",
             "softening word (perhaps, might, seems, …)",
             "per 100 words",
-            _phrases(HEDGE_WORDS, _lex2.hedge_spans),
+            _v3_or(_phrases(HEDGE_WORDS, _lex2.hedge_spans), tier3.hedge_spans),
             _per100,
             tier3.hedging_density,
         ),
@@ -910,7 +996,7 @@ LOCATABLE: dict[str, Locatable] = {
             "assertion_density",
             "confident-statement word (clearly, certainly, must, …)",
             "per 100 words",
-            _phrases(ASSERTION_WORDS, _lex2.assertion_spans),
+            _v3_or(_phrases(ASSERTION_WORDS, _lex2.assertion_spans), tier3.assertion_spans),
             _per100,
             tier3.assertion_density,
         ),
@@ -918,7 +1004,7 @@ LOCATABLE: dict[str, Locatable] = {
             "claim_density",
             "claim or conclusion marker (therefore, this shows, …)",
             "per 100 words",
-            _phrases(CLAIM_MARKERS),
+            _v3_or(_phrases(CLAIM_MARKERS), tier3.claim_spans),
             _per100,
             tier3.claim_density,
         ),
@@ -942,7 +1028,7 @@ LOCATABLE: dict[str, Locatable] = {
             "appeal_to_authority_density",
             "source or authority phrase (according to, argues, …)",
             "per 100 words",
-            _phrases(set(AUTHORITY_MARKERS)),
+            _v3_or(_phrases(set(AUTHORITY_MARKERS)), tier3.authority_spans),
             _per100,
             tier3.appeal_to_authority_density,
         ),
@@ -959,7 +1045,7 @@ LOCATABLE: dict[str, Locatable] = {
             "parenthetical_rate",
             "opening parenthesis",
             "per 100 words",
-            _chars("("),
+            _v3_or(_chars("("), tier4.parenthetical_spans),
             _per100,
             tier4.parenthetical_rate,
         ),
@@ -967,9 +1053,13 @@ LOCATABLE: dict[str, Locatable] = {
             "dash_rate",
             "dash (—, – or --)",
             "per 100 words",
-            _chars("\u2014", "\u2013", "--"),
+            _v3_or(_chars("\u2014", "\u2013", "--"), tier4.dash_spans),
             _per100,
             tier4.dash_rate,
+            what_v3=(
+                "dash (a long or short dash, -- or a hyphen with a space on each side; "
+                "not a number range)"
+            ),
         ),
         Locatable(
             "quote_rate",
@@ -991,7 +1081,10 @@ LOCATABLE: dict[str, Locatable] = {
             "sentence_initial_conjunction_rate",
             "sentence starting with And, But, So, Or, Yet, For or Nor",
             "share of sentences",
-            _sentences_where(lambda s: _first_word(s) in _INITIAL_CONJ),
+            _v3_or(
+                _sentences_where(lambda s: _first_word(s) in _INITIAL_CONJ),
+                tier6.sentence_initial_conjunction_spans,
+            ),
             _per_sentence,
             tier6.sentence_initial_conjunction_rate,
         ),
@@ -1000,14 +1093,14 @@ LOCATABLE: dict[str, Locatable] = {
             "paragraph opening with its fullest sentence (first sentence shown)",
             "share of paragraphs",
             _paragraph_openers,
-            lambda n, doc: n / len(doc.paragraphs) if doc.paragraphs else 0.5,
+            tier2.paragraph_topic_share,
             tier2.paragraph_topic_position,
         ),
         Locatable(
             "epistemic_certainty_ratio",
             "confident-statement word, counted against softening words",
             "share of stance words",
-            _phrases(ASSERTION_WORDS, _lex2.assertion_spans),
+            _v3_or(_phrases(ASSERTION_WORDS, _lex2.assertion_spans), tier3.assertion_spans),
             lambda n, doc: _share_or_half(n, sum(tier3._epistemic_counts(doc))),
             tier3.epistemic_certainty_ratio,
         ),
@@ -1018,6 +1111,8 @@ LOCATABLE: dict[str, Locatable] = {
             _commented_citations,
             _commented_share,
             tier3.source_integration_style,
+            what_v3="sentence that quotes or names a source",
+            unit_v3="share of sentences",
         ),
         Locatable(
             "counter_argument_ratio",
@@ -1034,13 +1129,14 @@ LOCATABLE: dict[str, Locatable] = {
             _sentences_where(tier3._is_imperative),
             _per100,
             tier3.imperative_density,
+            what_v3="sentence that gives a command (opens with a plain verb and no subject)",
         ),
         Locatable(
             "that_which_ratio",
             "“that” in a relative-clause pattern, counted against “which”",
             "share of that/which",
-            _pattern(tier6.THAT_REL_RE, lower=True),
-            lambda n, doc: _share_or_half(n, n + tier6._that_which_counts(doc)[1]),
+            _v3_or(_pattern(tier6.THAT_REL_RE, lower=True), tier6.that_which_spans),
+            _that_share,
             tier6.that_which_ratio,
         ),
         Locatable(
@@ -1055,15 +1151,19 @@ LOCATABLE: dict[str, Locatable] = {
             "pronoun_ambiguity_rate",
             "sentence whose he, she, it or they follows two busy sentences",
             "share of sentences with a third-person pronoun",
-            _sentence_indices(_ambiguous_sentences),
-            lambda n, doc: _share_or_half(n, len(prosodic._pronoun_ambiguity_flags(doc))),
+            _v3_or(_sentence_indices(_ambiguous_sentences), prosodic.pronoun_ambiguity_spans),
+            # Under v1 the second count is len(_pronoun_ambiguity_flags(doc)), as
+            # before; under FEATURE_SET=3 it is the third-person pronouns read.
+            lambda n, doc: _share_or_half(n, prosodic._pronoun_ambiguity_counts(doc)[1]),
             prosodic._pronoun_ambiguity_rate,
+            what_v3="he, she, it or they with two or more possible earlier nouns",
+            unit_v3="share of third-person pronouns",
         ),
         Locatable(
             "comma_splice_rate",
             "likely comma splice (a heuristic, not a grammar check)",
             "extractor score (per 100 sentences ÷ 30, capped at 1)",
-            _sentences_where(prosodic._is_comma_splice),
+            _v3_or(_sentences_where(prosodic._is_comma_splice), prosodic.comma_splice_spans),
             lambda n, doc: (
                 min(n / doc.sentence_count * 100 / 30.0, 1.0) if doc.sentence_count else 0.0
             ),
@@ -1073,7 +1173,7 @@ LOCATABLE: dict[str, Locatable] = {
             "polysyndeton_ratio",
             "list joined with repeated and/or/but, counted against bare comma lists",
             "share of lists",
-            _pattern(prosodic._POLY_RE),
+            _v3_or(_pattern(prosodic._POLY_RE), prosodic.polysyndeton_spans),
             lambda n, doc: _share_or_half(n, n + prosodic._polysyndeton_counts(doc)[1]),
             prosodic._polysyndeton_ratio,
         ),
@@ -1081,7 +1181,7 @@ LOCATABLE: dict[str, Locatable] = {
             "latinate_ratio",
             "word with a Latin- or French-style ending (-tion, -ment, -ity, …)",
             "share of content words",
-            _latinate_words,
+            _v3_or(_latinate_words, prosodic.latinate_spans),
             _latinate_share,
             prosodic._latinate_ratio,
         ),
@@ -1089,7 +1189,7 @@ LOCATABLE: dict[str, Locatable] = {
             "nominalization_density",
             "noun ending in -tion, -ment, -ness, -ity, -ance or -ence",
             "extractor score (per 100 words ÷ 15, capped at 1)",
-            _pattern(prosodic._NOMINALIZATION_RE),
+            _v3_or(_pattern(prosodic._NOMINALIZATION_RE), prosodic.nominalization_spans),
             lambda n, doc: min(n / doc.word_count * 100 / 15.0, 1.0) if doc.word_count else 0.0,
             prosodic._nominalization_density,
         ),
@@ -1296,7 +1396,7 @@ def measured_coverage(text: str, *, max_ranges: int = 5, preview_chars: int = 80
     can see what the numbers were taken from.
     """
     view = engine_view(text)
-    stored_words = sum(1 for t in _tokenize(text) if t.isalpha())  # the engine's word count rule
+    stored_words = _engine_word_count(text)
     if view is None:
         prose, _ = _pp.preprocess(text)
         return {
@@ -1793,6 +1893,13 @@ PLAIN_UNREADABLE_NOTE = (
     "Compared in words only: a paper sits at an end of the range Original expects for "
     "this habit, where its value in plain units is not kept."
 )
+#: Under FEATURE_SET=3, for a habit a paper gave nothing to measure (fewer
+#: opportunities than its floor, features/opportunity.py): the engine sets it
+#: to the middle of its scale, which is not a value in plain units.
+NOTHING_TO_MEASURE_NOTE = (
+    "Compared in words only: at least one paper gave this habit nothing to measure, so "
+    "Original sets it to the middle of its range there and it has no value in plain units."
+)
 #: For a habit whose extractor returns a score of its own, with no everyday unit.
 OWN_SCORE_NOTE = "Original measures this as a score of its own, with no everyday unit."
 #: The documented order of the full list.
@@ -1823,26 +1930,36 @@ KIND_WORDS = {
 
 
 @_ff.text_cache(maxsize=32)
-def _paper_values(text: str) -> tuple[tuple[float, ...], tuple[float, ...]]:
-    """(raw, 0–1) values for every code in ``ALL_FEATURE_CODES``, one paper.
+def _paper_values(
+    text: str,
+) -> tuple[tuple[float, ...], tuple[float, ...], frozenset[str]]:
+    """(raw, 0-1, unmeasured) for every code in ``ALL_FEATURE_CODES``, one paper.
 
     The 0–1 values are ``extract_features`` itself; raw values come from the
     same extraction before ``NORM_BOUNDS`` (NaN for comparison codes, which
-    have no raw value in default scoring).
+    have no raw value in default scoring). ``unmeasured`` names the habits the
+    paper gave nothing to measure (FEATURE_SET=3 only): their 0-1 value is the
+    middle of the scale and their raw value is NaN, since the bounds midpoint
+    the extraction holds for them is not a value in plain units.
     """
-    from .features.pipeline import _normalise, extract_raw_features
+    from .features.pipeline import _normalise, extract_raw_and_unmeasured
 
-    raw = extract_raw_features(text)
-    raw_row = tuple(float(raw.get(c, float("nan"))) for c in ALL_FEATURE_CODES)
+    raw, unmeasured = extract_raw_and_unmeasured(text)
+    raw_row = tuple(
+        float("nan") if c in unmeasured else float(raw.get(c, float("nan")))
+        for c in ALL_FEATURE_CODES
+    )
     norm_row = tuple(
         _normalise(raw[c], c) if c in BASE_FEATURE_CODES else 0.5 for c in ALL_FEATURE_CODES
     )
-    return raw_row, norm_row
+    return raw_row, norm_row, unmeasured
 
 
 @_ff.text_cache(maxsize=64)
-def _light_raw(text: str) -> dict[str, float]:
-    """Raw values for the habits the pages show in plain units, and no others.
+def _light_raw(text: str) -> tuple[dict[str, float], frozenset[str]]:
+    """Raw values for the habits the pages show in plain units, and no others,
+    with the habits the paper gave nothing to measure (FEATURE_SET=3 only,
+    ``opportunity.below_floor`` on the same ``TextDoc``; empty otherwise).
 
     A whole-text habit is shown in plain units only when it has a unit
     (``evidence_features``), and every such habit comes from Tiers 1 to 7 or
@@ -1867,24 +1984,31 @@ def _light_raw(text: str) -> dict[str, float]:
         tier2.extract_tier2,
         tier3.extract_tier3,
         tier4.extract_tier4,
-        tier6.extract_tier6,
+        lambda d: tier6.extract_tier6(d, citation_data),
         extract_tier7,
     ):
         raw.update(extract(doc))
     raw.update(extract_tier16(citation_data))
-    return raw
+    unmeasured: frozenset[str] = frozenset()
+    if _ff.text_v3():
+        from .features.opportunity import below_floor, counts_for
+
+        unmeasured = below_floor(counts_for(doc, citation_data))
+    return raw, unmeasured
 
 
 def _unnormalise(value: float, code: str) -> float:
-    """The raw value behind a 0–1 value, read back through ``NORM_BOUNDS``.
+    """The raw value behind a 0-1 value, read back through ``NORM_BOUNDS``
+    (the fs3 bounds of ``features/norm_v3.py`` under FEATURE_SET=3, the same
+    ones ``_normalise`` used).
 
     ``_normalise`` is a straight line clipped at 0 and 1, so a value strictly
     inside (0, 1) gives the raw value back exactly. At either end the raw value
     could be anywhere beyond that bound, so it is unknown (NaN), never guessed.
     """
-    from .constants import NORM_BOUNDS
+    from .features.norm_v3 import bounds_for
 
-    bounds = NORM_BOUNDS.get(code)
+    bounds = bounds_for(code, _ff.text_v3())
     if bounds is None:
         return float("nan")
     lo, hi = bounds
@@ -1895,8 +2019,8 @@ def _unnormalise(value: float, code: str) -> float:
 
 def _paper_values_from_vector(
     text: str, vector: Any
-) -> tuple[tuple[float, ...], tuple[float, ...]]:
-    """(raw, 0–1) for one paper when the engine's own vector is at hand.
+) -> tuple[tuple[float, ...], tuple[float, ...], frozenset[str]]:
+    """(raw, 0-1, unmeasured) for one paper when the engine's own vector is at hand.
 
     The 0–1 row is that vector. Raw values come from ``_light_raw``; every
     other code (Tier 5's seven plain-unit habits among them) is read back from
@@ -1906,12 +2030,16 @@ def _paper_values_from_vector(
     memory (a 502 for every page until it restarted, 2026-11-17).
     """
     norm = _as_row(vector)
-    light = _light_raw(text)
+    light, unmeasured = _light_raw(text)
     raw = tuple(
-        float(light[code]) if code in light else _unnormalise(norm[d], code)
+        float("nan")
+        if code in unmeasured
+        else float(light[code])
+        if code in light
+        else _unnormalise(norm[d], code)
         for d, code in enumerate(ALL_FEATURE_CODES)
     )
-    return raw, tuple(norm)
+    return raw, tuple(norm), unmeasured
 
 
 def recency_weighted_mean(vectors: Sequence[Sequence[float]]) -> list[float]:
@@ -1945,8 +2073,8 @@ def _as_row(vector: Any) -> list[float]:
 # it is folded into the score. Below the extractor's own minimum it says "too
 # short to measure" rather than show the stand-in value.
 
-ARC_MIN_SENTENCES = 8  # prosodic._arc_resolution_score returns 0.5 below this
-VOCAB_MIN_WORDS = 20  # tier7.vocabulary_introduction_rate returns 0.5 below this
+ARC_MIN_SENTENCES = _nothing.ARC_MIN_SENTENCES  # _arc_resolution_score: 0.5 below this
+VOCAB_MIN_WORDS = _nothing.VOCAB_MIN_WORDS  # vocabulary_introduction_rate: 0.5 below this
 BREAKDOWN_CLOSING = 3
 
 
@@ -2062,6 +2190,49 @@ def _rr(value: float) -> float | None:
     return None if value != value else _round(value)  # NaN -> None
 
 
+#: Habits that count something, where 0 means the paper has none of it (not a
+#: stand-in): rates per 100 words or per 1,000 words and shares of sentences.
+#: Every one has NORM_BOUNDS starting at 0, so an engine value of 0 is a real 0.
+COUNT_HABITS: frozenset[str] = frozenset(
+    {
+        code
+        for code, spec in LOCATABLE.items()
+        if spec.unit in ("per 100 words", "share of sentences")
+    }
+    | {
+        "passive_voice_ratio",
+        "comma_splice_rate",
+        "nominalization_density",
+        "block_quote_rate",
+        "paraphrase_density",
+        "theological_register_score",
+        "chiasmus_rate",
+        "article_omission_rate",
+    }
+)
+
+
+def _cases(
+    code: str, this_unmeasured: frozenset[str], past_unmeasured: Sequence[frozenset[str]]
+) -> dict[str, Any]:
+    """Whether each paper had anything to measure for ``code`` (report only)."""
+    return {
+        "this_paper": code in this_unmeasured,
+        "past_papers": [code in u for u in past_unmeasured],
+    }
+
+
+def _none_anywhere(
+    code: str, this: float, past: Sequence[float], unmeasured: dict[str, Any]
+) -> bool:
+    """A count habit at a real 0 on this paper and on every past paper."""
+    if code not in COUNT_HABITS or not past:
+        return False
+    if unmeasured["this_paper"] or any(unmeasured["past_papers"]):
+        return False
+    return all(v <= 1e-12 for v in (this, *past))
+
+
 def build_all_features(
     submission_text: str,
     baselines: Sequence[tuple[str, str]],
@@ -2087,9 +2258,9 @@ def build_all_features(
     # With the engine's own vectors (the API), no paper is parsed whole again:
     # see _paper_values_from_vector. Without them (scripts), the full extraction.
     if submission_vector is not None:
-        sub_raw, sub_norm = _paper_values_from_vector(submission_text, submission_vector)
+        sub_values = _paper_values_from_vector(submission_text, submission_vector)
     else:
-        sub_raw, sub_norm = _paper_values(submission_text)
+        sub_values = _paper_values(submission_text)
     if baseline_vectors is not None:
         past_raw_norm = [
             _paper_values_from_vector(text, vector)
@@ -2097,12 +2268,16 @@ def build_all_features(
         ]
     else:
         past_raw_norm = [_paper_values(text) for _, text in baselines]
+    sub_raw, sub_norm, sub_unmeasured = sub_values
     this_row = list(sub_norm)
-    past_rows = [list(n) for _, n in past_raw_norm]
+    past_rows = [list(n) for _, n, _ in past_raw_norm]
+    unmeasured_any = sub_unmeasured.union(*(u for _, _, u in past_raw_norm))
     avg_row = (
         _as_row(past_average) if past_average is not None else recency_weighted_mean(past_rows)
     )
     labels = [label for label, _ in baselines]
+    this_unmeasured = _nothing.unmeasured_codes(submission_text)
+    past_unmeasured = [_nothing.unmeasured_codes(text) for _, text in baselines]
     entries: list[tuple[tuple[float, int], dict[str, Any]]] = []
     for d, code in enumerate(ALL_FEATURE_CODES):
         tier = FEATURE_TIER[code]
@@ -2135,6 +2310,10 @@ def build_all_features(
                 "outside_past_range": bool(past) and not (lo - 1e-9 <= this <= hi + 1e-9),
             },
         }
+        # Report only: too few cases to measure on a paper, or none of a counted
+        # habit in any paper. The pages leave such habits out of their lists.
+        entry["unmeasured"] = _cases(code, this_unmeasured, past_unmeasured)
+        entry["none_anywhere"] = _none_anywhere(code, this, past, entry["unmeasured"])
         kind = meta["kind"]
         breakdown = build_breakdown(code, submission_text, baselines)
         if breakdown is not None:
@@ -2153,8 +2332,12 @@ def build_all_features(
             kind = "located" if located["locatable"] else "whole_text"
         elif kind == "measured":
             kind = "whole_text"
-            raw_past = [r[d] for r, _ in past_raw_norm]
-            if meta["unit"] is not None and any(v != v for v in (sub_raw[d], *raw_past)):
+            raw_past = [r[d] for r, _, _ in past_raw_norm]
+            if meta["unit"] is not None and code in unmeasured_any:
+                # A paper gave it nothing to measure (FEATURE_SET=3): the
+                # engine holds the middle of its scale there, not a plain value.
+                entry["plain_note"] = NOTHING_TO_MEASURE_NOTE
+            elif meta["unit"] is not None and any(v != v for v in (sub_raw[d], *raw_past)):
                 # A paper sits at an end of the engine's scale, where its plain
                 # value was not read back (_unnormalise): numbers on that scale only.
                 entry["plain_note"] = PLAIN_UNREADABLE_NOTE

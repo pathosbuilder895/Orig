@@ -1,0 +1,264 @@
+"""Corrected text handling, used only under ``FEATURE_SET=3`` (``fs3``).
+
+Every habit reads the same cleaned text, split into words and sentences by
+``features/tier1.py`` and ``features/preprocess.py``. The 2026-12-07 review of
+all 97 switched-on habits found four faults there that every habit inherits:
+
+1. The footnote-number rule (``preprocess._FOOTNOTE_SUPERSCRIPT``) deleted
+   digits that follow a colon or comma after a digit, so "John 3:16" became
+   "John 3:" and "20,000" became "20,".
+2. A word typed with a straight apostrophe ("don't") was dropped from the
+   word list, and the same word typed with a curly apostrophe, as Word and
+   Google Docs type it ("don’t"), was split into two words ("don", "t"), so
+   word counts and every per-100-words rate changed with the keyboard.
+3. The sentence splitter did not split after a closing quote or bracket
+   (*She said "Stop." Then she left.* stayed one sentence), and it split after
+   "St.", "e.g.", "et al." and similar when a capital followed.
+4. Headings and title-block lines were glued onto the first sentence after
+   them.
+
+The functions here are the corrected versions. ``tier1`` and ``preprocess``
+call them only when ``feature_flags.text_v3()`` is on, so with ``FEATURE_SET``
+unset, ``1`` or ``2`` every measurement is byte-for-byte what it was.
+
+``RULES_VERSION`` is stamped on every stored ``fs3`` measurement
+(``features/rules_stamp.py``); raise it whenever a rule here changes what is
+measured, so stored past-paper measurements made under older rules are
+treated as missing and measured again by ``scripts/backfill_measurements.py``.
+"""
+
+from __future__ import annotations
+
+import re
+
+#: Version of every FEATURE_SET=3 rule: this module's text handling AND the
+#: fs3 habit rules in every features module (tier1-tier10, tier16, prosodic,
+#: pipeline, opportunity, lexicon_v2: any code behind
+#: ``feature_flags.text_v3()``). Raise it whenever one of
+#: them changes what is measured, so stored fs3 measurements go stale
+#: (``rules_stamp``) and are measured again by the backfill. 2 since the
+#: habit-audit counting fixes of 2026-12-10 (dashes, commands, linking uses,
+#: clauses per 100 words, 250-word pieces, and the rest of that round), so any
+#: fs3 measurement stored under the earlier rules is measured again.
+RULES_VERSION = 2
+
+# ── 1. Footnote numbers ──────────────────────────────────────────────────────
+
+#: A footnote number attached to a word or punctuation, as before, but never
+#: digits that continue a number ("3:16", "20,000", "1.5", "2:30").
+FOOTNOTE_SUPERSCRIPT = re.compile(
+    r"(?<=[a-zA-Z.,;:!?\"’”])(?<!\d[.,:;])\^?\d{1,3}(?=[\s,.]|$)",
+    re.MULTILINE,
+)
+
+# ── 2. Words ─────────────────────────────────────────────────────────────────
+
+_APOSTROPHES = "'’"
+
+#: A word with at most one inner apostrophe, straight or curly: "don't",
+#: "don’t", "God's", "o'clock".
+_TOKEN = re.compile(r"\b\w+(?:['’]\w+)?\b")
+
+
+def tokenize(text: str) -> list[str]:
+    """Words and numbers, keeping one inner apostrophe of either kind."""
+    return _TOKEN.findall(text)
+
+
+def straight(token: str) -> str:
+    """The token with a curly apostrophe typed as a straight one."""
+    return token.replace("\u2019", "'")
+
+
+def is_word(token: str) -> bool:
+    """A token made of letters, apart from one inner apostrophe."""
+    bare = token.replace("'", "").replace("’", "")
+    return bare.isalpha() and (bare == token or token[0] not in _APOSTROPHES)
+
+
+# ── 3 and 4. Sentences ───────────────────────────────────────────────────────
+
+#: Short forms that end in a full stop but do not end a sentence. Matched
+#: case-insensitively, as whole words.
+ABBREVIATIONS = (
+    # titles and names
+    "Dr",
+    "Mr",
+    "Mrs",
+    "Ms",
+    "Prof",
+    "Rev",
+    "Fr",
+    "Sr",
+    "Jr",
+    "St",
+    "Mt",
+    "Gen",
+    "Col",
+    "Capt",
+    "Lt",
+    "Sgt",
+    "Gov",
+    "Sen",
+    "Rep",
+    "Pres",
+    "Hon",
+    # reference and citation
+    "cf",
+    "ibid",
+    "op",
+    "cit",
+    "loc",
+    "vol",
+    "vols",
+    "no",
+    "nos",
+    "ed",
+    "eds",
+    "trans",
+    "p",
+    "pp",
+    "ch",
+    "chap",
+    "sec",
+    "fig",
+    "ca",
+    "approx",
+    "vs",
+    "etc",
+    "viz",
+    "al",
+    # books of the Bible, as commonly shortened
+    "Ex",
+    "Exod",
+    "Lev",
+    "Num",
+    "Deut",
+    "Josh",
+    "Judg",
+    "Sam",
+    "Kgs",
+    "Chr",
+    "Neh",
+    "Esth",
+    "Ps",
+    "Prov",
+    "Eccl",
+    "Isa",
+    "Jer",
+    "Lam",
+    "Ezek",
+    "Dan",
+    "Hos",
+    "Obad",
+    "Mic",
+    "Nah",
+    "Hab",
+    "Zeph",
+    "Hag",
+    "Zech",
+    "Mal",
+    "Matt",
+    "Mk",
+    "Lk",
+    "Jn",
+    "Rom",
+    "Cor",
+    "Gal",
+    "Eph",
+    "Phil",
+    "Thess",
+    "Tim",
+    "Tit",
+    "Philem",
+    "Heb",
+    "Jas",
+    "Pet",
+    "Jude",
+    # other common short forms
+    "Inc",
+    "Co",
+    "Ltd",
+    "Corp",
+    "Ave",
+    "Jan",
+    "Feb",
+    "Mar",
+    "Apr",
+    "Aug",
+    "Sept",
+    "Sep",
+    "Oct",
+    "Nov",
+    "Dec",
+)
+_ABBREV = re.compile(r"\b(" + "|".join(ABBREVIATIONS) + r")\.", re.IGNORECASE)
+#: Dotted short forms: e.g., i.e., a.m., p.m., U.S., N.T.
+_DOTTED = re.compile(r"\b(?:[A-Za-z]\.){2,}")
+_INITIAL = re.compile(r"\b([A-Z])\.")
+_DOT = "\x00"
+
+#: A sentence ends at . ! or ?, optionally followed by closing quotes or
+#: brackets, then space, then something that can start a sentence.
+_SPLIT = re.compile(
+    r"(?<=[.!?])\s+(?=[A-Z0-9\"'(\[“‘])"
+    r"|(?<=[.!?][\"'”’)\]])\s+(?=[A-Z0-9\"'(\[“‘])"
+    r"|(?<=[.!?][\"'”’)\]][\"'”’)\]])\s+(?=[A-Z0-9\"'(\[“‘])"
+)
+
+
+def _protect(text: str) -> str:
+    text = _DOTTED.sub(lambda m: m.group(0).replace(".", _DOT), text)
+    text = _ABBREV.sub(lambda m: m.group(1) + _DOT, text)
+    return _INITIAL.sub(lambda m: m.group(1) + _DOT, text)
+
+
+def split_sentences(text: str) -> list[str]:
+    """Sentences of one stretch of prose (whitespace already collapsed).
+
+    Every sentence is a verbatim slice of ``text`` with its outer whitespace
+    stripped, so callers can find it again in the text.
+    """
+    protected = _protect(text)
+    pieces = _SPLIT.split(protected)
+    return [p.replace(_DOT, ".").strip() for p in pieces if p.strip()]
+
+
+#: A line ends like prose when its last character is one of these.
+_PROSE_END = re.compile("[.!?:;,\"'\u201d\u2019)\\]\u2014\\-]\\s*$")
+HEADING_MAX_WORDS = 12
+
+
+def is_heading_block(block: str) -> bool:
+    """A block (text between blank lines) that is a heading or a title block:
+    every line is short (at most ``HEADING_MAX_WORDS`` words) and none ends
+    like a sentence. Hard-wrapped prose is not, because its last line ends
+    with punctuation."""
+    lines = [ln.strip() for ln in block.splitlines() if ln.strip()]
+    if not lines:
+        return False
+    return all(len(ln.split()) <= HEADING_MAX_WORDS and not _PROSE_END.search(ln) for ln in lines)
+
+
+def blocks(text: str) -> list[str]:
+    """The text's blocks (split at blank lines), headings left out."""
+    return [b for b in re.split(r"\n\s*\n", text) if b.strip() and not is_heading_block(b)]
+
+
+def sentences_of(text: str) -> list[str]:
+    """Sentences of a whole text: headings left out, each block split on its
+    own (so no sentence runs from one paragraph into the next), whitespace
+    collapsed as in ``tier1._clean``."""
+    out: list[str] = []
+    for block in blocks(text):
+        out.extend(split_sentences(re.sub(r"\s+", " ", block).strip()))
+    return out
+
+
+def paragraphs_of(text: str) -> list[list[str]]:
+    """Paragraphs as lists of sentences, headings left out. Each sentence is a
+    slice of its block (line breaks kept), as ``tier1._split_paragraphs``
+    gives. A text with no prose block at all is one paragraph holding the
+    whole text, so the list is never empty (as ``tier1._split_paragraphs``)."""
+    out = [sents for block in blocks(text) if (sents := split_sentences(block.strip()))]
+    return out if out else [[text]]

@@ -1,0 +1,22 @@
+[
+ {
+  "code": "comma_splice_rate",
+  "drawn": 36,
+  "right": 32,
+  "wrong": 4,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.8888888888888888,
+  "interval": [
+   0.747,
+   0.956
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "[[Pervus DeJong and Selina sat at the kitchen table, their books spread out before them on the oilcloth.]]",
+   "[[That is it, I am afraid.]]",
+   "[[The others had all visibly whirled the rope, some of them even shoulder high.]]"
+  ]
+ }
+]

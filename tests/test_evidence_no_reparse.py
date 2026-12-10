@@ -54,7 +54,8 @@ def _plain_whole_text_codes() -> set[str]:
 @pytest.mark.parametrize("text", [EDGE, LONG, *PLAIN])
 def test_light_values_are_the_extractors_own(text):
     full = extract_raw_features(text)
-    light = ev._light_raw.__wrapped__(text)
+    light, unmeasured = ev._light_raw.__wrapped__(text)
+    assert unmeasured == frozenset()  # FEATURE_SET unset: nothing is set aside
     assert light and set(light) <= set(full)
     for code, value in light.items():
         assert value == full[code], code

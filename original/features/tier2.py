@@ -9,6 +9,7 @@ offline deployment, so thematic progression uses sentence-level
 subject-word overlap as a proxy for linear vs. constant-theme chaining.
 """
 
+import functools
 import math
 import re
 from collections import Counter
@@ -62,16 +63,30 @@ def _find_discourse_markers(text: str):
 # ── Feature extractors ───────────────────────────────────────────────────────
 
 
+def _share_parse(doc: TextDoc) -> None:
+    """FEATURE_SET=3: hand the paper's own spaCy parse to the linking-word rules
+    (``lexicon_v2._link_v3``), which read it by text, so it is not parsed twice."""
+    if _ff.text_v3():
+        from .lexicon_v2 import remember_parse
+
+        remember_parse(doc.clean, doc.spacy_doc)
+
+
 def discourse_marker_density(doc: TextDoc) -> float:
-    """Total discourse markers per 100 words."""
+    """Total discourse markers per 100 words: each different marker once, or
+    under FEATURE_SET=3 every linking use (``lexicon_v2.marker_uses_v3``)."""
     if not doc.word_count:
         return 0.0
+    _share_parse(doc)
     markers = _find_discourse_markers(doc.clean)
     return len(markers) / doc.word_count * 100
 
 
 def _marker_category_ratios(doc: TextDoc) -> dict[str, float]:
-    """Fraction of all markers belonging to each category."""
+    """Fraction of all markers belonging to each category. Under
+    FEATURE_SET=3 the markers are every linking use, so a family's share is
+    its uses over all linking uses."""
+    _share_parse(doc)
     markers = _find_discourse_markers(doc.clean)
     if not markers:
         return {"additive": 0.0, "adversative": 0.0, "causal": 0.0, "temporal": 0.0}
@@ -113,6 +128,8 @@ def thematic_progression_score(doc: TextDoc) -> float:
     score = linear_count / max(1, pair_count)
     Higher = more linear (new information chaining).
     """
+    if _ff.text_v3():
+        return _thematic_progression_v3(doc)
     sents = doc.sentences
     if len(sents) < 2:
         return 0.5  # indeterminate
@@ -150,6 +167,8 @@ def thematic_progression_score(doc: TextDoc) -> float:
 
 def pronoun_reference_density(doc: TextDoc) -> float:
     """Anaphoric pronouns (he/she/it/they/this/that/these/those) per sentence."""
+    if _ff.text_v3():
+        return _pronoun_reference_v3(doc)
     if not doc.sentence_count:
         return 0.0
     anaphoric = {
@@ -181,6 +200,8 @@ def lexical_chain_density(doc: TextDoc) -> float:
     Mean Jaccard similarity of content-word sets in adjacent sentences.
     High = student reuses vocabulary across sentence boundaries (cohesion).
     """
+    if _ff.text_v3():
+        return _lexical_chain_v3(doc)
     sents = doc.sentences
     if len(sents) < 2:
         return 0.0
@@ -215,8 +236,370 @@ def paragraph_topic_position(doc: TextDoc) -> float:
         # return an empty list, even for empty/whitespace-only text.
         return 0.5
 
+    if _ff.text_v3():
+        flags = paragraph_topic_flags(doc)
+        return paragraph_topic_share(sum(1 for f in flags if f), doc)
     fronted = sum(1 for para in paras if _paragraph_fronted(para))
     return fronted / len(paras)
+
+
+# ── FEATURE_SET=3: which blocks are paragraphs ───────────────────────────────
+#
+# A topic sentence states the point the rest of its paragraph develops
+# (Braddock 1974, "The frequency and placement of topic sentences in
+# expository prose"). Only a paragraph of prose can have one, so blocks that
+# are not prose paragraphs are left out of both counts: a salutation ("To the
+# People of the State of New York:"), a signature or numeral ("PUBLIUS.",
+# "II."), a line in capitals ("BE YE HOLY, FOR I AM HOLY."), a footnote ("[2]
+# Idem, page 181."), a short exclamation ("Most holy God!") and a paragraph
+# that opens with dialogue (a quotation, or "She said: \"..."), which is a
+# turn in a story rather than a paragraph with a point, and a block that
+# starts mid-sentence (lower case). Headings are already
+# left out by ``text_rules.paragraphs_of``. Which sentence carries the point
+# is read as before (``_paragraph_fronted``).
+
+# Round 4: a note may be labelled by a letter as well as a number ("[F] This
+# solves the third.", the editor's notes in a Gutenberg Boethius).
+_FOOTNOTE_OPEN = re.compile(r"^\s*(?:\[(?:\d+|[A-Z])\]|\(\d+\)|\d+[.)]?\s)")
+_QUOTE_OPEN = "\"'\u201c\u2018"
+_SPEECH_OPEN = re.compile(
+    r"\b(?:said|says|replied|asked|cried|answered|exclaimed)\b[^\"\u201c.!?]{0,30}?"
+    r"(?:[,:]\s*|\s)[\"\u201c\u2018]",
+    re.I,
+)
+#: A first sentence this short and in capitals, or ending in ":" or "!", is a
+#: label or an address rather than prose (text_rules.HEADING_MAX_WORDS).
+HEADING_LIKE_WORDS = 12
+#: A one-sentence block shorter than this is a signature or numeral.
+MIN_PROSE_WORDS = 4
+
+
+# Round 2 (answer key on fs3 places). Three more kinds of block are left out:
+# * a one-sentence block shorter than ``MIN_SINGLE_SENTENCE_WORDS`` words: a
+#   line of a story ("He said he wouldn't like to do that."), a heading the
+#   splitter kept ("Humility in the Teaching of Jesus."), an accounts line
+#   ("To the growing interest ..., five lacs."). A one-sentence paragraph has
+#   no rest to develop, so only a full-length one is read as a paragraph.
+# * a narrative paragraph: its first sentence reports what a named person, or
+#   "he" / "she", did, in the past tense ("Archie found Lord Seacliff seated
+#   on his bed."). A narrative clause reports an event in a sequence (Labov &
+#   Waletzky 1967) rather than stating a point for the paragraph to develop.
+# * licence boilerplate added by a text archive ("Project Gutenberg"), and a
+#   prayer addressed to God ("O my Father!"), which has no topic sentence.
+MIN_SINGLE_SENTENCE_WORDS = 15
+_NARRATIVE_PRONOUNS = frozenset({"he", "she"})
+_VOCATIVE = re.compile(r"\bO\s+(?:my\s+|our\s+)?(?:God|Lord|Father|Jesus|Christ)\b")
+_ARCHIVE_BOILERPLATE = re.compile(r"\bProject\s+Gutenberg\b", re.I)
+_PAST_FALLBACK = re.compile(
+    r"^(?:He|She|(?:Mr\.|Mrs\.|Miss|Lord|Lady)?\s*[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?)\s+"
+    r"(?:\w+ly\s+)?(?:was|were|had|did|said|found|went|came|saw|took|felt)\b"
+)
+
+
+# Round 3 (answer key on fs3 places, holdout misses read as kinds, tuned on
+# the dev split only). Four more kinds of block are left out:
+# * a one-sentence paragraph, whatever its length. A topic sentence states the
+#   point the rest of its paragraph develops (Braddock 1974); a paragraph with
+#   no rest cannot show the habit either way. On the dev papers the one-
+#   sentence blocks the rule still counted were mostly list items ("1st,
+#   Whether ..."), extract headers, lines of accounts, a line of verse and
+#   lead-ins ending in "viz." or ":".
+# * a first sentence of fewer than ``MIN_PROSE_WORDS`` words ("First.",
+#   "Secondly."): an enumerator split off as a sentence.
+# * a first sentence that is not a clause: no finite main verb ("Captain Silas
+#   H. Stringharn, now on the retired list, for distinguished services in the
+#   capture of Forts Hatteras and Clark."), or that ends with a colon or
+#   "viz." (it introduces a list or quotation), or that ends at a scripture
+#   or section reference ("The Apostle Paul writes in Rom. viii."), where the
+#   sentence was cut at the reference.
+# * more narrative openings (Labov & Waletzky 1967): the writer telling a
+#   story in the first person ("Not long after, one Sunday night I saw another
+#   man ..."), unless the verb is about the writer's own text ("I argued",
+#   "we showed"); and a past-tense opening followed by a past-tense sentence
+#   about "he" / "she" ("The valet seemed to disapprove of this levity. He
+#   shook his head ...").
+_LEAD_IN_END = re.compile(
+    r"(?::|\bviz\.|\b[ivxlc]+\.|\b(?:[Cc]h|[Cc]hap|[Vv]er|[Vv]ol|pp?|[Ss]ect)\.(?:\s*\d+\.?)?)"
+    r"[\"'\u201d\u2019)]*$"
+)  # a lower-case numeral: "Rom. viii.", not "John Paul II."
+#: Past-tense verbs by which a writer reports their own text, not a story
+#: (Hyland 2005 on endophoric and frame markers).
+_TEXT_VERBS = frozenset(
+    {"argued", "showed", "shown", "noted", "observed", "mentioned", "stated",
+     "suggested", "explained", "discussed", "considered", "remarked", "proposed",
+     "endeavored", "endeavoured", "attempted", "promised", "assigned", "pointed",
+     "concluded", "examined", "described", "defined"}
+)  # fmt: skip
+
+
+def _sentence_span(sentence: str, doc: TextDoc | None):
+    """``sentence`` parsed on its own by the shared spaCy pipeline, or None
+    (no ``doc``, or spaCy unavailable). On its own, because in the paper's
+    parse a clause can hang from a word of the sentence before."""
+    if doc is None or doc.spacy_doc is None:
+        return None
+    parsed = _parse_sentence(" ".join(sentence.split()))
+    return parsed[:] if parsed is not None else None
+
+
+@functools.lru_cache(maxsize=512)
+def _parse_sentence(sentence: str):
+    from .tier5 import _get_nlp  # deferred, as in tier1.TextDoc.spacy_doc
+
+    nlp = _get_nlp()
+    return None if nlp == "unavailable" else nlp(sentence)
+
+
+def _finite_main_verb(parsed) -> bool:
+    """The span has a finite verb outside a relative clause, or is a command
+    ("Let each colony be divided ..."). Read from the tags rather than the
+    tree alone: the small parser often hangs an old sentence's main verb from
+    a noun, so a finite verb anywhere but a relative clause counts."""
+    root = parsed.root
+    if root.tag_ == "VB" and root.pos_ == "VERB" and root.i == parsed.start:
+        return True  # a command
+    for t in parsed:
+        head = t if t.dep_ not in {"aux", "auxpass"} else t.head
+        if head.dep_ == "relcl":
+            continue
+        if t.tag_ in {"VBD", "VBZ", "VBP", "MD"}:
+            return True
+        # A verb with its own subject that the tagger read as a participle or
+        # a bare form ("a second opportunity offered", "the causes arise").
+        if (
+            t.pos_ in {"VERB", "AUX"}
+            and t.tag_ in {"VBN", "VB"}
+            and any(c.dep_ in {"nsubj", "nsubjpass"} for c in t.children)
+            and not any(c.tag_ == "TO" for c in t.children)
+        ):
+            return True
+    return False
+
+
+def _past_about_he_she(parsed) -> bool:
+    root = parsed.root
+    tags = {root.tag_} | {c.tag_ for c in root.children if c.dep_ in {"aux", "auxpass"}}
+    subj = [c for c in root.children if c.dep_ in {"nsubj", "nsubjpass"}]
+    return "VBD" in tags and bool(subj) and subj[0].lower_ in _NARRATIVE_PRONOUNS
+
+
+def _not_a_clause_opening(para: list[str], doc: TextDoc | None) -> bool:
+    """Round 3 (see the note above): the first sentence is an enumerator, a
+    lead-in or a fragment, or the paragraph tells a story."""
+    first = " ".join(para[0].split())
+    if len(first.split()) < MIN_PROSE_WORDS or _LEAD_IN_END.search(first):
+        return True
+    parsed = _sentence_span(first, doc)
+    if parsed is None:
+        return False
+    if not _finite_main_verb(parsed):
+        return True
+    root = parsed.root
+    tags = {root.tag_} | {c.tag_ for c in root.children if c.dep_ in {"aux", "auxpass"}}
+    if root.tag_ == "VBN" and not (tags - {"VBN"}):
+        tags.add("VBD")
+    if "VBD" not in tags:
+        return False
+    subj = [c for c in root.children if c.dep_ in {"nsubj", "nsubjpass"}]
+    if subj and subj[0].lower_ in {"i", "we"} and root.lower_ not in _TEXT_VERBS:
+        return True  # "one Sunday night I saw another man ...": a story told
+    if len(para) > 1:
+        second = _sentence_span(para[1], doc)
+        if second is not None and _past_about_he_she(second):
+            return True  # "The valet seemed to disapprove. He shook his head."
+    return False
+
+
+def _narrative_opening(sentence: str, doc: TextDoc | None, alone: bool = False) -> bool:
+    """The sentence reports a past event in a story (see the note above). With
+    spaCy: the main verb (or its auxiliary) is in the past tense and its
+    subject is a person's name, he / she, a person's possession ("Archie's
+    voice"), or a character brought in with "a" ("A young man enlisted"); a
+    paragraph that is one past-tense sentence (``alone``) is a line of a story
+    whatever its subject, unless the writer speaks of their own work ("My last
+    paper assigned ..."). Without spaCy, a
+    short pattern for a name or he / she before a past-tense verb."""
+    parsed = None
+    if doc is not None:
+        norm = " ".join(sentence.split())
+        i = doc.clean.find(norm)
+        spacy_doc = doc.spacy_doc if i != -1 else None
+        if spacy_doc is not None:
+            parsed = spacy_doc.char_span(i, i + len(norm), alignment_mode="expand")
+    if parsed is None:
+        return bool(_PAST_FALLBACK.match(sentence.strip()))
+    root = parsed.root
+    if root.pos_ not in {"VERB", "AUX"}:
+        return False
+    aux = [c.tag_ for c in root.children if c.dep_ in {"aux", "auxpass"}]
+    tags = {root.tag_, *aux}
+    if root.tag_ == "VBN" and not aux:
+        tags.add("VBD")  # a finite past verb the tagger read as a participle
+    if "VBD" not in tags:
+        return False
+    subj = [c for c in root.children if c.dep_ in {"nsubj", "nsubjpass"}]
+    first_person = {"i", "we", "my", "our"}
+    if subj and (
+        subj[0].lower_ in first_person or any(c.lower_ in first_person for c in subj[0].children)
+    ):
+        return False  # "My last paper assigned ...": the writer looking back, not a story
+    if alone:
+        return True
+    if not subj:
+        return False
+    s = subj[0]
+    if s.pos_ == "PROPN" and s.ent_type_ in {"PERSON", ""}:
+        return True
+    if s.lower_ in _NARRATIVE_PRONOUNS:
+        return True
+    return any(
+        (c.dep_ == "det" and c.lower_ in {"a", "an"})  # "A young man enlisted"
+        or (c.dep_ == "poss" and c.pos_ == "PROPN" and c.ent_type_ in {"PERSON", ""})
+        for c in s.children
+    )  # or "Archie's voice had trailed off"
+
+
+def _not_a_prose_paragraph(para: list[str], doc: TextDoc | None = None) -> bool:
+    """A block that is not a paragraph of prose (see the notes above)."""
+    first = para[0].strip()
+    words = first.split()
+    if _FOOTNOTE_OPEN.match(first) or first[:1] in _QUOTE_OPEN or _SPEECH_OPEN.search(first):
+        return True
+    if first[:1].islower():
+        return True  # starts mid-sentence: what came before was cut off as a heading
+    if len(words) <= HEADING_LIKE_WORDS and first[-1:] in {":", "!"}:
+        return True  # "To the People of the State of New York:", "Most holy God!"
+    letters = [c for c in first if c.isalpha()]
+    if letters and all(c.isupper() for c in letters):
+        return True  # "BE YE HOLY, FOR I AM HOLY.", "PUBLIUS.", "II."
+    if len(para) == 1 and len(words) < MIN_PROSE_WORDS:
+        return True
+    if len(para) == 1 and len(words) < MIN_SINGLE_SENTENCE_WORDS:
+        return True
+    if any(_ARCHIVE_BOILERPLATE.search(s) for s in para):
+        return True
+    if _VOCATIVE.search(first):
+        return True  # "And hear my prayer, O my Father!": a prayer, addressed
+    if len(para) == 1:
+        return True  # round 3: a one-sentence paragraph has no rest to develop
+    if _not_a_clause_opening(para, doc):
+        return True
+    return _narrative_opening(first, doc, alone=len(para) == 1)
+
+
+# Round 4 (labelling brief, decision 4 of 2026-12-08). A topic sentence is an
+# assertion: it states the point the rest of the paragraph develops (Braddock
+# 1974). A paragraph that opens with a rhetorical question, an exclamation, an
+# address to someone (apostrophe) or a prayer or plea, or a lament, opens with
+# something that asserts nothing, so it does NOT open with its topic sentence.
+# Such a paragraph is still a paragraph of prose with a point somewhere (later,
+# or implied), as Braddock counted it, so it stays in the measure and counts as
+# "not topic first" (False), rather than being left out (None) like the blocks
+# above that are not prose paragraphs at all. The kinds, each a plain rule:
+# * a question or an exclamation: the first sentence ends with "?" or "!"
+#   (closing quotes, brackets and note marks such as "(1)" are looked past).
+#   Sentence types by end mark follow Quirk et al. 1985 (questions and
+#   exclamations, as against statements).
+# * an opening interjection: "O", "Oh", "Ah", "Alas" or "Lo" at the start
+#   ("O memorable time, ...", "O Thou, my hope ..."), the classic mark of
+#   apostrophe and exclamation (Quirk et al. 1985 on interjections).
+# * an address (vocative): a name for the one addressed ("Lord", "God",
+#   "Father", "brethren", "children", "friends", "reader", "thou hellish
+#   torrent") at the start or set off by commas ("Yet, Lord, to Thee ..."),
+#   in a sentence that speaks to that person: it holds a second-person word
+#   ("you", "thou", "thee", "thy") or opens with a command ("Permit me, Lord,
+#   to seek further."). A vocative names the one spoken to and sits outside
+#   the clause (Quirk et al. 1985); without the second-person check "In 1520,
+#   God, according to Luther, ..." would read as an address.
+# * a lament: "alas", "woe is me", "poor wretch" ("but I, poor wretch, foamed
+#   like a troubled sea"). It voices grief rather than stating a point.
+# * a "For" of reason: the first sentence opens with "For" joining a clause
+#   ("For so doth pride imitate exaltedness", "For we know that ..."). Causal
+#   "for" gives the ground of what was said before (Halliday & Hasan 1976 on
+#   causal conjunction; Quirk et al. 1985), so the paragraph opens by
+#   supporting an earlier point, not by stating its own. "For" before a noun
+#   phrase ("For the Catholic pastor, ...", "For this reason ...") is a
+#   preposition and is not matched.
+_TRAILING_MARKS = re.compile(r"(?:\s|[\"'\u201d\u2019)\]]|\(\d+\)|\[\d+\])+$")
+_INTERJECTION_OPEN = re.compile(
+    r"^(?:(?:And|But|Yet|Now|Nay)\s*,?\s+)?(?:O|Oh|Ah|Alas|Lo)(?=[\s,!])"
+)
+_ADDRESS_HEAD = (
+    r"(?:O\s+)?(?:(?:[Mm]y|[Oo]ur|[Dd]ear|[Gg]ood|[Hh]oly|[Bb]lessed|[Bb]eloved|[Mm]ost\s+\w+)\s+)*"
+    r"(?:Lord|God|Father|Jesus|Christ|Saviou?r|Master|[Bb]rethren|[Bb]rothers|[Ss]isters"
+    r"|[Cc]hildren|[Ff]riends|[Rr]eader|[Hh]earers|[Tt]hou(?:\s+[a-z]+){0,3})"
+)
+_ADDRESS = re.compile(
+    r"(?:^(?:(?:And|But|Yet|Now|Nay)(?:\s+yet)?\s*,?\s+)?|,\s*)" + _ADDRESS_HEAD + r"\s*[,!]"
+)
+_SECOND_PERSON = re.compile(
+    r"\b(?:you|your|yours|yourself|yourselves|ye|thou|thee|thy|thine|thyself)\b", re.I
+)
+#: Verbs of a plea or prayer, read as a command when spaCy is unavailable.
+_PLEA_VERBS = frozenset(
+    {"permit", "grant", "give", "let", "hear", "forgive", "help", "teach", "remember",
+     "deliver", "save", "suffer", "behold", "look", "have", "bless", "keep", "show"}
+)  # fmt: skip
+_LAMENT = re.compile(
+    r"\b(?:alas|woe\s+is\s+me|woe\s+(?:to|unto)\s+(?:me|us)|poor\s+wretch"
+    r"|wretch(?:ed)?\s+(?:man\s+)?that\s+I)\b",
+    re.I,
+)
+_CAUSAL_FOR = re.compile(
+    r"^For\s+(?:so|if|as|though|although|when|since|it|we|he|she|they|I|thou|ye|you|there)"
+    r"\b(?!,)"
+)
+
+
+def _opens_with_command(sentence: str, doc: TextDoc | None) -> bool:
+    """The sentence opens with a verb in its base form ("Permit me, Lord")."""
+    parsed = _sentence_span(sentence, doc)
+    if parsed is not None and len(parsed):
+        first = parsed[0]
+        return first.tag_ == "VB" and first.pos_ == "VERB"
+    word = re.match(r"[A-Za-z]+", sentence)
+    return bool(word) and word.group(0).lower() in _PLEA_VERBS
+
+
+def _not_a_statement_opening(sentence: str, doc: TextDoc | None) -> bool:
+    """FEATURE_SET=3, round 4 (see the note above): the paragraph opens with a
+    question, an exclamation, an address, a prayer or plea, a lament, or a
+    "For" giving the reason for something said before."""
+    first = " ".join(sentence.split())
+    end = _TRAILING_MARKS.sub("", first)
+    if end[-1:] in {"?", "!"}:
+        return True
+    if _INTERJECTION_OPEN.match(first) or _LAMENT.search(first) or _CAUSAL_FOR.match(first):
+        return True
+    if _ADDRESS.search(first):
+        return bool(_SECOND_PERSON.search(first)) or _opens_with_command(first, doc)
+    return False
+
+
+def paragraph_topic_flags(doc: TextDoc) -> list[bool | None]:
+    """FEATURE_SET=3, one entry per ``doc.paragraphs``: True when the paragraph
+    opens with its topic sentence, False when not, None when it is left out
+    (``_not_a_prose_paragraph``). original/evidence.py quotes the True ones."""
+    flags: list[bool | None] = []
+    for para in doc.paragraphs:
+        if _not_a_prose_paragraph(para, doc):
+            flags.append(None)
+        elif _not_a_statement_opening(para[0], doc):
+            flags.append(False)  # a prose paragraph that does not open with its point
+        else:
+            flags.append(_paragraph_fronted(para))
+    return flags
+
+
+def paragraph_topic_share(n: int, doc: TextDoc) -> float:
+    """paragraph_topic_position from its count of opening sentences: over every
+    paragraph, or under FEATURE_SET=3 over the paragraphs counted; 0.5 when
+    there are none."""
+    if _ff.text_v3():
+        total = sum(1 for f in paragraph_topic_flags(doc) if f is not None)
+    else:
+        total = len(doc.paragraphs)
+    return n / total if total else 0.5
 
 
 def _paragraph_fronted(para: list[str]) -> bool:
@@ -238,6 +621,8 @@ def _paragraph_fronted(para: list[str]) -> bool:
 
 def avg_paragraph_length(doc: TextDoc) -> float:
     """Mean sentences per paragraph."""
+    if _ff.text_v3():
+        return _avg_paragraph_length_v3(doc)
     paras = doc.paragraphs
     if not paras:  # pragma: no cover — unreachable: same guarantee as
         # paragraph_topic_position above — _split_paragraphs never returns [].
@@ -258,6 +643,8 @@ def sentence_opener_variety(doc: TextDoc) -> float:
 
     Normalised by log2(6) so 1.0 = perfectly uniform distribution.
     """
+    if _ff.text_v3():
+        return _sentence_opener_variety_v3(doc)
     PRONOUN_OPENERS = {"i", "we", "he", "she", "they", "it", "this", "that", "these", "those"}
     CONJUNCTION_OPENERS = {
         "although",
@@ -334,6 +721,8 @@ def cohesion_device_ratio(doc: TextDoc) -> float:
     (pronoun_tokens + discourse_marker_tokens + repeated_content_noun_tokens)
     / total word tokens.
     """
+    if _ff.text_v3():
+        return _cohesion_device_ratio_v3(doc)
     if not doc.word_count:
         return 0.0
 
@@ -396,6 +785,454 @@ def transition_density(doc: TextDoc) -> float:
         else:
             count += len(re.findall(r"\b" + re.escape(phrase) + r"\b", lower))
     return count / doc.word_count * 100
+
+
+# ── FEATURE_SET=3: structure habits (whole-paper numbers) ────────────────────
+#
+# The 2026-12-07 review of the whole-paper habits found these six counting
+# something other than their names (/tmp review "structure" group). Under
+# ``feature_flags.text_v3()`` each now counts what its name says, following a
+# published definition named at its function. With FEATURE_SET unset, 1 or 2
+# none of this runs. Word classes come from the paper's own spaCy parse
+# (``TextDoc.spacy_doc``); without spaCy each falls back to its old rule.
+
+#: Verbs too light to tie sentences together by repetition (Hoey 1991 leaves
+#: grammatical and delexical words out of lexical repetition).
+_LIGHT_VERBS = frozenset({"be", "have", "do", "say", "make", "go", "get"})
+_CONTENT_POS = frozenset({"NOUN", "PROPN", "VERB", "ADJ"})
+_lemmatizer = None
+
+
+def _lemma(tok) -> str:
+    """Lower-case base form. The shared pipeline runs without its lemmatizer,
+    so its rule lemmatizer is asked directly (``rule_lemmatize`` returns the
+    lemma and sets nothing on the token, so other habits reading the same
+    parse see no difference)."""
+    if tok.lemma_:
+        return tok.lemma_.lower()
+    global _lemmatizer
+    if _lemmatizer is None:
+        try:
+            from .spacy_model import shared_nlp
+
+            _lemmatizer = shared_nlp().get_pipe("lemmatizer")
+        except Exception:  # pragma: no cover - no model: suffix-free fallback
+            _lemmatizer = False
+    if _lemmatizer:
+        try:
+            forms = _lemmatizer.rule_lemmatize(tok)
+            if forms:
+                return forms[0].lower()
+        except Exception:  # pragma: no cover - defensive
+            pass
+    return tok.lower_
+
+
+def _content_lemmas(span) -> set[str]:
+    """Content words of a span (nouns, names, verbs, adjectives; not stop
+    words or light verbs), by lemma, so "dogs" and "dog" are one word."""
+    out = set()
+    for t in span:
+        if t.pos_ in _CONTENT_POS and t.is_alpha and not t.is_stop and len(t) > 1:
+            lem = _lemma(t)
+            if lem not in _LIGHT_VERBS and lem not in STOP_WORDS:
+                out.add(lem)
+    return out
+
+
+def _sentence_spans(doc: TextDoc, sentences: list[str] | None = None) -> list:
+    """The spaCy span of each sentence (``doc.sentences`` by default), found in
+    ``doc.clean`` in order; None where one cannot be found."""
+    sp = doc.spacy_doc
+    out: list = []
+    cursor = 0
+    for s in doc.sentences if sentences is None else sentences:
+        norm = " ".join(s.split())
+        i = doc.clean.find(norm, cursor)
+        if sp is None or i == -1:
+            out.append(None)
+            continue
+        cursor = i + len(norm)
+        out.append(sp.char_span(i, i + len(norm), alignment_mode="expand"))
+    return out
+
+
+def _paragraph_spans(doc: TextDoc) -> list[list]:
+    """``doc.paragraphs`` as lists of sentence spans (see ``_sentence_spans``)."""
+    flat = [s for para in doc.paragraphs for s in para]
+    spans = _sentence_spans(doc, flat)
+    out, k = [], 0
+    for para in doc.paragraphs:
+        out.append(spans[k : k + len(para)])
+        k += len(para)
+    return out
+
+
+# Reference words (Halliday & Hasan 1976, Cohesion in English, ch. 2):
+# personal reference in the third person and demonstrative reference.
+_PERSONAL_REF = frozenset(
+    "he him his himself she her hers herself it its itself"
+    " they them their theirs themselves".split()
+)
+_DEMONSTRATIVES = frozenset({"this", "these", "that", "those"})
+_EXPLETIVE_HEADS = frozenset({"be", "seem", "appear", "happen", "become", "remain", "take"})
+_FORMER_LATTER = re.compile(r"\bthe\s+(?:former|latter)\b", re.I)
+
+
+def _expletive_it(tok) -> bool:
+    """A dummy "it" that points at nothing: "It is important to ...", "It
+    seems that ...", "It was decided that ..." (Quirk et al. 1985, 18.23-18.36,
+    anticipatory "it"), or weather "it" ("it rained")."""
+    if tok.lower_ != "it":
+        return False
+    if tok.dep_ == "expl":
+        return True
+    if tok.dep_ not in {"nsubj", "nsubjpass"}:
+        return False
+    head = tok.head
+    lem = _lemma(head)
+    if lem in {"rain", "snow", "thunder"}:
+        return True
+    later = [t for t in head.subtree if t.i > head.i]
+    if lem in _EXPLETIVE_HEADS or tok.dep_ == "nsubjpass":
+        if any(c.dep_ in {"ccomp", "xcomp", "csubj"} and c.i > head.i for c in head.children):
+            return True
+        comp = [t for t in later if t.dep_ in {"acomp", "attr"}]
+        if comp:
+            after = [t for t in later if t.i > comp[0].i]
+            if any(t.lower_ in {"to", "that"} or t.dep_ in {"xcomp", "ccomp"} for t in after):
+                return True
+    return False
+
+
+def reference_tokens(doc: TextDoc) -> list:
+    """Words that point back to something already said: third-person
+    pronouns and possessives (he, it, they, their, themselves...), and
+    this / these / that / those used as a pronoun or a determiner. Left out:
+    "that" joining a clause ("I think that ...", a conjunction) or opening a
+    relative clause ("the book that I read"), and a dummy "it" ("It is
+    important to ..."). Shared by pronoun_reference_density and
+    cohesion_device_ratio under FEATURE_SET=3."""
+    sp = doc.spacy_doc
+    if sp is None:
+        return []
+    out = []
+    for t in sp:
+        w = t.lower_
+        if w in _PERSONAL_REF and t.pos_ in {"PRON", "DET"}:
+            if not _expletive_it(t):
+                out.append(t)
+        elif w in _DEMONSTRATIVES and t.tag_ == "DT" and t.dep_ != "mark":
+            out.append(t)
+    return out
+
+
+def _pronoun_reference_v3(doc: TextDoc) -> float:
+    """Pointing-back words per 100 words (``reference_tokens``, plus "the
+    former" / "the latter"). Halliday & Hasan 1976 ch. 2."""
+    if not doc.word_count:
+        return 0.0
+    if doc.spacy_doc is None:
+        return 0.0
+    n = len(reference_tokens(doc)) + len(_FORMER_LATTER.findall(doc.clean))
+    return n / doc.word_count * 100
+
+
+def _lexical_chain_v3(doc: TextDoc) -> float:
+    """Mean overlap of neighbouring sentences' content words, compared by
+    lemma (Jaccard: shared / all different). Lexical cohesion by repetition
+    (Halliday & Hasan 1976 ch. 6; Hoey 1991). 0.0 when no pair has content
+    words."""
+    spans = _sentence_spans(doc)
+    if len(spans) < 2 or doc.spacy_doc is None:
+        return 0.0
+    sets = [_content_lemmas(s) if s is not None else set() for s in spans]
+    vals = [len(a & b) / len(a | b) for a, b in zip(sets, sets[1:], strict=False) if a and b]
+    return sum(vals) / len(vals) if vals else 0.0
+
+
+#: Thematic progression is read only with this many sentence pairs.
+MIN_THEMATIC_PAIRS = 5
+_SUBJECT_DEPS = frozenset({"nsubj", "nsubjpass", "csubj", "csubjpass"})
+
+
+def _theme_tokens(sent) -> list:
+    """The sentence's theme: everything before its main verb (a fronted
+    phrase or clause and the subject, Halliday 1985's marked and unmarked
+    theme), plus the whole subject when part of it follows the verb."""
+    root = sent.root
+    out = [t for t in sent if t.i < root.i]
+    subj = [c for c in root.children if c.dep_ in _SUBJECT_DEPS]
+    if subj:
+        seen = {t.i for t in out}
+        out += [t for t in subj[0].subtree if t.i not in seen]
+    return out
+
+
+def _rheme_tokens(sent) -> list:
+    """The sentence's rheme: what comes after its main verb."""
+    root = sent.root
+    return [t for t in sent if t.i > root.i]
+
+
+def _plural(tok) -> bool:
+    return tok.tag_ in {"NNS", "NNPS"}
+
+
+def _picks_up(a, b) -> bool:
+    """Does sentence ``b`` start from what sentence ``a`` ended with (simple
+    linear progression, Danes 1974)? Yes when ``b``'s theme
+    * repeats a content word (by lemma) of ``a``'s rheme; or
+    * has a demonstrative subject summing ``a`` up: "This ...", "These
+      ideas ...", "That body ...", "Such a view ..." (Francis 1994,
+      encapsulating labels); or
+    * is "it" while ``a``'s subject cannot be what it points to and
+      ``a``'s rheme holds a singular noun that can (a pronoun is read as the
+      previous subject when it can be: Grosz, Joshi & Weinstein 1995).
+    "he", "she" and "they" are read as keeping the same theme (a person or a
+    group already being talked about), not as a pick-up."""
+    theme = _theme_tokens(b)
+    if not theme:
+        return False
+    rheme = _rheme_tokens(a)
+    if _content_lemmas(theme) & _content_lemmas(rheme):
+        return True
+    subj = [t for t in theme if t.dep_ in _SUBJECT_DEPS and t.head == b.root]
+    if not subj:
+        return False
+    head = subj[0]
+    if head.lower_ in _DEMONSTRATIVES and head.tag_ == "DT":
+        return True  # "This shows ...", "That certainly would ..."
+    if any(
+        c.dep_ in {"det", "predet", "amod"} and c.lower_ in _DEMONSTRATIVES | {"such"}
+        for c in head.children
+    ):
+        return True  # "This understanding ...", "That body ...", "Such a view ..."
+    if head.lower_ == "it" and not _expletive_it(head):
+        a_subj = [c for c in a.root.children if c.dep_ in _SUBJECT_DEPS]
+        if a_subj and (
+            (a_subj[0].pos_ in {"NOUN", "PROPN"} and not _plural(a_subj[0]))
+            or a_subj[0].lower_ in {"it", "this", "that"}
+        ):
+            return False  # "it" is read as the previous subject
+        return any(t.pos_ == "NOUN" and not _plural(t) for t in rheme)
+    return False
+
+
+def thematic_pairs(doc: TextDoc) -> list[tuple]:
+    """(sentence A, sentence B) spans, neighbours inside one paragraph."""
+    pairs = []
+    for para in _paragraph_spans(doc):
+        for a, b in zip(para, para[1:], strict=False):
+            if (
+                a is not None
+                and b is not None
+                and any(t.is_alpha for t in a)
+                and any(t.is_alpha for t in b)
+            ):
+                pairs.append((a, b))
+    return pairs
+
+
+def _thematic_progression_v3(doc: TextDoc) -> float:
+    """Share of neighbouring sentence pairs (within a paragraph) in which the
+    second sentence starts from what the first ended with (``_picks_up``).
+    0.5 (no reading) with fewer than ``MIN_THEMATIC_PAIRS`` pairs."""
+    if doc.spacy_doc is None:
+        return 0.5
+    pairs = thematic_pairs(doc)
+    if len(pairs) < MIN_THEMATIC_PAIRS:
+        return 0.5
+    return sum(1 for a, b in pairs if _picks_up(a, b)) / len(pairs)
+
+
+# avg_paragraph_length. A paragraph is a block between blank lines, or a run
+# of lines started by a paragraph-length line break (the line before ends a
+# sentence and is at least ``paragraphs.MIN_LINE_WORDS`` words, the shape of a
+# Word paste) or by an indented line after a line that ends a sentence (when
+# not every line is indented). Heading and title lines (short, no end
+# punctuation) and list items are not paragraphs. The paragraph as the unit
+# of composition: Bain 1866; sentences per paragraph is the plain unit.
+_LIST_LINE = re.compile(r"^\s*(?:\(?\d{1,2}[.)]|\(?[a-zA-Z][.)]|[-*•▪◦])\s+\S")
+_INDENTED = re.compile(r"^[ \t]+\S")
+_SENTENCE_END_LINE = re.compile("[.!?:][\"'”’)\\]]*\\s*$")
+
+
+def _split_block(block: str) -> list[str]:
+    from .paragraphs import _paragraph_length  # the Word-paste line rule
+    from .text_rules import _PROSE_END, HEADING_MAX_WORDS
+
+    lines = [ln for ln in block.split("\n") if ln.strip()]
+    # Leading title / heading lines glued to the block.
+    while len(lines) > 1 and (
+        len(lines[0].split()) <= HEADING_MAX_WORDS and not _PROSE_END.search(lines[0])
+    ):
+        lines.pop(0)
+    indent_marks = 0 < sum(1 for ln in lines if _INDENTED.match(ln)) < len(lines)
+    paras: list[list[str]] = []
+    for i, ln in enumerate(lines):
+        prev = lines[i - 1] if i else None
+        new = (
+            prev is None
+            or _paragraph_length(prev)
+            or (indent_marks and _INDENTED.match(ln) and _SENTENCE_END_LINE.search(prev))
+            or bool(_LIST_LINE.match(ln))
+            or bool(_LIST_LINE.match(prev))
+        )
+        if new:
+            paras.append([ln])
+        else:
+            paras[-1].append(ln)
+    return [" ".join(" ".join(p).split()) for p in paras if not _LIST_LINE.match(p[0])]
+
+
+def paragraph_sentence_counts(doc: TextDoc) -> list[int]:
+    """Sentences in each prose paragraph (see the note above)."""
+    from .text_rules import blocks, split_sentences
+
+    counts = []
+    for block in blocks(doc.raw):
+        for para in _split_block(block):
+            n = len([s for s in split_sentences(para) if re.search(r"[A-Za-z]", s)])
+            if n:
+                counts.append(n)
+    return counts
+
+
+def _avg_paragraph_length_v3(doc: TextDoc) -> float:
+    """Mean sentences per paragraph. A paper with one paragraph has nothing to
+    average: its sentence count is returned, as before (needs the
+    opportunity mask, count = paragraphs, floor 2)."""
+    counts = paragraph_sentence_counts(doc)
+    if not counts:
+        return float(doc.sentence_count)
+    return sum(counts) / len(counts)
+
+
+# sentence_opener_variety: how each sentence begins, sorted into the kinds of
+# opening a writing teacher names (sentence-combining and "vary your
+# openers" handbooks: Strong 1973; Christensen 1967 on free modifiers in
+# initial position). Variety = Shannon entropy of the kinds over its
+# maximum (Pielou 1966 evenness).
+OPENER_KINDS = (
+    "article_noun",  # The dog ..., A man ..., My dog ..., Many people ...
+    "pronoun",  # I ..., We ..., He ..., This is ...
+    "name",  # Sam ..., Paul ...
+    "prepositional",  # In the morning ..., Without a word ...
+    "adverb",  # However ..., Yesterday ..., Then ..., Clearly ...
+    "subordinate",  # When ..., Although ..., Because ..., If ...
+    "coordinator",  # And ..., But ..., So ..., Or ...
+    "verbal",  # Running fast, ... Excited, ... To win, ...
+    "there_it",  # There was ..., It is ... that
+    "question",  # Why ...?, Did ...?
+    "verb",  # Consider ..., Remember ... (command)
+)
+#: Opening variety is read only with this many sentences.
+MIN_OPENER_SENTENCES = 8
+_COORDINATORS = frozenset({"and", "but", "or", "nor", "yet", "so", "for"})
+
+
+def _opener_kinds(doc: TextDoc) -> list[str]:
+    return [k for s in _sentence_spans(doc) if s is not None and (k := opener_kind(s))]
+
+
+def opener_opportunities(doc: TextDoc) -> int:
+    """Sentences whose opening kind is read (opportunity mask; floor
+    ``MIN_OPENER_SENTENCES``). 0 without spaCy, where the habit reads 0.0."""
+    return 0 if doc.spacy_doc is None else len(_opener_kinds(doc))
+
+
+def opener_kind(sent) -> str | None:
+    """The kind of opening of one sentence span (``OPENER_KINDS``)."""
+    toks = [t for t in sent if not (t.is_punct or t.is_space)]
+    if not toks:
+        return None
+    t = toks[0]
+    w = t.lower_
+    if sent.text.rstrip().rstrip("\"'”’)").endswith("?") and (
+        t.tag_ in {"WDT", "WP", "WP$", "WRB"} or t.pos_ == "AUX"
+    ):
+        return "question"
+    if w in _COORDINATORS and (t.pos_ == "CCONJ" or t.dep_ == "cc" or w in {"so", "yet"}):
+        if w != "so" or t.dep_ in {"cc", "advmod"}:
+            return "coordinator"
+    if (
+        t.dep_ == "mark"
+        or t.pos_ == "SCONJ"
+        or (t.tag_ == "WRB" and t.head.dep_ in {"advcl", "ccomp"})
+    ):
+        return "subordinate"
+    if t.tag_ == "EX" or (w == "it" and _expletive_it(t)):
+        return "there_it"
+    if t.pos_ == "ADP" or (t.tag_ == "IN" and t.dep_ == "prep"):
+        return "prepositional"
+    if t.tag_ in {"VBG", "VBN"} or (t.tag_ == "TO" and len(toks) > 1 and toks[1].tag_ == "VB"):
+        return "verbal"
+    if (
+        t.pos_ == "ADJ"
+        and t.dep_ in {"advcl", "amod"}
+        and len(toks) > 1
+        and any(x.text == "," for x in toks[1:4])
+    ):
+        return "verbal"  # "Excited, we cheered."
+    if t.pos_ == "ADV" or t.dep_ in {"npadvmod", "advmod"}:
+        return "adverb"
+    if t.tag_ == "VB" and t.dep_ == "ROOT":
+        return "verb"
+    if t.pos_ == "PRON" and t.tag_ != "PRP$":
+        return "pronoun"
+    if t.pos_ == "PROPN":
+        return "name"
+    return "article_noun"
+
+
+def _sentence_opener_variety_v3(doc: TextDoc) -> float:
+    """Evenness of the opening kinds (``opener_kind``) over all sentences:
+    entropy / log2(number of kinds). 0.0 (no reading) under
+    ``MIN_OPENER_SENTENCES`` sentences."""
+    if doc.spacy_doc is None:
+        return 0.0
+    kinds = _opener_kinds(doc)
+    if len(kinds) < MIN_OPENER_SENTENCES:
+        return 0.0
+    counts = Counter(kinds)
+    n = len(kinds)
+    h = -sum((c / n) * math.log2(c / n) for c in counts.values())
+    # Miller (1955) correction: a short paper cannot show every kind it uses,
+    # so the plain entropy of a sample reads low; add (kinds seen - 1) / 2n
+    # (in nats), so variety does not simply grow with paper length.
+    h += (len(counts) - 1) / (2 * n * math.log(2))
+    return max(0.0, min(h / math.log2(len(OPENER_KINDS)), 1.0))
+
+
+def _cohesion_device_ratio_v3(doc: TextDoc) -> float:
+    """Cohesive ties per word (Halliday & Hasan 1976): reference words
+    (``reference_tokens``), linking words where they link, each use
+    (``lexicon_v2`` FEATURE_SET=3 rule, ch. 5), and content words repeating
+    one of the previous two sentences (by lemma; reiteration, ch. 6).
+    Substitution and ellipsis are not counted."""
+    if not doc.word_count:
+        return 0.0
+    if doc.spacy_doc is None:
+        return 0.0
+    from .lexicon_v2 import DISCOURSE_MARKERS_V3, _occurrences_v3
+
+    _share_parse(doc)
+    ties = len(reference_tokens(doc))
+    ties += len(_occurrences_v3(doc.clean, DISCOURSE_MARKERS_V3, "marker"))
+    window: list[set[str]] = []
+    for s in _sentence_spans(doc):
+        if s is None:
+            window = []
+            continue
+        prev = set().union(*window) if window else set()
+        for t in s:
+            if t.pos_ in _CONTENT_POS and t.is_alpha and not t.is_stop and len(t) > 1:
+                lem = _lemma(t)
+                if lem in prev and lem not in _LIGHT_VERBS:
+                    ties += 1
+        window = (window + [_content_lemmas(s)])[-2:]
+    return min(ties / doc.word_count, 1.0)
 
 
 # ── Cache marker ratios to avoid re-computing ────────────────────────────────
