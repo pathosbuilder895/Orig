@@ -45,6 +45,7 @@ from validation.calibration_gate import (
     evaluate_g7_cross_topic_fpr,
     evaluate_g8_genre_discrimination,
     evaluate_g9_band_false_alarm,
+    evaluate_g9p_proxy_bands,
     evaluate_g_a1_cold_start_fpr,
     evaluate_g_a2_imitation,
     evaluate_g_a3_paraphrase,
@@ -446,6 +447,56 @@ GATE_CONTRACTS: dict[str, GateContract] = {
             "gives a Wilson upper bound of ~0.11, above the 0.05 bar, so a "
             "small clean corpus cannot pass — the interval has to clear the "
             "bar, which takes roughly 70+ papers at zero flags."
+        ),
+    ),
+    "evaluate_g9p_proxy_bands": GateContract(
+        gate="G9P",
+        claims="on the committed proxy set (published and synthetic writing, not "
+        "student writing) scored on the pilot path, no more than 5% of a writer's "
+        "own papers land at schedule_conversation or above AND at least half of "
+        "other writers' papers do, each with its Wilson interval clear of the bar",
+        # 60 own papers with 0 flagged (honest leg undecided: the Wilson
+        # upper bound at 0/60 is ~0.06) and only 10 of 60 other-writer papers
+        # at schedule_conversation+: a 17% catch whose whole interval
+        # (~0.09-0.28) sits BELOW the 50% bar, so the catch leg alone fails. The
+        # tool calling most other writers' papers "reads like their own" is
+        # exactly the failure G9P exists to catch, so it must fail even when
+        # honest writers are never flagged.
+        failure_witness=lambda: evaluate_g9p_proxy_bands(
+            [
+                {"writer": f"w{i % 10}", "kind": "own", "action": "no_action", "deviation_score": 0.3}
+                for i in range(60)
+            ]
+            + [
+                {
+                    "writer": f"w{i % 10}",
+                    "kind": "other",
+                    "action": "schedule_conversation" if i < 10 else "no_action",
+                    "deviation_score": 0.7 if i < 10 else 0.3,
+                }
+                for i in range(60)
+            ]
+        ),
+        label_destruction=lambda: evaluate_g9p_proxy_bands(
+            # Authorship labels destroyed: own and other papers are draws from
+            # one pool, so they share one flagged rate. No shared rate can be
+            # both <= 5% (honest bar) and >= 50% (catch bar); 20% misses both.
+            [
+                {
+                    "writer": f"w{i % 10}",
+                    "kind": kind,
+                    "action": "schedule_conversation" if i % 5 == 0 else "no_action",
+                    "deviation_score": 0.5,
+                }
+                for kind in ("own", "other")
+                for i in range(100)
+            ]
+        ),
+        notes=(
+            "The label-destruction leg is a guarantee, not a chosen example: "
+            "once own and other papers are exchangeable they converge on one "
+            "flagged rate, and the honest bar (upper 0.05) sits below the catch "
+            "bar (lower 0.50), so no single rate satisfies both."
         ),
     ),
     "evaluate_g8_genre_discrimination": GateContract(
