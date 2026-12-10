@@ -43,8 +43,10 @@ Each trial is one new paper scored against one writer's **3 past papers**:
   own" case: same subject, different person)
 - **ai**: an AI theology essay scored against a theology writer (5 each)
 
-453 trials: 210 own, 213 other, 30 AI. Writers are tagged `derivation` or
-`holdout` by a hash of their id. **Anything fitted on this set (habit
+482 trials: 209 own, 213 other, 60 AI (10 per theology writer). Writers are tagged `derivation` or
+`holdout` (modern writers by a hash of their id; theology hold-out is
+seminary_07 and 10; AI hold-out essays are ai_011-020), the same split the
+habit-weights work uses. **Anything fitted on this set (habit
 weights, cut points) must be fitted on `derivation` writers only**, so
 `holdout` stays a fair test.
 
@@ -78,3 +80,31 @@ have no bar: the product makes no AI claim.
 - The AI papers come from one model (Claude) and were not asked to imitate
   anyone.
 - Past papers are short (about 400-600 words each).
+
+## First result (2026-12-10): FAIL
+
+Hold-out writers (30 modern, 2 theology), each new paper scored against 3
+past papers on the pilot's settings. "Worth a conversation" means
+schedule_conversation or escalate.
+
+| Paper | n | Reads like their own | Mostly like their own | Worth a conversation or more |
+|-------|---|------|------|------|
+| The writer's own new paper | 94 | 5% | 79% | **16%** (95% range 10-25%) |
+| Another writer's paper | 96 | 1% | 51% | **48%** (95% range 38-58%) |
+| AI theology essay | 20 | 0% | 0% | 100% |
+
+- **Honest leg fails:** about one honest paper in six reaches "worth a
+  conversation", against a 5% bar.
+- **Catch leg undecided:** about half of other writers' papers reach it.
+- Another writer's paper almost never got "Reads like their own" here (1 of
+  96), but half the time it got "Mostly like their own", the band a teacher
+  is likely to read the same way. Own and other papers overlap: a randomly
+  chosen other-writer paper reads further away than a randomly chosen own
+  paper 73% of the time (50% would be no separation).
+- The derivation writers give the same picture (own 17%, other 53%).
+- AI essays all landed high, but they differ from the preachers in era and
+  topic as well as in who wrote them, so this says nothing about catching
+  AI in a student's paper.
+- These papers are short (about 400-600 words). The pilot case that
+  prompted this (a 9,321-word paper against shorter past papers) is not
+  represented; length is its own open problem.

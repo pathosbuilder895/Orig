@@ -190,13 +190,14 @@ class TestScoring:
                 seen["rule_d"].add(os.environ.get("RULE_D_OBSERVATION"))
                 if url.endswith("/score"):
                     return _Resp(
-                        200, {"recommendation": {"action": "monitor"}, "deviation_score": 0.4}
+                        200, {"recommendation": {"action": "monitor"}, "authorship": {"deviation_score": 0.4}}
                     )
                 return _Resp(200)
 
         monkeypatch.setenv("TYPICALITY_SCORING", "1")
         records, n_errors = calibration_gate._score_g9p_trials(_Client(), self._manifest())
         assert n_errors == 0 and len(records) == 3
+        assert {r["deviation_score"] for r in records} == {0.4}
         assert seen["typicality"] == {"0"} and os.environ["TYPICALITY_SCORING"] == "1"
         assert seen["drift"] == {"advisory"} and seen["rule_d"] == {"off"}
         students = {u.split("/")[2] for u in seen["posts"]}

@@ -6454,8 +6454,7 @@ def _score_g9p_trials(
                     "paper": trial["paper"],
                     "by": trial["by"],
                     "action": body["recommendation"]["action"],
-                    "deviation_score": body.get("deviation_score"),
-                    "n_tokens": body.get("n_tokens"),
+                    "deviation_score": (body.get("authorship") or {}).get("deviation_score"),
                 }
             )
     return records, n_errors
@@ -6534,8 +6533,12 @@ def evaluate_g9p_proxy_bands(
     if by_kind["ai"]:
         ai_writers = {r["writer"] for r in by_kind["ai"]}
         aucs["ai_vs_own_same_writers"] = _g9p_auc(
-            [r["deviation_score"] for r in own if r["writer"] in ai_writers],
-            [r["deviation_score"] for r in by_kind["ai"]],
+            [
+                r["deviation_score"]
+                for r in own
+                if r["writer"] in ai_writers and r.get("deviation_score") is not None
+            ],
+            [r["deviation_score"] for r in by_kind["ai"] if r.get("deviation_score") is not None],
         )
     def _tables(rs: list[dict]) -> dict:
         return {
@@ -6609,6 +6612,8 @@ def _compute_g9p_proxy_data(
         )
     manifest = _load_g9p_manifest(manifest_path)
     records, n_errors = _score_g9p_trials(client, manifest)
+    # Kept before evaluating, so a reporting bug never costs the scored run.
+    _LAST_G9P_RECORDS[:] = records
     _require_healthy_leg("G9P proxy scoring", n_success=len(records), n_errors=n_errors)
     result = evaluate_g9p_proxy_bands(records, corpus=str(manifest.get("corpus", "")))
     result.detail["n_errors"] = n_errors
