@@ -156,7 +156,8 @@ TRANSITIONS = [
     ("The war has significantly shaped policy.", []),
     ("Clearly, it failed.", ["Clearly"]),
     ("That is the only story.", []),
-    ("Sin, that is, the absence of fear of God, remains.", []),
+    # "that is" set off by commas means "in other words" (decision of 2026-12-10)
+    ("Sin, that is, the absence of fear of God, remains.", ["that is"]),
     ("That is why he insisted on it.", ["That is why"]),
     ("They went on very smoothly indeed.", []),
     ("Indeed, he was right.", ["Indeed"]),

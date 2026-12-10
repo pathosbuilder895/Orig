@@ -301,8 +301,44 @@ def modal_spans(doc) -> list[Span]:
             continue  # "Will Smith", "in May"
         elif _month_like(text, a, b):
             continue
+        if v3 and word.lower() in _NOUN_MODALS and _noun_not_modal(text, b, tags):
+            continue
         out.append((a, b))
     return out
+
+
+#: Modal words that are also nouns: "the will of the people", "a need",
+#: "with all his might", "a must".
+_NOUN_MODALS = frozenset({"will", "need", "can", "might", "must"})
+#: Tags that cannot follow a modal verb: another modal or a finite verb
+#: ("their interest and will should be": two finite verbs in a row).
+_NOT_AFTER_MODAL = frozenset({"MD", "VBZ", "VBD", "VBP"})
+_FINITE_WORDS = frozenset(
+    {"is", "are", "was", "were", "has", "had", "does", "did", "of"}
+    | {w for w in MODAL_VERBS if "'" not in w}
+)
+
+
+def _noun_not_modal(text: str, b: int, tags) -> bool:
+    """FEATURE_SET=3, audit of 2026-12-10: a noun the tagger read as a modal.
+    A modal verb is followed (past any adverbs) by its verb, by "not", by its
+    subject ("Can the state ...?"), by "and" or a comma ("can and does"), or
+    by nothing ("as far as they can."); a noun may be followed by "of" or by
+    the clause's own finite verb ("their interest and will should be")."""
+    i = b
+    for _ in range(4):
+        m = _WORD.match(text, len(text) - len(text[i:].lstrip()))
+        if not m:
+            return False  # punctuation or the end: an elided verb
+        w = m.group(0).lower()
+        tag = tags.get(m.start(), ("", ""))[0] if tags is not None else ""
+        if tags is not None and tag.startswith("RB") and w not in {"not", "n't"}:
+            i = m.end()  # "will probably be", "can only be"
+            continue
+        if tags is None:
+            return w in _FINITE_WORDS
+        return tag in _NOT_AFTER_MODAL or w == "of"
+    return False
 
 
 # ── Linking words ────────────────────────────────────────────────────────────
@@ -329,14 +365,18 @@ def transition_spans(doc) -> list[Span]:
 
 def discourse_markers(text: str) -> list[tuple[str, str]]:
     """(marker, category) for each different marker used as a link at least
-    once, in ``DISCOURSE_MARKERS`` order (the old function's shape)."""
+    once, in ``DISCOURSE_MARKERS`` order (the old function's shape). Under
+    FEATURE_SET=3, one pair for every linking use, in text order (audit of
+    2026-12-10: the habits say how often linking words are used)."""
     if _ff.text_v3():
-        return [(mk, cat) for mk, cat, _ in _first_markers_v3(text)]
+        return [(mk, cat) for mk, cat, _ in marker_uses_v3(text)]
     return [(mk, cat) for mk, cat, _ in _first_markers(text)]
 
 
 def first_marker_spans(text: str, category: str | None) -> list[Span]:
-    found = _first_markers_v3(text) if _ff.text_v3() else _first_markers(text)
+    """Spans the marker habits count: the first use of each marker, or under
+    FEATURE_SET=3 every linking use (``marker_uses_v3``)."""
+    found = marker_uses_v3(text) if _ff.text_v3() else _first_markers(text)
     return sorted(span for _, cat, span in found if category is None or cat == category)
 
 
@@ -1420,6 +1460,11 @@ def _link_v3(text: str, a: int, b: int, phrase: str, toks, purpose: str) -> bool
             return True
         if nch not in {",", ":", "\u2014", "\u2013", "-"}:
             return False
+        if nch == "," and _prev_char(text, a) in {",", ";"}:
+            # Decision of 2026-12-10: "that is" meaning "in other words", set
+            # off by commas, links even before a phrase ("accountable to the
+            # community, that is, to the strongest party").
+            return True
         # "that is, without the fear of God": a gloss on a phrase, not a link
         return _what_follows(text, b + len(text[b:]) - len(text[b:].lstrip()) + 1, toks) == "clause"
 
@@ -1481,21 +1526,20 @@ def transition_spans_v3(doc) -> list[Span]:
     return [(a, b) for a, b, _, _ in found]
 
 
-def _first_markers_v3(text: str) -> list[tuple[str, str, Span]]:
-    """First linking use of each marker (FEATURE_SET=3), in list order. A
-    marker used in a second class ("then" as an inference) is a second marker."""
-    first: dict[tuple[str, str], Span] = {}
-    for a, b, phrase, cat in _occurrences_v3(text, DISCOURSE_MARKERS_V3, "marker"):
-        first.setdefault((phrase, cat or DISCOURSE_MARKERS_V3[phrase]), (a, b))
-    out = []
-    for mk, listed in DISCOURSE_MARKERS_V3.items():
-        for cat in (listed, *sorted({"additive", "adversative", "causal", "temporal"} - {listed})):
-            if (mk, cat) in first:
-                out.append((mk, cat, first[(mk, cat)]))
-    return out
+def marker_uses_v3(text: str) -> list[tuple[str, str, Span]]:
+    """Every linking use of a marker (FEATURE_SET=3), in text order, as
+    (marker, class, span). The class is the list's, or the one the use is
+    read in ("then" as an inference: causal). Since the audit of 2026-12-10
+    each use counts, not only the first use of each different marker: the
+    linking habits say how often the writer links, and the four family
+    shares are uses in a family over all linking uses."""
+    return [
+        (phrase, cat or DISCOURSE_MARKERS_V3[phrase], (a, b))
+        for a, b, phrase, cat in _occurrences_v3(text, DISCOURSE_MARKERS_V3, "marker")
+    ]
 
 
 def marker_spans_v3(text: str, category: str | None = None) -> list[Span]:
-    """Spans the marker habits count under FEATURE_SET=3 (first use of each);
+    """Spans the marker habits count under FEATURE_SET=3 (every linking use);
     ``first_marker_spans`` returns the same under FEATURE_SET=3."""
-    return sorted(span for _, cat, span in _first_markers_v3(text) if category in (None, cat))
+    return sorted(span for _, cat, span in marker_uses_v3(text) if category in (None, cat))
