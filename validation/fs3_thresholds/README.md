@@ -316,3 +316,42 @@ one text per author, so sentence length rarely moves far between a writer's
 own papers. It targets the case the habit audit found, a short-sentence paper
 against long-sentence past papers, where one signal entered the score through
 several habits. All caveats above apply unchanged.
+
+## Re-derived 2026-12-10, new bounds (calibration only, hold-out not run)
+
+After the family weighting, #398's owner decision changed what
+`source_integration_style` counts under fs3 (the share of sentences that quote
+or name a source), and a score-integrity review found that the fs3 bounds gave
+`appeal_to_authority_density` hi = 0.0034: 588 of 619 dev papers read 0, so
+P95 landed below the smallest non-zero value and any paper with one appeal
+read 1.0. `scripts/calibrate_fs3_bounds.py` gained a rule for such
+zero-heavy habits (ZERO_HEAVY: the upper percentile is taken over the
+non-zero papers) and was re-run. Bounds that changed: `appeal_to_authority_density`
+(0, 0.0034) to (0, 0.5746); `source_integration_style` and
+`comma_splice_rate` get fs3 bounds for the first time, (0, 0.1074) and
+(0, 0.2333), both (0, 1) before. Every other bound is unchanged.
+
+That changes fs3 scores, so the cut points were derived again, as a fourth
+study `fs3-thresholds-2026-12-10-bounds`, design and rules unchanged.
+**Only the `derive` phase was run (calibration authors).** The hold-out had
+been opened three times already (`OPENINGS.tsv`), and it was **not opened a
+fourth time**: there is no hold-out result for these cut points, and none of
+the hold-out numbers above describe them.
+
+**Cut points** (`derived_cut_points.json`, calibration, same 12 authors, 178
+honest and 932 other-writer same-length trials): monitor **0.484**
+(unchanged), worth a conversation **0.680** (was 0.682), very differently
+**0.835** (unchanged). At the new points fs3 flags 94.4% and 13.5% of honest
+papers (`v1`: 94.4% and 14.6%), catches 64.2% of other writers at worth a
+conversation or higher (63.9% in the previous derivation), and 2.5% at very
+differently, matching `v1`'s other-writer rate there. With the product's cut points fs3 flags 50.0% of
+honest papers at worth a conversation or higher. Calibration AUC 0.836 (0.837
+before), mean honest deviation 0.600 (0.601). Mismatched cell (1200/300):
+honest at worth a conversation or higher 56.8% (fs3, new) against 77.8%
+(`v1`, product), other writers 92.8% against 95.8%.
+
+The move is one grid step at one level on this corpus, which has almost no
+citations or appeals to authority; the bounds change matters for papers that
+do have them. All caveats above apply unchanged, and the last hold-out
+verdict (UNINFORMATIVE) belongs to the third study's cut points, not these.
+
