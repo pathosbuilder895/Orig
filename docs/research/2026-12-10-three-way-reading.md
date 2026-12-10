@@ -19,7 +19,7 @@ Three outcomes, and each must be earned (`original/evidence.py`,
 
 | Reading | When |
 |---|---|
-| **Consistent with their past writing** | Lowest band **and** no more habits outside the past range than the student's own papers usually show |
+| **Consistent with their past writing** | Lowest band **and** no more habits outside the past range than the student's own papers usually show, and the distance itself under 40 (a step down from another check never earns it) |
 | **Different from their past writing in several habits** | "Worth a conversation" band or higher **and** at least 5 habits well outside the range (more than the range's own width beyond it), from at least 3 different groups of habits |
 | **Inconclusive: not clearly like or unlike their past writing** | Everything else, including a thin baseline |
 
