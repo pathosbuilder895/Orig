@@ -56,6 +56,21 @@ sentence_length_variance) carries its bounds midpoint on every paper, so its
 NORM_BOUNDS. The habit-audit run had given it (644.3, 712.1) around its old
 midpoint.
 
+A fifth rule was added on 2026-12-10, after a score-integrity review: ZERO_HEAVY.
+For a habit that reads exactly 0 on most papers, P95 can land in the zeros
+or between 0 and the smallest non-zero value: appeal_to_authority_density
+read 0 on 588 of 619 papers, P95 came out 0.0033 against a smallest non-zero
+value near 0.033, so hi was 0.0034 and any paper with one appeal read 1.0
+(a yes/no flag, and a huge z against a past-paper spread of 0). MIN_PAPERS
+counts measured papers, zeros included, so it did not catch this. A
+non-negative habit is zero-heavy when P95 is below its smallest non-zero
+value, or when fewer than 10% of its measured papers are non-zero
+(ZERO_HEAVY_SHARE); its upper percentile is then taken over the non-zero
+papers only (P95 of those), for the misfit flags and for hi alike, and lo
+stays from P05 of all papers (0). With fewer than 20 non-zero papers
+(MIN_NONZERO) that P95 would rest on one paper, so the habit gets no fs3
+bounds and keeps NORM_BOUNDS (decision too_few_nonzero).
+
 Deterministic: papers are read in sorted order, raw values are cached on disk
 keyed by the text, the measurement and a digest of the feature code, so a
 re-run after a code change re-measures and a re-run without one is quick.
@@ -109,6 +124,11 @@ NARROW_SPREAD = 0.40  # SPREAD_TOO_NARROW: P05..P95 under this share of hi - lo
 #: At 100 papers P05 and P95 each rest on the 5 most extreme papers of their
 #: side; at the earlier 20 they rested on one or two.
 MIN_PAPERS = 100
+#: ZERO_HEAVY (rule 5 below): non-zero on fewer than this share of measured
+#: papers, or P95 below the smallest non-zero value.
+ZERO_HEAVY_SHARE = 0.10
+#: A zero-heavy habit needs this many non-zero papers for fs3 bounds.
+MIN_NONZERO = 20
 
 #: Never calibrated here: keystroke habits (no text) and the disabled
 #: uniformity tier (its values are the bound midpoints when disabled).
@@ -240,6 +260,29 @@ def clipped_share(values: np.ndarray, lo: float, hi: float) -> float:
     return float(np.mean((values < lo) | (values > hi)))
 
 
+def zero_heavy_upper(values: np.ndarray) -> tuple[str | None, float | None]:
+    """ZERO_HEAVY: ``(rule, upper percentile)`` for a habit that reads 0 on
+    most papers, ``(None, None)`` otherwise.
+
+    Applies only to non-negative values with at least one non-zero paper.
+    Zero-heavy when P95 of all values is below the smallest non-zero value,
+    or when under ``ZERO_HEAVY_SHARE`` of the papers are non-zero. Then
+    ``("zero_heavy", P95 of the non-zero values)``, or
+    ``("too_few_nonzero", None)`` when fewer than ``MIN_NONZERO`` are.
+    """
+    if len(values) == 0 or values.min() < 0:
+        return None, None
+    nonzero = values[values > 0]
+    if len(nonzero) == 0:
+        return None, None
+    p_hi = float(np.percentile(values, P_HI))
+    if p_hi >= nonzero.min() and len(nonzero) >= ZERO_HEAVY_SHARE * len(values):
+        return None, None
+    if len(nonzero) < MIN_NONZERO:
+        return "too_few_nonzero", None
+    return "zero_heavy", float(np.percentile(nonzero, P_HI))
+
+
 def misfit_flags(p05: float, p95: float, lo: float, hi: float) -> list[str]:
     flags = []
     if p05 < lo:
@@ -303,6 +346,17 @@ def analyse(v1: list[dict], v3: list[dict]) -> list[dict]:
             rows.append(row)
             continue
         p05, p95 = (float(x) for x in np.percentile(b, [P_LO, P_HI]))
+        zero_rule, p95_nonzero = zero_heavy_upper(b)
+        if zero_rule is not None:
+            nonzero = b[b > 0]
+            row.update(
+                zero_rule=zero_rule,
+                n_nonzero=len(nonzero),
+                min_nonzero=float(nonzero.min()),
+                p95_all=p95,
+            )
+        if zero_rule == "zero_heavy":
+            p95 = p95_nonzero  # the upper percentile, from the non-zero papers
         v1_p05, v1_p95 = (float(x) for x in np.percentile(a, [P_LO, P_HI]))
         width = hi - lo
         rho = _spearman(a, b)
@@ -333,7 +387,9 @@ def analyse(v1: list[dict], v3: list[dict]) -> list[dict]:
             clipped_old=clipped_share(b, lo, hi),
             clipped_v1_old=clipped_share(a, lo, hi),
         )
-        if new[1] <= new[0]:
+        if zero_rule == "too_few_nonzero":
+            row["decision"] = "too_few_nonzero"
+        elif new[1] <= new[0]:
             row["decision"] = "degenerate"
         elif not (changed and flags):
             row["decision"] = "keep"
@@ -389,6 +445,26 @@ def report(rows: list[dict], n_papers: int) -> str:
             f"{'yes' if r['changed'] else 'no'} | {' '.join(r['flags']) or '-'} | "
             f"{r['decision']} |"
         )
+    heavy = [r for r in rows if r.get("zero_rule")]
+    lines += [
+        "",
+        f"Zero-heavy habits (rule ZERO_HEAVY: P{P_HI:02d} below the smallest non-zero "
+        f"value, or under {ZERO_HEAVY_SHARE:.0%} of papers non-zero; P{P_HI:02d} then "
+        f"taken over the non-zero papers, none below {MIN_NONZERO} of them):",
+    ]
+    if not heavy:
+        lines.append("  none")
+    for r in heavy:
+        lines.append(
+            f"  {r['code']}: {r['n_nonzero']} of {r['n']} papers non-zero, smallest "
+            f"{_f(r['min_nonzero'])}; P{P_HI:02d} of all {_f(r['p95_all'])}, "
+            + (
+                f"of the non-zero {_f(r['p95'])}"
+                if r["zero_rule"] == "zero_heavy"
+                else "too few non-zero papers"
+            )
+            + f"; decision {r['decision']}"
+        )
     bad = [r for r in rows if r.get("placeholder_outside_new")]
     lines += ["", "Placeholders outside their new fs3 bounds:"]
     if not bad:
@@ -424,8 +500,10 @@ def table_json(rows: list[dict], n_papers: int, date: str) -> dict:
             "date": date,
             "method": f"lo = P{P_LO:02d} x (1 - {MARGIN}), floored at 0; "
             f"hi = P{P_HI:02d} x (1 + {MARGIN}); papers below a habit's opportunity "
-            "floor left out; only habits whose fs3 value changed from v1 and whose "
-            "old bounds misfit (scripts/calibrate_fs3_bounds.py)",
+            "floor left out; a habit that reads 0 on most papers takes its "
+            f"P{P_HI:02d} over its non-zero papers (ZERO_HEAVY); only habits whose fs3 "
+            "value changed from v1 and whose old bounds misfit "
+            "(scripts/calibrate_fs3_bounds.py)",
             "script": "scripts/calibrate_fs3_bounds.py",
             "git_sha": sha,
             "features_tree_dirty": dirty,
@@ -439,6 +517,12 @@ def table_json(rows: list[dict], n_papers: int, date: str) -> dict:
                 "p05": round(r["p05"], 6),
                 "p95": round(r["p95"], 6),
                 "n": r["n"],
+                # ZERO_HEAVY: p95 is over the non-zero papers only.
+                **(
+                    {"p95_over": "nonzero", "n_nonzero": r["n_nonzero"]}
+                    if r.get("zero_rule") == "zero_heavy"
+                    else {}
+                ),
             }
             for r in rows
             if r["decision"] == "fs3_bounds"

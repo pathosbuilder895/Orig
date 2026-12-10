@@ -329,3 +329,103 @@ def test_committed_table_rests_on_enough_papers():
     for code, entry in doc["bounds"].items():
         assert entry["n"] >= _script().MIN_PAPERS, code
     assert "citation_style_consistency" not in doc["bounds"]
+
+
+# ── The zero-heavy rule ────────────────────────────────────────────────────
+
+
+def _zero_heavy_values(n_zero: int, nonzero: list[float]) -> np.ndarray:
+    return np.array([0.0] * n_zero + nonzero)
+
+
+def test_zero_heavy_takes_p95_over_the_nonzero_papers():
+    """appeal_to_authority_density's shape: 588 zeros, 31 non-zero papers,
+    so P95 of all papers lands between 0 and the smallest non-zero value."""
+    cal = _script()
+    nonzero = [0.033 + 0.01 * i for i in range(31)]
+    values = _zero_heavy_values(588, nonzero)
+    assert 0 < np.percentile(values, 95) < min(nonzero)
+    rule, p_hi = cal.zero_heavy_upper(values)
+    assert rule == "zero_heavy"
+    assert p_hi == pytest.approx(np.percentile(nonzero, 95))
+    lo, hi = cal.proposed_bounds(0.0, p_hi)
+    assert lo == 0.0 and hi > max(nonzero) * 0.9
+    # One appeal no longer reads at the top of the scale.
+    assert cal._norm(min(nonzero), lo, hi) < 0.2
+
+
+def test_zero_heavy_when_under_ten_percent_are_nonzero():
+    """P95 already reaches the non-zero values, but they are under 10% of
+    the papers, so P95 sits among the lowest of them."""
+    cal = _script()
+    nonzero = [0.01 * (i + 1) for i in range(40)]
+    values = _zero_heavy_values(560, nonzero)
+    assert np.percentile(values, 95) >= min(nonzero)
+    rule, p_hi = cal.zero_heavy_upper(values)
+    assert rule == "zero_heavy"
+    assert p_hi == pytest.approx(np.percentile(nonzero, 95))
+
+
+def test_zero_heavy_needs_20_nonzero_papers():
+    cal = _script()
+    assert cal.MIN_NONZERO == 20
+    assert cal.zero_heavy_upper(_zero_heavy_values(600, [0.05] * 19)) == (
+        "too_few_nonzero",
+        None,
+    )
+    assert cal.zero_heavy_upper(_zero_heavy_values(600, [0.05] * 20))[0] == "zero_heavy"
+
+
+@pytest.mark.parametrize(
+    "values",
+    [
+        np.linspace(0.0, 1.0, 200),  # spread out, a single 0
+        np.array([0.0] * 50 + [0.1 + 0.01 * i for i in range(150)]),  # 25% zeros
+        np.array([0.0] * 200),  # all zero: degenerate, left to that rule
+        np.linspace(-1.0, 1.0, 200),  # negative habits are not covered
+        np.array([], dtype=float),
+    ],
+)
+def test_zero_heavy_leaves_other_habits_alone(values):
+    assert _script().zero_heavy_upper(values) == (None, None)
+
+
+def _rows_for(cal, monkeypatch, v1_vals, v3_vals):
+    """analyse() over one habit, with the old bounds (0, 5) of
+    appeal_to_authority_density."""
+    code = "appeal_to_authority_density"
+    monkeypatch.setattr(cal, "CODES", [code])
+    v1 = [{"raw": {code: float(x)}, "unmeasured": []} for x in v1_vals]
+    v3 = [{"raw": {code: float(x)}, "unmeasured": []} for x in v3_vals]
+    (row,) = cal.analyse(v1, v3)
+    return row
+
+
+def test_analyse_reports_and_applies_zero_heavy(monkeypatch):
+    cal = _script()
+    nonzero = [0.033 + 0.01 * i for i in range(31)]
+    v3 = _zero_heavy_values(588, nonzero)
+    v1 = np.linspace(0.0, 3.0, len(v3))  # v1 counted something else
+    row = _rows_for(cal, monkeypatch, v1, v3)
+    assert row["zero_rule"] == "zero_heavy"
+    assert row["n_nonzero"] == 31 and row["min_nonzero"] == pytest.approx(0.033)
+    assert row["p95"] == pytest.approx(np.percentile(nonzero, 95))
+    assert row["decision"] == "fs3_bounds"
+    assert row["new"][1] > max(nonzero) * 0.9
+    text = cal.report([row], len(v3))
+    assert "Zero-heavy habits" in text
+    assert "appeal_to_authority_density: 31 of 619 papers non-zero" in text
+    monkeypatch.setenv("_FS3_SOURCE_DIGEST", "x")
+    entry = cal.table_json([row], len(v3), "2026-12-10")["bounds"][row["code"]]
+    assert entry["p95_over"] == "nonzero" and entry["n_nonzero"] == 31
+
+
+def test_analyse_keeps_norm_bounds_with_too_few_nonzero(monkeypatch):
+    cal = _script()
+    v3 = _zero_heavy_values(600, [0.05 + 0.01 * i for i in range(10)])
+    v1 = np.linspace(0.0, 3.0, len(v3))
+    row = _rows_for(cal, monkeypatch, v1, v3)
+    assert row["decision"] == "too_few_nonzero"
+    assert row["new"] == list(NORM_BOUNDS["appeal_to_authority_density"])
+    assert "too few non-zero papers" in cal.report([row], len(v3))
+
