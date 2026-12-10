@@ -1107,6 +1107,7 @@ def _attach_staff_explainability(
         preliminary_enabled,
         preliminary_score,
         range_counts,
+        range_detail,
         thin_baseline_block,
     )
     from ..paper_profile import build_paper_profiles, paper_profile_enabled
@@ -1133,9 +1134,15 @@ def _attach_staff_explainability(
         counted_vectors: list = []
         try:
             counted_vectors = [s.vector for s in state.samples if s.auth_weight > 0]
+            # The three-way reading reads the lowest-to-highest range (its
+            # chance rate is 2/(n+1)); the displayed counts follow
+            # BASELINE_INTERVALS when it is on, and equal the reading's own
+            # counts when it is off.
+            detail = range_detail(result.feature_vector, counted_vectors)
             outside, compared = range_counts(result.feature_vector, counted_vectors)
         except Exception:
             logging.getLogger(__name__).exception("range counts failed; omitted")
+            detail = None
             outside = compared = None
         pre = preliminary_score(
             result.authorship.deviation_score,
@@ -1144,6 +1151,7 @@ def _attach_staff_explainability(
             habits_outside=outside,
             habits_compared=compared,
             band_rates=load_band_rates(),
+            range_info=detail,
         )
         if baseline_intervals_enabled() and len(counted_vectors) >= 2:
             # BASELINE_INTERVALS: the counts follow 90% prediction intervals;

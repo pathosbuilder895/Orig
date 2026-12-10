@@ -1283,6 +1283,14 @@ class PreliminaryScoreOut(BaseModel):
     # off the response is byte-identical.
     range_rule: str | None = Field(default=None, exclude_if=lambda v: v is None)
     thin_baseline: ThinBaselineOut | None = Field(default=None, exclude_if=lambda v: v is None)
+    # The three-way reading (original/evidence.py reading_verdict): consistent,
+    # inconclusive or different, its words, one plain sentence why, and the
+    # habits far outside the past range (furthest first). Display only: never
+    # changes the score or the recommended action.
+    verdict: str = "inconclusive"
+    verdict_words: str = ""
+    verdict_reason: str = ""
+    far_habits: list[str] = []
 
 
 class RuleDObservationOut(BaseModel):
@@ -1536,6 +1544,11 @@ class ReadinessResponse(BaseModel):
     provenance_mix: dict[str, int]
     word_stats: BaselineWordStats | None = None
     verdict: str
+    # Gate G9's last recorded verdict ("pass" | "fail" | "uninformative" |
+    # "not run") and whether it passed. "ready" counts papers only; a page
+    # says "Ready" only when ``checked`` is true, else "Enough to compare".
+    calibration: str = "not run"
+    checked: bool = False
     recommendations: list[str]
     # The drift check's mode (DRIFT_GATE), as on /health: "advisory" admits every
     # paper a teacher adds or approves; "hold" keeps an unusual one out. Voice

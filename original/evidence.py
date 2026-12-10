@@ -49,13 +49,14 @@ import math
 import os
 import re
 from bisect import bisect_right
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
 from .constants import (
+    ACTION_THRESHOLDS,
     ALL_FEATURE_CODES,
     ASSERTION_WORDS,
     AUTHORITY_MARKERS,
@@ -456,6 +457,166 @@ def thin_baseline_block(papers: int, compared: int | None) -> dict[str, Any]:
         "expected_outside_by_chance": expected,
         "note": note,
     }
+
+
+def range_detail(
+    submission_vector: Any,
+    baseline_vectors: Sequence[Any],
+    habit_weights: Mapping[str, float] | None = None,
+) -> dict[str, Any] | None:
+    """How this paper's measured habits sit against the range of its past
+    papers, for the reading (``reading_verdict``). ``None`` without a past paper.
+
+    Same habits, rule and tolerance as ``range_counts``. Adds, for each habit
+    outside the range, how far outside it is in units of the range's own width
+    (floored at ``FAR_WIDTH_FLOOR`` so a near-zero range does not make every
+    small step look huge); a habit at least ``FAR_OUTSIDE`` widths outside is
+    "far outside". ``habit_weights`` (habit code -> weight, missing habits 1.0)
+    is where a per-habit weight plugs in; until one is measured every habit
+    counts 1.0. Returns ``outside``, ``compared``, ``n_past``, ``far`` (codes,
+    furthest first), ``far_weight`` (their weights summed) and ``far_tiers``
+    (how many different tiers they come from)."""
+    past_rows = [_as_row(v) for v in baseline_vectors]
+    if not past_rows:
+        return None
+    this_row = _as_row(submission_vector)
+    info = feature_info()
+    weights = habit_weights or {}
+    outside = compared = 0
+    far: list[tuple[float, str]] = []
+    for d, code in enumerate(ALL_FEATURE_CODES):
+        if info[code]["kind"] != "measured":
+            continue
+        compared += 1
+        past = [row[d] for row in past_rows]
+        lo, hi = min(past), max(past)
+        v = this_row[d]
+        if lo - 1e-9 <= v <= hi + 1e-9:
+            continue
+        outside += 1
+        excess = (lo - v if v < lo else v - hi) / max(hi - lo, FAR_WIDTH_FLOOR)
+        if excess >= FAR_OUTSIDE:
+            far.append((excess, code))
+    far.sort(key=lambda pair: (-pair[0], pair[1]))
+    codes = [c for _, c in far]
+    return {
+        "outside": outside,
+        "compared": compared,
+        "n_past": len(past_rows),
+        "far": codes,
+        "far_weight": float(sum(float(weights.get(c, 1.0)) for c in codes)),
+        "far_tiers": len({FEATURE_TIER.get(c) for c in codes}),
+    }
+
+
+# ── The reading: consistent, inconclusive or different ──────────────────────
+#
+# The headline a teacher reads used to be the engine's action band alone, so a
+# paper with 46 of 90 habits outside a 3-paper range could still say "Reads
+# like their own writing" (pilot, 2026-12-10). The reading now has three
+# outcomes and each one has to be earned:
+#
+# * consistent: the engine's lowest band AND no more habits outside the past
+#   range than a paper the writer wrote themselves usually shows. A new paper
+#   by the same writer lands outside the lowest-to-highest range of n past
+#   papers on about 2/(n+1) of habits by chance alone (half, with 3 papers),
+#   so the bar is 90% of that: 45% of habits with 3 past papers.
+# * different: the engine's "worth a conversation" band or higher AND several
+#   habits far outside the range (weight at least DIFFERENT_MIN_FAR, from at
+#   least DIFFERENT_MIN_TIERS different tiers), so one family of habits
+#   cannot make the call alone.
+# * inconclusive: everything else, including a thin baseline.
+#
+# Measured 2026-12-10 on the development authors of validation/corpus/
+# (published prose and synthetic seminary papers, 3 past papers; not student
+# writing; hold-out not opened): of papers the writer wrote, 5-15% were in the
+# engine's lowest band and every one of those sat at or under 45% outside; of
+# other writers' papers 0.3-1.7% were in the lowest band. About 70% of both
+# kinds land in the middle band, which is why "inconclusive" is the common
+# reading with a 3-paper baseline. See docs/research/2026-12-10-three-way-reading.md.
+# This is the display reading only: it never changes deviation_score or the
+# recommended action.
+
+FAR_OUTSIDE = 1.0
+FAR_WIDTH_FLOOR = 0.02
+CONSISTENT_SHARE_OF_CHANCE = 0.9
+DIFFERENT_MIN_FAR = 5.0
+DIFFERENT_MIN_TIERS = 3
+_HIGH_BANDS = ("schedule_conversation", "escalate")
+
+VERDICT_WORDS = {
+    "consistent": "Consistent with their past writing",
+    "inconclusive": "Inconclusive: not clearly like or unlike their past writing",
+    "different": "Different from their past writing in several habits",
+}
+
+
+def chance_outside_share(n_past: int) -> float:
+    """The share of habits a paper the writer wrote themselves lands outside
+    the lowest-to-highest range of ``n_past`` past papers by chance: 2/(n+1)."""
+    return 2.0 / (n_past + 1) if n_past > 0 else 1.0
+
+
+def reading_verdict(
+    action: str | None,
+    detail: dict[str, Any] | None,
+    *,
+    thin_baseline: bool,
+    deviation: float | None = None,
+) -> tuple[str, str]:
+    """``(verdict, reason)``: the three-way reading and one plain sentence
+    saying why. ``detail`` is ``range_detail``'s result.
+
+    ``deviation`` is the engine's distance. Consistent also needs it below the
+    product's first cut point (``ACTION_THRESHOLDS``, 0.40): another check
+    (the LLR gate under ``NULL_MODEL=impostor``) can move the action down a
+    step, and a step down must never earn "consistent" on its own. Without a
+    distance, consistent cannot be earned."""
+    if thin_baseline or action not in BAND_WORDS:
+        return "inconclusive", INCONCLUSIVE_WORDS
+    if not detail or not detail.get("compared"):
+        return "inconclusive", (
+            "Original could not compare this paper habit by habit with the past "
+            "papers, so it does not call it either way."
+        )
+    out, cmp, n = detail["outside"], detail["compared"], detail["n_past"]
+    chance = chance_outside_share(n)
+    bar = CONSISTENT_SHARE_OF_CHANCE * chance
+    share = out / cmp
+    papers = f"{n} past paper" + ("" if n == 1 else "s")
+    # Counts, never percentages: only gate G9's measured rate may carry one
+    # (NORTH_STAR rule 2).
+    count = f"{out} of {cmp} habits sit outside the range of their {papers}"
+    usual = f"a paper they wrote themselves usually has about {int(bar * cmp + 1e-9)} or fewer"
+    n_far, tiers = len(detail["far"]), detail["far_tiers"]
+    close = deviation is not None and float(deviation) < ACTION_THRESHOLDS["monitor"][0]
+    if action == "no_action":
+        if not close:
+            return "inconclusive", (
+                f"The overall distance is not small enough to call it consistent. {count}; {usual}."
+            )
+        if share <= bar + 1e-9:
+            return "consistent", (f"Close to their usual writing overall. {count}; {usual}.")
+        return "inconclusive", (
+            f"The overall distance is small, but {count}, and {usual}. "
+            f"So Original does not call it consistent."
+        )
+    if action in _HIGH_BANDS:
+        if detail["far_weight"] >= DIFFERENT_MIN_FAR - 1e-9 and tiers >= DIFFERENT_MIN_TIERS:
+            return "different", (
+                f"Far from their usual writing overall, with {n_far} habits well "
+                f"outside the range of their {papers}, across {tiers} different "
+                f"groups of habits."
+            )
+        return "inconclusive", (
+            f"The overall distance is large, but only {n_far} "
+            f"{'habit sits' if n_far == 1 else 'habits sit'} well outside the range of their "
+            f"{papers}, in {tiers} {'group' if tiers == 1 else 'groups'} of habits: "
+            f"too few moving together to call it different."
+        )
+    return "inconclusive", (
+        f"Neither clearly close to nor clearly far from their usual writing. {count}; {usual}."
+    )
 
 
 def range_counts(
@@ -2617,6 +2778,7 @@ def preliminary_score(
     habits_outside: int | None = None,
     habits_compared: int | None = None,
     band_rates: dict[str, Any] | None = None,
+    range_info: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """The optional preliminary score: Original's deviation and action band.
 
@@ -2627,7 +2789,15 @@ def preliminary_score(
     calibration status is always attached so a staff page can show it.
     """
     status = band_rate_status(band_rates)
-    if inconclusive or deviation is None or action not in BAND_WORDS:
+    thin = inconclusive or deviation is None or action not in BAND_WORDS
+    verdict, reason = reading_verdict(action, range_info, thin_baseline=thin, deviation=deviation)
+    reading = {
+        "verdict": verdict,
+        "verdict_words": VERDICT_WORDS[verdict] if not thin else INCONCLUSIVE_WORDS,
+        "verdict_reason": reason,
+        "far_habits": list(range_info["far"]) if range_info and not thin else [],
+    }
+    if thin:
         return {
             "label": PRELIMINARY_LABEL,
             "score": None,
@@ -2638,6 +2808,7 @@ def preliminary_score(
             "habits_compared": None,
             "band_rate": None,
             "band_rate_status": status,
+            **reading,
         }
     return {
         "label": PRELIMINARY_LABEL,
@@ -2649,6 +2820,7 @@ def preliminary_score(
         "habits_compared": habits_compared,
         "band_rate": band_rate_for(action, band_rates),
         "band_rate_status": status,
+        **reading,
     }
 
 
