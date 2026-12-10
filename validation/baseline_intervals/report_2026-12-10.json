@@ -1,0 +1,70 @@
+{
+  "cells": {
+    "1200": {
+      "habits_compared": 90,
+      "interval": {
+        "auc": 0.6687,
+        "genuine_habits_outside_mean": 2.5,
+        "genuine_share_outside": 0.0279,
+        "other_habits_outside_mean": 3.8,
+        "other_share_outside": 0.0422
+      },
+      "interval_nofloor": {
+        "auc": 0.7944,
+        "genuine_habits_outside_mean": 9.5,
+        "genuine_share_outside": 0.106,
+        "other_habits_outside_mean": 15.7,
+        "other_share_outside": 0.1745
+      },
+      "min_max": {
+        "auc": 0.8018,
+        "genuine_habits_outside_mean": 34.6,
+        "genuine_share_outside": 0.3849,
+        "other_habits_outside_mean": 42.8,
+        "other_share_outside": 0.4759
+      },
+      "n_authors": 11,
+      "n_genuine": 80,
+      "n_other": 330
+    },
+    "600": {
+      "habits_compared": 90,
+      "interval": {
+        "auc": 0.7574,
+        "genuine_habits_outside_mean": 2.7,
+        "genuine_share_outside": 0.0304,
+        "other_habits_outside_mean": 5.2,
+        "other_share_outside": 0.0582
+      },
+      "interval_nofloor": {
+        "auc": 0.8148,
+        "genuine_habits_outside_mean": 10.0,
+        "genuine_share_outside": 0.1108,
+        "other_habits_outside_mean": 16.5,
+        "other_share_outside": 0.1833
+      },
+      "min_max": {
+        "auc": 0.8479,
+        "genuine_habits_outside_mean": 33.2,
+        "genuine_share_outside": 0.3691,
+        "other_habits_outside_mean": 42.2,
+        "other_share_outside": 0.4688
+      },
+      "n_authors": 13,
+      "n_genuine": 124,
+      "n_other": 468
+    }
+  },
+  "design": {
+    "cells": [
+      600,
+      1200
+    ],
+    "n_past": 3,
+    "rules": [
+      "min_max",
+      "interval",
+      "interval_nofloor"
+    ]
+  }
+}

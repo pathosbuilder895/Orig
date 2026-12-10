@@ -68,6 +68,7 @@ from .routers import (
     students_baseline,
     students_parts,
     students_scoring,
+    teacher_verdicts,
     tenants,
 )
 
@@ -676,6 +677,8 @@ app.router.routes.extend(students.router.routes)
 app.router.routes.extend(students_baseline.router.routes)
 app.router.routes.extend(students_scoring.router.routes)
 app.router.routes.extend(students_parts.router.routes)
+# A teacher's own call on one analysis (2026-12). Staff only; read by nothing in scoring.
+app.router.routes.extend(teacher_verdicts.router.routes)
 app.router.routes.extend(tenants.router.routes)
 app.router.routes.extend(me.router.routes)
 app.router.routes.extend(imports.router.routes)

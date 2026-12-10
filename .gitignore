@@ -161,3 +161,4 @@ dist-teacher-demo/
 
 # Scholarly same-author corpus: fetched paper texts (never committed; see validation/scholarly/README.md)
 validation/scholarly/cache/
+validation/habit_weights/vectors_*.npz

@@ -1,0 +1,140 @@
+{
+  "cells": [
+    {
+      "baseline_words": 1200,
+      "delta_auc_ci95": [
+        0.004,
+        0.0477
+      ],
+      "engaged": true,
+      "flag_drop": 0.0,
+      "flag_drop_ci95": [
+        0.0,
+        0.0
+      ],
+      "genuine_engagement": 1.0,
+      "n_claimed_authors": 10,
+      "n_genuine": 113,
+      "n_impostor": 198,
+      "off": {
+        "auc": 0.7608,
+        "genuine_flag_rate": 0.1062,
+        "impostor_catch_rate": 0.3283,
+        "mean_genuine_deviation": 0.4812,
+        "mean_impostor_deviation": 0.5609
+      },
+      "off_catch_at_on_flag_rate": 0.2677,
+      "on": {
+        "auc": 0.7882,
+        "genuine_flag_rate": 0.1062,
+        "impostor_catch_rate": 0.2172,
+        "mean_genuine_deviation": 0.4382,
+        "mean_impostor_deviation": 0.5337
+      },
+      "probe_words": 3600
+    },
+    {
+      "baseline_words": 1200,
+      "delta_auc_ci95": [
+        0.0079,
+        0.052
+      ],
+      "engaged": true,
+      "flag_drop": 0.0108,
+      "flag_drop_ci95": [
+        0.0,
+        0.0297
+      ],
+      "genuine_engagement": 1.0,
+      "n_claimed_authors": 6,
+      "n_genuine": 93,
+      "n_impostor": 90,
+      "off": {
+        "auc": 0.7209,
+        "genuine_flag_rate": 0.129,
+        "impostor_catch_rate": 0.1778,
+        "mean_genuine_deviation": 0.4942,
+        "mean_impostor_deviation": 0.5471
+      },
+      "off_catch_at_on_flag_rate": 0.0667,
+      "on": {
+        "auc": 0.762,
+        "genuine_flag_rate": 0.1183,
+        "impostor_catch_rate": 0.0667,
+        "mean_genuine_deviation": 0.4223,
+        "mean_impostor_deviation": 0.4948
+      },
+      "probe_words": 6000
+    },
+    {
+      "baseline_words": 1200,
+      "delta_auc_ci95": [
+        0.0,
+        0.0
+      ],
+      "engaged": false,
+      "flag_drop": 0.0,
+      "flag_drop_ci95": [
+        0.0,
+        0.0
+      ],
+      "genuine_engagement": 0.0,
+      "n_claimed_authors": 13,
+      "n_genuine": 137,
+      "n_impostor": 408,
+      "off": {
+        "auc": 0.7708,
+        "genuine_flag_rate": 0.1533,
+        "impostor_catch_rate": 0.4559,
+        "mean_genuine_deviation": 0.5002,
+        "mean_impostor_deviation": 0.5872
+      },
+      "off_catch_at_on_flag_rate": 0.4289,
+      "on": {
+        "auc": 0.7708,
+        "genuine_flag_rate": 0.1533,
+        "impostor_catch_rate": 0.4559,
+        "mean_genuine_deviation": 0.5002,
+        "mean_impostor_deviation": 0.5872
+      },
+      "probe_words": 1200
+    }
+  ],
+  "pooled": {
+    "delta_auc_ci95": [
+      0.0136,
+      0.0545
+    ],
+    "flag_drop": 0.0049,
+    "flag_drop_ci95": [
+      0.0,
+      0.0152
+    ],
+    "genuine_engagement": 1.0,
+    "n_claimed_authors": 10,
+    "n_genuine": 206,
+    "n_impostor": 288,
+    "off": {
+      "auc": 0.7451,
+      "genuine_flag_rate": 0.1165,
+      "impostor_catch_rate": 0.2812,
+      "mean_genuine_deviation": 0.4871,
+      "mean_impostor_deviation": 0.5566
+    },
+    "off_catch_at_on_flag_rate": 0.2222,
+    "on": {
+      "auc": 0.7808,
+      "genuine_flag_rate": 0.1117,
+      "impostor_catch_rate": 0.1701,
+      "mean_genuine_deviation": 0.431,
+      "mean_impostor_deviation": 0.5215
+    }
+  },
+  "verdict": {
+    "C1_separation": true,
+    "C2_catch": false,
+    "E_engagement": true,
+    "H_honest": false,
+    "verdict": "fail"
+  }
+}

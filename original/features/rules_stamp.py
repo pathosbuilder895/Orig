@@ -32,6 +32,13 @@ versioned, so an fs3 measurement with no text version is never current; one
 with no bounds digest, or another one, is not current either (regenerating
 ``original/data/norm_bounds_fs3.json`` with different bounds makes every
 stored fs3 measurement stale, to be measured again by the backfill).
+
+Ids with the quote bit (``QUOTE_STRIP_ENABLED``: "quote", "matter+quote",
+"fs3+para+quote", ...) also use the quote rule (``features/quotes.py``
+``RULES_VERSION``): their stamp is always a string ending in
+``"q<version>"``: ``"q1"``, ``"m2.q1"``, ``"p1.q1"``, ``"m2.p1.q1"``,
+``"t2.b<hex>.q1"``, ``"t2.b<hex>.m2.p1.q1"``. Those ids did not exist before
+the quote rule was versioned, so one with no quote version is never current.
 """
 
 from __future__ import annotations
@@ -40,11 +47,14 @@ import re
 
 from . import matter as _matter
 from . import paragraphs as _paragraphs
+from . import quotes as _quotes
 from . import text_rules as _text
 
 _STAMP = re.compile(r"(?:m([1-9]\d{0,8})\.)?p([1-9]\d{0,8})")
+_QUOTE_STAMP = re.compile(r"(?:m([1-9]\d{0,8})\.)?(?:p([1-9]\d{0,8})\.)?q([1-9]\d{0,8})")
 _TEXT_STAMP = re.compile(
     r"t([1-9]\d{0,8})(?:\.b([0-9a-f]{8}))?(?:\.m([1-9]\d{0,8}))?(?:\.p([1-9]\d{0,8}))?"
+    r"(?:\.q([1-9]\d{0,8}))?"
 )
 #: Hex digits of ``norm_v3.bounds_digest()`` kept in an fs3 stamp.
 BOUNDS_DIGITS = 8
@@ -64,6 +74,13 @@ def _bits(measurement: str) -> tuple[bool, bool]:
     return bool(key[1]), bool(key[2])
 
 
+def _quote_bit(measurement: str) -> bool:
+    from . import feature_flags as _ff
+
+    key = _ff.MEASUREMENTS.get(measurement, (1, False, False, False))
+    return len(key) > 3 and bool(key[3])
+
+
 def _text_bit(measurement: str) -> bool:
     from . import feature_flags as _ff
 
@@ -72,8 +89,8 @@ def _text_bit(measurement: str) -> bool:
 
 def uses_rules(measurement: str) -> bool:
     """Does ``measurement`` use a versioned rule set (splitter, paragraphs or
-    the FEATURE_SET=3 text rules)?"""
-    return any(_bits(measurement)) or _text_bit(measurement)
+    the FEATURE_SET=3 text rules, the quote rule)?"""
+    return any(_bits(measurement)) or _text_bit(measurement) or _quote_bit(measurement)
 
 
 def stamp(measurement: str) -> int | str | None:
@@ -85,6 +102,14 @@ def stamp(measurement: str) -> int | str | None:
             parts.append(f"m{_matter.RULES_VERSION}")
         if para_on:
             parts.append(f"p{_paragraphs.RULES_VERSION}")
+        if _quote_bit(measurement):
+            parts.append(f"q{_quotes.RULES_VERSION}")
+        return ".".join(parts)
+    if _quote_bit(measurement):
+        parts = [f"m{_matter.RULES_VERSION}"] if matter_on else []
+        if para_on:
+            parts.append(f"p{_paragraphs.RULES_VERSION}")
+        parts.append(f"q{_quotes.RULES_VERSION}")
         return ".".join(parts)
     if not para_on:
         return _matter.RULES_VERSION if matter_on else None
@@ -104,7 +129,13 @@ def parse(raw: object) -> dict[str, int | str] | None:
             return None
         return {
             key: value if key == "b" else int(value)
-            for key, value in zip("tbmp", found.groups(), strict=True)
+            for key, value in zip("tbmpq", found.groups(), strict=True)
+            if value is not None
+        }
+    if isinstance(raw, str) and _QUOTE_STAMP.fullmatch(raw):
+        return {
+            key: int(value)
+            for key, value in zip("mpq", _QUOTE_STAMP.fullmatch(raw).groups(), strict=True)
             if value is not None
         }
     if isinstance(raw, str):
@@ -129,6 +160,8 @@ def current(measurement: str, raw: object) -> bool:
     if _text_bit(measurement) and (
         versions.get("t") != _text.RULES_VERSION or versions.get("b") != bounds_tag()
     ):
+        return False
+    if _quote_bit(measurement) and versions.get("q") != _quotes.RULES_VERSION:
         return False
     if matter_on and _matter.RULES_VERSION != versions.get("m", _matter.UNSTAMPED_RULES_VERSION):
         return False

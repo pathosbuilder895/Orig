@@ -179,3 +179,27 @@ def test_confidence_note_short_text_caveat():
     # Default None keeps every existing caller byte-identical.
     assert _build_confidence_note(8, n_tokens=None) == base
     assert _build_confidence_note(8, n_tokens=300) == base
+
+
+def test_ready_says_whether_the_calibration_check_passed(monkeypatch):
+    """A ready baseline is "Ready" on a page only when gate G9 has passed
+    (``checked``); until then the readiness answer says so in plain words."""
+    from original import evidence as ev
+
+    monkeypatch.setenv("MIN_BASELINE_SAMPLES", "3")
+    sid = f"ready_checked_{uuid.uuid4().hex[:8]}"
+    for i in range(3):
+        _add_baseline(sid, assignment=f"a{i}")
+    monkeypatch.setattr(ev, "load_band_rates", lambda *a, **k: None)
+    r = _readiness(sid)
+    assert r["verdict"] == "ready" and r["checked"] is False and r["calibration"] == "not run"
+    assert any("not been checked on student writing" in rec for rec in r["recommendations"])
+
+    monkeypatch.setattr(ev, "load_band_rates", lambda *a, **k: {"verdict": "uninformative"})
+    r = _readiness(sid)
+    assert r["checked"] is False and r["calibration"] == "uninformative"
+
+    monkeypatch.setattr(ev, "load_band_rates", lambda *a, **k: {"verdict": "pass"})
+    r = _readiness(sid)
+    assert r["checked"] is True and r["calibration"] == "pass"
+    assert not any("not been checked" in rec for rec in r["recommendations"])

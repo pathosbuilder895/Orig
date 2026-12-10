@@ -90,7 +90,9 @@ def test_stamp_format_per_measurement_id():
     assert rs.stamp("matter") == rs.stamp("fs2+matter") == 2  # an int, as stored before
     assert rs.stamp("para") == rs.stamp("fs2+para") == "p1"
     assert rs.stamp("matter+para") == rs.stamp("fs2+matter+para") == "m2.p1"
-    assert m.rules_stamps({k: _vec(0) for k in ff.MEASUREMENTS if k != "v1"}) == {
+    assert m.rules_stamps(
+        {k: _vec(0) for k in ff.MEASUREMENTS if k != "v1" and not ff.MEASUREMENTS[k][3]}
+    ) == {
         "matter": 2,
         "fs2+matter": 2,
         "para": "p1",

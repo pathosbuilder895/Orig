@@ -691,6 +691,29 @@ def _init_schema(conn: sqlite3.Connection) -> None:
     conn.execute(
         "CREATE INDEX IF NOT EXISTS ix_rule_d_profiles_student ON rule_d_profiles (student_id)"
     )
+    # A teacher's own call on one analysis (2026-12): mirrors alembic revision
+    # d7f1b3a9c2e4. No paper text, no free-text note; deleted with the student.
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS teacher_verdicts (
+            verdict_key             TEXT PRIMARY KEY,
+            student_id              TEXT NOT NULL,
+            tenant_id               TEXT,
+            submission_id           TEXT NOT NULL,
+            choice                  TEXT NOT NULL,
+            outcome                 TEXT,
+            shown_action            TEXT,
+            tool_action             TEXT,
+            tool_deviation          REAL,
+            baseline_papers         INTEGER,
+            collections_submission  TEXT,
+            teacher_id              TEXT NOT NULL,
+            created_at              TEXT NOT NULL,
+            updated_at              TEXT NOT NULL
+        )
+    """)
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS ix_teacher_verdicts_student ON teacher_verdicts (student_id)"
+    )
     # A student's own parked phone per collection (2026-10) — mirrors alembic
     # revision a7e3c5d9f2b4.
     conn.execute("""
@@ -2133,6 +2156,8 @@ def delete_student(student_id: str) -> bool:
             conn.execute("DELETE FROM user_display_prefs WHERE account_key = ?", (student_id,))
             # Rule D profiles of the student's approved papers (2026-11).
             conn.execute("DELETE FROM rule_d_profiles WHERE student_id = ?", (student_id,))
+            # Teachers' calls on the student's analyses (2026-12).
+            conn.execute("DELETE FROM teacher_verdicts WHERE student_id = ?", (student_id,))
             # The student's own parked-phone records (2026-10).
             conn.execute("DELETE FROM bluebook_phone_parks WHERE student_key = ?", (student_id,))
             # Requests to join a course still waiting for approval (2026-10).
@@ -4216,6 +4241,11 @@ def student_data_inventory(student_id: str) -> dict | None:
                 (student_id,),
             ).fetchone()[0]
 
+            verdict_count = conn.execute(
+                "SELECT COUNT(*) FROM teacher_verdicts WHERE student_id = ?",
+                (student_id,),
+            ).fetchone()[0]
+
             name_row = conn.execute(
                 "SELECT display_name FROM student_names WHERE student_id = ?",
                 (student_id,),
@@ -4226,6 +4256,7 @@ def student_data_inventory(student_id: str) -> dict | None:
         ai_likelihood_count = 0
         fused_count = 0
         rule_d_count = 0
+        verdict_count = 0
         name_row = None
 
     manifests_by_action: dict = {}
@@ -4265,6 +4296,9 @@ def student_data_inventory(student_id: str) -> dict | None:
             },
             "rule_d_profiles": {
                 "count": int(rule_d_count),
+            },
+            "teacher_verdicts": {
+                "count": int(verdict_count),
             },
             "display_name": {
                 "on_file": bool(name_row and name_row[0]),
@@ -4894,6 +4928,76 @@ def delete_display_prefs(account_key: str) -> None:
     with _get_conn() as conn:
         conn.execute("DELETE FROM user_display_prefs WHERE account_key = ?", (account_key,))
         conn.commit()
+
+
+# ── Teacher verdicts: a teacher's own call on one analysis (2026-12) ──────────
+
+TEACHER_VERDICT_FIELDS = (
+    "verdict_key",
+    "student_id",
+    "tenant_id",
+    "submission_id",
+    "choice",
+    "outcome",
+    "shown_action",
+    "tool_action",
+    "tool_deviation",
+    "baseline_papers",
+    "collections_submission",
+    "teacher_id",
+    "created_at",
+    "updated_at",
+)
+
+
+def get_teacher_verdict(student_id: str, submission_id: str) -> dict | None:
+    with _get_conn() as conn:
+        row = conn.execute(
+            f"SELECT {', '.join(TEACHER_VERDICT_FIELDS)} FROM teacher_verdicts "
+            "WHERE verdict_key = ?",
+            (f"{student_id}|{submission_id}",),
+        ).fetchone()
+    return dict(zip(TEACHER_VERDICT_FIELDS, row, strict=True)) if row else None
+
+
+def put_teacher_verdict(student_id: str, submission_id: str, fields: dict) -> dict:
+    """Insert or overwrite the verdict on one analysis; ``created_at`` is kept."""
+    from original.principal import tenant_of
+
+    now = datetime.now(UTC).isoformat()
+    key = f"{student_id}|{submission_id}"
+    with _get_conn() as conn:
+        old = conn.execute(
+            "SELECT created_at FROM teacher_verdicts WHERE verdict_key = ?", (key,)
+        ).fetchone()
+        row = {k: fields.get(k) for k in TEACHER_VERDICT_FIELDS}
+        row.update(
+            verdict_key=key,
+            student_id=student_id,
+            tenant_id=tenant_of(student_id),
+            submission_id=submission_id,
+            created_at=old[0] if old else now,
+            updated_at=now,
+        )
+        conn.execute(
+            f"INSERT OR REPLACE INTO teacher_verdicts ({', '.join(TEACHER_VERDICT_FIELDS)}) "
+            f"VALUES ({', '.join('?' * len(TEACHER_VERDICT_FIELDS))})",
+            tuple(row[k] for k in TEACHER_VERDICT_FIELDS),
+        )
+        conn.commit()
+    return row
+
+
+def list_teacher_verdicts(tenant_id: str | None = None) -> list[dict]:
+    """Every verdict, oldest first; only one workspace's when ``tenant_id`` is given."""
+    sql = f"SELECT {', '.join(TEACHER_VERDICT_FIELDS)} FROM teacher_verdicts"
+    args: tuple = ()
+    if tenant_id is not None:
+        sql += " WHERE tenant_id = ?"
+        args = (tenant_id,)
+    with _get_conn() as conn:
+        rows = conn.execute(sql + " ORDER BY created_at, verdict_key", args).fetchall()
+    return [dict(zip(TEACHER_VERDICT_FIELDS, r, strict=True)) for r in rows]
 
 
 # ── Rule D profiles: one per approved past paper (2026-11) ────────────────────

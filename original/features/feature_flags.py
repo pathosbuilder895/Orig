@@ -1,6 +1,6 @@
 """Measurement-version switches for the writing-habit features.
 
-Three switches, all OFF by default. With all off every measurement, vector and
+Four switches, all OFF by default. With all off every measurement, vector and
 score is byte-for-byte what it was before they existed
 (``tests/config/test_flag_byte_identity.py``).
 
@@ -35,6 +35,12 @@ score is byte-for-byte what it was before they existed
     measured unchanged. Combines with the others: ``para``, ``matter+para``,
     ``fs2+para``, ``fs2+matter+para``.
 
+``QUOTE_STRIP_ENABLED`` (default off)
+    On: double-quoted quotations of 8 words or more (``features/quotes.py``)
+    are left out of the measured prose too, not only those over 40 words.
+    Combines with the others: ``quote``, ``fs2+quote``, ``matter+quote``,
+    ``para+quote``, ``fs3+matter+para+quote`` and so on.
+
 ``UPLOAD_ALSO_MEASURE`` (default empty)
     A measurement id (e.g. ``fs2+matter``): each newly added past paper also
     stores that measurement beside its default one. Off: nothing extra runs.
@@ -63,10 +69,10 @@ T = TypeVar("T")
 _ON_VALUES = frozenset({"1", "on", "true", "yes"})
 
 
-#: Named measurements: (feature set, splitter on, paragraph breaks on). "v1"
-#: is the default and the measurement every stored ``BaselineSample.vector``
-#: was made with.
-MEASUREMENTS: dict[str, tuple[int, bool, bool]] = {
+#: Named measurements: (feature set, splitter on, paragraph breaks on, quotes
+#: left out). "v1" is the default and the measurement every stored
+#: ``BaselineSample.vector`` was made with.
+_BASE: dict[str, tuple[int, bool, bool]] = {
     "v1": (1, False, False),
     "fs2": (2, False, False),
     "matter": (1, True, False),
@@ -81,12 +87,17 @@ MEASUREMENTS: dict[str, tuple[int, bool, bool]] = {
     "fs3+para": (3, False, True),
     "fs3+matter+para": (3, True, True),
 }
+MEASUREMENTS: dict[str, tuple[int, bool, bool, bool]] = {
+    **{mid: (*key, False) for mid, key in _BASE.items()},
+    # QUOTE_STRIP_ENABLED (features/quotes.py): "+quote" on every id above.
+    **{("quote" if mid == "v1" else mid + "+quote"): (*key, True) for mid, key in _BASE.items()},
+}
 _ID_OF = {key: mid for mid, key in MEASUREMENTS.items()}
 
 #: Set by ``measuring()``: the measurement in force for this context,
 #: overriding the environment. A ContextVar, so one request's choice never
 #: leaks into another thread's.
-_OVERRIDE: ContextVar[tuple[int, bool, bool] | None] = ContextVar(
+_OVERRIDE: ContextVar[tuple[int, bool, bool, bool] | None] = ContextVar(
     "measurement_override", default=None
 )
 
@@ -104,6 +115,10 @@ def _env_matter() -> bool:
 
 def _env_para() -> bool:
     return os.environ.get("PARAGRAPH_BREAKS_ENABLED", "0").strip().lower() in _ON_VALUES
+
+
+def _env_quote() -> bool:
+    return os.environ.get("QUOTE_STRIP_ENABLED", "0").strip().lower() in _ON_VALUES
 
 
 def feature_set() -> int:
@@ -133,21 +148,34 @@ def paragraph_breaks_enabled() -> bool:
     return override[2] if override is not None else _env_para()
 
 
-def _state() -> tuple[int, bool, bool]:
-    return (feature_set(), matter_splitter_enabled(), paragraph_breaks_enabled())
+def quote_strip_enabled() -> bool:
+    override = _OVERRIDE.get()
+    return override[3] if override is not None else _env_quote()
+
+
+def _state() -> tuple[int, bool, bool, bool]:
+    return (
+        feature_set(),
+        matter_splitter_enabled(),
+        paragraph_breaks_enabled(),
+        quote_strip_enabled(),
+    )
 
 
 def cache_key() -> tuple:
     """The switch state, for any cache keyed on a paper's text. With the
-    paragraph switch off it is the two-part key it always was (so caches keyed
-    on it, ``validation/vector_cache.py`` among them, are unchanged)."""
-    fs, matter, para = _state()
+    paragraph and quote switches off it is the two-part key it always was
+    (so caches keyed on it, ``validation/vector_cache.py`` among them, are
+    unchanged), and with only the quote switch off the three-part one."""
+    fs, matter, para, quote = _state()
+    if quote:
+        return (fs, matter, para, True)
     return (fs, matter, True) if para else (fs, matter)
 
 
 def requested_measurement() -> str:
     """The measurement the environment asks for ("v1" with every switch off)."""
-    return _ID_OF[(_env_feature_set(), _env_matter(), _env_para())]
+    return _ID_OF[(_env_feature_set(), _env_matter(), _env_para(), _env_quote())]
 
 
 def current_measurement() -> str:
@@ -172,11 +200,11 @@ def without_text_v3() -> Iterator[None]:
     genre label: its rules and model were built on the old word and sentence
     split, and the label is stored with the paper). Outside FEATURE_SET=3 it
     changes nothing."""
-    fs, matter, para = _state()
+    fs, matter, para, quote = _state()
     if fs < 3:
         yield
         return
-    token = _OVERRIDE.set((2, matter, para))
+    token = _OVERRIDE.set((2, matter, para, quote))
     try:
         yield
     finally:

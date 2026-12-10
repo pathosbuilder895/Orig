@@ -3411,7 +3411,7 @@ def _leg_clock():
 
 
 GATE_LEGS: tuple[str, ...] = (
-    "G1", "G1p", "G2", "G2b", "G3", "G4", "G5", "G6", "G7", "G8", "G9", "G-REBIND", "G-WRITERLINE", "T", *ADVERSARIAL_LEGS,
+    "G1", "G1p", "G2", "G2b", "G3", "G4", "G5", "G6", "G7", "G8", "G9", "G9P", "G-REBIND", "G-WRITERLINE", "T", *ADVERSARIAL_LEGS,
 )
 
 
@@ -3690,6 +3690,18 @@ def _run_all_gates(only: set[str] | None = None) -> list[GateResult]:
         except Exception as exc:  # noqa: BLE001 — see _machinery_error_result
             results.append(_machinery_error_result("G9", _G9_CRITERION, exc))
         _mark("G9")
+
+    if _want("G9P"):
+        # G9P: the same pilot path as G9, on the committed proxy set
+        # (published + synthetic writing, never student writing). Its records
+        # are kept on the result so main() can write proxy_band_rates.json.
+        try:
+            g9p, g9p_records = _compute_g9p_proxy_data(client)
+            _LAST_G9P_RECORDS[:] = g9p_records
+            results.append(g9p)
+        except Exception as exc:  # noqa: BLE001 — see _machinery_error_result
+            results.append(_machinery_error_result("G9P", _G9P_CRITERION, exc))
+        _mark("G9P")
 
     if _want("G-REBIND"):
         # G-REBIND: rebind vs gate on author-disjoint hold-out writers. Its
@@ -5974,6 +5986,17 @@ def run_g5(
 # base rate nobody has — and the teacher-facing words say which it is.
 
 _G9_FA_BAR = 0.05
+# A student needs this many approved past papers to be scored. It is the
+# pilot's own floor (original/routers/_shared.py:DEFAULT_MIN_BASELINE_SAMPLES,
+# 3 since rule B, 2026-11): the teacher page shows a reading from 3 approved
+# papers, so a rate measured only on 5-paper students would not describe the
+# readings teachers actually see. Was 5 until 2026-12-10.
+def _g9_min_baselines() -> int:
+    from original.routers._shared import min_baseline_samples
+
+    return min_baseline_samples()
+
+
 _G9_MIN_STUDENTS = 5
 _G9_MIN_PAPERS = 30
 _G9_BAR_BAND = "schedule_conversation"
@@ -5986,11 +6009,33 @@ _G9_CRITERION = (
 _G9_REMEDIATION = (
     "assemble validation/student_bands/ from pilot data: manifest.json with "
     '{"corpus": <name>, "kind": "student_pilot", "students": {<id>: {"baselines": '
-    '[<5+ teacher-approved past papers>], "papers": [<teacher-confirmed genuine '
+    '[<3+ teacher-approved past papers>], "papers": [<teacher-confirmed genuine '
     "papers>]}}} and the text files it names (never committed: student writing "
     "stays inside the deployment, NORTH_STAR rule 7); then "
     "`python -m validation.calibration_gate --strict --only G9 --write-band-rates`"
 )
+
+
+@contextmanager
+def _pilot_path_env():
+    """The pilot's own scoring settings for G9 and G9P, restored afterwards:
+    typicality off (the deviation bands teachers see), DRIFT_GATE advisory
+    (render.yaml: a drifting past paper is still approved, never held, so a
+    held paper cannot silently drop a student from the measurement), and
+    rule D off. Rule D is report-only and never moves the action, but under
+    "on" every scoring call reads every state in the workspace, which makes
+    the legs slow and lets other legs' students be read."""
+    keys = {"TYPICALITY_SCORING": "0", "DRIFT_GATE": "advisory", "RULE_D_OBSERVATION": "off"}
+    saved = {k: os.environ.get(k) for k in keys}
+    os.environ.update(keys)
+    try:
+        yield
+    finally:
+        for k, v in saved.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
 
 
 class _G9UnknownActionError(ValueError):
@@ -6150,17 +6195,16 @@ def _score_g9_papers(
 ) -> tuple[list[str], int, int, int]:
     """Score every genuine paper against its student's own baselines on the
     pilot path. Returns (actions, n_students_with_a_scored_paper, n_errors,
-    n_skipped_thin): a student with fewer than 5 baselines is skipped, since
-    the teacher page would call that reading inconclusive and quote nothing."""
+    n_skipped_thin): a student with fewer than _g9_min_baselines() baselines is
+    skipped, since the teacher page would call that reading inconclusive and
+    quote nothing."""
     actions: list[str] = []
     n_errors = 0
     n_thin = 0
     students = 0
-    saved = os.environ.get("TYPICALITY_SCORING")
-    os.environ["TYPICALITY_SCORING"] = "0"
-    try:
+    with _pilot_path_env():
         for sid, (baselines, papers) in corpus.items():
-            if len(baselines) < 5 or not papers:
+            if len(baselines) < _g9_min_baselines() or not papers:
                 n_thin += 1
                 continue
             student_sid = f"demo:gate_g9_{sid}"
@@ -6192,11 +6236,6 @@ def _score_g9_papers(
                     n_errors += 1
             if scored_here:
                 students += 1
-    finally:
-        if saved is None:
-            os.environ.pop("TYPICALITY_SCORING", None)
-        else:
-            os.environ["TYPICALITY_SCORING"] = saved
     return actions, students, n_errors, n_thin
 
 
@@ -6216,7 +6255,8 @@ def _compute_g9_band_data(client, corpus_dir: Path | None = None) -> GateResult:
     _require_healthy_leg("G9 student-paper scoring", n_success=len(actions), n_errors=n_errors)
     if not actions:
         return _g9_skip_result(
-            f"{len(corpus)} student(s) in {corpus_dir}, none with 5+ baselines and a genuine paper",
+            f"{len(corpus)} student(s) in {corpus_dir}, none with {_g9_min_baselines()}+ baselines "
+            "and a genuine paper",
             reason="nothing measurable",
             extra_detail={"corpus_dir": str(corpus_dir), "corpus": name, "n_thin_students": n_thin},
         )
@@ -6264,11 +6304,343 @@ def band_rates_payload(result: GateResult, *, date: str | None = None) -> dict:
 def write_band_rates(result: GateResult, path: Path | None = None) -> Path:
     from original.evidence import BAND_RATES_PATH, load_band_rates
 
+    if result.name != "G9":
+        # The teacher page quotes rates only from G9 (real student writing,
+        # NORTH_STAR rule 2). Any other gate here is a bug, never a record.
+        raise ValueError(f"band_rates.json records gate G9 only, not {result.name}")
     target = Path(path) if path is not None else BAND_RATES_PATH
     payload = band_rates_payload(result)
     target.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
     if load_band_rates(target) is None:  # the loader is the contract; never leave a file it rejects
         raise RuntimeError(f"wrote {target} but original.evidence.load_band_rates rejects it")
+    return target
+
+
+# ── G9P — band rates on the committed proxy calibration set ──────────────────
+#
+# Added 2026-12-10, after a pilot reading put another student's paper at
+# "Reads like their own writing" (no_action) against a 3-paper baseline. G9
+# cannot run anywhere but the pilot (its corpus is real student writing,
+# which never enters the repo, NORTH_STAR rule 7), so until it can, the
+# question "how often does each kind of paper land in each band" had no
+# measured answer at all. G9P answers it on text the repo may hold:
+# validation/proxy_bands/manifest.json, built by
+# validation/proxy_bands/build_manifest.py from already-committed corpora
+# (CC0 modern writers, public-domain preachers, Claude-written theology
+# essays). Each trial is one new paper scored against one writer's 3 past
+# papers on the SAME pilot path as G9 (deviation bands, typicality off,
+# NULL_MODEL none), each in a fresh student so no trial sees another's
+# calibration rows.
+#
+# What a G9P result may and may not be used for:
+#   - it is NOT student writing, so it never writes validation/band_rates.json
+#     and the teacher page never quotes it (NORTH_STAR rule 2). It is written
+#     to validation/proxy_band_rates.json for staff and developers only;
+#   - it is the regression yardstick for the verdict, weighting, quote and
+#     length work: a change that moves the "other writer reads like their
+#     own" share is visible here, on fixed trials, before any pilot data.
+#
+# Criterion, fixed before the first run (2026-12-10). Two legs, both decided
+# by a Wilson 95% interval clearing its bar (validation/power.bar_decidable):
+#   honest: own papers at schedule_conversation+ <= 5% (G9's own bar), with
+#           >= 5 writers and >= 30 papers, as G9;
+#   catch:  other-writer papers at schedule_conversation+ >= 50%: at least
+#           half of papers by somebody else should be worth a conversation.
+# pass = both legs decidably on the right side; fail = either leg decidably
+# on the wrong side; otherwise uninformative. AI papers are reported per
+# band but carry no criterion: the product makes no AI claim (rule 2).
+
+_G9P_FA_BAR = 0.05
+_G9P_CATCH_BAR = 0.50
+_G9P_KINDS: tuple[str, ...] = ("own", "other", "ai")
+_G9P_CRITERION = (
+    "proxy set (published + synthetic, NOT student writing), pilot path: own papers at "
+    "schedule_conversation+ <= 5% AND other-writer papers at schedule_conversation+ >= 50%, "
+    "each Wilson 95% interval clear of its bar, >= 5 writers and >= 30 own papers"
+)
+PROXY_BAND_RATES_PATH = _ROOT / "validation" / "proxy_band_rates.json"
+# Per-trial records of the last G9P run in this process, for
+# --write-proxy-band-rates (kept off the GateResult so --out stays small).
+_LAST_G9P_RECORDS: list[dict] = []
+
+
+def _g9p_manifest_path() -> Path:
+    return Path(
+        os.environ.get("CALIBRATION_GATE_G9P_MANIFEST")
+        or (_ROOT / "validation" / "proxy_bands" / "manifest.json")
+    )
+
+
+def _load_g9p_manifest(path: Path) -> dict:
+    """The proxy manifest, every named file checked against its sha256.
+    A changed or missing source file is a ValueError (machinery), never a
+    silently different corpus."""
+    manifest = json.loads(path.read_text(encoding="utf-8"))
+    if manifest.get("student_writing") is not False:
+        raise ValueError("G9P's manifest must declare student_writing: false")
+    hashes = manifest.get("sha256", {})
+    writers = manifest.get("writers", {})
+    named = {rel for w in writers.values() for rel in w.get("past", [])}
+    for t in manifest.get("trials", []):
+        named.add(t["paper"])
+        if t.get("kind") not in _G9P_KINDS:
+            raise ValueError(f"G9P trial of unknown kind: {t.get('kind')!r}")
+        if t["writer"] not in writers:
+            raise ValueError(f"G9P trial names an unknown writer: {t['writer']!r}")
+        if (t.get("by") == t["writer"]) != (t["kind"] == "own"):
+            raise ValueError(f"G9P trial's author does not match its kind: {t}")
+    unhashed = sorted(named - set(hashes))
+    if unhashed:
+        raise ValueError(f"G9P manifest names files without a sha256: {unhashed[:3]}")
+    for rel, sha in hashes.items():
+        got = hashlib.sha256((_ROOT / rel).read_bytes()).hexdigest()
+        if got != sha:
+            raise ValueError(f"G9P source file changed since the manifest was built: {rel}")
+    return manifest
+
+
+def _score_g9p_trials(
+    client, manifest: dict, *, split: str | None = None
+) -> tuple[list[dict], int]:
+    """Score every trial on the pilot path. Returns (records, n_errors).
+    Each trial gets a fresh student holding only that writer's past papers,
+    so trials are independent of one another and of their order."""
+    records: list[dict] = []
+    n_errors = 0
+    writers = manifest["writers"]
+    texts: dict[str, str] = {}
+
+    def _text(rel: str) -> str:
+        if rel not in texts:
+            texts[rel] = (_ROOT / rel).read_text(encoding="utf-8")
+        return texts[rel]
+
+    with _pilot_path_env():
+        for i, trial in enumerate(manifest["trials"]):
+            w = writers[trial["writer"]]
+            if split and w["split"] != split:
+                continue
+            sid = f"demo:gate_g9p_{i}"
+            failed = False
+            for j, rel in enumerate(w["past"]):
+                r = client.post(
+                    f"/students/{sid}/baseline",
+                    json={
+                        "text": _text(rel),
+                        "provenance": "verified",
+                        "submitted_at": f"2026-01-{1 + j:02d}",
+                    },
+                )
+                if r.status_code != 200:
+                    failed = True
+            if failed:
+                n_errors += 1
+                continue
+            r = client.post(
+                f"/students/{sid}/score",
+                json={"text": _text(trial["paper"]), "submission_id": f"g9p_{i}"},
+            )
+            if r.status_code != 200:
+                n_errors += 1
+                continue
+            body = r.json()
+            records.append(
+                {
+                    "trial": i,
+                    "writer": trial["writer"],
+                    "pool": w["pool"],
+                    "split": w["split"],
+                    "kind": trial["kind"],
+                    "paper": trial["paper"],
+                    "by": trial["by"],
+                    "action": body["recommendation"]["action"],
+                    "deviation_score": (body.get("authorship") or {}).get("deviation_score"),
+                }
+            )
+    return records, n_errors
+
+
+def _g9p_auc(own: list[float], other: list[float]) -> float | None:
+    """P(an other-writer paper reads further away than an own paper), ties
+    half: the Mann-Whitney AUC on deviation_score. Descriptive only."""
+    if not own or not other:
+        return None
+    wins = sum((o > s) + 0.5 * (o == s) for o in other for s in own)
+    return wins / (len(own) * len(other))
+
+
+def evaluate_g9p_proxy_bands(
+    records: list[dict], *, corpus: str = "", verdict_split: str | None = "holdout"
+) -> GateResult:
+    """G9P: per-band rates for own / other-writer / AI papers on the proxy
+    set, and the two-leg verdict described above. ``records`` are the dicts
+    _score_g9p_trials returns (kind, action, writer, deviation_score, and
+    pool / split when present).
+
+    The verdict is read on ``verdict_split`` writers only (default holdout),
+    when the records carry a split: other work fits habit weights on the
+    derivation writers, so only holdout writers are an untouched test. Every
+    split's tables are still reported, as information."""
+    from validation.power import bar_decidable
+
+    unknown = sorted({r["action"] for r in records if r["action"] not in _G9_BANDS})
+    if unknown:
+        raise _G9UnknownActionError(f"unrecognised action(s) in G9P input: {unknown}")
+    all_records = records
+    splits = sorted({r["split"] for r in records if r.get("split")})
+    if verdict_split and splits:
+        records = [r for r in records if r.get("split") == verdict_split]
+    by_kind = {k: [r for r in records if r["kind"] == k] for k in _G9P_KINDS}
+    tables = {k: _g9_band_table([r["action"] for r in v]) for k, v in by_kind.items() if v}
+
+    own, other = by_kind["own"], by_kind["other"]
+    n_writers = len({r["writer"] for r in own})
+    own_cell = tables.get("own", {}).get(_G9_BAR_BAND)
+    other_cell = tables.get("other", {}).get(_G9_BAR_BAND)
+    honest = (
+        bar_decidable(own_cell["count_at_or_beyond"], len(own), _G9P_FA_BAR) if own else "undecided"
+    )
+    catch = (
+        bar_decidable(other_cell["count_at_or_beyond"], len(other), _G9P_CATCH_BAR)
+        if other
+        else "undecided"
+    )
+    thin = []
+    if n_writers < _G9_MIN_STUDENTS:
+        thin.append(f"{n_writers} writer(s) < {_G9_MIN_STUDENTS}")
+    if len(own) < _G9_MIN_PAPERS:
+        thin.append(f"{len(own)} own paper(s) < {_G9_MIN_PAPERS}")
+
+    honest_ok, honest_bad = honest == "below", honest == "above"
+    catch_ok, catch_bad = catch == "above", catch == "below"
+    if honest_bad or catch_bad:
+        verdict = "fail"
+    elif honest_ok and catch_ok and not thin:
+        verdict = "pass"
+    else:
+        verdict = "uninformative"
+
+    def _pct(cell) -> str:
+        return f"{cell['at_or_beyond']:.1%}" if cell else "n/a"
+
+    reads_own = tables.get("other", {}).get("no_action", {}).get("in_band")
+    aucs = {
+        "other_vs_own": _g9p_auc(
+            [r["deviation_score"] for r in own if r.get("deviation_score") is not None],
+            [r["deviation_score"] for r in other if r.get("deviation_score") is not None],
+        )
+    }
+    if by_kind["ai"]:
+        ai_writers = {r["writer"] for r in by_kind["ai"]}
+        aucs["ai_vs_own_same_writers"] = _g9p_auc(
+            [
+                r["deviation_score"]
+                for r in own
+                if r["writer"] in ai_writers and r.get("deviation_score") is not None
+            ],
+            [r["deviation_score"] for r in by_kind["ai"] if r.get("deviation_score") is not None],
+        )
+    def _tables(rs: list[dict]) -> dict:
+        return {
+            k: {
+                "n": sum(r["kind"] == k for r in rs),
+                "bands": _g9_band_table([r["action"] for r in rs if r["kind"] == k]),
+            }
+            for k in _G9P_KINDS
+            if any(r["kind"] == k for r in rs)
+        }
+
+    per_pool = {
+        f"{split or 'all'}/{pool}": _tables(
+            [r for r in all_records if r.get("pool") == pool and (not split or r.get("split") == split)]
+        )
+        for split in ([None] + splits)
+        for pool in sorted({r.get("pool", "") for r in all_records})
+    }
+    per_split = {
+        split: _tables([r for r in all_records if r.get("split") == split]) for split in splits
+    }
+    detail = {
+        "corpus": corpus,
+        "student_writing": False,
+        "n_writers": n_writers,
+        "n_trials": {k: len(v) for k, v in by_kind.items()},
+        "bar_band": _G9_BAR_BAND,
+        "honest": {"bar": _G9P_FA_BAR, "decidable": honest},
+        "catch": {"bar": _G9P_CATCH_BAR, "decidable": catch},
+        "thin": thin,
+        "bands": tables,
+        "verdict_split": verdict_split if splits else None,
+        "per_split": per_split,
+        "per_pool": per_pool,
+        "other_read_as_no_action": reads_own,
+        "auc": aucs,
+    }
+    return GateResult(
+        name="G9P",
+        passed=verdict == "pass",
+        verdict=verdict,
+        criterion=_G9P_CRITERION,
+        current_value=(
+            f"own at {_G9_BAR_BAND}+ {_pct(own_cell)} ({honest} {_G9P_FA_BAR:.0%}); "
+            f"other writer at {_G9_BAR_BAND}+ {_pct(other_cell)} ({catch} {_G9P_CATCH_BAR:.0%}); "
+            f"other writer read as no_action "
+            f"{'n/a' if reads_own is None else f'{reads_own:.1%}'}; "
+            f"{n_writers} writers"
+            + (f" ({verdict_split} split)" if verdict_split and splits else "")
+            + (f"; {'; '.join(thin)}" if thin else "")
+        ),
+        detail=detail,
+    )
+
+
+def _compute_g9p_proxy_data(
+    client, manifest_path: Path | None = None
+) -> tuple[GateResult, list[dict]]:
+    manifest_path = manifest_path or _g9p_manifest_path()
+    if not manifest_path.exists():
+        return (
+            GateResult(
+                name="G9P",
+                passed=False,
+                verdict="uninformative",
+                criterion=_G9P_CRITERION,
+                current_value=f"SKIPPED (manifest missing): {manifest_path}",
+                detail={"missing": str(manifest_path)},
+            ),
+            [],
+        )
+    manifest = _load_g9p_manifest(manifest_path)
+    records, n_errors = _score_g9p_trials(client, manifest)
+    # Kept before evaluating, so a reporting bug never costs the scored run.
+    _LAST_G9P_RECORDS[:] = records
+    _require_healthy_leg("G9P proxy scoring", n_success=len(records), n_errors=n_errors)
+    result = evaluate_g9p_proxy_bands(records, corpus=str(manifest.get("corpus", "")))
+    result.detail["n_errors"] = n_errors
+    return result, records
+
+
+def write_proxy_band_rates(result: GateResult, records: list[dict], path: Path | None = None) -> Path:
+    """validation/proxy_band_rates.json: G9P's verdict, its per-kind band
+    tables and every trial's action and deviation. Never read by the
+    teacher page (it is not student writing); kept so later changes can be
+    compared trial by trial."""
+    import datetime as _dt
+
+    target = Path(path) if path is not None else PROXY_BAND_RATES_PATH
+    payload = {
+        "schema": 1,
+        "gate": "G9P",
+        "student_writing": False,
+        "note": "published and synthetic writing, not student writing; never quoted to teachers",
+        "verdict": result.verdict,
+        "current_value": result.current_value,
+        "criterion": result.criterion,
+        "date": _dt.date.today().isoformat(),
+        "detail": result.detail,
+        "records": records,
+    }
+    target.write_text(json.dumps(payload, indent=1, sort_keys=True) + "\n", encoding="utf-8")
     return target
 
 
@@ -6332,6 +6704,12 @@ def main(argv=None) -> int:
         help="record gate G9's result in validation/band_rates.json (requires --strict; "
         "the teacher page quotes a band's rate only from a recorded G9 pass)",
     )
+    parser.add_argument(
+        "--write-proxy-band-rates",
+        action="store_true",
+        help="record gate G9P's result and per-trial records in "
+        "validation/proxy_band_rates.json (never read by the teacher page)",
+    )
     args = parser.parse_args(argv)
     if args.write_band_rates and not args.strict:
         parser.error("--write-band-rates requires --strict")
@@ -6351,6 +6729,14 @@ def main(argv=None) -> int:
         else:
             written = write_band_rates(g9[-1])
             print(f"band rates: wrote {written} (verdict {g9[-1].verdict})")
+    if args.write_proxy_band_rates:
+        g9p = [r for r in results if r.name == "G9P"]
+        if not g9p:
+            print("proxy band rates: G9P did not run (use --only G9P); nothing written")
+        else:
+            records = list(_LAST_G9P_RECORDS)
+            written = write_proxy_band_rates(g9p[-1], records)
+            print(f"proxy band rates: wrote {written} (verdict {g9p[-1].verdict})")
     if args.out:
         from original.quantum.typicality import (
             MONITOR_FAR_THRESHOLD,
