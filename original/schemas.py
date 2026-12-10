@@ -1211,6 +1211,16 @@ class BandRateOut(BaseModel):
     date: str
 
 
+class ThinBaselineOut(BaseModel):
+    """How firm a comparison against this many past papers is
+    (BASELINE_INTERVALS=on; ``evidence.thin_baseline_block``). Staff only."""
+
+    papers: int
+    thin: bool
+    expected_outside_by_chance: int
+    note: str
+
+
 class PreliminaryScoreOut(BaseModel):
     """Optional preliminary score (ADR-013). Staff and teachers only, never a
     student session; null unless PRELIMINARY_SCORE_ENABLED=1. Built only from
@@ -1227,6 +1237,12 @@ class PreliminaryScoreOut(BaseModel):
     habits_compared: int | None = None
     band_rate: BandRateOut | None = None
     band_rate_status: BandRateStatusOut | None = None
+    # BASELINE_INTERVALS=on only: the counts above were read against 90%
+    # prediction intervals ("interval"), and how firm a baseline of this many
+    # papers is. Left out of the JSON entirely when absent, so with the switch
+    # off the response is byte-identical.
+    range_rule: str | None = Field(default=None, exclude_if=lambda v: v is None)
+    thin_baseline: ThinBaselineOut | None = Field(default=None, exclude_if=lambda v: v is None)
 
 
 class RuleDObservationOut(BaseModel):

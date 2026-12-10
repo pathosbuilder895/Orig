@@ -1030,12 +1030,14 @@ def _attach_staff_explainability(
     ``sources`` are the score route's own count and lookup (rule B).
     """
     from ..evidence import (
+        baseline_intervals_enabled,
         build_evidence,
         evidence_enabled,
         load_band_rates,
         preliminary_enabled,
         preliminary_score,
         range_counts,
+        thin_baseline_block,
     )
     from ..paper_profile import build_paper_profiles, paper_profile_enabled
 
@@ -1058,23 +1060,26 @@ def _attach_staff_explainability(
         ready = approved >= min_baseline_samples()
         # The counted samples' own vectors, the same ones the score compared
         # against; a count that cannot be made is simply absent.
+        counted_vectors = [s.vector for s in state.samples if s.auth_weight > 0]
         try:
-            outside, compared = range_counts(
-                result.feature_vector, [s.vector for s in state.samples if s.auth_weight > 0]
-            )
+            outside, compared = range_counts(result.feature_vector, counted_vectors)
         except Exception:
             logging.getLogger(__name__).exception("range counts failed; omitted")
             outside = compared = None
-        response.preliminary = PreliminaryScoreOut(
-            **preliminary_score(
-                result.authorship.deviation_score,
-                result.recommendation.action,
-                inconclusive=not ready,
-                habits_outside=outside,
-                habits_compared=compared,
-                band_rates=load_band_rates(),
-            )
+        pre = preliminary_score(
+            result.authorship.deviation_score,
+            result.recommendation.action,
+            inconclusive=not ready,
+            habits_outside=outside,
+            habits_compared=compared,
+            band_rates=load_band_rates(),
         )
+        if baseline_intervals_enabled() and len(counted_vectors) >= 2:
+            # BASELINE_INTERVALS: the counts follow 90% prediction intervals;
+            # report-only, absent when off (byte-identical).
+            pre["range_rule"] = "interval"
+            pre["thin_baseline"] = thin_baseline_block(len(counted_vectors), compared)
+        response.preliminary = PreliminaryScoreOut(**pre)
     if want_evidence:
         try:
             used, baselines = _past_papers_of(state)

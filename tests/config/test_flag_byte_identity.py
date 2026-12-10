@@ -276,6 +276,9 @@ FLAG_OFF_VALUES: dict[str, str] = {
     # Teacher-only paper profile (original/paper_profile.py): descriptive,
     # never moves a score; off by default.
     "PAPER_PROFILE_ENABLED": "0",
+    # Usual ranges as 90% prediction intervals (original/evidence.py): staff
+    # evidence and preliminary wording only, never moves a score; off by default.
+    "BASELINE_INTERVALS": "off",
     # Rule D: report-only, staff-only consistency observation; never moves a score.
     "RULE_D_OBSERVATION": "off",
     # Measurement versions (features/feature_flags.py): off = the old measurement.
