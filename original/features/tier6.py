@@ -13,6 +13,7 @@ import math
 import re
 from collections import Counter
 
+from . import feature_flags as _ff
 from .tier1 import TextDoc
 
 # ── Abbreviation dictionary (theological domain) ────────────────────────────
@@ -89,6 +90,8 @@ def contraction_rate(doc: TextDoc) -> float:
     """
     if not doc.word_count:
         return 0.0
+    if _ff.text_v3():  # FEATURE_SET=3: real contractions only (see contraction_spans)
+        return len(contraction_spans(doc)) / doc.word_count * 100
     # Match tokens containing an apostrophe followed by common contractions
     contraction_pattern = re.compile(r"\b\w+'(?:t|s|re|ve|ll|d|m|nt)\b", re.IGNORECASE)
     count = len(contraction_pattern.findall(doc.raw))
@@ -104,6 +107,8 @@ def sentence_initial_conjunction_rate(doc: TextDoc) -> float:
     """
     if not doc.sentence_count:
         return 0.0
+    if _ff.text_v3():  # FEATURE_SET=3: the word used as a conjunction (see below)
+        return len(_initial_conjunction_hits(doc)) / doc.sentence_count
     initial_conjunctions = {"and", "but", "so", "or", "yet", "for", "nor"}
     count = 0
     for sent in doc.sentences:
@@ -139,6 +144,9 @@ def _that_which_counts(doc: TextDoc) -> tuple[int, int]:
     Shared with features/opportunity.py, which reports their sum as the
     number of chances this text gave the ratio to be measured.
     """
+    if _ff.text_v3():  # FEATURE_SET=3: relative clauses only (see that_which_spans)
+        that_spans, which_spans = _relative_spans(doc)
+        return len(that_spans), len(which_spans)
     # Match relative clause patterns (word + that/which)
     lower = doc.clean.lower()
     that_rel = len(THAT_REL_RE.findall(lower))
@@ -158,14 +166,19 @@ def _citation_format_counts(doc: TextDoc) -> Counter:
     return format_counts
 
 
-def citation_style_consistency(doc: TextDoc) -> float:
+def citation_style_consistency(doc: TextDoc, citation_data=None) -> float:
     """
     Entropy of citation format variants used in the text.
 
     Low entropy = consistent citation habit (single style).
     High entropy = mixed citation formats (or no citations).
     Returns 0.0 when no citations are found (perfectly consistent = no citations).
+
+    Under FEATURE_SET=3: the share of citations in the writer's main format
+    (``citation_format_counts``); see the note at that function.
     """
+    if _ff.text_v3():
+        return citation_style_share(citation_format_counts(doc, citation_data))
     format_counts = _citation_format_counts(doc)
 
     if len(format_counts) <= 1:
@@ -196,7 +209,14 @@ def list_marker_preference(doc: TextDoc) -> float:
       0.6 = roman (i. ii. iii.)
       0.8 = bullet (- or *)
       1.0 = inline (first, second, third / firstly, secondly)
+
+    Under FEATURE_SET=3: the share of list items written in running text
+    ("First, ... Second, ...") rather than as formatted items (1. a) - *);
+    see ``list_item_counts``.
     """
+    if _ff.text_v3():
+        formatted, inline = list_item_counts(doc)
+        return inline / (formatted + inline) if formatted + inline else 0.0
     numbered = len(re.findall(r"^\s*\d+[.)]\s", doc.raw, re.MULTILINE))
     lettered = len(re.findall(r"^\s*[a-z][.)]\s", doc.raw, re.MULTILINE))
     roman = len(re.findall(r"^\s*(?:i{1,3}|iv|vi{0,3}|ix|x)[.)]\s", doc.raw, re.MULTILINE))
@@ -247,6 +267,8 @@ def abbreviation_tendency(doc: TextDoc) -> float:
 
 def _abbreviation_counts(doc: TextDoc) -> tuple[int, int]:
     """(abbreviated forms used, full forms used). Shared with opportunity.py."""
+    if _ff.text_v3():  # FEATURE_SET=3: scholarly short forms in use (see below)
+        return len(abbreviation_spans(doc)), len(_full_form_spans(doc))
     lower = doc.clean.lower()
     abbrev_used = 0
     full_used = 0
@@ -265,15 +287,747 @@ def _abbreviation_counts(doc: TextDoc) -> tuple[int, int]:
     return abbrev_used, full_used
 
 
+# ── FEATURE_SET=3 rules ─────────────────────────────────────────────────────
+# Used only when ``feature_flags.text_v3()`` is on; with FEATURE_SET unset, 1
+# or 2 the functions above run their old code unchanged. Each rule returns
+# (start, end) spans in ``TextDoc.clean`` and the extractor counts those very
+# spans, so the staff evidence page (``original/evidence.py``) can quote
+# exactly what was counted. Word classes come from the paper's own spaCy parse
+# (``TextDoc.spacy_doc``); without spaCy each rule falls back to a narrower
+# text rule that prefers missing a place to counting a wrong one.
+
+Span = tuple[int, int]
+
+_APOS = "['’]"
+
+# Contractions (Biber et al. 1999, Longman Grammar §2.4.5 and §3.8.2): "not"
+# contraction (n't) and verb contraction ('re 've 'll 'm 'd, and 's for is/has/
+# us). A possessive 's is not a contraction, so 's counts only after a word that
+# cannot take a possessive here (pronouns, there, here, wh-words, "let"). 'd
+# counts only after a pronoun or wh-word, so an elided past tense ("call'd",
+# "belov'd") is not counted. Proclitic 'tis / 'twas count.
+_S_HOSTS = (
+    "it|he|she|that|this|there|here|what|who|where|when|why|how|let|"
+    "somebody|someone|nobody|everyone|everybody|something|nothing|everything"
+)
+_D_HOSTS = "i|you|he|she|it|we|they|who|that|there|what|where|how|why"
+_CONTRACTION_RE = re.compile(
+    r"\b\w+n" + _APOS + r"t\b"  # don't, can't, won't, isn't
+    r"|\b\w+" + _APOS + r"(?:re|ve|ll|m)\b"  # they're, I've, we'll, I'm
+    r"|\b(?:" + _D_HOSTS + r")" + _APOS + r"d\b"  # I'd, they'd (not call'd)
+    r"|\b(?:" + _S_HOSTS + r")" + _APOS + r"s\b"  # it's, that's, let's (not God's)
+    r"|(?<!\w)" + _APOS + r"t(?:is|was|were|will|would)\b",  # 'tis, 'twas
+    re.IGNORECASE,
+)
+
+
+def contraction_spans(doc: TextDoc) -> list[Span]:
+    """Contractions in ``doc.clean`` (FEATURE_SET=3). Straight or curly
+    apostrophe alike; possessives never."""
+    return [m.span() for m in _CONTRACTION_RE.finditer(doc.clean)]
+
+
+# Sentence-initial conjunctions (Biber et al. 1999 §2.4.7 and §8.4, coordinators;
+# Halliday & Hasan 1976 ch. 5, conjunctive relations across sentences). The
+# opening word must be used as a conjunction:
+# * "For" joins a clause only when a clause follows it: a subject and then a
+#   finite verb ("For he is our peace", "For the Lord is good"), or a
+#   subordinator ("For if ...", "For as ..."). "For the preacher, ...",
+#   "For several days the trains ..." and "For this reason we ..." are
+#   prepositions and do not count.
+# * "So" does not count as a degree word ("So great was the shock", "So far
+#   as ...", "So much ...").
+# * Opening quotation marks and brackets are skipped before reading the word.
+_INITIAL_CONJ_V3 = frozenset({"and", "but", "so", "or", "yet", "nor", "for"})
+_LEAD = re.compile("[\\s\"'“‘(\\[*_]*")
+_FIRST_WORD = re.compile(r"[A-Za-z]+")
+_SUBORDINATORS = frozenset(
+    {"if", "as", "though", "although", "when", "whereas", "since", "while", "because",
+     "unless", "whether", "after", "before", "until"}
+)  # fmt: skip
+_SUBJECT_PRONOUNS = frozenset({"i", "we", "he", "she", "they"})
+_FINITE_TAGS = frozenset({"VBD", "VBZ", "VBP", "MD"})
+_FINITE_WORDS = frozenset(
+    {"is", "are", "was", "were", "am", "has", "have", "had", "do", "does", "did", "will",
+     "would", "shall", "should", "can", "could", "may", "might", "must"}
+)  # fmt: skip
+_DEGREE_AFTER_SO = frozenset(
+    {"far", "much", "many", "long", "few", "little", "too", "very", "often", "great",
+     "soon", "well"}
+)  # fmt: skip
+_CLAUSE_AFTER_SO = frozenset(
+    {"i", "we", "you", "he", "she", "it", "they", "there", "this", "that", "these", "those",
+     "the", "a", "an", "what", "if", "when", "then", "let", "now", "our", "my", "his", "her",
+     "their", "your", "its", "in"}
+)  # fmt: skip
+
+
+def _sentence_clean_spans(doc: TextDoc) -> list[Span | None]:
+    """Each engine sentence's span in ``doc.clean`` (None if it cannot be
+    found), found in order as ``original/evidence.py`` finds them."""
+    out: list[Span | None] = []
+    cursor = 0
+    for sentence in doc.sentences:
+        i = doc.clean.find(sentence, cursor)
+        if i == -1:
+            out.append(None)
+            continue
+        out.append((i, i + len(sentence)))
+        cursor = i + len(sentence)
+    return out
+
+
+def _tokens_from(tokens_by_idx: dict, sp, start: int, end: int) -> list:
+    """spaCy tokens of ``doc.clean[start:end]`` (empty without spaCy)."""
+    if sp is None:
+        return []
+    first = tokens_by_idx.get(start)
+    if first is None:
+        return []
+    out = []
+    for t in sp[first.i :]:
+        if t.idx >= end:
+            break
+        out.append(t)
+    return out
+
+
+def _for_joins_clause(words: list[str], toks: list) -> bool:
+    """Whether "For" (``words[0]``) opens a clause, so is a conjunction."""
+    nxt = words[1] if len(words) > 1 else ""
+    if nxt in _SUBORDINATORS or nxt in _SUBJECT_PRONOUNS:
+        return True
+    if nxt in {"it", "you", "there", "this", "that"} and len(words) > 2:
+        if words[2] in _FINITE_WORDS:
+            return True
+    if len(toks) < 3:
+        return False
+    # spaCy: "For" + one noun phrase (its subject) + adverbs + a finite verb.
+    # A second noun phrase before the verb ("For this reason we pray") means
+    # the first was the object of the preposition "For".
+    starts = {"DT", "PDT", "PRP$", "CD", "JJ", "JJR", "JJS"}
+    heads = {"NN", "NNS", "NNP", "NNPS", "PRP", "EX", "CD"}
+    k = 1
+    seen_noun = False
+    while k < len(toks):
+        t = toks[k]
+        if not seen_noun and (t.tag_ in starts or t.tag_ in heads or t.tag_ == "HYPH"):
+            seen_noun = t.tag_ in heads
+            k += 1
+        elif seen_noun and t.tag_ in {"NN", "NNS", "NNP", "NNPS", "POS", "HYPH"}:
+            k += 1  # compound noun or possessive: "the church's doctrine"
+        elif seen_noun and t.lower_ == "of":
+            seen_noun = False  # "the wages of sin": a second noun phrase follows
+            k += 1
+        else:
+            break
+    if not seen_noun and not (k == 2 and toks[1].tag_ == "DT"):  # "For all have"
+        return False
+    while k < len(toks) and toks[k].tag_ == "RB":
+        k += 1
+    return k < len(toks) and toks[k].tag_ in _FINITE_TAGS
+
+
+def _so_joins_clause(words: list[str], toks: list) -> bool:
+    nxt = words[1] if len(words) > 1 else ""
+    if nxt in _DEGREE_AFTER_SO:
+        return False
+    if len(toks) > 1:  # spaCy: a following adjective or adverb is a degree "so"
+        t = toks[1]
+        if t.is_punct:
+            return True
+        return not (t.pos_ in {"ADJ", "ADV"} and t.lower_ not in {"then", "now"})
+    return nxt == "" or nxt in _CLAUSE_AFTER_SO
+
+
+def _initial_conjunction_hits(doc: TextDoc) -> list[Span | None]:
+    """One entry per sentence that opens with a conjunction used as one: its
+    span in ``doc.clean``, or None when the sentence could not be found there."""
+    sp = doc.spacy_doc
+    by_idx = {t.idx: t for t in sp} if sp is not None else {}
+    hits: list[Span | None] = []
+    for sentence, span in zip(doc.sentences, _sentence_clean_spans(doc), strict=True):
+        lead = _LEAD.match(sentence).end()
+        m = _FIRST_WORD.match(sentence, lead)
+        if not m or m.group(0).lower() not in _INITIAL_CONJ_V3:
+            continue
+        word = m.group(0).lower()
+        if word in {"for", "so"}:
+            rest = sentence[m.start() :]
+            words = [w.lower() for w in re.findall(r"[A-Za-z]+|[,;:]", rest[:200])]
+            toks = []
+            if span is not None:
+                a = span[0] + m.start()
+                toks = _tokens_from(by_idx, sp, a, span[1])
+            joins = _for_joins_clause if word == "for" else _so_joins_clause
+            if not joins(words, toks):
+                continue
+        hits.append(span)
+    return hits
+
+
+def sentence_initial_conjunction_spans(doc: TextDoc) -> list[Span] | None:
+    """Spans (in ``doc.clean``) of the sentences counted by
+    ``sentence_initial_conjunction_rate`` under FEATURE_SET=3, or None if a
+    counted sentence could not be found in the text (then nothing is placed)."""
+    hits = _initial_conjunction_hits(doc)
+    return None if any(h is None for h in hits) else hits  # type: ignore[return-value]
+
+
+# that / which (Biber et al. 1999 §8.2-8.3, relative clauses; Quirk et al. 1985
+# §17.15): only a relative pronoun opening a restrictive relative clause, the
+# one place a writer chooses between "that" and "which". Not counted: "that"
+# opening a content clause ("said that the ..."), "so that", demonstrative
+# "that"; "which" after a preposition ("in which", where "that" is impossible),
+# "which" after a comma or dash (a non-restrictive clause, where "that" is not
+# used) and interrogative "which". Needs spaCy (tag WDT, the Penn tag for a
+# wh-determiner / relative pronoun); without it nothing is counted, so the
+# ratio stays at its neutral 0.5 rather than measuring complement clauses.
+_MARKER_DEPS = frozenset({"mark", "det", "advcl", "prep"})
+#: Nouns that take a that-clause as their content (Biber et al. 1999 §8.13,
+#: noun complement clauses): "the hope that he would come" is not a relative
+#: clause. A "that" after one of them counts only as the clause's subject
+#: ("the hope that sustains us").
+_CONTENT_CLAUSE_NOUNS = frozenset(
+    {"fact", "idea", "belief", "hope", "possibility", "assumption", "conclusion", "claim",
+     "evidence", "view", "sense", "doubt", "notion", "thought", "feeling", "suggestion",
+     "argument", "conviction", "knowledge", "news", "prayer", "wish", "stipulation",
+     "condition", "requirement", "promise", "assurance", "certainty", "proof", "sign",
+     "report", "rumor", "rumour", "insistence", "principle", "recognition", "realization",
+     "realisation", "understanding", "expectation", "fear", "danger", "chance", "likelihood",
+     "probability", "supposition", "theory", "impression", "opinion", "statement",
+     "confidence", "consciousness", "awareness", "demand", "proposal", "recommendation",
+     "assertion", "contention", "presumption", "premise", "teaching", "doctrine", "truth",
+     "joy", "faith", "trust", "reminder", "warning", "message", "point", "question",
+     "observation", "admission", "concern", "decision", "rule", "law", "provision",
+     "hypothesis", "presupposition", "postulate", "inference", "implication",
+     "intimation", "foreboding", "persuasion", "presentiment"}
+)  # fmt: skip
+_NONRESTRICTIVE_BEFORE = re.compile("[,;:(\\u2014\\u2013-]\\s*$")
+
+
+#: Forms of "be" that open an it-cleft ("It is the diagnosis that ...").
+_BE_FORMS = frozenset(
+    {"is", "was", "are", "were", "be", "been", "being", "am", "'s", "\u2019s", "tis", "'tis",
+     "\u2019tis"}
+)  # fmt: skip
+
+
+#: A focus that reads as an ordinary predicate noun: "It is a book that I
+#: love", "It was something that I must not expect again".
+_INDEFINITE = frozenset(
+    {"a", "an", "some", "any", "something", "anything", "everything", "one", "someone",
+     "anyone", "somebody", "anybody"}
+)  # fmt: skip
+#: Objects and complements; a verb that has one has no object gap left.
+_OBJECT_DEPS = frozenset({"dobj", "ccomp", "xcomp", "attr", "acomp", "oprd"})
+
+
+def _other_subject(t) -> bool:
+    """The clause verb above ``t`` has a subject that is not ``t`` (a
+    reflexive, "a government that must itself depend", is not a subject)."""
+    return any(
+        c.i != t.i
+        and c.dep_ in {"nsubj", "nsubjpass", "expl"}
+        and not c.lower_.endswith(("self", "selves"))
+        for c in t.head.children
+    )
+
+
+def _is_it_cleft(focus, t) -> bool:
+    """``focus`` (the word the parser hung the clause on) is the focus of an
+    it-cleft (Biber et al. 1999 §11.4; Quirk et al. 1985 §18.25): it stands
+    directly before "that"/"which" and is the complement of "be" whose
+    subject is "it", on its own ("It is the diagnosis that makes ...") or
+    inside a phrase ("It was at the Jordan that ...", "It was not for nothing
+    that ..."). The "that" then opens the cleft's second part, not a relative
+    clause on the noun. An indefinite focus ("It was some unique infliction
+    that they must bear", "It was something that I must not expect again")
+    or a superlative one ("It is the best expedient which can be devised")
+    reads as an ordinary relative clause and is kept."""
+    if focus.i != t.i - 1:
+        return False
+    if (
+        focus.lower_ in _INDEFINITE
+        or focus.tag_ == "JJS"
+        or any(c.lower_ in _INDEFINITE or c.tag_ == "JJS" for c in focus.children)
+    ):
+        return False
+    up = focus.head if focus.dep_ == "pobj" else focus  # the preposition
+    if up.dep_ not in {"attr", "prep", "npadvmod", "advmod", "acomp"}:
+        return False
+    be = up.head
+    return be.lower_ in _BE_FORMS and any(
+        c.dep_ in {"nsubj", "expl"} and c.lower_ in {"it", "'t", "\u2019t"} for c in be.children
+    )
+
+
+def _not_a_relative_pronoun(sp, t, relcl) -> bool:
+    """The parser's "relative clause" is another construction (Biber et al.
+    1999 ch. 8 counts only relative pronouns):
+      - demonstrative "that" before "which"/"who" ("that which makes the
+        angels humble"); and "which" after it, since "that that" is impossible
+        there, so the writer had no choice;
+      - demonstrative subject of an exclamation, whose verb's object is the
+        fronted noun ("what a difference that makes", "A lot of good that
+        would have done!"): the noun carries "what"/"how", or it is the
+        sentence's root, the sentence ends "!", and "that" is the subject of a
+        verb with no object of its own;
+      - an it-cleft (``_is_it_cleft``);
+      - a content clause: the clause already has its own subject, so "that"
+        fills no gap ("their purpose that, in such cases, men may be held";
+        ``_fills_no_gap``)."""
+    nxt = sp[t.i + 1] if t.i + 1 < len(sp) else None
+    if t.lower_ == "that" and nxt is not None and nxt.lower_ in {"which", "who", "whom"}:
+        return True
+    if t.lower_ == "which" and sp[t.i - 1].lower_ == "that":
+        return True
+    noun = relcl.head
+    if any(c.lower_ in {"what", "how"} for c in noun.children):
+        return True
+    if (
+        noun.dep_ == "ROOT"
+        and t.dep_ == "nsubj"
+        and not any(c.dep_ in _OBJECT_DEPS for c in t.head.children)
+        and noun.sent.text.rstrip(" \"'\u201d\u2019)").endswith("!")
+    ):
+        return True
+    if _is_it_cleft(noun, t) or _closes_it_cleft_focus(t, relcl):
+        return True
+    if _no_gap_role(t, relcl) or _result_clause(t, relcl):
+        return True
+    return _fills_no_gap(t)
+
+
+#: Nouns a relative "that" may follow as a relative adverb, standing for
+#: "when", "where", "why" or "how" ("the day that he died", "the way that
+#: she spoke"): Biber et al. 1999 §8.7 and Quirk et al. 1985 §17.15 limit
+#: this use to nouns of time, place, reason and manner.
+_ADVERBIAL_RELATIVE_NOUNS = frozenset(
+    {"time", "times", "day", "days", "night", "nights", "morning", "evening", "week",
+     "weeks", "month", "months", "year", "years", "hour", "hours", "minute", "minutes",
+     "moment", "moments", "instant", "age", "ages", "era", "period", "season", "date",
+     "century", "occasion", "while", "place", "places", "spot", "way", "ways", "manner",
+     "reason", "reasons", "extent", "degree"}
+)  # fmt: skip
+
+
+def _closes_it_cleft_focus(t, relcl) -> bool:
+    """``t`` opens the second part of an it-cleft whose focus is a longer
+    phrase than one word ("Is it the glitter of gems that allures the eye?",
+    "it is in a great measure the opposition of the other that keeps each",
+    "it is only the virtue of those who exercise them that pleases"): Biber
+    et al. 1999 §11.4 and Quirk et al. 1985 §18.25, "it" + "be" + focus +
+    that-clause. The parser then hangs the clause on the last noun of the
+    focus, so ``_is_it_cleft`` (which reads the word before "that") does not
+    see the cleft. Here the focus is the complement of "be" whose subject is
+    "it", the word before "that" belongs to it, and nothing of the focus
+    follows the that-clause. An indefinite or superlative focus, or an
+    indefinite noun right before the clause ("It is the difference between
+    a gospel that saves and a gospel that enslaves"), reads as an ordinary
+    relative clause and is kept, as in ``_is_it_cleft``."""
+    focus = relcl.head
+    # Up from the noun the clause hangs on, through the focus phrase only
+    # ("of"-phrases, coordination, apposition), never through a verb.
+    while focus.dep_ in {"pobj", "prep", "conj", "appos"} and focus.head.i != focus.i:
+        focus = focus.head
+    be = focus.head
+    if focus.dep_ not in {"attr", "prep", "npadvmod", "advmod"} or be.i == focus.i:
+        return False
+    if be.lower_ not in _BE_FORMS or not any(
+        c.dep_ in {"nsubj", "expl"} and c.lower_ in {"it", "'t", "\u2019t"} for c in be.children
+    ):
+        return False
+    if focus.dep_ == "prep" and t.dep_ in {"nsubj", "nsubjpass"}:
+        # After a phrase focus ("It was from the love of God that ...") the
+        # cleft's clause is complete, so "that" as a subject is a relative
+        # pronoun on the noun ("the love of God that saw no excellency").
+        return False
+    span = {x.i for x in focus.subtree}
+    clause = {x.i for x in t.head.subtree}
+    if focus.i > t.i or (t.i - 1) not in span:
+        return False
+    if any(i > t.i and i not in clause for i in span):
+        return False  # the focus goes on after the clause: a relative inside it
+    for word in (focus, relcl.head):
+        if word.lower_ in _INDEFINITE or word.tag_ == "JJS":
+            return False
+        if any(c.lower_ in _INDEFINITE or c.tag_ == "JJS" for c in word.children):
+            return False
+    return True
+
+
+def _no_gap_role(t, relcl) -> bool:
+    """The parser gave "that" no role a relative pronoun can fill in its
+    clause, and the clause has a subject of its own, so "that" is a
+    conjunction (Quirk et al. 1985 §17.15: a relative pronoun is subject,
+    object, complement or prepositional object of its clause; Biber et al.
+    1999 §8.2):
+      - "object" of a word that is no preposition ("the word that thou
+        mayest appear more learned": purpose "that", in order that);
+      - an adverb of its clause after a noun that is not one of time, place,
+        reason or manner (``_ADVERBIAL_RELATIVE_NOUNS``), where "that" cannot
+        stand for "when"/"where"/"why"/"how" ("what is man that Thou art
+        mindful of him"; "the day that he died" is kept)."""
+    if t.dep_ == "pobj":
+        if t.head.pos_ == "ADP" or t.head.tag_ in {"IN", "RP", "TO"}:
+            return False  # a stranded preposition ("this earth that I tread upon")
+        if any(
+            x.tag_ in {"IN", "RP"} and not any(c.dep_ in {"pobj", "pcomp"} for c in x.children)
+            for x in relcl.children
+            if x.i > t.i
+        ):
+            return False  # "the first thing that they were seeking after"
+        return any(c.i != t.i and c.dep_ in {"nsubj", "nsubjpass", "expl"} for c in relcl.children)
+    if t.dep_ in {"advmod", "npadvmod"}:
+        return relcl.head.lower_ not in _ADVERBIAL_RELATIVE_NOUNS
+    return False
+
+
+def _result_clause(t, relcl) -> bool:
+    """A result clause after "so ... " or "such ...", not a relative clause
+    (Quirk et al. 1985 §15.50; Biber et al. 1999 §10.2.6): "one of so happy a
+    character that God and man alike agree in their judgments about him",
+    "such a storm that we stayed indoors". The noun carries "so" (on its
+    adjective) or "such", the clause has a subject of its own and "that" is
+    not it ("so great a cause that moves us" stays a relative clause)."""
+    if t.dep_ in {"nsubj", "nsubjpass"}:
+        return False
+    noun = relcl.head
+    marked = any(c.lower_ == "such" for c in noun.children) or any(
+        c.dep_ == "amod" and any(g.lower_ == "so" for g in c.children) for c in noun.children
+    )
+    if not marked:
+        return False
+    return any(c.i != t.i and c.dep_ in {"nsubj", "nsubjpass", "expl"} for c in relcl.children)
+
+
+def _fills_no_gap(t) -> bool:
+    """A content clause, not a relative one: the clause verb already has its
+    own subject and either its own object or complement, or is passive (no
+    object slot), so "that"/"which" has no role to fill ("their purpose that,
+    in such cases, men may be held"). An object relative whose pronoun the
+    parser labelled a subject ("not one which she enjoyed") keeps its object
+    gap and is still counted."""
+    if t.dep_ in {"dobj", "pobj", "dative"} or not _other_subject(t):
+        return False
+    verb = t.head
+    return any(
+        c.i != t.i and (c.dep_ in _OBJECT_DEPS or c.dep_ in {"auxpass", "nsubjpass"})
+        for c in verb.children
+    )
+
+
+def _relative_spans(doc: TextDoc) -> tuple[list[Span], list[Span]]:
+    sp = doc.spacy_doc
+    if sp is None:
+        return [], []
+    text = doc.clean
+    that_spans: list[Span] = []
+    which_spans: list[Span] = []
+    for t in sp:
+        low = t.lower_
+        if low not in {"that", "which"} or t.tag_ != "WDT":
+            continue
+        if t.i == 0 or t.is_sent_start:
+            continue
+        prev = sp[t.i - 1]
+        if prev.tag_ in {"IN", "TO"} or prev.pos_ == "ADP":
+            continue  # "in which", "of that"
+        if prev.lower_ in {"so", "such", "now", "except", "provided", "given"}:
+            continue  # "so that", conjunctions
+        # The clause must be a relative clause on a noun (its verb is a relcl)
+        # in which "that"/"which" fills a gap: a subject or object role, never
+        # the clause marker a content clause has.
+        relcl = next((a for a in t.ancestors if a.dep_ == "relcl"), None)
+        if relcl is None or t.dep_ in _MARKER_DEPS:
+            continue
+        if t.dep_ not in {"nsubj", "nsubjpass"}:
+            noun = relcl.head.lower_  # tier5's pipeline has no lemmatizer
+            singular = {noun, noun.removesuffix("s"), noun.removesuffix("ies") + "y"}
+            if singular & _CONTENT_CLAUSE_NOUNS:
+                continue  # "the prayer that God might use ...": a content clause
+            if any(c.i != t.i and c.dep_ in {"dobj", "ccomp"} for c in t.head.children):
+                continue  # no gap left for "that" to fill (a cleft or content clause)
+        if _not_a_relative_pronoun(sp, t, relcl):
+            continue
+        if low == "which":
+            if _NONRESTRICTIVE_BEFORE.search(text[max(0, t.idx - 3) : t.idx]):
+                continue
+            which_spans.append((t.idx, t.idx + len(t.text)))
+        else:
+            that_spans.append((t.idx, t.idx + len(t.text)))
+    return that_spans, which_spans
+
+
+def that_which_spans(doc: TextDoc) -> list[Span]:
+    """Relative "that" spans in ``doc.clean`` (FEATURE_SET=3), the places
+    ``that_which_ratio`` counts against relative "which"."""
+    return _relative_spans(doc)[0]
+
+
+# Abbreviations (FEATURE_SET=3). The habit is the short form of a scholarly or
+# theological term: Latin reference words (cf., viz., e.g., i.e.), citation
+# words before a number (ch. 3, v. 16, vv. 3-5), NT / OT / LXX / MT / BFM, and
+# Bible book names cited with a chapter (Rom. 5:1, 1 Cor 13) as the SBL
+# Handbook of Style (2nd ed. 2014, §8.3) abbreviates them. A title ("Col.
+# Lloyd", "Rev. Smith"), a Roman numeral heading ("V."), a pet's name ("Tim")
+# or an ordinary word ("col", "pet") is not one. Full forms are counted as
+# whole words and only where the short form could stand in their place.
+_BOOKS = {
+    "Gen": "genesis", "Exod": "exodus", "Lev": "leviticus", "Num": "numbers",
+    "Deut": "deuteronomy", "Josh": "joshua", "Judg": "judges", "Sam": "samuel",
+    "Kgs": "kings", "Chr": "chronicles", "Neh": "nehemiah", "Esth": "esther",
+    "Ps": "psalm", "Pss": "psalms", "Prov": "proverbs", "Eccl": "ecclesiastes",
+    "Isa": "isaiah", "Jer": "jeremiah", "Lam": "lamentations", "Ezek": "ezekiel",
+    "Dan": "daniel", "Hos": "hosea", "Obad": "obadiah", "Mic": "micah",
+    "Hab": "habakkuk", "Zeph": "zephaniah", "Hag": "haggai", "Zech": "zechariah",
+    "Mal": "malachi", "Matt": "matthew", "Mt": "matthew", "Mk": "mark", "Lk": "luke",
+    "Jn": "john", "Rom": "romans", "Cor": "corinthians", "Gal": "galatians",
+    "Eph": "ephesians", "Phil": "philippians", "Col": "colossians",
+    "Thess": "thessalonians", "Tim": "timothy", "Tit": "titus", "Phlm": "philemon",
+    "Heb": "hebrews", "Jas": "james", "Pet": "peter", "Rev": "revelation",
+}  # fmt: skip
+#: Full book names that are also given names or ordinary words: counted only
+#: with chapter and verse ("James 2:14"), never with a bare number.
+_NAME_LIKE_BOOKS = frozenset(
+    {"numbers", "judges", "kings", "samuel", "esther", "daniel", "hosea", "micah",
+     "matthew", "mark", "luke", "john", "titus", "timothy", "james", "peter"}
+)  # fmt: skip
+_CHAPTER_NO = r"\s+(?:\d+(?:[:.]\d+)?|[ivxlc]+\.\s*\d)"  # 5, 5:1, i. 12
+_CHAPTER_VERSE = r"\s+\d+[:.]\d+"
+_SHORT_RES = (
+    # Latin reference words ("viz" and "cf" are no English word, so the
+    # period may be missing; "e.g." and "i.e." need their periods).
+    re.compile(r"(?<![\w.])(cf|viz)\b", re.IGNORECASE),
+    re.compile(r"(?<![\w.])(e\.g|i\.e)(?=\.)", re.IGNORECASE),
+    # Citation words before a number (or a lower-case Roman numeral after ch.).
+    re.compile(r"(?<![\w.])([Cc]hs?)\.(?=\s*(?:\d|[ivxlc]+\b))"),
+    re.compile(r"(?<![\w.])(vv?)\.(?=\s*\d)"),
+    # Testament and text abbreviations, capitals only.
+    # ("N.T. Wright" and "NT Wright" are a scholar's initials, not the term.)
+    re.compile(r"(?<![\w.])(NT|OT|LXX|MT|BFM)(?![\w.])(?!\s+Wright\b)"),
+    re.compile(r"(?<![\w.])(N\.T|O\.T)(?=\.)(?!\.\s*[A-Z][a-z])"),
+    # Bible books: "Rom. 5", or without a period only with chapter:verse.
+    re.compile(
+        r"(?<![\w.])(" + "|".join(sorted(_BOOKS, key=len, reverse=True)) + r")"
+        r"(?=\." + _CHAPTER_NO + r"|" + _CHAPTER_VERSE + r")"
+    ),
+)
+_FULL_RES = (
+    re.compile(r"\b(new testament|old testament|septuagint|masoretic text)\b", re.IGNORECASE),
+    re.compile(r"\b(baptist faith and message)\b", re.IGNORECASE),
+    re.compile(r"\b(for example|namely)\b", re.IGNORECASE),
+    re.compile(r"(?<=,\s)(that is)(?=,)", re.IGNORECASE),  # ", that is," = i.e.
+    re.compile(r"(?:^|(?<=[.;(]\s)|(?<=\())(compare)\b", re.IGNORECASE),  # imperative = cf.
+    # (not a "CHAPTER XII." heading: the short form is a citation word)
+    re.compile(r"\b([Cc]hapters?)(?=\s+(?:\d|[ivxlc]+\b))"),
+    re.compile(r"\b(verses?)(?=\s+\d)", re.IGNORECASE),
+    re.compile(
+        r"\b("
+        + "|".join(sorted(set(_BOOKS.values()) - _NAME_LIKE_BOOKS, key=len, reverse=True))
+        + r")(?="
+        + _CHAPTER_NO
+        + r")",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"\b(" + "|".join(sorted(_NAME_LIKE_BOOKS, key=len, reverse=True)) + r")"
+        r"(?=" + _CHAPTER_VERSE + r")",
+        re.IGNORECASE,
+    ),
+)
+
+
+def abbreviation_spans(doc: TextDoc) -> list[Span]:
+    """Short forms counted by ``abbreviation_tendency`` under FEATURE_SET=3,
+    as spans in ``doc.clean`` (the letters, without the closing period)."""
+    return sorted({m.span(1) for r in _SHORT_RES for m in r.finditer(doc.clean)})
+
+
+def _full_form_spans(doc: TextDoc) -> list[Span]:
+    return sorted({m.span(1) for r in _FULL_RES for m in r.finditer(doc.clean)})
+
+
+# ── FEATURE_SET=3: list style and citation formats ───────────────────────────
+#
+# list_marker_preference. Two ways to make a list (Biber et al. 1999, 8.3.1 on
+# enumerative linking adverbials; a formatted list is their layout
+# equivalent):
+# * formatted items: at least two lines of one style that start with a
+#   number ("1." "2)"), a letter ("a." "b)"), a roman numeral ("i." "ii)")
+#   or a bullet ("-" "*" a bullet sign);
+# * running-text enumeration: an ordinal that opens a sentence or a clause
+#   (after ";" or ":") and is followed by a comma or a dash ("First, ..."
+#   "Secondly, ..." "Finally, ..." "In the first place, ..."), counted only
+#   when the paper uses at least two different ones. So "the first time",
+#   "at first", "the second Monday" and "I finally finished" are not lists.
+# The value is the share of list items written in running text: 1 = always
+# "First, ... Second, ...", 0 = always formatted items. A paper with no list
+# has nothing to measure and keeps the old 0.0 (opportunity mask: count =
+# formatted + inline items, ``list_item_counts``).
+_LIST_STYLES = {
+    "numbered": re.compile(r"^[ \t]*\(?\d{1,2}[.)][ \t]+\S", re.MULTILINE),
+    "lettered": re.compile(r"^[ \t]*\(?[a-hA-H][.)][ \t]+\S", re.MULTILINE),
+    "roman": re.compile(r"^[ \t]*\(?(?:i|ii|iii|iv|v|vi|vii|viii|ix|x)[.)][ \t]+\S",
+                        re.MULTILINE | re.IGNORECASE),
+    "bullet": re.compile("^[ \\t]*[-*\u2022\u25aa\u25e6\u2023][ \\t]+\\S", re.MULTILINE),
+}  # fmt: skip
+_ORDINALS = (
+    "first", "firstly", "second", "secondly", "third", "thirdly", "fourth",
+    "fourthly", "fifth", "fifthly", "finally", "lastly", "in the first place",
+    "in the second place", "in the third place", "in the last place",
+)  # fmt: skip
+_ORDINAL_RE = re.compile(
+    "(?:^|(?<=[.!?;:])[\"'\u201d\u2019)]?\\s+)[\"'\u201c\u2018(]?("
+    + "|".join(o.replace(" ", r"\s+") for o in sorted(_ORDINALS, key=len, reverse=True))
+    + ")\\s*(?:,|\u2014|--|\u2013)",
+    re.IGNORECASE,
+)
+_ORDINAL_RANK = {
+    "first": 1, "firstly": 1, "in the first place": 1, "second": 2, "secondly": 2,
+    "in the second place": 2, "third": 3, "thirdly": 3, "in the third place": 3,
+    "fourth": 4, "fourthly": 4, "fifth": 5, "fifthly": 5, "finally": 9, "lastly": 9,
+    "in the last place": 9,
+}  # fmt: skip
+
+
+def inline_list_spans(doc: TextDoc) -> list[tuple[int, int]]:
+    """Running-text enumerators in ``doc.clean`` (see the note above): the
+    ordinal word or phrase, when the paper uses two different ranks."""
+    found = [
+        (m.span(1), _ORDINAL_RANK[" ".join(m.group(1).lower().split())])
+        for m in _ORDINAL_RE.finditer(doc.clean)
+    ]
+    if len({rank for _, rank in found}) < 2:
+        return []
+    return [span for span, _ in found]
+
+
+def list_item_counts(doc: TextDoc) -> tuple[int, int]:
+    """(formatted list items, running-text enumerators). A formatted style
+    counts only with two or more items of that style."""
+    formatted = 0
+    roman = len(_LIST_STYLES["roman"].findall(doc.raw))
+    for style, rx in _LIST_STYLES.items():
+        n = len(rx.findall(doc.raw))
+        if style == "lettered" and roman:
+            n = max(0, n - roman)  # "i." "v." "x." are read as roman numerals
+        if n >= 2:
+            formatted += n
+    return formatted, len(inline_list_spans(doc))
+
+
+# citation_style_consistency. A citation format is one way of pointing to a
+# source (Chicago Manual of Style 17th ed., notes-bibliography vs
+# author-date; Swales 1990, integral vs non-integral citation):
+# * parenthetical: "(Smith, 2019)", "(Smith 2019, 44)", and scripture in
+#   parentheses "(John 3:16)" (``preprocess`` counts these before it strips
+#   them: ``CitationData.paren_citation_count``);
+# * footnote: a note number after a word, superscript-style "word.12" (also
+#   counted by ``preprocess``: ``footnote_marker_count``) or in brackets
+#   "word.[1]", which stays in the prose;
+# * narrative author-year: "Smith (2019)", "Smith (2019, 44)";
+# * page only: "(p. 45)", or "(45)" right after a quotation;
+# * signal phrase: a person's name as the subject of a reporting verb
+#   ("Calvin argues", "as Barth notes"; the academic reporting verbs of
+#   Hyland 1999, not "says" / "said", which report speech in a story); the
+#   name must be tagged a proper noun, so "This suggests", "It suggests",
+#   "Small states" are not citations;
+# * ibid. / idem / op. cit. / loc. cit.;
+# * a bare scripture reference: "John 3:16", "Rom. 5:8".
+# The value is the share of citations in the most used format: 1 = one
+# format throughout, lower = a mix. Under ``MIN_CITATIONS`` citations there
+# is nothing to measure and the old 0.0 is kept (opportunity mask: count =
+# total citations, floor ``MIN_CITATIONS``). Without ``citation_data`` (the
+# caller did not pass ``preprocess``'s data) the two stripped formats cannot
+# be seen and only the other five are counted.
+MIN_CITATIONS = 3
+_NARRATIVE_YEAR = re.compile(
+    r"\b[A-Z][A-Za-z'\u2019\-]+(?:\s+(?:and|&)\s+[A-Z][A-Za-z'\u2019\-]+|\s+et\s+al\.)?"
+    r"\s+\((?:1[5-9]|20)\d\d[a-z]?(?:[,:]\s*(?:pp?\.\s*)?\d+(?:[-\u2013]\d+)?)?\)"
+)
+_PAGE_ONLY = re.compile(
+    r"\(pp?\.\s*\d{1,4}(?:[-\u2013]\d{1,4})?\)|(?<=[\"\u201d])\s*\(\d{1,4}(?:[-\u2013]\d{1,4})?\)"
+)
+_BRACKET_NOTE = re.compile(r"(?<=[A-Za-z.,;:!?\"\u201d\u2019])\[\d{1,3}\]")
+_IBID = re.compile(r"\b(?:ibid|idem)\b\.?|\b(?:op|loc)\.\s*cit\.", re.IGNORECASE)
+_REPORTING = (
+    "argues|argued|writes|wrote|notes|noted|observes|observed|claims|claimed|contends|"
+    "contended|suggests|suggested|maintains|maintained|insists|insisted|states|stated|"
+    "remarks|remarked|asserts|asserted|explains|explained|concludes"
+)
+_SIGNAL = re.compile(
+    r"\b([A-Z][a-z\u00e0-\u00ff]+(?:'s)?)\s+(?:(?:also|rightly|famously|similarly)\s+)?(?:"
+    + _REPORTING
+    + r")\b"
+)
+#: Capitalised words that open a sentence before a reporting verb without
+#: naming a source.
+_NOT_A_NAME = frozenset(
+    "this it he she they that these those which one the a an small some many most "
+    "all who what there here such each every another other others someone everyone "
+    "nobody scripture history experience reason tradition".split()
+)
+
+
+def _signal_spans(doc: TextDoc) -> list[tuple[int, int]]:
+    toks = None
+    sp = doc.spacy_doc
+    if sp is not None:
+        toks = {t.idx: t for t in sp}
+    out = []
+    for m in _SIGNAL.finditer(doc.clean):
+        name = m.group(1)
+        if name.lower().removesuffix("'s") in _NOT_A_NAME:
+            continue
+        if toks is not None:
+            tok = toks.get(m.start(1))
+            if tok is None or tok.pos_ != "PROPN":
+                continue
+        out.append(m.span())
+    return out
+
+
+def citation_format_counts(doc: TextDoc, citation_data=None) -> dict[str, int]:
+    """{format: citations in that format} (see the note above)."""
+    from .tier3 import _SCRIPTURE_REF
+
+    text = doc.clean
+    counts = {
+        "narrative_year": len(_NARRATIVE_YEAR.findall(text)),
+        "page_only": len(_PAGE_ONLY.findall(text)),
+        "footnote": len(_BRACKET_NOTE.findall(text)),
+        "signal_phrase": len(_signal_spans(doc)),
+        "ibid": len(_IBID.findall(text)),
+        "scripture": len(_SCRIPTURE_REF.findall(text)),
+        "parenthetical": 0,
+    }
+    if citation_data is not None:
+        counts["parenthetical"] = int(citation_data.paren_citation_count)
+        counts["footnote"] += int(citation_data.footnote_marker_count)
+    return counts
+
+
+def citation_style_share(counts: dict[str, int]) -> float:
+    """Share of citations in the most used format; 0.0 under MIN_CITATIONS."""
+    total = sum(counts.values())
+    if total < MIN_CITATIONS:
+        return 0.0
+    return max(counts.values()) / total
+
+
 # ── Public extraction function ───────────────────────────────────────────────
 
 
-def extract_tier6(doc: TextDoc) -> dict[str, float]:
+def extract_tier6(doc: TextDoc, citation_data=None) -> dict[str, float]:
+    """``citation_data`` (``preprocess``'s, taken before in-text citations are
+    stripped) is read only under FEATURE_SET=3, by citation_style_consistency."""
     return {
         "contraction_rate": contraction_rate(doc),
         "sentence_initial_conjunction_rate": sentence_initial_conjunction_rate(doc),
         "that_which_ratio": that_which_ratio(doc),
-        "citation_style_consistency": citation_style_consistency(doc),
+        "citation_style_consistency": citation_style_consistency(doc, citation_data),
         "list_marker_preference": list_marker_preference(doc),
         "abbreviation_tendency": abbreviation_tendency(doc),
     }

@@ -91,6 +91,14 @@ class BaselineSample:
     # missing, means unstamped (stored before stamps existed; taken as each
     # rule set's UNSTAMPED_RULES_VERSION). Read only by original/measurement.py.
     extra_vector_rules: dict[str, int | str] | None = None
+    # The habits each FEATURE_SET=3 measurement in ``extra_vectors`` found
+    # nothing to measure in (fewer opportunities than their floor,
+    # features/opportunity.py), as sorted feature codes, keyed the same way.
+    # Their stored value is only the bounds midpoint, so scoring leaves them
+    # out of that habit's past-paper mean and spread (original/measurement.py).
+    # An fs3 measurement without its entry is served as missing. None for
+    # every other measurement and every sample stored before this existed.
+    extra_unmeasured: dict[str, list[str]] | None = None
 
     # ── A teacher's own choice of parts (additive: None for every sample
     # with no choice made). ``{"exclude_ranges": [[start, end], ...],
@@ -181,6 +189,15 @@ class StudentState:
     # next week should still trigger rebaseline). Underscore prefix matches
     # the convention used for cached values; check_drift mutates it.
     _consecutive_drift_count: int = field(default=0, repr=False)
+
+    # FEATURE_SET=3 only (original/measurement.py ``_view``): shape
+    # (len(samples), D), True where that past paper gave the habit nothing to
+    # measure. The view has already put the measured papers' weighted mean in
+    # those places, so the mean and the density matrix see no difference;
+    # this lets the spread (``baseline_std``, ``active_feature_mask``) be
+    # taken over the measured papers only. None everywhere else, which is
+    # bit-for-bit the behaviour before it existed.
+    _unmeasured_rows: np.ndarray | None = field(default=None, repr=False)
 
     # ── Mutation ─────────────────────────────────────────────────────────────
 
@@ -323,7 +340,29 @@ class StudentState:
             return np.full(FEATURE_DIM, 0.15)  # flat uncertainty prior
         V = np.stack([s.vector for s in contributing])
         adaptive_floor = max(0.005, 0.15 / math.sqrt(N))
-        return np.maximum(V.std(axis=0), adaptive_floor)
+        std = np.maximum(V.std(axis=0), adaptive_floor)
+        if self._unmeasured_rows is None:
+            return std
+        # FEATURE_SET=3: a habit some past papers did not measure takes its
+        # spread, and its floor, from the papers that did; with fewer than two
+        # it gets the flat prior, as a whole baseline of one paper does.
+        spread, n = self._measured_spread(V)
+        partial = n < N
+        floor = np.maximum(0.005, 0.15 / np.sqrt(np.maximum(n, 1)))
+        measured_std = np.where(n < 2, 0.15, np.maximum(spread, floor))
+        return np.where(partial, measured_std, std)
+
+    def _measured_spread(self, V: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        """(standard deviation over the measured contributing papers, how many
+        there are), per feature, for ``V`` = the contributing papers' vectors.
+        Only called when ``_unmeasured_rows`` is set."""
+        rows = self._unmeasured_rows[[i for i, s in enumerate(self.samples) if s.auth_weight > 0]]
+        measured = ~rows
+        n = measured.sum(axis=0)
+        safe = np.maximum(n, 1)
+        mean = np.where(measured, V, 0.0).sum(axis=0) / safe
+        var = np.where(measured, (V - mean) ** 2, 0.0).sum(axis=0) / safe
+        return np.sqrt(var), n
 
     @property
     def active_feature_mask(self) -> np.ndarray:
@@ -369,7 +408,13 @@ class StudentState:
         # is well below the adaptive sigma floor (min ~0.005 for large N) but
         # above float rounding noise.  Examples caught: that_which_ratio=1.0 for
         # all samples, source_integration_style=0.0, arc_resolution_score=0.51.
-        constant_value = V.std(axis=0) < 0.008
+        spread = V.std(axis=0)
+        if self._unmeasured_rows is not None:
+            # FEATURE_SET=3: over the papers that measured the habit (one or
+            # none of them reads 0, so the habit is left out).
+            measured_spread, n = self._measured_spread(V)
+            spread = np.where(n < len(contributing), measured_spread, spread)
+        constant_value = spread < 0.008
 
         return ~(stuck_at_neutral | zero_frequency | constant_value) & compared
 

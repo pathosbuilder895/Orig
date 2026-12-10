@@ -227,3 +227,18 @@ def test_renamed_habits_read_what_they_measure():
     for code in ("adjective_rate", "adverb_rate"):
         assert "token" not in display_info(code)["unit"]
         assert display_info(code)["unit"].endswith("per 100 words and punctuation marks")
+
+
+def test_under_fs3_the_fs3_opportunity_registry_decides():
+    from original.features import feature_flags as ff
+    from original.features import opportunity
+
+    text = (
+        "The town should keep its games. People like them, and nobody is hurt. "
+        "Take a simple case. A child plays a game after school and goes home."
+    )
+    with ff.measuring("fs3"):
+        expected = opportunity.below_floor(opportunity.opportunity_counts(text))
+        assert ntm.unmeasured_codes(text) == expected
+        # The fs3 registry is the one in force, not the v1 rules kept in NEEDS.
+        assert "filler_hedge_cluster_rate" in expected

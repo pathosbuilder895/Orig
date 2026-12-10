@@ -217,6 +217,9 @@ async def import_canvas_baseline(student_id: str, req: dict | None = None, reque
                 extra_vectors = await anyio.to_thread.run_sync(
                     _measurement.extra_vectors_at_upload, text
                 )
+                extra_unmeasured = await anyio.to_thread.run_sync(
+                    _measurement.unmeasured_at_upload, text, extra_vectors
+                )
                 sample = BaselineSample(
                     text=text,
                     vector=vec,
@@ -229,6 +232,7 @@ async def import_canvas_baseline(student_id: str, req: dict | None = None, reque
                     word_count=len(text.split()),
                     extra_vectors=extra_vectors,
                     extra_vector_rules=_measurement.rules_stamps(extra_vectors),
+                    extra_unmeasured=extra_unmeasured,
                 )
                 sample.text_hash = digest  # type: ignore[attr-defined]
                 if AUTH_WEIGHTS[provenance] > 0:

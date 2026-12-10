@@ -758,6 +758,8 @@ UNIT_OFF_ARMS: dict[str, dict[str, Any]] = {
     "authentic_fidelities": {"authentic_fidelities": None},
     "genre_stats": {"genre_stats": None},
     "tuned_action_thresholds": {"tuned_action_thresholds": None},
+    # Not an env flag: the measurement the score route used (plan.used).
+    "measurement": {"measurement": "v1"},
 }
 
 
@@ -1300,6 +1302,7 @@ API_ON_ARMS: dict[str, tuple[dict[str, str], dict[str, str], set[str] | None, st
     # moved any score would fail). With every past paper measured the new way
     # the score does move: tests/test_versioned_measurements.py.
     "FEATURE_SET=2": ({}, {"FEATURE_SET": "2"}, _MEASUREMENT_STAMP_PATHS, ""),
+    "FEATURE_SET=3": ({}, {"FEATURE_SET": "3"}, _MEASUREMENT_STAMP_PATHS, ""),
     "MATTER_SPLITTER_ENABLED=1": (
         {},
         {"MATTER_SPLITTER_ENABLED": "1"},
@@ -1337,6 +1340,7 @@ _EXACT_API_ON_ARMS = frozenset(
     {
         "NULL_MODEL=impostor",
         "FEATURE_SET=2",
+        "FEATURE_SET=3",
         "MATTER_SPLITTER_ENABLED=1",
         "PARAGRAPH_BREAKS_ENABLED=1",
     }

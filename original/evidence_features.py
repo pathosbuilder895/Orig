@@ -32,6 +32,7 @@ from functools import cache, lru_cache
 from typing import Any
 
 from .constants import TIER17_CODES, TIER18_CODES
+from .features import feature_flags as _ff
 from .features.baseline_scope import NOT_COMPUTED_FOR_BASELINES
 
 _OFF_KEYSTROKE = (
@@ -501,13 +502,97 @@ _COMPARISON_TEXT: dict[str, str] = {
 }
 
 
-@lru_cache(maxsize=1)
-def feature_info() -> dict[str, dict[str, str | None]]:
-    """``code -> {"description", "unit", "kind"}`` for every code in the vector.
+# ── FEATURE_SET=3: the habits renamed to what they count (2026-12-08) ──────
+# Under fs3 (``feature_flags.text_v3()``) these habits measure something other
+# than their v1 text says, so they get their own description and unit (and,
+# in ``explainer.FEATURE_PLAIN_NAMES_V3``, their own name). v1 and
+# FEATURE_SET=2 read the tables above unchanged.
+_MEASURED_V3: dict[str, tuple[str, str | None]] = {
+    "theological_register_score": (
+        "Theology words per 100 words: each use of a word or phrase from a standard "
+        "glossary of Christian theological terms (Grenz, Guretzki & Nordling 1999), minus "
+        "words with a common everyday sense, per word, divided by 0.15 and capped at 1 "
+        "(15 or more per 100 words). It is topic vocabulary: it moves with the subject of "
+        "the assignment.",
+        "extractor score (theology words per word ÷ 0.15, capped at 1)",
+    ),
+    "perplexity_proxy": (
+        "How rare the words are, scored against a bundled list of the 200 most common "
+        "English words: each listed word scores its rarity in that list (−log₂ of its "
+        "share, about 2.3 for “the” up to 10.5), every word not on the list scores 15, and "
+        "the value is the average. So it rises mainly with the share of words outside "
+        "those 200; it is not a language-model perplexity.",
+        "bits per word",
+    ),
+    "article_omission_rate": (
+        "Of the singular nouns that could take an article (a, an, the), the share used "
+        "with no article or other determiner (this, my, some, a number …), from the spaCy "
+        "parse. Plural nouns, names, mass and abstract nouns (water, justice), nouns "
+        "modifying another noun and fixed phrases (at night, in fact) are left out, since "
+        "they are correct without one. 0 when fewer than 10 such nouns.",
+        None,
+    ),
+    "semantic_field_concentration": (
+        "How often the same main nouns come back: the chance that two noun uses picked at "
+        "random are the same noun (Simpson's index over the paper's common nouns in "
+        "dictionary form, Simpson 1949). Higher means the paper keeps returning to a few "
+        "nouns; near 0 means a new noun almost every time. 0.5 (nothing to measure) under "
+        "20 nouns.",
+        None,
+    ),
+    "structural_centrist_penalty": (
+        "Share of sentences that signal an argument step: each sentence is tagged as a "
+        "question, a contrast (but, however …), a conclusion (therefore, as a result …), "
+        "evidence (for example, a quotation, a scripture reference …) or a claim (I think, "
+        "should, must …) by its cue words, and this is the share with any of these. 0.5 "
+        "(nothing to measure) under 10 sentences.",
+        None,
+    ),
+    "pronoun_ambiguity_rate": (
+        "Of the third-person pronouns (he, him, his, she, her, hers, it, its, they, them, "
+        "their, theirs), the share for which two or more different nouns that agree with it "
+        "appear earlier in the same sentence or in the sentence before: plural nouns for "
+        "they, singular non-person nouns for it, and for he or she a singular person noun "
+        "or name (not one known to be the other gender). It counts possible earlier nouns, "
+        "not whether a reader would be confused. A dummy “it” (it is clear that) is left "
+        "out. 0.5 with no such pronouns.",
+        None,
+    ),
+    # owner decision 2026-12-10
+    "source_integration_style": (
+        "Share of sentences that quote or name a source: a named person or work brought in "
+        "(“Aristotle observes”, “according to Dr. Pickering”), a quotation with its speaker "
+        "named, or a scripture reference given with the words quoted or in parentheses. "
+        "Unnamed critics, a bare reference line and the characters talking in a story are "
+        "not sources. 0 when nothing is quoted or cited. It counts how often sources are "
+        "brought in, not what the writer does with them afterwards.",
+        None,
+    ),
+}
+_COMPARISON_TEXT_V3: dict[str, str] = {
+    "argument_sequence_likelihood": (
+        "How alike this paper's mix of argument steps (question, contrast, conclusion, "
+        "evidence, claim, none) is to the past papers' mix: 1 minus the Jensen-Shannon "
+        "divergence of the two sets of shares. The order of the steps is not measured."
+    ),
+}
 
-    Cached: callers must not mutate the result."""
+
+def feature_info() -> dict[str, dict[str, str | None]]:
+    """``code -> {"description", "unit", "kind"}`` for every code in the vector,
+    for the measurement in force (FEATURE_SET=3 has its own text for the
+    habits in ``_MEASURED_V3``).
+
+    Cached per measurement: callers must not mutate the result."""
+    return _feature_info(_ff.text_v3())
+
+
+@lru_cache(maxsize=2)
+def _feature_info(v3: bool) -> dict[str, dict[str, str | None]]:
+    measured = {**_MEASURED, **_MEASURED_V3} if v3 else _MEASURED
+    comparison = {**_COMPARISON_TEXT, **_COMPARISON_TEXT_V3} if v3 else _COMPARISON_TEXT
     out: dict[str, dict[str, str | None]] = {}
-    for code, (description, unit) in _MEASURED.items():
+    for code, (description, unit) in measured.items():
         out[code] = {"description": description, "unit": unit, "kind": "measured"}
     for code in TIER17_CODES:
         out[code] = {"description": _OFF_KEYSTROKE, "unit": None, "kind": "off"}
@@ -515,7 +600,7 @@ def feature_info() -> dict[str, dict[str, str | None]]:
         out[code] = {"description": _OFF_UNIFORMITY, "unit": None, "kind": "off"}
     for code in NOT_COMPUTED_FOR_BASELINES:
         out[code] = {
-            "description": _COMPARISON_TEXT[code] + _NOT_COMPARED,
+            "description": comparison[code] + _NOT_COMPARED,
             "unit": None,
             "kind": "not_compared",
         }
@@ -702,20 +787,57 @@ _NEUTRAL = frozenset(
 )
 
 
-@cache
+#: FEATURE_SET=3 display for the renamed habits (see ``_MEASURED_V3``): the
+#: two that became true shares of the paper's own items read as percents, and
+#: the noun habit is a variety of the whole paper, not a comparison of parts.
+_PERCENT_V3: dict[str, str] = {
+    "article_omission_rate": "of singular nouns",
+    "structural_centrist_penalty": "of sentences",
+    "pronoun_ambiguity_rate": "of he, she, it and they pronouns",
+    "source_integration_style": "of sentences",
+}
+_UNIT_V3: dict[str, tuple[str, float | None, float | None]] = {
+    "theological_register_score": ("theology words per 100 words", 15.0, 1.0),
+}
+_WHOLE_PAPER_V3: dict[str, str | None] = {
+    "semantic_field_concentration": _VARIETY,
+    "structural_centrist_penalty": None,  # a share of sentences, not a whole-paper pattern
+}
+#: A share shown as a percent that returns 0.5 when there is nothing to count
+#: under FEATURE_SET=3 (the noun habit's 0.5 is never shown as a percent).
+_NEUTRAL_V3 = frozenset({"structural_centrist_penalty"})
+
+
+def whole_paper_note(code: str) -> str | None:
+    """``WHOLE_PAPER``'s sentence for ``code`` under the measurement in force."""
+    if _ff.text_v3() and code in _WHOLE_PAPER_V3:
+        return _WHOLE_PAPER_V3[code]
+    return WHOLE_PAPER.get(code)
+
+
 def display_info(code: str) -> dict[str, Any]:
-    """How the pages show ``code``'s number (see the table notes above).
+    """How the pages show ``code``'s number (see the table notes above), for
+    the measurement in force.
 
-    Cached: callers must not mutate the result."""
-    from .constants import NORM_BOUNDS
+    Cached per measurement: callers must not mutate the result."""
+    return _display_info(code, _ff.text_v3())
 
-    out: dict[str, Any] = {"engine_is_raw": tuple(NORM_BOUNDS.get(code, ())) == (0.0, 1.0)}
+
+@cache
+def _display_info(code: str, v3: bool) -> dict[str, Any]:
+    from .features.norm_v3 import bounds_for
+
+    percent = {**_PERCENT, **_PERCENT_V3} if v3 else _PERCENT
+    units = {**_UNIT, **_UNIT_V3} if v3 else _UNIT
+    whole = {**WHOLE_PAPER, **_WHOLE_PAPER_V3} if v3 else WHOLE_PAPER
+    neutral = _NEUTRAL | _NEUTRAL_V3 if v3 else _NEUTRAL
+    out: dict[str, Any] = {"engine_is_raw": tuple(bounds_for(code, v3) or ()) == (0.0, 1.0)}
     if code in HIDDEN_CODES:
         out["style"] = "hidden"
-    elif code in _PERCENT:
-        out.update(style="percent", of=_PERCENT[code])
-    elif code in _UNIT:
-        unit, scale, cap = _UNIT[code]
+    elif code in percent:
+        out.update(style="percent", of=percent[code])
+    elif code in units:
+        unit, scale, cap = units[code]
         out.update(style="unit", unit=unit)
         if scale is not None:
             out.update(scale=scale, cap=cap)
@@ -723,8 +845,8 @@ def display_info(code: str) -> dict[str, Any]:
         out.update(style="category", labels=dict(_CATEGORY[code]))
     else:
         out["style"] = "compare"
-    if code in WHOLE_PAPER:
-        out["whole_paper"] = WHOLE_PAPER[code]
-    if code in _NEUTRAL:
+    if whole.get(code):
+        out["whole_paper"] = whole[code]
+    if code in neutral:
         out["neutral"] = _NEUTRAL_WORDS
     return out

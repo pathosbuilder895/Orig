@@ -32,10 +32,13 @@ semantic_centroid_proximity (comparison):
 from __future__ import annotations
 
 import logging
+import math
+from collections import Counter
 from typing import Any
 
 import numpy as np
 
+from . import feature_flags as _ff
 from .tier1 import TextDoc
 
 log = logging.getLogger(__name__)
@@ -143,6 +146,8 @@ def extract_tier10_standalone(doc: TextDoc) -> dict[str, float]:
     Normalisation: typical prose variance ≈ 0.01–0.08;
     clip(Var / 0.1, 0, 1) maps this to [0.1, 0.8] with headroom at both ends.
     """
+    if _ff.text_v3():
+        return {"semantic_field_dispersion": _semantic_spread_v3(doc)}
     embs = _encode_sentences(doc)
     if embs is None or len(embs) < 3:
         return {"semantic_field_dispersion": 0.5}
@@ -155,6 +160,77 @@ def extract_tier10_standalone(doc: TextDoc) -> dict[str, float]:
     variance = float(np.var(dists))
     dispersion = float(np.clip(variance / 0.1, 0.0, 1.0))
     return {"semantic_field_dispersion": dispersion}
+
+
+# ── FEATURE_SET=3: how far the sentences range ───────────────────────────────
+#
+# semantic_field_dispersion under FEATURE_SET=3: the mean distance of the
+# sentences from their centre. Each sentence is a vector of its content
+# words (nouns, names, verbs, adjectives, by lemma; no stop words, which made
+# the old number track "the", "is", "in"), weighted by TF-IDF over the
+# paper's own sentences (Salton, Wong & Yang 1975; sublinear term counts); the
+# value is the mean of 1 - cosine(sentence, centroid), taken in runs of
+# ``SPREAD_WINDOW`` neighbouring sentences (a new run every ``SPREAD_STEP``)
+# and averaged, because over a whole paper the distance from one centroid
+# grows with the number of sentences (Spearman 0.64 with word count on the
+# dev papers, 0.38 within authors; in runs of ten, 0.43 and 0.09). High =
+# the sentences spread over many different words (topics); low = they keep
+# to the same words. It is the MEAN distance, not the variance of distances as before
+# (which read six unrelated sentences as less spread than six about one dog).
+# Word overlap only: synonyms count as different words, because no meaning
+# model is available here (sentence-transformers is not installed on the
+# pilot). No reading (0.5) under ``MIN_SPREAD_SENTENCES`` sentences with
+# content words.
+MIN_SPREAD_SENTENCES = 3
+SPREAD_WINDOW = 10
+SPREAD_STEP = 5
+
+
+def sentence_content_bags(doc: TextDoc) -> list[Counter]:
+    """Content-word lemma counts of each sentence that has any."""
+    from .tier2 import _CONTENT_POS, _LIGHT_VERBS, _lemma, _sentence_spans
+
+    bags = []
+    for span in _sentence_spans(doc):
+        if span is None:
+            continue
+        bag = Counter(
+            _lemma(t)
+            for t in span
+            if t.pos_ in _CONTENT_POS and t.is_alpha and not t.is_stop and len(t) > 1
+        )
+        for light in _LIGHT_VERBS:
+            bag.pop(light, None)
+        if bag:
+            bags.append(bag)
+    return bags
+
+
+def _semantic_spread_v3(doc: TextDoc) -> float:
+    if doc.spacy_doc is None:
+        return 0.5
+    bags = sentence_content_bags(doc)
+    if len(bags) < MIN_SPREAD_SENTENCES:
+        return 0.5
+    vocab = {w: i for i, w in enumerate(sorted({w for b in bags for w in b}))}
+    df = Counter(w for b in bags for w in b)
+    n = len(bags)
+    m = np.zeros((n, len(vocab)))
+    for r, bag in enumerate(bags):
+        for w, c in bag.items():
+            m[r, vocab[w]] = (1.0 + math.log(c)) * (math.log((1 + n) / (1 + df[w])) + 1.0)
+    m /= np.linalg.norm(m, axis=1, keepdims=True)
+    spreads = []
+    for start in range(0, max(1, n - SPREAD_WINDOW + 1), SPREAD_STEP):
+        window = m[start : start + SPREAD_WINDOW]
+        centroid = window.mean(axis=0)
+        norm = float(np.linalg.norm(centroid))
+        if norm == 0.0:  # pragma: no cover - rows are non-negative unit vectors
+            continue
+        spreads.append(float(np.mean(1.0 - window @ (centroid / norm))))
+    if not spreads:  # pragma: no cover - see above
+        return 0.5
+    return float(np.clip(np.mean(spreads), 0.0, 1.0))
 
 
 # ── Profile extraction (for comparison at scoring time) ──────────────────────

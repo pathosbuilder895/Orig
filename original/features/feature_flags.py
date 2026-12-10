@@ -9,7 +9,13 @@ score is byte-for-byte what it was before they existed
     hedging (Hyland 2005 list, word-class aware), modal verbs (tagged modals
     only, so "May 2026" is not a modal), confident-statement words (whole-word
     phrases, no double counts) and linking words (position rules for "so",
-    "then", "first", "that is"). Any other value means ``1``.
+    "then", "first", "that is"). ``3`` is everything ``2`` does plus the
+    corrected text handling of ``features/text_rules.py`` (scripture
+    references and large numbers kept whole, one word per contraction
+    whichever apostrophe is typed, sentence breaks after a closing quote or
+    bracket, headings and common abbreviations kept out of sentences); its
+    rules are versioned (``text_rules.RULES_VERSION``). Any other value means
+    ``1``.
 
 ``MATTER_SPLITTER_ENABLED`` (default off)
     On: ``features/matter.py`` sets aside the title page, the heading block,
@@ -69,6 +75,11 @@ MEASUREMENTS: dict[str, tuple[int, bool, bool]] = {
     "fs2+para": (2, False, True),
     "matter+para": (1, True, True),
     "fs2+matter+para": (2, True, True),
+    # FEATURE_SET=3: fs2 plus the corrected text handling (features/text_rules.py).
+    "fs3": (3, False, False),
+    "fs3+matter": (3, True, False),
+    "fs3+para": (3, False, True),
+    "fs3+matter+para": (3, True, True),
 }
 _ID_OF = {key: mid for mid, key in MEASUREMENTS.items()}
 
@@ -80,8 +91,11 @@ _OVERRIDE: ContextVar[tuple[int, bool, bool] | None] = ContextVar(
 )
 
 
+_FEATURE_SETS = {"2": 2, "3": 3}
+
+
 def _env_feature_set() -> int:
-    return 2 if os.environ.get("FEATURE_SET", "1").strip() == "2" else 1
+    return _FEATURE_SETS.get(os.environ.get("FEATURE_SET", "1").strip(), 1)
 
 
 def _env_matter() -> bool:
@@ -93,7 +107,8 @@ def _env_para() -> bool:
 
 
 def feature_set() -> int:
-    """2 only when FEATURE_SET is exactly "2" (spaces ignored); otherwise 1.
+    """2 or 3 only when FEATURE_SET is exactly "2" or "3" (spaces ignored);
+    otherwise 1.
     Inside ``measuring()``, the measurement named there."""
     override = _OVERRIDE.get()
     return override[0] if override is not None else _env_feature_set()
@@ -101,6 +116,11 @@ def feature_set() -> int:
 
 def lexicon_v2() -> bool:
     return feature_set() >= 2
+
+
+def text_v3() -> bool:
+    """The corrected text handling (features/text_rules.py): FEATURE_SET=3."""
+    return feature_set() >= 3
 
 
 def matter_splitter_enabled() -> bool:
@@ -145,11 +165,34 @@ def measuring(measurement: str) -> Iterator[None]:
         _OVERRIDE.reset(token)
 
 
+@contextmanager
+def without_text_v3() -> Iterator[None]:
+    """Use the old text handling inside this block, every other switch as it
+    is. For readings fitted on the old rules that are not a measurement (the
+    genre label: its rules and model were built on the old word and sentence
+    split, and the label is stored with the paper). Outside FEATURE_SET=3 it
+    changes nothing."""
+    fs, matter, para = _state()
+    if fs < 3:
+        yield
+        return
+    token = _OVERRIDE.set((2, matter, para))
+    try:
+        yield
+    finally:
+        _OVERRIDE.reset(token)
+
+
 def set_measurement(measurement: str) -> None:
     """Measure as ``measurement`` for the rest of the current context. For a
     caller that already runs in its own copied context (the score routes run
     in ``contextvars.copy_context().run``); elsewhere use ``measuring()``."""
     _OVERRIDE.set(MEASUREMENTS[measurement])
+
+
+def is_text_v3(measurement: str) -> bool:
+    """Is ``measurement`` a FEATURE_SET=3 id ("fs3", "fs3+matter", ...)?"""
+    return MEASUREMENTS.get(measurement, (1, False, False))[0] >= 3
 
 
 def upload_also_measure() -> str | None:

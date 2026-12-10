@@ -1,0 +1,291 @@
+[
+ {
+  "code": "additive_ratio",
+  "drawn": 31,
+  "right": 27,
+  "wrong": 3,
+  "unsure": 0,
+  "split": 1,
+  "unlabelled": 0,
+  "rate": 0.9,
+  "interval": [
+   0.744,
+   0.965
+  ],
+  "verdict": "pass",
+  "wrong_examples": [
+   "Hence, too, apparently, the Latin word vilis and our vile; [[also]] villain.",
+   "When, [[in addition]] to these phenomena of inspiration, we take religious mysticism into the account, when we recall the striking and sudden unifications of a discordant self which we saw in conversion, and when we review the extravagant ob...",
+   "Moreover the sense of renovation, safety, cleanness, rightness, can be so marvelous and jubilant [[as well]] to warrant one’s belief in a radically new substantial nature."
+  ]
+ },
+ {
+  "code": "adversative_ratio",
+  "drawn": 40,
+  "right": 36,
+  "wrong": 3,
+  "unsure": 0,
+  "split": 1,
+  "unlabelled": 0,
+  "rate": 0.9230769230769231,
+  "interval": [
+   0.797,
+   0.973
+  ],
+  "verdict": "pass",
+  "wrong_examples": [
+   "And [[while]] I opened my heart to admit \"how eloquently he spake,\" there also entered \"how truly he spake\"; but this by degrees.",
+   "The flourishing state of the kingdom of Judah, [[while]] they had strong rods for the sceptres of them that bare rule, is taken notice of in our context: \"Her stature was exalted among the thick branches, and she appeared in her height with the multitude of her branches.\"",
+   "For since men become happy by the acquisition of happiness, [[while]] happiness is very Godship, it is manifest that they become happy by the acquisition of Godship."
+  ]
+ },
+ {
+  "code": "appeal_to_authority_density",
+  "drawn": 14,
+  "right": 12,
+  "wrong": 2,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.8571428571428571,
+  "interval": [
+   0.601,
+   0.96
+  ],
+  "verdict": "too few",
+  "wrong_examples": [
+   "Again, thou didst [[say]] that the very form of good was the essence both of God and of happiness, and didst teach that the absolute One was the absolute good which was sought by universal nature.",
+   "Thou didst [[maintain]], also, that God rules the universe by the governance of goodness, that all things obey Him willingly, and that evil has no existence in nature."
+  ]
+ },
+ {
+  "code": "assertion_density",
+  "drawn": 40,
+  "right": 34,
+  "wrong": 5,
+  "unsure": 0,
+  "split": 1,
+  "unlabelled": 0,
+  "rate": 0.8717948717948718,
+  "interval": [
+   0.733,
+   0.944
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "I have endeavored, according to my best ability, to search the word of God, with regard to the distinguishing notes of true piety, those by which persons might best discover their state, and most surely and [[clearly]] judge of themselves.",
+   "Thou makest it to think rightly in every matter, and in every matter to give Thee praise; neither can anything please long without Thee but if it would be pleasant and of sweet savour, Thy grace [[must]] be there, and it is Thy wisdom which must give unto it a sweet savour.",
+   "If people must be allowed, in whatever concerns only themselves, to act as seems best to themselves at their own peril, they [[must]] equally be free to consult with one another about what is fit to be so done; to exchange opinions, and give and receive suggestions."
+  ]
+ },
+ {
+  "code": "comma_splice_rate",
+  "drawn": 12,
+  "right": 10,
+  "wrong": 1,
+  "unsure": 0,
+  "split": 1,
+  "unlabelled": 0,
+  "rate": 0.9090909090909091,
+  "interval": [
+   0.623,
+   0.984
+  ],
+  "verdict": "too few",
+  "wrong_examples": [
+   "[[For howsoever I may have contrived for my peace, my life cannot go on without strife and trouble.]]"
+  ]
+ },
+ {
+  "code": "contraction_rate",
+  "drawn": 29,
+  "right": 28,
+  "wrong": 1,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.9655172413793104,
+  "interval": [
+   0.828,
+   0.994
+  ],
+  "verdict": "too few",
+  "wrong_examples": [
+   "One hears of the “Gospel of Relaxation,” of the “[[Don’t]] Worry Movement,” of people who repeat to themselves, “Youth, health, vigor!” when dressing in the morning, as their motto for the day."
+  ]
+ },
+ {
+  "code": "epistemic_certainty_ratio",
+  "drawn": 40,
+  "right": 32,
+  "wrong": 7,
+  "unsure": 0,
+  "split": 1,
+  "unlabelled": 0,
+  "rate": 0.8205128205128205,
+  "interval": [
+   0.673,
+   0.91
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "Thou makest it to think rightly in every matter, and in every matter to give Thee praise; neither can anything please long without Thee but if it would be pleasant and of sweet savour, Thy grace [[must]] be there, and it is Thy wisdom which must give unto it a sweet savour.",
+   "Nevertheless, if a public authority, or even a private person, sees any one [[evidently]] preparing to commit a crime, they are not bound to look on inactive until the crime is committed, but may interfere to prevent it.",
+   "If the change-worshipper wishes to estimate his own progress, he [[must]] be sternly loyal to the ideal of change; he must not begin to flirt gaily with the ideal of monotony."
+  ]
+ },
+ {
+  "code": "hedging_density",
+  "drawn": 40,
+  "right": 25,
+  "wrong": 10,
+  "unsure": 0,
+  "split": 5,
+  "unlabelled": 0,
+  "rate": 0.7142857142857143,
+  "interval": [
+   0.549,
+   0.837
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "He was not only great in speculative knowledge, but his knowledge was practical; such as [[tended]] to a wise conduct in the affairs, business and duties of life; so as properly to have the denomination of wisdom, and so as properly and eminently to invest him with the character of a wise man.",
+   "A chemist [[may]] tell his most precious secrets to a carpenter, and he shall be never the wiser, — the secrets he would not utter to a chemist for an estate.",
+   "May God in his mercy grant that, however all past means have been unsuccessful, you may have future means which [[may]] have a new effect; and that the word of God, as it shall be hereafter dispensed to you, may prove as the fire and the hammer that breaketh the rock in pieces."
+  ]
+ },
+ {
+  "code": "latinate_ratio",
+  "drawn": 40,
+  "right": 37,
+  "wrong": 1,
+  "unsure": 0,
+  "split": 2,
+  "unlabelled": 0,
+  "rate": 0.9736842105263158,
+  "interval": [
+   0.865,
+   0.995
+  ],
+  "verdict": "pass",
+  "wrong_examples": [
+   "It will then be pronounced, \"He that is unjust, let him be unjust still; and he that is filthy, let him be filthy still; and he that is righteous, let him be [[righteous]] still; and he that is holy, let him be holy still.\""
+  ]
+ },
+ {
+  "code": "paragraph_topic_position",
+  "drawn": 40,
+  "right": 27,
+  "wrong": 9,
+  "unsure": 0,
+  "split": 4,
+  "unlabelled": 0,
+  "rate": 0.75,
+  "interval": [
+   0.589,
+   0.862
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "[[O memorable time, when St. Aidan and the Irish monks went up to Lindisfarne and Melrose, and taught the Saxon youth, and when a St. Cuthbert and a St. Eata repaid their charitable toil!]]",
+   "[[O Thou, my hope from my youth, where wert Thou to me, and whither wert Thou gone?]]",
+   "[[If you should happen to settle a minister who knows nothing truly of Christ and the way of salvation by him, nothing experimentally of the nature of vital religion; alas, how will you be exposed as sheep without a shepherd!]]"
+  ]
+ },
+ {
+  "code": "polysyndeton_ratio",
+  "drawn": 40,
+  "right": 38,
+  "wrong": 1,
+  "unsure": 0,
+  "split": 1,
+  "unlabelled": 0,
+  "rate": 0.9743589743589743,
+  "interval": [
+   0.868,
+   0.995
+  ],
+  "verdict": "pass",
+  "wrong_examples": [
+   "...ted, to receive grace, to experience religion, to gain an assurance, are so many phrases which denote the process, gradual or sudden, by which a self hitherto divided, and consciously wrong inferior and unhappy, becomes [[unified and consciously right superior and happy]], in consequence of its firmer hold upon religious realities."
+  ]
+ },
+ {
+  "code": "source_integration_style",
+  "drawn": 20,
+  "right": 5,
+  "wrong": 13,
+  "unsure": 0,
+  "split": 2,
+  "unlabelled": 0,
+  "rate": 0.2777777777777778,
+  "interval": [
+   0.125,
+   0.509
+  ],
+  "verdict": "too few",
+  "wrong_examples": [
+   "[[Thou didst maintain, also, that God rules the universe by the governance of goodness, that all things obey Him willingly, and that evil has no existence in nature.]]",
+   "[[The Scripture declares, that God will bring every work into judgment with every secret thing, whether it be good or whether it be evil.]]",
+   "[[Byron says of Jack Bunting, — \"He knew not what to say, and so he swore.\"]]"
+  ]
+ },
+ {
+  "code": "temporal_ratio",
+  "drawn": 29,
+  "right": 21,
+  "wrong": 1,
+  "unsure": 1,
+  "split": 6,
+  "unlabelled": 0,
+  "rate": 0.9545454545454546,
+  "interval": [
+   0.782,
+   0.992
+  ],
+  "verdict": "too few",
+  "wrong_examples": [
+   "than a hundred and eleven million of scriptural books, pamphlets, and tracts; the building of five large orphanages, and the keeping and educating of thousands of orphans; [[finally]], the establishment of schools in which over a hundred and twenty‐one thousand youthful and adult pupils were taught."
+  ]
+ },
+ {
+  "code": "that_which_ratio",
+  "drawn": 40,
+  "right": 37,
+  "wrong": 3,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.925,
+  "interval": [
+   0.801,
+   0.974
+  ],
+  "verdict": "pass",
+  "wrong_examples": [
+   "please Him best, and get most from Him, when, according to the Fable, we “put our shoulder to the wheel,” when we use what we have by nature to the utmost, at the same time [[that]] we look out for what is beyond nature in the confidence of faith and hope.",
+   "Thou oughtest therefore to call to mind the more grievous sufferings of others [[that]] thou mightest bear thy lesser ones more easily, and if they seem not to thee little, see that it is not thy impatience which is the cause of this.",
+   "Our society is encumbered by ponderous machinery, which resembles the endless aqueducts which the Romans built over hill and dale, and which are superseded by the discovery of the law [[that]] water rises to the level of its source."
+  ]
+ },
+ {
+  "code": "transition_density",
+  "drawn": 40,
+  "right": 36,
+  "wrong": 4,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.9,
+  "interval": [
+   0.769,
+   0.96
+  ],
+  "verdict": "pass",
+  "wrong_examples": [
+   "I know not how significant it is, or how far it is an evidence of singularity, that an individual should [[thus]] consent in his pettiest walk with the general movement of the race; but I know that something akin to the migratory instinct in birds and quadrupeds,—which, in some instances, is known to have affected the squirrel trib...",
+   "Not those hopes of the world to come, which my mother reposed in Thee; [[but]] the hope of learning, which both my parents were too desirous I should attain; my father, because he had next to no thought of Thee, and of me but vain conceits; my mother, because she accounted that those usual courses...",
+   "it presents to us the singular example of an heterogeneous and an independent body of men, setting about a work of self-reformation, not from any pressure of public opinion, [[but]] because it was fitting and right to undertake it."
+  ]
+ }
+]

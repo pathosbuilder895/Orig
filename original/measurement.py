@@ -20,10 +20,11 @@ What this module does
 * Scoring runs inside ``feature_flags.measuring(plan.used)``, so the new paper,
   the evidence pages' re-reading of the past papers, and any peer texts are
   all measured the same way as the stored vectors being compared.
-* A measurement made with the splitter or the paragraph rule (every id but
-  "v1" and "fs2") is stored with the version of each rule set it uses
-  (``features/rules_stamp.py``: ``matter.RULES_VERSION``,
-  ``paragraphs.RULES_VERSION``; ``BaselineSample.extra_vector_rules``); one
+* A measurement made with the splitter, the paragraph rule or the FEATURE_SET=3
+  text handling (every id but "v1" and "fs2") is stored with the version of
+  each rule set it uses (``features/rules_stamp.py``: ``matter.RULES_VERSION``,
+  ``paragraphs.RULES_VERSION``, ``text_rules.RULES_VERSION``;
+  ``BaselineSample.extra_vector_rules``); one
   made under other rules is served as missing (``stored_vector``) until the
   backfill measures it again.
 * ``plan.stamp()`` is attached to the score response (``measurement``) and to
@@ -102,8 +103,59 @@ def stored_vector(sample: Any, measurement: str) -> np.ndarray | None:
     vector = (getattr(sample, "extra_vectors", None) or {}).get(measurement)
     if vector is None or not _rules.uses_rules(measurement):
         return vector
+    if ff.is_text_v3(measurement) and measurement not in (
+        getattr(sample, "extra_unmeasured", None) or {}
+    ):
+        return None  # an fs3 measurement must say which habits it could not measure
     stamps = getattr(sample, "extra_vector_rules", None) or {}
     return vector if _rules.current(measurement, stamps.get(measurement)) else None
+
+
+def unmeasured_for(sample: Any, measurement: str) -> frozenset[str]:
+    """The habits the ``measurement`` a score reads for this past paper
+    (``vector_for``) found nothing to measure in. Empty for every measurement
+    but the FEATURE_SET=3 ones, which store it (``extra_unmeasured``, and
+    ``choice_unmeasured`` for a teacher's choice of parts)."""
+    if not ff.is_text_v3(measurement) or stored_vector(sample, measurement) is None:
+        return frozenset()
+    if getattr(sample, "part_overrides", None):
+        from .features import part_overrides
+
+        chosen = part_overrides.served_unmeasured(sample, measurement)
+        if chosen is not None:
+            return chosen
+    return frozenset((getattr(sample, "extra_unmeasured", None) or {}).get(measurement, ()))
+
+
+def unmeasured_of(text: str, measurement: str) -> list[str] | None:
+    """The habits ``text`` gives nothing to measure under ``measurement``
+    (features/opportunity.py ``below_floor``, the rule the extractor uses to
+    put their bounds midpoint in the vector), as sorted codes; None for a
+    measurement that is not a FEATURE_SET=3 one. One more read of the text
+    (the opportunity counts), made where a measurement is stored, never at
+    scoring time."""
+    if not ff.is_text_v3(measurement):
+        return None
+    from .features.opportunity import below_floor, opportunity_counts
+
+    with ff.measuring(measurement):
+        return sorted(below_floor(opportunity_counts(text)))
+
+
+def unmeasured_at_upload(text: str, extra: dict[str, Any] | None) -> dict[str, list[str]] | None:
+    """``extra_unmeasured`` to store with a new past paper's ``extra_vectors``
+    (``extra_vectors_at_upload``): one entry per FEATURE_SET=3 measurement in
+    it, None when there is none (so every other paper stores exactly as
+    before). A failure is logged and gives None, which serves that fs3
+    measurement as missing until the backfill measures it again."""
+    keys = [k for k in (extra or {}) if ff.is_text_v3(k)]
+    if not keys:
+        return None
+    try:
+        return {k: unmeasured_of(text, k) for k in keys}
+    except Exception:
+        log.exception("measurement: unmeasured habits at upload failed; skipped")
+        return None
 
 
 def vector_for(sample: Any, measurement: str) -> np.ndarray | None:
@@ -130,15 +182,70 @@ def _view(state: Any, measurement: str) -> Any:
     Marked so the store refuses to persist it (store._refuse_measurement_view)."""
     from .quantum.state import StudentState
 
+    samples = [replace(s, vector=vector_for(s, measurement)) for s in state.samples]
+    rows = None
+    if ff.is_text_v3(measurement):
+        samples, rows = _without_unmeasured(
+            samples, [unmeasured_for(s, measurement) for s in state.samples]
+        )
     view = StudentState(
         student_id=state.student_id,
-        samples=[replace(s, vector=vector_for(s, measurement)) for s in state.samples],
+        samples=samples,
         baseline_kappa=state.baseline_kappa,
         kappa_log=list(state.kappa_log),
     )
     view._consecutive_drift_count = state._consecutive_drift_count
+    view._unmeasured_rows = rows
     view._measurement_view = measurement
     return view
+
+
+def _without_unmeasured(
+    samples: list[Any], unmeasured: list[frozenset[str]]
+) -> tuple[list[Any], np.ndarray | None]:
+    """FEATURE_SET=3: leave each past paper's unmeasured habits out of that
+    habit's mean and spread. In each such place the paper's stored value (the
+    bounds midpoint, not a measurement) is replaced by the weighted mean of
+    the contributing papers that did measure it, with the weights
+    ``StudentState.baseline_mean`` uses, so the baseline mean is exactly the
+    measured papers' mean; the returned rows (True = unmeasured) let
+    ``StudentState`` take the spread over the measured papers only. A habit
+    no contributing paper measured keeps the midpoint everywhere, which the
+    active-feature mask leaves out (stuck at 0.5). (samples, None) when no
+    paper has an unmeasured habit: bit-for-bit what it was."""
+    from .constants import ALL_FEATURE_CODES, FEATURE_DIM, RECENCY_DECAY
+
+    if not any(unmeasured):
+        return samples, None
+    index = {code: i for i, code in enumerate(ALL_FEATURE_CODES)}
+    rows = np.zeros((len(samples), FEATURE_DIM), dtype=bool)
+    for r, codes in enumerate(unmeasured):
+        for code in codes:
+            if code in index:
+                rows[r, index[code]] = True
+    contributing = [i for i, s in enumerate(samples) if s.auth_weight > 0]
+    n = len(contributing)
+    weights = np.array(
+        [
+            samples[i].auth_weight * (RECENCY_DECAY ** (n - 1 - k))
+            for k, i in enumerate(contributing)
+        ]
+    )
+    out = list(samples)
+    if n:
+        V = np.stack([np.asarray(samples[i].vector, dtype=np.float64) for i in contributing])
+        measured = ~rows[contributing]
+        w = weights[:, None] * measured
+        total = w.sum(axis=0)
+        mean = np.where(total > 0, (w * V).sum(axis=0) / np.where(total > 0, total, 1.0), 0.5)
+        fill = rows.any(axis=0) & (total > 0)
+        for r, s in enumerate(samples):
+            here = rows[r] & fill
+            if here.any():
+                vector = np.array(s.vector, dtype=np.float64)
+                vector[here] = mean[here]
+                out[r] = replace(s, vector=vector)
+    return out, rows
 
 
 def plan_for(state: Any) -> MeasurementPlan:

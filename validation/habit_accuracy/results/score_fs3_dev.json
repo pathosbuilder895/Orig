@@ -1,0 +1,640 @@
+[
+ {
+  "code": "abbreviation_tendency",
+  "drawn": 40,
+  "right": 40,
+  "wrong": 0,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 1.0,
+  "interval": [
+   0.912,
+   1.0
+  ],
+  "verdict": "pass",
+  "wrong_examples": []
+ },
+ {
+  "code": "additive_ratio",
+  "drawn": 40,
+  "right": 19,
+  "wrong": 21,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.475,
+  "interval": [
+   0.329,
+   0.625
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "Each blow, vigorously laid on, brought screams [[as well as]] blood. _“Have mercy; Oh! have mercy”_ she cried; “_I won’t do so no more;”_ but her piercing cries seemed only to increase his fury.",
+   "It was by them shown, [[as well]] on the credit of historical examples, as from the reason of the thing, that the most POPULAR branch of every government, partaking of the republican genius, by being generally the favorite of the people, will be as gene...",
+   "Youth is the seed time of good habits, [[as well]] in nations as in individuals."
+  ]
+ },
+ {
+  "code": "adversative_ratio",
+  "drawn": 40,
+  "right": 38,
+  "wrong": 2,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.95,
+  "interval": [
+   0.835,
+   0.986
+  ],
+  "verdict": "pass",
+  "wrong_examples": [
+   "First.--It is the custom of nations, when any two are at war, for some other powers, not engaged in the quarrel, to step in as mediators, and bring about the preliminaries of a peace: but [[while]] America calls herself the Subject of Great-Britain, no power, however well disposed she may be, can offer her mediation.",
+   "I do not know [[but]] the basest and the wickedest man who lives may believe in the Copernican theory, or that two and two make four, yet I cannot help believing that if he were a better and truer man he would believe even those truths, outs..."
+  ]
+ },
+ {
+  "code": "appeal_to_authority_density",
+  "drawn": 40,
+  "right": 26,
+  "wrong": 14,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.65,
+  "interval": [
+   0.495,
+   0.779
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "Every man is bound to answer these questions to himself, [[according to]] the best of his conscience and understanding, and to act agreeably to the genuine and sober dictates of his judgment.",
+   "at the time of making it, those disputes cannot in our comprehension fall within the line of description of rights and pretensions to be now ascertained and settled by us, [[according to]] any of the terms and stipulations of it.",
+   "These appeared to be conclusive reasons against incorporating the systems of all the States, in the formation of the national judiciary, [[according to]] what may be conjectured to have been the attempt of the Pennsylvania minority."
+  ]
+ },
+ {
+  "code": "assertion_density",
+  "drawn": 40,
+  "right": 35,
+  "wrong": 5,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.875,
+  "interval": [
+   0.739,
+   0.945
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "It is not very pleasant to be made the subject of such insults; but if all such [[necessarily]] resulted as this one did, I should be very happy to bear, patiently, many more than I have borne, of the same sort.",
+   "when many of their citizens were bleeding, and when the progress of hostility and desolation left little room for those calm and mature inquiries and reflections which [[must]] ever precede the formation of a wise and wellbalanced government for a free people.",
+   "Their evaluation [[must]] be both theologically serious and pastorally sensitive, acknowledging genuine spiritual fruit while attending to the risks of externalism and magical thinking that popular devotion always faces."
+  ]
+ },
+ {
+  "code": "causal_ratio",
+  "drawn": 40,
+  "right": 35,
+  "wrong": 5,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.875,
+  "interval": [
+   0.739,
+   0.945
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "With the exception of a vague description, [[so]] I continued, till the other day, when you read me your memoirs.",
+   "To be sure, they were Protestant, and held to the great Protestant right of every man to _“search the scriptures”_ for himself; but, [[then]], to all general rules, there are _exceptions_.",
+   "It matters not how long the debt is in paying, [[so]] that the lands when sold be applied to the discharge of it, and for the execution of which, the Congress for the time being, will be the continental trustees."
+  ]
+ },
+ {
+  "code": "claim_density",
+  "drawn": 40,
+  "right": 36,
+  "wrong": 4,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.9,
+  "interval": [
+   0.769,
+   0.96
+  ],
+  "verdict": "pass",
+  "wrong_examples": [
+   "He was immediately chained and handcuffed; and [[thus]], without a moment’s warning, he was snatched away, and forever sundered, from his family and friends, by a hand more unrelenting than death.",
+   "When left [[thus]], I used to spend the time in writing in the spaces left in Master Thomas’s copy-book, copying what he had written.",
+   "It might be difficult, if not impossible, to form the Continent into one government half a century [[hence]]."
+  ]
+ },
+ {
+  "code": "comma_rate",
+  "drawn": 40,
+  "right": 40,
+  "wrong": 0,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 1.0,
+  "interval": [
+   0.912,
+   1.0
+  ],
+  "verdict": "pass",
+  "wrong_examples": []
+ },
+ {
+  "code": "comma_splice_rate",
+  "drawn": 34,
+  "right": 29,
+  "wrong": 5,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.8529411764705882,
+  "interval": [
+   0.699,
+   0.936
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "[[The President is to be the “commander-in-chief of the army and navy of the United States, and of the militia of the several States, when called into the actual service of the United States. He is to have power to grant reprieves and pardons for offenses against the United States, EXCEPT IN CASES OF IMPEACHMENT; to recommend to the consideration of Congress such measures as he shall judge necessary and expedient; to convene, on extraordinary occasions, both houses of the legislature, or either of them, and, in case of disagreement between them WITH RESPECT TO THE TIME OF ADJOURNMENT, to adjourn them to such time as he shall think proper; to take care that the laws be faithfully executed; and to commission all officers of the United States.” In most of these particulars, the power of the President will resemble equally that of the king of Great Britain and of the governor of New York.]]",
+   "[[It cuts him off from his Maker, it hides from him the laws of God, and leaves him to grope his way from time to eternity in the dark, under the arbitrary and despotic control of a frail, depraved, and sinful fellow-man.]]",
+   "[[My cart was upset and shattered, my oxen were entangled among the young trees, and there was none to help me.]]"
+  ]
+ },
+ {
+  "code": "contraction_rate",
+  "drawn": 40,
+  "right": 40,
+  "wrong": 0,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 1.0,
+  "interval": [
+   0.912,
+   1.0
+  ],
+  "verdict": "pass",
+  "wrong_examples": []
+ },
+ {
+  "code": "counter_argument_ratio",
+  "drawn": 40,
+  "right": 34,
+  "wrong": 6,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.85,
+  "interval": [
+   0.709,
+   0.929
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "[[Whilst the Parliaments existed, it was evident that the people might some time or other come to resort to them, and rally under the standard of their ancient laws.]]",
+   "[[While thus engaged, I had a sudden presentiment, which flashed upon me like lightning in a dark night, revealing to the lonely traveler the gulf before, and the enemy behind.]]",
+   "[[But there come times when a man may exercise even]]"
+  ]
+ },
+ {
+  "code": "dash_rate",
+  "drawn": 40,
+  "right": 39,
+  "wrong": 1,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.975,
+  "interval": [
+   0.871,
+   0.996
+  ],
+  "verdict": "pass",
+  "wrong_examples": [
+   "BATTLE WITH HIM—THE CONSEQUENCES THEREOF—MISS LUCRETIA’S BALSAM—BREAD—HOW I OBTAINED IT—BEAMS OF SUNLIGHT AMIDST THE GENERAL DARKNESS—SUFFERING FROM COLD—HOW WE TOOK OUR MEALS[[—]]ORDERS TO PREPARE FOR BALTIMORE—OVERJOYED AT THE THOUGHT OF QUITTING THE PLANTATION—EXTRAORDINARY CLEANSING—COUSIN TOM’S VERSION OF BALTIMORE—ARRIVAL THERE—KIND RECEPTION GIVEN ME"
+  ]
+ },
+ {
+  "code": "discourse_marker_density",
+  "drawn": 40,
+  "right": 34,
+  "wrong": 6,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.85,
+  "interval": [
+   0.709,
+   0.929
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "A unity of commercial, [[as well as]] political, interests, can only result from a unity of government.",
+   "induced many at first to favor hereditary pretensions; by which means it happened, as it hath happened since, that what at first was submitted to as a convenience, was [[afterwards]] claimed as a right.",
+   "The believer receives an alien righteousness—a righteousness not worked up from within, [[but]] credited from without."
+  ]
+ },
+ {
+  "code": "epistemic_certainty_ratio",
+  "drawn": 40,
+  "right": 37,
+  "wrong": 3,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.925,
+  "interval": [
+   0.801,
+   0.974
+  ],
+  "verdict": "pass",
+  "wrong_examples": [
+   "Their evaluation [[must]] be both theologically serious and pastorally sensitive, acknowledging genuine spiritual fruit while attending to the risks of externalism and magical thinking that popular devotion always faces.",
+   "of a man who, having sinned years and years ago in a way that involved other souls in his sin, and then, having repented of his sin and undertaken another life, knows [[certainly]] that the power, the consequence of that sin is going on outside of his reach, beyond even his ken and knowledge.",
+   "Limitations of this kind can be preserved in practice no other way than through the medium of courts of justice, whose duty it [[must]] be to declare all acts contrary to the manifest tenor of the Constitution void."
+  ]
+ },
+ {
+  "code": "first_person_ratio",
+  "drawn": 40,
+  "right": 39,
+  "wrong": 1,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.975,
+  "interval": [
+   0.871,
+   0.996
+  ],
+  "verdict": "pass",
+  "wrong_examples": [
+   "The Lutheran confessional tradition's treatment of original sin, found in Articles [[I]] and II of the Augsburg Confession and developed at length in the Apology, represents a careful attempt to maintain the full Augustinian account of sin's corruption while avoiding the deterministic implications that crit..."
+  ]
+ },
+ {
+  "code": "hedging_density",
+  "drawn": 40,
+  "right": 28,
+  "wrong": 12,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.7,
+  "interval": [
+   0.546,
+   0.819
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "If this was the case, the angel had [[assumed]] an effective disguise—that of a police captain.",
+   "And yet once more, alas! as the cry comes, even from those who do know the power of a holy life, lamenting their unfaithfulness and unbelief, as they see how much richer their entrance into the Holy Life [[might]] have been, and how much fuller the blessing they still feel so feeble to communicate to others.",
+   "Any one intimately acquainted with us, [[might]] have seen that all was not well with us, and that some monster lingered in our thoughts."
+  ]
+ },
+ {
+  "code": "imperative_density",
+  "drawn": 40,
+  "right": 35,
+  "wrong": 5,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.875,
+  "interval": [
+   0.739,
+   0.945
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "[[Let me begin by naming, and in part discarding, some processes in vogue already for producing better lives.]]",
+   "[[Be it so.]]",
+   "[[Let Britain wave her pretensions to the continent, or the continent throw off the dependance, and we should be at peace with France and Spain were they at war with Britain.]]"
+  ]
+ },
+ {
+  "code": "latinate_ratio",
+  "drawn": 40,
+  "right": 40,
+  "wrong": 0,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 1.0,
+  "interval": [
+   0.912,
+   1.0
+  ],
+  "verdict": "pass",
+  "wrong_examples": []
+ },
+ {
+  "code": "mean_sentence_length",
+  "drawn": 40,
+  "right": 40,
+  "wrong": 0,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 1.0,
+  "interval": [
+   0.912,
+   1.0
+  ],
+  "verdict": "pass",
+  "wrong_examples": []
+ },
+ {
+  "code": "modal_verb_ratio",
+  "drawn": 40,
+  "right": 39,
+  "wrong": 1,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.975,
+  "interval": [
+   0.871,
+   0.996
+  ],
+  "verdict": "pass",
+  "wrong_examples": [
+   "God, knowing how the human [[will]] would respond to various forms of grace, arranges circumstances such that the human person freely chooses what God has ordained."
+  ]
+ },
+ {
+  "code": "nominalization_density",
+  "drawn": 40,
+  "right": 36,
+  "wrong": 4,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.9,
+  "interval": [
+   0.769,
+   0.96
+  ],
+  "verdict": "pass",
+  "wrong_examples": [
+   "All constitutional acts of power, whether in the executive or in the judicial [[department]], have as much legal validity and obligation as if they proceeded from the legislature; and therefore, whatever name be given to the power of making treaties, or however obligatory they may be when made, certain it is, t...",
+   "Augsburg [[Confession]] Article II defines original sin as follows: persons are \"born with sin, that is, without the fear of God, without trust in God, and with concupiscence.\"",
+   "For ministry, the doctrine of original sin is not a stick with which to beat the [[congregation]]."
+  ]
+ },
+ {
+  "code": "paragraph_topic_position",
+  "drawn": 40,
+  "right": 31,
+  "wrong": 8,
+  "unsure": 1,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.7948717948717948,
+  "interval": [
+   0.645,
+   0.892
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "[[To his surprise, however, Bill did not instantly embark upon his usual monologue.]]",
+   "[[The second clause of the second section of the second article empowers the President of the United States “to nominate, and by and with the advice and consent of the Senate, to appoint ambassadors, other public ministers and consuls, judges of the Supreme Court, and all other OFFICERS of United States whose appointments are NOT in the Constitution OTHERWISE PROVIDED FOR, and WHICH SHALL BE ESTABLISHED BY LAW.” Immediately after this clause follows another in these words: “The President shall have power to fill up ??]]",
+   "[[Archie was momentarily taken aback.]]"
+  ]
+ },
+ {
+  "code": "parenthetical_rate",
+  "drawn": 40,
+  "right": 31,
+  "wrong": 9,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.775,
+  "interval": [
+   0.625,
+   0.877
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "[[(]]p. 52.)",
+   "16), to believe for Him [[(]]John iv.",
+   "you do or cause to occur: (a) distribution of this or any Project Gutenberg work, (b) alteration, modification, or additions or deletions to any Project Gutenberg work, and [[(]]c) any Defect you cause."
+  ]
+ },
+ {
+  "code": "passive_voice_ratio",
+  "drawn": 40,
+  "right": 37,
+  "wrong": 3,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.925,
+  "interval": [
+   0.801,
+   0.974
+  ],
+  "verdict": "pass",
+  "wrong_examples": [
+   "The harness they put on [[is antiquated]].",
+   "Lucille, on the other hand, [[was absorbed]].",
+   "They perhaps had some astronomers, and they were gazing up at the stars, and saying, \"Don't you [[be concerned]]."
+  ]
+ },
+ {
+  "code": "polysyndeton_ratio",
+  "drawn": 40,
+  "right": 39,
+  "wrong": 1,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.975,
+  "interval": [
+   0.871,
+   0.996
+  ],
+  "verdict": "pass",
+  "wrong_examples": [
+   "which have been so successfully carried on at the Nabob's durbar, we repeat our prohibition in the strongest terms respecting any intercourse between [[British subjects and the Nabob and his family]]; as we are convinced that such an intercourse has been carried on greatly to the detriment and expense of the Nabob, and merely to the advantage of"
+  ]
+ },
+ {
+  "code": "question_ratio",
+  "drawn": 40,
+  "right": 39,
+  "wrong": 1,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.975,
+  "interval": [
+   0.871,
+   0.996
+  ],
+  "verdict": "pass",
+  "wrong_examples": [
+   "[[Why, therefore, are not the estates of all the comptrollers-general confiscated?[100] Why not those of the long succession of ministers, financiers, and bankers who have been enriched whilst the nation was impoverished by their dealings and their counsels?]]"
+  ]
+ },
+ {
+  "code": "quote_rate",
+  "drawn": 40,
+  "right": 40,
+  "wrong": 0,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 1.0,
+  "interval": [
+   0.912,
+   1.0
+  ],
+  "verdict": "pass",
+  "wrong_examples": []
+ },
+ {
+  "code": "semicolon_colon_rate",
+  "drawn": 40,
+  "right": 38,
+  "wrong": 2,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.95,
+  "interval": [
+   0.835,
+   0.986
+  ],
+  "verdict": "pass",
+  "wrong_examples": [
+   "To the People of the State of New York[[:]]",
+   "THE CHANGED LIFE[[:]]"
+  ]
+ },
+ {
+  "code": "sentence_initial_conjunction_rate",
+  "drawn": 40,
+  "right": 40,
+  "wrong": 0,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 1.0,
+  "interval": [
+   0.912,
+   1.0
+  ],
+  "verdict": "pass",
+  "wrong_examples": []
+ },
+ {
+  "code": "sentence_length_variance",
+  "drawn": 40,
+  "right": 39,
+  "wrong": 1,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.975,
+  "interval": [
+   0.871,
+   0.996
+  ],
+  "verdict": "pass",
+  "wrong_examples": [
+   "[[2. _'Learn of Me; for I am meek and lowly of heart, and ye shall find rest for your souls.'_ Jesus offers Himself as Teacher.]]"
+  ]
+ },
+ {
+  "code": "source_integration_style",
+  "drawn": 40,
+  "right": 22,
+  "wrong": 18,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.55,
+  "interval": [
+   0.398,
+   0.693
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "[[When the only estate lawfully possessed, and which the contracting parties had in contemplation at the time in which their bargain was made, happens to fail, who, according to the principles of natural and legal equity, ought to be the sufferer?]]",
+   "[[As Whittier says— ...]]",
+   "[[Rome claims that the fullness of the church subsists in the Roman Catholic Church.]]"
+  ]
+ },
+ {
+  "code": "temporal_ratio",
+  "drawn": 40,
+  "right": 24,
+  "wrong": 16,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.6,
+  "interval": [
+   0.446,
+   0.737
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "so completely ignorant of our history as not to know that the majority in Parliament, of both parties, were so little disposed to anything resembling that principle, that [[at first]] they were determined to place the vacant crown, not on the head of the Prince of Orange, but on that of his wife, Mary, daughter of King James, the eldest born of the issue",
+   "...ight, nor more ill-founded upon close inspection, than a scheme which in relation to the present point has had some respectable advocates, I mean that of continuing the chief magistrate in office for a certain time, and [[then]] excluding him from it, either for a limited period or forever after.",
+   "The most sanguine advocates for three or four confederacies cannot reasonably suppose that they would long remain exactly on an equal footing in point of strength, even if it was possible to form them so [[at first]]; but, admitting that to be practicable, yet what human contrivance can secure the continuance of such equality?"
+  ]
+ },
+ {
+  "code": "that_which_ratio",
+  "drawn": 40,
+  "right": 36,
+  "wrong": 4,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.9,
+  "interval": [
+   0.769,
+   0.96
+  ],
+  "verdict": "pass",
+  "wrong_examples": [
+   "“A lot of good [[that]] would have done!",
+   "It is the diagnosis [[that]] makes the cure comprehensible.",
+   "And that this, again, is owing to the neglect of this truth, that strong as sin is as a motive to humility, there is one of still wider and mightier influence, [[that]] which makes the angels, that which made Jesus, that which makes the holiest of saints in heaven, so humble; that the first and chief mark of the relation of the creature, the secret of his"
+  ]
+ },
+ {
+  "code": "transition_density",
+  "drawn": 40,
+  "right": 33,
+  "wrong": 7,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.825,
+  "interval": [
+   0.68,
+   0.913
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "French, must strike you, Gentlemen, as highly improper and impolitic; but it must raise your utmost indignation to hear, that, by intercepted letters from Bussy to Tippoo, [[as well as]] from their respective vakeels, and from various accounts from Cuddalore, we have every reason to conclude that his Lordship's secretary, Mr. Staunton, when at Cuddalore, as",
+   "Augsburg Confession Article II defines original sin as follows: persons are \"born with sin, [[that is]], without the fear of God, without trust in God, and with concupiscence.\"",
+   "Because the prospect of present loss or advantage may often tempt the governing party in one or two States to swerve from good faith and justice; but those temptations, not reaching the other States, and [[consequently]] having little or no influence on the national government, the temptation will be fruitless, and good faith and justice be preserved."
+  ]
+ }
+]

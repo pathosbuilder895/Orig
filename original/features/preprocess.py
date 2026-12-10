@@ -38,6 +38,7 @@ from . import feature_flags as _ff
 from . import paragraphs as _para
 from . import part_overrides as _po
 from . import pdf_reflow as _reflow
+from . import text_rules as _text_rules
 from .matter import is_pdf_text, without_page_breaks
 from .matter import kept_ranges as _matter_kept_ranges
 
@@ -154,6 +155,13 @@ _FOOTNOTE_SUPERSCRIPT = re.compile(
     re.MULTILINE,
 )
 
+
+def _footnote_re() -> re.Pattern:
+    """The footnote-number rule in force: under FEATURE_SET=3 the corrected
+    one that never cuts "3:16" or "20,000" (features/text_rules.py)."""
+    return _text_rules.FOOTNOTE_SUPERSCRIPT if _ff.text_v3() else _FOOTNOTE_SUPERSCRIPT
+
+
 # Scripture references used as inline citations: (Gen 1:1; John 3:16)
 _SCRIPTURE_PAREN = re.compile(
     r"\((?:[1-3]\s*)?[A-Z][a-z]+\.?\s+\d+(?::\d+)?(?:[–\-]\d+)?(?:;\s*(?:[1-3]\s*)?[A-Z][a-z]+\.?\s+\d+(?::\d+)?)*\)",
@@ -201,8 +209,8 @@ _DOUBLE_QUOTE_BLOCK = re.compile(
 # where every paragraph is indented.
 _INDENT_BLOCK = re.compile(
     r"(?:\A|(?<=\n\n))"
-    r"(?:    |\t)[^\n]*\S[^\n]*"
-    r"(?:\n(?:    |\t)[^\n]*\S[^\n]*)+"
+    r"(?:    |\t)[^\S\n]*\S[^\n]*"
+    r"(?:\n(?:    |\t)[^\S\n]*\S[^\n]*)+"
     r"(?=\n[ \t]*\n|[ \t\n]*\Z)",
 )
 _PARAGRAPH_SPLIT = re.compile(r"\n[ \t]*\n")
@@ -375,6 +383,11 @@ def preprocess(text: str) -> tuple[str, CitationData]:
     prose = _clean_prose(body)
 
     citation_data.prose_word_count = len(prose.split())
+    if _ff.text_v3():
+        # FEATURE_SET=3: tier16's citation rules read the body (before in-text
+        # citations are stripped) and the whole text (notes, list of sources).
+        citation_data.body = body
+        citation_data.full_text = text
     return prose, citation_data
 
 
@@ -408,7 +421,7 @@ def _extract_citation_data(body: str) -> CitationData:
             cd.cited_authors.append(surname.group(0))
 
     # ── Footnote markers ──────────────────────────────────────────────────────
-    cd.footnote_marker_count = len(_FOOTNOTE_SUPERSCRIPT.findall(body))
+    cd.footnote_marker_count = len(_footnote_re().findall(body))
 
     # ── Ibid ──────────────────────────────────────────────────────────────────
     cd.ibid_count = len(_IBID_RE.findall(body))
@@ -430,7 +443,7 @@ def _extract_citation_data(body: str) -> CitationData:
         + r"|"
         + _SCRIPTURE_PAREN.pattern
         + r"|"
-        + _FOOTNOTE_SUPERSCRIPT.pattern
+        + _footnote_re().pattern
         + r"|"
         + _IBID_RE.pattern,
         re.IGNORECASE | re.UNICODE,
@@ -448,7 +461,7 @@ def _extract_citation_data(body: str) -> CitationData:
         sent_len = len(sent)
         if sent_len < 10:
             continue
-        for cit_re in (_PAREN_CITATION, _SCRIPTURE_PAREN, _FOOTNOTE_SUPERSCRIPT):
+        for cit_re in (_PAREN_CITATION, _SCRIPTURE_PAREN, _footnote_re()):
             for m in cit_re.finditer(sent):
                 rel_pos = m.start() / sent_len  # 0=start, 1=end
                 # Remap: 0=start (authority-led), 1=end (assertive)
@@ -485,7 +498,7 @@ def _clean_prose(body: str) -> str:
     prose = _SCRIPTURE_PAREN.sub("", prose)
 
     # Strip footnote superscript markers
-    prose = _FOOTNOTE_SUPERSCRIPT.sub("", prose)
+    prose = _footnote_re().sub("", prose)
 
     # Collapse multiple spaces / clean up punctuation gaps
     prose = re.sub(r" {2,}", " ", prose)

@@ -174,6 +174,21 @@ def resolve_genre(text: str, citation_data: CitationData | None = None) -> dict[
     2026-08-08. See
     docs/superpowers/specs/2026-08-08-genre-resolution-design.md.
     """
+    from ..features import feature_flags as _ff
+
+    # The genre rules and model were built on the old text handling, and the
+    # label is stored with the paper, so FEATURE_SET=3 must not move it.
+    # Citation data handed in under FEATURE_SET=3 was built with the new text
+    # handling (e.g. "John 3:16" and "20,000" are no longer read as footnote
+    # marks, which moves footnote_marker_count), so it is dropped here and
+    # rebuilt from the text with the old handling inside the block below.
+    if citation_data is not None and _ff.text_v3():
+        citation_data = None
+    with _ff.without_text_v3():
+        return _resolve_genre(text, citation_data)
+
+
+def _resolve_genre(text: str, citation_data: CitationData | None) -> dict[str, Any]:
     from .genre_mode import resolve_mode
 
     text = without_facts(text)  # v1's rule 6 reads the raw text

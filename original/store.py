@@ -20,7 +20,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .constants import FEATURE_DIM
+from .constants import ALL_FEATURE_CODES, FEATURE_DIM
 from .principal import tenant_of
 from .quantum.state import BaselineSample, StudentState
 
@@ -917,7 +917,26 @@ def _extra_vectors_doc(sample) -> dict:
         doc["extra_vector_rules"] = {
             k: v if isinstance(v, str) else int(v) for k, v in sorted(rules.items())
         }
+    unmeasured = getattr(sample, "extra_unmeasured", None)
+    if unmeasured:  # FEATURE_SET=3 habits with nothing to measure, per measurement
+        doc["extra_unmeasured"] = {k: sorted(map(str, v)) for k, v in sorted(unmeasured.items())}
     return doc
+
+
+def _extra_unmeasured_from_doc(s: dict) -> dict | None:
+    """Stored FEATURE_SET=3 unmeasured habits per measurement, or None. Codes
+    that are not feature codes are dropped; an entry that is not a list is
+    dropped whole (that measurement is then served as missing)."""
+    raw = s.get("extra_unmeasured")
+    if not raw or not isinstance(raw, dict):
+        return None
+    known = set(ALL_FEATURE_CODES)
+    out = {
+        str(k): sorted(c for c in v if isinstance(c, str) and c in known)
+        for k, v in raw.items()
+        if isinstance(v, list)
+    }
+    return out or None
 
 
 def _extra_vector_rules_from_doc(s: dict) -> dict | None:
@@ -1079,6 +1098,7 @@ def _deserialize(data: str) -> StudentState:
                 composition_summary=s.get("composition_summary"),
                 extra_vectors=_extra_vectors_from_doc(s, d["student_id"]),
                 extra_vector_rules=_extra_vector_rules_from_doc(s),
+                extra_unmeasured=_extra_unmeasured_from_doc(s),
                 part_overrides=s.get("part_overrides") or None,
             )
         )

@@ -221,7 +221,8 @@ def test_discourse_markers_count_each_marker_once_where_it_links():
 
 
 @pytest.mark.parametrize(
-    ("value", "expected"), [(None, 1), ("1", 1), ("2", 2), (" 2 ", 2), ("3", 1), ("two", 1)]
+    ("value", "expected"),
+    [(None, 1), ("1", 1), ("2", 2), (" 2 ", 2), ("3", 3), ("4", 1), ("two", 1)],
 )
 def test_feature_set_parsing(monkeypatch, value, expected):
     if value is None:
@@ -229,7 +230,8 @@ def test_feature_set_parsing(monkeypatch, value, expected):
     else:
         monkeypatch.setenv("FEATURE_SET", value)
     assert ff.feature_set() == expected
-    assert ff.lexicon_v2() is (expected == 2)
+    assert ff.lexicon_v2() is (expected >= 2)
+    assert ff.text_v3() is (expected == 3)
 
 
 @pytest.mark.parametrize(

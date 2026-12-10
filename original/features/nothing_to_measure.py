@@ -20,7 +20,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from . import feature_flags as _ff
-from .opportunity import OPPORTUNITY_FEATURES
+from . import opportunity
 from .preprocess import CitationData, preprocess
 from .prosodic import _chiasmus_pairs, _splice_positions
 from .tier1 import TextDoc
@@ -49,7 +49,7 @@ def _per_paragraph_citations(_doc: TextDoc, cd: CitationData) -> int:
 
 
 NEEDS: dict[str, Need] = {
-    code: Need(spec.count, spec.floor) for code, spec in OPPORTUNITY_FEATURES.items()
+    code: Need(spec.count, spec.floor) for code, spec in opportunity._BASE_FEATURES.items()
 }
 NEEDS.update(
     {
@@ -68,7 +68,13 @@ NEEDS.update(
 
 @_ff.text_cache(maxsize=64)
 def unmeasured_codes(text: str) -> frozenset[str]:
-    """The habits this text had too few cases to measure."""
+    """The habits this text had too few cases to measure.
+
+    Under FEATURE_SET=3 the fs3 opportunity registry already lists every
+    habit fs3 leaves out of the comparison (with the fs3 rules and floors),
+    so its answer is used as is."""
+    if _ff.text_v3():
+        return frozenset(opportunity.below_floor(opportunity.opportunity_counts(text)))
     prose, citation_data = preprocess(text)
     doc = TextDoc(prose)
     return frozenset(

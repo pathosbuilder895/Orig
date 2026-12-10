@@ -13,24 +13,31 @@ comparison for a paper that gave it no chance to occur, instead of comparing
 the placeholder with the student's real past values.
 
 Each count comes from the same helper the extractor itself divides by, so the
-two cannot drift apart. Only the paper being scored is covered: past-paper
-vectors are stored without their counts, so a placeholder inside a student's
-history still enters that student's mean and spread (a known limit, recorded
-in docs/research/2026-11-10-opportunity-mask.md).
+two cannot drift apart. Under v1 and FEATURE_SET=2 only the paper being scored
+is covered: past-paper vectors are stored without their counts, so a
+placeholder inside a student's history still enters that student's mean and
+spread (a known limit, recorded in docs/research/2026-11-10-opportunity-mask.md).
+Under a FEATURE_SET=3 measurement both sides are covered, always: the score
+route applies the mask whatever OPPORTUNITY_MASK says, and each stored fs3
+measurement carries its ``below_floor`` habits (``BaselineSample.extra_unmeasured``),
+which ``original/measurement.py`` leaves out of the past-paper mean and spread.
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass
 
 import numpy as np
 
 from ..constants import ALL_FEATURE_CODES, FEATURE_DIM
+from . import feature_flags as _ff
+from . import prosodic, tier3, tier6, tier7, tier9, tier10, tier16
+from . import tier2 as tier2_mod
 from .preprocess import CitationData, preprocess
 from .prosodic import _polysyndeton_counts, _pronoun_ambiguity_counts
 from .tier1 import TextDoc
-from .tier2 import _find_discourse_markers
+from .tier2 import _find_discourse_markers, paragraph_topic_flags
 from .tier3 import _epistemic_counts, _personal_pronoun_count
 from .tier6 import _abbreviation_counts, _that_which_counts
 
@@ -42,7 +49,7 @@ class OpportunityFeature:
     count       : (prose doc, citation data) -> number of opportunities.
     placeholder : the raw value the extractor returns with no opportunities.
     floor       : the fewest opportunities the extractor itself treats as a
-                  measurement (3 for source_loyalty_index, 1 otherwise).
+                  measurement (1 unless the entry says otherwise).
     """
 
     count: Callable[[TextDoc, CitationData], int]
@@ -54,7 +61,7 @@ def _marker_count(doc: TextDoc, _cd: CitationData) -> int:
     return len(_find_discourse_markers(doc.clean))
 
 
-OPPORTUNITY_FEATURES: dict[str, OpportunityFeature] = {
+_BASE_FEATURES: dict[str, OpportunityFeature] = {
     # Choices between two forms.
     "that_which_ratio": OpportunityFeature(lambda d, _c: sum(_that_which_counts(d)), 0.5),
     "epistemic_certainty_ratio": OpportunityFeature(lambda d, _c: sum(_epistemic_counts(d)), 0.5),
@@ -80,16 +87,154 @@ OPPORTUNITY_FEATURES: dict[str, OpportunityFeature] = {
     "citation_position_pref": OpportunityFeature(lambda _d, c: len(c.citation_positions), 0.5),
 }
 
+
+def _paragraphs_counted(doc: TextDoc, _cd: CitationData) -> int:
+    """Paragraphs ``tier2.paragraph_topic_share`` divides by under FEATURE_SET=3."""
+    return sum(1 for f in paragraph_topic_flags(doc) if f is not None)
+
+
+def _v3_citations(code: str) -> Callable[[TextDoc, CitationData], int]:
+    return lambda _d, c: tier16.citation_opportunities(c).get(code, 0)
+
+
+def _paragraphs_of_two(doc: TextDoc, _cd: CitationData) -> int:
+    """Paragraphs ``pipeline._catastrophe_index_v3`` reads (2+ sentences)."""
+    return sum(1 for p in doc.paragraphs if len(p) >= 2)
+
+
+#: Shares that only have a "nothing to measure" case under FEATURE_SET=3.
+#: ``paragraph_topic_position`` there leaves out blocks that are not prose
+#: paragraphs (``tier2._not_a_prose_paragraph``) and returns 0.5 when none is
+#: left; under v1 and FEATURE_SET=2 it divides by every block, of which there
+#: is always at least one, so it is never a placeholder and is not registered.
+_V3_FEATURES: dict[str, OpportunityFeature] = {
+    "paragraph_topic_position": OpportunityFeature(_paragraphs_counted, 0.5),
+    # Whole-paper habits rewritten under FEATURE_SET=3 (2026-12-07): each
+    # returns ``placeholder`` when its count is below ``floor``.
+    # Citing (tier16.citation_opportunities).
+    "signal_verb_entropy": OpportunityFeature(
+        _v3_citations("signal_verb_entropy"), 0.0, floor=tier16.V3_MIN_SIGNAL_VERBS
+    ),
+    "signal_verb_assertiveness": OpportunityFeature(
+        _v3_citations("signal_verb_assertiveness"), 0.5, floor=tier16.V3_MIN_SIGNAL_VERBS
+    ),
+    "source_loyalty_index": OpportunityFeature(
+        _v3_citations("source_loyalty_index"), 0.5, floor=tier16.V3_MIN_CITATIONS
+    ),
+    "citation_position_pref": OpportunityFeature(
+        _v3_citations("citation_position_pref"), 0.5, floor=tier16.V3_MIN_CITATIONS
+    ),
+    "citation_density_cv": OpportunityFeature(
+        _v3_citations("citation_density_cv"), 0.0, floor=tier16.V3_MIN_CITATIONS
+    ),
+    "paraphrase_density": OpportunityFeature(_v3_citations("paraphrase_density"), 0.0),
+    "ibid_usage_rate": OpportunityFeature(
+        _v3_citations("ibid_usage_rate"), 0.0, floor=tier16.V3_MIN_NOTES
+    ),
+    "citation_style_consistency": OpportunityFeature(
+        lambda d, c: sum(tier6.citation_format_counts(d, c).values()),
+        0.0,
+        floor=tier6.MIN_CITATIONS,
+    ),
+    # Distribution habits (tier7).
+    "burstiness": OpportunityFeature(lambda d, _c: tier7.burstiness_opportunities(d), 1.0, 3),
+    "repetition_gap_entropy": OpportunityFeature(
+        lambda d, _c: tier7.repetition_opportunities(d), 0.0, tier7.V3_MIN_REPEATED_WORDS
+    ),
+    "transition_predictability": OpportunityFeature(
+        lambda d, _c: tier7.transition_opportunities(d), 0.5
+    ),
+    "filler_hedge_cluster_rate": OpportunityFeature(
+        lambda d, _c: tier7.hedge_opportunities(d), 0.0, tier7.V3_MIN_HEDGES
+    ),
+    # Structure.
+    "list_marker_preference": OpportunityFeature(lambda d, _c: sum(tier6.list_item_counts(d)), 0.0),
+    "sentence_opener_variety": OpportunityFeature(
+        lambda d, _c: tier2_mod.opener_opportunities(d), 0.0, tier2_mod.MIN_OPENER_SENTENCES
+    ),
+    "thematic_progression_score": OpportunityFeature(
+        lambda d, _c: len(tier2_mod.thematic_pairs(d)), 0.5, tier2_mod.MIN_THEMATIC_PAIRS
+    ),
+    "semantic_field_dispersion": OpportunityFeature(
+        lambda d, _c: len(tier10.sentence_content_bags(d)), 0.5, tier10.MIN_SPREAD_SENTENCES
+    ),
+    # Rhythm and errors.
+    "catastrophe_index": OpportunityFeature(_paragraphs_of_two, 0.5, 3),
+    "error_topology_consistency": OpportunityFeature(
+        lambda d, _c: len(prosodic.splice_positions_v3(d)), 0.5, 4
+    ),
+    "article_omission_rate": OpportunityFeature(
+        lambda d, _c: prosodic.article_noun_sites(d)[1], 0.0, 10
+    ),
+    # Renamed under FEATURE_SET=3 to what each one measures (2026-12-08).
+    # Pronouns: the third-person pronouns read (the base entry's count is
+    # the same helper, which switches to them under FEATURE_SET=3).
+    "pronoun_ambiguity_rate": OpportunityFeature(
+        lambda d, _c: prosodic._pronoun_ambiguity_counts(d)[1], 0.5
+    ),
+    "semantic_field_concentration": OpportunityFeature(
+        lambda d, _c: sum(prosodic.noun_lemma_counts(d).values()),
+        0.5,
+        prosodic.MIN_SIMPSON_NOUNS,
+    ),
+    "structural_centrist_penalty": OpportunityFeature(
+        lambda d, _c: tier9.move_opportunities(d), 0.5, tier9.MIN_MOVE_SENTENCES
+    ),
+    # Sources (2026-12-09): a paper that reads as a story gives appeals to
+    # authority no chance (tier3.authority_opportunities); any other paper
+    # counts its words, so only a story is reported unmeasured.
+    "appeal_to_authority_density": OpportunityFeature(
+        lambda d, _c: tier3.authority_opportunities(d), 0.0
+    ),
+}
+
+
+class _Registry(Mapping):
+    """The registered features for the measurement in force: the base set,
+    plus ``_V3_FEATURES`` while ``feature_flags.text_v3()`` is on. Read at
+    every lookup, so ``feature_flags.measuring`` switches it, and under v1 and
+    FEATURE_SET=2 it is exactly the base set (byte-identical counts and mask)."""
+
+    def _current(self) -> dict[str, OpportunityFeature]:
+        return {**_BASE_FEATURES, **_V3_FEATURES} if _ff.text_v3() else _BASE_FEATURES
+
+    def __getitem__(self, code: str) -> OpportunityFeature:
+        return self._current()[code]
+
+    def __iter__(self) -> Iterator[str]:
+        return iter(self._current())
+
+    def __len__(self) -> int:
+        return len(self._current())
+
+
+OPPORTUNITY_FEATURES: Mapping[str, OpportunityFeature] = _Registry()
+
 _INDEX = {code: i for i, code in enumerate(ALL_FEATURE_CODES)}
+
+
+def counts_for(doc: TextDoc, citation_data: CitationData) -> dict[str, int]:
+    """{feature code: opportunities} for every registered feature, read from an
+    already prepared paper (``preprocess``'s prose as a ``TextDoc`` and its
+    citation data), so a caller that has them does not parse the text again."""
+    return {
+        code: int(spec.count(doc, citation_data)) for code, spec in OPPORTUNITY_FEATURES.items()
+    }
 
 
 def opportunity_counts(text: str) -> dict[str, int]:
     """{feature code: opportunities in this text} for every registered feature."""
     prose, citation_data = preprocess(text)
-    doc = TextDoc(prose)
-    return {
-        code: int(spec.count(doc, citation_data)) for code, spec in OPPORTUNITY_FEATURES.items()
-    }
+    return counts_for(TextDoc(prose), citation_data)
+
+
+def below_floor(counts: Mapping[str, int]) -> frozenset[str]:
+    """The registered features ``counts`` gives fewer opportunities than their
+    floor (at least 1): the ones whose extractor returned its placeholder.
+    The same rule as ``mask_from_counts`` at its default ``min_count=1``."""
+    return frozenset(
+        code for code, spec in OPPORTUNITY_FEATURES.items() if counts[code] < max(1, spec.floor)
+    )
 
 
 def mask_from_counts(counts: dict[str, int], min_count: int = 1) -> np.ndarray:

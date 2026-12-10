@@ -464,6 +464,9 @@ def _score_submission(student_id: str, req: ScoreSubmissionRequest, force: bool,
         authentic_fidelities=_authentic_fidelities,
         genre_stats=_genre_stats,
         tuned_action_thresholds=_tuned_action_thresholds,
+        # The measurement actually used: under an fs3 id the action is read
+        # against FS3_ACTION_THRESHOLDS (quantum/fs3_thresholds.py).
+        measurement=plan.used,
     )
 
     # ── Opportunity mask (OPPORTUNITY_MASK, default off) ──────────────────────
@@ -471,8 +474,20 @@ def _score_submission(student_id: str, req: ScoreSubmissionRequest, force: bool,
     # (features/opportunity.py). Computed only when the flag is not "off": it
     # re-runs a handful of the extractors' own counts over the text. A failure
     # here leaves the mask None, which score() treats exactly as flag-off.
+    #
+    # Under a FEATURE_SET=3 measurement (plan.used is an fs3 id) the mask is
+    # always applied, as if OPPORTUNITY_MASK=on, whatever the flag says: the
+    # fs3 extractor puts the bounds midpoint in place of every habit below its
+    # opportunity floor, and that fixed value must never count as a
+    # difference. Past papers' own unmeasured habits are left out of the mean
+    # and spread by the measurement view (original/measurement.py). v1 and
+    # fs2 scores are untouched.
+    _opportunity_mode = _scoring_config_env.opportunity_mask
+    if _ff.is_text_v3(plan.used):
+        _opportunity_mode = "on"
+        _scoring_config = dataclasses.replace(_scoring_config, opportunity_mask="on")
     _unmeasured_mask = None
-    if _scoring_config_env.opportunity_mask != "off":
+    if _opportunity_mode != "off":
         try:
             from ..features.opportunity import unmeasured_mask
 
@@ -561,11 +576,11 @@ def _score_submission(student_id: str, req: ScoreSubmissionRequest, force: bool,
     # Same privacy rule as the lines below: no student id, counts only. The
     # count is the opportunity mask's own: a feature only the block-quote
     # guard left out is not counted here (it has the line below).
-    if _scoring_config_env.opportunity_mask != "off":
+    if _opportunity_mode != "off":
         logging.getLogger(__name__).info(
             "opportunity_mask mode=%s n_unmeasured=%d n_tokens=%d deviation=%.4f "
             "deviation_preview=%s",
-            _scoring_config_env.opportunity_mask,
+            _opportunity_mode,
             _opportunity_count(result, _unmeasured_mask),
             _n_tokens,
             result.authorship.deviation_score,

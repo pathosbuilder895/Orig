@@ -222,6 +222,10 @@ def test_measurement_table():
         "fs2+para": (2, False, True),
         "matter+para": (1, True, True),
         "fs2+matter+para": (2, True, True),
+        "fs3": (3, False, False),
+        "fs3+matter": (3, True, False),
+        "fs3+para": (3, False, True),
+        "fs3+matter+para": (3, True, True),
     }
 
 

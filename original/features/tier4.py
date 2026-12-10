@@ -13,6 +13,7 @@ import math
 import re
 from collections import Counter
 
+from . import feature_flags as _ff
 from .tier1 import TextDoc
 
 # ── Helpers ──────────────────────────────────────────────────────────────────
@@ -58,10 +59,36 @@ def char_trigram_entropy(doc: TextDoc) -> float:
     preferences at a sub-word level. High entropy = diverse character
     sequences. Extremely stable across topics.
     """
+    if _ff.text_v3():
+        return _char_trigram_entropy_v3(doc)
     trigrams = _char_trigrams(doc.clean)
     if not trigrams:
         return 0.0
     return _shannon_entropy(trigrams)
+
+
+#: Size, in characters, of one equal piece for the fs3 character-trigram
+#: entropy (about 250 words). The plug-in entropy of a trigram table rises
+#: with the amount of text (rho 0.79 with word count on the dev papers: a
+#: 300-word paper read about 0.35 bits "less varied" than a 600-word one by
+#: the same writer), so under fs3 it is measured on equal pieces and
+#: averaged, the fixed-sample-size device MATTR uses for type-token ratio
+#: (Covington & McFall 2010).
+CHAR_WINDOW = 1500
+
+
+def _char_trigram_entropy_v3(doc: TextDoc) -> float:
+    """Mean trigram entropy (bits) over consecutive CHAR_WINDOW-character
+    pieces of the lower-cased text; a last piece shorter than the window is
+    dropped unless it is the only one (a short paper is measured whole)."""
+    text = doc.clean
+    if len(text) < 3:
+        return 0.0
+    pieces = [text[i : i + CHAR_WINDOW] for i in range(0, len(text), CHAR_WINDOW)]
+    if len(pieces) > 1 and len(pieces[-1]) < CHAR_WINDOW:
+        pieces.pop()
+    pieces = [p for p in pieces if len(p) >= 3]
+    return sum(_shannon_entropy(_char_trigrams(p)) for p in pieces) / len(pieces)
 
 
 def punctuation_diversity(doc: TextDoc) -> float:
@@ -71,6 +98,8 @@ def punctuation_diversity(doc: TextDoc) -> float:
     Captures habitual punctuation choices. Some writers never use
     semicolons; others use them constantly.
     """
+    if _ff.text_v3():
+        return _punctuation_diversity_v3(doc)
     punct_chars = re.findall(r'[.,;:!?\u2014\u2013\u201C\u201D\u2018\u2019()/\-\[\]"\'{}]', doc.raw)
     if not punct_chars:
         return 0.0
@@ -98,9 +127,112 @@ def parenthetical_rate(doc: TextDoc) -> float:
     """Parentheses pairs per 100 words. Strong stylistic marker."""
     if not doc.word_count:
         return 0.0
+    if _ff.text_v3():  # FEATURE_SET=3: side remarks only (parenthetical_spans)
+        return len(parenthetical_spans(doc)) / doc.word_count * 100
     # Count opening parens as proxy for pairs
     count = doc.raw.count("(")
     return count / doc.word_count * 100
+
+
+# ── FEATURE_SET=3: parentheses that hold a side remark ───────────────────────
+#
+# A parenthesis is a side remark (Quirk et al. 1985, A Comprehensive Grammar,
+# §15.53 and Appendix III.25, "parenthetical expressions"; Chicago Manual of
+# Style 17th ed. §6.95): words the writer sets aside from the sentence. The
+# same mark also carries reference apparatus that is not a remark: a page or
+# source reference ("(p. 52.)", "(Consultations, March 20, 1771.)"), a Bible
+# reference ("(John iv. 16)", "(1 Cor. iii. 14, vi. 19)"), a list letter or
+# number ("(c)", "(3)"), a year or sum, a web address, a capitals-only
+# publisher line, or an e-text's "(return)" footnote link. Only the opening
+# parenthesis of a closed remark is counted; an unclosed "(" is not, since
+# what it holds cannot be read (prefer not counting over counting wrong).
+
+_PAREN_MAX_CHARS = 600  # a remark closes within this many characters
+_ROMAN = re.compile(r"^[ivxlcdm]+\.$")  # "xiv." as in "(John xiv. 6)"
+_URL = re.compile(r"www\.|https?:|://|\.(?:org|com|net|edu|gov)\b", re.IGNORECASE)
+_REF_ABBREV = re.compile(
+    r"^(?:p|pp|vol|vols|ch|chap|sec|sect|art|fig|ed|edit|no|nos|cf|ibid|id|op|loc|"
+    r"ver|v|vv|l|ll|col|cols|bk|pt)\.?$",
+    re.IGNORECASE,
+)
+_MONTH = r"(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*\.?"
+# "Title, <date or number>": a source named, then where or when in it.
+_SOURCE_THEN_DATE = re.compile(
+    r"^[A-Z][\w.'’ ]{0,40}, (?:\d|" + _MONTH + r" \d|\d+(?:st|nd|rd|th) " + _MONTH + r")"
+)
+_WORD = re.compile(r"[A-Za-z][A-Za-z'’]*\.?")
+# "(see p. 130)", "(cf. ch. 2)": a pointer to a place in a source.
+_SEE_REF = re.compile(r"^(?:see|cf\.?|vide)\b.*\d", re.IGNORECASE)
+# "(Appendix to the Report, No. 65.)": a title that ends on a page, number or
+# chapter. A remark that names a source ("(the act of 1 William and Mary,
+# sess. 2, ch. 2)") starts in lower case and stays a remark.
+_ENDS_ON_LOCATOR = re.compile(
+    r"\b(?:p|pp|page|pages|no|nos|ch|chap|vol|sec|sect|art)\.? ?\d+[a-z]?[.,;]?$",
+    re.IGNORECASE,
+)
+
+
+def _is_reference(inner: str) -> bool:
+    """True when the parenthesis holds reference apparatus, not a remark."""
+    text = inner.strip().strip("_")
+    if text.lower() == "return":  # e-text footnote back-link
+        return True
+    if _URL.search(text):
+        return True
+    words = [w for w in _WORD.findall(text) if not _ROMAN.match(w)]
+    # No word of two or more letters: a list letter, number, year or sum.
+    if not any(len(w.rstrip(".")) >= 2 for w in words):
+        return True
+    letters = [c for c in text if c.isalpha()]
+    if len(letters) >= 2 and all(c.isupper() for c in letters):  # "(COSMOPOLITAN MAGAZINE)"
+        return True
+    if (
+        _SOURCE_THEN_DATE.match(text)
+        or _SEE_REF.match(text)
+        or (text[0].isupper() and _ENDS_ON_LOCATOR.search(text))
+    ):
+        return True
+    has_number = bool(re.search(r"\d", text)) or any(_ROMAN.match(w) for w in _WORD.findall(text))
+    if not has_number:
+        return False
+    # A reference: numbers plus abbreviations ("Cor.", "p.") and at most one
+    # full name ("John iv. 16", "Brev. Digest, 224", "Proverbs x. 1").
+    names = 0
+    for w in _WORD.findall(text):
+        if _ROMAN.match(w) or _REF_ABBREV.match(w):
+            continue
+        if w.endswith(".") and w[0].isupper() and len(w) <= 7:  # "Cor.", "Thess."
+            continue
+        if w[0].isupper():
+            names += 1
+            continue
+        return False  # a lower-case word: prose, so a remark
+    return names <= 1
+
+
+def parenthetical_spans(doc: TextDoc) -> list[tuple[int, int]]:
+    """Under FEATURE_SET=3, the opening parenthesis (over ``doc.clean``) of each
+    closed parenthesis that holds a side remark; ``parenthetical_rate`` counts
+    these and the evidence page shows these."""
+    text = doc.clean
+    spans = []
+    for mt in re.finditer(r"\(", text):
+        i = mt.start()
+        depth, j = 0, i
+        end = min(len(text), i + _PAREN_MAX_CHARS)
+        while j < end:
+            if text[j] == "(":
+                depth += 1
+            elif text[j] == ")":
+                depth -= 1
+                if depth == 0:
+                    break
+            j += 1
+        if j >= end:
+            continue  # never closed
+        if not _is_reference(text[i + 1 : j]):
+            spans.append((i, i + 1))
+    return spans
 
 
 def dash_rate(doc: TextDoc) -> float:
@@ -133,6 +265,61 @@ def char_trigram_profile(doc: TextDoc) -> dict[str, int]:
     """
     trigrams = _char_trigrams(doc.clean)
     return dict(trigrams.most_common(200))
+
+
+# ── FEATURE_SET=3: punctuation diversity over the marks a writer chooses ────
+
+# Each pattern is one mark; the order matters (an ellipsis before a period,
+# "--" before a hyphen). What the word processor typed (curly or straight
+# quotes, an automatic em dash for "--") is one mark either way.
+_ELLIPSIS = r"\.\.\.|\u2026"
+_DASH = r"\u2014|--|(?<=\s)[-\u2013](?=\s)|\u2013"
+_V3_MARKS = re.compile(
+    "|".join(
+        [
+            rf"(?P<ellipsis>{_ELLIPSIS})",
+            r"(?P<footnote>\[\d+\])",  # a footnote number in brackets: not a mark
+            r"(?P<in_number>(?<=\d)[.,:\-\u2013/](?=\d))",  # 3:16, 20,000, 1.5, 10-12
+            r"(?P<in_word>(?<=[^\W\d_])['\u2019\-](?=[^\W\d_]))",  # don't, well-known
+            rf"(?P<dash>{_DASH})",
+            r"(?P<period>\.)",
+            r"(?P<comma>,)",
+            r"(?P<semicolon>;)",
+            r"(?P<colon>:)",
+            r"(?P<question>\?)",
+            r"(?P<exclamation>!)",
+            r"(?P<parenthesis>[()])",
+            r"(?P<bracket>[\[\]{}])",
+            r"(?P<double_quote>[\"\u201C\u201D])",
+            r"(?P<single_quote>['\u2018\u2019])",
+            r"(?P<slash>/)",
+            r"(?P<hyphen>-)",
+        ]
+    )
+)
+_NOT_MARKS = frozenset({"footnote", "in_number", "in_word"})
+
+
+def punctuation_marks_v3(text: str) -> Counter:
+    """How often each punctuation mark is used, by kind: curly and straight
+    forms of a quote are one mark, "--", a spaced hyphen and an em dash are
+    one dash, three full stops are one ellipsis; an apostrophe or hyphen
+    inside a word is spelling, and marks inside a number ("3:16", "20,000")
+    or a bracketed footnote number are not punctuation choices."""
+    counts: Counter = Counter()
+    for m in _V3_MARKS.finditer(text):
+        if m.lastgroup not in _NOT_MARKS:
+            counts[m.lastgroup] += 1
+    return counts
+
+
+def _punctuation_diversity_v3(doc: TextDoc) -> float:
+    """Variety and balance of punctuation marks: Shannon entropy (bits) of
+    the marks a writer chooses (punctuation_marks_v3)."""
+    counts = punctuation_marks_v3(doc.raw)
+    if not counts:
+        return 0.0
+    return _shannon_entropy(counts)
 
 
 # ── Public extraction function ───────────────────────────────────────────────

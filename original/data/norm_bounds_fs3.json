@@ -1,0 +1,311 @@
+{
+  "bounds": {
+    "appeal_to_authority_density": {
+      "hi": 0.05269,
+      "lo": 0.0,
+      "n": 619,
+      "p05": 0.0,
+      "p95": 0.050178
+    },
+    "article_omission_rate": {
+      "hi": 0.3198,
+      "lo": 0.05758,
+      "n": 614,
+      "p05": 0.060606,
+      "p95": 0.304606
+    },
+    "assertion_density": {
+      "hi": 0.2833,
+      "lo": 0.0,
+      "n": 619,
+      "p05": 0.0,
+      "p95": 0.269811
+    },
+    "breath_group_regularity": {
+      "hi": 0.6797,
+      "lo": 0.5143,
+      "n": 619,
+      "p05": 0.54142,
+      "p95": 0.647348
+    },
+    "breath_group_variance": {
+      "hi": 0.4953,
+      "lo": 0.2139,
+      "n": 619,
+      "p05": 0.225132,
+      "p95": 0.471722
+    },
+    "burstiness": {
+      "hi": 0.9761,
+      "lo": 0.4349,
+      "n": 619,
+      "p05": 0.457763,
+      "p95": 0.929606
+    },
+    "causal_ratio": {
+      "hi": 0.7,
+      "lo": 0.0,
+      "n": 611,
+      "p05": 0.0,
+      "p95": 0.666667
+    },
+    "char_trigram_entropy": {
+      "hi": 9.651,
+      "lo": 8.318,
+      "n": 619,
+      "p05": 8.755405,
+      "p95": 9.191738
+    },
+    "claim_density": {
+      "hi": 0.2765,
+      "lo": 0.0,
+      "n": 619,
+      "p05": 0.0,
+      "p95": 0.263344
+    },
+    "clause_depth_mean": {
+      "hi": 3.105,
+      "lo": 1.618,
+      "n": 619,
+      "p05": 1.703333,
+      "p95": 2.957143
+    },
+    "clausula_shape_preference": {
+      "hi": 0.4201,
+      "lo": 0.2714,
+      "n": 619,
+      "p05": 0.285714,
+      "p95": 0.400104
+    },
+    "clausula_type_consistency": {
+      "hi": 0.2767,
+      "lo": 0.02625,
+      "n": 619,
+      "p05": 0.027637,
+      "p95": 0.263559
+    },
+    "clausulae_consistency": {
+      "hi": 0.275,
+      "lo": 0.001046,
+      "n": 619,
+      "p05": 0.001101,
+      "p95": 0.261926
+    },
+    "cohesion_device_ratio": {
+      "hi": 0.1645,
+      "lo": 0.06625,
+      "n": 619,
+      "p05": 0.069742,
+      "p95": 0.156633
+    },
+    "conclusion_strategy_score": {
+      "hi": 0.35,
+      "lo": 0.0,
+      "n": 619,
+      "p05": 0.0,
+      "p95": 0.333333
+    },
+    "contraction_rate": {
+      "hi": 1.701,
+      "lo": 0.0,
+      "n": 619,
+      "p05": 0.0,
+      "p95": 1.619667
+    },
+    "counter_argument_ratio": {
+      "hi": 0.1544,
+      "lo": 0.0,
+      "n": 619,
+      "p05": 0.0,
+      "p95": 0.147059
+    },
+    "discourse_marker_density": {
+      "hi": 0.9231,
+      "lo": 0.1679,
+      "n": 619,
+      "p05": 0.176719,
+      "p95": 0.879098
+    },
+    "filler_hedge_cluster_rate": {
+      "hi": 0.6986,
+      "lo": 0.2585,
+      "n": 484,
+      "p05": 0.272109,
+      "p95": 0.665335
+    },
+    "function_word_ratio": {
+      "hi": 0.5987,
+      "lo": 0.4454,
+      "n": 619,
+      "p05": 0.468853,
+      "p95": 0.570205
+    },
+    "hapax_legomena_rate": {
+      "hi": 0.6358,
+      "lo": 0.428,
+      "n": 619,
+      "p05": 0.450553,
+      "p95": 0.605567
+    },
+    "hedging_density": {
+      "hi": 1.067,
+      "lo": 0.0,
+      "n": 619,
+      "p05": 0.0,
+      "p95": 1.016359
+    },
+    "imperative_density": {
+      "hi": 0.2507,
+      "lo": 0.0,
+      "n": 619,
+      "p05": 0.0,
+      "p95": 0.238778
+    },
+    "nominalization_density": {
+      "hi": 0.3881,
+      "lo": 0.0426,
+      "n": 619,
+      "p05": 0.044842,
+      "p95": 0.369625
+    },
+    "paraphrase_density": {
+      "hi": 0.3383,
+      "lo": 0.0,
+      "n": 115,
+      "p05": 0.0,
+      "p95": 0.322196
+    },
+    "pos_bigram_entropy": {
+      "hi": 5.959,
+      "lo": 4.908,
+      "n": 619,
+      "p05": 5.165893,
+      "p95": 5.67484
+    },
+    "pos_trigram_entropy": {
+      "hi": 7.269,
+      "lo": 6.064,
+      "n": 619,
+      "p05": 6.383437,
+      "p95": 6.922837
+    },
+    "pronoun_reference_density": {
+      "hi": 10.6,
+      "lo": 3.18,
+      "n": 619,
+      "p05": 3.34737,
+      "p95": 10.090882
+    },
+    "punctuation_diversity": {
+      "hi": 2.344,
+      "lo": 1.211,
+      "n": 619,
+      "p05": 1.274751,
+      "p95": 2.232518
+    },
+    "repetition_gap_entropy": {
+      "hi": 1.319,
+      "lo": 0.7356,
+      "n": 619,
+      "p05": 0.774355,
+      "p95": 1.255763
+    },
+    "semantic_field_concentration": {
+      "hi": 0.02949,
+      "lo": 0.003008,
+      "n": 619,
+      "p05": 0.003166,
+      "p95": 0.028082
+    },
+    "semantic_field_dispersion": {
+      "hi": 0.6975,
+      "lo": 0.5679,
+      "n": 619,
+      "p05": 0.597763,
+      "p95": 0.664282
+    },
+    "sentence_length_variance": {
+      "hi": 1290.0,
+      "lo": 66.34,
+      "n": 619,
+      "p05": 69.827774,
+      "p95": 1228.786437
+    },
+    "sentence_opener_variety": {
+      "hi": 0.9286,
+      "lo": 0.5309,
+      "n": 617,
+      "p05": 0.558808,
+      "p95": 0.884335
+    },
+    "stress_entropy_bigram": {
+      "hi": 0.9436,
+      "lo": 0.7495,
+      "n": 619,
+      "p05": 0.788936,
+      "p95": 0.898651
+    },
+    "stress_entropy_unigram": {
+      "hi": 0.9749,
+      "lo": 0.7827,
+      "n": 619,
+      "p05": 0.823875,
+      "p95": 0.928431
+    },
+    "structural_centrist_penalty": {
+      "hi": 0.525,
+      "lo": 0.1277,
+      "n": 608,
+      "p05": 0.134394,
+      "p95": 0.5
+    },
+    "temporal_ratio": {
+      "hi": 0.35,
+      "lo": 0.0,
+      "n": 611,
+      "p05": 0.0,
+      "p95": 0.333333
+    },
+    "transition_density": {
+      "hi": 1.661,
+      "lo": 0.2822,
+      "n": 619,
+      "p05": 0.297075,
+      "p95": 1.581695
+    },
+    "transition_predictability": {
+      "hi": 0.2832,
+      "lo": 0.04857,
+      "n": 597,
+      "p05": 0.051127,
+      "p95": 0.269739
+    },
+    "type_token_ratio": {
+      "hi": 0.773,
+      "lo": 0.5935,
+      "n": 619,
+      "p05": 0.624767,
+      "p95": 0.736231
+    },
+    "vowel_sonority_ratio": {
+      "hi": 0.3013,
+      "lo": 0.1866,
+      "n": 619,
+      "p05": 0.196391,
+      "p95": 0.286946
+    }
+  },
+  "measurement": "fs3",
+  "provenance": {
+    "corpus": "validation/corpus/ dev authors (validation/habit_accuracy/sample.py papers('dev'))",
+    "date": "2026-12-08",
+    "features_tree_dirty": false,
+    "git_sha": "17cbd335aa028f42c16f391d601266e98978c8ec",
+    "method": "lo = P05 x (1 - 0.05), floored at 0; hi = P95 x (1 + 0.05); papers below a habit's opportunity floor left out; only habits whose fs3 value changed from v1 and whose old bounds misfit (scripts/calibrate_fs3_bounds.py)",
+    "papers": 619,
+    "script": "scripts/calibrate_fs3_bounds.py",
+    "source_digest": "25a1a643234b70de5969588ca54142fd6a9b8004c4f9beca17b48817f988bfaa",
+    "spacy_model": "en_core_web_sm 3.8.0"
+  },
+  "schema": 1
+}

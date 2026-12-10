@@ -1,0 +1,61 @@
+[
+ {
+  "code": "appeal_to_authority_density",
+  "drawn": 34,
+  "right": 27,
+  "wrong": 7,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.7941176470588235,
+  "interval": [
+   0.632,
+   0.897
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "Violet [[writes]] that she can't hardly wait to see me.",
+   "\"It\"s written all over your face, [[in the words of]] Aslan \"what\"s done is done\" besides if you hadn\"t been taken in by the white witch, you wouldn\"t know your way around the castle like you do, it will get us out of here a lot faster,\" Susan said patting her brother on t...",
+   "He [[maintains]] that Joffrey wasn\"t able to say who killed him and that is true."
+  ]
+ },
+ {
+  "code": "comma_splice_rate",
+  "drawn": 29,
+  "right": 21,
+  "wrong": 7,
+  "unsure": 0,
+  "split": 1,
+  "unlabelled": 0,
+  "rate": 0.75,
+  "interval": [
+   0.566,
+   0.873
+  ],
+  "verdict": "too few",
+  "wrong_examples": [
+   "[[It was true, he decided; though the novels he had read had led him to believe otherwise.]]",
+   "[[Rose knew very well, she was not just any common kind of black girl, for she had been raised by white folks, and Rose always saw to it that she was engaged to him when she had any one man with whom she ever always wandered.]]",
+   "[[The intervening bay was a dull sheen of molten metal, whereon sailing craft lay motionless or drifted with the lazy tide.]]"
+  ]
+ },
+ {
+  "code": "polysyndeton_ratio",
+  "drawn": 60,
+  "right": 55,
+  "wrong": 2,
+  "unsure": 0,
+  "split": 3,
+  "unlabelled": 0,
+  "rate": 0.9649122807017544,
+  "interval": [
+   0.881,
+   0.99
+  ],
+  "verdict": "pass",
+  "wrong_examples": [
+   "The youth leaned his breast against the brown dirt and peered over [[at the woods and up and down the line]].",
+   "There were three of the Winters boys in that family, John, Hal, and Edward, all broad-shouldered big fellows like old Windpeter [[himself and all fighters and woman-chasers]] and generally all-around bad ones."
+  ]
+ }
+]

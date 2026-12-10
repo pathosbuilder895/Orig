@@ -20,6 +20,18 @@ An int read on an id with the paragraph bit (written before the paragraph
 rule was versioned) is that id's splitter version, its paragraph version
 unstamped. Unstamped parts are taken as each module's
 ``UNSTAMPED_RULES_VERSION``. Ids with neither bit ("v1", "fs2") carry no stamp.
+
+``FEATURE_SET=3`` ids ("fs3", "fs3+matter", "fs3+para", "fs3+matter+para")
+also use the text rules (``features/text_rules.py`` ``RULES_VERSION``) and
+the fs3 bounds (``features/norm_v3.py``, the 0-1 scale every stored value is
+on), so their stamp always leads with ``"t1"`` and the first 8 hex digits of
+``norm_v3.bounds_digest()`` as ``"b<hex>"``, then the parts above:
+``"t1.b<hex>"``, ``"t1.b<hex>.m1"``, ``"t1.b<hex>.p1"``,
+``"t1.b<hex>.m1.p1"``. Those ids did not exist before the text rules were
+versioned, so an fs3 measurement with no text version is never current; one
+with no bounds digest, or another one, is not current either (regenerating
+``original/data/norm_bounds_fs3.json`` with different bounds makes every
+stored fs3 measurement stale, to be measured again by the backfill).
 """
 
 from __future__ import annotations
@@ -28,8 +40,21 @@ import re
 
 from . import matter as _matter
 from . import paragraphs as _paragraphs
+from . import text_rules as _text
 
 _STAMP = re.compile(r"(?:m([1-9]\d{0,8})\.)?p([1-9]\d{0,8})")
+_TEXT_STAMP = re.compile(
+    r"t([1-9]\d{0,8})(?:\.b([0-9a-f]{8}))?(?:\.m([1-9]\d{0,8}))?(?:\.p([1-9]\d{0,8}))?"
+)
+#: Hex digits of ``norm_v3.bounds_digest()`` kept in an fs3 stamp.
+BOUNDS_DIGITS = 8
+
+
+def bounds_tag() -> str:
+    """The fs3 bounds part of today's stamp (``norm_v3.bounds_digest``)."""
+    from .norm_v3 import bounds_digest
+
+    return bounds_digest()[:BOUNDS_DIGITS]
 
 
 def _bits(measurement: str) -> tuple[bool, bool]:
@@ -39,25 +64,49 @@ def _bits(measurement: str) -> tuple[bool, bool]:
     return bool(key[1]), bool(key[2])
 
 
+def _text_bit(measurement: str) -> bool:
+    from . import feature_flags as _ff
+
+    return _ff.MEASUREMENTS.get(measurement, (1, False, False))[0] >= 3
+
+
 def uses_rules(measurement: str) -> bool:
-    """Does ``measurement`` use a versioned rule set (splitter or paragraphs)?"""
-    return any(_bits(measurement))
+    """Does ``measurement`` use a versioned rule set (splitter, paragraphs or
+    the FEATURE_SET=3 text rules)?"""
+    return any(_bits(measurement)) or _text_bit(measurement)
 
 
 def stamp(measurement: str) -> int | str | None:
     """Today's stamp for ``measurement`` (None: it uses no versioned rules)."""
     matter_on, para_on = _bits(measurement)
+    if _text_bit(measurement):
+        parts = [f"t{_text.RULES_VERSION}", f"b{bounds_tag()}"]
+        if matter_on:
+            parts.append(f"m{_matter.RULES_VERSION}")
+        if para_on:
+            parts.append(f"p{_paragraphs.RULES_VERSION}")
+        return ".".join(parts)
     if not para_on:
         return _matter.RULES_VERSION if matter_on else None
     para = f"p{_paragraphs.RULES_VERSION}"
     return f"m{_matter.RULES_VERSION}.{para}" if matter_on else para
 
 
-def parse(raw: object) -> dict[str, int] | None:
+def parse(raw: object) -> dict[str, int | str] | None:
     """A stored stamp's versions (``{"m": .., "p": ..}``, parts it does not
-    name left out), or None when it is not a stamp."""
+    name left out; an fs3 stamp's bounds digest as ``"b"``, a hex string),
+    or None when it is not a stamp."""
     if isinstance(raw, int) and not isinstance(raw, bool):
         return {"m": raw}
+    if isinstance(raw, str) and raw.startswith("t"):
+        found = _TEXT_STAMP.fullmatch(raw)
+        if not found:
+            return None
+        return {
+            key: value if key == "b" else int(value)
+            for key, value in zip("tbmp", found.groups(), strict=True)
+            if value is not None
+        }
     if isinstance(raw, str):
         found = _STAMP.fullmatch(raw)
         if found:
@@ -77,6 +126,10 @@ def current(measurement: str, raw: object) -> bool:
     if versions is None:
         return False
     matter_on, para_on = _bits(measurement)
+    if _text_bit(measurement) and (
+        versions.get("t") != _text.RULES_VERSION or versions.get("b") != bounds_tag()
+    ):
+        return False
     if matter_on and _matter.RULES_VERSION != versions.get("m", _matter.UNSTAMPED_RULES_VERSION):
         return False
     return not para_on or _paragraphs.RULES_VERSION == versions.get(
