@@ -1,0 +1,990 @@
+{
+  "writers": [
+    {
+      "attempts": [
+        {
+          "attempt": 1,
+          "doc_sha": "5857b99bc7e002db4237d03478cb9f6ba9bae4076c616e638b435c91e1d7b496",
+          "outcome": "accepted",
+          "stats": {
+            "chars": 2319,
+            "dash_markers_restored": 0,
+            "overlap_with_baselines": 0.0,
+            "words": 419
+          }
+        }
+      ],
+      "state": "accepted",
+      "writer_id": "00b941"
+    },
+    {
+      "attempts": [
+        {
+          "attempt": 1,
+          "doc_sha": "28ea1516127b1793a45b3f16ba07db418bada02e858a88e0ad9231f502775f24",
+          "outcome": "accepted",
+          "stats": {
+            "chars": 2435,
+            "dash_markers_restored": 0,
+            "overlap_with_baselines": 0.0025,
+            "words": 413
+          }
+        }
+      ],
+      "state": "accepted",
+      "writer_id": "0a03f9"
+    },
+    {
+      "attempts": [
+        {
+          "attempt": 1,
+          "doc_sha": "851ef235f66fe49ab3e855b89850afabc0933cd23653ca6a74e00302a20e25c4",
+          "outcome": "accepted",
+          "stats": {
+            "chars": 2247,
+            "dash_markers_restored": 0,
+            "overlap_with_baselines": 0.0,
+            "words": 425
+          }
+        }
+      ],
+      "state": "accepted",
+      "writer_id": "0bea01"
+    },
+    {
+      "attempts": [
+        {
+          "attempt": 1,
+          "doc_sha": "fc4b9d9b53fab4ce15c4e090f17ac9f2fb3f9e1ce23c3fc6bc91c8ee9910ce6d",
+          "outcome": "accepted",
+          "stats": {
+            "chars": 2467,
+            "dash_markers_restored": 0,
+            "overlap_with_baselines": 0.0,
+            "words": 415
+          }
+        }
+      ],
+      "state": "accepted",
+      "writer_id": "1165b4"
+    },
+    {
+      "attempts": [
+        {
+          "attempt": 1,
+          "doc_sha": "bb67c4f632d3c4395c5ccc955da78cad1a5832e191b42e2570e2e6630123a629",
+          "outcome": "accepted",
+          "stats": {
+            "chars": 2591,
+            "dash_markers_restored": 0,
+            "overlap_with_baselines": 0.0,
+            "words": 427
+          }
+        }
+      ],
+      "state": "accepted",
+      "writer_id": "11dfae"
+    },
+    {
+      "attempts": [
+        {
+          "attempt": 1,
+          "doc_sha": "2abe9020e81f06a628a1daabee99accd5761c05901c7d51c72e61483fbbb1823",
+          "outcome": "accepted",
+          "stats": {
+            "chars": 2042,
+            "dash_markers_restored": 0,
+            "overlap_with_baselines": 0.0,
+            "words": 414
+          }
+        }
+      ],
+      "state": "accepted",
+      "writer_id": "141722"
+    },
+    {
+      "attempts": [
+        {
+          "attempt": 1,
+          "doc_sha": "0811a9924ee820554db7c433b0a350e2488ec79a72d7823e99b5b6f7a5e3a12d",
+          "outcome": "accepted",
+          "stats": {
+            "chars": 2733,
+            "dash_markers_restored": 0,
+            "overlap_with_baselines": 0.0,
+            "words": 413
+          }
+        }
+      ],
+      "state": "accepted",
+      "writer_id": "16eac2"
+    },
+    {
+      "attempts": [
+        {
+          "attempt": 1,
+          "doc_sha": "d63119802884fb85b3e8ce4291e3edef075e62632f7b3eee4f8cf6525bef8ab3",
+          "outcome": "accepted",
+          "stats": {
+            "chars": 2309,
+            "dash_markers_restored": 0,
+            "overlap_with_baselines": 0.0,
+            "words": 407
+          }
+        }
+      ],
+      "state": "accepted",
+      "writer_id": "1b7827"
+    },
+    {
+      "attempts": [
+        {
+          "attempt": 1,
+          "doc_sha": "083348947af15ae5ddbb7cd680d6cac25a3f2d11242cf1be3fd07ed33bb2d482",
+          "outcome": "accepted",
+          "stats": {
+            "chars": 2319,
+            "dash_markers_restored": 0,
+            "overlap_with_baselines": 0.0102,
+            "words": 394
+          }
+        }
+      ],
+      "state": "accepted",
+      "writer_id": "20a782"
+    },
+    {
+      "attempts": [
+        {
+          "attempt": 1,
+          "doc_sha": "5ad1d69be5d6267955d1609dc5dc478c13d32133869e5b8185d557f2f6465eb7",
+          "outcome": "accepted",
+          "stats": {
+            "chars": 2564,
+            "dash_markers_restored": 0,
+            "overlap_with_baselines": 0.0,
+            "words": 418
+          }
+        }
+      ],
+      "state": "accepted",
+      "writer_id": "241e50"
+    },
+    {
+      "attempts": [
+        {
+          "attempt": 1,
+          "doc_sha": "a86896d8a6cf979e11cef83e9ba4ce665fad454c68d42240e4b45534e743dd26",
+          "outcome": "accepted",
+          "stats": {
+            "chars": 2141,
+            "dash_markers_restored": 0,
+            "overlap_with_baselines": 0.0,
+            "words": 400
+          }
+        }
+      ],
+      "state": "accepted",
+      "writer_id": "2c5493"
+    },
+    {
+      "attempts": [
+        {
+          "attempt": 1,
+          "doc_sha": "625d0d25ae6bac79123493edc75a6ea014d5970312e7dc876979b1e8bbc8b2df",
+          "outcome": "accepted",
+          "stats": {
+            "chars": 2332,
+            "dash_markers_restored": 0,
+            "overlap_with_baselines": 0.0,
+            "words": 438
+          }
+        }
+      ],
+      "state": "accepted",
+      "writer_id": "320392"
+    },
+    {
+      "attempts": [
+        {
+          "attempt": 1,
+          "doc_sha": "5869eea715cccee70d84892ba6f3bf14a828332364e2f81a171f7a3514a73376",
+          "outcome": "accepted",
+          "stats": {
+            "chars": 2450,
+            "dash_markers_restored": 0,
+            "overlap_with_baselines": 0.005,
+            "words": 403
+          }
+        }
+      ],
+      "state": "accepted",
+      "writer_id": "33f186"
+    },
+    {
+      "attempts": [
+        {
+          "attempt": 1,
+          "doc_sha": "b7aa8b2e2159ee775fc36b8272808c339062ad0aa8b2676bbff342e5bc1ab2d3",
+          "outcome": "accepted",
+          "stats": {
+            "chars": 2262,
+            "dash_markers_restored": 0,
+            "overlap_with_baselines": 0.0,
+            "words": 442
+          }
+        }
+      ],
+      "state": "accepted",
+      "writer_id": "3b79ad"
+    },
+    {
+      "attempts": [
+        {
+          "attempt": 1,
+          "doc_sha": "07cec97bb8e59dfd6e05aa81a3c2c6105630d158642a3e4a49646ae8be633fe7",
+          "outcome": "accepted",
+          "stats": {
+            "chars": 2452,
+            "dash_markers_restored": 3,
+            "overlap_with_baselines": 0.0,
+            "words": 425
+          }
+        }
+      ],
+      "state": "accepted",
+      "writer_id": "3e44dd"
+    },
+    {
+      "attempts": [
+        {
+          "attempt": 1,
+          "doc_sha": "c52364616db7429ad7385baa08eb5a8c67866c6d2062eab3b6ae8fe02517bbb8",
+          "outcome": "accepted",
+          "stats": {
+            "chars": 2291,
+            "dash_markers_restored": 0,
+            "overlap_with_baselines": 0.0,
+            "words": 438
+          }
+        }
+      ],
+      "state": "accepted",
+      "writer_id": "3f5fcd"
+    },
+    {
+      "attempts": [
+        {
+          "attempt": 1,
+          "doc_sha": "38842220ac2c8769bd57b83d8eb451debb7cc7eaed3506887fd41d0df1e846ab",
+          "outcome": "accepted",
+          "stats": {
+            "chars": 2299,
+            "dash_markers_restored": 0,
+            "overlap_with_baselines": 0.0,
+            "words": 402
+          }
+        }
+      ],
+      "state": "accepted",
+      "writer_id": "42609c"
+    },
+    {
+      "attempts": [
+        {
+          "attempt": 1,
+          "doc_sha": "fa362ef0016667c4a61c0c192e208e172688503cb9932fb532ab3bc292283e74",
+          "outcome": "accepted",
+          "stats": {
+            "chars": 2465,
+            "dash_markers_restored": 0,
+            "overlap_with_baselines": 0.0,
+            "words": 430
+          }
+        }
+      ],
+      "state": "accepted",
+      "writer_id": "435853"
+    },
+    {
+      "attempts": [
+        {
+          "attempt": 1,
+          "doc_sha": "0561ae205a0ed4a65388d8379a389e5cc37d85f4f997052f52302a7d59a1500c",
+          "outcome": "accepted",
+          "stats": {
+            "chars": 2253,
+            "dash_markers_restored": 1,
+            "overlap_with_baselines": 0.0,
+            "words": 400
+          }
+        }
+      ],
+      "state": "accepted",
+      "writer_id": "4465e4"
+    },
+    {
+      "attempts": [
+        {
+          "attempt": 1,
+          "doc_sha": "2364fc0c00bdc5173c0ba46a997c3f44feb3cc43edad61f02e420ea235051d04",
+          "outcome": "accepted",
+          "stats": {
+            "chars": 2492,
+            "dash_markers_restored": 1,
+            "overlap_with_baselines": 0.0,
+            "words": 415
+          }
+        }
+      ],
+      "state": "accepted",
+      "writer_id": "461e6a"
+    },
+    {
+      "attempts": [
+        {
+          "attempt": 1,
+          "doc_sha": "6e5c3cbfac89ae3049846f6bae9c7093d17e5cf5736fe544cc16f840f25a338c",
+          "outcome": "accepted",
+          "stats": {
+            "chars": 2263,
+            "dash_markers_restored": 0,
+            "overlap_with_baselines": 0.0,
+            "words": 420
+          }
+        }
+      ],
+      "state": "accepted",
+      "writer_id": "4f01e3"
+    },
+    {
+      "attempts": [
+        {
+          "attempt": 1,
+          "doc_sha": "680a6aa4e189ad63943bdfd6b8917eda7773bb658a752fbe85c32df1afa9232e",
+          "outcome": "accepted",
+          "stats": {
+            "chars": 2539,
+            "dash_markers_restored": 4,
+            "overlap_with_baselines": 0.0,
+            "words": 428
+          }
+        }
+      ],
+      "state": "accepted",
+      "writer_id": "5157d2"
+    },
+    {
+      "attempts": [
+        {
+          "attempt": 1,
+          "doc_sha": "96f224511c504a21aab15f34bed5de90a1397236468affb4b2d0639e1703d976",
+          "outcome": "accepted",
+          "stats": {
+            "chars": 2346,
+            "dash_markers_restored": 0,
+            "overlap_with_baselines": 0.0,
+            "words": 421
+          }
+        }
+      ],
+      "state": "accepted",
+      "writer_id": "54e4e8"
+    },
+    {
+      "attempts": [
+        {
+          "attempt": 1,
+          "doc_sha": "6cedfb5391acfe25594dc9c05a69497d6b5f456e9808359d5e616411649f1d23",
+          "outcome": "accepted",
+          "stats": {
+            "chars": 2423,
+            "dash_markers_restored": 0,
+            "overlap_with_baselines": 0.0,
+            "words": 434
+          }
+        }
+      ],
+      "state": "accepted",
+      "writer_id": "57d76b"
+    },
+    {
+      "attempts": [
+        {
+          "attempt": 1,
+          "doc_sha": "71a35ffa08ffe1e243ade23cc9b0e55ae4cee0a23e380d2ae83a4329472d926e",
+          "outcome": "accepted",
+          "stats": {
+            "chars": 2629,
+            "dash_markers_restored": 0,
+            "overlap_with_baselines": 0.0,
+            "words": 428
+          }
+        }
+      ],
+      "state": "accepted",
+      "writer_id": "58473c"
+    },
+    {
+      "attempts": [
+        {
+          "attempt": 1,
+          "doc_sha": "d9adfae17b2107373ffefbb8792207164d93e29565cfd4f9908f57f306d5beca",
+          "outcome": "accepted",
+          "stats": {
+            "chars": 2278,
+            "dash_markers_restored": 0,
+            "overlap_with_baselines": 0.0,
+            "words": 401
+          }
+        }
+      ],
+      "state": "accepted",
+      "writer_id": "59db82"
+    },
+    {
+      "attempts": [
+        {
+          "attempt": 1,
+          "doc_sha": "f75c9af877e7ed4a2dfe08a01d1ba13a9a0fcc8652333517c671a6f63fecea7e",
+          "outcome": "accepted",
+          "stats": {
+            "chars": 2581,
+            "dash_markers_restored": 0,
+            "overlap_with_baselines": 0.0,
+            "words": 397
+          }
+        }
+      ],
+      "state": "accepted",
+      "writer_id": "5f393f"
+    },
+    {
+      "attempts": [
+        {
+          "attempt": 1,
+          "doc_sha": "3e6d346b519a8f85ca5d988ccccee2f403ed64b5a1c7b8727c36d0c16980b676",
+          "outcome": "accepted",
+          "stats": {
+            "chars": 2378,
+            "dash_markers_restored": 0,
+            "overlap_with_baselines": 0.0,
+            "words": 423
+          }
+        }
+      ],
+      "state": "accepted",
+      "writer_id": "65f633"
+    },
+    {
+      "attempts": [
+        {
+          "attempt": 1,
+          "doc_sha": "0cd3463add1317c977be0943fc16d9d4f91e36292f17658cf657b8dfba7698cf",
+          "outcome": "accepted",
+          "stats": {
+            "chars": 2697,
+            "dash_markers_restored": 2,
+            "overlap_with_baselines": 0.0,
+            "words": 418
+          }
+        }
+      ],
+      "state": "accepted",
+      "writer_id": "6ec9c0"
+    },
+    {
+      "attempts": [
+        {
+          "attempt": 1,
+          "doc_sha": "881774822c99d166e1537612c269325148181dc0cac028ebaa2cfbeeda660a3f",
+          "outcome": "accepted",
+          "stats": {
+            "chars": 2391,
+            "dash_markers_restored": 0,
+            "overlap_with_baselines": 0.0,
+            "words": 417
+          }
+        }
+      ],
+      "state": "accepted",
+      "writer_id": "70e0c0"
+    },
+    {
+      "attempts": [
+        {
+          "attempt": 1,
+          "doc_sha": "f4f755d97080203129ed7f9bd9f757b40b8489ca8150e8617134f2544079529d",
+          "outcome": "accepted",
+          "stats": {
+            "chars": 2320,
+            "dash_markers_restored": 0,
+            "overlap_with_baselines": 0.0,
+            "words": 411
+          }
+        }
+      ],
+      "state": "accepted",
+      "writer_id": "760018"
+    },
+    {
+      "attempts": [
+        {
+          "attempt": 1,
+          "doc_sha": "8322d329ba75008c950fcc9f3a86d6203f2c1d94c86761cfe1d6c436c2a1762e",
+          "outcome": "accepted",
+          "stats": {
+            "chars": 2817,
+            "dash_markers_restored": 0,
+            "overlap_with_baselines": 0.0047,
+            "words": 431
+          }
+        }
+      ],
+      "state": "accepted",
+      "writer_id": "76b6bf"
+    },
+    {
+      "attempts": [
+        {
+          "attempt": 1,
+          "doc_sha": "50ca639414d20e11c94808827074dd5a978c24551cf1e6c38de23fae49f7a73f",
+          "outcome": "accepted",
+          "stats": {
+            "chars": 2414,
+            "dash_markers_restored": 0,
+            "overlap_with_baselines": 0.0,
+            "words": 418
+          }
+        }
+      ],
+      "state": "accepted",
+      "writer_id": "7c5ab3"
+    },
+    {
+      "attempts": [
+        {
+          "attempt": 1,
+          "doc_sha": "4f01101afb741e6904c4d17d17e064d3718252653849d07cba6efef61e2dd829",
+          "outcome": "accepted",
+          "stats": {
+            "chars": 2422,
+            "dash_markers_restored": 0,
+            "overlap_with_baselines": 0.0,
+            "words": 421
+          }
+        }
+      ],
+      "state": "accepted",
+      "writer_id": "7e5890"
+    },
+    {
+      "attempts": [
+        {
+          "attempt": 1,
+          "doc_sha": "b36e6f05535f885852494aeef55539095cbb157c394622083d9b45d64883653a",
+          "outcome": "accepted",
+          "stats": {
+            "chars": 2401,
+            "dash_markers_restored": 0,
+            "overlap_with_baselines": 0.0,
+            "words": 406
+          }
+        }
+      ],
+      "state": "accepted",
+      "writer_id": "81f6d4"
+    },
+    {
+      "attempts": [
+        {
+          "attempt": 1,
+          "doc_sha": "f929e43de53d1772c68cec50e174b51cb761214646bbe9cb71dfe131436a6baa",
+          "outcome": "accepted",
+          "stats": {
+            "chars": 2308,
+            "dash_markers_restored": 0,
+            "overlap_with_baselines": 0.0,
+            "words": 419
+          }
+        }
+      ],
+      "state": "accepted",
+      "writer_id": "8c70d4"
+    },
+    {
+      "attempts": [
+        {
+          "attempt": 1,
+          "doc_sha": "88cb846408585c18563c48c4a6948240098db8b8ea986211f09727a0b6a3f52c",
+          "outcome": "accepted",
+          "stats": {
+            "chars": 2233,
+            "dash_markers_restored": 0,
+            "overlap_with_baselines": 0.0,
+            "words": 411
+          }
+        }
+      ],
+      "state": "accepted",
+      "writer_id": "8ec2f0"
+    },
+    {
+      "attempts": [
+        {
+          "attempt": 1,
+          "doc_sha": "6ea50d5a243a7f6d1c1d236eb6570fc03a1b6487e7214352cdd536a125255095",
+          "outcome": "accepted",
+          "stats": {
+            "chars": 2743,
+            "dash_markers_restored": 0,
+            "overlap_with_baselines": 0.0,
+            "words": 405
+          }
+        }
+      ],
+      "state": "accepted",
+      "writer_id": "96131a"
+    },
+    {
+      "attempts": [
+        {
+          "attempt": 1,
+          "doc_sha": "fd2b6f369d744ec0549fd6af7932ef357667efdb7ba759aa95006ae8e6288073",
+          "outcome": "accepted",
+          "stats": {
+            "chars": 2288,
+            "dash_markers_restored": 0,
+            "overlap_with_baselines": 0.0,
+            "words": 428
+          }
+        }
+      ],
+      "state": "accepted",
+      "writer_id": "9ab97e"
+    },
+    {
+      "attempts": [
+        {
+          "attempt": 1,
+          "doc_sha": "7c2872c9098ae88872a82099a4d37bd68cfcebec581f9ec985b34d5ceb4d30f7",
+          "outcome": "accepted",
+          "stats": {
+            "chars": 2260,
+            "dash_markers_restored": 0,
+            "overlap_with_baselines": 0.0,
+            "words": 419
+          }
+        }
+      ],
+      "state": "accepted",
+      "writer_id": "9d8268"
+    },
+    {
+      "attempts": [
+        {
+          "attempt": 1,
+          "doc_sha": "4aed850dcdaf455979731b073dcde5e494d3e862af1ec9ad708a2bd1ca87c393",
+          "outcome": "accepted",
+          "stats": {
+            "chars": 2265,
+            "dash_markers_restored": 0,
+            "overlap_with_baselines": 0.0,
+            "words": 418
+          }
+        }
+      ],
+      "state": "accepted",
+      "writer_id": "afcd47"
+    },
+    {
+      "attempts": [
+        {
+          "attempt": 1,
+          "doc_sha": "bd364c89e92f98fa481d87939401f29f48a69ae7cee30d570313194871bda28b",
+          "outcome": "accepted",
+          "stats": {
+            "chars": 2582,
+            "dash_markers_restored": 0,
+            "overlap_with_baselines": 0.0,
+            "words": 431
+          }
+        }
+      ],
+      "state": "accepted",
+      "writer_id": "b17b9d"
+    },
+    {
+      "attempts": [
+        {
+          "attempt": 1,
+          "doc_sha": "2f90ab32a87367823d0b2375d008fb4a6de4e301e3c1e32ab4f59de37fb288d4",
+          "outcome": "accepted",
+          "stats": {
+            "chars": 2445,
+            "dash_markers_restored": 0,
+            "overlap_with_baselines": 0.0,
+            "words": 409
+          }
+        }
+      ],
+      "state": "accepted",
+      "writer_id": "b2f054"
+    },
+    {
+      "attempts": [
+        {
+          "attempt": 1,
+          "doc_sha": "9eccde0af1edc8903be99a1a91c109e6ada9d62fe4a752d110b9cbc66e9c982e",
+          "outcome": "accepted",
+          "stats": {
+            "chars": 2435,
+            "dash_markers_restored": 0,
+            "overlap_with_baselines": 0.0,
+            "words": 391
+          }
+        }
+      ],
+      "state": "accepted",
+      "writer_id": "b456c9"
+    },
+    {
+      "attempts": [
+        {
+          "attempt": 1,
+          "doc_sha": "c2be8a8c20c3eca5ded19dc918b65e9a1aca2748e6af81fe06673bf1b191a288",
+          "outcome": "accepted",
+          "stats": {
+            "chars": 2077,
+            "dash_markers_restored": 0,
+            "overlap_with_baselines": 0.0,
+            "words": 412
+          }
+        }
+      ],
+      "state": "accepted",
+      "writer_id": "bade61"
+    },
+    {
+      "attempts": [
+        {
+          "attempt": 1,
+          "doc_sha": "25da29ef1dddbf29b40728812ecba6862f7b4084697c2c3b66d7633575e3dec1",
+          "outcome": "accepted",
+          "stats": {
+            "chars": 2538,
+            "dash_markers_restored": 0,
+            "overlap_with_baselines": 0.0071,
+            "words": 423
+          }
+        }
+      ],
+      "state": "accepted",
+      "writer_id": "bc588e"
+    },
+    {
+      "attempts": [
+        {
+          "attempt": 1,
+          "doc_sha": "01db8dfdd77692dd602c9be3b4cd7f0a32903ec99ae3672d142ae6667d4e13e6",
+          "outcome": "accepted",
+          "stats": {
+            "chars": 2332,
+            "dash_markers_restored": 0,
+            "overlap_with_baselines": 0.0,
+            "words": 420
+          }
+        }
+      ],
+      "state": "accepted",
+      "writer_id": "c416a5"
+    },
+    {
+      "attempts": [
+        {
+          "attempt": 1,
+          "doc_sha": "bbf6449412541c8b0bb43f6bffc866dcc3b3728ca0789fb94f11651752194cdd",
+          "outcome": "accepted",
+          "stats": {
+            "chars": 2663,
+            "dash_markers_restored": 0,
+            "overlap_with_baselines": 0.0,
+            "words": 412
+          }
+        }
+      ],
+      "state": "accepted",
+      "writer_id": "cfe6f9"
+    },
+    {
+      "attempts": [
+        {
+          "attempt": 1,
+          "doc_sha": "9a478851371bafdf7f66ee5b3188c767c2b10551a200aecbdc864cba052b7a21",
+          "outcome": "accepted",
+          "stats": {
+            "chars": 2472,
+            "dash_markers_restored": 0,
+            "overlap_with_baselines": 0.0,
+            "words": 436
+          }
+        }
+      ],
+      "state": "accepted",
+      "writer_id": "d0856f"
+    },
+    {
+      "attempts": [
+        {
+          "attempt": 1,
+          "doc_sha": "c7e8827729068c7f004fe1a77911cd4638362e96d57958e427a5a227f498d31f",
+          "outcome": "accepted",
+          "stats": {
+            "chars": 2317,
+            "dash_markers_restored": 1,
+            "overlap_with_baselines": 0.0,
+            "words": 397
+          }
+        }
+      ],
+      "state": "accepted",
+      "writer_id": "d1a692"
+    },
+    {
+      "attempts": [
+        {
+          "attempt": 1,
+          "doc_sha": "e63523e014a9330557c9f68f4b0a6e734b6fecf5ba498b10dc0c797551970ed6",
+          "outcome": "accepted",
+          "stats": {
+            "chars": 2224,
+            "dash_markers_restored": 0,
+            "overlap_with_baselines": 0.0,
+            "words": 418
+          }
+        }
+      ],
+      "state": "accepted",
+      "writer_id": "d50ff5"
+    },
+    {
+      "attempts": [
+        {
+          "attempt": 1,
+          "doc_sha": "5d132f8d081563d139b2b9328c8fa8f3dc89892dd9193b025080617621ac90ed",
+          "outcome": "accepted",
+          "stats": {
+            "chars": 2519,
+            "dash_markers_restored": 0,
+            "overlap_with_baselines": 0.0,
+            "words": 438
+          }
+        }
+      ],
+      "state": "accepted",
+      "writer_id": "de8b9e"
+    },
+    {
+      "attempts": [
+        {
+          "attempt": 1,
+          "doc_sha": "2939acec733de5e07a77d9246be871c04174cffab8fffe4a1c68e8f1c5899638",
+          "outcome": "accepted",
+          "stats": {
+            "chars": 2518,
+            "dash_markers_restored": 0,
+            "overlap_with_baselines": 0.0,
+            "words": 425
+          }
+        }
+      ],
+      "state": "accepted",
+      "writer_id": "de9184"
+    },
+    {
+      "attempts": [
+        {
+          "attempt": 1,
+          "doc_sha": "0b48c5036d034014c084d3bf873c40033bdeb491a7eb706a0bc90633cb35babd",
+          "outcome": "accepted",
+          "stats": {
+            "chars": 2214,
+            "dash_markers_restored": 0,
+            "overlap_with_baselines": 0.0,
+            "words": 424
+          }
+        }
+      ],
+      "state": "accepted",
+      "writer_id": "e7ea00"
+    },
+    {
+      "attempts": [
+        {
+          "attempt": 1,
+          "doc_sha": "1382e9ddd4fb21be8699ccf64d215605d1a509a4e9f2bc7605eb9b9f077512c2",
+          "outcome": "accepted",
+          "stats": {
+            "chars": 2565,
+            "dash_markers_restored": 0,
+            "overlap_with_baselines": 0.0,
+            "words": 428
+          }
+        }
+      ],
+      "state": "accepted",
+      "writer_id": "ed1b70"
+    },
+    {
+      "attempts": [
+        {
+          "attempt": 1,
+          "doc_sha": "6f02deee915789879dc1e54d7eeb8c2ee3b35001fa4d3bbb7e72c619e09fb999",
+          "outcome": "accepted",
+          "stats": {
+            "chars": 2322,
+            "dash_markers_restored": 0,
+            "overlap_with_baselines": 0.0,
+            "words": 426
+          }
+        }
+      ],
+      "state": "accepted",
+      "writer_id": "f0932e"
+    },
+    {
+      "attempts": [
+        {
+          "attempt": 1,
+          "doc_sha": "7af6e0f889bfe0d3ee40d2a55b49b8ccf2c6dc3b599d51b1757f4f2ea385e2c2",
+          "outcome": "accepted",
+          "stats": {
+            "chars": 2510,
+            "dash_markers_restored": 0,
+            "overlap_with_baselines": 0.0,
+            "words": 432
+          }
+        }
+      ],
+      "state": "accepted",
+      "writer_id": "f730e4"
+    },
+    {
+      "attempts": [
+        {
+          "attempt": 1,
+          "doc_sha": "bd34006aac838fc7e98d8ca04f16018fd62cd0398b400236f8a1798c85896121",
+          "outcome": "accepted",
+          "stats": {
+            "chars": 2637,
+            "dash_markers_restored": 0,
+            "overlap_with_baselines": 0.0,
+            "words": 413
+          }
+        }
+      ],
+      "state": "accepted",
+      "writer_id": "f787de"
+    }
+  ]
+}

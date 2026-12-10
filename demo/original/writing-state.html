@@ -7,9 +7,9 @@
 <link rel="stylesheet" href="../assets/type.css" />
 <script src="../assets/display-prefs.js"></script>
 <link rel="stylesheet" href="../bluebook/fonts.css" />
-<link rel="stylesheet" href="fonts.css?v=2026-12-05.2" />
-<link rel="stylesheet" href="../assets/tokens.css?v=2026-12-05.2" />
-<link rel="stylesheet" href="suite.css?v=2026-12-05.2" />
+<link rel="stylesheet" href="fonts.css?v=2026-12-10.1" />
+<link rel="stylesheet" href="../assets/tokens.css?v=2026-12-10.1" />
+<link rel="stylesheet" href="suite.css?v=2026-12-10.1" />
 <style>
   *,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
   /* This page's own colours, on top of ../assets/tokens.css. */
@@ -585,7 +585,7 @@
 <body>
 <div class="frame">
   <nav class="shell" data-audience="teacher" data-current="writing-state" aria-label="Original"></nav>
-  <script src="shell.js?v=2026-12-05.2"></script>
+  <script src="shell.js?v=2026-12-10.1"></script>
 
   <main class="grid" id="live-main">
     <!-- LEFT RAIL -->
@@ -824,14 +824,14 @@
   </main>
 </div>
 
-<script src="live.js?v=2026-12-05.2"></script>
-<script src="js/feature-data.js?v=2026-12-05.2"></script>
-<script src="js/fingerprint.js?v=2026-12-05.2"></script>
-<script src="js/evidence-view.js?v=2026-12-05.2"></script>
-<script src="js/evidence-cards.js?v=2026-12-05.2"></script>
-<script src="js/paper-profile.js?v=2026-12-05.2"></script>
-<script src="js/paper-reader.js?v=2026-12-05.2"></script>
-<script src="js/tier-panel.js?v=2026-12-05.2"></script>
+<script src="live.js?v=2026-12-10.1"></script>
+<script src="js/feature-data.js?v=2026-12-10.1"></script>
+<script src="js/fingerprint.js?v=2026-12-10.1"></script>
+<script src="js/evidence-view.js?v=2026-12-10.1"></script>
+<script src="js/evidence-cards.js?v=2026-12-10.1"></script>
+<script src="js/paper-profile.js?v=2026-12-10.1"></script>
+<script src="js/paper-reader.js?v=2026-12-10.1"></script>
+<script src="js/tier-panel.js?v=2026-12-10.1"></script>
 <script>
 (function(){
   'use strict';
@@ -1668,8 +1668,12 @@
         else { k=w1; while(k<p.length&&!isSpace(p[k])) k++; w1=k; }
       }
       while(w1>from&&isSpace(p[w1-1])) w1--;
+      // The window's offsets count shown characters from the passage's start, the mark's too
+      // (where EV.markParts found it), so the window marks the same words: a .docx's fact
+      // lines, which the offsets count and the passage leaves out, cannot move it.
       const out=Object.assign({},q,{
         passage:p.slice(w0,w1), passage_start:q.passage_start+w0, passage_end:q.passage_start+w1,
+        match_start:q.passage_start+a, match_end:q.passage_start+b,
         clipped_start:!!q.clipped_start||w0>0, clipped_end:!!q.clipped_end||w1<p.length,
       });
       if(!whole){ out.match=''; out.match_start=null; out.match_end=null; }

@@ -181,6 +181,33 @@ test('the counted words are marked only when they are exactly the passage slice 
   assert.equal(EV.markParts(long).tiny, false);
 });
 
+test('a .docx fact line left out of the passage moves the counted words by whole fact lines only', () => {
+  // The offsets count a 15-character fact line (original/features/docx_facts.py) the shown
+  // passage leaves out, so the counted comma sits 15 characters before where they point.
+  const p = 'As he says:\n\nWho, then, shall part us, now?';
+  const t = p.indexOf(', then');
+  const q = { passage: p, match: ',', passage_start: 100, passage_end: 100 + p.length + 15,
+    match_start: 100 + t + 15, match_end: 100 + t + 16 };
+  assert.notEqual(p.lastIndexOf(',', t + 15), t); // a plain search back would mark another comma
+  assert.deepEqual(EV.markParts(q), { before: p.slice(0, t), mark: ',', after: p.slice(t + 1), tiny: true });
+  // A passage that lost nothing, or offsets off by anything but whole fact lines: not marked.
+  assert.equal(EV.markParts({ ...q, passage_end: 100 + p.length }).mark, '');
+  assert.equal(EV.markParts({ ...q, match_start: q.match_start + 1, match_end: q.match_end + 1 }).mark, '');
+  // A whole sentence running across a fact line is marked whole.
+  const whole = { ...q, match: p, match_start: 100, match_end: 100 + p.length + 15 };
+  assert.deepEqual(EV.markParts(whole), { before: '', mark: p, after: '', tiny: false });
+  // Two fact lines before the counted words: 30 characters back.
+  const two = { ...q, passage_end: q.passage_end + 15, match_start: q.match_start + 15, match_end: q.match_end + 15 };
+  assert.equal(EV.markParts(two).before, p.slice(0, t));
+  // "we," sits exactly one fact line after "Who,": either could be the counted comma, so neither is marked.
+  const we = 'As he says:\n\nWho, then shall we, go home?';
+  assert.equal(we[t + 15], ',');
+  const ambiguous = { ...q, passage: we, passage_end: 100 + we.length + 15 };
+  assert.deepEqual(EV.markParts(ambiguous), { before: we, mark: '', after: '', tiny: false });
+  // A passage that lost nothing takes the old path: the slice the offsets name.
+  assert.equal(EV.markParts({ ...ambiguous, passage_end: 100 + we.length }).before, we.slice(0, t + 15));
+});
+
 test('past papers are called by their stored title when there is one', () => {
   const papers = [{ paper: 'past paper 1', assignment: '  On Liberty ' }, { paper: 'past paper 2', assignment: '' }];
   assert.equal(EV.paperName('past paper 1', papers), 'On Liberty');

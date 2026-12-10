@@ -666,15 +666,51 @@
 
   // A quote cut into the text before, the counted words and the text after.
   // The counted words are used only when they are exactly the slice of the
-  // passage the offsets name; otherwise nothing is marked.
+  // passage the offsets name; otherwise nothing is marked. One exception: a
+  // paper read from a .docx keeps a line of formatting facts before some
+  // paragraphs (FACT_LINE_CHARS characters with its line break), which the
+  // offsets count and the shown passage leaves out. In a passage that lost
+  // such lines the counted words sit earlier than the offsets say, by whole
+  // fact lines from none up to all the passage lost; they are marked only
+  // when exactly one of those places holds them (factShifted).
+  var FACT_LINE_CHARS = 15;  // original/features/docx_facts.py: 4 marks, 10 bits, a newline
+  var UNMARKED = function (p) { return { before: p, mark: '', after: '', tiny: false }; };
   function markParts(q) {
     var p = String(q && q.passage || '');
     var a = num(q && q.match_start) - num(q && q.passage_start);
     var b = num(q && q.match_end) - num(q && q.passage_start);
-    var ok = isFinite(a) && isFinite(b) && a >= 0 && b > a && b <= p.length && p.slice(a, b) === q.match;
-    if (!ok) return { before: p, mark: '', after: '', tiny: false };
+    var lost = num(q && q.passage_end) - num(q && q.passage_start) - p.length;
+    if (isFinite(lost) && lost > 0) {
+      a = factShifted(q, p, a, b, lost);
+      if (a < 0) return UNMARKED(p);
+      b = a + q.match.length;
+    } else {
+      var ok = isFinite(a) && isFinite(b) && a >= 0 && b > a && b <= p.length && p.slice(a, b) === q.match;
+      if (!ok) return UNMARKED(p);
+    }
     var mark = p.slice(a, b);
     return { before: p.slice(0, a), mark: mark, after: p.slice(b), tiny: isShortMatch(mark) };
+  }
+
+  // Where the counted words start in a passage that lost fact lines, or -1:
+  // each place back from the offsets by whole fact lines (none included) is
+  // a candidate, and only a single candidate holding exactly the counted
+  // words counts (a copy one fact line away is never taken for them).
+  function factShifted(q, p, a, b, lost) {
+    var m = q && q.match;
+    if (typeof m !== 'string' || !m || !isFinite(a) || !isFinite(b) || a < 0) return -1;
+    var inside = b - a - m.length;  // fact lines inside the counted words
+    if (inside < 0 || inside % FACT_LINE_CHARS) return -1;
+    var found = -1;
+    for (var before = 0; before + inside <= lost; before += FACT_LINE_CHARS) {
+      var at = a - before;
+      if (at < 0) break;
+      if (p.slice(at, at + m.length) === m) {
+        if (found >= 0) return -1;
+        found = at;
+      }
+    }
+    return found;
   }
 
   // A counted match too short to see in the highlight alone (a comma, "of"):

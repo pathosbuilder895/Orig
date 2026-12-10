@@ -9,6 +9,12 @@ One stored before stamps existed counts as version 1 (the version in force
 when stamps were added), so the deploy that adds stamps changes nothing; the
 backfill stamps it without measuring it again. The default "v1" measurement
 never reads any of this, so with the switches off nothing changes at all.
+
+Version 2 (.docx block quotes, ``features/block_quotes.py``) is the version
+in force: every splitter measurement stored before it, stamped 1 or
+unstamped, is stale. The stamp mechanics were built while version 1 was in
+force; tests of how an unstamped entry is read take that world
+(``before_quotes``).
 """
 
 from __future__ import annotations
@@ -59,8 +65,15 @@ def _clean(monkeypatch):
 
 
 @pytest.fixture
+def before_quotes(monkeypatch):
+    """The splitter's rules before .docx block quotes: version 1, the version
+    in force when stamps were added, so an unstamped entry is current."""
+    monkeypatch.setattr(matter, "RULES_VERSION", 1)
+
+
+@pytest.fixture
 def bump(monkeypatch):
-    """A later rules change: RULES_VERSION goes to 2."""
+    """A later rules change: RULES_VERSION goes to 2 (.docx block quotes)."""
     monkeypatch.setattr(matter, "RULES_VERSION", 2)
 
 
@@ -87,8 +100,22 @@ def _cut_first() -> po.PartOverride:
 # ── the rule ─────────────────────────────────────────────────────────────────
 
 
-def test_unstamped_is_version_one_and_a_bump_makes_it_stale(monkeypatch):
-    assert matter.RULES_VERSION == matter.UNSTAMPED_RULES_VERSION == 1
+def test_rules_version_is_2():
+    """.docx block quotes (``features/block_quotes.py``) changed the rules:
+    every splitter measurement made before, stamped 1 or unstamped, is
+    stale and is served as missing until the backfill measures it again."""
+    assert matter.RULES_VERSION == 2 and matter.UNSTAMPED_RULES_VERSION == 1
+    assert not matter.rules_current(None) and not matter.rules_current(1)
+    assert matter.rules_current(2) and not matter.rules_current(3)
+    paper = _sample(extra={"matter": _vec(0.1), "fs2+matter": _vec(0.2)}, rules={"matter": 1})
+    assert m.vector_for(paper, "matter") is None and m.vector_for(paper, "fs2+matter") is None
+    fresh = _sample(extra={"matter": _vec(0.3)}, rules=m.rules_stamps({"matter": 0}))
+    assert fresh.extra_vector_rules == {"matter": 2}
+    assert np.array_equal(m.vector_for(fresh, "matter"), _vec(0.3))
+
+
+def test_unstamped_is_version_one_and_a_bump_makes_it_stale(monkeypatch, before_quotes):
+    assert matter.UNSTAMPED_RULES_VERSION == 1
     assert matter.rules_current(None) and matter.rules_current(1)
     assert not matter.rules_current(2)  # a newer stamp (rolled-back deploy) is not ours
     monkeypatch.setattr(matter, "RULES_VERSION", 2)
@@ -96,7 +123,7 @@ def test_unstamped_is_version_one_and_a_bump_makes_it_stale(monkeypatch):
     assert matter.rules_current(2)
 
 
-def test_an_unstamped_entry_is_served_as_today():
+def test_an_unstamped_entry_is_served_as_today(before_quotes):
     """The deploy that adds stamps changes nothing for entries stored before."""
     paper = _sample(extra={"matter": _vec(0.1), "fs2+matter": _vec(0.2)})
     assert np.array_equal(m.vector_for(paper, "matter"), _vec(0.1))
@@ -120,8 +147,8 @@ def test_a_stale_entry_is_served_exactly_as_a_missing_one(bump, monkeypatch):
 def test_rules_stamps_cover_only_splitter_measurements():
     assert m.rules_stamps(None) is None and m.rules_stamps({"fs2": _vec(0.1)}) is None
     assert m.rules_stamps({"fs2": _vec(0), "matter": _vec(0), "fs2+matter": _vec(0)}) == {
-        "matter": 1,
-        "fs2+matter": 1,
+        "matter": matter.RULES_VERSION,
+        "fs2+matter": matter.RULES_VERSION,
     }
 
 
@@ -162,7 +189,7 @@ def test_malformed_stamps_read_as_unstamped(raw, expected):
 
 
 def test_an_upload_stamps_its_splitter_measurement(live_client, store_reset, monkeypatch):
-    for also, rules in (("matter", {"matter": 1}), ("fs2", None)):
+    for also, rules in (("matter", {"matter": matter.RULES_VERSION}), ("fs2", None)):
         monkeypatch.setenv("UPLOAD_ALSO_MEASURE", also)
         sid = f"demo:stamp_{also}"
         r = live_client.post(
@@ -182,18 +209,19 @@ def test_an_upload_stamps_its_splitter_measurement(live_client, store_reset, mon
 
 
 def test_choice_vectors_are_stamped():
+    v = matter.RULES_VERSION
     doc = po.to_stored(_cut_first(), MLA, {"matter": _vec(0.7)})
-    assert doc["choice_rules"] == {"matter": 1}
+    assert doc["choice_rules"] == {"matter": v}
     assert "choice_rules" not in po.to_stored(_cut_first(), MLA)
     more = po.with_choice_vectors(doc, {"fs2+matter": _vec(0.8)})
-    assert more["choice_rules"] == {"fs2+matter": 1, "matter": 1}
+    assert more["choice_rules"] == {"fs2+matter": v, "matter": v}
     assert po.with_choice_rules({"choice_rules": {"fs2+matter": 4}}, "matter")["choice_rules"] == {
         "fs2+matter": 4,
-        "matter": 1,
+        "matter": v,
     }
 
 
-def test_a_stale_choice_vector_falls_back_to_the_rules_own(monkeypatch):
+def test_a_stale_choice_vector_falls_back_to_the_rules_own(monkeypatch, before_quotes):
     monkeypatch.setenv("MATTER_SPLITTER_ENABLED", "1")
     monkeypatch.setenv("PAPER_PROFILE_ENABLED", "1")
     paper = _sample(
@@ -248,7 +276,7 @@ class Extract:
         return _vec(0.75 if po.for_text(text) is not None else self.value)
 
 
-def test_the_backfill_stamps_unstamped_entries_without_measuring(store_reset):
+def test_the_backfill_stamps_unstamped_entries_without_measuring(store_reset, before_quotes):
     from original.repository import get_repository, reset_repository
 
     reset_repository()
@@ -301,7 +329,9 @@ def test_after_a_bump_the_backfill_refills_stale_entries(store_reset, monkeypatc
     reset_repository()
 
 
-def test_the_backfill_refills_or_stamps_a_choice_measurement(store_reset, monkeypatch):
+def test_the_backfill_refills_or_stamps_a_choice_measurement(
+    store_reset, monkeypatch, before_quotes
+):
     from original.repository import get_repository, reset_repository
 
     reset_repository()
@@ -329,7 +359,7 @@ def test_the_backfill_refills_or_stamps_a_choice_measurement(store_reset, monkey
     reset_repository()
 
 
-def test_a_stamp_is_never_written_over_a_measurement_changed_meanwhile(store_reset):
+def test_a_stamp_is_never_written_over_a_measurement_changed_meanwhile(store_reset, before_quotes):
     from original.repository import get_repository, reset_repository
 
     reset_repository()

@@ -476,7 +476,10 @@ def upload_file(student_id: str, file: UploadFile = File(...)):
     from the box is therefore measured like a paste, with no page-based
     rules; the stored-paper upload routes keep the markers. A .docx keeps
     its page markers (one alone on its line, which the box's word count
-    skips): the parts list reads a title page from the break after it.
+    skips): the parts list reads a title page from the break after it. It
+    also keeps its fact lines and its tag (``features.docx_facts``), made of
+    the same mark and U+2007, which the box's word count skips too: a .docx
+    analysed from the box is read like the stored one.
     """
     filename = file.filename or "unknown"
     ext = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
