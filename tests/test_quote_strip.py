@@ -261,3 +261,34 @@ def test_block_quote_rules_are_unchanged_under_quote():
 def test_quoted_share_counts_words_inside_marks():
     assert q.quoted_share(f'I say "{EIGHT}" and "grace" here.') == (11, 15)
     assert q.quoted_share("No quotes at all.") == (0, 4)
+
+
+# ── The coverage table (validation/quote_strip/README.md) ───────────────────
+
+
+def test_coverage_table():
+    pytest.importorskip("docx")
+    from validation.quote_strip import coverage
+
+    lo, me = "left out", "measured"
+    expected = {
+        "Long quote (52 words), curly marks": (lo, lo, lo, lo),
+        "Long quote (52 words), straight marks": (lo, lo, lo, lo),
+        "Inline quote, 11 words, curly": (me, me, lo, lo),
+        "Inline quote, 11 words, straight": (me, me, lo, lo),
+        "Inline quote, 7 words, straight": (me, me, me, me),
+        "Scare quote / term, 2 words": (me, me, me, me),
+        "Scripture, 10 words, curly": (me, me, lo, lo),
+        "Two short quotes: the prose between them": (me, me, me, me),
+        "Single marks, 11 words, curly": (me, me, me, me),
+        "Single marks, 11 words, straight": (me, me, me, me),
+        "Indented paste, 52 words": (lo, lo, lo, lo),
+        "Unindented paste block, no marks": (me, me, me, me),
+        "Quote over two paragraphs (convention)": (me, me, lo, lo),
+        "Hand-indented .docx (0.5 in)": (me, me, me, me),
+        "Quotation-style .docx": (me, lo, me, lo),
+        "PDF block quote (indent lost)": (me, me, me, me),
+    }
+    ids = ("v1", "matter", "quote", "matter+quote")
+    got = {label: tuple(coverage.status(t, m) for m in ids) for label, t in coverage.ROWS}
+    assert got == expected
