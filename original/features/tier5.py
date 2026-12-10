@@ -406,20 +406,27 @@ def _adverb_rate_v3(doc: TextDoc) -> float:
 
 
 def _subordination_ratio_v3(doc: TextDoc) -> float:
-    """Finite dependent clauses per sentence (Hunt 1965): adverbial
+    """Finite dependent clauses per 100 words (Hunt 1965): adverbial
     ("because she left"), noun ("that he thought") and relative ("which he
     urged", "the dog that barked") clauses, read from the dependency parse
     rather than from subordinating-conjunction tags (which counted "upon",
-    "than", "despite" and missed every relative clause). Sentences are the
-    parser's own, so both counts come from one source."""
+    "than", "despite" and missed every relative clause). Both counts come
+    from the parser's own sentences of 3 words or more, so a heading neither
+    adds words nor clauses.
+
+    Per 100 words, not per sentence: a long sentence has room for more
+    clauses, so clauses per sentence mostly restated sentence length (r 0.73
+    with mean sentence length on 432 papers, 2026-12-10), a habit the
+    sentence-length measures already count."""
     spacy_doc = doc.spacy_doc
     if spacy_doc is None:
         return 0.0
     sents = _sentences_v3(spacy_doc)
     if not sents:
         return 0.0
+    words = sum(1 for s in sents for t in s if _is_word(t))
     clauses = sum(1 for s in sents for t in s if _is_dependent_clause(t))
-    return clauses / len(sents)
+    return clauses / words * 100
 
 
 def clause_depths_v3(spacy_doc) -> list[int]:

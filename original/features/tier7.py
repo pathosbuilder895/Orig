@@ -112,6 +112,31 @@ V3_MIN_HEDGES = 5
 V3_MIN_HEDGE_WINDOWS = 3
 #: Fewest repeated content words the repetition-spacing reading is made from.
 V3_MIN_REPEATED_WORDS = 5
+#: Vocabulary introduction and repetition spacing are read on consecutive
+#: pieces of this many words and averaged (FEATURE_SET=3): both grow with
+#: the amount of text they are read on (r 0.39 and 0.37 with log paper
+#: length on 432 papers, 2026-12-10), so a 300-word paper and a 1,200-word
+#: one by the same writer read differently by length alone. A last piece
+#: shorter than this is dropped.
+V3_WINDOW_WORDS = 250
+#: With no full piece, a paper of more than this many words is read whole;
+#: a shorter one is not read at all.
+V3_MIN_WHOLE_WORDS = 100
+
+
+def _v3_windows(words: list[str]) -> list[list[str]]:
+    """Consecutive pieces of ``V3_WINDOW_WORDS`` words (a shorter last piece
+    dropped); the whole text when it has no full piece but more than
+    ``V3_MIN_WHOLE_WORDS`` words; otherwise none."""
+    n = len(words)
+    if n >= V3_WINDOW_WORDS:
+        return [
+            words[i : i + V3_WINDOW_WORDS]
+            for i in range(0, n - V3_WINDOW_WORDS + 1, V3_WINDOW_WORDS)
+        ]
+    if n > V3_MIN_WHOLE_WORDS:
+        return [words]
+    return []
 
 
 # ── Helpers ──────────────────────────────────────────────────────────────────
@@ -209,16 +234,20 @@ def repetition_gap_entropy(doc: TextDoc) -> float:
     LLMs space repetitions more uniformly (higher entropy).
 
     FEATURE_SET=3: whether repeats come in bunches or evenly spaced, measured
-    directly and independently of paper length. Each gap between two uses of
+    directly and independently of paper length. The paper is read in pieces
+    of ``V3_WINDOW_WORDS`` words (``_v3_windows``) and the pieces' values are
+    averaged; within a piece, each gap between two uses of
     the same content word (dictionary form, four letters or more, not a
     function word) is divided by that word's average spacing over the paper
-    (words in the paper / its uses), the normalised recurrence interval of
+    (words in the piece / its uses), the normalised recurrence interval of
     Altmann, Pierrehumbert and Motter (2009); the value is the coefficient of
     variation of all those normalised gaps (Ortuno et al. 2002): about 1 when
     repeats fall at random, above 1 when they come in bunches, below 1 when
-    they are evenly spaced. Fewer than 5 repeated words: 0.0, as before. (The
-    unbinned entropy counted distinct gap sizes, so it mostly grew with
-    length.)
+    they are evenly spaced. A piece with fewer than 5 repeated words is left
+    out; with no piece left: 0.0, as before. (The unbinned entropy counted
+    distinct gap sizes, so it mostly grew with length; measured over the
+    whole paper the coefficient of variation still did, since longer papers
+    hold longer gaps between topics.)
     """
     if _ff.text_v3():
         return _repetition_spacing_v3(doc)
@@ -254,32 +283,60 @@ def repetition_gap_entropy(doc: TextDoc) -> float:
     return entropy
 
 
-def _repetition_spacing_v3(doc: TextDoc) -> float:
-    words = doc.lower_words
-    lemmas = _v3_lemma_map(doc)
+def _repetition_positions(words: list[str], lemmas: dict[str, str]) -> dict[str, list[int]]:
+    """Positions of each content word (by dictionary form) in ``words``."""
     positions: dict[str, list[int]] = {}
     for i, w in enumerate(words):
         if _v3_content(w, 4):
             positions.setdefault(lemmas.get(w, w), []).append(i)
+    return positions
+
+
+def _repetition_cv(words: list[str], lemmas: dict[str, str]) -> float | None:
+    """Coefficient of variation of the normalised gaps in one piece, or None
+    with fewer than ``V3_MIN_REPEATED_WORDS`` repeated content words."""
     n = len(words)
     gaps: list[float] = []
     repeated = 0
-    for pos_list in positions.values():
+    for pos_list in _repetition_positions(words, lemmas).values():
         if len(pos_list) >= 2:
             repeated += 1
             scale = len(pos_list) / n
             gaps.extend((b - a) * scale for a, b in zip(pos_list, pos_list[1:], strict=False))
     if repeated < V3_MIN_REPEATED_WORDS:
-        return 0.0
+        return None
     mean = sum(gaps) / len(gaps)
     sd = math.sqrt(sum((g - mean) ** 2 for g in gaps) / len(gaps))
     return sd / mean
 
 
+def _repetition_spacing_v3(doc: TextDoc) -> float:
+    lemmas = _v3_lemma_map(doc)
+    values = [
+        v
+        for v in (_repetition_cv(w, lemmas) for w in _v3_windows(doc.lower_words))
+        if v is not None
+    ]
+    if not values:
+        return 0.0
+    return sum(values) / len(values)
+
+
 def repetition_opportunities(doc: TextDoc) -> int:
     """Content words used at least twice: what ``repetition_gap_entropy``
-    reads under FEATURE_SET=3 (it needs ``V3_MIN_REPEATED_WORDS``)."""
+    reads under FEATURE_SET=3 (it needs ``V3_MIN_REPEATED_WORDS``). Under
+    FEATURE_SET=3 that is per piece (``_v3_windows``), so the count is the
+    largest over the pieces (0 when there is no piece): it reaches the
+    minimum exactly when some piece is read."""
     lemmas = _v3_lemma_map(doc)
+    if _ff.text_v3():
+        return max(
+            (
+                sum(1 for p in _repetition_positions(w, lemmas).values() if len(p) >= 2)
+                for w in _v3_windows(doc.lower_words)
+            ),
+            default=0,
+        )
     seen = Counter(lemmas.get(w, w) for w in doc.lower_words if _v3_content(w, 4))
     return sum(1 for c in seen.values() if c >= 2)
 
@@ -406,11 +463,27 @@ def vocabulary_introduction_rate(doc: TextDoc) -> float:
 
     Humans front-load vocabulary (higher AUC); LLMs introduce new words more
     uniformly through the text (lower AUC).
+
+    FEATURE_SET=3: the same curve, read on each piece of ``V3_WINDOW_WORDS``
+    words (``_v3_windows``) and averaged. Over the whole paper the curve
+    flattened as papers grew (r 0.39 with log length): a long paper keeps
+    bringing in new words long after a short one has ended. No piece (100
+    words or fewer): 0.5, as for a too-short text before.
     """
+    if _ff.text_v3():
+        windows = _v3_windows(doc.lower_words)
+        if not windows:
+            return 0.5
+        return sum(_introduction_auc(w) for w in windows) / len(windows)
     words = doc.lower_words
     if len(words) < 20:
         return 0.5  # insufficient text
+    return _introduction_auc(words)
 
+
+def _introduction_auc(words: list[str]) -> float:
+    """Normalised area under the cumulative new-word curve over 10 equal
+    segments of ``words`` (at least 10 words)."""
     n_segments = 10
     segment_size = max(1, len(words) // n_segments)
 
@@ -425,11 +498,9 @@ def vocabulary_introduction_rate(doc: TextDoc) -> float:
 
     # Normalize: total unique = cumulative_unique[-1]
     total_unique = cumulative_unique[-1]
-    if total_unique == 0:  # pragma: no cover — unreachable: `words` is
-        # non-empty (the len(words) < 20 guard above already returned),
-        # every segment slice is non-empty, and `seen` accumulates from
-        # every slice — so `seen` (and thus total_unique) can never end
-        # up empty.
+    if total_unique == 0:  # pragma: no cover: unreachable, both callers
+        # pass at least 20 words, every segment slice is then non-empty, and
+        # `seen` accumulates from every slice, so it can never end up empty.
         return 0.5
 
     # AUC of the normalized cumulative curve
@@ -452,8 +523,10 @@ def filler_hedge_cluster_rate(doc: TextDoc) -> float:
     Low Gini = uniform hedging (LLM-like).
 
     FEATURE_SET=3: the paper is cut into windows of
-    ``V3_HEDGE_WINDOW_WORDS`` words and the hedges (the FEATURE_SET=2 hedge
-    finder, ``lexicon_v2.hedge_spans``) are counted in each. The index of
+    ``V3_HEDGE_WINDOW_WORDS`` words and the hedges are counted in each. The
+    hedges are the ones "Use of hedging words" counts under FEATURE_SET=3
+    (``tier3.hedge_spans``), so the two habits never disagree about what a
+    hedge is. The index of
     dispersion D = variance / mean of those counts is 1 when hedges fall at
     random, above 1 when they bunch in some windows and below 1 when they are
     spread evenly (Fisher's index of dispersion). Reported as D / (1 + D), so
@@ -493,7 +566,7 @@ def filler_hedge_cluster_rate(doc: TextDoc) -> float:
 def _hedge_window_counts(doc: TextDoc) -> list[int] | None:
     """Hedges per window of ``V3_HEDGE_WINDOW_WORDS`` words (the last window
     takes the remainder), or None when there is too little to measure."""
-    from .lexicon_v2 import hedge_spans
+    from .tier3 import hedge_spans
 
     starts = [m.start() for m in _V3_WORD.finditer(doc.clean)]
     n_windows = len(starts) // V3_HEDGE_WINDOW_WORDS
@@ -519,8 +592,10 @@ def _hedge_dispersion_v3(doc: TextDoc) -> float:
 def hedge_opportunities(doc: TextDoc) -> int:
     """Hedges ``filler_hedge_cluster_rate`` reads under FEATURE_SET=3 (it
     needs ``V3_MIN_HEDGES`` and at least ``V3_MIN_HEDGE_WINDOWS`` windows;
-    0 is returned when the paper is shorter than that)."""
-    from .lexicon_v2 import hedge_spans
+    0 is returned when the paper is shorter than that). The hedges are
+    ``tier3.hedge_spans``, which is the FEATURE_SET=2 finder unless
+    FEATURE_SET=3 is on."""
+    from .tier3 import hedge_spans
 
     if len(_V3_WORD.findall(doc.clean)) // V3_HEDGE_WINDOW_WORDS < V3_MIN_HEDGE_WINDOWS:
         return 0
