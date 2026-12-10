@@ -1,0 +1,234 @@
+But the difficulty in the case of the cat is nothing compared to the
+difficulty in the case of human beings. When human beings speak--that
+is, when we hear certain noises which we associate with ideas, and
+simultaneously see certain motions of lips and expressions of face--it
+is very difficult to suppose that what we hear is not the expression
+of a thought, as we know it would be if we emitted the same sounds. Of
+course similar things happen in dreams, where we are mistaken as to the
+existence of other people. But dreams are more or less suggested by what
+we call waking life, and are capable of being more or less accounted for
+on scientific principles if we assume that there really is a physical
+world. Thus every principle of simplicity urges us to adopt the natural
+view, that there really are objects other than ourselves and our
+sense-data which have an existence not dependent upon our perceiving
+them.
+
+Of course it is not by argument that we originally come by our belief in
+an independent external world. We find this belief ready in ourselves as
+soon as we begin to reflect: it is what may be called an _instinctive_
+belief. We should never have been led to question this belief but for
+the fact that, at any rate in the case of sight, it seems as if the
+sense-datum itself were instinctively believed to be the independent
+object, whereas argument shows that the object cannot be identical
+with the sense-datum. This discovery, however--which is not at all
+paradoxical in the case of taste and smell and sound, and only slightly
+so in the case of touch--leaves undiminished our instinctive belief that
+there _are_ objects _corresponding_ to our sense-data. Since this belief
+does not lead to any difficulties, but on the contrary tends to simplify
+and systematize our account of our experiences, there seems no good
+reason for rejecting it. We may therefore admit--though with a slight
+doubt derived from dreams--that the external world does really exist,
+and is not wholly dependent for its existence upon our continuing to
+perceive it.
+
+The argument which has led us to this conclusion is doubtless less
+strong than we could wish, but it is typical of many philosophical
+arguments, and it is therefore worth while to consider briefly its
+general character and validity. All knowledge, we find, must be built
+up upon our instinctive beliefs, and if these are rejected, nothing
+is left. But among our instinctive beliefs some are much stronger than
+others, while many have, by habit and association, become entangled with
+other beliefs, not really instinctive, but falsely supposed to be part
+of what is believed instinctively.
+
+Philosophy should show us the hierarchy of our instinctive beliefs,
+beginning with those we hold most strongly, and presenting each as much
+isolated and as free from irrelevant additions as possible. It should
+take care to show that, in the form in which they are finally set forth,
+our instinctive beliefs do not clash, but form a harmonious system.
+There can never be any reason for rejecting one instinctive belief
+except that it clashes with others; thus, if they are found to
+harmonize, the whole system becomes worthy of acceptance.
+
+It is of course _possible_ that all or any of our beliefs may be
+mistaken, and therefore all ought to be held with at least some slight
+element of doubt. But we cannot have _reason_ to reject a belief except
+on the ground of some other belief. Hence, by organizing our instinctive
+beliefs and their consequences, by considering which among them is most
+possible, if necessary, to modify or abandon, we can arrive, on the
+basis of accepting as our sole data what we instinctively believe, at an
+orderly systematic organization of our knowledge, in which, though the
+_possibility_ of error remains, its likelihood is diminished by the
+interrelation of the parts and by the critical scrutiny which has
+preceded acquiescence.
+
+This function, at least, philosophy can perform. Most philosophers,
+rightly or wrongly, believe that philosophy can do much more than
+this--that it can give us knowledge, not otherwise attainable,
+concerning the universe as a whole, and concerning the nature of
+ultimate reality. Whether this be the case or not, the more modest
+function we have spoken of can certainly be performed by philosophy, and
+certainly suffices, for those who have once begun to doubt the adequacy
+of common sense, to justify the arduous and difficult labours that
+philosophical problems involve.
+
+CHAPTER III. THE NATURE OF MATTER
+
+In the preceding chapter we agreed, though without being able to
+find demonstrative reasons, that it is rational to believe that our
+sense-data--for example, those which we regard as associated with my
+table--are really signs of the existence of something independent of us
+and our perceptions. That is to say, over and above the sensations of
+colour, hardness, noise, and so on, which make up the appearance of
+the table to me, I assume that there is something else, of which these
+things are appearances. The colour ceases to exist if I shut my eyes,
+the sensation of hardness ceases to exist if I remove my arm from
+contact with the table, the sound ceases to exist if I cease to rap the
+table with my knuckles. But I do not believe that when all these things
+cease the table ceases. On the contrary, I believe that it is because
+the table exists continuously that all these sense-data will reappear
+when I open my eyes, replace my arm, and begin again to rap with my
+knuckles. The question we have to consider in this chapter is: What
+is the nature of this real table, which persists independently of my
+perception of it?
+
+To this question physical science gives an answer, somewhat incomplete
+it is true, and in part still very hypothetical, but yet deserving of
+respect so far as it goes. Physical science, more or less unconsciously,
+has drifted into the view that all natural phenomena ought to be reduced
+to motions. Light and heat and sound are all due to wave-motions, which
+travel from the body emitting them to the person who sees light or feels
+heat or hears sound. That which has the wave-motion is either aether or
+'gross matter', but in either case is what the philosopher would call
+matter. The only properties which science assigns to it are position in
+space, and the power of motion according to the laws of motion. Science
+does not deny that it _may_ have other properties; but if so, such other
+properties are not useful to the man of science, and in no way assist
+him in explaining the phenomena.
+
+It is sometimes said that 'light _is_ a form of wave-motion', but this
+is misleading, for the light which we immediately see, which we know
+directly by means of our senses, is _not_ a form of wave-motion, but
+something quite different--something which we all know if we are not
+blind, though we cannot describe it so as to convey our knowledge to a
+man who is blind. A wave-motion, on the contrary, could quite well be
+described to a blind man, since he can acquire a knowledge of space by
+the sense of touch; and he can experience a wave-motion by a sea voyage
+almost as well as we can. But this, which a blind man can understand, is
+not what we mean by _light_: we mean by _light_ just that which a blind
+man can never understand, and which we can never describe to him.
+
+Now this something, which all of us who are not blind know, is not,
+according to science, really to be found in the outer world: it is
+something caused by the action of certain waves upon the eyes and nerves
+and brain of the person who sees the light. When it is said that light
+_is_ waves, what is really meant is that waves are the physical cause of
+our sensations of light. But light itself, the thing which seeing people
+experience and blind people do not, is not supposed by science to form
+any part of the world that is independent of us and our senses. And very
+similar remarks would apply to other kinds of sensations.
+
+It is not only colours and sounds and so on that are absent from the
+scientific world of matter, but also _space_ as we get it through sight
+or touch. It is essential to science that its matter should be in _a_
+space, but the space in which it is cannot be exactly the space we see
+or feel. To begin with, space as we see it is not the same as space as
+we get it by the sense of touch; it is only by experience in infancy
+that we learn how to touch things we see, or how to get a sight of
+things which we feel touching us. But the space of science is neutral as
+between touch and sight; thus it cannot be either the space of touch or
+the space of sight.
+
+Again, different people see the same object as of different shapes,
+according to their point of view. A circular coin, for example, though
+we should always _judge_ it to be circular, will _look_ oval unless we
+are straight in front of it. When we judge that it _is_ circular, we are
+judging that it has a real shape which is not its apparent shape, but
+belongs to it intrinsically apart from its appearance. But this real
+shape, which is what concerns science, must be in a real space, not
+the same as anybody's _apparent_ space. The real space is public, the
+apparent space is private to the percipient. In different people's
+_private_ spaces the same object seems to have different shapes; thus
+the real space, in which it has its real shape, must be different from
+the private spaces. The space of science, therefore, though _connected_
+with the spaces we see and feel, is not identical with them, and the
+manner of its connexion requires investigation.
+
+We agreed provisionally that physical objects cannot be quite like
+our sense-data, but may be regarded as _causing_ our sensations.
+These physical objects are in the space of science, which we may call
+'physical' space. It is important to notice that, if our sensations
+are to be caused by physical objects, there must be a physical space
+containing these objects and our sense-organs and nerves and brain. We
+get a sensation of touch from an object when we are in contact with it;
+that is to say, when some part of our body occupies a place in physical
+space quite close to the space occupied by the object. We see an object
+(roughly speaking) when no opaque body is between the object and our
+eyes in physical space. Similarly, we only hear or smell or taste an
+object when we are sufficiently near to it, or when it touches the
+tongue, or has some suitable position in physical space relatively to
+our body. We cannot begin to state what different sensations we shall
+derive from a given object under different circumstances unless we
+regard the object and our body as both in one physical space, for it is
+mainly the relative positions of the object and our body that determine
+what sensations we shall derive from the object.
+
+Now our sense-data are situated in our private spaces, either the space
+of sight or the space of touch or such vaguer spaces as other senses
+may give us. If, as science and common sense assume, there is one public
+all-embracing physical space in which physical objects are, the relative
+positions of physical objects in physical space must more or less
+correspond to the relative positions of sense-data in our private
+spaces. There is no difficulty in supposing this to be the case. If we
+see on a road one house nearer to us than another, our other senses will
+bear out the view that it is nearer; for example, it will be reached
+sooner if we walk along the road. Other people will agree that the house
+which looks nearer to us is nearer; the ordnance map will take the
+same view; and thus everything points to a spatial relation between the
+houses corresponding to the relation between the sense-data which we see
+when we look at the houses. Thus we may assume that there is a physical
+space in which physical objects have spatial relations corresponding to
+those which the corresponding sense-data have in our private spaces. It
+is this physical space which is dealt with in geometry and assumed in
+physics and astronomy.
+
+Assuming that there is physical space, and that it does thus correspond
+to private spaces, what can we know about it? We can know _only_ what is
+required in order to secure the correspondence. That is to say, we can
+know nothing of what it is like in itself, but we can know the sort
+of arrangement of physical objects which results from their spatial
+relations. We can know, for example, that the earth and moon and sun
+are in one straight line during an eclipse, though we cannot know what
+a physical straight line is in itself, as we know the look of a straight
+line in our visual space. Thus we come to know much more about the
+_relations_ of distances in physical space than about the distances
+themselves; we may know that one distance is greater than another, or
+that it is along the same straight line as the other, but we cannot have
+that immediate acquaintance with physical distances that we have with
+distances in our private spaces, or with colours or sounds or other
+sense-data. We can know all those things about physical space which a
+man born blind might know through other people about the space of sight;
+but the kind of things which a man born blind could never know about the
+space of sight we also cannot know about physical space. We can know the
+properties of the relations required to preserve the correspondence with
+sense-data, but we cannot know the nature of the terms between which the
+relations hold.
+
+With regard to time, our _feeling_ of duration or of the lapse of time
+is notoriously an unsafe guide as to the time that has elapsed by the
+clock. Times when we are bored or suffering pain pass slowly, times when
+we are agreeably occupied pass quickly, and times when we are sleeping
+pass almost as if they did not exist. Thus, in so far as time is
+constituted by duration, there is the same necessity for distinguishing
+a public and a private time as there was in the case of space. But in so
+far as time consists in an _order_ of before and after, there is no need
+to make such a distinction; the time-order which events seem to have is,
+so far as we can see, the same as the time-order which they do have. At
+any rate no reason can be given for supposing that the two orders are
+not the same. The same is usually true of space: if a regiment of men
+are marching along a road, the shape of the regiment will look different
+from different points of view, but the men will appear arranged in the
+same order from all points of view. Hence we regard the order as true
+also in physical space, whereas the shape is only supposed to correspond
+to the physical space so far as is required for the preservation of the
+order.

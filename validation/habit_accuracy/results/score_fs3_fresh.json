@@ -1,0 +1,290 @@
+[
+ {
+  "code": "additive_ratio",
+  "drawn": 40,
+  "right": 34,
+  "wrong": 4,
+  "unsure": 0,
+  "split": 2,
+  "unlabelled": 0,
+  "rate": 0.8947368421052632,
+  "interval": [
+   0.759,
+   0.958
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "All the same, it will be [[as well]] if Jones does not worship the sun and moon.",
+   "The newspapers, I perceive, devote some of their columns specially to politics or government without charge; and this, one would say, is all that saves it; but, as I love literature, and, to some extent, the truth [[also]], I never read those columns at any rate.",
+   "She ceased, and was about to pass on in her discourse to the exposition of other matters, when I break in and say: 'Excellent is thine exhortation, and such [[as well]] beseemeth thy high authority; but I am even now experiencing one of the many difficulties which, as thou saidst but now, beset the question of providence."
+  ]
+ },
+ {
+  "code": "adversative_ratio",
+  "drawn": 40,
+  "right": 34,
+  "wrong": 6,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.85,
+  "interval": [
+   0.709,
+   0.929
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "[[Even so]], if alternately thou turn thy gaze upon the vile earth and upon the heavens, though all without thee stand still, by the mere laws of sight thou seemest now sunk in the mire, now soaring among the stars.",
+   "It was enough for me, Lord, to oppose to those deceived deceivers, and dumb praters, since Thy word sounded not out of them;--that was enough which long ago, [[while]] we were yet at Carthage, Nebridius used to propound, at which all we that heard it were staggered: \"That said nation of darkness, which the Manichees are wont to set as an opposing mass over",
+   "By the mere pleasure of God, I mean his sovereign pleasure, his arbitrary will, restrained by no obligation, hindered by no manner of difficulty, any more than if nothing else [[but]] God's mere will had in the least degree or in any respect whatsoever any hand in the preservation of wicked men one moment."
+  ]
+ },
+ {
+  "code": "appeal_to_authority_density",
+  "drawn": 40,
+  "right": 27,
+  "wrong": 11,
+  "unsure": 1,
+  "split": 1,
+  "unlabelled": 0,
+  "rate": 0.7105263157894737,
+  "interval": [
+   0.552,
+   0.83
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "'Grant, however, there be somewhere found one of so happy a character that God and man alike [[agree]] in their judgments about him; yet is he somewhat infirm in strength of mind.",
+   "For example, it is a mere unwarranted assumption if the Antiquarian [[says]], “Nothing has ever taken place but is to be found in historical documents;” or if the Philosophic Historian says, “There is nothing in Judaism different from other political institutions;” or if the Anatomist, “There is...",
+   "Suppose, further, that Reason [[maintains]] in reply that it does indeed contemplate the object of both Sense and Imagination under the form of universality, while Sense and Imagination cannot aspire to the knowledge of the universal, since their cognizance canno..."
+  ]
+ },
+ {
+  "code": "assertion_density",
+  "drawn": 40,
+  "right": 26,
+  "wrong": 13,
+  "unsure": 0,
+  "split": 1,
+  "unlabelled": 0,
+  "rate": 0.6666666666666666,
+  "interval": [
+   0.51,
+   0.794
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "By signs corporeally pronounced we understand the generations of the waters, [[necessarily]] occasioned by the depth of the flesh; by things mentally conceived, human generations, on account of the fruitfulness of reason.",
+   "But thou wilt say that, even although the foreknowledge is not the necessity of the future event's occurrence, yet it is a sign that it will [[necessarily]] happen.",
+   "First, if any opinion is compelled to silence, that opinion may, for aught we can [[certainly]] know, be true."
+  ]
+ },
+ {
+  "code": "comma_splice_rate",
+  "drawn": 37,
+  "right": 31,
+  "wrong": 5,
+  "unsure": 0,
+  "split": 1,
+  "unlabelled": 0,
+  "rate": 0.8611111111111112,
+  "interval": [
+   0.713,
+   0.939
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "[[The power men possess to annoy me, I give them by a weak curiosity.]]",
+   "[[She had some public instincts, it is true; she hated the Lutherans, and longed for the church’s triumph over them; but in the main her idea of religion seems to have been that of an endless amatory flirtation—if one may say so without irreverence—between the devotee and the deity; and apart from helping younger nuns to go in this direction by the inspiration of her example and instruction, there is absolutely no human use in her, or sign of any general human interest.]]",
+   "[[The more violence thou dost unto thyself, the more thou shall profit.]]"
+  ]
+ },
+ {
+  "code": "contraction_rate",
+  "drawn": 40,
+  "right": 39,
+  "wrong": 0,
+  "unsure": 0,
+  "split": 1,
+  "unlabelled": 0,
+  "rate": 1.0,
+  "interval": [
+   0.91,
+   1.0
+  ],
+  "verdict": "pass",
+  "wrong_examples": []
+ },
+ {
+  "code": "epistemic_certainty_ratio",
+  "drawn": 40,
+  "right": 31,
+  "wrong": 7,
+  "unsure": 0,
+  "split": 2,
+  "unlabelled": 0,
+  "rate": 0.8157894736842105,
+  "interval": [
+   0.666,
+   0.908
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "...ity, the present action of the soul of this world, clean from all vestige of tradition, and so the heart of man might be bathed by an inundation of eternal love, conversing with that which he knows was always and always [[must]] be, because it really is now.",
+   "I will show him, saith Jesus, what great things he [[must]] suffer for My Name’s sake.(6) It remaineth, therefore, to thee to suffer, if thou wilt love Jesus and serve Him continually.",
+   "Neither was that notion [[necessarily]] disturbed by such temporary aberrations as those of the French Revolution, the worst of which were the work of a usurping few, and which, in any case, belonged, not to the permanent working of popular institutions, but..."
+  ]
+ },
+ {
+  "code": "hedging_density",
+  "drawn": 40,
+  "right": 27,
+  "wrong": 12,
+  "unsure": 0,
+  "split": 1,
+  "unlabelled": 0,
+  "rate": 0.6923076923076923,
+  "interval": [
+   0.536,
+   0.814
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "And whence is it that [[often]] even in sleep we resist, and mindful of our purpose, and abiding most chastely in it, yield no assent to such enticements?",
+   "of the law-courts is just the opposite: advocates try to arouse the commiseration of the judges for those who have endured some grievous and cruel wrong; whereas pity is [[rather]] due to the criminal, who ought to be brought to the judgment-seat by his accusers in a spirit not of anger, but of compassion and kindness, as a sick man to the physician, to",
+   "The soul [[might]] seek the strangest and most remote lands and ages and still find essential ethical common sense."
+  ]
+ },
+ {
+  "code": "latinate_ratio",
+  "drawn": 40,
+  "right": 40,
+  "wrong": 0,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 1.0,
+  "interval": [
+   0.912,
+   1.0
+  ],
+  "verdict": "pass",
+  "wrong_examples": []
+ },
+ {
+  "code": "paragraph_topic_position",
+  "drawn": 40,
+  "right": 35,
+  "wrong": 3,
+  "unsure": 0,
+  "split": 2,
+  "unlabelled": 0,
+  "rate": 0.9210526315789473,
+  "interval": [
+   0.792,
+   0.973
+  ],
+  "verdict": "pass",
+  "wrong_examples": [
+   "[[[F] This solves the third.]]",
+   "[[[K] The paradoxes in this chapter and chapter iv. are taken from Plato's 'Gorgias.']]",
+   "[[Lord, what is man that Thou art mindful of him, or the son of man that Thou visitest him?(1) What hath man deserved, that Thou shouldest bestow thy favour upon him?]]"
+  ]
+ },
+ {
+  "code": "polysyndeton_ratio",
+  "drawn": 40,
+  "right": 38,
+  "wrong": 1,
+  "unsure": 0,
+  "split": 1,
+  "unlabelled": 0,
+  "rate": 0.9743589743589743,
+  "interval": [
+   0.868,
+   0.995
+  ],
+  "verdict": "pass",
+  "wrong_examples": [
+   "What I am concerned to know is, that that man's influence and authority were on the side of the slaveholder, and [[not of the slave- of the guilty, and not of the innocent- of injustice, and not of justice]]."
+  ]
+ },
+ {
+  "code": "source_integration_style",
+  "drawn": 40,
+  "right": 22,
+  "wrong": 12,
+  "unsure": 0,
+  "split": 6,
+  "unlabelled": 0,
+  "rate": 0.6470588235294118,
+  "interval": [
+   0.479,
+   0.785
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "[['Grant, however, there be somewhere found one of so happy a character that God and man alike agree in their judgments about him; yet is he somewhat infirm in strength of mind.]]",
+   "[[Suppose, further, that Reason maintains in reply that it does indeed contemplate the object of both Sense and Imagination under the form of universality, while Sense and Imagination cannot aspire to the knowledge of the universal, since their cognizance cannot go beyond bodily figures, and that in the cognition of reality we ought rather to trust the stronger and more perfect faculty of judgment.]]",
+   "[[It is possible that God says every morning, \"Do it again\" to the sun; and every evening, \"Do it again\" to the moon.]]"
+  ]
+ },
+ {
+  "code": "temporal_ratio",
+  "drawn": 40,
+  "right": 33,
+  "wrong": 5,
+  "unsure": 0,
+  "split": 2,
+  "unlabelled": 0,
+  "rate": 0.868421052631579,
+  "interval": [
+   0.727,
+   0.942
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "Amusements must go [[first]], then conventional “society,” then business, then family duties, until at last seclusion, with a subdivision of the day into hours for stated religious acts, is the only thing that can be borne.",
+   "Keep always thine eye upon thyself [[first of all]], and give advice to thyself specially before all thy dearest friends.",
+   "Therefore refer everything to Me [[first of all]], for it is I who gave thee all."
+  ]
+ },
+ {
+  "code": "that_which_ratio",
+  "drawn": 40,
+  "right": 33,
+  "wrong": 7,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.825,
+  "interval": [
+   0.68,
+   0.913
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "Modern psychology, finding definite psycho‐physical connections to hold good, assumes as a convenient hypothesis [[that]] the dependence of mental states upon bodily conditions must be thorough‐going and complete.",
+   "Or is it the glitter of gems [[that]] allures the eye?",
+   "Never read thou the word [[that]] thou mayest appear more learned or wise; but study for the mortification of thy sins, for this will be far more profitable for thee than the knowledge of many difficult questions."
+  ]
+ },
+ {
+  "code": "transition_density",
+  "drawn": 40,
+  "right": 39,
+  "wrong": 1,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.975,
+  "interval": [
+   0.871,
+   0.996
+  ],
+  "verdict": "pass",
+  "wrong_examples": [
+   "It is anti‐naturalistic, and harmonizes best with twice‐bornness and [[so]]‐called other‐worldly states of mind._"
+  ]
+ }
+]

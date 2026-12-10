@@ -1,0 +1,22 @@
+[
+ {
+  "code": "source_integration_style",
+  "drawn": 64,
+  "right": 55,
+  "wrong": 6,
+  "unsure": 0,
+  "split": 3,
+  "unlabelled": 0,
+  "rate": 0.9016393442622951,
+  "interval": [
+   0.802,
+   0.954
+  ],
+  "verdict": "pass",
+  "wrong_examples": [
+   "[[It is when a person of religious spirit and strong convictions as to the truth and importance of certain dogmas--few in number it may be; perhaps only one, the Being of God--first becomes fully alive to the tendency and direction of the most active opinions of the day; when, his alarm quickening his insight, he reads as it were between the lines of books, magazines, and newspapers; when, struck with a sudden trepidation, he asks, 'Where is this to stop? how can I, to the extent of a poor ability, help to stem this tide of opinion which daily increases its volume and floods new territory?'--then it is that the Church of Rome stretches out her arms and seems to say, 'Quarrel not with your destiny, which is to become a Catholic.]]",
+   "[[[122] For the gain of female over male employment in textile factories, cf. Chap. xi.]]",
+   "[[Judge Trent, whom she had deftly drawn out, had told her that he was a young man of whom, according to Dinwiddie, great things were expected in the literary world; his newspaper career, brilliant as it was, being regarded merely as a phase in his progress; he had not yet \"found himself.\"]]"
+  ]
+ }
+]

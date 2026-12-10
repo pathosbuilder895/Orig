@@ -124,6 +124,7 @@ def test_no_teacher_facing_string_says_zero_to_one():
     for words in (
         ev.ENGINE_SCALE_NOTE,
         ev.PLAIN_UNREADABLE_NOTE,
+        ev.NOTHING_TO_MEASURE_NOTE,
         ev.OWN_SCORE_NOTE,
         ev.ALL_FEATURES_ORDERING,
         ev.PRELIMINARY_NOTE,

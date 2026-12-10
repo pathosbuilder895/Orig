@@ -1,0 +1,57 @@
+[
+ {
+  "code": "appeal_to_authority_density",
+  "drawn": 5,
+  "right": 4,
+  "wrong": 1,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.8,
+  "interval": [
+   0.376,
+   0.964
+  ],
+  "verdict": "too few",
+  "wrong_examples": [
+   "By-and-by, when they was asleep and snoring, Jim [[says]]: “Don’t it s’prise you de way dem kings carries on, Huck?”"
+  ]
+ },
+ {
+  "code": "assertion_density",
+  "drawn": 40,
+  "right": 38,
+  "wrong": 2,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.95,
+  "interval": [
+   0.835,
+   0.986
+  ],
+  "verdict": "pass",
+  "wrong_examples": [
+   "All that we do know [[certainly]] is that she has a good memory and imagination and the faculty of association.",
+   "“[[Certainly]], if you wish it.”"
+  ]
+ },
+ {
+  "code": "epistemic_certainty_ratio",
+  "drawn": 40,
+  "right": 39,
+  "wrong": 1,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.975,
+  "interval": [
+   0.871,
+   0.996
+  ],
+  "verdict": "pass",
+  "wrong_examples": [
+   "All that we do know [[certainly]] is that she has a good memory and imagination and the faculty of association."
+  ]
+ }
+]

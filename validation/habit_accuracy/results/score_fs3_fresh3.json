@@ -1,0 +1,286 @@
+[
+ {
+  "code": "additive_ratio",
+  "drawn": 40,
+  "right": 34,
+  "wrong": 4,
+  "unsure": 0,
+  "split": 2,
+  "unlabelled": 0,
+  "rate": 0.8947368421052632,
+  "interval": [
+   0.759,
+   0.958
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "Thessalonians 2:13-14 We find in each of these examples the work of the Trinity in our lives; saving us, sanctifying us but [[also]] sending us.",
+   "It just means that they don’t like those mannerisms, perhaps don’t like those that ascribe to those mannerisms, and may tend to lump others of the same race together and assume they [[also]] practice those mannerisms.",
+   "Baylor University professor of English Nathan Kilpatrick discusses the parallel, explaining that Kingsolver “creates five female voices in the Price women who are [[similarly]] able to identify with the Congolese people because of their shared experience of subjugation to a totalizing and dominating authority.”"
+  ]
+ },
+ {
+  "code": "adversative_ratio",
+  "drawn": 40,
+  "right": 39,
+  "wrong": 1,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.975,
+  "interval": [
+   0.871,
+   0.996
+  ],
+  "verdict": "pass",
+  "wrong_examples": [
+   "Some examples are as follows, [[but]] not limited to: A socialization group may focus on new mothers entering the transition into mothers, or divorcees transitioning into being single once again."
+  ]
+ },
+ {
+  "code": "appeal_to_authority_density",
+  "drawn": 40,
+  "right": 33,
+  "wrong": 7,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.825,
+  "interval": [
+   0.68,
+   0.913
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "The narrator Lowell of course says all the things Trump [[says]], but in an even paced, relaxed, but still confident tone.",
+   "That gender schema [[suggests]] that men in this group are assertive, independent and task-focused while women are nurturing, expressive and people-oriented.",
+   "He is also worried that his character will be besmirched and he [[explains]] that everything he did, was for his love of Ireland."
+  ]
+ },
+ {
+  "code": "assertion_density",
+  "drawn": 40,
+  "right": 38,
+  "wrong": 2,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.95,
+  "interval": [
+   0.835,
+   0.986
+  ],
+  "verdict": "pass",
+  "wrong_examples": [
+   "They try to model that writing, forming letter-like shapes or something approximating letters without [[necessarily]] knowing what they mean.",
+   "Just as a narrative of US immigration that focuses on European immigrants fails to account for the many stories of non-European immigrants, any historical narrative focusing on immigration from a certain region will [[inevitably]] neglect the stories of immigrants from that region whose experiences are atypical."
+  ]
+ },
+ {
+  "code": "comma_splice_rate",
+  "drawn": 40,
+  "right": 25,
+  "wrong": 15,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.625,
+  "interval": [
+   0.47,
+   0.758
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "[[By the time the pol breached his room, Paddock had already shot himself in the head ending his own life before he could be apprehended.]]",
+   "[[Captain America movies fit well in the espionage thriller sub-genre, Guardians of the Galaxy films fall directly in the space fantasy category, the Thor movies range from Shakespearean drama to pulp science fiction, and Doctor Strange plummets audiences into psychedelic surrealism.]]",
+   "[[Contaminants do not belong in drinking water, pipes shouldn’t be made of wood from 1893 and it is up to Congress to help facilitate the changes that need to be made.]]"
+  ]
+ },
+ {
+  "code": "contraction_rate",
+  "drawn": 40,
+  "right": 38,
+  "wrong": 2,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.95,
+  "interval": [
+   0.835,
+   0.986
+  ],
+  "verdict": "pass",
+  "wrong_examples": [
+   "This can only be true if she is the worthy wife of Odysseus, [[who’s]] intellect is known among the gods.",
+   "[[Everyone’s]] perspective has blind spots, but that does not mean one should discount the entire person because of it."
+  ]
+ },
+ {
+  "code": "epistemic_certainty_ratio",
+  "drawn": 40,
+  "right": 33,
+  "wrong": 7,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.825,
+  "interval": [
+   0.68,
+   0.913
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "The church [[must]] also be intentional about giving sacrificially and committing to mission as a labor of love without becoming self-reliant.",
+   "They try to model that writing, forming letter-like shapes or something approximating letters without [[necessarily]] knowing what they mean.",
+   "Each mini bio is filled with obscure and forgettable village names they grew up in, and then their now famous contemporaries they [[inevitably]] met in provincial capitals."
+  ]
+ },
+ {
+  "code": "hedging_density",
+  "drawn": 40,
+  "right": 31,
+  "wrong": 9,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.775,
+  "interval": [
+   0.625,
+   0.877
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "At one point Catholics challenged Luther with the argument that if Sola Fide is true, then one [[could]] say, \"Faith without works justifies, Faith without works is dead.",
+   "He alone survives the onslaught of \"naysayers\", politicians, and media that [[doubt]] his ability to govern or tell facts straight.",
+   "[[Typically]], you should aim for about 30 minutes of exercise a day for 3-4 hours per week."
+  ]
+ },
+ {
+  "code": "latinate_ratio",
+  "drawn": 40,
+  "right": 40,
+  "wrong": 0,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 1.0,
+  "interval": [
+   0.912,
+   1.0
+  ],
+  "verdict": "pass",
+  "wrong_examples": []
+ },
+ {
+  "code": "paragraph_topic_position",
+  "drawn": 40,
+  "right": 38,
+  "wrong": 0,
+  "unsure": 1,
+  "split": 1,
+  "unlabelled": 0,
+  "rate": 1.0,
+  "interval": [
+   0.908,
+   1.0
+  ],
+  "verdict": "pass",
+  "wrong_examples": []
+ },
+ {
+  "code": "polysyndeton_ratio",
+  "drawn": 40,
+  "right": 24,
+  "wrong": 12,
+  "unsure": 1,
+  "split": 3,
+  "unlabelled": 0,
+  "rate": 0.6666666666666666,
+  "interval": [
+   0.503,
+   0.798
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "...review with their own clinical observations, the authors conceptualize a cognitive-behavioral model for understanding the thought processes underpinning scrupulosity and propose a program of treatment using elements of [[psychoeducation and exposure and response]] prevention.",
+   "He had no time for the pitfalls of a polite society, but [[he loved and respected his friends and family and would do nearly anything for them]].",
+   "Floods are directly related to [[rainfall and runoff and dams]] can be overwhelmed by floods or an exponential increase in rainfall."
+  ]
+ },
+ {
+  "code": "source_integration_style",
+  "drawn": 40,
+  "right": 27,
+  "wrong": 12,
+  "unsure": 0,
+  "split": 1,
+  "unlabelled": 0,
+  "rate": 0.6923076923076923,
+  "interval": [
+   0.536,
+   0.814
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "[[According to Jane, we were visibly shaking. I know for sure that my palms were sweating.]]",
+   "[[Type 1 diabetes is also known as a “juvenile disease” because diabetes mostly develops in children and young adults, according to the Diabetes Research Institute Foundation.]]",
+   "[[That gender schema suggests that men in this group are assertive, independent and task-focused while women are nurturing, expressive and people-oriented. Although these suggestions may not be accurate, the implication by society has resulted in the perception that these traits fit all white, middle-class American men and women.]]"
+  ]
+ },
+ {
+  "code": "temporal_ratio",
+  "drawn": 40,
+  "right": 34,
+  "wrong": 3,
+  "unsure": 0,
+  "split": 3,
+  "unlabelled": 0,
+  "rate": 0.918918918918919,
+  "interval": [
+   0.787,
+   0.972
+  ],
+  "verdict": "pass",
+  "wrong_examples": [
+   "[[Ultimately]], the large issue is gender equality in the workplace and one, or both, of Carl’s and Joyce’s differing perceptions need to be overcome in order to avoid potential “glass ceiling” discrimination litigation which could be...",
+   "“[[Ultimately]], the battle was determined by who could break or envelope the opponents shield wall first.",
+   "[[Ultimately]], the Liberal Arts Education gives you a solid background that melds various interests you have into a degree you can use to your advantage."
+  ]
+ },
+ {
+  "code": "that_which_ratio",
+  "drawn": 40,
+  "right": 40,
+  "wrong": 0,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 1.0,
+  "interval": [
+   0.912,
+   1.0
+  ],
+  "verdict": "pass",
+  "wrong_examples": []
+ },
+ {
+  "code": "transition_density",
+  "drawn": 40,
+  "right": 36,
+  "wrong": 3,
+  "unsure": 0,
+  "split": 1,
+  "unlabelled": 0,
+  "rate": 0.9230769230769231,
+  "interval": [
+   0.797,
+   0.973
+  ],
+  "verdict": "pass",
+  "wrong_examples": [
+   "and how that varied depending on their class, including how it impacted their education and the course of their lives, what they wore, what their houses were like, and [[also]] their language of communication and how that was interconnected with careers, education, and social class.",
+   "Any foreigners will do, but Jewish people are popular because they were believed historically to be a landless people and [[therefore]] inherently foreign wherever they went and inconceivable to ethnic groups that congealed from the soil they currently tilled, administered, or conducted business on.",
+   "The implementation of alternative sentencing would undoubtedly aid in decreasing the rate of growth of the prison population, [[in addition]] to decreasing federal and state costs that are allocated to prisons."
+  ]
+ }
+]

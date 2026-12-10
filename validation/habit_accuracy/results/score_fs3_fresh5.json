@@ -1,0 +1,82 @@
+[
+ {
+  "code": "appeal_to_authority_density",
+  "drawn": 37,
+  "right": 29,
+  "wrong": 7,
+  "unsure": 0,
+  "split": 1,
+  "unlabelled": 0,
+  "rate": 0.8055555555555556,
+  "interval": [
+   0.65,
+   0.902
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "In the Fifth world, Maggie and Kai both were raised knowing the slogans of the Protectors, where Maggie [[says]], “Water is life,” and Kai response “And you can’t drink oil”.",
+   "And while it would appear that perhaps having a second chance at a healed world in an Indigenous majority community could be possible for Dinétah, the existence of capitalism as a remainder of settler colonialism [[suggests]] that there is no escape from that history, even in the Sixth world.",
+   "So much so that Chanticleer [[claims]] that “I am so ful of joy and of solas/ that I diffye both sweven and dreem\"."
+  ]
+ },
+ {
+  "code": "assertion_density",
+  "drawn": 64,
+  "right": 52,
+  "wrong": 10,
+  "unsure": 0,
+  "split": 2,
+  "unlabelled": 0,
+  "rate": 0.8387096774193549,
+  "interval": [
+   0.728,
+   0.91
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "The most important feature of this setup is that the two systems be functionally equivalent, their input/output pairs as well as the changes they undergo [[must]] be exactly the same.",
+   "A systems analyst [[must]] also be an effective writer because they are expected to produce documentation for steps in developing the system.",
+   "The lines of sanity and insanity are blurred, leaving the reader unable to [[clearly]] decide if there is mental illness present within the Silver women or if they are simply being affected by the house."
+  ]
+ },
+ {
+  "code": "epistemic_certainty_ratio",
+  "drawn": 64,
+  "right": 49,
+  "wrong": 8,
+  "unsure": 0,
+  "split": 7,
+  "unlabelled": 0,
+  "rate": 0.8596491228070176,
+  "interval": [
+   0.747,
+   0.927
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "The lines of sanity and insanity are blurred, leaving the reader unable to [[clearly]] decide if there is mental illness present within the Silver women or if they are simply being affected by the house.",
+   "In the image of the world I see right now, for example, there is an area of the image that stands out, which I can [[clearly]] demarcate the boundaries of, and which I can call \"the image of a pen.\"",
+   "The most important feature of this setup is that the two systems be functionally equivalent, their input/output pairs as well as the changes they undergo [[must]] be exactly the same."
+  ]
+ },
+ {
+  "code": "source_integration_style",
+  "drawn": 15,
+  "right": 9,
+  "wrong": 5,
+  "unsure": 0,
+  "split": 1,
+  "unlabelled": 0,
+  "rate": 0.6428571428571429,
+  "interval": [
+   0.388,
+   0.837
+  ],
+  "verdict": "too few",
+  "wrong_examples": [
+   "[[The vote was 51.9% for and 48.1% against, with 71.8 % (more than 30 million) of eligible voters turning out, according to BBC News. After the referendum vote, Theresa May became the Prime Minister ousting former PM David Cameron.]]",
+   "[[See Leclanchè, p. 103; see also Piatti, vol. i. p. 233, and Plon, p. 2. LI I WENT on applying myself with the utmost diligence upon the gold-work for Pope Clement’s button.]]",
+   "[[\"I don't know such a person,\" says he; but, opening the letter, \"O! this is from Riddlesden. I have lately found him to be a compleat rascal, and I will have nothing to do with him, nor receive any letters from him.\" So, putting the letter into my hand, he turn'd on his heel and left me to serve some customer.]]"
+  ]
+ }
+]

@@ -67,6 +67,7 @@ from ..constants import (
     TRAJECTORY_REGRESSIVE_THRESHOLD,
 )
 from ..features.baseline_scope import NOT_COMPUTED_FOR_BASELINES_MASK
+from .fs3_thresholds import action_thresholds_for
 from .length_match import LENGTH_MATCHED_ACTION_THRESHOLDS, LengthMatchedState
 from .state import StudentState, _unit
 
@@ -720,6 +721,13 @@ class ScoringConfig:
     #              pieces. Not validated on real student writing.
     # Only takes effect when the caller passes score(length_matched_state=...).
     length_matched_baseline: str = "off"
+    # The measurement this score actually used (original/measurement.py,
+    # ``plan.used``), set by the score route; never read from the environment.
+    # Under a FEATURE_SET=3 id ("fs3", "fs3+matter", ...) the action is read
+    # against FS3_ACTION_THRESHOLDS (original/quantum/fs3_thresholds.py),
+    # since ACTION_THRESHOLDS were set on v1 scores. "v1" (the default) and
+    # every fs2/splitter/paragraph id leave the action exactly as before.
+    measurement: str = "v1"
 
     # ── formerly call-time `from ..store import ...` ──────────────────────────
     # Confirmed-authentic fidelity scores for this student, for the conformal
@@ -1672,6 +1680,10 @@ def score(
         # And again: loo_distances are distances between WHOLE past papers,
         # not between pieces of this paper's length.
         and not _length_applied
+        # And under fs3: when past papers carry habits with nothing to
+        # measure, baseline_std is taken over the measured papers only, but
+        # loo_distances are not, so the two are not comparable.
+        and getattr(state, "_unmeasured_rows", None) is None
     ):
         from .typicality import NO_ACTION_CENTRAL_THRESHOLD, band_from_p, p_central
         from .typicality import p_far as p_far_fn
@@ -1948,10 +1960,13 @@ def score(
         llr_deviation_score=llr_deviation_score,
         identity_axis_enabled=config.identity_axis_enabled,
         null_model=config.null_model,
-        # A matched reference reads against its own cut points: the product's
-        # and an admin-tuned set were both made for whole-paper references.
-        tuned_action_thresholds=(
-            LENGTH_MATCHED_ACTION_THRESHOLDS if _length_applied else config.tuned_action_thresholds
+        # A matched reference and an fs3 measurement read against their own
+        # cut points: the product's and an admin-tuned set were both made for
+        # whole-paper v1 references. Precedence: fs3_thresholds.py.
+        tuned_action_thresholds=action_thresholds_for(
+            config.measurement,
+            LENGTH_MATCHED_ACTION_THRESHOLDS if _length_applied else None,
+            config.tuned_action_thresholds,
         ),
     )
 

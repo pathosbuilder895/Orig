@@ -1,0 +1,687 @@
+[
+ {
+  "code": "abbreviation_tendency",
+  "drawn": 18,
+  "right": 6,
+  "wrong": 12,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.3333333333333333,
+  "interval": [
+   0.163,
+   0.563
+  ],
+  "verdict": "too few",
+  "wrong_examples": [
+   "...OYD S PLANTATION—PUBLIC OPINION THERE NO PROTECTION TO THE SLAVE—ABSOLUTE POWER OF THE OVERSEER—NATURAL AND ARTIFICIAL CHARMS OF THE PLACE—ITS BUSINESS-LIKE APPEARANCE—SUPERSTITION ABOUT THE BURIAL GROUND—GREAT IDEAS OF [[COL]].",
+   "[[V]]. [2] Article 1, section 3, clause 1.",
+   "WORK WANTED CHAPTER [[V]]. STRANGE EXPERIENCES OF AN ARTIST’S MODEL CHAPTER VI."
+  ]
+ },
+ {
+  "code": "additive_ratio",
+  "drawn": 40,
+  "right": 35,
+  "wrong": 5,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.875,
+  "interval": [
+   0.739,
+   0.945
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "He lived for something else [[besides]] himself, and his memory will never die out of the hearts of those for whom he lived and labored.",
+   "The consequence will be, that these purchasers, or rather grantees, will pay, not only from the rents as they accrue, which might [[as well]] be received by the state, but from the spoil of the materials of buildings, from waste in woods, and from whatever money, by hands habituated to the gripings of usury, they can wring from the miserable peasant.",
+   "It was early in the morning, when all [[besides]] was still, and before any of the family, in the house or kitchen, had left their beds."
+  ]
+ },
+ {
+  "code": "adversative_ratio",
+  "drawn": 40,
+  "right": 33,
+  "wrong": 7,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.825,
+  "interval": [
+   0.68,
+   0.913
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "The old man died [[while]] on a visit to his daughter, in Hillsborough, where Capt.",
+   "He brought to the solution of the question of labor in this country not merely a mind, [[but]] a body thoroughly in sympathy with labor, full of the culture of labor, bearing witness to the dignity and excellence of work in every muscle that work had toughened and every sense that work had made clear and true.",
+   "...give them a blow, saying, _“move faster, you black jip!”_ and, again, _“take that, you black jip!”_ continuing, _“if you don’t move faster, I will give you more.”_ Then the lady would go on, singing her sweet hymns, as [[though]] her _righteous_ soul were sighing for the holy realms of paradise."
+  ]
+ },
+ {
+  "code": "appeal_to_authority_density",
+  "drawn": 40,
+  "right": 6,
+  "wrong": 33,
+  "unsure": 1,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.15384615384615385,
+  "interval": [
+   0.072,
+   0.297
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "In all the broad lands which the Constitution of the United [[States]] overshadows, there is no single spot,—however narrow or desolate,—where a fugitive slave can plant himself and say, “I am safe.” The whole armory of Northern Law has no shield for you.",
+   "The relation in which that clause stands to the other, which declares the general mode of appointing officers of the United [[States]], denotes it to be nothing more than a supplement to the other, for the purpose of establishing an auxiliary method of appointment, in cases to which the general method was inadequate.",
+   "the present federal government, feeble as it is; but there are several instances of Indian hostilities having been provoked by the improper conduct of individual [[States]], who, either unable or unwilling to restrain or punish offenses, have given occasion to the slaughter of many innocent inhabitants."
+  ]
+ },
+ {
+  "code": "assertion_density",
+  "drawn": 40,
+  "right": 20,
+  "wrong": 20,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.5,
+  "interval": [
+   0.352,
+   0.648
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "I [[must]] now ask the reader to go with me a little back in point of time, in my humble story, and to notice another circumstance that entered into my slavery experience, and which, doubtless, has had a share in deepening my horr...",
+   "agreeable; and, until an independance is declared, the Continent will feel itself like a man who continues putting off some unpleasant business from day to day, yet knows it [[must]] be done, hates to set about it, wishes it over, and is continually haunted with the thoughts of its necessity.",
+   "Fourth, we [[must]] pray with confident hope, trusting that God hears and will answer."
+  ]
+ },
+ {
+  "code": "causal_ratio",
+  "drawn": 40,
+  "right": 27,
+  "wrong": 13,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.675,
+  "interval": [
+   0.52,
+   0.799
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "application to the government of Madras, under whose appointment the engineer will act, without any discussion between the parties, which might disturb that harmony which it is [[so]] much the wish of the Company to establish and preserve, as essential to the prosperity and peace of the Carnatic.",
+   "He may, if he pleases, cripple or kill, without fear of consequences; except in [[so]] far as it may concern profit or loss.",
+   "As to the mode of appointing the judges; this is the same with that of appointing the officers of the Union in general, and has been [[so]] fully discussed in the two last numbers, that nothing can be said here which would not be useless repetition."
+  ]
+ },
+ {
+  "code": "claim_density",
+  "drawn": 40,
+  "right": 35,
+  "wrong": 5,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.875,
+  "interval": [
+   0.739,
+   0.945
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "He was immediately chained and handcuffed; and [[thus]], without a moment’s warning, he was snatched away, and forever sundered, from his family and friends, by a hand more unrelenting than death.",
+   "Seeing and honouring God's will [[thus]] in everything, he learns always to abide in that will.",
+   "By [[this means]] they have put the external fidelity of this virgin state on a par with its internal."
+  ]
+ },
+ {
+  "code": "comma_rate",
+  "drawn": 40,
+  "right": 40,
+  "wrong": 0,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 1.0,
+  "interval": [
+   0.912,
+   1.0
+  ],
+  "verdict": "pass",
+  "wrong_examples": []
+ },
+ {
+  "code": "comma_splice_rate",
+  "drawn": 40,
+  "right": 3,
+  "wrong": 37,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.075,
+  "interval": [
+   0.026,
+   0.199
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "[[It would be to repeat a very trite story, to recall to your memory all those circumstances which demonstrated that their accepting King William was not properly a _choice_; but to all those who did not wish in effect to recall King James, or to deluge their country in blood, and again to bring their religion, laws, and liberties into the peril they had just escaped, it was an act of _necessity_, in the strictest moral sense in which necessity can be taken.]]",
+   "[[To the credit of Mr. Freeland—irreligious though he was—it must be stated, that he was the best master I ever had, until I became my own master, and assumed for myself, as I had a right to do, the responsibility of my own existence and the exercise of my own powers.]]",
+   "[[Whether there ought to be a federal government intrusted with the care of the common defense, is a question in the first instance, open for discussion; but the moment it is decided in the affirmative, it will follow, that that government ought to be clothed with all the powers requisite to complete execution of its trust.]]"
+  ]
+ },
+ {
+  "code": "contraction_rate",
+  "drawn": 40,
+  "right": 2,
+  "wrong": 38,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.05,
+  "interval": [
+   0.014,
+   0.165
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "Mr. Burke said, he well knew that these had been Mr. [[Fox's]] invariable opinions; that they were a sure ground for the confidence of his country.",
+   "Since the publication of the first edition of this pamphlet, or rather, on the same day on which it came out, the [[King's]] Speech made its appearance in this city.",
+   "When conscience cries out, when the devil prosecutes, when the law condemns, the justified sinner points not to his own record but to [[Christ's]]."
+  ]
+ },
+ {
+  "code": "counter_argument_ratio",
+  "drawn": 40,
+  "right": 26,
+  "wrong": 14,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.65,
+  "interval": [
+   0.495,
+   0.779
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "[[But lastly, the first and second clauses of the third section of the first article, not only obviate all possibility of doubt, but destroy the pretext of misconception.]]",
+   "[[It was while he was conducting this financial operation that he observed that at the cigar-stand, which adjoined the coat-and-hat alcove, his friend behind the counter had become engaged in conversation with another girl.]]",
+   "[[These rules are not regulations but descriptions of the posture that faith takes before God.]]"
+  ]
+ },
+ {
+  "code": "dash_rate",
+  "drawn": 40,
+  "right": 38,
+  "wrong": 2,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.95,
+  "interval": [
+   0.835,
+   0.986
+  ],
+  "verdict": "pass",
+  "wrong_examples": [
+   "AND DIVISION OF ALL THE PROPERTY, INCLUDING THE SLAVES—MY PRESENCE REQUIRED AT HILLSBOROUGH TO BE APPRAISED AND ALLOTTED TO A NEW OWNER—MY SAD PROSPECTS AND GRIEF[[—]]PARTING—THE UTTER POWERLESSNESS OF THE SLAVES TO DECIDE THEIR OWN DESTINY—A GENERAL DREAD OF MASTER ANDREW—HIS WICKEDNESS AND CRUELTY—MISS LUCRETIA MY NEW OWNER—MY RETURN TO",
+   "I HEARD SAID ABOUT IT—THIRTEEN YEARS OLD—THE _Columbian Orator_—A RICH SCENE—A DIALOGUE—SPEECHES OF CHATHAM, SHERIDAN, PITT AND FOX—KNOWLEDGE EVER INCREASING—MY EYES OPENED[[—]]LIBERTY—HOW I PINED FOR IT—MY SADNESS—THE DISSATISFACTION OF MY POOR MISTRESS—MY HATRED OF SLAVERY—ONE UPAS TREE OVERSHADOWED US BOTH."
+  ]
+ },
+ {
+  "code": "discourse_marker_density",
+  "drawn": 40,
+  "right": 29,
+  "wrong": 11,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.725,
+  "interval": [
+   0.572,
+   0.839
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "...all events, must be evident, that the very difficulty itself, drawn from the extent of the country, is the strongest argument in favor of an energetic government; for any other can certainly never preserve the Union of [[so]] large an empire.",
+   "The definition of papal primacy and infallibility at the [[First]] Vatican Council must be read in conjunction with the Conciliar teaching on episcopal collegiality, though the precise relationship between the two remains a matter of ongoing theological development.",
+   "Never, never, even in, glory, can they be other than ransomed sinners; never for a moment in this life can God's child live in the full light of His love, [[but]] as he feels that the sin, out of which he has been saved, is his one only right and title to all that grace has promised to do."
+  ]
+ },
+ {
+  "code": "epistemic_certainty_ratio",
+  "drawn": 40,
+  "right": 19,
+  "wrong": 21,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.475,
+  "interval": [
+   0.329,
+   0.625
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "He regarded this figure with a look of affectionate esteem which seemed to Archie [[absolutely]] uncalled-for.",
+   "The rosary, devotion to the Sacred Heart, Eucharistic adoration, and the traditions of popular piety [[must]] be understood not as alternatives to the liturgy but as extensions of the liturgical spirit into the personal and communal life of the faithful.",
+   "The theology of unanswered prayer presents pastoral challenges that systematic theology [[must]] address honestly."
+  ]
+ },
+ {
+  "code": "first_person_ratio",
+  "drawn": 40,
+  "right": 39,
+  "wrong": 1,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.975,
+  "interval": [
+   0.871,
+   0.996
+  ],
+  "verdict": "pass",
+  "wrong_examples": [
+   "The Lutheran confessional tradition's treatment of original sin, found in Articles [[I]] and II of the Augsburg Confession and developed at length in the Apology, represents a careful attempt to maintain the full Augustinian account of sin's corruption while avoiding the deterministic implications that crit..."
+  ]
+ },
+ {
+  "code": "hedging_density",
+  "drawn": 40,
+  "right": 8,
+  "wrong": 32,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.2,
+  "interval": [
+   0.105,
+   0.348
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "her, but I have often been an eye witness of the revolting and brutal inflictions by Mrs. Hamilton; and what lends a deeper shade to this woman’s conduct, is the fact, that, [[almost]] in the very moments of her shocking outrages of humanity and decency, she would charm you by the sweetness of her voice and her seeming piety.",
+   "If it be said that the legislative body are themselves the constitutional judges of their own powers, and that the construction they put upon them is conclusive upon the other departments, it [[may]] be answered, that this cannot be the natural presumption, where it is not to be collected from any particular provisions in the Constitution.",
+   "With such men the power of making treaties [[may]] be safely lodged."
+  ]
+ },
+ {
+  "code": "imperative_density",
+  "drawn": 39,
+  "right": 33,
+  "wrong": 6,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.8461538461538461,
+  "interval": [
+   0.703,
+   0.928
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "[[Love would fulfill all these laws regarding God.]]",
+   "[[Love _cannot_ behave itself unseemly.]]",
+   "[[Love is the fulfilling of that law.]]"
+  ]
+ },
+ {
+  "code": "latinate_ratio",
+  "drawn": 40,
+  "right": 32,
+  "wrong": 8,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.8,
+  "interval": [
+   0.652,
+   0.895
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "Lutheran theology [[insists]] that grace is ordinarily conveyed through the external word—the preached gospel and the administered sacraments.",
+   "But the principle behind it is sound: the Spirit of [[Christ]] guides each gathered community, and no human institution can substitute for that direct relationship.",
+   "His influence still [[lives]] and will continue to live on and on."
+  ]
+ },
+ {
+  "code": "mean_sentence_length",
+  "drawn": 40,
+  "right": 37,
+  "wrong": 3,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.925,
+  "interval": [
+   0.801,
+   0.974
+  ],
+  "verdict": "pass",
+  "wrong_examples": [
+   "[[The old man died while on a visit to his daughter, in Hillsborough, where Capt.]]",
+   "[[RALLYING ROUND PERCY CHAPTER XIV.]]",
+   "[[Now the next _I will_ is in John, seventeenth chapter, twenty-fourth verse: \"_Father, I will that they also, whom Thou hast given Me, be with Me where I am_.\" This was in His last prayer in the guest-chamber, on the last night before He was crucified and died that terrible death on Calvary.]]"
+  ]
+ },
+ {
+  "code": "modal_verb_ratio",
+  "drawn": 40,
+  "right": 36,
+  "wrong": 4,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.9,
+  "interval": [
+   0.769,
+   0.96
+  ],
+  "verdict": "pass",
+  "wrong_examples": [
+   "A mortal sin, which involves grave matter, sufficient reflection, and full consent of the [[will]], ruptures the relationship of charity with God and renders the soul incapable of meritorious acts ordered toward salvation apart from the sacrament of penance.",
+   "He spread before us the love and fear of God just in that shape in which we [[need]] them most, and out of his faithful service of a higher Master who of us has not taken and eaten and grown strong?",
+   "Thomas Aquinas, working within an Aristotelian framework of causality, proposed that God moves the [[will]] from within, not as an external compulsion but as the primary cause that enables and actualizes the secondary cause of the human will itself."
+  ]
+ },
+ {
+  "code": "nominalization_density",
+  "drawn": 40,
+  "right": 23,
+  "wrong": 17,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.575,
+  "interval": [
+   0.422,
+   0.715
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "The [[nation]] kept the same ranks, the same orders, the same privileges, the same franchises, the same rules for property, the same subordinations, the same order in the law, in the revenue, and in the magistracy,--the same lords, th...",
+   "To discern and to profit by these tides in national affairs is the [[business]] of those who preside over them; and they who have had much experience on this head inform us, that there frequently are occasions when days, nay, even when hours, are precious.",
+   "ARCHIE ACCEPTS A [[SITUATION]] CHAPTER XVII."
+  ]
+ },
+ {
+  "code": "paragraph_topic_position",
+  "drawn": 40,
+  "right": 24,
+  "wrong": 15,
+  "unsure": 1,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.6153846153846154,
+  "interval": [
+   0.459,
+   0.751
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "One of these officers said at the table: \"I believe that Carey was a shoemaker, wasn't he, before he took up the profession of a missionary?\" [[Mr. Carey spoke up and said: \"Oh no, I was only a cobbler.]]",
+   "We shall understand that to be redeemed in Christ is to be holy in Christ, and the call of our redeeming God will acquire new meaning: 'I am _holy_: _be ye holy_.' [[BE YE HOLY, FOR I AM HOLY.]]",
+   "[[WHAT DETHRONES PRAYER]] is unanswered prayer."
+  ]
+ },
+ {
+  "code": "parenthetical_rate",
+  "drawn": 30,
+  "right": 29,
+  "wrong": 1,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.9666666666666667,
+  "interval": [
+   0.833,
+   0.994
+  ],
+  "verdict": "pass",
+  "wrong_examples": [
+   "NEW YORK GEORGE H. DORAN COMPANY COPYRIGHT,1921, BY GEORGE H, DORAN COMPANY COPYRIGHT, 1920, BY INTERNATIONAL MAGAZINE COMPANY [[(]]COSMOPOLITAN MAGAZINE) PRINTED IN THE UNITED STATES OF AMERICA We have been friends for eighteen years."
+  ]
+ },
+ {
+  "code": "passive_voice_ratio",
+  "drawn": 40,
+  "right": 36,
+  "wrong": 4,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.9,
+  "interval": [
+   0.769,
+   0.96
+  ],
+  "verdict": "pass",
+  "wrong_examples": [
+   "The scene here described [[was often]] repeated in the case of poor Esther, and her life, as I knew it, was one of wretchedness.",
+   "But oh! the thing that makes her sigh [[is when]] she sees us eating pie.",
+   "WHAT DETHRONES PRAYER [[is unanswered]] prayer."
+  ]
+ },
+ {
+  "code": "polysyndeton_ratio",
+  "drawn": 40,
+  "right": 9,
+  "wrong": 31,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.225,
+  "interval": [
+   0.123,
+   0.375
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "A purposed neglect, [[or, what is worse, a literal, but perverse and]] malignant obedience, must be the ruin of the wisest counsels.",
+   "Edward was young, [[and fine looking, and he loved and]] courted her.",
+   "This is one of those truths which, to a correct and unprejudiced mind, carries its own evidence along with it; [[and may be obscured, but cannot be made plainer by argument or]] reasoning."
+  ]
+ },
+ {
+  "code": "pronoun_ambiguity_rate",
+  "drawn": 40,
+  "right": 0,
+  "wrong": 27,
+  "unsure": 13,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.0,
+  "interval": [
+   0.0,
+   0.125
+  ],
+  "verdict": "too few",
+  "wrong_examples": [
+   "[[The consequence will be, that these purchasers, or rather grantees, will pay, not only from the rents as they accrue, which might as well be received by the state, but from the spoil of the materials of buildings, from waste in woods, and from whatever money, by hands habituated to the gripings of usury, they can wring from the miserable peasant.]]",
+   "[[The expedients which have been mentioned would soon give the States or confederacies that made use of them a superiority over their neighbors.]]",
+   "[[It is the diagnosis that makes the cure comprehensible.]]"
+  ]
+ },
+ {
+  "code": "question_ratio",
+  "drawn": 40,
+  "right": 36,
+  "wrong": 4,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.9,
+  "interval": [
+   0.769,
+   0.96
+  ],
+  "verdict": "pass",
+  "wrong_examples": [
+   "[[It is of no importance what you put in the other scale.” Reader! are you with the man-stealers in sympathy and purpose, or on the side of their down-trodden victims?]]",
+   "[[Peter says, \"Above all things have fervent love among yourselves.\" _Above all things._ And John goes farther, \"God is love.\" You remember the profound remark which Paul makes elsewhere, \"Love is the fulfilling of the law.\" Did you ever think what he meant by that?]]",
+   "[[Are You Jealous, Envious?]]"
+  ]
+ },
+ {
+  "code": "quote_rate",
+  "drawn": 40,
+  "right": 40,
+  "wrong": 0,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 1.0,
+  "interval": [
+   0.912,
+   1.0
+  ],
+  "verdict": "pass",
+  "wrong_examples": []
+ },
+ {
+  "code": "semicolon_colon_rate",
+  "drawn": 40,
+  "right": 39,
+  "wrong": 1,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.975,
+  "interval": [
+   0.871,
+   0.996
+  ],
+  "verdict": "pass",
+  "wrong_examples": [
+   "The exegetical foundation is primarily Romans 5[[:]]12–21."
+  ]
+ },
+ {
+  "code": "sentence_initial_conjunction_rate",
+  "drawn": 40,
+  "right": 32,
+  "wrong": 8,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.8,
+  "interval": [
+   0.652,
+   0.895
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "[[For much of the happiness—or absence of misery—with which I passed this year with Mr. Freeland, I am indebted to the genial temper and ardent friendship of my brother slaves.]]",
+   "[[For the preacher and the pastor, the doctrine of justification is not merely academic.]]",
+   "[[For the Catholic pastor and theologian, the doctrine of justification cannot be reduced to a purely academic question.]]"
+  ]
+ },
+ {
+  "code": "sentence_length_variance",
+  "drawn": 40,
+  "right": 36,
+  "wrong": 4,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.9,
+  "interval": [
+   0.769,
+   0.96
+  ],
+  "verdict": "pass",
+  "wrong_examples": [
+   "[[Augsburg Confession Article II defines original sin as follows: persons are \"born with sin, that is, without the fear of God, without trust in God, and with concupiscence.\" Several features of this definition deserve systematic attention.]]",
+   "[[Don’t know much about these things myself.” Parker gave an appreciative flick at a vase on the mantelpiece. “Very valuable, some of the guv’nor’s things.” He had picked up the small china figure of the warrior with the spear, and was grooming it with the ostentatious care of one brushing flies off a sleeping Venus.]]",
+   "[[The Augsburg Confession describes the consequences of original sin as rendering persons \"unable by nature to have true fear of God or true faith in God.\" This is a strong statement of the bondage of the will, consistent with Luther's treatise On the Bondage of the Will against Erasmus.]]"
+  ]
+ },
+ {
+  "code": "source_integration_style",
+  "drawn": 40,
+  "right": 5,
+  "wrong": 35,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.125,
+  "interval": [
+   0.055,
+   0.261
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "[[In all the broad lands which the Constitution of the United States overshadows, there is no single spot,—however narrow or desolate,—where a fugitive slave can plant himself and say, “I am safe.” The whole armory of Northern Law has no shield for you.]]",
+   "[[If he should now apply himself to a careful and critical survey of the articles of Confederation, his astonishment would not only be increased, but would acquire a mixture of indignation, at the unexpected discovery, that these articles, instead of containing the prohibition he looked for, and though they had, with jealous circumspection, restricted the authority of the State legislatures in this particular, had not imposed a single restraint on that of the United States.]]",
+   "[[From this cause, probably, proceed the fears and apprehensions of some, that the President and Senate may make treaties without an equal eye to the interests of all the States.]]"
+  ]
+ },
+ {
+  "code": "temporal_ratio",
+  "drawn": 40,
+  "right": 13,
+  "wrong": 27,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.325,
+  "interval": [
+   0.201,
+   0.48
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "The new executive officer would [[then]] owe his situation to those who are his creators as well as his masters; and he might be bound in interest, in the society of crime, and (if in crimes there could be virtues) in gratitude, to serve those who had promoted...",
+   "One of the [[first]] circumstances that opened my eyes to the cruelty and wickedness of slavery, and the heartlessness of my old master, was the refusal of the latter to interpose his authority, to protect and shield a young woman, who had...",
+   "The [[first]] of these two clauses, it is clear, only provides a mode for appointing such officers, “whose appointments are NOT OTHERWISE PROVIDED FOR in the Constitution, and which SHALL BE ESTABLISHED BY LAW”; of course it cannot e..."
+  ]
+ },
+ {
+  "code": "that_which_ratio",
+  "drawn": 40,
+  "right": 11,
+  "wrong": 29,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.275,
+  "interval": [
+   0.161,
+   0.428
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "for the arrears due to him on account of peshcush, for the regular payment of which we became guaranty by the treaty of 1762; but we have already expressed to you our [[hopes that the]] Nabob may be induced to allow these arrears and the growing payments, when due, to be received by the Company, and carried in discharge of his debt to us.",
+   "He little [[thought that the]] little black urchins around him, could see, through those vocal crevices, the very secrets of his heart.",
+   "To the People of the State of New York: It may perhaps be [[urged that the]] objects enumerated in the preceding number ought to be provided for by the State governments, under the direction of the Union."
+  ]
+ },
+ {
+  "code": "transition_density",
+  "drawn": 40,
+  "right": 21,
+  "wrong": 19,
+  "unsure": 0,
+  "split": 0,
+  "unlabelled": 0,
+  "rate": 0.525,
+  "interval": [
+   0.375,
+   0.671
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "There may be some (very few, and very particularly circumstanced) where it would be [[clearly]] desirable.",
+   "It was early in the morning, when all [[besides]] was still, and before any of the family, in the house or kitchen, had left their beds.",
+   "VACANCIES that may happen DURING THE RECESS OF THE SENATE, by granting commissions which shall EXPIRE AT THE END OF THEIR [[NEXT]] SESSION.” It is from this last provision that the pretended power of the President to fill vacancies in the Senate has been deduced."
+  ]
+ }
+]

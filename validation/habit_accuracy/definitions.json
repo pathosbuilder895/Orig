@@ -1,0 +1,142 @@
+{
+ "mean_sentence_length": {
+  "meaning": "How long the writer's sentences usually are (average words per sentence).",
+  "one_place": "sentence"
+ },
+ "sentence_length_variance": {
+  "meaning": "How much the writer varies sentence length (mixing short and long sentences).",
+  "one_place": "sentence"
+ },
+ "passive_voice_ratio": {
+  "meaning": "How often the writer uses the passive voice ('The window was broken by the ball').",
+  "one_place": "match of Original's passive pattern (is/was/been … + -ed/-en word)"
+ },
+ "modal_verb_ratio": {
+  "meaning": "How often the writer uses modal verbs such as can, could, should, must, might, will, would.",
+  "one_place": "modal verb (can, could, should, must, …)"
+ },
+ "discourse_marker_density": {
+  "meaning": "How much the writer uses linking words and phrases (however, therefore, also, first, in addition) to connect ideas.",
+  "one_place": "linking word or phrase (first use of each)"
+ },
+ "additive_ratio": {
+  "meaning": "Of the linking words the writer uses, how many add a point (also, moreover, in addition).",
+  "one_place": "adding-on link (also, furthermore, …; first use of each)"
+ },
+ "adversative_ratio": {
+  "meaning": "Of the linking words the writer uses, how many signal contrast (but, however, although).",
+  "one_place": "contrasting link (but, however, …; first use of each)"
+ },
+ "causal_ratio": {
+  "meaning": "Of the linking words the writer uses, how many give a cause or effect (because, therefore, so).",
+  "one_place": "cause-and-effect link (because, therefore, …; first use of each)"
+ },
+ "temporal_ratio": {
+  "meaning": "Of the linking words the writer uses, how many show time or sequence (first, then, finally).",
+  "one_place": "sequencing link (first, then, finally, …; first use of each)"
+ },
+ "paragraph_topic_position": {
+  "meaning": "How often the writer opens a paragraph with its topic sentence (the main point first).",
+  "one_place": "paragraph opening with its fullest sentence (first sentence shown)"
+ },
+ "transition_density": {
+  "meaning": "How often the writer uses transition words and phrases (for example, in fact, however, therefore) per 100 words.",
+  "one_place": "transition word or phrase"
+ },
+ "epistemic_certainty_ratio": {
+  "meaning": "Of the words a writer uses to signal how sure they are, how many express confidence (clearly, certainly) versus caution (perhaps, may).",
+  "one_place": "confident-statement word, counted against softening words"
+ },
+ "hedging_density": {
+  "meaning": "How often the writer softens claims: words like perhaps, might, seems, probably, I think.",
+  "one_place": "softening word (perhaps, might, seems, …)"
+ },
+ "assertion_density": {
+  "meaning": "How often the writer uses words that signal strong confidence: clearly, certainly, undoubtedly, obviously.",
+  "one_place": "confident-statement word (clearly, certainly, must, …)"
+ },
+ "source_integration_style": {
+  "meaning": "When the writer brings in a source (a quotation or a citation), do they follow it with their own explanation, or just drop it and move on?",
+  "one_place": "a named or quoted source together with the writer's own comment on it"
+ },
+ "counter_argument_ratio": {
+  "meaning": "How often sentences concede a point or set up a contrast (however, but, although, one might argue), i.e. the writer engaging the other side.",
+  "one_place": "sentence opening with a contrast or concession (however, although, …)"
+ },
+ "claim_density": {
+  "meaning": "How often the writer signals a claim or conclusion: therefore, thus, this shows, I argue.",
+  "one_place": "claim or conclusion marker (therefore, this shows, …)"
+ },
+ "question_ratio": {
+  "meaning": "How often the writer asks questions (including rhetorical questions).",
+  "one_place": "question"
+ },
+ "imperative_density": {
+  "meaning": "How often the writer gives direct commands or instructions to the reader (consider, note, remember, look at).",
+  "one_place": "sentence starting with a command verb (consider, note, remember, …)"
+ },
+ "first_person_ratio": {
+  "meaning": "Of the pronouns the writer uses for people/things, how many are I/me/my/we/us/our.",
+  "one_place": "first-person word (I, me, we, our, …)"
+ },
+ "appeal_to_authority_density": {
+  "meaning": "How often the writer brings in an outside authority or source: 'according to', 'Smith argues', 'scholars agree', 'as noted by'.",
+  "one_place": "source or authority phrase (according to, argues, …)"
+ },
+ "comma_rate": {
+  "meaning": "How many commas the writer uses relative to length.",
+  "one_place": "comma"
+ },
+ "semicolon_colon_rate": {
+  "meaning": "How often the writer uses semicolons and colons.",
+  "one_place": "semicolon or colon"
+ },
+ "parenthetical_rate": {
+  "meaning": "How often the writer adds side remarks in parentheses (like this).",
+  "one_place": "opening parenthesis"
+ },
+ "dash_rate": {
+  "meaning": "How often the writer uses dashes to break into a sentence (—like this—).",
+  "one_place": "dash (—, – or --)"
+ },
+ "quote_rate": {
+  "meaning": "How often the writer uses quotation marks (quoting sources or dialogue, or marking words).",
+  "one_place": "opening quotation mark"
+ },
+ "contraction_rate": {
+  "meaning": "How often the writer uses contractions (don't, it's, they're) per 100 words.",
+  "one_place": "contraction (don't, it's, …)"
+ },
+ "sentence_initial_conjunction_rate": {
+  "meaning": "Share of sentences that start with a coordinating conjunction (And, But, So, Or, Yet, For, Nor) used as a conjunction.",
+  "one_place": "sentence starting with And, But, So, Or, Yet, For or Nor"
+ },
+ "that_which_ratio": {
+  "meaning": "When starting a relative clause (the book that/which I read), does the writer choose 'that' or 'which'?",
+  "one_place": "“that” in a relative-clause pattern, counted against “which”"
+ },
+ "abbreviation_tendency": {
+  "meaning": "For words that have a short form, does the writer write it short (e.g., NT, cf., Rom.) or in full?",
+  "one_place": "short form of a theological term (NT, cf., Rom, …)"
+ },
+ "pronoun_ambiguity_rate": {
+  "meaning": "How often a he/she/it/they could refer to more than one person or thing, so the reader cannot tell who is meant.",
+  "one_place": "sentence whose he, she, it or they follows two busy sentences"
+ },
+ "comma_splice_rate": {
+  "meaning": "How often the writer joins two complete sentences with only a comma ('It was cold, I wore my coat.').",
+  "one_place": "likely comma splice (a heuristic, not a grammar check)"
+ },
+ "polysyndeton_ratio": {
+  "meaning": "When listing things, does the writer repeat 'and' ('X and Y and Z') rather than just commas ('X, Y, Z')?",
+  "one_place": "list joined with repeated and/or/but, counted against bare comma lists"
+ },
+ "latinate_ratio": {
+  "meaning": "Share of words with Latin/French-style endings (-tion, -ous, -ive ...): a sign of formal, academic vocabulary.",
+  "one_place": "word with a Latin- or French-style ending (-tion, -ment, -ity, …)"
+ },
+ "nominalization_density": {
+  "meaning": "How many abstract nouns made from verbs or adjectives (decision, movement, kindness, ability) per 100 words.",
+  "one_place": "noun ending in -tion, -ment, -ness, -ity, -ance or -ence"
+ }
+}

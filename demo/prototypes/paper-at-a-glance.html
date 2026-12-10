@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Mockup: this paper and the past papers</title>
+<link rel="stylesheet" href="../assets/type.css" />
+<link rel="stylesheet" href="../bluebook/fonts.css" />
+<link rel="stylesheet" href="../original/fonts.css" />
+<link rel="stylesheet" href="../assets/tokens.css" />
+<style>
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+  :root{--paper:#faf6ec;--ink:#26221a;--ink-2:#5c564a;--rule:#e4dcc8;--flag:#a8462f;--flag-bg:#f6e8e2;--ok:#3e7a58;--ok-bg:#e6f0e9;--base:#2c4a8c;--gold-ink:#7a5c10;}
+  body{font-family:var(--body);background:#0a1024;padding:2rem;display:flex;justify-content:center;-webkit-font-smoothing:antialiased;}
+  .paper{width:980px;background:var(--paper);color:var(--ink);border-radius:8px;padding:2.6rem 3.4rem 2.6rem;position:relative;}
+  .paper::before{content:'';position:absolute;top:0;left:0;right:0;height:6px;background:linear-gradient(90deg,var(--gold),#8a6d1a);border-radius:8px 8px 0 0;}
+  .p-head{display:flex;justify-content:space-between;align-items:flex-start;gap:2rem;padding-bottom:1.2rem;border-bottom:2px solid var(--ink);}
+  .mk{display:flex;align-items:center;gap:.5rem;font-family:var(--display);font-weight:600;font-size:1.2rem;}
+  .mk i{width:8px;height:8px;background:var(--gold);transform:rotate(45deg);}
+  .kind{font-family:var(--mono);font-size:.66rem;letter-spacing:.24em;text-transform:uppercase;color:var(--ink-2);margin-top:.35rem;}
+  .chip{padding:.25rem .7rem;border-radius:999px;border:1px solid var(--rule);background:#f1ead7;font-size:.82rem;}
+  .chip .lbl{display:block;font-family:var(--mono);font-size:.6rem;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2);}
+  h1{font-family:var(--display);font-weight:500;font-size:1.9rem;margin:1.4rem 0 .25rem;}
+  .h-sub{font-size:1.02rem;color:var(--ink-2);}
+  .h-sub b{color:var(--ink);font-weight:600;}
+  .new{display:inline-block;font-family:var(--mono);font-size:.58rem;letter-spacing:.14em;text-transform:uppercase;background:#2c4a8c;color:#fff;padding:.12rem .45rem;border-radius:4px;vertical-align:middle;margin-left:.4rem;}
+  section{margin-top:1.8rem;}
+  .sec-t{font-family:var(--mono);font-size:.68rem;font-weight:500;letter-spacing:.22em;text-transform:uppercase;color:var(--gold-ink);border-bottom:1px solid var(--rule);padding-bottom:.45rem;margin-bottom:1rem;display:flex;justify-content:space-between;}
+  .sec-t span{color:var(--ink-2);letter-spacing:.04em;text-transform:none;font-style:italic;font-family:var(--body);font-size:.82rem;}
+  .lead{font-size:1.1rem;line-height:1.65;}
+  .lead b{font-weight:600;}
+  .heads{display:grid;grid-template-columns:repeat(4,1fr);gap:.8rem;margin:1.2rem 0 1.4rem;}
+  .card{border:1px solid var(--rule);border-radius:10px;padding:.8rem 1rem;background:#fffdf7;}
+  .card .k{font-size:.82rem;color:var(--ink-2);}
+  .card .v{font-family:var(--display);font-size:1.7rem;line-height:1.15;margin:.15rem 0;}
+  .card .v small{font-family:var(--body);font-size:.85rem;color:var(--ink-2);}
+  .card .c{font-size:.85rem;line-height:1.35;}
+  .tag{display:inline-block;font-size:.74rem;padding:.08rem .5rem;border-radius:999px;font-weight:600;margin-top:.35rem;}
+  .tag.out{background:var(--flag-bg);color:var(--flag);border:1px solid #e7c7bd;}
+  .tag.in{background:var(--ok-bg);color:var(--ok);border:1px solid #c5dccd;}
+  /* dot strips */
+  .strip{display:grid;grid-template-columns:200px 1fr 150px;gap:1rem;align-items:center;padding:.7rem 0;border-bottom:1px dotted var(--rule);}
+  .strip .nm{font-size:.98rem;}
+  .strip .nm small{display:block;font-size:.8rem;color:var(--ink-2);font-style:italic;}
+  .track{position:relative;height:34px;}
+  .track .line{position:absolute;left:0;right:0;top:16px;height:2px;background:#e9e1cc;}
+  .track .band{position:absolute;top:9px;height:16px;background:rgba(44,74,140,.12);border:1px solid rgba(44,74,140,.25);border-radius:8px;}
+  .track .dot{position:absolute;top:11px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--base);border:2px solid var(--paper);}
+  .track .me{position:absolute;top:7px;width:18px;height:18px;margin-left:-9px;background:var(--flag);transform:rotate(45deg);border:2px solid var(--paper);box-shadow:0 0 0 1px var(--flag);}
+  .track .me.in{background:var(--ok);box-shadow:0 0 0 1px var(--ok);}
+  .track .ax{position:absolute;top:27px;font-family:var(--mono);font-size:.62rem;color:var(--ink-2);transform:translateX(-50%);}
+  .strip .verdict{font-size:.85rem;line-height:1.35;}
+  .legend{display:flex;gap:1.4rem;font-size:.82rem;color:var(--ink-2);margin:.2rem 0 .4rem;}
+  .legend i{display:inline-block;vertical-align:middle;margin-right:.35rem;}
+  .legend .d{width:10px;height:10px;border-radius:50%;background:var(--base);}
+  .legend .m{width:11px;height:11px;background:var(--flag);transform:rotate(45deg);}
+  .legend .b{width:22px;height:10px;border-radius:5px;background:rgba(44,74,140,.12);border:1px solid rgba(44,74,140,.25);}
+  .caution{margin-top:1.2rem;padding:.9rem 1.1rem;border-left:4px solid var(--gold);background:#f5eedb;border-radius:0 8px 8px 0;font-size:.95rem;line-height:1.55;}
+  .caution b{font-weight:600;}
+  /* past papers */
+  .pp{display:grid;grid-template-columns:1.6fr .9fr 1.1fr 2fr;gap:.2rem 1rem;align-items:center;font-size:.93rem;}
+  .pp .h{font-family:var(--mono);font-size:.6rem;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-2);padding-bottom:.35rem;border-bottom:1px solid var(--rule);}
+  .pp .c{padding:.45rem 0;border-bottom:1px solid #efe8d5;}
+  .pp .how{display:inline-block;font-size:.74rem;padding:.1rem .5rem;border-radius:999px;background:#e8effa;color:var(--base);border:1px solid #cdd9ef;}
+  .bar{display:flex;align-items:center;gap:.5rem;}
+  .bar span{display:block;height:10px;border-radius:5px;background:var(--base);opacity:.75;}
+  .bar.me span{background:var(--flag);opacity:1;}
+  .bar em{font-style:normal;font-family:var(--mono);font-size:.78rem;}
+  .pp .me-row{font-weight:600;color:var(--flag);}
+  details.read{margin-top:1rem;border:1px solid var(--rule);border-radius:10px;background:#fffdf7;}
+  details.read summary{cursor:pointer;padding:.7rem 1rem;font-weight:600;}
+  details.read .txt{padding:0 1.2rem 1rem;font-size:.98rem;line-height:1.7;}
+  .annot{position:absolute;right:-250px;width:230px;font:500 .85rem/1.4 system-ui,sans-serif;color:#f3e3a8;}
+  .annot::before{content:'\2190 ';}
+</style>
+</head>
+<body>
+<article class="paper">
+  <div class="p-head">
+    <div><div class="mk"><i></i>Original</div><div class="kind">Side by side · Staff only</div></div>
+    <div class="chip"><span class="lbl">Preliminary · unvalidated · not a judgment</span><b>0.72</b> · Reads differently in several habits; worth a conversation</div>
+  </div>
+
+  <h1>James Whitfield <span class="new">changed</span></h1>
+  <div class="h-sub"><b>Christology Final Paper</b> · handed in Apr 1, 2025 · <b>213 words</b> · compared with <b>5 past papers</b> (Jan 24 to Mar 14, 2025)</div>
+
+  <section>
+    <div class="sec-t">This paper and the past papers <span>the basics, before any habit <span class="new">new</span></span></div>
+    <p class="lead">This paper is <b>shorter than every past paper</b>. Its sentences are <b>shorter</b> and its words are <b>longer</b> than in any past paper. Vocabulary range is <b>about the same</b>.</p>
+
+    <div class="heads">
+      <div class="card"><div class="k">Length</div><div class="v">213 <small>words</small></div><div class="c">Past papers: 245 to 606</div><span class="tag out">Shorter than all 5</span></div>
+      <div class="card"><div class="k">Typical sentence</div><div class="v">12 <small>words</small></div><div class="c">Past papers: 19 to 28</div><span class="tag out">Shorter than all 5</span></div>
+      <div class="card"><div class="k">Average word length</div><div class="v">6.8 <small>letters</small></div><div class="c">Past papers: 5.0 to 5.6</div><span class="tag out">Longer than all 5</span></div>
+      <div class="card"><div class="k">Vocabulary range</div><div class="v">61 <small>in 100</small></div><div class="c">Past papers: 49 to 62 different words in 100</div><span class="tag in">Like the past papers</span></div>
+    </div>
+
+    <div class="legend"><span><i class="d"></i>each past paper</span><span><i class="b"></i>past papers' range</span><span><i class="m"></i>this paper</span></div>
+
+    <div id="strips"></div>
+
+    <div class="caution"><b>Length matters here.</b> This paper is much shorter than the past papers. In our tests on published writing, short papers compared with long past papers came out "different" far more often, whoever wrote them. Read the differences below with that in mind. One check ("Does it read like this student?") needs at least 300 words, so it gives no result for this paper.</div>
+  </section>
+
+  <section>
+    <div class="sec-t">What it was compared with <span>moved up from the bottom of the page</span></div>
+    <div class="pp">
+      <div class="h">Paper</div><div class="h">Date</div><div class="h">How it was added</div><div class="h">Length</div>
+      <div class="c me-row">This paper: Christology Final Paper</div><div class="c">Apr 1, 2025</div><div class="c"><span class="how" style="background:#f6e8e2;color:var(--flag);border-color:#e7c7bd">Being checked</span></div><div class="c"><div class="bar me"><span style="width:35%"></span><em>213</em></div></div>
+      <div class="c">Week 1 Reflection</div><div class="c">Jan 24, 2025</div><div class="c"><span class="how">Supervised sitting</span></div><div class="c"><div class="bar"><span style="width:43%"></span><em>262</em></div></div>
+      <div class="c">Week 3 Reflection</div><div class="c">Feb 7, 2025</div><div class="c"><span class="how">Supervised sitting</span></div><div class="c"><div class="bar"><span style="width:46%"></span><em>281</em></div></div>
+      <div class="c">Week 5 Reflection</div><div class="c">Feb 21, 2025</div><div class="c"><span class="how">Verified by teacher</span></div><div class="c"><div class="bar"><span style="width:40%"></span><em>245</em></div></div>
+      <div class="c">Barth Election Essay</div><div class="c">Mar 7, 2025</div><div class="c"><span class="how">Supervised sitting</span></div><div class="c"><div class="bar"><span style="width:53%"></span><em>324</em></div></div>
+      <div class="c">Covenant Theology Final Reflection</div><div class="c">Mar 14, 2025</div><div class="c"><span class="how">Verified by teacher</span></div><div class="c"><div class="bar"><span style="width:100%"></span><em>606</em></div></div>
+    </div>
+    <details class="read" open><summary>Read this paper in full (213 words)</summary>
+      <div class="txt">The traditional understanding remains the most exegetically defensible position and should be maintained in confessional contexts. The Protestant tradition has consistently maintained this position against Roman Catholic and Eastern Orthodox alternatives. Both are grounded in union with Christ. The ordo salutis developed by Protestant scholasticism provides a helpful framework for understanding these distinctions. &hellip;</div>
+    </details>
+  </section>
+</article>
+<script>
+const rows=[
+ ['Length','words',213,[262,281,245,324,606],200,700,'Shorter than all 5','Longer than all 5'],
+ ['Typical sentence','words per sentence',11.8,[19.1,23.8,22.4,20.6,28.0],10,30,'Shorter than all 5','Longer than all 5'],
+ ['Average word length','letters per word',6.75,[5.65,5.56,5.44,4.99,5.40],4.5,7.0,'Shorter than all 5','Longer than all 5'],
+ ['Sentences per paragraph','',4.5,[3.5,3.0,2.75,3.2,3.14],2,5,'Fewer than all 5','More than all 5'],
+ ['Vocabulary range','different words in 100',61,[62,62,57,60,49],40,80,'Narrower than all 5','Wider than all 5'],
+];
+const pos=(v,a,b)=>((v-a)/(b-a)*100).toFixed(1)+'%';
+document.getElementById('strips').innerHTML=rows.map(([n,u,me,past,a,b,lo,hi])=>{
+  const mn=Math.min(...past),mx=Math.max(...past),inr=me>=mn&&me<=mx;
+  const tag=inr?'<span class="tag in">Like the past papers</span>':`<span class="tag out">${me<mn?lo:hi}</span>`;
+  return `<div class="strip"><div class="nm">${n}${u?`<small>${u}</small>`:''}</div><div class="track"><div class="line"></div>
+  <div class="band" style="left:${pos(mn,a,b)};width:${((mx-mn)/(b-a)*100).toFixed(1)}%"></div>
+  ${past.map(v=>`<div class="dot" style="left:${pos(v,a,b)}"></div>`).join('')}
+  <div class="me${inr?' in':''}" style="left:${pos(me,a,b)}"></div><span class="ax" style="left:0%">${a}</span><span class="ax" style="left:100%">${b}</span></div>
+  <div class="verdict">${tag}</div></div>`}).join('');
+</script>
+</body>
+</html>

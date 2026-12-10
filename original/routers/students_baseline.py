@@ -162,6 +162,7 @@ def add_baseline(student_id: str, req: AddSampleRequest, request: Request = None
     extra_vectors = _measurement.extra_vectors_at_upload(
         req.text, req.keystroke_data, extract=feature_vector
     )
+    extra_unmeasured = _measurement.unmeasured_at_upload(req.text, extra_vectors)
 
     # Genre label — classify the text at ingestion time so the Hierarchical
     # Bayesian prior (BAYESIAN_PRIOR_ENABLED=1) has cross-student genre data.
@@ -193,6 +194,7 @@ def add_baseline(student_id: str, req: AddSampleRequest, request: Request = None
         composition_summary=req.composition_summary,
         extra_vectors=extra_vectors,
         extra_vector_rules=_measurement.rules_stamps(extra_vectors),
+        extra_unmeasured=extra_unmeasured,
     )
 
     # ── Phase 8: drift gate before adding to baseline ─────────────────────────
@@ -594,6 +596,7 @@ def upload_baseline_batch(
             with _ff.measuring(_measurement.DEFAULT):
                 vec = feature_vector(text)
             extra_vectors = _measurement.extra_vectors_at_upload(text, extract=feature_vector)
+            extra_unmeasured = _measurement.unmeasured_at_upload(text, extra_vectors)
         except Exception as exc:
             errors.append(f"{filename}: feature extraction failed — {exc}")
             continue
@@ -608,6 +611,7 @@ def upload_baseline_batch(
             submitted_at=submitted_at,
             extra_vectors=extra_vectors,
             extra_vector_rules=_measurement.rules_stamps(extra_vectors),
+            extra_unmeasured=extra_unmeasured,
         )
         # Recorded locally (not on the sample — see the comment above
         # seen_hashes) so a duplicate later in *this* batch is still caught.

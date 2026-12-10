@@ -142,7 +142,13 @@ def _store(student_id: str, index: int, choice) -> dict[str, Any]:
         vectors = {
             k: _po.measure_stored_choice(pending, k, extract) for k in _splitter_keys(sample)
         }
-        stored = _po.to_stored(choice, text, {k: v for k, v in vectors.items() if v is not None})
+        vectors = {k: v for k, v in vectors.items() if v is not None}
+        # FEATURE_SET=3: with each one, the habits it found nothing to measure
+        # in (left out of that habit's past-paper mean and spread at scoring).
+        unmeasured = {k: _po.unmeasured_of_stored_choice(pending, k) for k in vectors}
+        stored = _po.to_stored(
+            choice, text, vectors, {k: v for k, v in unmeasured.items() if v is not None}
+        )
     state.samples[index] = dataclasses.replace(sample, part_overrides=stored)
     _persist_or_503(state)
     try:

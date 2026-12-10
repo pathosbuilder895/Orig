@@ -28,6 +28,7 @@ from collections import Counter
 
 import numpy as np
 
+from . import feature_flags as _ff
 from .tier1 import TextDoc, _tokenize
 
 # ── Syllable stress heuristic ─────────────────────────────────────────────────
@@ -85,6 +86,8 @@ def extract_tier8(doc: TextDoc) -> dict[str, float]:
     All returned values are already in [0, 1] — NORM_BOUNDS is (0, 1) for all,
     so _normalise() is a no-op clip.
     """
+    if _ff.text_v3():  # FEATURE_SET=3: spelling-rule syllables and stress (prosodic.py)
+        return _extract_tier8_v3(doc)
     all_stress: list[int] = []
     sentence_final_stress: list[int] = []
     sentence_stress_lengths: list[int] = []
@@ -141,4 +144,60 @@ def extract_tier8(doc: TextDoc) -> dict[str, float]:
         "stress_entropy_bigram": stress_entropy_bigram,
         "clausulae_consistency": clausulae_consistency,
         "breath_group_variance": breath_group_variance,
+    }
+
+
+def _extract_tier8_v3(doc: TextDoc) -> dict[str, float]:
+    """FEATURE_SET=3: the same four habits from the fs3 syllable and stress
+    rules in ``prosodic`` (silent-e/-ed repairs, suffix-class stress, every
+    function word unstressed; Selkirk 1984), each sentence read on its own.
+
+    * stress_entropy_unigram: entropy of stressed vs unstressed syllables.
+      Under v1 every word gave exactly one stress, so this was average word
+      length; with function words unstressed it is the balance of beats.
+    * stress_entropy_bigram: entropy of the four syllable-to-syllable steps
+      (00, 01, 10, 11) within sentences, ÷ 2.
+    * clausulae_consistency: how consistently sentences end on the same kind
+      of syllable (stressed or not), 1 − 2·std of the 0/1 final stress.
+    * breath_group_variance: coefficient of variation of syllables per
+      sentence, ÷ 2.
+    """
+    from .prosodic import rhythm_sentences, sentence_stress_v3, sentence_syllables_v3
+
+    all_stress: list[int] = []
+    pairs: list[int] = []
+    finals: list[int] = []
+    lengths: list[int] = []
+    for words in rhythm_sentences(doc):
+        st = sentence_stress_v3(words)
+        all_stress.extend(st)
+        pairs.extend(2 * a + b for a, b in zip(st, st[1:], strict=False))
+        if st:
+            finals.append(st[-1])
+        n = sentence_syllables_v3(words)
+        if n > 0:
+            lengths.append(n)
+
+    unigram = _stress_entropy(all_stress, k=1)
+    if pairs:
+        counts = Counter(pairs)
+        total = sum(counts.values())
+        h = -sum((c / total) * math.log2(c / total) for c in counts.values())
+        bigram = float(np.clip(h / 2.0, 0.0, 1.0))
+    else:
+        bigram = 0.5
+    if len(finals) >= 2:
+        clausulae = 1.0 - float(np.clip(np.std(finals) / 0.5, 0.0, 1.0))
+    else:
+        clausulae = 0.5
+    if len(lengths) >= 2:
+        mu = float(np.mean(lengths))
+        variance = float(np.clip(float(np.std(lengths)) / (mu + 1e-9) / 2.0, 0.0, 1.0))
+    else:
+        variance = 0.5
+    return {
+        "stress_entropy_unigram": unigram,
+        "stress_entropy_bigram": bigram,
+        "clausulae_consistency": clausulae,
+        "breath_group_variance": variance,
     }

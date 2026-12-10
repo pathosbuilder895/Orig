@@ -1,0 +1,287 @@
+[Sidenote: It is fairly adequate in some matters,]
+
+In similar fashion learned men in the Orient learned to predict, with
+considerable accuracy, the recurrent positions of the planets, the sun
+and the moon, and to foretell the time of eclipses, without
+understanding in any degree the laws of the movements of heavenly
+bodies--that is, without having a notion of the continuities existing
+among the facts themselves. They had learned from repeated observations
+that things happened in about such and such a fashion. Till a
+comparatively recent time, the truths of medicine were mainly in the
+same condition. Experience had shown that "upon the whole," "as a rule,"
+"generally or usually speaking," certain results followed certain
+remedies, when symptoms were given. Our beliefs about human nature in
+individuals (psychology) and in masses (sociology) are still very
+largely of a purely empirical sort. Even the science of geometry, now
+frequently reckoned a typical rational science, began, among the
+Egyptians, as an accumulation of recorded observations about methods of
+approximate mensuration of land surfaces; and only gradually assumed,
+among the Greeks, scientific form.
+
+The _disadvantages_ of purely empirical thinking are obvious.
+
+[Sidenote: but is very apt to lead to false beliefs,]
+
+1. While many empirical conclusions are, roughly speaking, correct;
+while they are exact enough to be of great help in practical life; while
+the presages of a weatherwise sailor or hunter may be more accurate,
+within a certain restricted range, than those of a scientist who relies
+wholly upon scientific observations and tests; while, indeed, empirical
+observations and records furnish the raw or crude material of scientific
+knowledge, yet the empirical method affords no way of discriminating
+between right and wrong conclusions. Hence it is responsible for a
+multitude of _false_ beliefs. The technical designation for one of the
+commonest fallacies is _post hoc, ergo propter hoc_; the belief that
+because one thing comes _after_ another, it comes _because_ of the
+other. Now this fallacy of method is the animating principle of
+empirical conclusions, even when correct--the correctness being almost
+as much a matter of good luck as of method. That potatoes should be
+planted only during the crescent moon, that near the sea people are born
+at high tide and die at low tide, that a comet is an omen of danger,
+that bad luck follows the cracking of a mirror, that a patent medicine
+cures a disease--these and a thousand like notions are asseverated on
+the basis of empirical coincidence and conjunction. Moreover, habits of
+expectation and belief are formed otherwise than by a number of repeated
+similar cases.
+
+[Sidenote: and does not enable us to cope with the novel,]
+
+2. The more numerous the experienced instances and the closer the watch
+kept upon them, the greater is the trustworthiness of constant
+conjunction as evidence of connection among the things themselves. Many
+of our most important beliefs still have only this sort of warrant. No
+one can yet tell, with certainty, the necessary cause of old age or of
+death--which are empirically the most certain of all expectations. But
+even the most reliable beliefs of this type fail when they confront the
+_novel_. Since they rest upon past uniformities, they are useless when
+further experience departs in any considerable measure from ancient
+incident and wonted precedent. Empirical inference follows the grooves
+and ruts that custom wears, and has no track to follow when the groove
+disappears. So important is this aspect of the matter that Clifford
+found the difference between ordinary skill and scientific thought right
+here. "Skill enables a man to deal with the same circumstances that he
+has met before, scientific thought enables him to deal with different
+circumstances that he has never met before." And he goes so far as to
+define scientific thinking as "the application of old experience to new
+circumstances."
+
+[Sidenote: and leads to laziness and presumption,]
+
+3. We have not yet made the acquaintance of the most harmful feature of
+the empirical method. Mental inertia, laziness, unjustifiable
+conservatism, are its probable accompaniments. Its general effect upon
+mental attitude is more serious than even the specific wrong conclusions
+in which it has landed. Wherever the chief dependence in forming
+inferences is upon the conjunctions observed in past experience,
+failures to agree with the usual order are slurred over, cases of
+successful confirmation are exaggerated. Since the mind naturally
+demands some principle of continuity, some connecting link between
+separate facts and causes, forces are arbitrarily invented for that
+purpose. Fantastic and mythological explanations are resorted to in
+order to supply missing links. The pump brings water because nature
+abhors a vacuum; opium makes men sleep because it has a dormitive
+potency; we recollect a past event because we have a faculty of memory.
+In the history of the progress of human knowledge, out and out myths
+accompany the first stage of empiricism; while "hidden essences" and
+"occult forces" mark its second stage. By their very nature, these
+"causes" escape observation, so that their explanatory value can be
+neither confirmed nor refuted by further observation or experience.
+Hence belief in them becomes purely traditionary. They give rise to
+doctrines which, inculcated and handed down, become dogmas; subsequent
+inquiry and reflection are actually stifled. (_Ante_, p. 23.)
+
+[Sidenote: and to dogmatism]
+
+Certain men or classes of men come to be the accepted guardians and
+transmitters--instructors--of established doctrines. To question the
+beliefs is to question their authority; to accept the beliefs is
+evidence of loyalty to the powers that be, a proof of good citizenship.
+Passivity, docility, acquiescence, come to be primal intellectual
+virtues. Facts and events presenting novelty and variety are slighted,
+or are sheared down till they fit into the Procrustean bed of habitual
+belief. Inquiry and doubt are silenced by citation of ancient laws or a
+multitude of miscellaneous and unsifted cases. This attitude of mind
+generates dislike of change, and the resulting aversion to novelty is
+fatal to progress. What will not fit into the established canons is
+outlawed; men who make new discoveries are objects of suspicion and even
+of persecution. Beliefs that perhaps originally were the products of
+fairly extensive and careful observation are stereotyped into fixed
+traditions and semi-sacred dogmas accepted simply upon authority, and
+are mixed with fantastic conceptions that happen to have won the
+acceptance of authorities.
+
+Sec. 2. _Scientific Method_
+
+[Sidenote: Scientific thinking analyzes the present case]
+
+In contrast with the empirical method stands the scientific. Scientific
+method replaces the repeated conjunction or coincidence of separate
+facts by discovery of a single comprehensive fact, effecting this
+replacement by _breaking up the coarse or gross facts of observation
+into a number of minuter processes not directly accessible to
+perception_.
+
+[Sidenote: Illustration from _suction_ of empirical method,]
+
+If a layman were asked why water rises from the cistern when an ordinary
+pump is worked, he would doubtless answer, "By suction." Suction is
+regarded as a force like heat or pressure. If such a person is
+confronted by the fact that water rises with a suction pump only about
+thirty-three feet, he easily disposes of the difficulty on the ground
+that all forces vary in their intensities and finally reach a limit at
+which they cease to operate. The variation with elevation above the sea
+level of the height to which water can be pumped is either unnoticed,
+or, if noted, is dismissed as one of the curious anomalies in which
+nature abounds.
+
+[Sidenote: of scientific method]
+
+[Sidenote: Relies on differences,]
+
+Now the scientist advances by assuming that what seems to observation to
+be a single total fact is in truth complex. He attempts, therefore, to
+break up the single fact of water-rising-in-the-pipe into a number of
+lesser facts. His method of proceeding is by _varying conditions one by
+one_ so far as possible, and noting just what happens when a given
+condition is eliminated. There are two methods for varying
+conditions.[24] The first is an extension of the empirical method of
+observation. It consists in comparing very carefully the results of a
+great number of observations which have occurred under accidentally
+_different_ conditions. The difference in the rise of the water at
+different heights above the sea level, and its total cessation when the
+distance to be lifted is, even at sea level, more than thirty-three
+feet, are emphasized, instead of being slurred over. The purpose is to
+find out what _special conditions_ are present when the effect occurs
+and absent when it fails to occur. These special conditions are then
+substituted for the gross fact, or regarded as its principle--the key to
+understanding it.
+
+    [24] The next two paragraphs repeat, for purposes of the present
+    discussion, what we have already noted in a different context. See
+    p. 88 and p. 99.
+
+[Sidenote: and creates differences]
+
+The method of analysis by comparing cases is, however, badly
+handicapped; it can do nothing until it is presented with a certain
+number of diversified cases. And even when different cases are at hand,
+it will be questionable whether they vary in just these respects in
+which it is important that they should vary in order to throw light upon
+the question at issue. The method is passive and dependent upon external
+accidents. Hence the superiority of the active or experimental method.
+Even a small number of observations may suggest an explanation--a
+hypothesis or theory. Working upon this suggestion, the scientist may
+then _intentionally_ vary conditions and note what happens. If the
+empirical observations have suggested to him the possibility of a
+connection between air pressure on the water and the rising of the water
+in the tube where air pressure is absent, he deliberately empties the
+air out of the vessel in which the water is contained and notes that
+suction no longer works; or he intentionally increases atmospheric
+pressure on the water and notes the result. He institutes experiments to
+calculate the weight of air at the sea level and at various levels
+above, and compares the results of reasoning based upon the pressure of
+air of these various weights upon a certain volume of water with the
+results actually obtained by observation. _Observations formed by
+variation of conditions on the basis of some idea or theory constitute
+experiment._ Experiment is the chief resource in scientific reasoning
+because it facilitates the picking out of significant elements in a
+gross, vague whole.
+
+[Sidenote: Analysis and synthesis again]
+
+Experimental thinking, or scientific reasoning, is thus a conjoint
+process of _analysis and synthesis_, or, in less technical language, of
+discrimination and assimilation or identification. The gross fact of
+water rising when the suction valve is worked is resolved or
+discriminated into a number of independent variables, some of which had
+never before been observed or even thought of in connection with the
+fact. One of these facts, the weight of the atmosphere, is then
+selectively seized upon as the key to the entire phenomenon. This
+disentangling constitutes _analysis_. But atmosphere and its pressure or
+weight is a fact not confined to this single instance. It is a fact
+familiar or at least discoverable as operative in a great number of
+other events. In fixing upon this imperceptible and minute fact as the
+essence or key to the elevation of water by the pump, the pump-fact has
+thus been assimilated to a whole group of ordinary facts from which it
+was previously isolated. This assimilation constitutes _synthesis_.
+Moreover, the fact of atmospheric pressure is itself a case of one of
+the commonest of all facts--weight or gravitational force. Conclusions
+that apply to the common fact of weight are thus transferable to the
+consideration and interpretation of the _relatively_ rare and
+exceptional case of the suction of water. The suction pump is seen to be
+a case of the same kind or sort as the siphon, the barometer, the
+rising of the balloon, and a multitude of other things with which at
+first sight it has no connection at all. This is another instance of the
+synthetic or assimilative phase of scientific thinking.
+
+If we revert to the advantages of scientific over empirical thinking, we
+find that we now have the clue to them.
+
+[Sidenote: Lessened liability to error]
+
+(_a_) The increased security, the added factor of certainty or proof, is
+due to the substitution of the _detailed and specific fact_ of
+atmospheric pressure for the gross and total and relatively
+miscellaneous fact of suction. The latter is complex, and its complexity
+is due to many unknown and unspecified factors; hence, any statement
+about it is more or less random, and likely to be defeated by any
+unforeseen variation of circumstances. _Comparatively_, at least, the
+minute and detailed fact of air pressure is a measurable and definite
+fact--one that can be picked out and managed with assurance.
+
+[Sidenote: Ability to manage the new]
+
+(_b_) As analysis accounts for the added certainty, so synthesis
+accounts for ability to cope with the novel and variable. Weight is a
+much commoner fact than atmospheric weight, and this in turn is a much
+commoner fact than the workings of the suction pump. To be able to
+substitute the common and frequent fact for that which is relatively
+rare and peculiar is to reduce the seemingly novel and exceptional to
+cases of a general and familiar principle, and thus to bring them under
+control for interpretation and prediction.
+
+As Professor James says: "Think of heat as motion and whatever is true
+of motion will be true of heat; but we have a hundred experiences of
+motion for every one of heat. Think of rays passing through this lens as
+cases of bending toward the perpendicular, and you substitute for the
+comparatively unfamiliar lens the very familiar notion of a particular
+change in direction of a line, of which notion every day brings us
+countless examples."[25]
+
+    [25] _Psychology_, vol. II. p. 342.
+
+[Sidenote: Interest in the future or in progress]
+
+(_c_) The change of attitude from conservative reliance upon the past,
+upon routine and custom, to faith in progress through the intelligent
+regulation of existing conditions, is, of course, the reflex of the
+scientific method of experimentation. The empirical method inevitably
+magnifies the influences of the past; the experimental method throws
+into relief the possibilities of the future. The empirical method says,
+"_Wait_ till there is a sufficient number of cases;" the experimental
+method says, "_Produce_ the cases." The former depends upon nature's
+accidentally happening to present us with certain conjunctions of
+circumstances; the latter deliberately and intentionally endeavors to
+bring about the conjunction. By this method the notion of progress
+secures scientific warrant.
+
+[Sidenote: Physical _versus_ logical force]
+
+Ordinary experience is controlled largely by the direct strength and
+intensity of various occurrences. What is bright, sudden, loud, secures
+notice and is given a conspicuous rating. What is dim, feeble, and
+continuous gets ignored, or is regarded as of slight importance.
+Customary experience tends to the control of thinking by considerations
+of _direct and immediate strength_ rather than by those of importance in
+the long run. Animals without the power of forecast and planning must,
+upon the whole, respond to the stimuli that are most urgent at the
+moment, or cease to exist. These stimuli lose nothing of their direct
+urgency and clamorous insistency when the thinking power develops; and
+yet thinking demands the subordination of the immediate stimulus to the
+remote and distant. The feeble and the minute may be of much greater
+importance than the glaring and the big. The latter may be signs of a
+force that is already exhausting itself; the former may indicate the
+beginnings of a process in which the whole fortune of the individual is
+involved. The prime necessity for scientific thought is that the thinker
+be freed from the tyranny of sense stimuli and habit, and this
+emancipation is also the necessary condition of progress.

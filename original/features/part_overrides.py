@@ -247,13 +247,19 @@ def validate(text: str, exclude: Any, include: Any) -> PartOverride | None:
 
 
 def to_stored(
-    choice: PartOverride | None, text: str, choice_vectors: dict[str, Any] | None = None
+    choice: PartOverride | None,
+    text: str,
+    choice_vectors: dict[str, Any] | None = None,
+    choice_unmeasured: dict[str, list[str]] | None = None,
 ) -> dict | None:
     """The document stored with a past paper: the ranges, the digest of the
     text they belong to, and the paper's splitter measurements made with the
     choice (``choice_vectors``). The rules' own measurements stay where they
     always are, in ``extra_vectors``; a choice's are served only with both
-    switches on (``choice_vector``)."""
+    switches on (``choice_vector``). ``choice_unmeasured``: for each
+    FEATURE_SET=3 one, the habits it found nothing to measure in
+    (``unmeasured_of_stored_choice``); stored only when given, so every other
+    document is exactly as before."""
     if choice is None:
         return None
     doc: dict[str, Any] = {**choice.to_doc(), "text_sha256": text_digest(text)}
@@ -262,6 +268,11 @@ def to_stored(
             k: [float(x) for x in v] for k, v in sorted(choice_vectors.items())
         }
         doc["choice_rules"] = {k: _rules.stamp(k) for k in sorted(choice_vectors)}
+        unmeasured = {
+            k: sorted(v) for k, v in (choice_unmeasured or {}).items() if k in doc["choice_vectors"]
+        }
+        if unmeasured:
+            doc["choice_unmeasured"] = dict(sorted(unmeasured.items()))
     return doc
 
 
@@ -285,6 +296,11 @@ def choice_vector(sample: Any, measurement: str):
         return None
     if not _rules.current(measurement, (doc.get("choice_rules") or {}).get(measurement)):
         return None
+    from . import feature_flags as _ff
+
+    unmeasured = (doc.get("choice_unmeasured") or {}).get(measurement)
+    if _ff.is_text_v3(measurement) and not isinstance(unmeasured, list):
+        return None  # an fs3 measurement must say which habits it could not measure
     import numpy as np
 
     from ..constants import FEATURE_DIM
@@ -302,6 +318,33 @@ def served_vector(sample: Any, measurement: str, rules_vector):
     return rules_vector if chosen_vector is None else chosen_vector
 
 
+def served_unmeasured(sample: Any, measurement: str) -> frozenset[str] | None:
+    """The unmeasured habits of the choice's measurement when a score reads it
+    (``served_vector``), else None (the rules' own measurement is read)."""
+    if not is_splitter(measurement) or not switches_on():
+        return None
+    if choice_vector(sample, measurement) is None:
+        return None
+    return frozenset(sample.part_overrides["choice_unmeasured"][measurement])
+
+
+def unmeasured_of_stored_choice(sample: Any, measurement: str) -> list[str] | None:
+    """The habits ``measurement`` of a past paper made with its stored choice
+    finds nothing to measure in (sorted codes), whatever the switches say; None
+    when there is no valid choice or it is not a FEATURE_SET=3 splitter
+    measurement. Read from the same chosen text ``measure_stored_choice``
+    measures."""
+    from . import feature_flags as _ff
+
+    choice = of_sample(sample)
+    if choice is None or not is_splitter(measurement) or not _ff.is_text_v3(measurement):
+        return None
+    from .opportunity import below_floor, opportunity_counts
+
+    with _ff.measuring(measurement), measuring_stored_choice():
+        return sorted(below_floor(opportunity_counts(chosen(sample.text, choice))))
+
+
 def measure_stored_choice(sample: Any, measurement: str, extract: Callable[[str], Any]):
     """``measurement`` of a past paper made with its stored choice, whatever
     the switches say, or None (no valid choice, or not a splitter measurement)."""
@@ -316,18 +359,26 @@ def measure_stored_choice(sample: Any, measurement: str, extract: Callable[[str]
         return np.asarray(extract(chosen(sample.text, choice)), dtype=np.float64)
 
 
-def with_choice_vectors(doc: dict, vectors: dict[str, Any]) -> dict:
+def with_choice_vectors(
+    doc: dict, vectors: dict[str, Any], unmeasured: dict[str, list[str]] | None = None
+) -> dict:
     """``doc`` (a stored choice) with these choice measurements added, each
-    stamped with today's ``rules_stamp.stamp``."""
+    stamped with today's ``rules_stamp.stamp``, and for a FEATURE_SET=3 one
+    its unmeasured habits (``unmeasured``)."""
     merged = dict(doc.get("choice_vectors") or {})
     merged.update({k: [float(x) for x in v] for k, v in vectors.items()})
     rules = dict(doc.get("choice_rules") or {})
     rules.update({k: _rules.stamp(k) for k in vectors})
-    return {
+    out = {
         **doc,
         "choice_vectors": dict(sorted(merged.items())),
         "choice_rules": dict(sorted(rules.items())),
     }
+    fresh = {k: sorted(v) for k, v in (unmeasured or {}).items() if k in vectors}
+    if fresh or "choice_unmeasured" in doc:
+        kept = {k: v for k, v in (doc.get("choice_unmeasured") or {}).items() if k not in vectors}
+        out["choice_unmeasured"] = dict(sorted({**kept, **fresh}.items()))
+    return out
 
 
 def with_choice_rules(doc: dict, measurement: str) -> dict:

@@ -1,0 +1,42 @@
+[
+ {
+  "code": "appeal_to_authority_density",
+  "drawn": 28,
+  "right": 15,
+  "wrong": 12,
+  "unsure": 0,
+  "split": 1,
+  "unlabelled": 0,
+  "rate": 0.5555555555555556,
+  "interval": [
+   0.373,
+   0.724
+  ],
+  "verdict": "too few",
+  "wrong_examples": [
+   "So Dorothy [[says]] that she is going to see to it that my debut lands on the front page of all of the newspapers, if we have to commit a murder to do it.",
+   "\"Gad,\" Archer heard Lawrence Lefferts [[say]], \"not one of the lot holds the bow as she does\"; and Beaufort retorted: \"Yes; but that's the only kind of target she'll ever hit.\"",
+   "Jim managed to stay conscious, but he couldn't answer nothin'; so my Missus [[says]]:"
+  ]
+ },
+ {
+  "code": "comma_splice_rate",
+  "drawn": 34,
+  "right": 25,
+  "wrong": 8,
+  "unsure": 0,
+  "split": 1,
+  "unlabelled": 0,
+  "rate": 0.7575757575757576,
+  "interval": [
+   0.59,
+   0.872
+  ],
+  "verdict": "fail",
+  "wrong_examples": [
+   "[[Babbitt gave him a motor-cycle, and every Saturday afternoon, with seven sandwiches and a bottle of Coca-Cola in his pockets, and Eunice perched eerily on the rumble seat, he went roaring off to distant towns.]]",
+   "[[Layman: Cant make heads or tails of him, an I’ve seen lots o queer possums in my day.]]",
+   "[[By the fifteenth the season was in full blast, Opera and theatres were putting forth their new attractions, dinner-engagements were accumulating, and dates for dances being fixed.]]"
+  ]
+ }
+]

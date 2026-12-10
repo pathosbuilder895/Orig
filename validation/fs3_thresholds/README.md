@@ -1,0 +1,225 @@
+# Action cut points for the FEATURE_SET=3 measurement (2026-12-08)
+
+**Question.** Under measurement version `fs3` (FEATURE_SET=3, off by default,
+used for a score only when every past paper carries it, ADR-014), papers by
+the same writer read a higher `deviation_score` than under `v1`: about
+0.56-0.62 against 0.51-0.54 in a local backfill check. The product's cut
+points (`ACTION_THRESHOLDS`: monitor 0.40, worth a conversation 0.60, very
+differently 0.75) were set on `v1` scores. Which cut points give an `fs3`
+score the false-alarm level the product already has under `v1`, and do they
+hold on writers they were not chosen on?
+
+This study does not choose a new false-alarm level. It carries the level `v1`
+gives with `ACTION_THRESHOLDS` over to `fs3`, on the same trials.
+
+## Writing
+
+`validation/scholarly/` texts are not restored in this checkout (the cache
+`validation/scholarly/cache/humanities/texts` does not exist), so this study
+uses `validation/corpus/`, split by author as
+`validation/habit_accuracy/sample.py` splits it:
+
+* **calibration**: the `dev` authors (`burke`, `douglass`, `paine`,
+  `fed_hamilton`, `fed_jay`, `seminary_01`, `02`, `04`, `05`, `06`, `08`,
+  `09`, `11`). The `fs3` bounds (`original/data/norm_bounds_fs3.json`) were
+  also calibrated on these authors.
+* **hold-out**: the `holdout` authors (`HOLDOUT_AUTHORS`: `lincoln`,
+  `fed_madison`, `seminary_03`, `seminary_07`, `seminary_10`).
+
+Published 18th and 19th century prose and synthetic seminary papers. **Not
+student writing.** `validation/adversarial/corpus/riddell_juola` is reserved
+for a habit check and is not read.
+
+## Design (fixed before the first run)
+
+* **Trials.** One author is one pseudo-student. The author's files, in name
+  order, are joined; the first 4 x B words are 4 past papers of B words, the
+  rest is cut into new papers of L words (at most 10 per author, evenly
+  spaced), no word on both sides. Other-writer probes: the first 5 new papers
+  of every other author **in the same partition**, scored against this
+  author's past papers. An author without 4 x B + 2 x L words is skipped for
+  that cell (counted in the report, never partially used).
+* **Cells** (past B words, new L words): same length (300, 300) and
+  (600, 600); mismatched length (1200, 300).
+* **Arms.** Every trial is scored twice through `quantum.scoring.score()`,
+  on the same text:
+  * `v1`: features measured under `v1`, `ScoringConfig()` defaults
+    (`OPPORTUNITY_MASK` off, as in production).
+  * `fs3`: features measured under `fs3`, past papers carrying `fs3`
+    `extra_vectors` with their stored unmeasured habits and today's rules
+    stamp, served through `original/measurement.py`'s `plan_for` view (past
+    papers' unmeasured habits left out of mean and spread), and
+    `opportunity_mask="on"` with the new paper's `unmeasured_mask`: what
+    `students_scoring.py` does for an `fs3` measurement.
+  * `NULL_MODEL` none, typicality off, `LENGTH_MATCHED_BASELINE` off: the
+    pilot's deviation-only action path. sentence-transformers is blocked, as
+    in the pilot's lockfile.
+* **Band.** The action is read from `deviation_score` against a set of cut
+  points (`lo <= d < hi`, as `scoring._recommend` does). "Flagged" means worth
+  a conversation or higher.
+
+### Cut points, chosen on calibration
+
+Pool the calibration trials of the two **same-length** cells. For each level
+L (monitor, worth a conversation, very differently) with product cut point
+c_L:
+
+1. `r_L` = share of honest trials whose `v1` score is at or above c_L. If at
+   least 10 honest trials are (MIN_EVENTS), the `fs3` cut point t_L is the
+   smallest value on a 0.001 grid whose share of honest `fs3` scores at or
+   above it is at most `r_L`.
+2. Otherwise (too few honest events to pin a rate), match the other-writer
+   share instead: `q_L` = share of other-writer trials with `v1` at or above
+   c_L; t_L is the smallest grid value whose other-writer `fs3` share at or
+   above it is at most `q_L`, provided at least 10 other-writer `v1` trials
+   reach c_L.
+3. If neither has 10 events, t_L = c_L plus the shift chosen one level below
+   (t_lower minus c_lower).
+
+The three must come out strictly increasing and below 1.0; otherwise the
+derivation FAILS and nothing is tested. The mismatched cell is not used to
+choose anything.
+
+### Hold-out criteria (fixed before the first run)
+
+Hold-out trials are scored once. Rates are read from `deviation_score`; every
+rate is reported with its 95% Wilson interval, fs3 against v1, at each level,
+for honest and other-writer trials, per cell and pooled.
+
+* **E, enough evidence.** At least 5 authors, 80 honest and 200
+  other-writer same-length trials, and action agreement of at least 99% (the
+  code's own `recommendation.action` equals the band read from
+  `deviation_score`: product cut points for `v1`, the new cut points for
+  `fs3`, which checks the wiring). Otherwise the verdict is UNINFORMATIVE.
+* **H1, honest flagged** (same-length, worth a conversation or higher): the
+  Wilson upper bound of the `fs3` rate with the new cut points is at most the
+  `v1` rate with the product cut points plus 0.10.
+* **H2, honest "very differently"** (same-length): the same with margin 0.05.
+* **C, other writers caught** (same-length, worth a conversation or higher):
+  the `fs3` rate with the new cut points is at least the `v1` rate with the
+  product cut points minus 0.05 (point estimates).
+* **D, mismatched cell** (1200/300, honest, worth a conversation or higher):
+  the `fs3` rate with the new cut points is at most the `v1` rate with the
+  product cut points plus 0.05 (point estimates). Lengths this far apart are
+  `LENGTH_MATCHED_BASELINE`'s problem; D only asks that the new cut points do
+  not make it worse.
+
+H1 and H2 each pass when the bound holds. When it does not: the criterion
+FAILS if the `fs3` point rate itself is above the `v1` rate plus the margin;
+otherwise it is UNREACHABLE when an `fs3` rate exactly equal to the `v1` rate
+would also miss the bound at this n (the evidence cannot settle it), and FAILS
+if not.
+
+**Verdict.** FAIL if H1, H2, C or D fails. Otherwise UNINFORMATIVE if E fails
+or H1 or H2 is unreachable. Otherwise PASS. Monitor rates and per-author rates
+are reported, not judged.
+
+A PASS supports reading `fs3` scores against these cut points while `fs3`
+stays off by default; it is not evidence about students. Margins are loose
+because the hold-out is 5 authors.
+
+## Wiring and precedence
+
+`original/quantum/fs3_thresholds.py:FS3_ACTION_THRESHOLDS` holds the cut
+points. `students_scoring.py` passes the measurement the score actually used
+(`plan.used`) as `ScoringConfig.measurement`; `score()` reads the action
+against the `fs3` cut points whenever that is an `fs3` id. Precedence, in
+`action_thresholds_for()`:
+
+1. `fs3` measurement **and** an applied length match: the higher of the two
+   cut points at each level. Neither set was derived for the combination, and
+   both raise the bar over `ACTION_THRESHOLDS`, so the higher one keeps false
+   alarms at or below what either study measured. Not measured.
+2. `fs3` only: `FS3_ACTION_THRESHOLDS`, ahead of an admin-tuned set (tuned
+   sets are made on `v1` scores).
+3. Length match only: `LENGTH_MATCHED_ACTION_THRESHOLDS`, unchanged.
+4. Otherwise the admin-tuned set or `ACTION_THRESHOLDS`, unchanged: `v1` and
+   `fs2` are byte-identical.
+
+## Rerun
+
+```bash
+.venv/bin/python -m validation.fs3_thresholds.run derive --jobs 3
+.venv/bin/python -m validation.fs3_thresholds.run holdout --jobs 3   # once
+```
+
+The hold-out refuses a second run once its report exists, and every opening
+is logged in `OPENINGS.tsv`.
+
+## Results
+
+(filled in after the runs, below this line; nothing above was changed after
+the first run)
+
+**Cut points** (`derived_cut_points.json`, calibration, 12 authors in the
+same-length cells, 178 honest and 932 other-writer trials; `seminary_01` is
+too short for any cell): monitor **0.479**, worth a conversation **0.672**,
+very differently **0.820**. Monitor and worth a conversation matched `v1`'s
+honest rates (94.4% and 14.6%); `v1` flagged no honest paper at very
+differently, so that level matched `v1`'s other-writer rate (2.5%, rule 2).
+On calibration, `fs3` with the product cut points flagged 47.8% of honest
+papers at worth a conversation or higher, against 14.6% for `v1`.
+
+**Hold-out: UNINFORMATIVE** (`report_2026-12-08.json`, run once,
+`OPENINGS.tsv`). Criterion E failed: 148 other-writer same-length trials
+against the 200 required. With 5 hold-out authors each new paper has only 4
+other writers to be probed by, so 200 was not reachable by this design; that
+is a fault of the pre-registration, recorded as it is, not re-run. H1, H2, C
+and D all passed. Action agreement was 100% (the wiring reads `fs3` against
+the new cut points).
+
+Same-length cells (82 honest, 148 other-writer trials, 5 authors; 95% Wilson
+intervals):
+
+| | v1, product cut points | fs3, product cut points | fs3, new cut points |
+|---|---|---|---|
+| Honest at monitor or higher | 87.8% (79.0-93.2) | 98.8% (93.4-99.8) | 81.7% (72.0-88.6) |
+| Honest at worth a conversation or higher | 6.1% (2.6-13.5) | 25.6% (17.4-36.0) | **2.4%** (0.7-8.5) |
+| Honest at very differently | 0.0% (0.0-4.5) | 0.0% (0.0-4.5) | 0.0% (0.0-4.5) |
+| Other writers at monitor or higher | 98.6% (95.2-99.6) | 100% (97.5-100) | 98.6% (95.2-99.6) |
+| Other writers at worth a conversation or higher | 61.5% (53.5-68.9) | 85.8% (79.3-90.5) | **62.8%** (54.8-70.2) |
+| Other writers at very differently | 1.4% (0.4-4.8) | 21.6% (15.8-28.9) | 0.7% (0.1-3.7) |
+
+AUC 0.885 (`v1`) and 0.893 (`fs3`). Mean honest deviation 0.483 (`v1`)
+against 0.549 (`fs3`).
+
+Mismatched cell, 1200/300 (40 honest, 60 other-writer trials, 4 authors):
+honest at worth a conversation or higher 85.0% (`v1`, product) against 67.5%
+(`fs3`, new cut points; 92.5% with the product's); other writers 98.3%
+against 96.7%. AUC 0.893 and 0.885.
+
+**How to read it.**
+
+* Read against the product's cut points, `fs3` would quadruple honest false
+  alarms (6.1% to 25.6% on the hold-out). With the new cut points it flags
+  about as many honest papers as `v1` does today (2.4% against 6.1%, both
+  within each other's intervals) and catches about as many other writers
+  (62.8% against 61.5%). That is all these cut points claim: they keep the
+  product's present behaviour under the new measurement. They do not add
+  detection.
+* The verdict is UNINFORMATIVE, not a pass, and must not be quoted as one. The
+  hold-out is 5 authors, 2 of whom (`seminary_03`, 2 honest trials) barely
+  enter it; intervals are wide.
+* The monitor cut point matches a `v1` rate of 94% honest papers at monitor or
+  higher: the product's monitor band already catches nearly every honest
+  paper on this corpus, and these cut points keep that, they do not fix it.
+* The very-differently cut point rests on 23 other-writer events, not honest
+  ones.
+
+**Caveats a quote must carry.**
+
+* Not student writing: 18th and 19th century published prose (Burke,
+  Douglass, Paine, Federalist authors, Lincoln) and synthetic seminary papers.
+  Past and new papers are consecutive slices of one body of text per author,
+  not separate assignments.
+* `validation/corpus/` has been used throughout this repository, and the
+  hold-out authors were read once before, for the 2026-12-07 habit accuracy
+  report (`validation/habit_accuracy/`), which did not involve cut points. The
+  `fs3` bounds were calibrated on the calibration authors.
+* Tested: 4 past papers, `NULL_MODEL` none, typicality off,
+  `LENGTH_MATCHED_BASELINE` off, `fs3` only (not `fs3+matter`, `fs3+para`).
+  The fs3-plus-length-match precedence (the higher cut point at each level) is
+  reasoned, not measured. `/score/blend` windows and the admin playground do
+  not pass the measurement and read `ACTION_THRESHOLDS`; the preliminary chip's
+  band words (`evidence.BAND_WORDS`), the narrative and the report verdict keep
+  their own fixed bands, as with the length-match cut points.
