@@ -407,6 +407,10 @@
   .tri-btn[hidden]{display:none;}
   .tri-done.err{color:#f0a690;}
   .tri-note{flex-basis:100%;font-size:.76rem;font-style:italic;color:var(--dim-2);}
+  .tri-after{flex-basis:100%;display:flex;gap:.45rem;align-items:center;flex-wrap:wrap;margin-top:.15rem;padding:.6rem .75rem;border:1px dashed var(--line-soft);border-radius:12px;}
+  .tri-after[hidden]{display:none;}
+  .tri-after-q{flex-basis:100%;font-size:.85rem;color:var(--cream);font-weight:600;}
+  .tri-btn.tri-out{font-size:.8rem;padding:.34rem .8rem;}
   /* Feature detail and evidence: the server's own reading of each habit */
   .fd-flag.ok{background:rgba(107,191,138,.12);color:var(--ok);border-color:rgba(107,191,138,.3);}
   .fd-flag.na{background:rgba(245,239,224,.06);color:var(--dim);border-color:rgba(245,239,224,.18);}
@@ -687,8 +691,14 @@
             <a class="tri-btn packet" id="tri-evidence" href="evidence.html" style="text-decoration:none;" hidden>See it side by side</a>
             <button class="tri-btn ok" type="button" data-act="fine">Looks fine</button>
             <button class="tri-btn talk" type="button" data-act="talk">Have a conversation</button>
+            <div class="tri-after" id="tri-after" role="group" aria-labelledby="tri-after-q" hidden>
+              <span class="tri-after-q" id="tri-after-q">After you talk, what did you find?</span>
+              <button class="tri-btn tri-out" type="button" data-out="own_work">It is their own work</button>
+              <button class="tri-btn tri-out" type="button" data-out="not_own_work">It is not their own work</button>
+              <button class="tri-btn tri-out" type="button" data-out="unsure">Still not sure</button>
+            </div>
             <span class="tri-done" id="tri-done" role="status"></span>
-            <span class="tri-note">Kept on this computer only, for now.</span>
+            <span class="tri-note" id="tri-note">Saved with your school account, not on this computer. Students never see it, and it never changes a score.</span>
           </div>
         </div>
 
@@ -2426,8 +2436,9 @@
         if(!S.stErr&&hasBaseline()) note(thinNote());
         if(!hasBaseline()&&!S.stErr) notEnough();
         // A note already chosen names the student: say it with the roster's name.
-        const chosen=document.querySelector('.triage button.tri-btn.sel');
-        if(S.result&&chosen) showTriage(chosen.dataset.act,chosen);
+        const chosen=document.querySelector('.triage button.tri-btn.sel[data-act]');
+        const out=document.querySelector('.triage button.tri-out.sel');
+        if(S.result&&chosen&&!$('tri-done').classList.contains('err')) showTriage(chosen.dataset.act,out?out.dataset.out:null);
       }
     }catch(e){ /* the id stays as the name */ }
   }
@@ -2510,8 +2521,7 @@
     $('an-done-s').textContent=plural(S.words,'word')+' · analysed '+new Date(S.analysedAt).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});
     $('an-restored').hidden=true;
     note(thinNote()); setCard('done');
-    $('tri-done').textContent=''; $('tri-done').classList.remove('err');
-    document.querySelectorAll('.tri-btn').forEach(x=>{x.classList.remove('sel'); if(x.tagName==='BUTTON') x.disabled=false;});
+    clearTriage();
     // Kept for this tab as soon as it exists, so the packet, the Voice
     // baseline link and the browser's Back button all find it again.
     storeForPacket();
@@ -2558,29 +2568,80 @@
     return writePortfolio(entries)?id:'';
   }
 
-  // ── triage: a teacher's note, kept like the classic page's quick buttons
-  // (recordProfessorAction), never the corrections endpoint ──
-  function triage(act,btn){
-    const done=$('tri-done');
-    if(!S.result) return;
-    const action=act==='fine'?'no_action':'schedule_conversation';
+  // ── triage: the teacher's own call on this analysis. Kept on the server
+  // (PUT /students/{id}/verdicts/{submission_id}, original/routers/
+  // teacher_verdicts.py) so it follows the teacher to another computer and can
+  // later be counted when the tool is checked. Never the corrections endpoint,
+  // which changes calibration; nothing in scoring reads a verdict. A copy also
+  // stays with this browser's kept analysis, for when the server cannot be
+  // reached. ──
+  const CHOICE={fine:'looks_fine',talk:'conversation'};
+  const ACT_OF={looks_fine:'fine',conversation:'talk'};
+  const OUTCOMES=['own_work','not_own_work','unsure'];
+  const verdictPath=()=>{
+    const sub=S.result&&typeof S.result.submission_id==='string'?S.result.submission_id:'';
+    return sub?'/students/'+encodeURIComponent(S.id)+'/verdicts/'+encodeURIComponent(sub):'';
+  };
+  // What the page showed, in the server's action words.
+  const shownAction=()=>readyNow()?(has(ACTION,actionOf())?actionOf():null):'inconclusive';
+  let verdictSeq=0;
+  function keepLocal(choice,outcome){
     const entries=readPortfolio();
     const entry=S.entryId?entries.find(h=>h&&h.id===S.entryId):null;
-    if(entry){ entry.professorAction={action:action,at:new Date().toISOString()}; }
-    if(!entry||!writePortfolio(entries)){
-      done.classList.add('err');
-      done.textContent='This note could not be kept: this browser is not storing data for the page.';
-      return;
-    }
-    showTriage(act,btn);
+    if(!entry) return false;
+    entry.professorAction={action:choice==='looks_fine'?'no_action':'schedule_conversation',outcome:outcome||null,at:new Date().toISOString()};
+    return writePortfolio(entries);
   }
-  // The note's wording and the marked button, for a choice just made or one
-  // already kept with the analysis being shown again.
-  function showTriage(act,btn){
+  async function sendVerdict(choice,outcome){
+    const done=$('tri-done');
+    if(!S.result) return;
+    const seq=++verdictSeq;
+    keepLocal(choice,outcome);
+    showTriage(ACT_OF[choice],outcome);
+    done.textContent='Saving…';
+    const path=verdictPath();
+    const body={choice:choice,shown_action:shownAction()};
+    if(outcome) body.outcome=outcome;
+    if(S.resultSub) body.collections_submission=S.resultSub;
+    const res=path?await Live.api(path,{method:'PUT',body:body}):{ok:false,status:0,data:null};
+    if(seq!==verdictSeq) return;
+    if(res.ok){ showTriage(ACT_OF[choice],outcome); return; }
+    done.classList.add('err');
+    done.textContent=res.status===404
+      ?'Not saved: this analysis is not on file with your school account. Run the analysis again, then choose.'
+      :'Not saved to your school account (the server did not answer). Kept on this computer for now; try again.';
+  }
+  function triage(act){ sendVerdict(CHOICE[act],null); }
+  function triageOutcome(out){ if(OUTCOMES.includes(out)) sendVerdict('conversation',out); }
+  // The marked buttons and the wording, for a choice just made or one already
+  // kept with the analysis being shown again.
+  function showTriage(act,outcome){
     const done=$('tri-done');
     done.classList.remove('err');
-    document.querySelectorAll('.triage button.tri-btn').forEach(x=>x.classList.toggle('sel',x===btn));
-    done.textContent=act==='fine'?'Recorded: looks fine.':'Recorded: you plan to talk with '+who()+'.';
+    document.querySelectorAll('.triage button.tri-btn[data-act]').forEach(x=>x.classList.toggle('sel',x.dataset.act===act));
+    document.querySelectorAll('.triage button.tri-out').forEach(x=>x.classList.toggle('sel',x.dataset.out===outcome));
+    $('tri-after').hidden=act!=='talk';
+    $('tri-after-q').textContent='After you talk with '+who()+', what did you find?';
+    const found={own_work:'it is their own work',not_own_work:'it is not their own work',unsure:'you are still not sure'};
+    done.textContent=act==='fine'?'Saved: looks fine.'
+      :(outcome?'Saved: you talked with '+who()+' and found '+found[outcome]+'.':'Saved: you plan to talk with '+who()+'.');
+  }
+  function clearTriage(){
+    verdictSeq++;
+    $('tri-done').textContent=''; $('tri-done').classList.remove('err');
+    $('tri-after').hidden=true;
+    document.querySelectorAll('.tri-btn').forEach(x=>{x.classList.remove('sel'); if(x.tagName==='BUTTON') x.disabled=false;});
+  }
+  // The call the server holds for this analysis (another computer's, too),
+  // shown when an analysis is shown again. A local copy is the fallback.
+  async function loadVerdict(local){
+    const path=verdictPath();
+    const seq=++verdictSeq;
+    const res=path?await Live.api(path):{ok:false,status:0,data:null};
+    if(seq!==verdictSeq) return;
+    const d=res.ok&&res.data&&typeof res.data==='object'?res.data:null;
+    if(d&&ACT_OF[d.choice]){ showTriage(ACT_OF[d.choice],OUTCOMES.includes(d.outcome)?d.outcome:null); return; }
+    if(local&&local.act) showTriage(local.act,local.outcome);
   }
 
   // What the Conversation Packet (packet.html) reads. Only what that page
@@ -2659,11 +2720,10 @@
     $('an-done-s').textContent=plural(S.words,'word')+(at?' · analysed '+new Date(at).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}):'');
     $('an-restored').hidden=false;
     note(thinNote()); setCard('done');
-    $('tri-done').textContent=''; $('tri-done').classList.remove('err');
-    document.querySelectorAll('.tri-btn').forEach(x=>{x.classList.remove('sel'); if(x.tagName==='BUTTON') x.disabled=false;});
-    const kept=entry&&entry.professorAction&&typeof entry.professorAction==='object'?entry.professorAction.action:'';
-    const act=kept==='no_action'?'fine':(kept==='schedule_conversation'?'talk':'');
-    if(act) showTriage(act,document.querySelector('.triage button.tri-btn[data-act="'+act+'"]'));
+    clearTriage();
+    const pa=entry&&entry.professorAction&&typeof entry.professorAction==='object'?entry.professorAction:{};
+    const act=pa.action==='no_action'?'fine':(pa.action==='schedule_conversation'?'talk':'');
+    loadVerdict({act:act,outcome:act==='talk'&&OUTCOMES.includes(pa.outcome)?pa.outcome:null});
     return true;
   }
 
@@ -2730,7 +2790,8 @@
       rd.onerror=()=>msg('That file could not be read.',true);
       rd.readAsText(f);
     });
-    document.querySelectorAll('.triage button.tri-btn').forEach(b=>b.addEventListener('click',()=>triage(b.dataset.act,b)));
+    document.querySelectorAll('.triage button.tri-btn[data-act]').forEach(b=>b.addEventListener('click',()=>triage(b.dataset.act)));
+    document.querySelectorAll('.triage button.tri-out').forEach(b=>b.addEventListener('click',()=>triageOutcome(b.dataset.out)));
     // A canvas inside a closed section has no size: the radar and the print
     // both listen for resize, so opening a section asks them to measure again.
     document.querySelectorAll('details.deep').forEach(d=>d.addEventListener('toggle',()=>{ if(d.open) window.dispatchEvent(new Event('resize')); }));

@@ -56,6 +56,7 @@ from .db.models.live import (
     ParkBeat,
     ParkSession,
     RuleDProfile,
+    TeacherVerdict,
     StaffUser,
     StudentName,
     StudentPastPaper,
@@ -596,6 +597,12 @@ class PostgresRepository:
                         RuleDProfile.student_id == student_id,
                     )
                 )
+                # Teachers' calls on the student's analyses (2026-12).
+                session.execute(
+                    TeacherVerdict.__table__.delete().where(
+                        TeacherVerdict.student_id == student_id,
+                    )
+                )
                 session.execute(
                     BluebookInvite.__table__.delete().where(
                         BluebookInvite.user_id == student_id,
@@ -839,6 +846,9 @@ class PostgresRepository:
                 rule_d_count = session.execute(
                     select(func.count()).where(RuleDProfile.student_id == student_id)
                 ).scalar_one()
+                verdict_count = session.execute(
+                    select(func.count()).where(TeacherVerdict.student_id == student_id)
+                ).scalar_one()
                 name_row = session.get(StudentName, (tenant_id, local_id))
                 # Captured as plain values before the session closes below —
                 # ORM attribute access on a detached instance raises.
@@ -876,6 +886,7 @@ class PostgresRepository:
                     "ai_likelihood_scores": {"count": int(ai_likelihood_count)},
                     "fused_scores": {"count": int(fused_count)},
                     "rule_d_profiles": {"count": int(rule_d_count)},
+                    "teacher_verdicts": {"count": int(verdict_count)},
                     "display_name": {"on_file": has_display_name},
                 },
                 "effective_sample_weight": state.effective_sample_count,
@@ -3252,6 +3263,70 @@ class PostgresRepository:
             for r in gone:
                 session.delete(r)
             return len(gone)
+
+    # ── Teacher verdicts: a teacher's own call on one analysis (2026-12) ──
+
+    @staticmethod
+    def _verdict_dict(r):
+        return {
+            "verdict_key": r.verdict_key,
+            "student_id": r.student_id,
+            "tenant_id": r.tenant_id,
+            "submission_id": r.submission_id,
+            "choice": r.choice,
+            "outcome": r.outcome,
+            "shown_action": r.shown_action,
+            "tool_action": r.tool_action,
+            "tool_deviation": r.tool_deviation,
+            "baseline_papers": r.baseline_papers,
+            "collections_submission": r.collections_submission,
+            "teacher_id": r.teacher_id,
+            "created_at": r.created_at.isoformat(),
+            "updated_at": r.updated_at.isoformat(),
+        }
+
+    def get_teacher_verdict(self, student_id, submission_id):
+        with session_scope() as session:
+            r = session.get(TeacherVerdict, f"{student_id}|{submission_id}")
+            return self._verdict_dict(r) if r is not None else None
+
+    def put_teacher_verdict(self, student_id, submission_id, fields):
+        from .principal import tenant_of
+
+        now = datetime.now(UTC)
+        key = f"{student_id}|{submission_id}"
+        keep = (
+            "choice",
+            "outcome",
+            "shown_action",
+            "tool_action",
+            "tool_deviation",
+            "baseline_papers",
+            "collections_submission",
+            "teacher_id",
+        )
+        values = {k: fields.get(k) for k in keep}
+        values.update(
+            student_id=student_id,
+            tenant_id=tenant_of(student_id),
+            submission_id=submission_id,
+            updated_at=now,
+        )
+        with session_scope() as session:
+            session.execute(
+                pg_insert(TeacherVerdict)
+                .values(verdict_key=key, created_at=now, **values)
+                .on_conflict_do_update(index_elements=["verdict_key"], set_=values)
+            )
+        return self.get_teacher_verdict(student_id, submission_id)
+
+    def list_teacher_verdicts(self, tenant_id=None):
+        with session_scope() as session:
+            q = session.query(TeacherVerdict)
+            if tenant_id is not None:
+                q = q.filter(TeacherVerdict.tenant_id == tenant_id)
+            rows = q.order_by(TeacherVerdict.created_at, TeacherVerdict.verdict_key).all()
+            return [self._verdict_dict(r) for r in rows]
 
     # ── A student's own parked phone, per collection (2026-10) ────────────
 

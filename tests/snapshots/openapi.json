@@ -4802,6 +4802,167 @@
         "title": "SuggestionsResponse",
         "type": "object"
       },
+      "TeacherVerdictRequest": {
+        "description": "What the teacher chose on Writing State for one analysis.\n\n``choice`` is the button pressed. ``outcome`` is what the teacher found after\ntalking with the student, and only goes with ``conversation``. There is no\nfree-text field on purpose: a note about a student is not kept here.",
+        "properties": {
+          "choice": {
+            "enum": [
+              "looks_fine",
+              "conversation"
+            ],
+            "title": "Choice",
+            "type": "string"
+          },
+          "collections_submission": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "pattern": "^[A-Za-z0-9_.:\\-]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The sealed Collections exam the paper came from, if any.",
+            "title": "Collections Submission"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "enum": [
+                  "own_work",
+                  "not_own_work",
+                  "unsure"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outcome"
+          },
+          "shown_action": {
+            "anyOf": [
+              {
+                "enum": [
+                  "no_action",
+                  "monitor",
+                  "schedule_conversation",
+                  "escalate",
+                  "inconclusive"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What the page showed the teacher, in action terms.",
+            "title": "Shown Action"
+          }
+        },
+        "required": [
+          "choice"
+        ],
+        "title": "TeacherVerdictRequest",
+        "type": "object"
+      },
+      "TeacherVerdictResponse": {
+        "properties": {
+          "baseline_papers": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Baseline Papers"
+          },
+          "choice": {
+            "title": "Choice",
+            "type": "string"
+          },
+          "collections_submission": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Collections Submission"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outcome"
+          },
+          "shown_action": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shown Action"
+          },
+          "submission_id": {
+            "title": "Submission Id",
+            "type": "string"
+          },
+          "tool_action": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tool Action"
+          },
+          "tool_deviation": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tool Deviation"
+          },
+          "updated_at": {
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "submission_id",
+          "choice",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "TeacherVerdictResponse",
+        "type": "object"
+      },
       "TenantProductsRequest": {
         "description": "PATCH /tenants/{tenant_id}.",
         "properties": {
@@ -10639,6 +10800,112 @@
           }
         },
         "summary": "Upload File"
+      }
+    },
+    "/students/{student_id}/verdicts/{submission_id}": {
+      "get": {
+        "description": "The teacher's call on one analysis, or 404 when none was made.",
+        "operationId": "get_teacher_verdict_students__student_id__verdicts__submission_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "student_id",
+            "required": true,
+            "schema": {
+              "title": "Student Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "submission_id",
+            "required": true,
+            "schema": {
+              "title": "Submission Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherVerdictResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Teacher Verdict"
+      },
+      "put": {
+        "description": "Keep the teacher's call on one analysis (replaces an earlier one).",
+        "operationId": "put_teacher_verdict_students__student_id__verdicts__submission_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "student_id",
+            "required": true,
+            "schema": {
+              "title": "Student Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "submission_id",
+            "required": true,
+            "schema": {
+              "title": "Submission Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TeacherVerdictRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherVerdictResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Teacher Verdict"
       }
     },
     "/submissions/{submission_id}/correct": {

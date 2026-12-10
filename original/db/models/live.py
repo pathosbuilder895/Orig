@@ -952,6 +952,33 @@ class RuleDProfile(LiveBase):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
 
+class TeacherVerdict(LiveBase):
+    """A teacher's own call on one analysis (``teacher_verdicts``, 2026-12): "Looks
+    fine" or "Have a conversation" from Writing State, and, after a conversation, what
+    the teacher found. One row per analysis (scoped student id + submission id); a
+    change of mind overwrites it. Holds the tool's reading as the server logged it, so
+    the row can be used as labelled data, but no paper text and no free-text note.
+    Never shown to students and never read by scoring. Deleted with the student.
+    """
+
+    __tablename__ = "teacher_verdicts"
+
+    verdict_key: Mapped[str] = mapped_column(Text, primary_key=True)
+    student_id: Mapped[str] = mapped_column(Text, nullable=False, index=True)
+    tenant_id: Mapped[str | None] = mapped_column(Text, nullable=True, index=True)
+    submission_id: Mapped[str] = mapped_column(Text, nullable=False)
+    choice: Mapped[str] = mapped_column(Text, nullable=False)
+    outcome: Mapped[str | None] = mapped_column(Text, nullable=True)
+    shown_action: Mapped[str | None] = mapped_column(Text, nullable=True)
+    tool_action: Mapped[str | None] = mapped_column(Text, nullable=True)
+    tool_deviation: Mapped[float | None] = mapped_column(Float, nullable=True)
+    baseline_papers: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    collections_submission: Mapped[str | None] = mapped_column(Text, nullable=True)
+    teacher_id: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
 class BluebookPhonePark(LiveBase):
     """A student's own parked phone for one collection
     (``bluebook_phone_parks``, 2026-10). Only for collections where the
@@ -1005,6 +1032,7 @@ LIVE_MODELS = [
     UserLastLocation,
     UserDisplayPrefs,
     RuleDProfile,
+    TeacherVerdict,
     BluebookPhonePark,
     BluebookJoinLink,
     BluebookCourseJoin,

@@ -84,6 +84,7 @@ from original.db.models.live import (
     BluebookExamDraft,
     UserDisplayPrefs,
     RuleDProfile,
+    TeacherVerdict,
     UserLastLocation,
     BluebookPhonePark,
     BluebookCourseJoin,
@@ -1656,6 +1657,57 @@ class _RuleDProfileMigrator(_Migrator):
         return out
 
 
+class _TeacherVerdictMigrator(_Migrator):
+    """A teacher's own call on one analysis (2026-12). Keyed by the full scoped
+    student id plus the submission id, verbatim in both schemas."""
+
+    name = "teacher_verdicts"
+    model = TeacherVerdict
+    pk = "verdict_key"
+    _COLS = (
+        "verdict_key",
+        "student_id",
+        "tenant_id",
+        "submission_id",
+        "choice",
+        "outcome",
+        "shown_action",
+        "tool_action",
+        "tool_deviation",
+        "baseline_papers",
+        "collections_submission",
+        "teacher_id",
+        "created_at",
+        "updated_at",
+    )
+    _TS = ("created_at", "updated_at")
+
+    def read_sqlite(self, conn):
+        rows = conn.execute(f"SELECT {', '.join(self._COLS)} FROM teacher_verdicts").fetchall()
+        out = []
+        for r in rows:
+            row = dict(zip(self._COLS, r, strict=True))
+            for k in self._TS:
+                row[k] = _canon_ts(row[k])
+            out.append(row)
+        return out
+
+    def to_model(self, row):
+        kwargs = {k: row[k] for k in self._COLS}
+        for k in self._TS:
+            kwargs[k] = _parse_ts(row[k])
+        return TeacherVerdict(**kwargs)
+
+    def read_pg(self, session):
+        out = []
+        for v in session.query(TeacherVerdict).all():
+            row = {k: getattr(v, k) for k in self._COLS}
+            for k in self._TS:
+                row[k] = _canon_ts(row[k])
+            out.append(row)
+        return out
+
+
 class _BluebookPhoneParkMigrator(_Migrator):
     """A student's own parked phone per collection (2026-10). Composite key,
     like bluebook_exam_drafts."""
@@ -1788,6 +1840,7 @@ MIGRATORS: list[_Migrator] = [
     _UserLastLocationMigrator(),
     _UserDisplayPrefsMigrator(),
     _RuleDProfileMigrator(),
+    _TeacherVerdictMigrator(),
     _BluebookPhoneParkMigrator(),
     _BluebookCourseJoinMigrator(),
     _BluebookJoinRequestMigrator(),

@@ -409,6 +409,41 @@ Immutable: Decisions are immutable; new decisions replace old ones
 - Timestamped and attributed
 - Full audit trail maintained
 
+### 5.3 Teacher Verdicts (live stack, 2026-12)
+
+What a teacher chose under a Writing State reading: "Looks fine" or "Have a
+conversation", and after a conversation what they found (their own work, not
+their own work, still unsure). This is the table the live stack actually writes;
+§5.2 describes a design that was never built.
+
+**Data Elements:**
+- Scoped student id, workspace (tenant) id, submission id of the analysis
+- The choice and the outcome (fixed lists only; no free text, no notes)
+- What the page showed, and the tool's reading as the server logged it at
+  scoring time (action, distance, number of past papers)
+- The sealed Collections exam id, when the paper came from one
+- The teacher's account id; first and last saved times
+
+**Not stored:** the paper's text, the student's name, any note in the teacher's words.
+
+**Storage Location:**
+```
+Database: teacher_verdicts table (alembic d7f1b3a9c2e4)
+Key: scoped student id + submission id; one row per analysis, a change of mind overwrites it
+```
+
+**Access:**
+- **Read/Write:** staff of the student's own workspace (`/students/{id}/verdicts/{submission_id}`)
+- **Students:** never shown the verdict itself. The count of rows appears in the
+  student's own data inventory, like every other category held about them.
+- **Export:** `scripts/export_teacher_verdicts.py` (operator, read-only) writes JSON Lines for
+  calibration, without teacher ids unless asked.
+- **Scoring:** nothing reads it. A verdict never changes a score, a band or the
+  conformal calibration set (the separate corrections endpoint does that).
+
+**Retention / deletion:** deleted with the student's data (`delete_student`, both
+backends) and so with a workspace purge. No time-based purge yet (see §10).
+
 ---
 
 ## 6. Feature Vectors and ML Artifacts

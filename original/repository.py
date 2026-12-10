@@ -312,6 +312,11 @@ class Repository(Protocol):
     def put_rule_d_profile(self, student_id: str, text_sha256: str, data: dict) -> None: ...
     def delete_rule_d_profiles(self, student_id: str, keep: set | None = None) -> int: ...
 
+    # ── Teacher verdicts: a teacher's own call on one analysis (2026-12) ──
+    def get_teacher_verdict(self, student_id: str, submission_id: str) -> dict | None: ...
+    def put_teacher_verdict(self, student_id: str, submission_id: str, fields: dict) -> dict: ...
+    def list_teacher_verdicts(self, tenant_id: str | None = None) -> list[dict]: ...
+
     # ── A student's own parked phone, per collection (2026-10) ────────────
     def put_phone_park(
         self, exam_id: str, student_key: str, tenant_id: str, fields: dict
@@ -926,6 +931,15 @@ class SqliteRepository:
     def delete_rule_d_profiles(self, student_id: str, keep: set | None = None) -> int:
         return store.delete_rule_d_profiles(student_id, keep)
 
+    def get_teacher_verdict(self, student_id: str, submission_id: str) -> dict | None:
+        return store.get_teacher_verdict(student_id, submission_id)
+
+    def put_teacher_verdict(self, student_id: str, submission_id: str, fields: dict) -> dict:
+        return store.put_teacher_verdict(student_id, submission_id, fields)
+
+    def list_teacher_verdicts(self, tenant_id: str | None = None) -> list[dict]:
+        return store.list_teacher_verdicts(tenant_id)
+
     # ── A student's own parked phone, per collection (2026-10) ────────────
     def put_phone_park(self, exam_id: str, student_key: str, tenant_id: str, fields: dict) -> dict:
         return store.put_phone_park(exam_id, student_key, tenant_id, fields)
@@ -1098,6 +1112,7 @@ _WRITE_METHODS = frozenset(
         "put_ai_likelihood_score",
         "put_fused_score",
         "put_correction",
+        "put_teacher_verdict",
         "start_calibration_run",
         "complete_calibration_run",
         "fail_calibration_run",
