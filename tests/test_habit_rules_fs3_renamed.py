@@ -465,5 +465,6 @@ def test_fs3_words_describe_the_audit_rules():
         assert ev.LOCATABLE["temporal_ratio"].what.endswith("every use)")
         assert "Mix of short and long" in ev.describe("sentence_length_variance")[1]
     with ff.measuring("v1"):
-        assert ev.plain_name("source_integration_style") == "Commenting on sources"
+        # #399 renamed the label for every measurement (owner decision 2026-12-10).
+        assert ev.plain_name("source_integration_style") == "Quotes and cites sources"
         assert ev.LOCATABLE["temporal_ratio"].what.endswith("first use of each)")
