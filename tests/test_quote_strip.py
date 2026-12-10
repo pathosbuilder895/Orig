@@ -227,6 +227,8 @@ def test_quotation_over_paragraphs_needs_a_close():
         ),
         # A quotation opening the sentence.
         (f"{LQ}{EIGHT},{RQ} Paul says in Romans.", "Paul says in Romans."),
+        # Two quotations side by side.
+        (f'He says "{EIGHT}", "{EIGHT}." Then more.', "He says. Then more."),
         # The end of the text.
         (f'Paul writes, "{EIGHT}."', "Paul writes."),
     ],

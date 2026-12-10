@@ -115,10 +115,6 @@ def _words(s: str) -> int:
     return len(s.split())
 
 
-def _inner(span: str) -> str:
-    return span[1:-1]
-
-
 def _paragraph_runs(body: str) -> list[tuple[int, int]]:
     """Quotations written over two or more paragraphs, as [start, end): each
     paragraph but the last opens with a mark and holds no other double mark;
@@ -219,9 +215,10 @@ def quote_ops(body: str, skippers: tuple[re.Pattern, ...] = ()) -> list[tuple[in
             k -= 1
         # A comma or colon that only introduced the quotation goes when
         # punctuation follows the gap.
+        # (A quotation ends with its closing mark, so that comma is never
+        # inside the quotation before.)
         if k > 0 and body[k - 1] in _INTRO and (keep or nxt in tuple(_PUNCT)):
-            if not ops or ops[-1][1] <= k - 1:
-                start = k - 1
+            start = k - 1
         ops.append((start, b, keep or " "))
     return ops
 
