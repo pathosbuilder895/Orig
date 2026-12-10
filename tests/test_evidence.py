@@ -289,7 +289,12 @@ def test_preliminary_score_is_the_engines_numbers_with_its_label():
                  "band": "schedule_conversation",
                  "band_words": "Reads differently in several habits; worth a conversation",
                  "note": ev.PRELIMINARY_NOTE, "habits_outside": None, "habits_compared": None,
-                 "band_rate": None, "band_rate_status": NOT_RUN}
+                 "band_rate": None, "band_rate_status": NOT_RUN,
+                 "verdict": "inconclusive",
+                 "verdict_words": "Inconclusive: not clearly like or unlike their past writing",
+                 "verdict_reason": ("Original could not compare this paper habit by habit with the "
+                                    "past papers, so it does not call it either way."),
+                 "far_habits": []}
     for args in ((0.9, "escalate", True), (None, "monitor", False), (0.2, "error", False)):
         q = ev.preliminary_score(args[0], args[1], inconclusive=args[2], habits_outside=3, habits_compared=90)
         assert q["score"] is None and q["band_words"] == "Not enough writing on file to compare yet."
@@ -302,7 +307,8 @@ def test_preliminary_score_is_the_engines_numbers_with_its_label():
                   ev.NOT_POINTED_NOTE, ev.ENGINE_SCALE_NOTE, ev.PLAIN_UNREADABLE_NOTE, ev.OWN_SCORE_NOTE,
                   ev.NOTHING_TO_MEASURE_NOTE,
                   *set(ev.WHOLE_PAPER.values()),
-                  ev.NOT_LOCATED_NOTE, ev.BAND_INNOCENT_CLAUSE, ev.BAND_RATE_NOT_MEASURED]:
+                  ev.NOT_LOCATED_NOTE, ev.BAND_INNOCENT_CLAUSE, ev.BAND_RATE_NOT_MEASURED,
+                  *ev.VERDICT_WORDS.values()]:
         assert not banned.search(words), words
 
 
@@ -758,7 +764,7 @@ def test_a_failed_range_count_leaves_the_preliminary_reading_without_it(monkeypa
     def broken(*_a, **_k):
         raise ValueError("vectors of different lengths")
 
-    monkeypatch.setattr(ev, "range_counts", broken)
+    monkeypatch.setattr(ev, "range_detail", broken)
     flat = [0.5] * FEATURE_DIM
     result = SimpleNamespace(
         baseline_confidence=SimpleNamespace(authenticated_count=5, effective_sample_count=3.2),

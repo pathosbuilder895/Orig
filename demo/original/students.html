@@ -7,9 +7,9 @@
 <link rel="stylesheet" href="../assets/type.css" />
 <script src="../assets/display-prefs.js"></script>
 <link rel="stylesheet" href="../bluebook/fonts.css" />
-<link rel="stylesheet" href="fonts.css?v=2026-12-10.1" />
-<link rel="stylesheet" href="../assets/tokens.css?v=2026-12-10.1" />
-<link rel="stylesheet" href="suite.css?v=2026-12-10.1" />
+<link rel="stylesheet" href="fonts.css?v=2026-12-10.4" />
+<link rel="stylesheet" href="../assets/tokens.css?v=2026-12-10.4" />
+<link rel="stylesheet" href="suite.css?v=2026-12-10.4" />
 <style>
   *,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
   html,body{height:100%;}
@@ -121,7 +121,7 @@
 <body>
 <div class="frame">
   <nav class="shell" data-audience="teacher" data-current="students" aria-label="Original"></nav>
-  <script src="shell.js?v=2026-12-10.1"></script>
+  <script src="shell.js?v=2026-12-10.4"></script>
   <main class="body" id="live-main">
     <div class="head">
       <div>
@@ -157,7 +157,7 @@
         <div class="deep-body">
           <div class="strip">
             <div class="s"><div class="l">Enrolled</div><div class="v" id="v-all">-</div></div>
-            <div class="s"><div class="l" data-verdict="ready">Baseline: Ready</div><div class="v green" id="v-ready">-</div></div>
+            <div class="s"><div class="l" data-verdict="ready">Baseline: Enough to compare</div><div class="v green" id="v-ready">-</div></div>
             <div class="s"><div class="l" data-verdict="developing">Baseline: Building</div><div class="v amber" id="v-building">-</div></div>
             <div class="s"><div class="l" data-verdict="insufficient">Baseline: Needs more</div><div class="v red" id="v-none">-</div></div>
             <div class="s"><div class="l">Sealed booklets to review</div><div class="v" id="v-review">-</div></div>
@@ -169,7 +169,7 @@
         <div class="deep-body">
           <div class="filters" role="group" aria-label="Filter students by baseline">
             <button type="button" class="chip btn-chip on" data-f="all" aria-pressed="true">All</button>
-            <button type="button" class="chip btn-chip green" data-f="ready" aria-pressed="false">Ready</button>
+            <button type="button" class="chip btn-chip green" data-f="ready" aria-pressed="false">Enough to compare</button>
             <button type="button" class="chip btn-chip" data-f="developing" aria-pressed="false">Building</button>
             <button type="button" class="chip btn-chip red" data-f="insufficient" aria-pressed="false">Needs more</button>
             <div class="search"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input id="q" type="text" placeholder="Find a student" aria-label="Find a student by name, id or email" autocomplete="off" /></div>
@@ -187,7 +187,7 @@
     </div>
   </main>
 </div>
-<script src="live.js?v=2026-12-10.1"></script>
+<script src="live.js?v=2026-12-10.4"></script>
 <script>
 (function(){
   const $=id=>document.getElementById(id);

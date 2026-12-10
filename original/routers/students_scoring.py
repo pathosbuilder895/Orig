@@ -533,6 +533,28 @@ def _score_submission(student_id: str, req: ScoreSubmissionRequest, force: bool,
         except Exception:
             logging.getLogger(__name__).exception("length match failed: scored without it")
 
+    # ── Length-matched submission (LENGTH_MATCHED_SUBMISSION, default off) ────
+    # The mirror case: when this paper's body is at least twice the median
+    # past-paper body, measure it in consecutive pieces of about that length
+    # and compare their mean (quantum/length_match.py). One feature
+    # extraction and one opportunity count per piece, up to
+    # LENGTH_MATCH_SUBMISSION_MAX_PIECES. Abstains (None) whenever a past
+    # paper is twice this one's length, the length-matched baseline's case,
+    # whatever that flag says. A failure here leaves it None, which score()
+    # treats exactly as flag-off.
+    _length_submission = None
+    _sub_body_words = 0
+    if _scoring_config_env.length_matched_submission != "off":
+        try:
+            from ..quantum.length_match import body_word_count, build_length_matched_submission
+
+            _sub_body_words = body_word_count(_text)
+            _length_submission = build_length_matched_submission(state, _text, vec, feature_vector)
+        except Exception:
+            logging.getLogger(__name__).exception(
+                "length-matched submission failed: scored without it"
+            )
+
     result = quantum_score(
         state=state,
         submission_vector=vec,
@@ -546,7 +568,26 @@ def _score_submission(student_id: str, req: ScoreSubmissionRequest, force: bool,
         unmeasured_mask=_unmeasured_mask,
         length_matched_state=_length_state,
         leave_out=_leave_out,
+        length_matched_submission=_length_submission,
     )
+
+    # ── Habit weights audit line ──────────────────────────────────────────────
+    # One INFO line per scoring call whenever HABIT_WEIGHTS is not "off": the
+    # live and "on" deviation and action, and where the paper sits on the
+    # best-separating habits. No student id.
+    if _scoring_config_env.habit_weights != "off":
+        _hr = result.habit_reference or {}
+        logging.getLogger(__name__).info(
+            "habit_weights mode=%s applied=%d deviation=%.4f action=%s "
+            "deviation_preview=%s action_preview=%s nearest=%s",
+            _scoring_config_env.habit_weights,
+            int(result.habit_weights_applied),
+            result.authorship.deviation_score,
+            result.recommendation.action,
+            result.habit_weights_deviation_preview,
+            result.habit_weights_action_preview,
+            ",".join(f"{k}:{v}" for k, v in (_hr.get("nearest_counts") or {}).items()) or "none",
+        )
 
     # ── Length-match audit line ───────────────────────────────────────────────
     # One INFO line per scoring call whenever LENGTH_MATCHED_BASELINE is not
@@ -566,6 +607,27 @@ def _score_submission(student_id: str, req: ScoreSubmissionRequest, force: bool,
             result.recommendation.action,
             result.length_match_deviation_preview,
             result.length_match_action_preview,
+        )
+
+    # ── Length-matched submission audit line ──────────────────────────────────
+    # One INFO line per scoring call whenever LENGTH_MATCHED_SUBMISSION is not
+    # "off". pieces=0 means this paper was not cut (not twice the median past
+    # paper, or a past paper twice its length), so the flag was inert for it.
+    # No student id, counts only.
+    if _scoring_config_env.length_matched_submission != "off":
+        logging.getLogger(__name__).info(
+            "length_match_submission mode=%s source=%s pieces=%d piece_words=%d n_tokens=%d "
+            "body_words=%d deviation=%.4f action=%s deviation_preview=%s action_preview=%s",
+            _scoring_config_env.length_matched_submission,
+            _score_source(request),
+            result.length_match_submission_pieces or 0,
+            _length_submission.piece_words if _length_submission is not None else 0,
+            _n_tokens,
+            _sub_body_words,
+            result.authorship.deviation_score,
+            result.recommendation.action,
+            result.length_match_submission_deviation_preview,
+            result.length_match_submission_action_preview,
         )
 
     # ── Opportunity mask audit line ───────────────────────────────────────────
@@ -838,6 +900,10 @@ def _score_submission(student_id: str, req: ScoreSubmissionRequest, force: bool,
         # Length matching: the fidelity was encoded against a different mean
         # and spread from every stored one. "on" only, as above.
         and not result.length_match_applied
+        # Habit weights: the fidelity was encoded with different weights.
+        and not result.habit_weights_applied
+        # Nor a mean of this paper's pieces. "on" only, as above.
+        and not result.length_match_submission_applied
     ):
         try:
             _repo().put_fidelity_score(
@@ -946,6 +1012,10 @@ def _score_submission(student_id: str, req: ScoreSubmissionRequest, force: bool,
     _attach_staff_explainability(
         response, request, _text, state, result, student_id, approved=approved, sources=sources
     )
+    # The habit reference reading is for staff only, like rule D.
+    _hr_principal = getattr(getattr(request, "state", None), "principal", None)
+    if request is None or getattr(_hr_principal, "role", None) == "student":
+        response.habit_reference = None
     if _rd_mode == "on" and _rule_d_obs is not None:
         try:
             _attach_rule_d(response, request, _rule_d_obs)
@@ -1030,12 +1100,15 @@ def _attach_staff_explainability(
     ``sources`` are the score route's own count and lookup (rule B).
     """
     from ..evidence import (
+        baseline_intervals_enabled,
         build_evidence,
         evidence_enabled,
         load_band_rates,
         preliminary_enabled,
         preliminary_score,
         range_counts,
+        range_detail,
+        thin_baseline_block,
     )
     from ..paper_profile import build_paper_profiles, paper_profile_enabled
 
@@ -1058,23 +1131,34 @@ def _attach_staff_explainability(
         ready = approved >= min_baseline_samples()
         # The counted samples' own vectors, the same ones the score compared
         # against; a count that cannot be made is simply absent.
+        counted_vectors: list = []
         try:
-            outside, compared = range_counts(
-                result.feature_vector, [s.vector for s in state.samples if s.auth_weight > 0]
-            )
+            counted_vectors = [s.vector for s in state.samples if s.auth_weight > 0]
+            # The three-way reading reads the lowest-to-highest range (its
+            # chance rate is 2/(n+1)); the displayed counts follow
+            # BASELINE_INTERVALS when it is on, and equal the reading's own
+            # counts when it is off.
+            detail = range_detail(result.feature_vector, counted_vectors)
+            outside, compared = range_counts(result.feature_vector, counted_vectors)
         except Exception:
             logging.getLogger(__name__).exception("range counts failed; omitted")
+            detail = None
             outside = compared = None
-        response.preliminary = PreliminaryScoreOut(
-            **preliminary_score(
-                result.authorship.deviation_score,
-                result.recommendation.action,
-                inconclusive=not ready,
-                habits_outside=outside,
-                habits_compared=compared,
-                band_rates=load_band_rates(),
-            )
+        pre = preliminary_score(
+            result.authorship.deviation_score,
+            result.recommendation.action,
+            inconclusive=not ready,
+            habits_outside=outside,
+            habits_compared=compared,
+            band_rates=load_band_rates(),
+            range_info=detail,
         )
+        if baseline_intervals_enabled() and len(counted_vectors) >= 2:
+            # BASELINE_INTERVALS: the counts follow 90% prediction intervals;
+            # report-only, absent when off (byte-identical).
+            pre["range_rule"] = "interval"
+            pre["thin_baseline"] = thin_baseline_block(len(counted_vectors), compared)
+        response.preliminary = PreliminaryScoreOut(**pre)
     if want_evidence:
         try:
             used, baselines = _past_papers_of(state)

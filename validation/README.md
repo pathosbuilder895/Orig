@@ -114,6 +114,7 @@ scoring change). Verdicts, `--strict`:
 | G7 | uninformative | skipped | cross-genre corpus not committed (Plan 02) |
 | G8 | pass | precision 1.000, abstention 0.333, shuffled control 0.306 | — |
 | G9 | uninformative | skipped | no real student corpus exists yet (`validation/student_bands/`, never committed); the gate behind the teacher page's percentage, see `validation/band_rates.json` |
+| G9P | **fail** | hold-out writers, 3 past papers, pilot path: own papers at schedule_conversation+ 16.0% (15/94, CI 0.10-0.25) vs bar 5%; other writers 47.9% (46/96, CI 0.38-0.58) vs bar 50% | proxy set (`validation/proxy_bands/`, published and synthetic writing, not student writing; never quoted to teachers); 2026-12-10, `validation/proxy_band_rates.json` |
 | T-1 | fail | honest-term action budget | TermSim evidence artifact (`validation/termsim/reports/latest.json`) |
 | T-2 | pass | ghost detection floor | — |
 | T-3 | fail | baseline-growth neutrality | TermSim evidence artifact |

@@ -152,12 +152,19 @@ class TestGetStudentReadinessMissingArms:
         assert body["word_stats"]["n_below_300"] == 1
         assert any("under 300" in rec for rec in body["recommendations"])
 
-    def test_ready_verdict_with_no_recommendations_needed(self, live_client, store_reset):
+    def test_ready_verdict_with_no_recommendations_needed(
+        self, live_client, store_reset, monkeypatch
+    ):
         """Five authenticated samples across five distinct assignments →
         [133,134] True ("ready" verdict, auth>=5 and eff>=3), [146,151]
         False (auth not < 5, skips the "collect more" rec), and — with
         word_stats.n_below_300 == 0 and >1 distinct assignment — recs ends
         up empty, hitting [162,163] True (the "no action needed" filler)."""
+        # With the calibration check (gate G9) passed: before that, a ready
+        # baseline carries the "not checked on student writing yet" rec.
+        from original import evidence as ev
+
+        monkeypatch.setattr(ev, "load_band_rates", lambda *a, **k: {"verdict": "pass"})
         _, sid, _ = _login(live_client, "Readiness Academy Three", "ready@ready.edu")
         for i in range(5):
             _add_sample(live_client, sid, text=GOOD_TEXT, assignment=f"assignment-{i}")

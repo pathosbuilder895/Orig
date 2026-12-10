@@ -1,0 +1,6818 @@
+{
+ "criterion": "proxy set (published + synthetic, NOT student writing), pilot path: own papers at schedule_conversation+ <= 5% AND other-writer papers at schedule_conversation+ >= 50%, each Wilson 95% interval clear of its bar, >= 5 writers and >= 30 own papers",
+ "current_value": "own at schedule_conversation+ 16.0% (above 5%); other writer at schedule_conversation+ 47.9% (undecided 50%); other writer read as no_action 1.0%; 32 writers (holdout split)",
+ "date": "2026-12-10",
+ "detail": {
+  "auc": {
+   "ai_vs_own_same_writers": 1.0,
+   "other_vs_own": 0.7278368794326241
+  },
+  "bands": {
+   "ai": {
+    "escalate": {
+     "at_or_beyond": 0.3,
+     "ci_at_or_beyond": [
+      0.14547527396899385,
+      0.5189767762289793
+     ],
+     "ci_in_band": [
+      0.14547527396899385,
+      0.5189767762289793
+     ],
+     "count_at_or_beyond": 6,
+     "count_in_band": 6,
+     "in_band": 0.3
+    },
+    "monitor": {
+     "at_or_beyond": 1.0,
+     "ci_at_or_beyond": [
+      0.8388698745050667,
+      0.9999999999999998
+     ],
+     "ci_in_band": [
+      0.0,
+      0.1611301254949332
+     ],
+     "count_at_or_beyond": 20,
+     "count_in_band": 0,
+     "in_band": 0.0
+    },
+    "no_action": {
+     "at_or_beyond": 1.0,
+     "ci_at_or_beyond": [
+      0.8388698745050667,
+      0.9999999999999998
+     ],
+     "ci_in_band": [
+      0.0,
+      0.1611301254949332
+     ],
+     "count_at_or_beyond": 20,
+     "count_in_band": 0,
+     "in_band": 0.0
+    },
+    "schedule_conversation": {
+     "at_or_beyond": 1.0,
+     "ci_at_or_beyond": [
+      0.8388698745050667,
+      0.9999999999999998
+     ],
+     "ci_in_band": [
+      0.4810232237710205,
+      0.8545247260310062
+     ],
+     "count_at_or_beyond": 20,
+     "count_in_band": 14,
+     "in_band": 0.7
+    }
+   },
+   "other": {
+    "escalate": {
+     "at_or_beyond": 0.0,
+     "ci_at_or_beyond": [
+      0.0,
+      0.03847694748481595
+     ],
+     "ci_in_band": [
+      0.0,
+      0.03847694748481595
+     ],
+     "count_at_or_beyond": 0,
+     "count_in_band": 0,
+     "in_band": 0.0
+    },
+    "monitor": {
+     "at_or_beyond": 0.9895833333333334,
+     "ci_at_or_beyond": [
+      0.9433324450728878,
+      0.9981588771815634
+     ],
+     "ci_in_band": [
+      0.41195862420919654,
+      0.6080731060515364
+     ],
+     "count_at_or_beyond": 95,
+     "count_in_band": 49,
+     "in_band": 0.5104166666666666
+    },
+    "no_action": {
+     "at_or_beyond": 1.0,
+     "ci_at_or_beyond": [
+      0.9615230525151841,
+      1.0
+     ],
+     "ci_in_band": [
+      0.0018411228184366352,
+      0.05666755492711232
+     ],
+     "count_at_or_beyond": 96,
+     "count_in_band": 1,
+     "in_band": 0.010416666666666666
+    },
+    "schedule_conversation": {
+     "at_or_beyond": 0.4791666666666667,
+     "ci_at_or_beyond": [
+      0.3819724566925992,
+      0.5779640827859349
+     ],
+     "ci_in_band": [
+      0.3819724566925992,
+      0.5779640827859349
+     ],
+     "count_at_or_beyond": 46,
+     "count_in_band": 46,
+     "in_band": 0.4791666666666667
+    }
+   },
+   "own": {
+    "escalate": {
+     "at_or_beyond": 0.0,
+     "ci_at_or_beyond": [
+      3.3332244513953138e-18,
+      0.03926346257624568
+     ],
+     "ci_in_band": [
+      3.3332244513953138e-18,
+      0.03926346257624568
+     ],
+     "count_at_or_beyond": 0,
+     "count_in_band": 0,
+     "in_band": 0.0
+    },
+    "monitor": {
+     "at_or_beyond": 0.9468085106382979,
+     "ci_at_or_beyond": [
+      0.8814619333292169,
+      0.9770685894749892
+     ],
+     "ci_in_band": [
+      0.694080201974153,
+      0.8578322769714081
+     ],
+     "count_at_or_beyond": 89,
+     "count_in_band": 74,
+     "in_band": 0.7872340425531915
+    },
+    "no_action": {
+     "at_or_beyond": 1.0,
+     "ci_at_or_beyond": [
+      0.9607365374237543,
+      1.0
+     ],
+     "ci_in_band": [
+      0.02293141052501089,
+      0.11853806667078312
+     ],
+     "count_at_or_beyond": 94,
+     "count_in_band": 5,
+     "in_band": 0.05319148936170213
+    },
+    "schedule_conversation": {
+     "at_or_beyond": 0.1595744680851064,
+     "ci_at_or_beyond": [
+      0.09915526347591294,
+      0.24672624295897772
+     ],
+     "ci_in_band": [
+      0.09915526347591294,
+      0.24672624295897772
+     ],
+     "count_at_or_beyond": 15,
+     "count_in_band": 15,
+     "in_band": 0.1595744680851064
+    }
+   }
+  },
+  "bar_band": "schedule_conversation",
+  "catch": {
+   "bar": 0.5,
+   "decidable": "undecided"
+  },
+  "corpus": "proxy_bands_v1",
+  "honest": {
+   "bar": 0.05,
+   "decidable": "above"
+  },
+  "n_errors": 0,
+  "n_trials": {
+   "ai": 20,
+   "other": 96,
+   "own": 94
+  },
+  "n_writers": 32,
+  "other_read_as_no_action": 0.010416666666666666,
+  "per_pool": {
+   "all/modern_everyday": {
+    "other": {
+     "bands": {
+      "escalate": {
+       "at_or_beyond": 0.005128205128205128,
+       "ci_at_or_beyond": [
+        0.000905805133662179,
+        0.028472353159169905
+       ],
+       "ci_in_band": [
+        0.000905805133662179,
+        0.028472353159169905
+       ],
+       "count_at_or_beyond": 1,
+       "count_in_band": 1,
+       "in_band": 0.005128205128205128
+      },
+      "monitor": {
+       "at_or_beyond": 0.9948717948717949,
+       "ci_at_or_beyond": [
+        0.9715276468408303,
+        0.999094194866338
+       ],
+       "ci_in_band": [
+        0.41795156349284995,
+        0.5569027929396068
+       ],
+       "count_at_or_beyond": 194,
+       "count_in_band": 95,
+       "in_band": 0.48717948717948717
+      },
+      "no_action": {
+       "at_or_beyond": 1.0,
+       "ci_at_or_beyond": [
+        0.9806800991341853,
+        1.0
+       ],
+       "ci_in_band": [
+        0.000905805133662179,
+        0.028472353159169905
+       ],
+       "count_at_or_beyond": 195,
+       "count_in_band": 1,
+       "in_band": 0.005128205128205128
+      },
+      "schedule_conversation": {
+       "at_or_beyond": 0.5076923076923077,
+       "ci_at_or_beyond": [
+        0.43805373614583215,
+        0.5770336499946936
+       ],
+       "ci_in_band": [
+        0.43301743744172855,
+        0.5720116912717802
+       ],
+       "count_at_or_beyond": 99,
+       "count_in_band": 98,
+       "in_band": 0.5025641025641026
+      }
+     },
+     "n": 195
+    },
+    "own": {
+     "bands": {
+      "escalate": {
+       "at_or_beyond": 0.0,
+       "ci_at_or_beyond": [
+        0.0,
+        0.019716528708448297
+       ],
+       "ci_in_band": [
+        0.0,
+        0.019716528708448297
+       ],
+       "count_at_or_beyond": 0,
+       "count_in_band": 0,
+       "in_band": 0.0
+      },
+      "monitor": {
+       "at_or_beyond": 0.9476439790575916,
+       "ci_at_or_beyond": [
+        0.9063198247110129,
+        0.9713161626756641
+       ],
+       "ci_in_band": [
+        0.7049543282852613,
+        0.8236802138248425
+       ],
+       "count_at_or_beyond": 181,
+       "count_in_band": 147,
+       "in_band": 0.7696335078534031
+      },
+      "no_action": {
+       "at_or_beyond": 1.0,
+       "ci_at_or_beyond": [
+        0.9802834712915516,
+        0.9999999999999998
+       ],
+       "ci_in_band": [
+        0.028683837324335836,
+        0.09368017528898698
+       ],
+       "count_at_or_beyond": 191,
+       "count_in_band": 10,
+       "in_band": 0.05235602094240838
+      },
+      "schedule_conversation": {
+       "at_or_beyond": 0.17801047120418848,
+       "ci_at_or_beyond": [
+        0.1302731272638168,
+        0.23844484672120486
+       ],
+       "ci_in_band": [
+        0.1302731272638168,
+        0.23844484672120486
+       ],
+       "count_at_or_beyond": 34,
+       "count_in_band": 34,
+       "in_band": 0.17801047120418848
+      }
+     },
+     "n": 191
+    }
+   },
+   "all/theology": {
+    "ai": {
+     "bands": {
+      "escalate": {
+       "at_or_beyond": 0.1,
+       "ci_at_or_beyond": [
+        0.04664219945723587,
+        0.20149694492511044
+       ],
+       "ci_in_band": [
+        0.04664219945723587,
+        0.20149694492511044
+       ],
+       "count_at_or_beyond": 6,
+       "count_in_band": 6,
+       "in_band": 0.1
+      },
+      "monitor": {
+       "at_or_beyond": 1.0,
+       "ci_at_or_beyond": [
+        0.939826069522067,
+        0.9999999999999998
+       ],
+       "ci_in_band": [
+        0.0,
+        0.060173930477932895
+       ],
+       "count_at_or_beyond": 60,
+       "count_in_band": 0,
+       "in_band": 0.0
+      },
+      "no_action": {
+       "at_or_beyond": 1.0,
+       "ci_at_or_beyond": [
+        0.939826069522067,
+        0.9999999999999998
+       ],
+       "ci_in_band": [
+        0.0,
+        0.060173930477932895
+       ],
+       "count_at_or_beyond": 60,
+       "count_in_band": 0,
+       "in_band": 0.0
+      },
+      "schedule_conversation": {
+       "at_or_beyond": 1.0,
+       "ci_at_or_beyond": [
+        0.939826069522067,
+        0.9999999999999998
+       ],
+       "ci_in_band": [
+        0.7985030550748896,
+        0.9533578005427641
+       ],
+       "count_at_or_beyond": 60,
+       "count_in_band": 54,
+       "in_band": 0.9
+      }
+     },
+     "n": 60
+    },
+    "other": {
+     "bands": {
+      "escalate": {
+       "at_or_beyond": 0.0,
+       "ci_at_or_beyond": [
+        0.0,
+        0.1758845505823749
+       ],
+       "ci_in_band": [
+        0.0,
+        0.1758845505823749
+       ],
+       "count_at_or_beyond": 0,
+       "count_in_band": 0,
+       "in_band": 0.0
+      },
+      "monitor": {
+       "at_or_beyond": 1.0,
+       "ci_at_or_beyond": [
+        0.8241154494176252,
+        1.0
+       ],
+       "ci_in_band": [
+        0.2903070395897999,
+        0.7096929604102001
+       ],
+       "count_at_or_beyond": 18,
+       "count_in_band": 9,
+       "in_band": 0.5
+      },
+      "no_action": {
+       "at_or_beyond": 1.0,
+       "ci_at_or_beyond": [
+        0.8241154494176252,
+        1.0
+       ],
+       "ci_in_band": [
+        0.0,
+        0.1758845505823749
+       ],
+       "count_at_or_beyond": 18,
+       "count_in_band": 0,
+       "in_band": 0.0
+      },
+      "schedule_conversation": {
+       "at_or_beyond": 0.5,
+       "ci_at_or_beyond": [
+        0.2903070395897999,
+        0.7096929604102001
+       ],
+       "ci_in_band": [
+        0.2903070395897999,
+        0.7096929604102001
+       ],
+       "count_at_or_beyond": 9,
+       "count_in_band": 9,
+       "in_band": 0.5
+      }
+     },
+     "n": 18
+    },
+    "own": {
+     "bands": {
+      "escalate": {
+       "at_or_beyond": 0.0,
+       "ci_at_or_beyond": [
+        0.0,
+        0.1758845505823749
+       ],
+       "ci_in_band": [
+        0.0,
+        0.1758845505823749
+       ],
+       "count_at_or_beyond": 0,
+       "count_in_band": 0,
+       "in_band": 0.0
+      },
+      "monitor": {
+       "at_or_beyond": 0.9444444444444444,
+       "ci_at_or_beyond": [
+        0.7424220019799247,
+        0.9901250641690756
+       ],
+       "ci_in_band": [
+        0.6719975513339578,
+        0.9689811315464172
+       ],
+       "count_at_or_beyond": 17,
+       "count_in_band": 16,
+       "in_band": 0.8888888888888888
+      },
+      "no_action": {
+       "at_or_beyond": 1.0,
+       "ci_at_or_beyond": [
+        0.8241154494176252,
+        1.0
+       ],
+       "ci_in_band": [
+        0.009874935830924522,
+        0.2575779980200754
+       ],
+       "count_at_or_beyond": 18,
+       "count_in_band": 1,
+       "in_band": 0.05555555555555555
+      },
+      "schedule_conversation": {
+       "at_or_beyond": 0.05555555555555555,
+       "ci_at_or_beyond": [
+        0.009874935830924522,
+        0.2575779980200754
+       ],
+       "ci_in_band": [
+        0.009874935830924522,
+        0.2575779980200754
+       ],
+       "count_at_or_beyond": 1,
+       "count_in_band": 1,
+       "in_band": 0.05555555555555555
+      }
+     },
+     "n": 18
+    }
+   },
+   "derivation/modern_everyday": {
+    "other": {
+     "bands": {
+      "escalate": {
+       "at_or_beyond": 0.009523809523809525,
+       "ci_at_or_beyond": [
+        0.001683125905052792,
+        0.051987529432612214
+       ],
+       "ci_in_band": [
+        0.001683125905052792,
+        0.051987529432612214
+       ],
+       "count_at_or_beyond": 1,
+       "count_in_band": 1,
+       "in_band": 0.009523809523809525
+      },
+      "monitor": {
+       "at_or_beyond": 1.0,
+       "ci_at_or_beyond": [
+        0.9647046717431569,
+        0.9999999999999998
+       ],
+       "ci_in_band": [
+        0.37410951657470093,
+        0.5615768386424218
+       ],
+       "count_at_or_beyond": 105,
+       "count_in_band": 49,
+       "in_band": 0.4666666666666667
+      },
+      "no_action": {
+       "at_or_beyond": 1.0,
+       "ci_at_or_beyond": [
+        0.9647046717431569,
+        0.9999999999999998
+       ],
+       "ci_in_band": [
+        0.0,
+        0.035295328256842964
+       ],
+       "count_at_or_beyond": 105,
+       "count_in_band": 0,
+       "in_band": 0.0
+      },
+      "schedule_conversation": {
+       "at_or_beyond": 0.5333333333333333,
+       "ci_at_or_beyond": [
+        0.43842316135757814,
+        0.6258904834252991
+       ],
+       "ci_in_band": [
+        0.4291367039754026,
+        0.6168016137266527
+       ],
+       "count_at_or_beyond": 56,
+       "count_in_band": 55,
+       "in_band": 0.5238095238095238
+      }
+     },
+     "n": 105
+    },
+    "own": {
+     "bands": {
+      "escalate": {
+       "at_or_beyond": 0.0,
+       "ci_at_or_beyond": [
+        0.0,
+        0.03595603210734395
+       ],
+       "ci_in_band": [
+        0.0,
+        0.03595603210734395
+       ],
+       "count_at_or_beyond": 0,
+       "count_in_band": 0,
+       "in_band": 0.0
+      },
+      "monitor": {
+       "at_or_beyond": 0.9514563106796117,
+       "ci_at_or_beyond": [
+        0.8913579718797461,
+        0.979089494275759
+       ],
+       "ci_in_band": [
+        0.6766557331631357,
+        0.8381250263911952
+       ],
+       "count_at_or_beyond": 98,
+       "count_in_band": 79,
+       "in_band": 0.7669902912621359
+      },
+      "no_action": {
+       "at_or_beyond": 1.0,
+       "ci_at_or_beyond": [
+        0.9640439678926561,
+        1.0
+       ],
+       "ci_in_band": [
+        0.020910505724241024,
+        0.10864202812025402
+       ],
+       "count_at_or_beyond": 103,
+       "count_in_band": 5,
+       "in_band": 0.04854368932038835
+      },
+      "schedule_conversation": {
+       "at_or_beyond": 0.18446601941747573,
+       "ci_at_or_beyond": [
+        0.12139442527988081,
+        0.2702283134286373
+       ],
+       "ci_in_band": [
+        0.12139442527988081,
+        0.2702283134286373
+       ],
+       "count_at_or_beyond": 19,
+       "count_in_band": 19,
+       "in_band": 0.18446601941747573
+      }
+     },
+     "n": 103
+    }
+   },
+   "derivation/theology": {
+    "ai": {
+     "bands": {
+      "escalate": {
+       "at_or_beyond": 0.0,
+       "ci_at_or_beyond": [
+        0.0,
+        0.08762453925039232
+       ],
+       "ci_in_band": [
+        0.0,
+        0.08762453925039232
+       ],
+       "count_at_or_beyond": 0,
+       "count_in_band": 0,
+       "in_band": 0.0
+      },
+      "monitor": {
+       "at_or_beyond": 1.0,
+       "ci_at_or_beyond": [
+        0.9123754607496077,
+        1.0
+       ],
+       "ci_in_band": [
+        0.0,
+        0.08762453925039232
+       ],
+       "count_at_or_beyond": 40,
+       "count_in_band": 0,
+       "in_band": 0.0
+      },
+      "no_action": {
+       "at_or_beyond": 1.0,
+       "ci_at_or_beyond": [
+        0.9123754607496077,
+        1.0
+       ],
+       "ci_in_band": [
+        0.0,
+        0.08762453925039232
+       ],
+       "count_at_or_beyond": 40,
+       "count_in_band": 0,
+       "in_band": 0.0
+      },
+      "schedule_conversation": {
+       "at_or_beyond": 1.0,
+       "ci_at_or_beyond": [
+        0.9123754607496077,
+        1.0
+       ],
+       "ci_in_band": [
+        0.9123754607496077,
+        1.0
+       ],
+       "count_at_or_beyond": 40,
+       "count_in_band": 40,
+       "in_band": 1.0
+      }
+     },
+     "n": 40
+    },
+    "other": {
+     "bands": {
+      "escalate": {
+       "at_or_beyond": 0.0,
+       "ci_at_or_beyond": [
+        0.0,
+        0.2425007574992425
+       ],
+       "ci_in_band": [
+        0.0,
+        0.2425007574992425
+       ],
+       "count_at_or_beyond": 0,
+       "count_in_band": 0,
+       "in_band": 0.0
+      },
+      "monitor": {
+       "at_or_beyond": 1.0,
+       "ci_at_or_beyond": [
+        0.7574992425007574,
+        0.9999999999999998
+       ],
+       "ci_in_band": [
+        0.2537781703934222,
+        0.7462218296065778
+       ],
+       "count_at_or_beyond": 12,
+       "count_in_band": 6,
+       "in_band": 0.5
+      },
+      "no_action": {
+       "at_or_beyond": 1.0,
+       "ci_at_or_beyond": [
+        0.7574992425007574,
+        0.9999999999999998
+       ],
+       "ci_in_band": [
+        0.0,
+        0.2425007574992425
+       ],
+       "count_at_or_beyond": 12,
+       "count_in_band": 0,
+       "in_band": 0.0
+      },
+      "schedule_conversation": {
+       "at_or_beyond": 0.5,
+       "ci_at_or_beyond": [
+        0.2537781703934222,
+        0.7462218296065778
+       ],
+       "ci_in_band": [
+        0.2537781703934222,
+        0.7462218296065778
+       ],
+       "count_at_or_beyond": 6,
+       "count_in_band": 6,
+       "in_band": 0.5
+      }
+     },
+     "n": 12
+    },
+    "own": {
+     "bands": {
+      "escalate": {
+       "at_or_beyond": 0.0,
+       "ci_at_or_beyond": [
+        0.0,
+        0.2425007574992425
+       ],
+       "ci_in_band": [
+        0.0,
+        0.2425007574992425
+       ],
+       "count_at_or_beyond": 0,
+       "count_in_band": 0,
+       "in_band": 0.0
+      },
+      "monitor": {
+       "at_or_beyond": 0.9166666666666666,
+       "ci_at_or_beyond": [
+        0.6461140782014047,
+        0.9851352905492264
+       ],
+       "ci_in_band": [
+        0.5519636426153274,
+        0.9530358523851776
+       ],
+       "count_at_or_beyond": 11,
+       "count_in_band": 10,
+       "in_band": 0.8333333333333334
+      },
+      "no_action": {
+       "at_or_beyond": 1.0,
+       "ci_at_or_beyond": [
+        0.7574992425007574,
+        0.9999999999999998
+       ],
+       "ci_in_band": [
+        0.014864709450773488,
+        0.35388592179859524
+       ],
+       "count_at_or_beyond": 12,
+       "count_in_band": 1,
+       "in_band": 0.08333333333333333
+      },
+      "schedule_conversation": {
+       "at_or_beyond": 0.08333333333333333,
+       "ci_at_or_beyond": [
+        0.014864709450773488,
+        0.35388592179859524
+       ],
+       "ci_in_band": [
+        0.014864709450773488,
+        0.35388592179859524
+       ],
+       "count_at_or_beyond": 1,
+       "count_in_band": 1,
+       "in_band": 0.08333333333333333
+      }
+     },
+     "n": 12
+    }
+   },
+   "holdout/modern_everyday": {
+    "other": {
+     "bands": {
+      "escalate": {
+       "at_or_beyond": 0.0,
+       "ci_at_or_beyond": [
+        0.0,
+        0.04093706842168078
+       ],
+       "ci_in_band": [
+        0.0,
+        0.04093706842168078
+       ],
+       "count_at_or_beyond": 0,
+       "count_in_band": 0,
+       "in_band": 0.0
+      },
+      "monitor": {
+       "at_or_beyond": 0.9888888888888889,
+       "ci_at_or_beyond": [
+        0.9397144555232021,
+        0.9980359664644874
+       ],
+       "ci_in_band": [
+        0.4095156593816835,
+        0.6117968502089457
+       ],
+       "count_at_or_beyond": 89,
+       "count_in_band": 46,
+       "in_band": 0.5111111111111111
+      },
+      "no_action": {
+       "at_or_beyond": 1.0,
+       "ci_at_or_beyond": [
+        0.959062931578319,
+        0.9999999999999998
+       ],
+       "ci_in_band": [
+        0.001964033535512348,
+        0.06028554447679776
+       ],
+       "count_at_or_beyond": 90,
+       "count_in_band": 1,
+       "in_band": 0.011111111111111112
+      },
+      "schedule_conversation": {
+       "at_or_beyond": 0.4777777777777778,
+       "ci_at_or_beyond": [
+        0.3776188066035812,
+        0.5797561742151601
+       ],
+       "ci_in_band": [
+        0.3776188066035812,
+        0.5797561742151601
+       ],
+       "count_at_or_beyond": 43,
+       "count_in_band": 43,
+       "in_band": 0.4777777777777778
+      }
+     },
+     "n": 90
+    },
+    "own": {
+     "bands": {
+      "escalate": {
+       "at_or_beyond": 0.0,
+       "ci_at_or_beyond": [
+        3.324325052829198e-18,
+        0.04182853957248131
+       ],
+       "ci_in_band": [
+        3.324325052829198e-18,
+        0.04182853957248131
+       ],
+       "count_at_or_beyond": 0,
+       "count_in_band": 0,
+       "in_band": 0.0
+      },
+      "monitor": {
+       "at_or_beyond": 0.9431818181818182,
+       "ci_at_or_beyond": [
+        0.8737990064572213,
+        0.9754893334671704
+       ],
+       "ci_in_band": [
+        0.6748552842973524,
+        0.8477836941176577
+       ],
+       "count_at_or_beyond": 83,
+       "count_in_band": 68,
+       "in_band": 0.7727272727272727
+      },
+      "no_action": {
+       "at_or_beyond": 1.0,
+       "ci_at_or_beyond": [
+        0.9581714604275188,
+        1.0
+       ],
+       "ci_in_band": [
+        0.02451066653282965,
+        0.1262009935427788
+       ],
+       "count_at_or_beyond": 88,
+       "count_in_band": 5,
+       "in_band": 0.056818181818181816
+      },
+      "schedule_conversation": {
+       "at_or_beyond": 0.17045454545454544,
+       "ci_at_or_beyond": [
+        0.10610728809302103,
+        0.2623706129888417
+       ],
+       "ci_in_band": [
+        0.10610728809302103,
+        0.2623706129888417
+       ],
+       "count_at_or_beyond": 15,
+       "count_in_band": 15,
+       "in_band": 0.17045454545454544
+      }
+     },
+     "n": 88
+    }
+   },
+   "holdout/theology": {
+    "ai": {
+     "bands": {
+      "escalate": {
+       "at_or_beyond": 0.3,
+       "ci_at_or_beyond": [
+        0.14547527396899385,
+        0.5189767762289793
+       ],
+       "ci_in_band": [
+        0.14547527396899385,
+        0.5189767762289793
+       ],
+       "count_at_or_beyond": 6,
+       "count_in_band": 6,
+       "in_band": 0.3
+      },
+      "monitor": {
+       "at_or_beyond": 1.0,
+       "ci_at_or_beyond": [
+        0.8388698745050667,
+        0.9999999999999998
+       ],
+       "ci_in_band": [
+        0.0,
+        0.1611301254949332
+       ],
+       "count_at_or_beyond": 20,
+       "count_in_band": 0,
+       "in_band": 0.0
+      },
+      "no_action": {
+       "at_or_beyond": 1.0,
+       "ci_at_or_beyond": [
+        0.8388698745050667,
+        0.9999999999999998
+       ],
+       "ci_in_band": [
+        0.0,
+        0.1611301254949332
+       ],
+       "count_at_or_beyond": 20,
+       "count_in_band": 0,
+       "in_band": 0.0
+      },
+      "schedule_conversation": {
+       "at_or_beyond": 1.0,
+       "ci_at_or_beyond": [
+        0.8388698745050667,
+        0.9999999999999998
+       ],
+       "ci_in_band": [
+        0.4810232237710205,
+        0.8545247260310062
+       ],
+       "count_at_or_beyond": 20,
+       "count_in_band": 14,
+       "in_band": 0.7
+      }
+     },
+     "n": 20
+    },
+    "other": {
+     "bands": {
+      "escalate": {
+       "at_or_beyond": 0.0,
+       "ci_at_or_beyond": [
+        0.0,
+        0.3903430336530645
+       ],
+       "ci_in_band": [
+        0.0,
+        0.3903430336530645
+       ],
+       "count_at_or_beyond": 0,
+       "count_in_band": 0,
+       "in_band": 0.0
+      },
+      "monitor": {
+       "at_or_beyond": 1.0,
+       "ci_at_or_beyond": [
+        0.6096569663469354,
+        1.0
+       ],
+       "ci_in_band": [
+        0.1876128068994087,
+        0.8123871931005913
+       ],
+       "count_at_or_beyond": 6,
+       "count_in_band": 3,
+       "in_band": 0.5
+      },
+      "no_action": {
+       "at_or_beyond": 1.0,
+       "ci_at_or_beyond": [
+        0.6096569663469354,
+        1.0
+       ],
+       "ci_in_band": [
+        0.0,
+        0.3903430336530645
+       ],
+       "count_at_or_beyond": 6,
+       "count_in_band": 0,
+       "in_band": 0.0
+      },
+      "schedule_conversation": {
+       "at_or_beyond": 0.5,
+       "ci_at_or_beyond": [
+        0.1876128068994087,
+        0.8123871931005913
+       ],
+       "ci_in_band": [
+        0.1876128068994087,
+        0.8123871931005913
+       ],
+       "count_at_or_beyond": 3,
+       "count_in_band": 3,
+       "in_band": 0.5
+      }
+     },
+     "n": 6
+    },
+    "own": {
+     "bands": {
+      "escalate": {
+       "at_or_beyond": 0.0,
+       "ci_at_or_beyond": [
+        0.0,
+        0.3903430336530645
+       ],
+       "ci_in_band": [
+        0.0,
+        0.3903430336530645
+       ],
+       "count_at_or_beyond": 0,
+       "count_in_band": 0,
+       "in_band": 0.0
+      },
+      "monitor": {
+       "at_or_beyond": 1.0,
+       "ci_at_or_beyond": [
+        0.6096569663469354,
+        1.0
+       ],
+       "ci_in_band": [
+        0.6096569663469354,
+        1.0
+       ],
+       "count_at_or_beyond": 6,
+       "count_in_band": 6,
+       "in_band": 1.0
+      },
+      "no_action": {
+       "at_or_beyond": 1.0,
+       "ci_at_or_beyond": [
+        0.6096569663469354,
+        1.0
+       ],
+       "ci_in_band": [
+        0.0,
+        0.3903430336530645
+       ],
+       "count_at_or_beyond": 6,
+       "count_in_band": 0,
+       "in_band": 0.0
+      },
+      "schedule_conversation": {
+       "at_or_beyond": 0.0,
+       "ci_at_or_beyond": [
+        0.0,
+        0.3903430336530645
+       ],
+       "ci_in_band": [
+        0.0,
+        0.3903430336530645
+       ],
+       "count_at_or_beyond": 0,
+       "count_in_band": 0,
+       "in_band": 0.0
+      }
+     },
+     "n": 6
+    }
+   }
+  },
+  "per_split": {
+   "derivation": {
+    "ai": {
+     "bands": {
+      "escalate": {
+       "at_or_beyond": 0.0,
+       "ci_at_or_beyond": [
+        0.0,
+        0.08762453925039232
+       ],
+       "ci_in_band": [
+        0.0,
+        0.08762453925039232
+       ],
+       "count_at_or_beyond": 0,
+       "count_in_band": 0,
+       "in_band": 0.0
+      },
+      "monitor": {
+       "at_or_beyond": 1.0,
+       "ci_at_or_beyond": [
+        0.9123754607496077,
+        1.0
+       ],
+       "ci_in_band": [
+        0.0,
+        0.08762453925039232
+       ],
+       "count_at_or_beyond": 40,
+       "count_in_band": 0,
+       "in_band": 0.0
+      },
+      "no_action": {
+       "at_or_beyond": 1.0,
+       "ci_at_or_beyond": [
+        0.9123754607496077,
+        1.0
+       ],
+       "ci_in_band": [
+        0.0,
+        0.08762453925039232
+       ],
+       "count_at_or_beyond": 40,
+       "count_in_band": 0,
+       "in_band": 0.0
+      },
+      "schedule_conversation": {
+       "at_or_beyond": 1.0,
+       "ci_at_or_beyond": [
+        0.9123754607496077,
+        1.0
+       ],
+       "ci_in_band": [
+        0.9123754607496077,
+        1.0
+       ],
+       "count_at_or_beyond": 40,
+       "count_in_band": 40,
+       "in_band": 1.0
+      }
+     },
+     "n": 40
+    },
+    "other": {
+     "bands": {
+      "escalate": {
+       "at_or_beyond": 0.008547008547008548,
+       "ci_at_or_beyond": [
+        0.0015103146975802089,
+        0.046830653975459546
+       ],
+       "ci_in_band": [
+        0.0015103146975802089,
+        0.046830653975459546
+       ],
+       "count_at_or_beyond": 1,
+       "count_in_band": 1,
+       "in_band": 0.008547008547008548
+      },
+      "monitor": {
+       "at_or_beyond": 1.0,
+       "ci_at_or_beyond": [
+        0.9682096231761248,
+        1.0
+       ],
+       "ci_in_band": [
+        0.3820418012099604,
+        0.5600311273179638
+       ],
+       "count_at_or_beyond": 117,
+       "count_in_band": 55,
+       "in_band": 0.4700854700854701
+      },
+      "no_action": {
+       "at_or_beyond": 1.0,
+       "ci_at_or_beyond": [
+        0.9682096231761248,
+        1.0
+       ],
+       "ci_in_band": [
+        0.0,
+        0.03179037682387522
+       ],
+       "count_at_or_beyond": 117,
+       "count_in_band": 0,
+       "in_band": 0.0
+      },
+      "schedule_conversation": {
+       "at_or_beyond": 0.5299145299145299,
+       "ci_at_or_beyond": [
+        0.43996887268203627,
+        0.6179581987900397
+       ],
+       "ci_in_band": [
+        0.43161781224855794,
+        0.6097586673743535
+       ],
+       "count_at_or_beyond": 62,
+       "count_in_band": 61,
+       "in_band": 0.5213675213675214
+      }
+     },
+     "n": 117
+    },
+    "own": {
+     "bands": {
+      "escalate": {
+       "at_or_beyond": 0.0,
+       "ci_at_or_beyond": [
+        0.0,
+        0.03232538101136302
+       ],
+       "ci_in_band": [
+        0.0,
+        0.03232538101136302
+       ],
+       "count_at_or_beyond": 0,
+       "count_in_band": 0,
+       "in_band": 0.0
+      },
+      "monitor": {
+       "at_or_beyond": 0.9478260869565217,
+       "ci_at_or_beyond": [
+        0.8908280962827254,
+        0.9758717798549231
+       ],
+       "ci_in_band": [
+        0.6893327171443969,
+        0.8407846828232911
+       ],
+       "count_at_or_beyond": 109,
+       "count_in_band": 89,
+       "in_band": 0.7739130434782608
+      },
+      "no_action": {
+       "at_or_beyond": 1.0,
+       "ci_at_or_beyond": [
+        0.9676746189886368,
+        0.9999999999999998
+       ],
+       "ci_in_band": [
+        0.024128220145076713,
+        0.1091719037172745
+       ],
+       "count_at_or_beyond": 115,
+       "count_in_band": 6,
+       "in_band": 0.05217391304347826
+      },
+      "schedule_conversation": {
+       "at_or_beyond": 0.17391304347826086,
+       "ci_at_or_beyond": [
+        0.11549589521930297,
+        0.25341196196202076
+       ],
+       "ci_in_band": [
+        0.11549589521930297,
+        0.25341196196202076
+       ],
+       "count_at_or_beyond": 20,
+       "count_in_band": 20,
+       "in_band": 0.17391304347826086
+      }
+     },
+     "n": 115
+    }
+   },
+   "holdout": {
+    "ai": {
+     "bands": {
+      "escalate": {
+       "at_or_beyond": 0.3,
+       "ci_at_or_beyond": [
+        0.14547527396899385,
+        0.5189767762289793
+       ],
+       "ci_in_band": [
+        0.14547527396899385,
+        0.5189767762289793
+       ],
+       "count_at_or_beyond": 6,
+       "count_in_band": 6,
+       "in_band": 0.3
+      },
+      "monitor": {
+       "at_or_beyond": 1.0,
+       "ci_at_or_beyond": [
+        0.8388698745050667,
+        0.9999999999999998
+       ],
+       "ci_in_band": [
+        0.0,
+        0.1611301254949332
+       ],
+       "count_at_or_beyond": 20,
+       "count_in_band": 0,
+       "in_band": 0.0
+      },
+      "no_action": {
+       "at_or_beyond": 1.0,
+       "ci_at_or_beyond": [
+        0.8388698745050667,
+        0.9999999999999998
+       ],
+       "ci_in_band": [
+        0.0,
+        0.1611301254949332
+       ],
+       "count_at_or_beyond": 20,
+       "count_in_band": 0,
+       "in_band": 0.0
+      },
+      "schedule_conversation": {
+       "at_or_beyond": 1.0,
+       "ci_at_or_beyond": [
+        0.8388698745050667,
+        0.9999999999999998
+       ],
+       "ci_in_band": [
+        0.4810232237710205,
+        0.8545247260310062
+       ],
+       "count_at_or_beyond": 20,
+       "count_in_band": 14,
+       "in_band": 0.7
+      }
+     },
+     "n": 20
+    },
+    "other": {
+     "bands": {
+      "escalate": {
+       "at_or_beyond": 0.0,
+       "ci_at_or_beyond": [
+        0.0,
+        0.03847694748481595
+       ],
+       "ci_in_band": [
+        0.0,
+        0.03847694748481595
+       ],
+       "count_at_or_beyond": 0,
+       "count_in_band": 0,
+       "in_band": 0.0
+      },
+      "monitor": {
+       "at_or_beyond": 0.9895833333333334,
+       "ci_at_or_beyond": [
+        0.9433324450728878,
+        0.9981588771815634
+       ],
+       "ci_in_band": [
+        0.41195862420919654,
+        0.6080731060515364
+       ],
+       "count_at_or_beyond": 95,
+       "count_in_band": 49,
+       "in_band": 0.5104166666666666
+      },
+      "no_action": {
+       "at_or_beyond": 1.0,
+       "ci_at_or_beyond": [
+        0.9615230525151841,
+        1.0
+       ],
+       "ci_in_band": [
+        0.0018411228184366352,
+        0.05666755492711232
+       ],
+       "count_at_or_beyond": 96,
+       "count_in_band": 1,
+       "in_band": 0.010416666666666666
+      },
+      "schedule_conversation": {
+       "at_or_beyond": 0.4791666666666667,
+       "ci_at_or_beyond": [
+        0.3819724566925992,
+        0.5779640827859349
+       ],
+       "ci_in_band": [
+        0.3819724566925992,
+        0.5779640827859349
+       ],
+       "count_at_or_beyond": 46,
+       "count_in_band": 46,
+       "in_band": 0.4791666666666667
+      }
+     },
+     "n": 96
+    },
+    "own": {
+     "bands": {
+      "escalate": {
+       "at_or_beyond": 0.0,
+       "ci_at_or_beyond": [
+        3.3332244513953138e-18,
+        0.03926346257624568
+       ],
+       "ci_in_band": [
+        3.3332244513953138e-18,
+        0.03926346257624568
+       ],
+       "count_at_or_beyond": 0,
+       "count_in_band": 0,
+       "in_band": 0.0
+      },
+      "monitor": {
+       "at_or_beyond": 0.9468085106382979,
+       "ci_at_or_beyond": [
+        0.8814619333292169,
+        0.9770685894749892
+       ],
+       "ci_in_band": [
+        0.694080201974153,
+        0.8578322769714081
+       ],
+       "count_at_or_beyond": 89,
+       "count_in_band": 74,
+       "in_band": 0.7872340425531915
+      },
+      "no_action": {
+       "at_or_beyond": 1.0,
+       "ci_at_or_beyond": [
+        0.9607365374237543,
+        1.0
+       ],
+       "ci_in_band": [
+        0.02293141052501089,
+        0.11853806667078312
+       ],
+       "count_at_or_beyond": 94,
+       "count_in_band": 5,
+       "in_band": 0.05319148936170213
+      },
+      "schedule_conversation": {
+       "at_or_beyond": 0.1595744680851064,
+       "ci_at_or_beyond": [
+        0.09915526347591294,
+        0.24672624295897772
+       ],
+       "ci_in_band": [
+        0.09915526347591294,
+        0.24672624295897772
+       ],
+       "count_at_or_beyond": 15,
+       "count_in_band": 15,
+       "in_band": 0.1595744680851064
+      }
+     },
+     "n": 94
+    }
+   }
+  },
+  "student_writing": false,
+  "thin": [],
+  "verdict_split": "holdout"
+ },
+ "gate": "G9P",
+ "note": "published and synthetic writing, not student writing; never quoted to teachers",
+ "records": [
+  {
+   "action": "monitor",
+   "by": "rj_00b941",
+   "deviation_score": 0.5574822664626771,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/00b941/00b941_13.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 0,
+   "writer": "rj_00b941"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_00b941",
+   "deviation_score": 0.56985480831913,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/00b941/00b941_19.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 1,
+   "writer": "rj_00b941"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_00b941",
+   "deviation_score": 0.5344891103226098,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/00b941/00b941_11.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 2,
+   "writer": "rj_00b941"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_0429aa",
+   "deviation_score": 0.42462596975867756,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/0429aa/0429aa_07.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 3,
+   "writer": "rj_0429aa"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_0429aa",
+   "deviation_score": 0.7284381220605006,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/0429aa/0429aa_06.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 4,
+   "writer": "rj_0429aa"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_0429aa",
+   "deviation_score": 0.5180723465891075,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/0429aa/0429aa_12.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 5,
+   "writer": "rj_0429aa"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_071975",
+   "deviation_score": 0.5710878348849264,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/071975/071975_06.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 6,
+   "writer": "rj_071975"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_071975",
+   "deviation_score": 0.5169347141579665,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/071975/071975_09.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 7,
+   "writer": "rj_071975"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_071975",
+   "deviation_score": 0.47477571941787133,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/071975/071975_04.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 8,
+   "writer": "rj_071975"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_0a03f9",
+   "deviation_score": 0.6611632182169807,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/0a03f9/0a03f9_15.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 9,
+   "writer": "rj_0a03f9"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_0a03f9",
+   "deviation_score": 0.6658147694195921,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/0a03f9/0a03f9_21.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 10,
+   "writer": "rj_0a03f9"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_0a03f9",
+   "deviation_score": 0.5072230177568331,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/0a03f9/0a03f9_08.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 11,
+   "writer": "rj_0a03f9"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_0bea01",
+   "deviation_score": 0.48506769746008144,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/0bea01/0bea01_06.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 12,
+   "writer": "rj_0bea01"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_0bea01",
+   "deviation_score": 0.48437201251695733,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/0bea01/0bea01_11.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 13,
+   "writer": "rj_0bea01"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_0bea01",
+   "deviation_score": 0.5254671930383569,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/0bea01/0bea01_08.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 14,
+   "writer": "rj_0bea01"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_1165b4",
+   "deviation_score": 0.4039393948862435,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/1165b4/1165b4_04.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 15,
+   "writer": "rj_1165b4"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_1165b4",
+   "deviation_score": 0.5489152332622619,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/1165b4/1165b4_08.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 16,
+   "writer": "rj_1165b4"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_1165b4",
+   "deviation_score": 0.4549623074270708,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/1165b4/1165b4_10.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 17,
+   "writer": "rj_1165b4"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_11dfae",
+   "deviation_score": 0.5022237980612134,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/11dfae/11dfae_17.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 18,
+   "writer": "rj_11dfae"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_11dfae",
+   "deviation_score": 0.4624698668333105,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/11dfae/11dfae_14.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 19,
+   "writer": "rj_11dfae"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_11dfae",
+   "deviation_score": 0.4640082201440012,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/11dfae/11dfae_05.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 20,
+   "writer": "rj_11dfae"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_141722",
+   "deviation_score": 0.4594862657955616,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/141722/141722_05.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 21,
+   "writer": "rj_141722"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_141722",
+   "deviation_score": 0.5265173120435206,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/141722/141722_07.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 22,
+   "writer": "rj_141722"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_141722",
+   "deviation_score": 0.6324943059511593,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/141722/141722_04.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 23,
+   "writer": "rj_141722"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_16eac2",
+   "deviation_score": 0.5734646220022985,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/16eac2/16eac2_06.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 24,
+   "writer": "rj_16eac2"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_16eac2",
+   "deviation_score": 0.5458869496728356,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/16eac2/16eac2_07.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 25,
+   "writer": "rj_16eac2"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_16eac2",
+   "deviation_score": 0.5453592781000388,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/16eac2/16eac2_09.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 26,
+   "writer": "rj_16eac2"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_185ccf",
+   "deviation_score": 0.49396852449550893,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/185ccf/185ccf_04.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 27,
+   "writer": "rj_185ccf"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_185ccf",
+   "deviation_score": 0.5141017123007502,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/185ccf/185ccf_05.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 28,
+   "writer": "rj_185ccf"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_185ccf",
+   "deviation_score": 0.4848010115187571,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/185ccf/185ccf_06.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 29,
+   "writer": "rj_185ccf"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_1b7827",
+   "deviation_score": 0.43147838036297154,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/1b7827/1b7827_09.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 30,
+   "writer": "rj_1b7827"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_1b7827",
+   "deviation_score": 0.5703598432481309,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/1b7827/1b7827_10.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 31,
+   "writer": "rj_1b7827"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_1b7827",
+   "deviation_score": 0.6179646634355778,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/1b7827/1b7827_08.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 32,
+   "writer": "rj_1b7827"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_20a782",
+   "deviation_score": 0.46439473058767866,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/20a782/20a782_10.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 33,
+   "writer": "rj_20a782"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_20a782",
+   "deviation_score": 0.42715128369666244,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/20a782/20a782_09.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 34,
+   "writer": "rj_20a782"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_20a782",
+   "deviation_score": 0.48505906653789904,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/20a782/20a782_08.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 35,
+   "writer": "rj_20a782"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_241e50",
+   "deviation_score": 0.5292908193305733,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/241e50/241e50_10.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 36,
+   "writer": "rj_241e50"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_241e50",
+   "deviation_score": 0.6057249894642289,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/241e50/241e50_04.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 37,
+   "writer": "rj_241e50"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_241e50",
+   "deviation_score": 0.5772788905830232,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/241e50/241e50_06.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 38,
+   "writer": "rj_241e50"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_2c5493",
+   "deviation_score": 0.6020856219953681,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/2c5493/2c5493_10.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 39,
+   "writer": "rj_2c5493"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_2c5493",
+   "deviation_score": 0.4989614660179725,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/2c5493/2c5493_13.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 40,
+   "writer": "rj_2c5493"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_2c5493",
+   "deviation_score": 0.45424276047316126,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/2c5493/2c5493_07.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 41,
+   "writer": "rj_2c5493"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_2ce4c4",
+   "deviation_score": 0.506911588660271,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/2ce4c4/2ce4c4_04.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 42,
+   "writer": "rj_2ce4c4"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_2ce4c4",
+   "deviation_score": 0.5456874673687067,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/2ce4c4/2ce4c4_05.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 43,
+   "writer": "rj_2ce4c4"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_320392",
+   "deviation_score": 0.5677405592897056,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/320392/320392_19.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 44,
+   "writer": "rj_320392"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_320392",
+   "deviation_score": 0.5623730945092383,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/320392/320392_12.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 45,
+   "writer": "rj_320392"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_320392",
+   "deviation_score": 0.5146206814624446,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/320392/320392_15.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 46,
+   "writer": "rj_320392"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_33f186",
+   "deviation_score": 0.4069669828703779,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/33f186/33f186_04.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 47,
+   "writer": "rj_33f186"
+  },
+  {
+   "action": "no_action",
+   "by": "rj_33f186",
+   "deviation_score": 0.38517080739855475,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/33f186/33f186_06.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 48,
+   "writer": "rj_33f186"
+  },
+  {
+   "action": "no_action",
+   "by": "rj_33f186",
+   "deviation_score": 0.3898177126549013,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/33f186/33f186_05.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 49,
+   "writer": "rj_33f186"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_3b79ad",
+   "deviation_score": 0.48516918068962483,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/3b79ad/3b79ad_11.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 50,
+   "writer": "rj_3b79ad"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_3b79ad",
+   "deviation_score": 0.473371896198175,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/3b79ad/3b79ad_04.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 51,
+   "writer": "rj_3b79ad"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_3b79ad",
+   "deviation_score": 0.5069542607003027,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/3b79ad/3b79ad_07.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 52,
+   "writer": "rj_3b79ad"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_3e44dd",
+   "deviation_score": 0.6499376182385675,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/3e44dd/3e44dd_11.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 53,
+   "writer": "rj_3e44dd"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_3e44dd",
+   "deviation_score": 0.5083486760254802,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/3e44dd/3e44dd_10.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 54,
+   "writer": "rj_3e44dd"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_3e44dd",
+   "deviation_score": 0.4413987193387001,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/3e44dd/3e44dd_13.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 55,
+   "writer": "rj_3e44dd"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_3f5fcd",
+   "deviation_score": 0.5439611017735935,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/3f5fcd/3f5fcd_11.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 56,
+   "writer": "rj_3f5fcd"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_3f5fcd",
+   "deviation_score": 0.5876774938251632,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/3f5fcd/3f5fcd_07.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 57,
+   "writer": "rj_3f5fcd"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_3f5fcd",
+   "deviation_score": 0.6606229276679269,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/3f5fcd/3f5fcd_06.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 58,
+   "writer": "rj_3f5fcd"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_42609c",
+   "deviation_score": 0.7238909751173669,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/42609c/42609c_04.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 59,
+   "writer": "rj_42609c"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_42609c",
+   "deviation_score": 0.6922730391690254,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/42609c/42609c_06.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 60,
+   "writer": "rj_42609c"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_42609c",
+   "deviation_score": 0.459815358156509,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/42609c/42609c_14.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 61,
+   "writer": "rj_42609c"
+  },
+  {
+   "action": "no_action",
+   "by": "rj_435853",
+   "deviation_score": 0.39362000079070436,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/435853/435853_07.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 62,
+   "writer": "rj_435853"
+  },
+  {
+   "action": "no_action",
+   "by": "rj_435853",
+   "deviation_score": 0.3785863214932701,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/435853/435853_06.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 63,
+   "writer": "rj_435853"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_435853",
+   "deviation_score": 0.4843942215172679,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/435853/435853_04.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 64,
+   "writer": "rj_435853"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_4465e4",
+   "deviation_score": 0.5257570030184207,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/4465e4/4465e4_11.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 65,
+   "writer": "rj_4465e4"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_4465e4",
+   "deviation_score": 0.5568465859165647,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/4465e4/4465e4_05.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 66,
+   "writer": "rj_4465e4"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_4465e4",
+   "deviation_score": 0.5249907711192691,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/4465e4/4465e4_09.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 67,
+   "writer": "rj_4465e4"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_44d761",
+   "deviation_score": 0.5016416006960817,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/44d761/44d761_04.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 68,
+   "writer": "rj_44d761"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_44d761",
+   "deviation_score": 0.6348799281503561,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/44d761/44d761_07.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 69,
+   "writer": "rj_44d761"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_44d761",
+   "deviation_score": 0.5882043820451502,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/44d761/44d761_11.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 70,
+   "writer": "rj_44d761"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_461e6a",
+   "deviation_score": 0.4361410110644893,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/461e6a/461e6a_12.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 71,
+   "writer": "rj_461e6a"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_461e6a",
+   "deviation_score": 0.4319864792686495,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/461e6a/461e6a_05.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 72,
+   "writer": "rj_461e6a"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_461e6a",
+   "deviation_score": 0.5582951076443049,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/461e6a/461e6a_07.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 73,
+   "writer": "rj_461e6a"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_4f01e3",
+   "deviation_score": 0.6421257262151184,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/4f01e3/4f01e3_06.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 74,
+   "writer": "rj_4f01e3"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_4f01e3",
+   "deviation_score": 0.5977417844035267,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/4f01e3/4f01e3_05.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 75,
+   "writer": "rj_4f01e3"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_4f01e3",
+   "deviation_score": 0.577649427013881,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/4f01e3/4f01e3_08.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 76,
+   "writer": "rj_4f01e3"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_5157d2",
+   "deviation_score": 0.4462183899106117,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/5157d2/5157d2_11.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 77,
+   "writer": "rj_5157d2"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_5157d2",
+   "deviation_score": 0.40493598649452095,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/5157d2/5157d2_04.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 78,
+   "writer": "rj_5157d2"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_5157d2",
+   "deviation_score": 0.4984606661382042,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/5157d2/5157d2_05.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 79,
+   "writer": "rj_5157d2"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_54e4e8",
+   "deviation_score": 0.5462406978490345,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/54e4e8/54e4e8_05.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 80,
+   "writer": "rj_54e4e8"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_54e4e8",
+   "deviation_score": 0.4974763723667881,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/54e4e8/54e4e8_10.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 81,
+   "writer": "rj_54e4e8"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_54e4e8",
+   "deviation_score": 0.4673680295646748,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/54e4e8/54e4e8_09.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 82,
+   "writer": "rj_54e4e8"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_57d76b",
+   "deviation_score": 0.5351604284784145,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/57d76b/57d76b_11.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 83,
+   "writer": "rj_57d76b"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_57d76b",
+   "deviation_score": 0.5813121387211172,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/57d76b/57d76b_05.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 84,
+   "writer": "rj_57d76b"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_57d76b",
+   "deviation_score": 0.5981586102227286,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/57d76b/57d76b_06.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 85,
+   "writer": "rj_57d76b"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_58473c",
+   "deviation_score": 0.4207359115469935,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/58473c/58473c_12.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 86,
+   "writer": "rj_58473c"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_58473c",
+   "deviation_score": 0.5443923198411826,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/58473c/58473c_11.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 87,
+   "writer": "rj_58473c"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_58473c",
+   "deviation_score": 0.542000733972839,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/58473c/58473c_07.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 88,
+   "writer": "rj_58473c"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_59db82",
+   "deviation_score": 0.43797211542526293,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/59db82/59db82_04.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 89,
+   "writer": "rj_59db82"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_59db82",
+   "deviation_score": 0.5370490220724473,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/59db82/59db82_05.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 90,
+   "writer": "rj_59db82"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_59db82",
+   "deviation_score": 0.6072302003736326,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/59db82/59db82_09.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 91,
+   "writer": "rj_59db82"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_5f393f",
+   "deviation_score": 0.5006471944343066,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/5f393f/5f393f_06.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 92,
+   "writer": "rj_5f393f"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_5f393f",
+   "deviation_score": 0.5660136632089868,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/5f393f/5f393f_07.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 93,
+   "writer": "rj_5f393f"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_5f393f",
+   "deviation_score": 0.4260680642387456,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/5f393f/5f393f_04.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 94,
+   "writer": "rj_5f393f"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_65f633",
+   "deviation_score": 0.6190224559691886,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/65f633/65f633_10.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 95,
+   "writer": "rj_65f633"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_65f633",
+   "deviation_score": 0.6883226886768805,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/65f633/65f633_06.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 96,
+   "writer": "rj_65f633"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_65f633",
+   "deviation_score": 0.6785276854409346,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/65f633/65f633_04.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 97,
+   "writer": "rj_65f633"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_6ec9c0",
+   "deviation_score": 0.5800680908598471,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/6ec9c0/6ec9c0_10.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 98,
+   "writer": "rj_6ec9c0"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_6ec9c0",
+   "deviation_score": 0.5453344534865361,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/6ec9c0/6ec9c0_08.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 99,
+   "writer": "rj_6ec9c0"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_6ec9c0",
+   "deviation_score": 0.6132912532874801,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/6ec9c0/6ec9c0_07.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 100,
+   "writer": "rj_6ec9c0"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_70e0c0",
+   "deviation_score": 0.4922405952504294,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/70e0c0/70e0c0_12.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 101,
+   "writer": "rj_70e0c0"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_70e0c0",
+   "deviation_score": 0.4926306608156307,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/70e0c0/70e0c0_09.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 102,
+   "writer": "rj_70e0c0"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_70e0c0",
+   "deviation_score": 0.485104308952933,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/70e0c0/70e0c0_08.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 103,
+   "writer": "rj_70e0c0"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_7383a8",
+   "deviation_score": 0.5120745113397389,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/7383a8/7383a8_04.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 104,
+   "writer": "rj_7383a8"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_760018",
+   "deviation_score": 0.6608520952065412,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/760018/760018_09.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 105,
+   "writer": "rj_760018"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_760018",
+   "deviation_score": 0.5945741627640615,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/760018/760018_11.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 106,
+   "writer": "rj_760018"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_760018",
+   "deviation_score": 0.5682100853699097,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/760018/760018_08.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 107,
+   "writer": "rj_760018"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_76b6bf",
+   "deviation_score": 0.5951801712050134,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/76b6bf/76b6bf_08.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 108,
+   "writer": "rj_76b6bf"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_76b6bf",
+   "deviation_score": 0.6811638049871612,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/76b6bf/76b6bf_06.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 109,
+   "writer": "rj_76b6bf"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_76b6bf",
+   "deviation_score": 0.5167654589930212,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/76b6bf/76b6bf_05.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 110,
+   "writer": "rj_76b6bf"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_7c5ab3",
+   "deviation_score": 0.5114317306206565,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/7c5ab3/7c5ab3_06.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 111,
+   "writer": "rj_7c5ab3"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_7c5ab3",
+   "deviation_score": 0.4280707131290338,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/7c5ab3/7c5ab3_11.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 112,
+   "writer": "rj_7c5ab3"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_7c5ab3",
+   "deviation_score": 0.4625284756039199,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/7c5ab3/7c5ab3_04.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 113,
+   "writer": "rj_7c5ab3"
+  },
+  {
+   "action": "no_action",
+   "by": "rj_7e5890",
+   "deviation_score": 0.3791945045992832,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/7e5890/7e5890_05.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 114,
+   "writer": "rj_7e5890"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_7e5890",
+   "deviation_score": 0.4625729207252555,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/7e5890/7e5890_04.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 115,
+   "writer": "rj_7e5890"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_7e5890",
+   "deviation_score": 0.5623691695936694,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/7e5890/7e5890_14.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 116,
+   "writer": "rj_7e5890"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_81f6d4",
+   "deviation_score": 0.7057765553587515,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/81f6d4/81f6d4_16.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 117,
+   "writer": "rj_81f6d4"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_81f6d4",
+   "deviation_score": 0.7045191305584153,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/81f6d4/81f6d4_14.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 118,
+   "writer": "rj_81f6d4"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_81f6d4",
+   "deviation_score": 0.5010472350546663,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/81f6d4/81f6d4_10.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 119,
+   "writer": "rj_81f6d4"
+  },
+  {
+   "action": "no_action",
+   "by": "rj_8c70d4",
+   "deviation_score": 0.3640506841159651,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/8c70d4/8c70d4_05.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 120,
+   "writer": "rj_8c70d4"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_8c70d4",
+   "deviation_score": 0.5211082320371966,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/8c70d4/8c70d4_04.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 121,
+   "writer": "rj_8c70d4"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_8ec2f0",
+   "deviation_score": 0.5029315393277102,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/8ec2f0/8ec2f0_09.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 122,
+   "writer": "rj_8ec2f0"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_8ec2f0",
+   "deviation_score": 0.5526211293723191,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/8ec2f0/8ec2f0_11.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 123,
+   "writer": "rj_8ec2f0"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_8ec2f0",
+   "deviation_score": 0.5897386908113998,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/8ec2f0/8ec2f0_08.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 124,
+   "writer": "rj_8ec2f0"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_96131a",
+   "deviation_score": 0.44992921018949267,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/96131a/96131a_16.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 125,
+   "writer": "rj_96131a"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_96131a",
+   "deviation_score": 0.5747905375649711,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/96131a/96131a_08.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 126,
+   "writer": "rj_96131a"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_96131a",
+   "deviation_score": 0.5719943722512487,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/96131a/96131a_09.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 127,
+   "writer": "rj_96131a"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_9ab97e",
+   "deviation_score": 0.5230862356099146,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/9ab97e/9ab97e_08.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 128,
+   "writer": "rj_9ab97e"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_9ab97e",
+   "deviation_score": 0.6043793707895455,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/9ab97e/9ab97e_05.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 129,
+   "writer": "rj_9ab97e"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_9ab97e",
+   "deviation_score": 0.42965884714019437,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/9ab97e/9ab97e_07.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 130,
+   "writer": "rj_9ab97e"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_9d8268",
+   "deviation_score": 0.4372724450780003,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/9d8268/9d8268_05.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 131,
+   "writer": "rj_9d8268"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_9d8268",
+   "deviation_score": 0.4892010802147932,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/9d8268/9d8268_04.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 132,
+   "writer": "rj_9d8268"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_9d8268",
+   "deviation_score": 0.5885258677866215,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/9d8268/9d8268_08.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 133,
+   "writer": "rj_9d8268"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_afcd47",
+   "deviation_score": 0.5568635952931756,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/afcd47/afcd47_09.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 134,
+   "writer": "rj_afcd47"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_afcd47",
+   "deviation_score": 0.44475089990683336,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/afcd47/afcd47_14.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 135,
+   "writer": "rj_afcd47"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_afcd47",
+   "deviation_score": 0.6179048591783258,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/afcd47/afcd47_10.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 136,
+   "writer": "rj_afcd47"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_b17b9d",
+   "deviation_score": 0.5018492193274641,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/b17b9d/b17b9d_06.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 137,
+   "writer": "rj_b17b9d"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_b17b9d",
+   "deviation_score": 0.68998876143346,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/b17b9d/b17b9d_12.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 138,
+   "writer": "rj_b17b9d"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_b17b9d",
+   "deviation_score": 0.6265262951591071,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/b17b9d/b17b9d_18.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 139,
+   "writer": "rj_b17b9d"
+  },
+  {
+   "action": "no_action",
+   "by": "rj_b2f054",
+   "deviation_score": 0.37041322040935604,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/b2f054/b2f054_04.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 140,
+   "writer": "rj_b2f054"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_b2f054",
+   "deviation_score": 0.5094209481206042,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/b2f054/b2f054_10.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 141,
+   "writer": "rj_b2f054"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_b2f054",
+   "deviation_score": 0.4969992754448981,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/b2f054/b2f054_13.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 142,
+   "writer": "rj_b2f054"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_b456c9",
+   "deviation_score": 0.5953825968597776,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/b456c9/b456c9_10.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 143,
+   "writer": "rj_b456c9"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_b456c9",
+   "deviation_score": 0.47115061091639804,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/b456c9/b456c9_09.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 144,
+   "writer": "rj_b456c9"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_b456c9",
+   "deviation_score": 0.44215026732311574,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/b456c9/b456c9_11.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 145,
+   "writer": "rj_b456c9"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_bade61",
+   "deviation_score": 0.6755173724384309,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/bade61/bade61_05.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 146,
+   "writer": "rj_bade61"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_bade61",
+   "deviation_score": 0.5502333525429666,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/bade61/bade61_11.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 147,
+   "writer": "rj_bade61"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_bade61",
+   "deviation_score": 0.5097827270420122,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/bade61/bade61_06.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 148,
+   "writer": "rj_bade61"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_bc588e",
+   "deviation_score": 0.6366698691671296,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/bc588e/bc588e_13.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 149,
+   "writer": "rj_bc588e"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_bc588e",
+   "deviation_score": 0.5714419968157871,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/bc588e/bc588e_12.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 150,
+   "writer": "rj_bc588e"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_bc588e",
+   "deviation_score": 0.512993132324717,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/bc588e/bc588e_08.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 151,
+   "writer": "rj_bc588e"
+  },
+  {
+   "action": "no_action",
+   "by": "rj_c416a5",
+   "deviation_score": 0.37146237769579654,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/c416a5/c416a5_07.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 152,
+   "writer": "rj_c416a5"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_c416a5",
+   "deviation_score": 0.555150308979957,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/c416a5/c416a5_18.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 153,
+   "writer": "rj_c416a5"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_c416a5",
+   "deviation_score": 0.6368332301750904,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/c416a5/c416a5_05.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 154,
+   "writer": "rj_c416a5"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_cfe6f9",
+   "deviation_score": 0.5752143606427853,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/cfe6f9/cfe6f9_13.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 155,
+   "writer": "rj_cfe6f9"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_cfe6f9",
+   "deviation_score": 0.6388480565255729,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/cfe6f9/cfe6f9_06.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 156,
+   "writer": "rj_cfe6f9"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_cfe6f9",
+   "deviation_score": 0.5845039583767295,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/cfe6f9/cfe6f9_14.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 157,
+   "writer": "rj_cfe6f9"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_d0856f",
+   "deviation_score": 0.488311010453753,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/d0856f/d0856f_08.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 158,
+   "writer": "rj_d0856f"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_d0856f",
+   "deviation_score": 0.5182853239576766,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/d0856f/d0856f_11.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 159,
+   "writer": "rj_d0856f"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_d0856f",
+   "deviation_score": 0.527659144702074,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/d0856f/d0856f_13.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 160,
+   "writer": "rj_d0856f"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_d1a692",
+   "deviation_score": 0.53037280115337,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/d1a692/d1a692_11.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 161,
+   "writer": "rj_d1a692"
+  },
+  {
+   "action": "no_action",
+   "by": "rj_d1a692",
+   "deviation_score": 0.39909575206547965,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/d1a692/d1a692_05.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 162,
+   "writer": "rj_d1a692"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_d1a692",
+   "deviation_score": 0.42071810378631297,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/d1a692/d1a692_04.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 163,
+   "writer": "rj_d1a692"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_d50ff5",
+   "deviation_score": 0.49627082710457515,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/d50ff5/d50ff5_04.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 164,
+   "writer": "rj_d50ff5"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_d50ff5",
+   "deviation_score": 0.5043820221492051,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/d50ff5/d50ff5_08.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 165,
+   "writer": "rj_d50ff5"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_d50ff5",
+   "deviation_score": 0.5556517927882538,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/d50ff5/d50ff5_15.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 166,
+   "writer": "rj_d50ff5"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_db3506",
+   "deviation_score": 0.7005053992803173,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/db3506/db3506_08.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 167,
+   "writer": "rj_db3506"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_db3506",
+   "deviation_score": 0.6325529943704551,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/db3506/db3506_07.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 168,
+   "writer": "rj_db3506"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_db3506",
+   "deviation_score": 0.6004244602998834,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/db3506/db3506_05.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 169,
+   "writer": "rj_db3506"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_de8b9e",
+   "deviation_score": 0.5698133060692175,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/de8b9e/de8b9e_05.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 170,
+   "writer": "rj_de8b9e"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_de8b9e",
+   "deviation_score": 0.41663606000132175,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/de8b9e/de8b9e_04.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 171,
+   "writer": "rj_de8b9e"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_de8b9e",
+   "deviation_score": 0.4889566799797654,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/de8b9e/de8b9e_17.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 172,
+   "writer": "rj_de8b9e"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_de9184",
+   "deviation_score": 0.5446059268135679,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/de9184/de9184_13.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 173,
+   "writer": "rj_de9184"
+  },
+  {
+   "action": "no_action",
+   "by": "rj_de9184",
+   "deviation_score": 0.3421068765818679,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/de9184/de9184_06.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 174,
+   "writer": "rj_de9184"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_de9184",
+   "deviation_score": 0.44524245391799894,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/de9184/de9184_05.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 175,
+   "writer": "rj_de9184"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_e7ea00",
+   "deviation_score": 0.5579130452236464,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/e7ea00/e7ea00_13.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 176,
+   "writer": "rj_e7ea00"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_e7ea00",
+   "deviation_score": 0.49418051992467443,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/e7ea00/e7ea00_05.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 177,
+   "writer": "rj_e7ea00"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_e7ea00",
+   "deviation_score": 0.4935427051907161,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/e7ea00/e7ea00_04.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 178,
+   "writer": "rj_e7ea00"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_ed1b70",
+   "deviation_score": 0.48903747411837345,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/ed1b70/ed1b70_14.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 179,
+   "writer": "rj_ed1b70"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_ed1b70",
+   "deviation_score": 0.43706173523125547,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/ed1b70/ed1b70_13.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 180,
+   "writer": "rj_ed1b70"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_ed1b70",
+   "deviation_score": 0.5030646179656313,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/ed1b70/ed1b70_06.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 181,
+   "writer": "rj_ed1b70"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_f0932e",
+   "deviation_score": 0.4386665293298879,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/f0932e/f0932e_06.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 182,
+   "writer": "rj_f0932e"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_f0932e",
+   "deviation_score": 0.44873560372611665,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/f0932e/f0932e_04.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 183,
+   "writer": "rj_f0932e"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_f0932e",
+   "deviation_score": 0.45348020341943995,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/f0932e/f0932e_10.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 184,
+   "writer": "rj_f0932e"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_f730e4",
+   "deviation_score": 0.47664836269623695,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/f730e4/f730e4_12.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 185,
+   "writer": "rj_f730e4"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_f730e4",
+   "deviation_score": 0.5393643799103789,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/f730e4/f730e4_09.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 186,
+   "writer": "rj_f730e4"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_f730e4",
+   "deviation_score": 0.40824597954538216,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/f730e4/f730e4_08.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 187,
+   "writer": "rj_f730e4"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_f787de",
+   "deviation_score": 0.4847421869169721,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/f787de/f787de_17.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 188,
+   "writer": "rj_f787de"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_f787de",
+   "deviation_score": 0.6221236711205812,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/f787de/f787de_11.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 189,
+   "writer": "rj_f787de"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_f787de",
+   "deviation_score": 0.4356472275612686,
+   "kind": "own",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/f787de/f787de_08.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 190,
+   "writer": "rj_f787de"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_5f393f",
+   "deviation_score": 0.47033673975208146,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/5f393f/5f393f_08.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 191,
+   "writer": "rj_00b941"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_bc588e",
+   "deviation_score": 0.6157270910857742,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/bc588e/bc588e_14.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 192,
+   "writer": "rj_00b941"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_de9184",
+   "deviation_score": 0.5740875479707069,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/de9184/de9184_06.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 193,
+   "writer": "rj_00b941"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_ed1b70",
+   "deviation_score": 0.47940100059079205,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/ed1b70/ed1b70_14.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 194,
+   "writer": "rj_0429aa"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_461e6a",
+   "deviation_score": 0.5462470729903911,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/461e6a/461e6a_04.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 195,
+   "writer": "rj_0429aa"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_7e5890",
+   "deviation_score": 0.6681929670951956,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/7e5890/7e5890_09.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 196,
+   "writer": "rj_0429aa"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_16eac2",
+   "deviation_score": 0.5157856336681464,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/16eac2/16eac2_10.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 197,
+   "writer": "rj_071975"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_2c5493",
+   "deviation_score": 0.5273492675928659,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/2c5493/2c5493_05.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 198,
+   "writer": "rj_071975"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_59db82",
+   "deviation_score": 0.5995236080581506,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/59db82/59db82_09.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 199,
+   "writer": "rj_071975"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_58473c",
+   "deviation_score": 0.48846025042495783,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/58473c/58473c_06.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 200,
+   "writer": "rj_0a03f9"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_bc588e",
+   "deviation_score": 0.6539742414960895,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/bc588e/bc588e_11.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 201,
+   "writer": "rj_0a03f9"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_6ec9c0",
+   "deviation_score": 0.6228158302535073,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/6ec9c0/6ec9c0_04.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 202,
+   "writer": "rj_0a03f9"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_8c70d4",
+   "deviation_score": 0.5282295093287748,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/8c70d4/8c70d4_05.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 203,
+   "writer": "rj_0bea01"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_00b941",
+   "deviation_score": 0.6475936334222805,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/00b941/00b941_04.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 204,
+   "writer": "rj_0bea01"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_241e50",
+   "deviation_score": 0.5962562227419834,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/241e50/241e50_04.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 205,
+   "writer": "rj_0bea01"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_1b7827",
+   "deviation_score": 0.5274764505747151,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/1b7827/1b7827_08.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 206,
+   "writer": "rj_1165b4"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_0a03f9",
+   "deviation_score": 0.53503220829953,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/0a03f9/0a03f9_23.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 207,
+   "writer": "rj_1165b4"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_65f633",
+   "deviation_score": 0.5359661009223714,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/65f633/65f633_04.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 208,
+   "writer": "rj_1165b4"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_de8b9e",
+   "deviation_score": 0.5296612205808068,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/de8b9e/de8b9e_08.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 209,
+   "writer": "rj_11dfae"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_7e5890",
+   "deviation_score": 0.48875824068324697,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/7e5890/7e5890_17.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 210,
+   "writer": "rj_11dfae"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_8ec2f0",
+   "deviation_score": 0.6486255977446395,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/8ec2f0/8ec2f0_13.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 211,
+   "writer": "rj_11dfae"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_8ec2f0",
+   "deviation_score": 0.627765756622889,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/8ec2f0/8ec2f0_12.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 212,
+   "writer": "rj_141722"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_70e0c0",
+   "deviation_score": 0.6442157208241701,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/70e0c0/70e0c0_10.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 213,
+   "writer": "rj_141722"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_33f186",
+   "deviation_score": 0.6197933766880888,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/33f186/33f186_04.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 214,
+   "writer": "rj_141722"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_9d8268",
+   "deviation_score": 0.6206390557215589,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/9d8268/9d8268_06.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 215,
+   "writer": "rj_16eac2"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_1b7827",
+   "deviation_score": 0.7178839186014329,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/1b7827/1b7827_04.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 216,
+   "writer": "rj_16eac2"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_1165b4",
+   "deviation_score": 0.670504535182043,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/1165b4/1165b4_08.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 217,
+   "writer": "rj_16eac2"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_435853",
+   "deviation_score": 0.6562726405748324,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/435853/435853_07.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 218,
+   "writer": "rj_185ccf"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_241e50",
+   "deviation_score": 0.6693374211537058,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/241e50/241e50_04.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 219,
+   "writer": "rj_185ccf"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_d1a692",
+   "deviation_score": 0.6791010184035058,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/d1a692/d1a692_05.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 220,
+   "writer": "rj_185ccf"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_4f01e3",
+   "deviation_score": 0.6553102340411222,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/4f01e3/4f01e3_05.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 221,
+   "writer": "rj_1b7827"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_071975",
+   "deviation_score": 0.5877898708262496,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/071975/071975_08.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 222,
+   "writer": "rj_1b7827"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_db3506",
+   "deviation_score": 0.6336705169954334,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/db3506/db3506_06.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 223,
+   "writer": "rj_1b7827"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_7c5ab3",
+   "deviation_score": 0.551542660002429,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/7c5ab3/7c5ab3_15.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 224,
+   "writer": "rj_20a782"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_5f393f",
+   "deviation_score": 0.4998703853959281,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/5f393f/5f393f_08.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 225,
+   "writer": "rj_20a782"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_e7ea00",
+   "deviation_score": 0.4887371443404713,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/e7ea00/e7ea00_13.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 226,
+   "writer": "rj_20a782"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_435853",
+   "deviation_score": 0.6045947389681088,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/435853/435853_07.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 227,
+   "writer": "rj_241e50"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_185ccf",
+   "deviation_score": 0.656908805067677,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/185ccf/185ccf_06.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 228,
+   "writer": "rj_241e50"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_3e44dd",
+   "deviation_score": 0.6541247984557811,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/3e44dd/3e44dd_04.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 229,
+   "writer": "rj_241e50"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_bade61",
+   "deviation_score": 0.6519841208248496,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/bade61/bade61_08.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 230,
+   "writer": "rj_2c5493"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_3e44dd",
+   "deviation_score": 0.6589021027586214,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/3e44dd/3e44dd_04.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 231,
+   "writer": "rj_2c5493"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_6ec9c0",
+   "deviation_score": 0.6941289234415142,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/6ec9c0/6ec9c0_05.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 232,
+   "writer": "rj_2c5493"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_435853",
+   "deviation_score": 0.5045964538163774,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/435853/435853_04.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 233,
+   "writer": "rj_2ce4c4"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_d1a692",
+   "deviation_score": 0.48087127248712297,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/d1a692/d1a692_09.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 234,
+   "writer": "rj_2ce4c4"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_20a782",
+   "deviation_score": 0.5028552950257866,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/20a782/20a782_05.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 235,
+   "writer": "rj_2ce4c4"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_7c5ab3",
+   "deviation_score": 0.6217091054791936,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/7c5ab3/7c5ab3_08.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 236,
+   "writer": "rj_320392"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_de9184",
+   "deviation_score": 0.5331367009394722,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/de9184/de9184_15.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 237,
+   "writer": "rj_320392"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_b456c9",
+   "deviation_score": 0.570209266551954,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/b456c9/b456c9_09.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 238,
+   "writer": "rj_320392"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_3f5fcd",
+   "deviation_score": 0.6160581732174094,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/3f5fcd/3f5fcd_07.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 239,
+   "writer": "rj_33f186"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_f787de",
+   "deviation_score": 0.6363374480256926,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/f787de/f787de_17.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 240,
+   "writer": "rj_33f186"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_76b6bf",
+   "deviation_score": 0.527650955062759,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/76b6bf/76b6bf_10.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 241,
+   "writer": "rj_33f186"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_b2f054",
+   "deviation_score": 0.6775619636600289,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/b2f054/b2f054_12.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 242,
+   "writer": "rj_3b79ad"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_44d761",
+   "deviation_score": 0.6444169094586771,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/44d761/44d761_06.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 243,
+   "writer": "rj_3b79ad"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_d50ff5",
+   "deviation_score": 0.4807286152253583,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/d50ff5/d50ff5_13.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 244,
+   "writer": "rj_3b79ad"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_16eac2",
+   "deviation_score": 0.6483745704002231,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/16eac2/16eac2_10.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 245,
+   "writer": "rj_3e44dd"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_00b941",
+   "deviation_score": 0.5132805770920975,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/00b941/00b941_09.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 246,
+   "writer": "rj_3e44dd"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_320392",
+   "deviation_score": 0.5474866249951271,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/320392/320392_10.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 247,
+   "writer": "rj_3e44dd"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_141722",
+   "deviation_score": 0.6319872103086263,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/141722/141722_04.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 248,
+   "writer": "rj_3f5fcd"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_11dfae",
+   "deviation_score": 0.6706184996084269,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/11dfae/11dfae_14.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 249,
+   "writer": "rj_3f5fcd"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_f730e4",
+   "deviation_score": 0.6418134864384251,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/f730e4/f730e4_11.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 250,
+   "writer": "rj_3f5fcd"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_b17b9d",
+   "deviation_score": 0.6005161982025233,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/b17b9d/b17b9d_09.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 251,
+   "writer": "rj_42609c"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_ed1b70",
+   "deviation_score": 0.6418697833671438,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/ed1b70/ed1b70_12.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 252,
+   "writer": "rj_42609c"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_d0856f",
+   "deviation_score": 0.5540909326749712,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/d0856f/d0856f_05.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 253,
+   "writer": "rj_42609c"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_3e44dd",
+   "deviation_score": 0.5426381927471985,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/3e44dd/3e44dd_09.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 254,
+   "writer": "rj_435853"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_7c5ab3",
+   "deviation_score": 0.6166965436108892,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/7c5ab3/7c5ab3_14.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 255,
+   "writer": "rj_435853"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_9d8268",
+   "deviation_score": 0.609401629406598,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/9d8268/9d8268_07.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 256,
+   "writer": "rj_435853"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_de8b9e",
+   "deviation_score": 0.5821600412047518,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/de8b9e/de8b9e_11.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 257,
+   "writer": "rj_4465e4"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_461e6a",
+   "deviation_score": 0.49099727693820705,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/461e6a/461e6a_12.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 258,
+   "writer": "rj_4465e4"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_f730e4",
+   "deviation_score": 0.6083957144472776,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/f730e4/f730e4_06.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 259,
+   "writer": "rj_4465e4"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_d0856f",
+   "deviation_score": 0.6442120684271991,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/d0856f/d0856f_14.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 260,
+   "writer": "rj_44d761"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_7e5890",
+   "deviation_score": 0.5677735194141019,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/7e5890/7e5890_04.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 261,
+   "writer": "rj_44d761"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_4465e4",
+   "deviation_score": 0.5961024866031243,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/4465e4/4465e4_09.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 262,
+   "writer": "rj_44d761"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_ed1b70",
+   "deviation_score": 0.6400672290418783,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/ed1b70/ed1b70_05.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 263,
+   "writer": "rj_461e6a"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_0429aa",
+   "deviation_score": 0.746226333878087,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/0429aa/0429aa_06.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 264,
+   "writer": "rj_461e6a"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_c416a5",
+   "deviation_score": 0.5474661835361236,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/c416a5/c416a5_08.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 265,
+   "writer": "rj_461e6a"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_00b941",
+   "deviation_score": 0.535329423825205,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/00b941/00b941_17.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 266,
+   "writer": "rj_4f01e3"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_0a03f9",
+   "deviation_score": 0.5368086639709382,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/0a03f9/0a03f9_13.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 267,
+   "writer": "rj_4f01e3"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_bade61",
+   "deviation_score": 0.5057727141655161,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/bade61/bade61_11.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 268,
+   "writer": "rj_4f01e3"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_0429aa",
+   "deviation_score": 0.5681197707712455,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/0429aa/0429aa_12.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 269,
+   "writer": "rj_5157d2"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_3b79ad",
+   "deviation_score": 0.6239961361917022,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/3b79ad/3b79ad_05.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 270,
+   "writer": "rj_5157d2"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_11dfae",
+   "deviation_score": 0.6485977452465365,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/11dfae/11dfae_13.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 271,
+   "writer": "rj_5157d2"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_f787de",
+   "deviation_score": 0.683128511594798,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/f787de/f787de_14.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 272,
+   "writer": "rj_54e4e8"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_44d761",
+   "deviation_score": 0.7346206858965051,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/44d761/44d761_07.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 273,
+   "writer": "rj_54e4e8"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_57d76b",
+   "deviation_score": 0.5405749344334478,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/57d76b/57d76b_09.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 274,
+   "writer": "rj_54e4e8"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_d50ff5",
+   "deviation_score": 0.6238050012930455,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/d50ff5/d50ff5_15.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 275,
+   "writer": "rj_57d76b"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_c416a5",
+   "deviation_score": 0.6307622352338894,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/c416a5/c416a5_15.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 276,
+   "writer": "rj_57d76b"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_11dfae",
+   "deviation_score": 0.6114806636958309,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/11dfae/11dfae_06.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 277,
+   "writer": "rj_57d76b"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_4f01e3",
+   "deviation_score": 0.6673967188745696,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/4f01e3/4f01e3_08.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 278,
+   "writer": "rj_58473c"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_760018",
+   "deviation_score": 0.5485151279815397,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/760018/760018_07.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 279,
+   "writer": "rj_58473c"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_bade61",
+   "deviation_score": 0.5733491698045983,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/bade61/bade61_14.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 280,
+   "writer": "rj_58473c"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_435853",
+   "deviation_score": 0.4628038267497311,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/435853/435853_04.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 281,
+   "writer": "rj_59db82"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_58473c",
+   "deviation_score": 0.5507788526811547,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/58473c/58473c_13.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 282,
+   "writer": "rj_59db82"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_2c5493",
+   "deviation_score": 0.4824599783249102,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/2c5493/2c5493_13.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 283,
+   "writer": "rj_59db82"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_6ec9c0",
+   "deviation_score": 0.5387584035006474,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/6ec9c0/6ec9c0_10.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 284,
+   "writer": "rj_5f393f"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_58473c",
+   "deviation_score": 0.5336923214159537,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/58473c/58473c_06.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 285,
+   "writer": "rj_5f393f"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_b456c9",
+   "deviation_score": 0.5449696469245414,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/b456c9/b456c9_08.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 286,
+   "writer": "rj_5f393f"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_1b7827",
+   "deviation_score": 0.672639694314819,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/1b7827/1b7827_12.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 287,
+   "writer": "rj_65f633"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_7c5ab3",
+   "deviation_score": 0.7446065665560286,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/7c5ab3/7c5ab3_10.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 288,
+   "writer": "rj_65f633"
+  },
+  {
+   "action": "escalate",
+   "by": "rj_16eac2",
+   "deviation_score": 0.771787573278193,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/16eac2/16eac2_08.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 289,
+   "writer": "rj_65f633"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_241e50",
+   "deviation_score": 0.6995155191595258,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/241e50/241e50_09.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 290,
+   "writer": "rj_6ec9c0"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_bc588e",
+   "deviation_score": 0.6129724929917786,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/bc588e/bc588e_08.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 291,
+   "writer": "rj_6ec9c0"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_96131a",
+   "deviation_score": 0.6801347038218556,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/96131a/96131a_09.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 292,
+   "writer": "rj_6ec9c0"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_d0856f",
+   "deviation_score": 0.5440232110531622,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/d0856f/d0856f_06.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 293,
+   "writer": "rj_70e0c0"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_33f186",
+   "deviation_score": 0.5480312577440544,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/33f186/33f186_08.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 294,
+   "writer": "rj_70e0c0"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_ed1b70",
+   "deviation_score": 0.5299213221435926,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/ed1b70/ed1b70_10.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 295,
+   "writer": "rj_70e0c0"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_5157d2",
+   "deviation_score": 0.5960171378832638,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/5157d2/5157d2_09.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 296,
+   "writer": "rj_7383a8"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_8ec2f0",
+   "deviation_score": 0.6321399039069908,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/8ec2f0/8ec2f0_09.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 297,
+   "writer": "rj_7383a8"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_f787de",
+   "deviation_score": 0.6342795545509142,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/f787de/f787de_11.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 298,
+   "writer": "rj_7383a8"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_7c5ab3",
+   "deviation_score": 0.608496301063437,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/7c5ab3/7c5ab3_07.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 299,
+   "writer": "rj_760018"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_8c70d4",
+   "deviation_score": 0.6427136768967593,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/8c70d4/8c70d4_04.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 300,
+   "writer": "rj_760018"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_bc588e",
+   "deviation_score": 0.5794268906196355,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/bc588e/bc588e_04.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 301,
+   "writer": "rj_760018"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_33f186",
+   "deviation_score": 0.606467697846772,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/33f186/33f186_04.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 302,
+   "writer": "rj_76b6bf"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_f730e4",
+   "deviation_score": 0.6791562721907782,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/f730e4/f730e4_09.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 303,
+   "writer": "rj_76b6bf"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_9ab97e",
+   "deviation_score": 0.5387366828747372,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/9ab97e/9ab97e_14.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 304,
+   "writer": "rj_76b6bf"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_65f633",
+   "deviation_score": 0.4573066605794899,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/65f633/65f633_08.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 305,
+   "writer": "rj_7c5ab3"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_071975",
+   "deviation_score": 0.4641787675281938,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/071975/071975_08.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 306,
+   "writer": "rj_7c5ab3"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_d1a692",
+   "deviation_score": 0.5401839814755365,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/d1a692/d1a692_15.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 307,
+   "writer": "rj_7c5ab3"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_70e0c0",
+   "deviation_score": 0.5528487005466338,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/70e0c0/70e0c0_07.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 308,
+   "writer": "rj_7e5890"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_b2f054",
+   "deviation_score": 0.6022426718242049,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/b2f054/b2f054_06.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 309,
+   "writer": "rj_7e5890"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_9ab97e",
+   "deviation_score": 0.6267734951667953,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/9ab97e/9ab97e_06.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 310,
+   "writer": "rj_7e5890"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_54e4e8",
+   "deviation_score": 0.6083998873354538,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/54e4e8/54e4e8_09.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 311,
+   "writer": "rj_81f6d4"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_b17b9d",
+   "deviation_score": 0.6324470887275913,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/b17b9d/b17b9d_09.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 312,
+   "writer": "rj_81f6d4"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_5157d2",
+   "deviation_score": 0.49234392828665624,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/5157d2/5157d2_07.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 313,
+   "writer": "rj_81f6d4"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_d1a692",
+   "deviation_score": 0.6354778177225271,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/d1a692/d1a692_14.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 314,
+   "writer": "rj_8c70d4"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_00b941",
+   "deviation_score": 0.6482204107609603,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/00b941/00b941_18.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 315,
+   "writer": "rj_8c70d4"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_1165b4",
+   "deviation_score": 0.5964190684955998,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/1165b4/1165b4_06.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 316,
+   "writer": "rj_8c70d4"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_3b79ad",
+   "deviation_score": 0.4766830383659497,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/3b79ad/3b79ad_04.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 317,
+   "writer": "rj_8ec2f0"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_7e5890",
+   "deviation_score": 0.5410843968616242,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/7e5890/7e5890_18.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 318,
+   "writer": "rj_8ec2f0"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_70e0c0",
+   "deviation_score": 0.6185917832743891,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/70e0c0/70e0c0_05.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 319,
+   "writer": "rj_8ec2f0"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_8c70d4",
+   "deviation_score": 0.5697549875011576,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/8c70d4/8c70d4_04.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 320,
+   "writer": "rj_96131a"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_bc588e",
+   "deviation_score": 0.5042819948722458,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/bc588e/bc588e_04.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 321,
+   "writer": "rj_96131a"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_7c5ab3",
+   "deviation_score": 0.4939427723281659,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/7c5ab3/7c5ab3_08.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 322,
+   "writer": "rj_96131a"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_7e5890",
+   "deviation_score": 0.5736542043157108,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/7e5890/7e5890_10.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 323,
+   "writer": "rj_9ab97e"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_461e6a",
+   "deviation_score": 0.5793369717752626,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/461e6a/461e6a_08.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 324,
+   "writer": "rj_9ab97e"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_44d761",
+   "deviation_score": 0.5514473646828709,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/44d761/44d761_05.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 325,
+   "writer": "rj_9ab97e"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_b456c9",
+   "deviation_score": 0.6450630990160836,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/b456c9/b456c9_06.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 326,
+   "writer": "rj_9d8268"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_0a03f9",
+   "deviation_score": 0.6845288870811532,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/0a03f9/0a03f9_21.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 327,
+   "writer": "rj_9d8268"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_59db82",
+   "deviation_score": 0.6070181741849742,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/59db82/59db82_08.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 328,
+   "writer": "rj_9d8268"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_bade61",
+   "deviation_score": 0.6008491686654446,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/bade61/bade61_07.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 329,
+   "writer": "rj_afcd47"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_65f633",
+   "deviation_score": 0.43693670255024136,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/65f633/65f633_07.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 330,
+   "writer": "rj_afcd47"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_6ec9c0",
+   "deviation_score": 0.6289217298147609,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/6ec9c0/6ec9c0_06.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 331,
+   "writer": "rj_afcd47"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_7e5890",
+   "deviation_score": 0.6390411377359326,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/7e5890/7e5890_06.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 332,
+   "writer": "rj_b17b9d"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_42609c",
+   "deviation_score": 0.5617770716549209,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/42609c/42609c_12.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 333,
+   "writer": "rj_b17b9d"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_141722",
+   "deviation_score": 0.6960565697678859,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/141722/141722_04.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 334,
+   "writer": "rj_b17b9d"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_3b79ad",
+   "deviation_score": 0.6386862380284651,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/3b79ad/3b79ad_08.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 335,
+   "writer": "rj_b2f054"
+  },
+  {
+   "action": "no_action",
+   "by": "rj_42609c",
+   "deviation_score": 0.3916156661407304,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/42609c/42609c_05.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 336,
+   "writer": "rj_b2f054"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_54e4e8",
+   "deviation_score": 0.48615048684562745,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/54e4e8/54e4e8_06.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 337,
+   "writer": "rj_b2f054"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_760018",
+   "deviation_score": 0.674787233348883,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/760018/760018_08.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 338,
+   "writer": "rj_b456c9"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_2ce4c4",
+   "deviation_score": 0.6708341759619947,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/2ce4c4/2ce4c4_05.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 339,
+   "writer": "rj_b456c9"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_8c70d4",
+   "deviation_score": 0.691130326995302,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/8c70d4/8c70d4_05.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 340,
+   "writer": "rj_b456c9"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_58473c",
+   "deviation_score": 0.6395669603440031,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/58473c/58473c_04.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 341,
+   "writer": "rj_bade61"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_241e50",
+   "deviation_score": 0.6057410023092606,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/241e50/241e50_11.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 342,
+   "writer": "rj_bade61"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_65f633",
+   "deviation_score": 0.6324658330305989,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/65f633/65f633_09.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 343,
+   "writer": "rj_bade61"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_2c5493",
+   "deviation_score": 0.6670313187473195,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/2c5493/2c5493_09.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 344,
+   "writer": "rj_bc588e"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_3e44dd",
+   "deviation_score": 0.7014585001959472,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/3e44dd/3e44dd_08.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 345,
+   "writer": "rj_bc588e"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_afcd47",
+   "deviation_score": 0.6068425071142032,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/afcd47/afcd47_04.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 346,
+   "writer": "rj_bc588e"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_3f5fcd",
+   "deviation_score": 0.46559061986096706,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/3f5fcd/3f5fcd_10.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 347,
+   "writer": "rj_c416a5"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_461e6a",
+   "deviation_score": 0.6263471748854339,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/461e6a/461e6a_08.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 348,
+   "writer": "rj_c416a5"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_70e0c0",
+   "deviation_score": 0.5618948490932907,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/70e0c0/70e0c0_07.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 349,
+   "writer": "rj_c416a5"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_7383a8",
+   "deviation_score": 0.664004140298742,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/7383a8/7383a8_04.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 350,
+   "writer": "rj_cfe6f9"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_de8b9e",
+   "deviation_score": 0.6063731974332002,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/de8b9e/de8b9e_15.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 351,
+   "writer": "rj_cfe6f9"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_33f186",
+   "deviation_score": 0.6407771357213711,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/33f186/33f186_05.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 352,
+   "writer": "rj_cfe6f9"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_de8b9e",
+   "deviation_score": 0.5235405755164406,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/de8b9e/de8b9e_13.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 353,
+   "writer": "rj_d0856f"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_76b6bf",
+   "deviation_score": 0.47907046176327966,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/76b6bf/76b6bf_13.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 354,
+   "writer": "rj_d0856f"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_d50ff5",
+   "deviation_score": 0.5191884128797392,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/d50ff5/d50ff5_15.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 355,
+   "writer": "rj_d0856f"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_241e50",
+   "deviation_score": 0.49294343684596365,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/241e50/241e50_08.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 356,
+   "writer": "rj_d1a692"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_071975",
+   "deviation_score": 0.6243630843217036,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/071975/071975_04.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 357,
+   "writer": "rj_d1a692"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_b456c9",
+   "deviation_score": 0.5691681411435733,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/b456c9/b456c9_09.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 358,
+   "writer": "rj_d1a692"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_5157d2",
+   "deviation_score": 0.528144511585508,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/5157d2/5157d2_05.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 359,
+   "writer": "rj_d50ff5"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_9ab97e",
+   "deviation_score": 0.4078800085463475,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/9ab97e/9ab97e_11.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 360,
+   "writer": "rj_d50ff5"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_57d76b",
+   "deviation_score": 0.5019633933280241,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/57d76b/57d76b_09.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 361,
+   "writer": "rj_d50ff5"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_1165b4",
+   "deviation_score": 0.6850100005617902,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/1165b4/1165b4_08.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 362,
+   "writer": "rj_db3506"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_7c5ab3",
+   "deviation_score": 0.6455256263326365,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/7c5ab3/7c5ab3_11.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 363,
+   "writer": "rj_db3506"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_760018",
+   "deviation_score": 0.4769774159826783,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/760018/760018_07.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 364,
+   "writer": "rj_db3506"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_b2f054",
+   "deviation_score": 0.5626584284204446,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/b2f054/b2f054_05.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 365,
+   "writer": "rj_de8b9e"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_42609c",
+   "deviation_score": 0.5566541094390991,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/42609c/42609c_09.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 366,
+   "writer": "rj_de8b9e"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_7e5890",
+   "deviation_score": 0.48566734405062306,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/7e5890/7e5890_12.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 367,
+   "writer": "rj_de8b9e"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_db3506",
+   "deviation_score": 0.5616195980864325,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/db3506/db3506_08.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 368,
+   "writer": "rj_de9184"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_7c5ab3",
+   "deviation_score": 0.6622886185133257,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/7c5ab3/7c5ab3_09.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 369,
+   "writer": "rj_de9184"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_59db82",
+   "deviation_score": 0.6487149531401671,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/59db82/59db82_11.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 370,
+   "writer": "rj_de9184"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_5f393f",
+   "deviation_score": 0.5852637891475818,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/5f393f/5f393f_04.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 371,
+   "writer": "rj_e7ea00"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_20a782",
+   "deviation_score": 0.6714436132144533,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/20a782/20a782_07.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 372,
+   "writer": "rj_e7ea00"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_1165b4",
+   "deviation_score": 0.5971704837772701,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/1165b4/1165b4_11.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 373,
+   "writer": "rj_e7ea00"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_3b79ad",
+   "deviation_score": 0.5935900415433014,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/3b79ad/3b79ad_07.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 374,
+   "writer": "rj_ed1b70"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_70e0c0",
+   "deviation_score": 0.596014984529199,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/70e0c0/70e0c0_12.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 375,
+   "writer": "rj_ed1b70"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_b17b9d",
+   "deviation_score": 0.5818711448545196,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/b17b9d/b17b9d_21.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 376,
+   "writer": "rj_ed1b70"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_2c5493",
+   "deviation_score": 0.6174522295844264,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/2c5493/2c5493_14.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 377,
+   "writer": "rj_f0932e"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_185ccf",
+   "deviation_score": 0.7321452340719102,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/185ccf/185ccf_06.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 378,
+   "writer": "rj_f0932e"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_00b941",
+   "deviation_score": 0.6830325178258911,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/00b941/00b941_08.txt",
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "trial": 379,
+   "writer": "rj_f0932e"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_7383a8",
+   "deviation_score": 0.5552773440149126,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/7383a8/7383a8_05.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 380,
+   "writer": "rj_f730e4"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_3b79ad",
+   "deviation_score": 0.48566141218391573,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/3b79ad/3b79ad_04.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 381,
+   "writer": "rj_f730e4"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_70e0c0",
+   "deviation_score": 0.5864137033891624,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/70e0c0/70e0c0_12.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 382,
+   "writer": "rj_f730e4"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_81f6d4",
+   "deviation_score": 0.6200947612758642,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/81f6d4/81f6d4_05.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 383,
+   "writer": "rj_f787de"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "rj_57d76b",
+   "deviation_score": 0.6400198089771476,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/57d76b/57d76b_13.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 384,
+   "writer": "rj_f787de"
+  },
+  {
+   "action": "monitor",
+   "by": "rj_42609c",
+   "deviation_score": 0.5703230192201938,
+   "kind": "other",
+   "paper": "validation/adversarial/corpus/riddell_juola/baselines/42609c/42609c_14.txt",
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "trial": 385,
+   "writer": "rj_f787de"
+  },
+  {
+   "action": "monitor",
+   "by": "seminary_06",
+   "deviation_score": 0.4340413254463016,
+   "kind": "own",
+   "paper": "validation/corpus/seminary_06_008.txt",
+   "pool": "theology",
+   "split": "derivation",
+   "trial": 386,
+   "writer": "seminary_06"
+  },
+  {
+   "action": "monitor",
+   "by": "seminary_06",
+   "deviation_score": 0.5625564783665054,
+   "kind": "own",
+   "paper": "validation/corpus/seminary_06_009.txt",
+   "pool": "theology",
+   "split": "derivation",
+   "trial": 387,
+   "writer": "seminary_06"
+  },
+  {
+   "action": "monitor",
+   "by": "seminary_06",
+   "deviation_score": 0.49912869045448893,
+   "kind": "own",
+   "paper": "validation/corpus/seminary_06_007.txt",
+   "pool": "theology",
+   "split": "derivation",
+   "trial": 388,
+   "writer": "seminary_06"
+  },
+  {
+   "action": "monitor",
+   "by": "seminary_07",
+   "deviation_score": 0.5407494973797357,
+   "kind": "own",
+   "paper": "validation/corpus/seminary_07_004.txt",
+   "pool": "theology",
+   "split": "holdout",
+   "trial": 389,
+   "writer": "seminary_07"
+  },
+  {
+   "action": "monitor",
+   "by": "seminary_07",
+   "deviation_score": 0.5746946534410606,
+   "kind": "own",
+   "paper": "validation/corpus/seminary_07_010.txt",
+   "pool": "theology",
+   "split": "holdout",
+   "trial": 390,
+   "writer": "seminary_07"
+  },
+  {
+   "action": "monitor",
+   "by": "seminary_07",
+   "deviation_score": 0.5557395893751877,
+   "kind": "own",
+   "paper": "validation/corpus/seminary_07_020.txt",
+   "pool": "theology",
+   "split": "holdout",
+   "trial": 391,
+   "writer": "seminary_07"
+  },
+  {
+   "action": "monitor",
+   "by": "seminary_08",
+   "deviation_score": 0.5558254775982105,
+   "kind": "own",
+   "paper": "validation/corpus/seminary_08_006.txt",
+   "pool": "theology",
+   "split": "derivation",
+   "trial": 392,
+   "writer": "seminary_08"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "seminary_08",
+   "deviation_score": 0.6935712370034948,
+   "kind": "own",
+   "paper": "validation/corpus/seminary_08_020.txt",
+   "pool": "theology",
+   "split": "derivation",
+   "trial": 393,
+   "writer": "seminary_08"
+  },
+  {
+   "action": "monitor",
+   "by": "seminary_08",
+   "deviation_score": 0.5921629191331522,
+   "kind": "own",
+   "paper": "validation/corpus/seminary_08_022.txt",
+   "pool": "theology",
+   "split": "derivation",
+   "trial": 394,
+   "writer": "seminary_08"
+  },
+  {
+   "action": "monitor",
+   "by": "seminary_09",
+   "deviation_score": 0.46652672184480337,
+   "kind": "own",
+   "paper": "validation/corpus/seminary_09_014.txt",
+   "pool": "theology",
+   "split": "derivation",
+   "trial": 395,
+   "writer": "seminary_09"
+  },
+  {
+   "action": "monitor",
+   "by": "seminary_09",
+   "deviation_score": 0.5583987409556059,
+   "kind": "own",
+   "paper": "validation/corpus/seminary_09_012.txt",
+   "pool": "theology",
+   "split": "derivation",
+   "trial": 396,
+   "writer": "seminary_09"
+  },
+  {
+   "action": "monitor",
+   "by": "seminary_09",
+   "deviation_score": 0.5022523666591082,
+   "kind": "own",
+   "paper": "validation/corpus/seminary_09_015.txt",
+   "pool": "theology",
+   "split": "derivation",
+   "trial": 397,
+   "writer": "seminary_09"
+  },
+  {
+   "action": "monitor",
+   "by": "seminary_10",
+   "deviation_score": 0.5430225029369588,
+   "kind": "own",
+   "paper": "validation/corpus/seminary_10_014.txt",
+   "pool": "theology",
+   "split": "holdout",
+   "trial": 398,
+   "writer": "seminary_10"
+  },
+  {
+   "action": "monitor",
+   "by": "seminary_10",
+   "deviation_score": 0.48350686291815786,
+   "kind": "own",
+   "paper": "validation/corpus/seminary_10_009.txt",
+   "pool": "theology",
+   "split": "holdout",
+   "trial": 399,
+   "writer": "seminary_10"
+  },
+  {
+   "action": "monitor",
+   "by": "seminary_10",
+   "deviation_score": 0.5118414829973736,
+   "kind": "own",
+   "paper": "validation/corpus/seminary_10_007.txt",
+   "pool": "theology",
+   "split": "holdout",
+   "trial": 400,
+   "writer": "seminary_10"
+  },
+  {
+   "action": "monitor",
+   "by": "seminary_11",
+   "deviation_score": 0.5429717400939496,
+   "kind": "own",
+   "paper": "validation/corpus/seminary_11_005.txt",
+   "pool": "theology",
+   "split": "derivation",
+   "trial": 401,
+   "writer": "seminary_11"
+  },
+  {
+   "action": "no_action",
+   "by": "seminary_11",
+   "deviation_score": 0.38683218680475484,
+   "kind": "own",
+   "paper": "validation/corpus/seminary_11_009.txt",
+   "pool": "theology",
+   "split": "derivation",
+   "trial": 402,
+   "writer": "seminary_11"
+  },
+  {
+   "action": "monitor",
+   "by": "seminary_11",
+   "deviation_score": 0.4281857421435229,
+   "kind": "own",
+   "paper": "validation/corpus/seminary_11_006.txt",
+   "pool": "theology",
+   "split": "derivation",
+   "trial": 403,
+   "writer": "seminary_11"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "seminary_11",
+   "deviation_score": 0.6705177344683881,
+   "kind": "other",
+   "paper": "validation/corpus/seminary_11_005.txt",
+   "pool": "theology",
+   "split": "derivation",
+   "trial": 404,
+   "writer": "seminary_06"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "seminary_08",
+   "deviation_score": 0.6186361149146534,
+   "kind": "other",
+   "paper": "validation/corpus/seminary_08_007.txt",
+   "pool": "theology",
+   "split": "derivation",
+   "trial": 405,
+   "writer": "seminary_06"
+  },
+  {
+   "action": "monitor",
+   "by": "seminary_09",
+   "deviation_score": 0.5980892481134417,
+   "kind": "other",
+   "paper": "validation/corpus/seminary_09_016.txt",
+   "pool": "theology",
+   "split": "derivation",
+   "trial": 406,
+   "writer": "seminary_06"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "ai_claude",
+   "deviation_score": 0.7355265847225603,
+   "kind": "ai",
+   "paper": "validation/corpus/ai_004.txt",
+   "pool": "theology",
+   "split": "derivation",
+   "trial": 407,
+   "writer": "seminary_06"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "ai_claude",
+   "deviation_score": 0.7004719400887741,
+   "kind": "ai",
+   "paper": "validation/corpus/ai_007.txt",
+   "pool": "theology",
+   "split": "derivation",
+   "trial": 408,
+   "writer": "seminary_06"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "ai_claude",
+   "deviation_score": 0.7278387297010075,
+   "kind": "ai",
+   "paper": "validation/corpus/ai_010.txt",
+   "pool": "theology",
+   "split": "derivation",
+   "trial": 409,
+   "writer": "seminary_06"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "ai_claude",
+   "deviation_score": 0.7335206981777208,
+   "kind": "ai",
+   "paper": "validation/corpus/ai_008.txt",
+   "pool": "theology",
+   "split": "derivation",
+   "trial": 410,
+   "writer": "seminary_06"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "ai_claude",
+   "deviation_score": 0.7172205516060988,
+   "kind": "ai",
+   "paper": "validation/corpus/ai_009.txt",
+   "pool": "theology",
+   "split": "derivation",
+   "trial": 411,
+   "writer": "seminary_06"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "ai_claude",
+   "deviation_score": 0.7491011065650356,
+   "kind": "ai",
+   "paper": "validation/corpus/ai_003.txt",
+   "pool": "theology",
+   "split": "derivation",
+   "trial": 412,
+   "writer": "seminary_06"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "ai_claude",
+   "deviation_score": 0.7349051277258719,
+   "kind": "ai",
+   "paper": "validation/corpus/ai_002.txt",
+   "pool": "theology",
+   "split": "derivation",
+   "trial": 413,
+   "writer": "seminary_06"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "ai_claude",
+   "deviation_score": 0.7203620943950656,
+   "kind": "ai",
+   "paper": "validation/corpus/ai_005.txt",
+   "pool": "theology",
+   "split": "derivation",
+   "trial": 414,
+   "writer": "seminary_06"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "ai_claude",
+   "deviation_score": 0.7429178206394991,
+   "kind": "ai",
+   "paper": "validation/corpus/ai_001.txt",
+   "pool": "theology",
+   "split": "derivation",
+   "trial": 415,
+   "writer": "seminary_06"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "ai_claude",
+   "deviation_score": 0.7175057698856994,
+   "kind": "ai",
+   "paper": "validation/corpus/ai_006.txt",
+   "pool": "theology",
+   "split": "derivation",
+   "trial": 416,
+   "writer": "seminary_06"
+  },
+  {
+   "action": "monitor",
+   "by": "seminary_10",
+   "deviation_score": 0.5780093387538427,
+   "kind": "other",
+   "paper": "validation/corpus/seminary_10_015.txt",
+   "pool": "theology",
+   "split": "holdout",
+   "trial": 417,
+   "writer": "seminary_07"
+  },
+  {
+   "action": "monitor",
+   "by": "seminary_10",
+   "deviation_score": 0.575289778911383,
+   "kind": "other",
+   "paper": "validation/corpus/seminary_10_007.txt",
+   "pool": "theology",
+   "split": "holdout",
+   "trial": 418,
+   "writer": "seminary_07"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "seminary_10",
+   "deviation_score": 0.629965608684328,
+   "kind": "other",
+   "paper": "validation/corpus/seminary_10_011.txt",
+   "pool": "theology",
+   "split": "holdout",
+   "trial": 419,
+   "writer": "seminary_07"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "ai_claude",
+   "deviation_score": 0.7168845592107255,
+   "kind": "ai",
+   "paper": "validation/corpus/ai_016.txt",
+   "pool": "theology",
+   "split": "holdout",
+   "trial": 420,
+   "writer": "seminary_07"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "ai_claude",
+   "deviation_score": 0.7074584082174687,
+   "kind": "ai",
+   "paper": "validation/corpus/ai_013.txt",
+   "pool": "theology",
+   "split": "holdout",
+   "trial": 421,
+   "writer": "seminary_07"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "ai_claude",
+   "deviation_score": 0.7097027043830604,
+   "kind": "ai",
+   "paper": "validation/corpus/ai_014.txt",
+   "pool": "theology",
+   "split": "holdout",
+   "trial": 422,
+   "writer": "seminary_07"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "ai_claude",
+   "deviation_score": 0.6583499232985919,
+   "kind": "ai",
+   "paper": "validation/corpus/ai_018.txt",
+   "pool": "theology",
+   "split": "holdout",
+   "trial": 423,
+   "writer": "seminary_07"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "ai_claude",
+   "deviation_score": 0.6603921471344323,
+   "kind": "ai",
+   "paper": "validation/corpus/ai_011.txt",
+   "pool": "theology",
+   "split": "holdout",
+   "trial": 424,
+   "writer": "seminary_07"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "ai_claude",
+   "deviation_score": 0.6813834409686498,
+   "kind": "ai",
+   "paper": "validation/corpus/ai_015.txt",
+   "pool": "theology",
+   "split": "holdout",
+   "trial": 425,
+   "writer": "seminary_07"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "ai_claude",
+   "deviation_score": 0.6907669085143543,
+   "kind": "ai",
+   "paper": "validation/corpus/ai_017.txt",
+   "pool": "theology",
+   "split": "holdout",
+   "trial": 426,
+   "writer": "seminary_07"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "ai_claude",
+   "deviation_score": 0.6910892800511598,
+   "kind": "ai",
+   "paper": "validation/corpus/ai_012.txt",
+   "pool": "theology",
+   "split": "holdout",
+   "trial": 427,
+   "writer": "seminary_07"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "ai_claude",
+   "deviation_score": 0.6492729203292605,
+   "kind": "ai",
+   "paper": "validation/corpus/ai_019.txt",
+   "pool": "theology",
+   "split": "holdout",
+   "trial": 428,
+   "writer": "seminary_07"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "ai_claude",
+   "deviation_score": 0.6896814720261057,
+   "kind": "ai",
+   "paper": "validation/corpus/ai_020.txt",
+   "pool": "theology",
+   "split": "holdout",
+   "trial": 429,
+   "writer": "seminary_07"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "seminary_06",
+   "deviation_score": 0.667980626498703,
+   "kind": "other",
+   "paper": "validation/corpus/seminary_06_005.txt",
+   "pool": "theology",
+   "split": "derivation",
+   "trial": 430,
+   "writer": "seminary_08"
+  },
+  {
+   "action": "monitor",
+   "by": "seminary_09",
+   "deviation_score": 0.570309809694845,
+   "kind": "other",
+   "paper": "validation/corpus/seminary_09_012.txt",
+   "pool": "theology",
+   "split": "derivation",
+   "trial": 431,
+   "writer": "seminary_08"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "seminary_11",
+   "deviation_score": 0.6354057466505217,
+   "kind": "other",
+   "paper": "validation/corpus/seminary_11_014.txt",
+   "pool": "theology",
+   "split": "derivation",
+   "trial": 432,
+   "writer": "seminary_08"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "ai_claude",
+   "deviation_score": 0.7033178789107892,
+   "kind": "ai",
+   "paper": "validation/corpus/ai_008.txt",
+   "pool": "theology",
+   "split": "derivation",
+   "trial": 433,
+   "writer": "seminary_08"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "ai_claude",
+   "deviation_score": 0.698215203048666,
+   "kind": "ai",
+   "paper": "validation/corpus/ai_002.txt",
+   "pool": "theology",
+   "split": "derivation",
+   "trial": 434,
+   "writer": "seminary_08"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "ai_claude",
+   "deviation_score": 0.6711601436370739,
+   "kind": "ai",
+   "paper": "validation/corpus/ai_005.txt",
+   "pool": "theology",
+   "split": "derivation",
+   "trial": 435,
+   "writer": "seminary_08"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "ai_claude",
+   "deviation_score": 0.6598273503580153,
+   "kind": "ai",
+   "paper": "validation/corpus/ai_010.txt",
+   "pool": "theology",
+   "split": "derivation",
+   "trial": 436,
+   "writer": "seminary_08"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "ai_claude",
+   "deviation_score": 0.7417858169303354,
+   "kind": "ai",
+   "paper": "validation/corpus/ai_001.txt",
+   "pool": "theology",
+   "split": "derivation",
+   "trial": 437,
+   "writer": "seminary_08"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "ai_claude",
+   "deviation_score": 0.7348789331752047,
+   "kind": "ai",
+   "paper": "validation/corpus/ai_004.txt",
+   "pool": "theology",
+   "split": "derivation",
+   "trial": 438,
+   "writer": "seminary_08"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "ai_claude",
+   "deviation_score": 0.690229400484088,
+   "kind": "ai",
+   "paper": "validation/corpus/ai_007.txt",
+   "pool": "theology",
+   "split": "derivation",
+   "trial": 439,
+   "writer": "seminary_08"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "ai_claude",
+   "deviation_score": 0.6788930589119843,
+   "kind": "ai",
+   "paper": "validation/corpus/ai_009.txt",
+   "pool": "theology",
+   "split": "derivation",
+   "trial": 440,
+   "writer": "seminary_08"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "ai_claude",
+   "deviation_score": 0.7330499915018909,
+   "kind": "ai",
+   "paper": "validation/corpus/ai_003.txt",
+   "pool": "theology",
+   "split": "derivation",
+   "trial": 441,
+   "writer": "seminary_08"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "ai_claude",
+   "deviation_score": 0.6911444747645709,
+   "kind": "ai",
+   "paper": "validation/corpus/ai_006.txt",
+   "pool": "theology",
+   "split": "derivation",
+   "trial": 442,
+   "writer": "seminary_08"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "seminary_08",
+   "deviation_score": 0.6244244140724986,
+   "kind": "other",
+   "paper": "validation/corpus/seminary_08_016.txt",
+   "pool": "theology",
+   "split": "derivation",
+   "trial": 443,
+   "writer": "seminary_09"
+  },
+  {
+   "action": "monitor",
+   "by": "seminary_06",
+   "deviation_score": 0.5905457734530098,
+   "kind": "other",
+   "paper": "validation/corpus/seminary_06_018.txt",
+   "pool": "theology",
+   "split": "derivation",
+   "trial": 444,
+   "writer": "seminary_09"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "seminary_11",
+   "deviation_score": 0.6236177729068687,
+   "kind": "other",
+   "paper": "validation/corpus/seminary_11_014.txt",
+   "pool": "theology",
+   "split": "derivation",
+   "trial": 445,
+   "writer": "seminary_09"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "ai_claude",
+   "deviation_score": 0.700003947398017,
+   "kind": "ai",
+   "paper": "validation/corpus/ai_010.txt",
+   "pool": "theology",
+   "split": "derivation",
+   "trial": 446,
+   "writer": "seminary_09"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "ai_claude",
+   "deviation_score": 0.7227346492521435,
+   "kind": "ai",
+   "paper": "validation/corpus/ai_003.txt",
+   "pool": "theology",
+   "split": "derivation",
+   "trial": 447,
+   "writer": "seminary_09"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "ai_claude",
+   "deviation_score": 0.7218846717632988,
+   "kind": "ai",
+   "paper": "validation/corpus/ai_008.txt",
+   "pool": "theology",
+   "split": "derivation",
+   "trial": 448,
+   "writer": "seminary_09"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "ai_claude",
+   "deviation_score": 0.7094258121926018,
+   "kind": "ai",
+   "paper": "validation/corpus/ai_007.txt",
+   "pool": "theology",
+   "split": "derivation",
+   "trial": 449,
+   "writer": "seminary_09"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "ai_claude",
+   "deviation_score": 0.7354471231883435,
+   "kind": "ai",
+   "paper": "validation/corpus/ai_002.txt",
+   "pool": "theology",
+   "split": "derivation",
+   "trial": 450,
+   "writer": "seminary_09"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "ai_claude",
+   "deviation_score": 0.7154498993668595,
+   "kind": "ai",
+   "paper": "validation/corpus/ai_004.txt",
+   "pool": "theology",
+   "split": "derivation",
+   "trial": 451,
+   "writer": "seminary_09"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "ai_claude",
+   "deviation_score": 0.7076337160851836,
+   "kind": "ai",
+   "paper": "validation/corpus/ai_009.txt",
+   "pool": "theology",
+   "split": "derivation",
+   "trial": 452,
+   "writer": "seminary_09"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "ai_claude",
+   "deviation_score": 0.740385199850349,
+   "kind": "ai",
+   "paper": "validation/corpus/ai_001.txt",
+   "pool": "theology",
+   "split": "derivation",
+   "trial": 453,
+   "writer": "seminary_09"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "ai_claude",
+   "deviation_score": 0.716969277199499,
+   "kind": "ai",
+   "paper": "validation/corpus/ai_006.txt",
+   "pool": "theology",
+   "split": "derivation",
+   "trial": 454,
+   "writer": "seminary_09"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "ai_claude",
+   "deviation_score": 0.7093694398213514,
+   "kind": "ai",
+   "paper": "validation/corpus/ai_005.txt",
+   "pool": "theology",
+   "split": "derivation",
+   "trial": 455,
+   "writer": "seminary_09"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "seminary_07",
+   "deviation_score": 0.6047320152125993,
+   "kind": "other",
+   "paper": "validation/corpus/seminary_07_018.txt",
+   "pool": "theology",
+   "split": "holdout",
+   "trial": 456,
+   "writer": "seminary_10"
+  },
+  {
+   "action": "monitor",
+   "by": "seminary_07",
+   "deviation_score": 0.5838009689230961,
+   "kind": "other",
+   "paper": "validation/corpus/seminary_07_014.txt",
+   "pool": "theology",
+   "split": "holdout",
+   "trial": 457,
+   "writer": "seminary_10"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "seminary_07",
+   "deviation_score": 0.6241772330514508,
+   "kind": "other",
+   "paper": "validation/corpus/seminary_07_006.txt",
+   "pool": "theology",
+   "split": "holdout",
+   "trial": 458,
+   "writer": "seminary_10"
+  },
+  {
+   "action": "escalate",
+   "by": "ai_claude",
+   "deviation_score": 0.7657696078743772,
+   "kind": "ai",
+   "paper": "validation/corpus/ai_016.txt",
+   "pool": "theology",
+   "split": "holdout",
+   "trial": 459,
+   "writer": "seminary_10"
+  },
+  {
+   "action": "escalate",
+   "by": "ai_claude",
+   "deviation_score": 0.7557884760564402,
+   "kind": "ai",
+   "paper": "validation/corpus/ai_019.txt",
+   "pool": "theology",
+   "split": "holdout",
+   "trial": 460,
+   "writer": "seminary_10"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "ai_claude",
+   "deviation_score": 0.7413040680003021,
+   "kind": "ai",
+   "paper": "validation/corpus/ai_012.txt",
+   "pool": "theology",
+   "split": "holdout",
+   "trial": 461,
+   "writer": "seminary_10"
+  },
+  {
+   "action": "escalate",
+   "by": "ai_claude",
+   "deviation_score": 0.7684675821438114,
+   "kind": "ai",
+   "paper": "validation/corpus/ai_015.txt",
+   "pool": "theology",
+   "split": "holdout",
+   "trial": 462,
+   "writer": "seminary_10"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "ai_claude",
+   "deviation_score": 0.7449532900625799,
+   "kind": "ai",
+   "paper": "validation/corpus/ai_018.txt",
+   "pool": "theology",
+   "split": "holdout",
+   "trial": 463,
+   "writer": "seminary_10"
+  },
+  {
+   "action": "escalate",
+   "by": "ai_claude",
+   "deviation_score": 0.7570422705373886,
+   "kind": "ai",
+   "paper": "validation/corpus/ai_017.txt",
+   "pool": "theology",
+   "split": "holdout",
+   "trial": 464,
+   "writer": "seminary_10"
+  },
+  {
+   "action": "escalate",
+   "by": "ai_claude",
+   "deviation_score": 0.7556617709599676,
+   "kind": "ai",
+   "paper": "validation/corpus/ai_020.txt",
+   "pool": "theology",
+   "split": "holdout",
+   "trial": 465,
+   "writer": "seminary_10"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "ai_claude",
+   "deviation_score": 0.7493168682266349,
+   "kind": "ai",
+   "paper": "validation/corpus/ai_013.txt",
+   "pool": "theology",
+   "split": "holdout",
+   "trial": 466,
+   "writer": "seminary_10"
+  },
+  {
+   "action": "escalate",
+   "by": "ai_claude",
+   "deviation_score": 0.7520865046936219,
+   "kind": "ai",
+   "paper": "validation/corpus/ai_014.txt",
+   "pool": "theology",
+   "split": "holdout",
+   "trial": 467,
+   "writer": "seminary_10"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "ai_claude",
+   "deviation_score": 0.7483983797532102,
+   "kind": "ai",
+   "paper": "validation/corpus/ai_011.txt",
+   "pool": "theology",
+   "split": "holdout",
+   "trial": 468,
+   "writer": "seminary_10"
+  },
+  {
+   "action": "monitor",
+   "by": "seminary_09",
+   "deviation_score": 0.5595424688852836,
+   "kind": "other",
+   "paper": "validation/corpus/seminary_09_007.txt",
+   "pool": "theology",
+   "split": "derivation",
+   "trial": 469,
+   "writer": "seminary_11"
+  },
+  {
+   "action": "monitor",
+   "by": "seminary_06",
+   "deviation_score": 0.5227286420315959,
+   "kind": "other",
+   "paper": "validation/corpus/seminary_06_016.txt",
+   "pool": "theology",
+   "split": "derivation",
+   "trial": 470,
+   "writer": "seminary_11"
+  },
+  {
+   "action": "monitor",
+   "by": "seminary_08",
+   "deviation_score": 0.426709783430518,
+   "kind": "other",
+   "paper": "validation/corpus/seminary_08_004.txt",
+   "pool": "theology",
+   "split": "derivation",
+   "trial": 471,
+   "writer": "seminary_11"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "ai_claude",
+   "deviation_score": 0.6774947424967862,
+   "kind": "ai",
+   "paper": "validation/corpus/ai_003.txt",
+   "pool": "theology",
+   "split": "derivation",
+   "trial": 472,
+   "writer": "seminary_11"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "ai_claude",
+   "deviation_score": 0.7150687024567929,
+   "kind": "ai",
+   "paper": "validation/corpus/ai_001.txt",
+   "pool": "theology",
+   "split": "derivation",
+   "trial": 473,
+   "writer": "seminary_11"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "ai_claude",
+   "deviation_score": 0.6772015365363401,
+   "kind": "ai",
+   "paper": "validation/corpus/ai_002.txt",
+   "pool": "theology",
+   "split": "derivation",
+   "trial": 474,
+   "writer": "seminary_11"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "ai_claude",
+   "deviation_score": 0.6480922345779171,
+   "kind": "ai",
+   "paper": "validation/corpus/ai_010.txt",
+   "pool": "theology",
+   "split": "derivation",
+   "trial": 475,
+   "writer": "seminary_11"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "ai_claude",
+   "deviation_score": 0.6538786015466077,
+   "kind": "ai",
+   "paper": "validation/corpus/ai_009.txt",
+   "pool": "theology",
+   "split": "derivation",
+   "trial": 476,
+   "writer": "seminary_11"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "ai_claude",
+   "deviation_score": 0.6651641033808997,
+   "kind": "ai",
+   "paper": "validation/corpus/ai_008.txt",
+   "pool": "theology",
+   "split": "derivation",
+   "trial": 477,
+   "writer": "seminary_11"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "ai_claude",
+   "deviation_score": 0.6682874229684889,
+   "kind": "ai",
+   "paper": "validation/corpus/ai_004.txt",
+   "pool": "theology",
+   "split": "derivation",
+   "trial": 478,
+   "writer": "seminary_11"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "ai_claude",
+   "deviation_score": 0.6369375908909097,
+   "kind": "ai",
+   "paper": "validation/corpus/ai_007.txt",
+   "pool": "theology",
+   "split": "derivation",
+   "trial": 479,
+   "writer": "seminary_11"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "ai_claude",
+   "deviation_score": 0.6664408104927608,
+   "kind": "ai",
+   "paper": "validation/corpus/ai_006.txt",
+   "pool": "theology",
+   "split": "derivation",
+   "trial": 480,
+   "writer": "seminary_11"
+  },
+  {
+   "action": "schedule_conversation",
+   "by": "ai_claude",
+   "deviation_score": 0.6555979883956282,
+   "kind": "ai",
+   "paper": "validation/corpus/ai_005.txt",
+   "pool": "theology",
+   "split": "derivation",
+   "trial": 481,
+   "writer": "seminary_11"
+  }
+ ],
+ "schema": 1,
+ "student_writing": false,
+ "verdict": "fail"
+}

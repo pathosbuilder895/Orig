@@ -1251,6 +1251,16 @@ class BandRateOut(BaseModel):
     date: str
 
 
+class ThinBaselineOut(BaseModel):
+    """How firm a comparison against this many past papers is
+    (BASELINE_INTERVALS=on; ``evidence.thin_baseline_block``). Staff only."""
+
+    papers: int
+    thin: bool
+    expected_outside_by_chance: int
+    note: str
+
+
 class PreliminaryScoreOut(BaseModel):
     """Optional preliminary score (ADR-013). Staff and teachers only, never a
     student session; null unless PRELIMINARY_SCORE_ENABLED=1. Built only from
@@ -1267,6 +1277,20 @@ class PreliminaryScoreOut(BaseModel):
     habits_compared: int | None = None
     band_rate: BandRateOut | None = None
     band_rate_status: BandRateStatusOut | None = None
+    # BASELINE_INTERVALS=on only: the counts above were read against 90%
+    # prediction intervals ("interval"), and how firm a baseline of this many
+    # papers is. Left out of the JSON entirely when absent, so with the switch
+    # off the response is byte-identical.
+    range_rule: str | None = Field(default=None, exclude_if=lambda v: v is None)
+    thin_baseline: ThinBaselineOut | None = Field(default=None, exclude_if=lambda v: v is None)
+    # The three-way reading (original/evidence.py reading_verdict): consistent,
+    # inconclusive or different, its words, one plain sentence why, and the
+    # habits far outside the past range (furthest first). Display only: never
+    # changes the score or the recommended action.
+    verdict: str = "inconclusive"
+    verdict_words: str = ""
+    verdict_reason: str = ""
+    far_habits: list[str] = []
 
 
 class RuleDObservationOut(BaseModel):
@@ -1416,6 +1440,30 @@ class Layer7OutputResponse(BaseModel):
     length_match_pieces: int | None = None
     length_match_deviation_preview: float | None = None
     length_match_action_preview: str | None = None
+    # Habit weights (HABIT_WEIGHTS) audit trail + shadow preview. Left out of
+    # the JSON unless set, so a flag-off response is byte-identical.
+    # habit_reference is staff-only: the score route clears it for a student
+    # session. Report-only; never influences `recommendation`.
+    habit_weights_applied: bool = Field(default=False, exclude_if=lambda v: not v)
+    habit_weights_mode: str | None = Field(default=None, exclude_if=lambda v: v is None)
+    habit_weights_deviation_preview: float | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
+    habit_weights_action_preview: str | None = Field(default=None, exclude_if=lambda v: v is None)
+    habit_reference: dict[str, Any] | None = Field(default=None, exclude_if=lambda v: v is None)
+    # Length-matched submission (LENGTH_MATCHED_SUBMISSION): the mirror case,
+    # a paper much longer than the past papers compared through the mean of
+    # its own pieces. Left out of the JSON entirely unless set, so every
+    # response with the flag off is byte-identical.
+    length_match_submission_applied: bool = Field(default=False, exclude_if=lambda v: not v)
+    length_match_submission_mode: str | None = Field(default=None, exclude_if=lambda v: v is None)
+    length_match_submission_pieces: int | None = Field(default=None, exclude_if=lambda v: v is None)
+    length_match_submission_deviation_preview: float | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
+    length_match_submission_action_preview: str | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
     # ADR-013 explainability, staff/teacher only and never on a student
     # session. `evidence` (EVIDENCE_PASSAGES_ENABLED=1): the engine's top
     # differing habits with verbatim located passages from this paper and the
@@ -1496,6 +1544,11 @@ class ReadinessResponse(BaseModel):
     provenance_mix: dict[str, int]
     word_stats: BaselineWordStats | None = None
     verdict: str
+    # Gate G9's last recorded verdict ("pass" | "fail" | "uninformative" |
+    # "not run") and whether it passed. "ready" counts papers only; a page
+    # says "Ready" only when ``checked`` is true, else "Enough to compare".
+    calibration: str = "not run"
+    checked: bool = False
     recommendations: list[str]
     # The drift check's mode (DRIFT_GATE), as on /health: "advisory" admits every
     # paper a teacher adds or approves; "hold" keeps an unusual one out. Voice

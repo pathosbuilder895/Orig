@@ -24,8 +24,10 @@
                      {audience:'student'} the same for the student pages
    Live.roster()     the teacher's students with the server's baseline verdicts
    Live.VERDICT_WORDS  the server's baseline verdict in the one set of words every page
-                     uses: ready Ready, developing Building, insufficient Needs more
-   Live.verdictWord(v) that word, or "Not available" for a missing or unknown verdict
+                     uses: ready Enough to compare, developing Building, insufficient Needs more
+   Live.verdictWord(v, checked) that word, or "Not available" for a missing or unknown
+                     verdict; "Ready" only when checked is true (the readiness answer's
+                     `checked`: the calibration check, gate G9, has passed)
    Live.sealed()     the teacher's sealed booklets, copied through one allowlist
    Live.sampleKind(s)  how one baseline sample got in, from GET /students/{id}: its server
                      `source`, else (an old server sends none) its provenance. One of
@@ -539,10 +541,15 @@
   // The server's baseline verdict (GET /students/{id}/readiness) in the one set of
   // words the whole suite shows. A page never keeps a map of its own and never prints
   // the raw verdict. A missing or unrecognised verdict is "Not available".
-  var VERDICT_WORDS = Object.freeze({ ready: 'Ready', developing: 'Building', insufficient: 'Needs more' });
+  // "ready" counts papers only, so it reads "Enough to compare" until the calibration
+  // check (gate G9) has passed; only then is it "Ready" (GET /students/{id}/readiness
+  // sends `checked`). Enough papers is not the same as readings checked on student writing.
+  var VERDICT_WORDS = Object.freeze({ ready: 'Enough to compare', developing: 'Building', insufficient: 'Needs more' });
+  var VERDICT_READY_CHECKED = 'Ready';
   var VERDICT_UNKNOWN = 'Not available';
 
-  function verdictWord(v) {
+  function verdictWord(v, checked) {
+    if (v === 'ready' && checked === true) return VERDICT_READY_CHECKED;
     return (typeof v === 'string' && Object.prototype.hasOwnProperty.call(VERDICT_WORDS, v))
       ? VERDICT_WORDS[v] : VERDICT_UNKNOWN;
   }
@@ -631,6 +638,7 @@
           var d = all[0][i] && all[0][i].ok && all[0][i].data;
           if (!d) return;
           if (VERDICTS.indexOf(d.verdict) >= 0) r.verdict = d.verdict;
+          r.checked = d.checked === true;
           if (!rows) { r.ac = count(d.authenticated_count); r.sc = count(d.sample_count); }
           r.words = wordsIn(d);
         });

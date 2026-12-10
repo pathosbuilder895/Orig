@@ -664,6 +664,23 @@ def _to_response(r, arc=None, report=None, sources=None, state=None) -> Layer7Ou
         length_match_pieces=getattr(r, "length_match_pieces", None),
         length_match_deviation_preview=getattr(r, "length_match_deviation_preview", None),
         length_match_action_preview=getattr(r, "length_match_action_preview", None),
+        # Habit weights (HABIT_WEIGHTS): same reasoning.
+        habit_weights_applied=getattr(r, "habit_weights_applied", False),
+        habit_weights_mode=getattr(r, "habit_weights_mode", None),
+        habit_weights_deviation_preview=getattr(r, "habit_weights_deviation_preview", None),
+        habit_weights_action_preview=getattr(r, "habit_weights_action_preview", None),
+        habit_reference=getattr(r, "habit_reference", None),
+        # Length-matched submission (LENGTH_MATCHED_SUBMISSION): absent from
+        # the JSON unless set.
+        length_match_submission_applied=getattr(r, "length_match_submission_applied", False),
+        length_match_submission_mode=getattr(r, "length_match_submission_mode", None),
+        length_match_submission_pieces=getattr(r, "length_match_submission_pieces", None),
+        length_match_submission_deviation_preview=getattr(
+            r, "length_match_submission_deviation_preview", None
+        ),
+        length_match_submission_action_preview=getattr(
+            r, "length_match_submission_action_preview", None
+        ),
         # Phase 3: ContextManifestOut when CONTEXT_MANIFEST_ENABLED=1, else None.
         context_manifest=(
             ContextManifestOut(**getattr(r, "context_manifest", None))

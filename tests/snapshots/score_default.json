@@ -254,6 +254,11 @@
     "window_feature_variance_ratio": 0.4114772121
   },
   "fused_score": null,
+  "habit_reference": null,
+  "habit_weights_action_preview": null,
+  "habit_weights_applied": false,
+  "habit_weights_deviation_preview": null,
+  "habit_weights_mode": null,
   "interference": {
     "broken_entanglements": [],
     "constructive_features": [
@@ -386,6 +391,11 @@
   "length_match_deviation_preview": null,
   "length_match_mode": null,
   "length_match_pieces": null,
+  "length_match_submission_action_preview": null,
+  "length_match_submission_applied": false,
+  "length_match_submission_deviation_preview": null,
+  "length_match_submission_mode": null,
+  "length_match_submission_pieces": null,
   "opportunity_deviation_preview": null,
   "opportunity_mask_applied": false,
   "opportunity_mode": null,
