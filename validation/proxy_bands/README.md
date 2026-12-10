@@ -1,0 +1,80 @@
+# Proxy calibration set (gate G9P)
+
+**Not student writing.** This set lets the project measure, on fixed papers
+anyone can rerun, how often each kind of paper lands in each band. It is the
+yardstick until gate G9 can run on real pilot papers. Its numbers are never
+shown to teachers as a rate (NORTH_STAR rule 2).
+
+## Why G9 says "0 papers from 0 students"
+
+G9 is the gate behind the percentage the teacher page may one day quote
+("in our tests, N% of papers students wrote themselves read this far").
+Rule 2 says that rate must come from **real student writing**, each paper
+confirmed by its teacher. Rule 7 says student writing never leaves the
+deployment. So G9's corpus (`validation/student_bands/`) can only exist
+inside the pilot, and the repo will never hold it. Nothing has been
+assembled there yet, so every run reads "0 papers from 0 students,
+uninformative". The 0 is the size of that corpus, not anyone's baseline.
+
+On 2026-12-10 G9 was also changed to score students with **3** approved
+past papers (it needed 5), because 3 is the pilot's own floor: the rate
+must describe the readings teachers actually see.
+
+## What is in this set
+
+`manifest.json` copies no text. It names files already committed in the
+repo, each with its sha256, and is rebuilt exactly by
+`.venv/bin/python -m validation.proxy_bands.build_manifest`.
+
+| Pool | Writers | Source | Licence |
+|------|---------|--------|---------|
+| modern_everyday | 65 | `validation/adversarial/corpus/riddell_juola/baselines/` (writing samples from the Riddell-Juola study participants) | CC0 1.0 (see that folder's PROVENANCE.md) |
+| theology | 6 | `validation/corpus/seminary_06`-`11` (Moody, Torrey, Murray, Drummond, Spurgeon, Brooks, via Project Gutenberg) | public domain |
+| AI papers | 20 essays | `validation/corpus/ai_001`-`020` (Claude-written theology essays) | written for this repo |
+
+The synthetic seminary writers (`seminary_01`-`05`) are left out: their
+"own papers" would not be a person's writing.
+
+Each trial is one new paper scored against one writer's **3 past papers**:
+
+- **own**: another paper by the same writer (up to 3 per writer)
+- **other**: a paper by a different writer from the same pool (3 per writer;
+  in the theology pool that is the "another student's paper read like their
+  own" case: same subject, different person)
+- **ai**: an AI theology essay scored against a theology writer (5 each)
+
+453 trials: 210 own, 213 other, 30 AI. Writers are tagged `derivation` or
+`holdout` by a hash of their id. **Anything fitted on this set (habit
+weights, cut points) must be fitted on `derivation` writers only**, so
+`holdout` stays a fair test.
+
+## How it is scored
+
+`python -m validation.calibration_gate --only G9P --write-proxy-band-rates`
+scores each trial in a fresh student on the pilot's own scoring path (the
+same as G9: deviation bands, typicality off, no peer model) and writes
+`validation/proxy_band_rates.json` with the verdict, the band tables and
+every trial's band and distance.
+
+## The bar (fixed before the first run)
+
+- **Honest leg:** no more than 5% of a writer's own papers at
+  "worth a conversation" or above (G9's bar).
+- **Catch leg:** at least 50% of other writers' papers at "worth a
+  conversation" or above.
+
+Each must be clear of its bar on a 95% interval. AI papers are reported but
+have no bar: the product makes no AI claim.
+
+## Limits
+
+- Not student writing, and not one class: published preachers and adult
+  study participants. A pass here does not license quoting a rate.
+- Theology "papers" are excerpts of one book per preacher, so own-paper
+  pairs share a book; real student assignments differ more.
+- The theology writers are in `validation/corpus/`, which earlier work used
+  to set the product's cut points, so the theology rows are not untouched.
+  The 65 modern writers were used to check habit counting, not cut points.
+- The AI papers come from one model (Claude) and were not asked to imitate
+  anyone.
+- Past papers are short (about 400-600 words each).
