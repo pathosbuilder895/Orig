@@ -223,3 +223,49 @@ against 96.7%. AUC 0.893 and 0.885.
   not pass the measurement and read `ACTION_THRESHOLDS`; the preliminary chip's
   band words (`evidence.BAND_WORDS`), the narrative and the report verdict keep
   their own fixed bands, as with the length-match cut points.
+
+## Re-run 2026-12-10, after the habit-audit counting fixes
+
+The habit audit of 2026-12-10 changed what several fs3 habits count (dashes,
+commands, every linking use, subordinate clauses per 100 words, 250-word
+pieces for new words and repeat spacing, sentence-length variation set
+aside, and others) and re-ran the fs3 bounds
+(`original/data/norm_bounds_fs3.json`). The cut points above were chosen on
+the old measurement, so the study was run again as a second study,
+`fs3-thresholds-2026-12-10`, with the design and criteria above unchanged
+(only `STUDY_ID` and the report name differ, so `criteria_hash` differs).
+
+**The hold-out was opened a second time** (`OPENINGS.tsv`, second line). Its
+5 authors were read once already, for the 2026-12-08 study, and its results
+were seen before this run. Treat the hold-out below as a re-check on authors
+used before, not as an untouched test.
+
+**Cut points** (`derived_cut_points.json`, calibration, same 12 authors, 178
+honest and 932 other-writer same-length trials): monitor **0.488** (was
+0.479), worth a conversation **0.681** (was 0.672), very differently
+**0.835** (was 0.820). Same rules: the first two match `v1`'s honest rates
+(94.4%, 14.6%; fs3 gives 94.4% and 13.5% at the new points), the third
+`v1`'s other-writer rate (2.5%; fs3 2.2%). With the product's cut points,
+fs3 flagged 50.0% of calibration honest papers at worth a conversation or
+higher (47.8% before the fixes).
+
+**Hold-out: UNINFORMATIVE** (`report_2026-12-10.json`). Criterion E failed as
+before (148 other-writer same-length trials against 200 required, which this
+design cannot reach with 5 authors). H1, H2, C and D passed. Action
+agreement 100%.
+
+| Same-length, 82 honest / 148 other-writer | v1, product | fs3, product | fs3, new |
+|---|---|---|---|
+| Honest at monitor or higher | 87.8% | 98.8% | 79.3% |
+| Honest at worth a conversation or higher | 6.1% (2.6-13.5) | 35.4% | **2.4%** (0.7-8.5) |
+| Honest at very differently | 0.0% | 0.0% | 0.0% |
+| Other writers at worth a conversation or higher | 61.5% (53.4-68.9) | 87.8% | **63.5%** (55.5-70.8) |
+| Other writers at very differently | 1.4% | 27.0% | 0.0% |
+
+AUC 0.885 (`v1`) and 0.896 (`fs3`; 0.893 before the fixes). Mean honest
+deviation 0.483 (`v1`) against 0.561 (`fs3`; 0.549 before). Mismatched cell
+(1200/300): honest at worth a conversation or higher 85.0% (`v1`, product)
+against 65.0% (`fs3`, new); other writers 98.3% against 98.3%.
+
+All caveats above apply unchanged. The cut points moved by 0.009 to 0.015;
+they still only carry the product's present behaviour over to fs3.

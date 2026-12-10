@@ -21,8 +21,10 @@ from __future__ import annotations
 
 from ..features.feature_flags import is_text_v3
 
-#: monitor from 0.479, schedule_conversation from 0.672, escalate from 0.820.
-FS3_ACTION_THRESHOLDS = {"no_action": 0.479, "monitor": 0.672, "escalate": 0.82}
+#: monitor from 0.488, schedule_conversation from 0.681, escalate from 0.835
+#: (re-derived 2026-12-10 after the habit-audit counting fixes; 0.479, 0.672
+#: and 0.820 before).
+FS3_ACTION_THRESHOLDS = {"no_action": 0.488, "monitor": 0.681, "escalate": 0.835}
 
 
 def action_thresholds_for(
