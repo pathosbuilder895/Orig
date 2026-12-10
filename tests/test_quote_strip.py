@@ -294,3 +294,20 @@ def test_coverage_table():
     ids = ("v1", "matter", "quote", "matter+quote")
     got = {label: tuple(coverage.status(t, m) for m in ids) for label, t in coverage.ROWS}
     assert got == expected
+
+
+def test_stray_marks_around_a_removed_quote_keep_the_prose():
+    """Score review 2026-12-10: removing an 8+ word quotation must not let the
+    long-quote rule pair an unclosed mark with a stray closing one."""
+    own = " ".join(["the student explains the point in plain words"] * 6)
+    text = (
+        f'He wrote "unclosed {own}. Paul writes, "we are more than conquerors '
+        f'through him that loved us today" and {own}. end of it" said I.'
+    )
+    with ff.measuring("v1"):
+        kept_v1 = len(pp._clean_prose(text).split())
+    with ff.measuring("quote"):
+        kept_quote = len(pp._clean_prose(text).split())
+    assert kept_v1 > 100
+    # Only the 13-word quotation itself goes.
+    assert kept_v1 - kept_quote <= 14
