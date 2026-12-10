@@ -1,11 +1,13 @@
 {
   "bounds": {
     "appeal_to_authority_density": {
-      "hi": 0.003434,
+      "hi": 0.5746,
       "lo": 0.0,
       "n": 619,
+      "n_nonzero": 31,
       "p05": 0.0,
-      "p95": 0.00327
+      "p95": 0.54726,
+      "p95_over": "nonzero"
     },
     "article_omission_rate": {
       "hi": 0.3198,
@@ -90,6 +92,15 @@
       "n": 619,
       "p05": 0.069742,
       "p95": 0.156633
+    },
+    "comma_splice_rate": {
+      "hi": 0.2333,
+      "lo": 0.0,
+      "n": 619,
+      "n_nonzero": 21,
+      "p05": 0.0,
+      "p95": 0.222222,
+      "p95_over": "nonzero"
     },
     "conclusion_strategy_score": {
       "hi": 0.35,
@@ -224,6 +235,15 @@
       "p05": 0.558808,
       "p95": 0.884335
     },
+    "source_integration_style": {
+      "hi": 0.1074,
+      "lo": 0.0,
+      "n": 619,
+      "n_nonzero": 38,
+      "p05": 0.0,
+      "p95": 0.102308,
+      "p95_over": "nonzero"
+    },
     "stress_entropy_bigram": {
       "hi": 0.9436,
       "lo": 0.7495,
@@ -300,11 +320,11 @@
     "corpus": "validation/corpus/ dev authors (validation/habit_accuracy/sample.py papers('dev'))",
     "date": "2026-12-10",
     "features_tree_dirty": false,
-    "git_sha": "5bee270d20acd6b9fc8c32b980452b5aac55eebf",
-    "method": "lo = P05 x (1 - 0.05), floored at 0; hi = P95 x (1 + 0.05); papers below a habit's opportunity floor left out; only habits whose fs3 value changed from v1 and whose old bounds misfit (scripts/calibrate_fs3_bounds.py)",
+    "git_sha": "99a8c1d673c9221f4cab343a6207f94f8effc061",
+    "method": "lo = P05 x (1 - 0.05), floored at 0; hi = P95 x (1 + 0.05); papers below a habit's opportunity floor left out; a habit that reads 0 on most papers takes its P95 over its non-zero papers (ZERO_HEAVY); only habits whose fs3 value changed from v1 and whose old bounds misfit (scripts/calibrate_fs3_bounds.py)",
     "papers": 619,
     "script": "scripts/calibrate_fs3_bounds.py",
-    "source_digest": "97b188817c1b8dfbc28ae7b353112767e9dd98a786e8b35d757d0b51129c486a",
+    "source_digest": "fd0665c6ca17982f0c52e9e2ae3c0e52198113d31cef80b02dcce281ed9c456d",
     "spacy_model": "en_core_web_sm 3.8.0"
   },
   "schema": 1

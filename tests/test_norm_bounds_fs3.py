@@ -429,3 +429,15 @@ def test_analyse_keeps_norm_bounds_with_too_few_nonzero(monkeypatch):
     assert row["new"] == list(NORM_BOUNDS["appeal_to_authority_density"])
     assert "too few non-zero papers" in cal.report([row], len(v3))
 
+
+def test_committed_table_has_no_zero_heavy_hi_below_the_nonzero_values():
+    """No committed hi sits in the zeros: each zero-heavy entry was taken
+    over its non-zero papers."""
+    doc = json.loads(norm_v3.DATA_PATH.read_text())
+    # 2026-12-10: 588 of 619 dev papers read 0, the smallest non-zero ~0.033;
+    # hi was 0.0034 before the rule.
+    entry = doc["bounds"]["appeal_to_authority_density"]
+    assert entry["p95_over"] == "nonzero" and entry["hi"] > 0.033
+    for code, entry in doc["bounds"].items():
+        if entry.get("p95_over") == "nonzero":
+            assert entry["n_nonzero"] >= _script().MIN_NONZERO, code
