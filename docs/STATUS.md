@@ -55,15 +55,14 @@ In Andrew's approved order, each on all-green CI, main brought in first where ne
 
 ### Open PRs
 
-Checked 2026-12-05 against GitHub and refreshed 2026-12-09 (main `c13c1fd3`; #391 and #392 merged, #398 opened). This one table replaces the three stacked tables of 2026-10-26 and 2026-11-18, whose rows had all merged or gone. `bundle-e2e` was red on main from #388 until #394 fixed it on 2026-12-05 (#393, a competing fix, was closed); PRs marked "red on `bundle-e2e` only" ran before that fix and need main merged in to go green.
+Checked 2026-12-10 against GitHub (main `4365130b`). The 2026-12-05 refresh replaced three stacked stale tables; since then #383, #387, #389, #390, #391, #392, #393 (closed), #394, #396 and #397 have merged.
 
 | PR | State | Notes |
 |----|-------|-------|
-| [#383](https://github.com/pathosbuilder895/Orig/pull/383) | Draft, CI green | Classic Analysis page (`demo/professor.html`): keeps every figure and verdict, says what each one is, drops the false feature counts. |
-| [#387](https://github.com/pathosbuilder895/Orig/pull/387) | Ready, red on `bundle-e2e` only | Report-only: what G-A2's two flagged groups (imitations and same-length own text) share. Nothing under `original/` changes. First of the stack #387, #389, #390. |
-| [#389](https://github.com/pathosbuilder895/Orig/pull/389) | Ready, red on `bundle-e2e` only | Report-only: Claude imitations of 58 modern writers move in a consistent direction. Stacked on #387. |
-| [#390](https://github.com/pathosbuilder895/Orig/pull/390) | Ready, red on `bundle-e2e` only | Report-only: does that direction mistake plain human writing for AI. Stacked on #389. |
-| [#398](https://github.com/pathosbuilder895/Orig/pull/398) | Draft | `FEATURE_SET=3` (`fs3`): each writing habit counts what its name says. Off by default and byte-identical off; switching it on needs a backfill, recalibration and Andrew's approval. |
+| [#398](https://github.com/pathosbuilder895/Orig/pull/398) | Ready | `FEATURE_SET=3` (`fs3`): each writing habit counts what its name says. Off by default and byte-identical off; switching it on needs a backfill, recalibration and Andrew's approval. |
+| [#399](https://github.com/pathosbuilder895/Orig/pull/399) | Draft | Writing State says "Not enough to compare" / "Not compared" instead of showing stand-in values, and groups the sentence-length family. Report-only fields plus page code; no score change. Step 1 of the 2026-12-10 habit audit plan. |
+| [#400](https://github.com/pathosbuilder895/Orig/pull/400) | Draft | Fixes exponential backtracking in `preprocess._INDENT_BLOCK` (6 indented lines took over a minute on the single scoring worker). Same matches; no measurement change. |
+| [#395](https://github.com/pathosbuilder895/Orig/pull/395) | Draft | This table. |
 
 Closed 2026-12-05 on Andrew's decision, branches kept so they can be reopened: #274 (`codex/study-labels-export`, study labels and export), #275 (`claude/study-analysis-calibration`, natural/shadow study analysis, gate G-S1, label panel) and #286 (`consent-mvp`, student consent for the university beta). All three conflicted with main and had been untouched since October. Revive #275 if a natural study with students is planned; consent may return in another form once NORTH_STAR's student-age question is answered.
 
