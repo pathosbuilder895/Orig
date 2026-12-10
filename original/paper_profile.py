@@ -46,6 +46,7 @@ from .features import feature_flags as _ff
 from .features import matter as _matter
 from .features import part_overrides as _overrides
 from .features import preprocess as _pp
+from .features import quotes as _quotes
 from .features.matter import without_page_breaks
 
 #: Values that switch PAPER_PROFILE_ENABLED on. Anything else (unset, "0", a typo)
@@ -400,6 +401,21 @@ def _outside(text: str, cut: Sequence[tuple[int, int]]) -> str:
     return without_page_breaks("".join(out))
 
 
+def _quoted_in_measured(raw: str) -> dict[str, Any]:
+    """How much of what is measured is still inside double quotation marks:
+    the prose ``features.preprocess`` measures under the measurement in force
+    (so with ``QUOTE_STRIP_ENABLED`` on, what its 8-word floor keeps), and
+    the words of it inside a quotation of any length
+    (``features.quotes.quoted_share``). Descriptive only."""
+    prose, _ = _pp.preprocess(raw)
+    quoted, measured = _quotes.quoted_share(prose)
+    return {
+        "measured_words": measured,
+        "quoted_measured_words": quoted,
+        "quoted_measured_share": round(quoted / measured, 3) if measured else 0.0,
+    }
+
+
 def paper_profile(text: str) -> dict[str, Any]:
     """Plain descriptive facts about one paper's headings, citations, quotations
     and list of sources, read from where ``features.matter`` finds each part.
@@ -470,6 +486,7 @@ def paper_profile(text: str) -> dict[str, Any]:
             # measurement rewrites them as an indented paste), so add them.
             "block_quote_words": data.block_quote_word_count
             + sum(_words(raw[a:b]) for a, b in _block_quotes.counted_ranges(raw)),
+            **_quoted_in_measured(raw),
         },
         "citation_style": _style(list_name, entries, cites, footnotes, note_lines),
     }

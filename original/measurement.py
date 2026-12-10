@@ -20,10 +20,11 @@ What this module does
 * Scoring runs inside ``feature_flags.measuring(plan.used)``, so the new paper,
   the evidence pages' re-reading of the past papers, and any peer texts are
   all measured the same way as the stored vectors being compared.
-* A measurement made with the splitter, the paragraph rule or the FEATURE_SET=3
-  text handling (every id but "v1" and "fs2") is stored with the version of
-  each rule set it uses (``features/rules_stamp.py``: ``matter.RULES_VERSION``,
-  ``paragraphs.RULES_VERSION``, ``text_rules.RULES_VERSION``;
+* A measurement made with the splitter, the paragraph rule, the quote rule or
+  the FEATURE_SET=3 text handling (every id but "v1" and "fs2") is stored with
+  the version of each rule set it uses (``features/rules_stamp.py``:
+  ``matter.RULES_VERSION``, ``paragraphs.RULES_VERSION``,
+  ``quotes.RULES_VERSION``, ``text_rules.RULES_VERSION``;
   ``BaselineSample.extra_vector_rules``); one
   made under other rules is served as missing (``stored_vector``) until the
   backfill measures it again.

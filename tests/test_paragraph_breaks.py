@@ -55,6 +55,7 @@ def clean_flags(monkeypatch):
         "FEATURE_SET",
         "MATTER_SPLITTER_ENABLED",
         "PARAGRAPH_BREAKS_ENABLED",
+        "QUOTE_STRIP_ENABLED",
         "UPLOAD_ALSO_MEASURE",
     ):
         monkeypatch.delenv(name, raising=False)
@@ -213,7 +214,8 @@ NEW_IDS = {"para": (1, False), "fs2+para": (2, False), "matter+para": (1, True)}
 
 
 def test_measurement_table():
-    assert ff.MEASUREMENTS == {
+    # Without the quote bit (QUOTE_STRIP_ENABLED; tests/test_quote_strip.py).
+    assert {k: v[:3] for k, v in ff.MEASUREMENTS.items() if not v[3]} == {
         "v1": (1, False, False),
         "fs2": (2, False, False),
         "matter": (1, True, False),
@@ -247,7 +249,7 @@ def test_requested_measurement_from_the_three_switches(clean_flags, fs, matter, 
     clean_flags.setenv("MATTER_SPLITTER_ENABLED", matter)
     clean_flags.setenv("PARAGRAPH_BREAKS_ENABLED", para)
     assert ff.requested_measurement() == expected == ff.current_measurement()
-    fs_n, matter_on, para_on = ff.MEASUREMENTS[expected]
+    fs_n, matter_on, para_on, _quote = ff.MEASUREMENTS[expected]
     assert ff.feature_set() == fs_n
     assert ff.matter_splitter_enabled() is matter_on
     assert ff.paragraph_breaks_enabled() is para_on
@@ -255,13 +257,17 @@ def test_requested_measurement_from_the_three_switches(clean_flags, fs, matter, 
 
 @pytest.mark.parametrize("mid", list(ff.MEASUREMENTS))
 def test_measuring_each_id(clean_flags, mid):
-    fs_n, matter_on, para_on = ff.MEASUREMENTS[mid]
+    fs_n, matter_on, para_on, quote_on = ff.MEASUREMENTS[mid]
     with ff.measuring(mid):
         assert ff.current_measurement() == mid
         assert (ff.feature_set(), ff.matter_splitter_enabled()) == (fs_n, matter_on)
         assert ff.paragraph_breaks_enabled() is para_on
+        assert ff.quote_strip_enabled() is quote_on
         # Existing ids keep the two-part cache key they always had.
-        assert ff.cache_key() == ((fs_n, matter_on, True) if para_on else (fs_n, matter_on))
+        if quote_on:
+            assert ff.cache_key() == (fs_n, matter_on, para_on, True)
+        else:
+            assert ff.cache_key() == ((fs_n, matter_on, True) if para_on else (fs_n, matter_on))
     assert ff.current_measurement() == "v1"
 
 

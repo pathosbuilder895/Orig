@@ -38,6 +38,7 @@ from . import feature_flags as _ff
 from . import paragraphs as _para
 from . import part_overrides as _po
 from . import pdf_reflow as _reflow
+from . import quotes as _quotes
 from . import text_rules as _text_rules
 from .matter import is_pdf_text, without_page_breaks
 from .matter import kept_ranges as _matter_kept_ranges
@@ -482,9 +483,15 @@ def _clean_prose(body: str) -> str:
     - Scripture parenthetical references
     - Footnote superscript markers
     - Block quotes (indented or > 40 words in quotes)
+    - With QUOTE_STRIP_ENABLED on, every double-quoted quotation of 8 words
+      or more (``features.quotes``)
     """
     # Remove block quotes (indented) first so we don't process their content
     prose = body if _indent_is_paragraph_style(body) else _INDENT_BLOCK.sub(" ", body)
+
+    if _ff.quote_strip_enabled():
+        skippers = (_PAREN_CITATION, _SCRIPTURE_PAREN, _footnote_re())
+        prose = _reflow.apply_ops(prose, _quotes.quote_ops(prose, skippers))
 
     # Remove long quoted blocks
     def _maybe_strip_quote(m: re.Match) -> str:

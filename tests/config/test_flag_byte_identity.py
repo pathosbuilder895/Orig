@@ -285,6 +285,7 @@ FLAG_OFF_VALUES: dict[str, str] = {
     "FEATURE_SET": "1",
     "MATTER_SPLITTER_ENABLED": "0",
     "PARAGRAPH_BREAKS_ENABLED": "0",
+    "QUOTE_STRIP_ENABLED": "0",
     # ADR-014: a second stored measurement on new uploads; never moves a score.
     "UPLOAD_ALSO_MEASURE": "",
 }
@@ -1318,6 +1319,12 @@ API_ON_ARMS: dict[str, tuple[dict[str, str], dict[str, str], set[str] | None, st
         _MEASUREMENT_STAMP_PATHS,
         "",
     ),
+    "QUOTE_STRIP_ENABLED=1": (
+        {},
+        {"QUOTE_STRIP_ENABLED": "1"},
+        _MEASUREMENT_STAMP_PATHS,
+        "",
+    ),
     "UPLOAD_ALSO_MEASURE=fs2+matter": (
         {},
         {"UPLOAD_ALSO_MEASURE": "fs2+matter"},
@@ -1346,6 +1353,7 @@ _EXACT_API_ON_ARMS = frozenset(
         "FEATURE_SET=3",
         "MATTER_SPLITTER_ENABLED=1",
         "PARAGRAPH_BREAKS_ENABLED=1",
+        "QUOTE_STRIP_ENABLED=1",
     }
 )
 
