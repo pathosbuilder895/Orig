@@ -1417,6 +1417,41 @@ class TestCorrections:
 # ── Calibration runs ──────────────────────────────────────────────────────
 
 
+class TestTeacherVerdicts:
+    """A teacher's own call on one analysis (2026-12), same on both backends."""
+
+    def test_roundtrip_overwrite_and_tenant_listing(self, repo):
+        repo.put_tenant("tv", "TV School", environment="demo")
+        repo.put_tenant("tw", "TW School", environment="demo")
+        assert repo.get_teacher_verdict("tv:s1", "sub-1") is None
+        first = repo.put_teacher_verdict(
+            "tv:s1",
+            "sub-1",
+            {
+                "choice": "looks_fine",
+                "shown_action": "no_action",
+                "tool_action": "no_action",
+                "tool_deviation": 0.41,
+                "baseline_papers": 3,
+                "teacher_id": "prof-1",
+            },
+        )
+        assert first["choice"] == "looks_fine" and first["tenant_id"] == "tv"
+        second = repo.put_teacher_verdict(
+            "tv:s1",
+            "sub-1",
+            {"choice": "conversation", "outcome": "not_own_work", "teacher_id": "prof-2"},
+        )
+        assert second["outcome"] == "not_own_work" and second["teacher_id"] == "prof-2"
+        assert second["created_at"] == first["created_at"]
+        assert second["tool_action"] is None  # a put replaces the whole call
+        repo.put_teacher_verdict("tw:s9", "sub-9", {"choice": "looks_fine", "teacher_id": "p"})
+        assert [r["submission_id"] for r in repo.list_teacher_verdicts("tv")] == ["sub-1"]
+        assert len(repo.list_teacher_verdicts()) == 2
+        got = repo.get_teacher_verdict("tv:s1", "sub-1")
+        assert got["student_id"] == "tv:s1" and got["choice"] == "conversation"
+
+
 class TestCalibrationRuns:
     def test_full_lifecycle(self, repo):
         run_id = repo.start_calibration_run("dataset-A", run_label="nightly")
@@ -2304,6 +2339,7 @@ class TestDeleteStudentFullFootprint:
         assert "sem:ferpa" not in {r["id"] for r in repo.roster_for_tenant("sem")}
         assert repo.get_fused_scores(student_id="sem:ferpa") == []
         assert repo.get_rule_d_profiles("sem:ferpa") == {}
+        assert repo.get_teacher_verdict("sem:ferpa", "sub-ferpa1") is None
         assert repo.get_ai_likelihood_scores(student_id="sem:ferpa") == []
         assert repo.get_authentic_fidelities("sem:ferpa") == []
         assert repo.list_corrections(student_id="sem:ferpa")["items"] == []
@@ -2720,6 +2756,9 @@ def _seed_every_student_table(repo, scoped_id: str, tenant_id: str) -> None:
         "sub-t08", scoped_id, 0.4, 0.6, "low", {"peer_centered_z": 0.2, "compression": 0.1}
     )
     repo.put_rule_d_profile(scoped_id, "a" * 64, {"words": 300})  # rule_d_profiles
+    repo.put_teacher_verdict(                                   # teacher_verdicts
+        scoped_id, "sub-t08", {"choice": "looks_fine", "teacher_id": "profT08"}
+    )
     # A correction on a submission that has NO manifest, so this row can only
     # be reached through its student_id — the submission_id sweep both
     # backends also run would otherwise mask a student_id gap.

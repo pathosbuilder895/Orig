@@ -221,6 +221,7 @@ GENERIC_ROUTES: list[tuple[str, str]] = [
     ("POST", "/test/score"),
     ("PUT", "/students/{student_id}/samples/{index}/parts"),
     ("DELETE", "/students/{student_id}/samples/{index}/parts"),
+    ("PUT", "/students/{student_id}/verdicts/{submission_id}"),
 ]
 
 # Routes whose Pydantic body model has a required field, so an empty `{}`

@@ -7,7 +7,7 @@ can deserialise with a single fetch() call and no transformation.
 
 from __future__ import annotations
 
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, Field, StringConstraints, model_validator
 
@@ -570,6 +570,46 @@ class CorrectionListResponse(BaseModel):
     limit: int
     offset: int
     items: list[CorrectionResponse]
+
+
+# ── Teacher verdicts (2026-12): a teacher's own call on one analysis ─────────
+
+
+class TeacherVerdictRequest(BaseModel):
+    """What the teacher chose on Writing State for one analysis.
+
+    ``choice`` is the button pressed. ``outcome`` is what the teacher found after
+    talking with the student, and only goes with ``conversation``. There is no
+    free-text field on purpose: a note about a student is not kept here.
+    """
+
+    choice: Literal["looks_fine", "conversation"]
+    outcome: Literal["own_work", "not_own_work", "unsure"] | None = None
+    shown_action: (
+        Literal["no_action", "monitor", "schedule_conversation", "escalate", "inconclusive"] | None
+    ) = Field(None, description="What the page showed the teacher, in action terms.")
+    collections_submission: (
+        Annotated[str, StringConstraints(max_length=200, pattern=r"^[A-Za-z0-9_.:\-]+$")] | None
+    ) = Field(None, description="The sealed Collections exam the paper came from, if any.")
+
+    @model_validator(mode="after")
+    def _outcome_needs_conversation(self):
+        if self.outcome is not None and self.choice != "conversation":
+            raise ValueError("outcome goes only with choice 'conversation'")
+        return self
+
+
+class TeacherVerdictResponse(BaseModel):
+    submission_id: str
+    choice: str
+    outcome: str | None = None
+    shown_action: str | None = None
+    tool_action: str | None = None
+    tool_deviation: float | None = None
+    baseline_papers: int | None = None
+    collections_submission: str | None = None
+    created_at: str
+    updated_at: str
 
 
 # ── PR 8: calibration lab ────────────────────────────────────────────────────

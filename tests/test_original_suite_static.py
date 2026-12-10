@@ -528,13 +528,16 @@ def test_writing_state_shows_purity_with_its_caveat():
     assert any("Tr(" in b and "T-01" in b for b in parser.blocks)
 
 
-def test_writing_state_keeps_triage_local_and_names_each_analysis():
-    # Until Original keeps analysis results (Task 12), "Looks fine" and "Have a
-    # conversation" stay a local note, like professor.html's quick buttons: the
-    # corrections endpoint writes calibration labels and mislabels a correct
-    # no_action when manifests are off (original/routers/admin.py). Each score
-    # call sends its own submission_id so analyses cannot share one.
+def test_writing_state_keeps_triage_as_a_verdict_never_a_correction():
+    # "Looks fine" and "Have a conversation" are kept on the server as a teacher
+    # verdict (original/routers/teacher_verdicts.py, 2026-12), which nothing in
+    # scoring reads. Never the corrections endpoint: it writes calibration labels
+    # and mislabels a correct no_action when manifests are off
+    # (original/routers/admin.py). Each score call sends its own submission_id
+    # so analyses cannot share one, and the verdict is keyed by it.
     page = (SUITE / "writing-state.html").read_text(encoding="utf-8")
+    assert "'/verdicts/'" in page and "method:'PUT'" in page
+    assert "Kept on this computer only" not in page
     # The one submissions route it names is the read of a sealed Collections
     # exam (GET, staff-only), never a write about an analysis.
     read_sealed = "Live.api('/bluebook/submissions/'+encodeURIComponent(S.subId))"
