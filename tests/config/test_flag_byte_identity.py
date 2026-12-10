@@ -259,6 +259,7 @@ FLAG_OFF_VALUES: dict[str, str] = {
     "CHARACTERISTIC_WEIGHTS": "off",
     "OPPORTUNITY_MASK": "off",
     "LENGTH_MATCHED_BASELINE": "off",
+    "HABIT_WEIGHTS": "off",
     "RANK_REMEDIATION": "none",
     "AI_LIKELIHOOD_ENABLED": "0",
     "AI_LIKELIHOOD_SHADOW": "0",
@@ -755,6 +756,7 @@ UNIT_OFF_ARMS: dict[str, dict[str, Any]] = {
     "characteristic_weights": {"characteristic_weights": "off"},
     "opportunity_mask": {"opportunity_mask": "off"},
     "length_matched_baseline": {"length_matched_baseline": "off"},
+    "habit_weights": {"habit_weights": "off"},
     "authentic_fidelities": {"authentic_fidelities": None},
     "genre_stats": {"genre_stats": None},
     "tuned_action_thresholds": {"tuned_action_thresholds": None},
@@ -887,6 +889,16 @@ API_SHADOW_ARMS: dict[str, tuple[dict[str, str], dict[str, str], set[str]]] = {
         {"NULL_MODEL": "impostor", "LLR_ACTION_MODE": "shadow"},
         {"authorship.llr_deviation_score"},
     ),
+    "HABIT_WEIGHTS=shadow": (
+        {},
+        {"HABIT_WEIGHTS": "shadow"},
+        {
+            "habit_weights_mode",
+            "habit_weights_deviation_preview",
+            "habit_weights_action_preview",
+            "habit_reference",
+        },
+    ),
 }
 
 
@@ -894,7 +906,10 @@ API_SHADOW_ARMS: dict[str, tuple[dict[str, str], dict[str, str], set[str]]] = {
 def test_api_shadow_arm_adds_exactly_its_preview_fields(api_call, arm):
     prereq, env, expected = API_SHADOW_ARMS[arm]
     reference = api_call(prereq)
-    assert changed_paths(reference, api_call({**prereq, **env})) == expected
+    changed = changed_paths(reference, api_call({**prereq, **env}))
+    # habit_reference is one report-only object; its leaves count as one field.
+    changed = {"habit_reference" if p.startswith("habit_reference") else p for p in changed}
+    assert changed == expected
 
 
 def test_api_fused_shadow_persists_without_attaching(api_call):
@@ -998,6 +1013,13 @@ UNIT_ON_ARMS: dict[str, tuple[dict[str, Any], dict[str, Any], bool, set[str] | N
         "reference already has: since the T-01 tanh de-saturation the reference "
         "scores monitor, not escalate. blend's effect is still pinned by "
         "test_api_on_arm_is_not_inert[LLR_ACTION_MODE=blend], where it moves the action",
+    ),
+    "HABIT_WEIGHTS=on": (
+        {},
+        {"habit_weights": "on"},
+        False,
+        {"authorship.deviation_score", "habit_weights_applied", "habit_weights_mode"},
+        "",
     ),
     "CHARACTERISTIC_WEIGHTS=on": (
         {},
@@ -1195,6 +1217,12 @@ API_ON_ARMS: dict[str, tuple[dict[str, str], dict[str, str], set[str] | None, st
         {},
         {"CHARACTERISTIC_WEIGHTS": "on"},
         {"authorship.deviation_score", "characteristic_weighting_applied"},
+        "",
+    ),
+    "HABIT_WEIGHTS=on": (
+        {},
+        {"HABIT_WEIGHTS": "on"},
+        {"authorship.deviation_score", "habit_weights_applied", "habit_weights_mode"},
         "",
     ),
     "RANK_REMEDIATION=shrinkage": (
