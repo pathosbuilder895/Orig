@@ -177,13 +177,17 @@ def test_switch():
 def test_fs3_stamps(monkeypatch, mid, rest):
     from original.features import norm_v3
 
-    stamp = f"t1.b{norm_v3.bounds_digest()[:8]}{rest}"
+    stamp = f"t{tr.RULES_VERSION}.b{norm_v3.bounds_digest()[:8]}{rest}"
     assert rs.uses_rules(mid)
     assert rs.stamp(mid) == stamp
     assert rs.current(mid, stamp)
     assert not rs.current(mid, None)  # fs3 never existed unstamped
-    assert not rs.current(mid, "t1" + rest)  # no bounds digest: not current
-    monkeypatch.setattr(tr, "RULES_VERSION", 2)
+    assert not rs.current(mid, f"t{tr.RULES_VERSION}" + rest)  # no bounds digest: not current
+    # The habit-audit counting fixes (2026-12-10) raised the text rules to 2,
+    # so a measurement stamped under version 1 is stale.
+    assert tr.RULES_VERSION >= 2
+    assert not rs.current(mid, f"t1.b{norm_v3.bounds_digest()[:8]}{rest}")
+    monkeypatch.setattr(tr, "RULES_VERSION", tr.RULES_VERSION + 1)
     assert not rs.current(mid, stamp)  # a rule change makes it stale
 
 

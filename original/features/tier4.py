@@ -239,9 +239,41 @@ def dash_rate(doc: TextDoc) -> float:
     """Em-dashes + en-dashes + hyphens-as-dashes per 100 words."""
     if not doc.word_count:
         return 0.0
+    if _ff.text_v3():  # FEATURE_SET=3: dashes as the writer typed them (dash_spans)
+        return len(dash_spans(doc)) / doc.word_count * 100
     # Em-dash (—), en-dash (–), and double-hyphen (--)
     count = doc.raw.count("\u2014") + doc.raw.count("\u2013") + doc.raw.count("--")
     return count / doc.word_count * 100
+
+
+# ── FEATURE_SET=3: a dash however it was typed ───────────────────────────────
+#
+# Habit audit 2026-12-10: a paper typed "questions - they" four times read as
+# using no dash. A writer's dash is an em dash, an en dash, two or three
+# hyphens ("--", spaced or not) or a single hyphen with a space on each side
+# between two words; the word processor's choice of glyph is not the habit.
+# A dash mark between two numbers ("1990–1995", "pp. 3–5",
+# "10 - 12") is a number range, not a dash, and is not counted; nor is a
+# longer run (four or more hyphens, two or more em dashes), which is a rule
+# line or the blank for a left-out name ("Mr. ----", "D\u2014\u2014").
+
+_DASH_V3 = re.compile(r"(?<![\u2014-])(?:\u2014|-{2,3}|\u2013|(?<=\w )-(?= \w))(?![\u2014-])")
+
+
+def dash_spans(doc: TextDoc) -> list[tuple[int, int]]:
+    """Under FEATURE_SET=3, the dashes in ``doc.clean`` (the span of the mark
+    itself, "--" or "---" as one); ``dash_rate`` counts these and the
+    evidence page shows these."""
+    text = doc.clean
+    spans = []
+    for mt in _DASH_V3.finditer(text):
+        a, b = mt.span()
+        before = text[max(0, a - 2) : a].rstrip()[-1:]  # clean has single spaces
+        after = text[b : b + 2].lstrip()[:1]
+        if before.isdigit() and after.isdigit():
+            continue  # a number range
+        spans.append((a, b))
+    return spans
 
 
 def quote_rate(doc: TextDoc) -> float:

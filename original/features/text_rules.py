@@ -36,9 +36,11 @@ import re
 #: pipeline, opportunity, lexicon_v2: any code behind
 #: ``feature_flags.text_v3()``). Raise it whenever one of
 #: them changes what is measured, so stored fs3 measurements go stale
-#: (``rules_stamp``) and are measured again by the backfill. Still 1 because
-#: no fs3 measurement has been stored anywhere yet (2026-12-07).
-RULES_VERSION = 1
+#: (``rules_stamp``) and are measured again by the backfill. 2 since the
+#: habit-audit counting fixes of 2026-12-10 (dashes, commands, linking uses,
+#: clauses per 100 words, 250-word pieces, and the rest of that round), so any
+#: fs3 measurement stored under the earlier rules is measured again.
+RULES_VERSION = 2
 
 # ── 1. Footnote numbers ──────────────────────────────────────────────────────
 

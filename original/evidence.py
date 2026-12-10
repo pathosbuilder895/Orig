@@ -75,6 +75,7 @@ from .constants import (
     TRANSITION_PHRASES,
 )
 from .evidence_features import (
+    _MEASURED_V3,
     WHOLE_PAPER,  # noqa: F401  (re-exported; tests read ev.WHOLE_PAPER)
     display_info,
     feature_info,
@@ -373,6 +374,10 @@ def describe(code: str) -> tuple[str, str]:
         # Renamed under FEATURE_SET=3: feature-data.js carries the v1 name and text.
         return plain_name(code), feature_info()[code]["description"] or ""
     name, desc = _descriptions().get(code, (plain_name(code), ""))
+    if _ff.text_v3() and code in _MEASURED_V3:
+        # Same name, but FEATURE_SET=3 counts it differently (habit audit
+        # 2026-12-10): feature-data.js carries the v1 text.
+        return name, feature_info()[code]["description"] or ""
     return name, desc
 
 
@@ -793,6 +798,15 @@ def _commented_citations(view: EngineView):
     return "clean", [spans[i] for i in commented]
 
 
+def _that_share(n: int, doc: TextDoc) -> float:
+    """that_which_ratio rebuilt from the located "that" count: under
+    FEATURE_SET=3 the 0.5 placeholder below tier6.THAT_WHICH_MIN_CLAUSES_V3."""
+    total = n + tier6._that_which_counts(doc)[1]
+    if _ff.text_v3() and total < tier6.THAT_WHICH_MIN_CLAUSES_V3:
+        return 0.5
+    return _share_or_half(n, total)
+
+
 def _commented_share(n, doc):
     if _ff.text_v3():
         return n / len(doc.sentences) if doc.sentences else 0.0
@@ -924,6 +938,7 @@ LOCATABLE: dict[str, Locatable] = {
             _markers(None),
             _per100,
             tier2.discourse_marker_density,
+            what_v3="linking word or phrase (every use)",
         ),
         Locatable(
             "additive_ratio",
@@ -932,6 +947,7 @@ LOCATABLE: dict[str, Locatable] = {
             _markers("additive"),
             _marker_share,
             _ratio("additive"),
+            what_v3="adding-on link (also, furthermore, …; every use)",
         ),
         Locatable(
             "adversative_ratio",
@@ -940,6 +956,7 @@ LOCATABLE: dict[str, Locatable] = {
             _markers("adversative"),
             _marker_share,
             _ratio("adversative"),
+            what_v3="contrasting link (but, however, …; every use)",
         ),
         Locatable(
             "causal_ratio",
@@ -948,6 +965,7 @@ LOCATABLE: dict[str, Locatable] = {
             _markers("causal"),
             _marker_share,
             _ratio("causal"),
+            what_v3="cause-and-effect link (because, therefore, …; every use)",
         ),
         Locatable(
             "temporal_ratio",
@@ -956,6 +974,7 @@ LOCATABLE: dict[str, Locatable] = {
             _markers("temporal"),
             _marker_share,
             _ratio("temporal"),
+            what_v3="sequencing link (first, then, finally, …; every use)",
         ),
         Locatable(
             "transition_density",
@@ -1034,9 +1053,13 @@ LOCATABLE: dict[str, Locatable] = {
             "dash_rate",
             "dash (—, – or --)",
             "per 100 words",
-            _chars("\u2014", "\u2013", "--"),
+            _v3_or(_chars("\u2014", "\u2013", "--"), tier4.dash_spans),
             _per100,
             tier4.dash_rate,
+            what_v3=(
+                "dash (a long or short dash, -- or a hyphen with a space on each side; "
+                "not a number range)"
+            ),
         ),
         Locatable(
             "quote_rate",
@@ -1106,13 +1129,14 @@ LOCATABLE: dict[str, Locatable] = {
             _sentences_where(tier3._is_imperative),
             _per100,
             tier3.imperative_density,
+            what_v3="sentence that gives a command (opens with a plain verb and no subject)",
         ),
         Locatable(
             "that_which_ratio",
             "“that” in a relative-clause pattern, counted against “which”",
             "share of that/which",
             _v3_or(_pattern(tier6.THAT_REL_RE, lower=True), tier6.that_which_spans),
-            lambda n, doc: _share_or_half(n, n + tier6._that_which_counts(doc)[1]),
+            _that_share,
             tier6.that_which_ratio,
         ),
         Locatable(

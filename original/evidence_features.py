@@ -558,6 +558,81 @@ _MEASURED_V3: dict[str, tuple[str, str | None]] = {
         "out. 0.5 with no such pronouns.",
         None,
     ),
+    # ── Habit audit 2026-12-10: fs3 counting changed, so the words did too ──
+    "imperative_density": (
+        "Sentences that give a command, per 100 words: any sentence that opens with a verb "
+        "in its plain form and has no subject (Consider the cost. Start from liberty. Do "
+        "not forget.), found from the grammar of the sentence, not from a word list. "
+        "Questions, headings and pointers to a source (See p. 12) are not counted.",
+        "per 100 words",
+    ),
+    "dash_rate": (
+        "Dashes per 100 words: a long or short dash, a double hyphen (--), or a hyphen with "
+        "a space on each side. Hyphens inside words (well-known) and number ranges "
+        "(pages 4-7) are not counted.",
+        "dashes per 100 words",
+    ),
+    "discourse_marker_density": (
+        "Linking words and phrases (however, therefore, in addition, …) per 100 words. "
+        "Every use that links two ideas counts, so a word used five times counts five "
+        "times; a listed word used another way (so much, the first page) does not count.",
+        "linking words per 100 words",
+    ),
+    "additive_ratio": (
+        "Of all the linking words used (every use counted), the share that add on "
+        "(also, furthermore, …).",
+        "share of linking words",
+    ),
+    "adversative_ratio": (
+        "Of all the linking words used (every use counted), the share that contrast "
+        "(but, however, …).",
+        "share of linking words",
+    ),
+    "causal_ratio": (
+        "Of all the linking words used (every use counted), the share that give cause or "
+        "effect (because, therefore, …).",
+        "share of linking words",
+    ),
+    "temporal_ratio": (
+        "Of all the linking words used (every use counted), the share about time or "
+        "order (then, finally, …).",
+        "share of linking words",
+    ),
+    "subordination_ratio": (
+        "Subordinate clauses per 100 words: parts of a sentence that hang on another "
+        "part, such as because she left, that he thought, or the dog that barked, found "
+        "from the grammar of each sentence. Counted per 100 words, so long sentences alone "
+        "do not raise it.",
+        "per 100 words",
+    ),
+    "vocabulary_introduction_rate": (
+        "How early new words appear: the paper is cut into pieces of 250 words, and in each "
+        "piece Original notes, at every tenth of the way, the share of that piece's "
+        "different words already used; this is the average over the tenths and the pieces "
+        "(higher means more new words arrive early). Pieces keep long and short papers "
+        "comparable. 0.5 for a paper of 100 words or fewer.",
+        None,
+    ),
+    "repetition_gap_entropy": (
+        "How unevenly repeated words are spaced: in each piece of 250 words, the distances "
+        "between repeats of the same content word (four letters or more), and how much "
+        "those distances vary (standard deviation over average). Averaged over the pieces. "
+        "Higher means repeats come in bunches. Not measured when no piece has five words "
+        "used more than once.",
+        None,
+    ),
+    "sentence_length_variance": (
+        "Not compared under this measurement: the spread of sentence length mostly grows "
+        "with how long the sentences are, and the rest of it is already measured by "
+        "“Mix of short and long sentences”, so comparing both would count one habit twice.",
+        None,
+    ),
+    "burstiness": (
+        "How uneven sentence lengths are: the standard deviation of words per sentence "
+        "divided by the average, so long sentences alone do not raise it. Higher means "
+        "more spread between short and long sentences.",
+        "standard deviation ÷ mean",
+    ),
     # owner decision 2026-12-10
     "source_integration_style": (
         "Share of sentences that quote or name a source: a named person or work brought in "
@@ -798,6 +873,8 @@ _PERCENT_V3: dict[str, str] = {
 }
 _UNIT_V3: dict[str, tuple[str, float | None, float | None]] = {
     "theological_register_score": ("theology words per 100 words", 15.0, 1.0),
+    "discourse_marker_density": ("linking words per 100 words", None, None),
+    "subordination_ratio": ("subordinate clauses per 100 words", None, None),
 }
 _WHOLE_PAPER_V3: dict[str, str | None] = {
     "semantic_field_concentration": _VARIETY,

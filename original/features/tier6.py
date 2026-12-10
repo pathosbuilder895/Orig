@@ -135,7 +135,16 @@ def that_which_ratio(doc: TextDoc) -> float:
     total = that_rel + which_rel
     if total == 0:
         return 0.5  # neutral when neither is used
+    if total < THAT_WHICH_MIN_CLAUSES_V3 and _ff.text_v3():
+        return 0.5  # FEATURE_SET=3: too few relative clauses to measure
     return that_rel / total
+
+
+#: Under FEATURE_SET=3, the fewest relative clauses ("that" + "which") that
+#: that_which_ratio is measured on (habit audit 2026-12-10: the audited
+#: paper's 100% rested on 4 places); below it the ratio is the 0.5
+#: placeholder and features/opportunity.py reports it unmeasured.
+THAT_WHICH_MIN_CLAUSES_V3 = 5
 
 
 def _that_which_counts(doc: TextDoc) -> tuple[int, int]:
