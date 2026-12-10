@@ -212,3 +212,77 @@ def test_habit_on_withholds_typicality_band():
                scoring_config=ScoringConfig(typicality_scoring_enabled=True, habit_weights="on"))
     assert on.typicality_band is None
     assert off.typicality_n >= 0
+
+
+def test_genre_distinctness_and_edges():
+    ref = hw.load_reference()
+    mean = np.array(ref["groups"]["theology"]["mean"])
+    assert np.allclose(hw.genre_distinctness_factor(mean, ref, "theology")[0:5], 1.0)
+    far = mean.copy()
+    far[0] += 1.0
+    f = hw.genre_distinctness_factor(far, ref, "theology")
+    assert f[0] == hw.FACTOR_MAX
+    assert np.all(hw.genre_distinctness_factor(mean, ref, "missing") == 1.0)
+    assert np.all(hw._median_clip(np.zeros(FEATURE_DIM), np.zeros(FEATURE_DIM, bool)) == 1.0)
+    assert np.all(hw._median_clip(np.zeros(FEATURE_DIM), np.ones(FEATURE_DIM, bool)) == 1.0)
+    zero = np.zeros(FEATURE_DIM)
+    assert hw.preserve_sum_of_squares(zero, np.full(FEATURE_DIM, 2.0), np.ones(FEATURE_DIM, bool)) is None
+    assert hw.preserve_sum_of_squares(zero, np.full(FEATURE_DIM, 2.0), np.zeros(FEATURE_DIM, bool)) is None
+
+
+def test_fit_reference_groups_one_ai_paper_and_one_theology_writer():
+    X, w, g, _ = _synthetic(n_writers=4, n_docs=3)
+    g = g.astype(object)
+    g[:3] = "theology"
+    w = np.concatenate([w, ["ai"]])
+    g = np.concatenate([g, ["ai"]])
+    X = np.vstack([X, np.full(FEATURE_DIM, 0.5)])
+    ref = hw.fit_reference(X, w, g)
+    assert ref["groups"]["ai"]["spread"] is None
+    assert ref["groups"]["theology"]["n_writers"] == 1
+    assert ref["groups"]["theology"]["spread"] == [0.0] * FEATURE_DIM
+
+
+def test_reading_and_factor_survive_failures(monkeypatch):
+    st, v, fd = _state_and_paper()
+    monkeypatch.setattr(hw, "discrimination_factor", lambda ref: np.full(FEATURE_DIM, np.nan))
+    assert hw.habit_weight_factor() is None
+    assert hw.reference_reading(v, st.baseline_mean, st.baseline_std, st.active_feature_mask) is None
+
+    def boom(*a, **k):
+        raise RuntimeError("x")
+
+    monkeypatch.setattr(hw, "load_reference", boom)
+    assert hw.habit_weight_factor() is None
+
+
+def test_score_survives_a_failing_reading(monkeypatch):
+    import original.quantum.scoring as sc
+
+    def boom(*a, **k):
+        raise RuntimeError("x")
+
+    monkeypatch.setattr(sc, "reference_reading", boom)
+    r = _run("on")
+    assert r.habit_weights_applied and r.habit_reference is None
+
+
+def test_more_malformed_references_and_lonely_cohort(tmp_path, monkeypatch):
+    base = json.loads(hw.REFERENCE_PATH.read_text())
+    for name, mutate in {
+        "groups": lambda r: r.__setitem__("groups", []),
+        "spread": lambda r: r["groups"]["general"].__setitem__("spread", [-1.0] * FEATURE_DIM),
+    }.items():
+        ref = json.loads(json.dumps(base))
+        mutate(ref)
+        p = tmp_path / f"{name}.json"
+        p.write_text(json.dumps(ref))
+        monkeypatch.setenv("HABIT_REFERENCE_PATH", str(p))
+        assert hw.load_reference() is None
+        assert hw.reference_reading(np.zeros(FEATURE_DIM), np.zeros(FEATURE_DIM), np.ones(FEATURE_DIM),
+                                    np.ones(FEATURE_DIM, bool)) is None
+    X, w, g, c = _synthetic(n_writers=5)
+    c = c.astype(object)
+    c[w == "w4"] = "alone"
+    ref = hw.fit_reference(X, w, g, c)
+    assert ref["between_var"][0] > 0
