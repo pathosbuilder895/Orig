@@ -46,7 +46,7 @@
       ['sentence_length_variance','Variation in sentence length','How much the writer\'s sentence lengths bounce around compared with staying even.'],
       ['function_word_ratio','Small everyday words (the, of)','Share of words that are small function words (the, of, and, to, in and the others on Original\'s list).'],
       ['passive_voice_ratio','Use of passive voice','Passive-looking phrases per sentence, capped at 1: is, was, been or a similar word followed by an -ed or -en word ("was thrown"). A word pattern, so some matches (such as "is often") are not passives.'],
-      ['modal_verb_ratio','Use of might, could, must','Share of words that are modal verbs: can, could, may, might, must, should, will, would and similar.'],
+      ['modal_verb_ratio','Modal verbs (can, may, might, must, should, would)','Share of words that are modal verbs (can, may, might, must, should, would), counting could, shall, will and similar too.'],
       ['stop_word_ratio','Very common words (a, is, at)','Share of common connector words (a, is, at) that carry little meaning alone.'],
       ['avg_word_length','Average word length','How long the writer\'s words tend to be: "utilize" writes differently than "use."'],
     ]},
@@ -71,7 +71,7 @@
       ['epistemic_certainty_ratio','Certainty versus hedging','Of all the hedging and certainty words found (perhaps, may, seems against clearly, certainly, must), the share that are certainty words. 0.5 when neither kind appears.'],
       ['hedging_density','Use of hedging words','Hedging words and phrases from Original\'s list (perhaps, may, seems, somewhat, to some extent) per 100 words. The list includes everyday words such as about and often, so not every match softens a claim.'],
       ['assertion_density','Certainty words (clearly, obviously)','Certainty words and phrases from Original\'s list (clearly, certainly, undoubtedly, must, it is obvious) per 100 words.'],
-      ['source_integration_style','Commenting on sources','After a sentence that cites (a reference such as Romans 8:28, or a phrase such as according to or argues), how often the next sentence is the writer\'s own, with four or more longer content words and no citation. Without citations, a small score from phrases such as in other words.'],
+      ['source_integration_style','Quotes and cites sources','After a sentence that cites (a reference such as Romans 8:28, or a phrase such as according to or argues), how often the next sentence is the writer\'s own, with four or more longer content words and no citation. Without a citing sentence the extractor scores phrases such as in other words instead, so the pages say Not enough to compare.'],
       ['counter_argument_ratio','Sentences that concede or contrast','Share of sentences with a contrast or concession word in their first six words (however, but, although, granted, one might argue). It does not check whether an opposing view is stated or answered.'],
       ['claim_density','Claim words (therefore, this shows)','How often claim and conclusion phrases appear: therefore, this shows, I argue.'],
       ['question_ratio','Use of questions','How often a question is asked instead of just stating something.'],
@@ -123,7 +123,7 @@
       blurb:'a rough syllable-stress rhythm estimated from spelling, and the spans between pauses', features:[
       ['stress_entropy_unigram','Balance of stressed syllables','How evenly syllables split between stressed and unstressed under a rough spelling rule (each vowel group is a syllable; longer words are stressed on the second-to-last). Higher means a more even split.'],
       ['stress_entropy_bigram','Variety in syllable rhythm','The same rough stress rule over pairs of neighbouring syllables; higher means the four possible pairs occur in more even amounts.'],
-      ['clausulae_consistency','Steady final-syllable stress','How consistently sentences end on the same kind of syllable, stressed or not, under the same rough stress rule. In practice it tracks how consistently sentences end on a one-syllable word.'],
+      ['clausulae_consistency','Ending sentences on a short word','How consistently sentences end on the same kind of syllable, stressed or not, under the same rough stress rule. In practice it tracks how consistently sentences end on a one-syllable word.'],
       ['breath_group_variance','Variation in syllables per sentence','How much the number of syllables in a sentence varies through the paper.'],
     ]},
     { key:'tier9', pill:'Tier 9', name:'Cognitive Sequencing', status:'active', c:'#a06a3a',
@@ -156,10 +156,10 @@
       ['clausula_shape_preference','Light or heavy sentence endings','The usual sentence ending, from light (0) to heavy classical endings (1), read from the last syllables under the rough stress rule.'],
     ]},
     { key:'tier14', pill:'Tier 14', name:'Error Topology', status:'active', c:'#c8955a',
-      blurb:'where possible slips fall (comma splices, likely missing articles, possibly unclear pronouns), not just how many', features:[
+      blurb:'where possible slips fall (comma splices, likely missing articles), not just how many', features:[
       ['error_topology_consistency','Where comma splices fall','Where likely comma splices fall in their paragraphs (early, middle or late); higher means they cluster in one position within this paper. 0.5 with fewer than two, and splices are found by a word pattern, not a grammar check.'],
       ['article_omission_rate','Likely missing a, an, the','A rough count of singular nouns after a preposition with no a, an, the or similar word before them, per 100 words. Many are correct English (by faith, in practice), so this is not a count of mistakes.'],
-      ['pronoun_ambiguity_rate','Possibly unclear pronouns','Of the sentences with he, she, it, they or their forms, the share whose two sentences before hold four or more noun-like words. A rough sign of where a reference could be unclear, not a check of what each pronoun refers to.'],
+      ['pronoun_ambiguity_rate','Pronouns after noun-heavy sentences','Of the sentences with he, she, it, they or their forms, the share whose two sentences before hold four or more noun-like words. It goes up with longer sentences; it is not a check of what each pronoun refers to, and not a mistake count.'],
       ['comma_splice_rate','Comma splice frequency','Likely comma splices per 100 sentences: a comma followed by a word such as he, it, this or the, with a common verb on both sides. A word pattern, not a grammar check.'],
     ]},
     { key:'tier15', pill:'Tier 15', name:'Lexical Architecture', status:'active', c:'#8a7ad0',
@@ -187,6 +187,20 @@
       ['function_word_profile_divergence','Drift in small everyday words','How far the glue-word habits drift from the baseline.'],
     ]},
   ];
+
+  // Shown in another tier on the pages than the engine's own (rows above stay
+  // in the engine's order, which tests/test_original_suite_static.py pins):
+  // pronouns after noun-heavy sentences tracks sentence length, not a slip,
+  // so it sits with Flow (pronouns like it and this), not with Slip-ups.
+  const PAGE_TIER = { pronoun_ambiguity_rate: 'tier2' };
+  Object.keys(PAGE_TIER).forEach(code => {
+    const from = TIERS.find(t => t.features.some(r => r[0] === code));
+    const to = TIERS.find(t => t.key === PAGE_TIER[code]);
+    if (!from || !to || from === to) return;
+    const row = from.features.find(r => r[0] === code);
+    from.features = from.features.filter(r => r !== row);
+    to.features = to.features.concat([row]);
+  });
 
   const flat = [], byCode = Object.create(null);
   TIERS.forEach(tier => {

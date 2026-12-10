@@ -18,7 +18,7 @@ FEATURE_PLAIN_NAMES: dict[str, str] = {
     "sentence_length_variance": "variation in sentence length",
     "function_word_ratio": "small everyday words (the, of)",
     "passive_voice_ratio": "use of passive voice",
-    "modal_verb_ratio": "use of might, could, must",
+    "modal_verb_ratio": "modal verbs (can, may, might, must, should, would)",
     "stop_word_ratio": "very common words (a, is, at)",
     "avg_word_length": "average word length",
     # Tier 2 — Discourse structure
@@ -39,7 +39,7 @@ FEATURE_PLAIN_NAMES: dict[str, str] = {
     "epistemic_certainty_ratio": "certainty versus hedging",
     "hedging_density": "use of hedging words",
     "assertion_density": "certainty words (clearly, obviously)",
-    "source_integration_style": "commenting on sources",
+    "source_integration_style": "quotes and cites sources",
     "counter_argument_ratio": "sentences that concede or contrast",
     "claim_density": "claim words (therefore, this shows)",
     "question_ratio": "use of questions",
@@ -81,7 +81,7 @@ FEATURE_PLAIN_NAMES: dict[str, str] = {
     # Tier 8 — Prosodic Rhythm
     "stress_entropy_unigram": "balance of stressed syllables",
     "stress_entropy_bigram": "variety in syllable rhythm",
-    "clausulae_consistency": "steady final-syllable stress",
+    "clausulae_consistency": "ending sentences on a short word",
     "breath_group_variance": "variation in syllables per sentence",
     # Tier 9 — Cognitive Sequencing
     "structural_centrist_penalty": "repetitive argument steps",
@@ -105,7 +105,7 @@ FEATURE_PLAIN_NAMES: dict[str, str] = {
     # Tier 14 — Error Topology
     "error_topology_consistency": "where comma splices fall",
     "article_omission_rate": "likely missing a, an, the",
-    "pronoun_ambiguity_rate": "possibly unclear pronouns",
+    "pronoun_ambiguity_rate": "pronouns after noun-heavy sentences",
     "comma_splice_rate": "comma splice frequency",
     # Tier 15 — Lexical Architecture
     "semantic_field_concentration": "how related the main nouns are",

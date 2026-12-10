@@ -346,16 +346,13 @@ def _is_comma_splice(sentence: str) -> bool:
     return False
 
 
-def _error_topology_consistency(doc: TextDoc) -> float:
-    """Positional consistency of comma-splice errors across paragraphs.
+def _splice_positions(doc: TextDoc) -> Counter:
+    """Comma splices by where they sit in their paragraph ("early"/"mid"/"late").
 
-    Measures the entropy of splice positions within their paragraphs.
-    A writer who always puts splices at paragraph midpoints has LOW entropy
-    → high consistency (near 1.0).  Random placement → near 0.0.
+    Shared with features/nothing_to_measure.py, which reports their total as
+    the number of cases ``_error_topology_consistency`` had to measure.
     """
-    if _ff.text_v3():  # FEATURE_SET=3: the fs3 splice rule, 4 placed splices
-        return _error_topology_consistency_v3(doc)
-    positions: Counter = Counter()  # "early"/"mid"/"late"
+    positions: Counter = Counter()
     for para in doc.paragraphs:
         n = max(len(para), 1)
         for i, sent in enumerate(para):
@@ -367,6 +364,19 @@ def _error_topology_consistency(doc: TextDoc) -> float:
                     positions["mid"] += 1
                 else:
                     positions["late"] += 1
+    return positions
+
+
+def _error_topology_consistency(doc: TextDoc) -> float:
+    """Positional consistency of comma-splice errors across paragraphs.
+
+    Measures the entropy of splice positions within their paragraphs.
+    A writer who always puts splices at paragraph midpoints has LOW entropy
+    → high consistency (near 1.0).  Random placement → near 0.0.
+    """
+    if _ff.text_v3():  # FEATURE_SET=3: the fs3 splice rule, 4 placed splices
+        return _error_topology_consistency_v3(doc)
+    positions = _splice_positions(doc)
     total = sum(positions.values())
     if total < 2:
         return 0.5  # neutral: not enough splices to judge
@@ -625,6 +635,17 @@ def _polysyndeton_counts(doc: TextDoc) -> tuple[int, int]:
         poly, asyn = _series_spans(doc)
         return len(poly), len(asyn)
     return len(_POLY_RE.findall(doc.clean)), len(_ASYN_RE.findall(doc.clean))
+
+
+def _chiasmus_pairs(doc: TextDoc) -> int:
+    """Sentence pairs ``_chiasmus_rate`` compares, 0 where it returns a
+    stand-in instead (no spaCy: 0.5; under 4 sentences: 0.0). Read by
+    features/nothing_to_measure.py. It reads whether spaCy failed to load and
+    never loads it itself: the evidence path must not start a parse."""
+    if _spacy_ok is False:
+        return 0
+    n = len(doc.sentences)
+    return n - 1 if n >= 4 else 0
 
 
 def _chiasmus_rate(doc: TextDoc) -> float:

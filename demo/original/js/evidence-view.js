@@ -82,6 +82,14 @@
   // The same words as a sentence on their own: "Not compared: ... this."
   var NOT_COMPARED_LINE = NOT_COMPARED_WORDS.charAt(0).toUpperCase() + NOT_COMPARED_WORDS.slice(1) + '.';
   function isNotCompared(f) { return !!f && f.kind === 'not_compared'; }
+  // The same habits by code, for a page without the full entry
+  // (original/features/baseline_scope.py NOT_COMPUTED_FOR_BASELINES, kept equal
+  // by tests/test_evidence_display.py).
+  var NOT_COMPARED_CODES = [
+    'argument_sequence_likelihood', 'semantic_centroid_proximity', 'error_kl_divergence',
+    'stumble_rate_consistency', 'punctuation_error_ratio', 'char_trigram_profile_divergence',
+    'function_word_profile_divergence',
+  ];
   // Every paper, this one and the past ones, has the same value.
   function isConstant(f) {
     var eng = (f && f.engine_scale) || {};
@@ -97,6 +105,56 @@
   }
   function notComparedNote(f) {
     return NOT_COMPARED_LINE;
+  }
+
+  // Too few cases to measure (original/evidence.py, entry.unmeasured, report
+  // only): the extractor recorded a fixed stand-in for this paper, or for
+  // every past paper, so there is nothing to compare. A past paper on its own
+  // with nothing to measure is left out of the comparison (compareWords).
+  var NOT_ENOUGH_WORDS = 'Not enough to compare';
+  var NOT_ENOUGH_LINE = 'Too few cases in this paper or the past papers to compare. ' +
+    'This page leaves it out of its lists; Original\u2019s score still counts it for now.';
+  // A counted habit with none in this paper and none in any past paper.
+  var NONE_ANYWHERE_WORDS = 'None in any paper';
+  var NONE_ANYWHERE_LINE = 'None in this paper and none in any past paper, so there is nothing to compare.';
+  function unmeasuredOf(f) {
+    var u = f && f.unmeasured;
+    return u && typeof u === 'object' && !Array.isArray(u) ? u : null;
+  }
+  function isUnmeasured(f) {
+    var u = unmeasuredOf(f);
+    if (!u) return false;
+    if (u.this_paper === true) return true;
+    var p = Array.isArray(u.past_papers) ? u.past_papers : [];
+    return p.length > 0 && p.every(function (x) { return x === true; });
+  }
+  function isNoneAnywhere(f) { return !!f && f.none_anywhere === true && !isUnmeasured(f); }
+  // Past papers (by label) with nothing to measure for this habit.
+  function unmeasuredPapers(f) {
+    var u = unmeasuredOf(f), out = {};
+    var flags = u && Array.isArray(u.past_papers) ? u.past_papers : [];
+    var past = (f && f.engine_scale && Array.isArray(f.engine_scale.past_papers)) ? f.engine_scale.past_papers : [];
+    past.forEach(function (p, i) { if (p && flags[i] === true) out[p.paper] = true; });
+    return out;
+  }
+  // A habit the lists can compare: measured on both sides and shown to teachers.
+  function isComparable(f) { return isActive(f) && !isHidden(f) && !isUnmeasured(f); }
+  // Why a habit is not compared, in a few words ('' when it is compared).
+  function statusWords(f) {
+    if (!f || typeof f !== 'object') return '';
+    if (isNotCompared(f)) return 'Not compared';
+    if (f.kind === 'off') return 'Switched off';
+    if (isUnmeasured(f)) return NOT_ENOUGH_WORDS;
+    if (isNoneAnywhere(f)) return NONE_ANYWHERE_WORDS;
+    return '';
+  }
+  // The panel's sentence for that state ('' when it is compared).
+  function statusLine(f) {
+    if (isNotCompared(f)) return NOT_COMPARED_LINE;
+    if (f && f.kind === 'off') return 'This measurement is switched off, so it plays no part in the score.';
+    if (isUnmeasured(f)) return NOT_ENOUGH_LINE;
+    if (isNoneAnywhere(f)) return NONE_ANYWHERE_LINE;
+    return '';
   }
 
   // ── Numbers a teacher can read (one formatter for every page) ──
@@ -133,6 +191,17 @@
     if (Math.abs(p) < 10) return String(Math.round(p * 10) / 10) + '%';
     return String(Math.round(p)) + '%';
   }
+  // One decimal always (for values that would otherwise show as a tie).
+  function pctFine(v) {
+    v = num(v);
+    if (v == null) return DASH;
+    var p = Math.round(v * 1000) / 10;
+    return (Math.abs(p) < 0.05 ? '0' : p.toFixed(1)) + '%';
+  }
+  // Whether `t` and one of `others` differ but show as the same number.
+  function collides(t, others, show) {
+    return others.some(function (v) { return Math.abs(t - v) > 1e-12 && show(t) === show(v); });
+  }
   // A plain-unit number: whole numbers from 100, one decimal from 1, else two
   // significant figures ("18.4", "2.4", "0.43").
   function unitNum(v) {
@@ -143,6 +212,16 @@
     if (a >= 100) return String(Math.round(v));
     if (a >= 1) return v.toFixed(1);
     return String(Number(v.toPrecision(2)));
+  }
+  // unitNum one step finer.
+  function unitFine(v) {
+    v = num(v);
+    if (v == null) return DASH;
+    var a = Math.abs(v);
+    if (a === 0) return '0';
+    if (a >= 100) return v.toFixed(1);
+    if (a >= 1) return v.toFixed(2);
+    return String(Number(v.toPrecision(3)));
   }
 
   // { mode, unit, plain, thisValue, past, lo, hi, show(v), words(v) }
@@ -190,6 +269,15 @@
     } else {
       show = function (v) { return fmt(v); };
     }
+    // This paper's value and an end of the past range that differ but round to
+    // the same shown number ("49% vs 49% to 51%") are shown one step finer, all
+    // of them, so the line never reads as a tie.
+    var range0 = Array.isArray(src.past_range) ? src.past_range : null;
+    var t0 = num(src.this_paper);
+    var ends = range0 ? [num(range0[0]), num(range0[1])].filter(function (v) { return v != null; }) : [];
+    if ((style === 'percent' || (style === 'unit' && num(spec.scale) == null)) && t0 != null && collides(t0, ends, show)) {
+      show = style === 'percent' ? pctFine : unitFine;
+    }
     var words = function (v) {
       var t = show(v);
       if (style === 'category' || !unit || t === DASH) return t;
@@ -211,9 +299,22 @@
 
   // A range of shown values, "20% to 25%" (one value when they are equal).
   function rangeText(n) {
+    if (n.mode === 'category' && n.past.length) return kindsText(n);
     if (n.lo == null || n.hi == null) return '';
     var a = n.show(n.lo), b = n.show(n.hi);
     return a === b ? a : a + ' to ' + b;
+  }
+  // A kind is not an amount: the past papers' kinds, each once, with how many
+  // papers use it ("no lists in 2 papers, numbered lists in 1"), never "x to y".
+  function kindsText(n) {
+    var order = [], count = {};
+    n.past.forEach(function (p) {
+      var k = n.show(p.value);
+      if (!Object.prototype.hasOwnProperty.call(count, k)) { count[k] = 0; order.push(k); }
+      count[k] += 1;
+    });
+    if (order.length === 1) return order[0];
+    return order.map(function (k) { return k + ' in ' + plural(count[k], 'paper'); }).join(', ');
   }
   function rangeWords(n) {
     var r = rangeText(n);
@@ -263,8 +364,9 @@
   function compareWords(f) {
     var eng = (f && f.engine_scale) || {};
     var t = num(eng.this_paper);
-    if (tooShort(f)) return '';
-    var skip = shortPapers(f);
+    if (tooShort(f) || isUnmeasured(f) || isNotCompared(f)) return '';
+    var skip = shortPapers(f), none = unmeasuredPapers(f);
+    Object.keys(none).forEach(function (k) { skip[k] = true; });
     var past = (Array.isArray(eng.past_papers) ? eng.past_papers : []).filter(function (p) { return !(p && skip[p.paper]); })
       .map(function (p) { return num(p && p.value); })
       .filter(function (v) { return v != null; });
@@ -321,6 +423,7 @@
   // One line under a card's title: this paper's number beside the past range,
   // or, with no everyday unit, where it sits in words.
   function oneLine(f) {
+    if (isUnmeasured(f) || isNoneAnywhere(f)) return statusLine(f);
     if (tooShort(f)) return tooShort(f);
     var n = readable(f);
     if (!n.plain) {
@@ -336,6 +439,7 @@
   function noteFor(f, papers) {
     if (!f || typeof f !== 'object') return '';
     if (isNotCompared(f)) return clean(notComparedNote(f), '');
+    if (isUnmeasured(f) || isNoneAnywhere(f)) return statusLine(f);
     if (tooShort(f)) return tooShort(f);
     var n = readable(f);
     var parts = [];
@@ -403,6 +507,7 @@
     if (isNotCompared(f)) return clean('Original does not compare this one: past papers have no value for it, so it plays no part in the score.', '');
     if (f.kind === 'off') return clean('This measurement is switched off, so it plays no part in the score.', '');
     if (!isActive(f)) return '';
+    if (isUnmeasured(f) || isNoneAnywhere(f)) return statusLine(f);
     if (tooShort(f)) return clean(tooShort(f) + ' ' + wholeWords(f), tooShort(f));
     var pos = position(f);
     var whole = f.kind === 'whole_text';
@@ -437,7 +542,8 @@
   // groupName(group number) gives a readable name, or '' to leave it out.
   function summarize(ev, groupName) {
     var full = ev && Array.isArray(ev.all_features) ? ev.all_features : [];
-    var active = full.filter(isActive);
+    var notEnough = full.filter(function (f) { return isActive(f) && isUnmeasured(f); }).length;
+    var active = full.filter(function (f) { return isActive(f) && !isUnmeasured(f); });
     var outside = active.filter(function (f) { return f.engine_scale && f.engine_scale.outside_past_range; });
     var unused = full.filter(function (f) { return f && !isListed(f); });
     var off = unused.filter(function (f) { return f.kind === 'off'; }).length;
@@ -457,7 +563,7 @@
     if (full.length && full[0].engine_scale && Array.isArray(full[0].engine_scale.past_papers)) pastCount = full[0].engine_scale.past_papers.length;
     return {
       total: full.length, active: active.length, outside: outside.length, within: active.length - outside.length,
-      off: off, notCompared: notCompared, otherListed: otherListed, groups: groups, pastCount: pastCount,
+      off: off, notCompared: notCompared, otherListed: otherListed, groups: groups, pastCount: pastCount, notEnough: notEnough,
       topCount: Array.isArray(ev && ev.features) ? ev.features.length : 0,
     };
   }
@@ -481,6 +587,10 @@
       out.push(plural(sum.otherListed, 'measurement') + ' that Original does not normally compare had differing values here, so ' +
         (sum.otherListed === 1 ? 'it is' : 'they are') + ' listed below but not counted here.');
     }
+    if (sum.notEnough) {
+      out.push(plural(sum.notEnough, 'measurement') + ' had too few cases in this paper or the past papers to compare, so ' +
+        (sum.notEnough === 1 ? 'it is' : 'they are') + ' left out of these counts.');
+    }
     if (sum.off || sum.notCompared) {
       var bits = [];
       if (sum.off) bits.push(plural(sum.off, 'measurement') + ' switched off');
@@ -499,7 +609,7 @@
   function steady(ev, located, whole) {
     var full = ev && Array.isArray(ev.all_features) ? ev.all_features : [];
     var inside = full.filter(function (f) {
-      return isActive(f) && !isHidden(f) && f.engine_scale && !f.engine_scale.outside_past_range &&
+      return isComparable(f) && !isNoneAnywhere(f) && f.engine_scale && !f.engine_scale.outside_past_range &&
         (f.engine_scale.past_papers || []).length > 0;
     }).slice();
     inside.sort(function (a, b) {
@@ -518,11 +628,13 @@
   // counts at places in the text: [higher, lower, none] in the habit's own
   // words. Any other habit gets the generic line. Numbers are the plain ones
   // the server sent (numbersOf), never a new measure.
+  // The one list of modal verbs every page names (original/explainer.py's name).
+  var MODALS = 'can, may, might, must, should, would';
   var PHRASES = {
     mean_sentence_length: ['writes longer sentences', 'writes shorter sentences'],
     sentence_length_variance: ['varies its sentence lengths more', 'varies its sentence lengths less'],
     passive_voice_ratio: ['has more passive sentences', 'has fewer passive sentences', 'has no passive sentences'],
-    modal_verb_ratio: ['uses more modal verbs (can, should, must)', 'uses fewer modal verbs (can, should, must)', 'uses no modal verbs (can, should, must)'],
+    modal_verb_ratio: ['uses more modal verbs (' + MODALS + ')', 'uses fewer modal verbs (' + MODALS + ')', 'uses no modal verbs (' + MODALS + ')'],
     discourse_marker_density: ['uses more linking words', 'uses fewer linking words', 'uses no linking words'],
     additive_ratio: ['gives more of its linking words to adding ideas', 'gives fewer of its linking words to adding ideas', 'uses no linking words that add ideas'],
     adversative_ratio: ['gives more of its linking words to contrast', 'gives fewer of its linking words to contrast', 'uses no linking words that contrast'],
@@ -533,7 +645,7 @@
     assertion_density: ['uses more confident-statement words (clearly, certainly)', 'uses fewer confident-statement words (clearly, certainly)', 'uses no confident-statement words (clearly, certainly)'],
     claim_density: ['uses more claim markers (therefore, this shows)', 'uses fewer claim markers (therefore, this shows)', 'uses no claim markers (therefore, this shows)'],
     question_ratio: ['asks more questions', 'asks fewer questions', 'asks no questions'],
-    first_person_ratio: ['uses I, me and my for more of its pronouns', 'uses I, me and my for fewer of its pronouns', 'uses no first-person pronouns'],
+    first_person_ratio: ['uses I, me, my, we, us, our for more of its pronouns', 'uses I, me, my, we, us, our for fewer of its pronouns', 'uses no first-person pronouns (I, me, my, we, us, our)'],
     appeal_to_authority_density: ['uses more source phrases (according to, argues)', 'uses fewer source phrases (according to, argues)', 'uses no source phrases (according to, argues)'],
     comma_rate: ['uses more commas', 'uses fewer commas', 'uses no commas'],
     semicolon_colon_rate: ['uses more semicolons and colons', 'uses fewer semicolons and colons', 'uses no semicolons or colons'],
@@ -544,7 +656,8 @@
     sentence_initial_conjunction_rate: ['starts more sentences with and, but or so', 'starts fewer sentences with and, but or so', 'starts no sentence with and, but or so'],
   };
   function differenceLine(f) {
-    if (!isActive(f)) return '';
+    if (!isActive(f) || isUnmeasured(f)) return '';
+    if (isNoneAnywhere(f)) return NONE_ANYWHERE_LINE;
     if (tooShort(f)) return tooShort(f);
     var n = readable(f);
     var pos = position(f);
@@ -705,6 +818,10 @@
     displayOf: displayOf, isHidden: isHidden, HIDDEN_CODES: HIDDEN_CODES, readable: readable, pct: pct, unitNum: unitNum,
     rangeText: rangeText, rangeWords: rangeWords, compareWords: compareWords, positionDetail: positionDetail,
     valueWords: valueWords, breakdownOf: breakdownOf, tooShort: tooShort,
+    NOT_COMPARED_CODES: NOT_COMPARED_CODES, isUnmeasured: isUnmeasured, isNoneAnywhere: isNoneAnywhere, isComparable: isComparable,
+    statusWords: statusWords, statusLine: statusLine, NOT_ENOUGH_WORDS: NOT_ENOUGH_WORDS,
+    NOT_ENOUGH_LINE: NOT_ENOUGH_LINE, NONE_ANYWHERE_WORDS: NONE_ANYWHERE_WORDS, MODALS: MODALS,
+    pctFine: pctFine, kindsText: kindsText,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else root.EvidenceView = API;

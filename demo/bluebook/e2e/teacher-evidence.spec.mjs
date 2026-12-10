@@ -92,7 +92,10 @@ test.describe('side by side, flags on @evidence-on', () => {
     await expect(page.locator('#paper')).toBeVisible({ timeout: 15_000 })
 
     // The summary is the API's own counts.
-    const active = ev.all_features.filter(f => f.kind === 'located' || f.kind === 'whole_text')
+    // Habits with too few cases on either side are counted apart ("Not enough to compare").
+    const unmeasured = f => !!f.unmeasured && (f.unmeasured.this_paper === true ||
+      (Array.isArray(f.unmeasured.past_papers) && f.unmeasured.past_papers.length > 0 && f.unmeasured.past_papers.every(Boolean)))
+    const active = ev.all_features.filter(f => (f.kind === 'located' || f.kind === 'whole_text') && !unmeasured(f))
     const outside = active.filter(f => f.engine_scale.outside_past_range).length
     await expect(page.locator('#p-summary .lead')).toHaveText(
       `This paper is outside the past-paper range on ${outside} of ${active.length} active measurements, and within that range on ${active.length - outside}.`)

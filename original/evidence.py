@@ -88,6 +88,7 @@ from .features import docx_facts as _docx_facts
 from .features import feature_flags as _ff
 from .features import lexicon_v2 as _lex2
 from .features import matter as _matter
+from .features import nothing_to_measure as _nothing
 from .features import paragraphs as _para
 from .features import pdf_reflow as _reflow
 from .features import preprocess as _pp
@@ -924,7 +925,7 @@ LOCATABLE: dict[str, Locatable] = {
         ),
         Locatable(
             "modal_verb_ratio",
-            "modal verb (can, could, should, must, …)",
+            "modal verb (can, may, might, must, should, would)",
             "share of words",
             _tokens(MODAL_VERBS, _lex2.modal_spans),
             _per_word,
@@ -2072,8 +2073,8 @@ def _as_row(vector: Any) -> list[float]:
 # it is folded into the score. Below the extractor's own minimum it says "too
 # short to measure" rather than show the stand-in value.
 
-ARC_MIN_SENTENCES = 8  # prosodic._arc_resolution_score returns 0.5 below this
-VOCAB_MIN_WORDS = 20  # tier7.vocabulary_introduction_rate returns 0.5 below this
+ARC_MIN_SENTENCES = _nothing.ARC_MIN_SENTENCES  # _arc_resolution_score: 0.5 below this
+VOCAB_MIN_WORDS = _nothing.VOCAB_MIN_WORDS  # vocabulary_introduction_rate: 0.5 below this
 BREAKDOWN_CLOSING = 3
 
 
@@ -2189,6 +2190,49 @@ def _rr(value: float) -> float | None:
     return None if value != value else _round(value)  # NaN -> None
 
 
+#: Habits that count something, where 0 means the paper has none of it (not a
+#: stand-in): rates per 100 words or per 1,000 words and shares of sentences.
+#: Every one has NORM_BOUNDS starting at 0, so an engine value of 0 is a real 0.
+COUNT_HABITS: frozenset[str] = frozenset(
+    {
+        code
+        for code, spec in LOCATABLE.items()
+        if spec.unit in ("per 100 words", "share of sentences")
+    }
+    | {
+        "passive_voice_ratio",
+        "comma_splice_rate",
+        "nominalization_density",
+        "block_quote_rate",
+        "paraphrase_density",
+        "theological_register_score",
+        "chiasmus_rate",
+        "article_omission_rate",
+    }
+)
+
+
+def _cases(
+    code: str, this_unmeasured: frozenset[str], past_unmeasured: Sequence[frozenset[str]]
+) -> dict[str, Any]:
+    """Whether each paper had anything to measure for ``code`` (report only)."""
+    return {
+        "this_paper": code in this_unmeasured,
+        "past_papers": [code in u for u in past_unmeasured],
+    }
+
+
+def _none_anywhere(
+    code: str, this: float, past: Sequence[float], unmeasured: dict[str, Any]
+) -> bool:
+    """A count habit at a real 0 on this paper and on every past paper."""
+    if code not in COUNT_HABITS or not past:
+        return False
+    if unmeasured["this_paper"] or any(unmeasured["past_papers"]):
+        return False
+    return all(v <= 1e-12 for v in (this, *past))
+
+
 def build_all_features(
     submission_text: str,
     baselines: Sequence[tuple[str, str]],
@@ -2232,6 +2276,8 @@ def build_all_features(
         _as_row(past_average) if past_average is not None else recency_weighted_mean(past_rows)
     )
     labels = [label for label, _ in baselines]
+    this_unmeasured = _nothing.unmeasured_codes(submission_text)
+    past_unmeasured = [_nothing.unmeasured_codes(text) for _, text in baselines]
     entries: list[tuple[tuple[float, int], dict[str, Any]]] = []
     for d, code in enumerate(ALL_FEATURE_CODES):
         tier = FEATURE_TIER[code]
@@ -2264,6 +2310,10 @@ def build_all_features(
                 "outside_past_range": bool(past) and not (lo - 1e-9 <= this <= hi + 1e-9),
             },
         }
+        # Report only: too few cases to measure on a paper, or none of a counted
+        # habit in any paper. The pages leave such habits out of their lists.
+        entry["unmeasured"] = _cases(code, this_unmeasured, past_unmeasured)
+        entry["none_anywhere"] = _none_anywhere(code, this, past, entry["unmeasured"])
         kind = meta["kind"]
         breakdown = build_breakdown(code, submission_text, baselines)
         if breakdown is not None:

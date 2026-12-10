@@ -511,6 +511,29 @@ def _introduction_auc(words: list[str]) -> float:
     return auc
 
 
+def _hedge_positions(doc: TextDoc) -> list[float]:
+    """Where each hedge sits, as a fraction of the text ([] under 20 words).
+
+    Shared with features/nothing_to_measure.py: fewer than three positions
+    means ``filler_hedge_cluster_rate`` returns its 0.0 stand-in.
+    """
+    if not doc.lower_words or len(doc.lower_words) < 20:
+        return []
+    total_words = len(doc.lower_words)
+    hedge_positions: list[float] = []
+    if _ff.lexicon_v2():
+        from .lexicon_v2 import hedge_spans
+
+        # Character position, so phrases ("to some extent") count too.
+        length = max(len(doc.clean), 1)
+        hedge_positions = [a / length for a, _ in hedge_spans(doc)]
+    else:
+        for i, w in enumerate(doc.lower_words):
+            if w in HEDGE_WORDS:
+                hedge_positions.append(i / total_words)
+    return hedge_positions
+
+
 def filler_hedge_cluster_rate(doc: TextDoc) -> float:
     """
     Whether hedging language clusters in specific locations (human) or
@@ -537,22 +560,7 @@ def filler_hedge_cluster_rate(doc: TextDoc) -> float:
     """
     if _ff.text_v3():
         return _hedge_dispersion_v3(doc)
-    if not doc.lower_words or len(doc.lower_words) < 20:
-        return 0.0
-
-    total_words = len(doc.lower_words)
-    hedge_positions: list[float] = []
-    if _ff.lexicon_v2():
-        from .lexicon_v2 import hedge_spans
-
-        # Character position, so phrases ("to some extent") count too.
-        length = max(len(doc.clean), 1)
-        hedge_positions = [a / length for a, _ in hedge_spans(doc)]
-    else:
-        for i, w in enumerate(doc.lower_words):
-            if w in HEDGE_WORDS:
-                hedge_positions.append(i / total_words)
-
+    hedge_positions = _hedge_positions(doc)
     if len(hedge_positions) < 3:
         return 0.0  # too few hedges to measure clustering
 

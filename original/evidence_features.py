@@ -76,7 +76,7 @@ _MEASURED: dict[str, tuple[str, str | None]] = {
         "share of sentences",
     ),
     "modal_verb_ratio": (
-        "Share of words that are modal verbs (can, could, should, must, might, …).",
+        "Share of words that are modal verbs (can, may, might, must, should, would and similar).",
         "modal verbs per word",
     ),
     "stop_word_ratio": (
@@ -235,8 +235,14 @@ _MEASURED: dict[str, tuple[str, str | None]] = {
         "capped at 5.",
         "nouns per verb",
     ),
-    "adjective_rate": ("Adjectives per 100 tokens, from the spaCy tagger.", "per 100 tokens"),
-    "adverb_rate": ("Adverbs per 100 tokens, from the spaCy tagger.", "per 100 tokens"),
+    "adjective_rate": (
+        "Adjectives per 100 words and punctuation marks, from the spaCy tagger.",
+        "per 100 words and punctuation marks",
+    ),
+    "adverb_rate": (
+        "Adverbs per 100 words and punctuation marks, from the spaCy tagger.",
+        "per 100 words and punctuation marks",
+    ),
     "subordination_ratio": (
         "Subordinating conjunctions (because, although, if, …) per sentence, from the spaCy "
         "tagger.",
@@ -760,8 +766,8 @@ _UNIT: dict[str, tuple[str, float | None, float | None]] = {
     "dash_rate": ("dashes per 100 words", None, None),
     "quote_rate": ("quotation marks per 100 words", None, None),
     "noun_verb_ratio": ("nouns per verb", None, None),
-    "adjective_rate": ("adjectives per 100 tokens", None, None),
-    "adverb_rate": ("adverbs per 100 tokens", None, None),
+    "adjective_rate": ("adjectives per 100 words and punctuation marks", None, None),
+    "adverb_rate": ("adverbs per 100 words and punctuation marks", None, None),
     "subordination_ratio": ("subordinating words per sentence", None, None),
     "clause_depth_mean": ("levels of grammatical nesting, sentence average", None, None),
     "contraction_rate": ("contractions per 100 words", None, None),
