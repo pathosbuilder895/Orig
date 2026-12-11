@@ -6444,6 +6444,7 @@ def _score_g9p_trials(
                 n_errors += 1
                 continue
             body = r.json()
+            pre = body.get("preliminary") or {}
             records.append(
                 {
                     "trial": i,
@@ -6455,6 +6456,14 @@ def _score_g9p_trials(
                     "by": trial["by"],
                     "action": body["recommendation"]["action"],
                     "deviation_score": (body.get("authorship") or {}).get("deviation_score"),
+                    # What the teacher page reads: the three-way reading and
+                    # the outside count, and which measurement and weights
+                    # the score used (so a switch that abstained is visible).
+                    "verdict": pre.get("verdict"),
+                    "habits_outside": pre.get("habits_outside"),
+                    "habits_compared": pre.get("habits_compared"),
+                    "measurement": (body.get("measurement") or {}).get("used"),
+                    "habit_weights_applied": bool(body.get("habit_weights_applied")),
                 }
             )
     return records, n_errors
@@ -6637,6 +6646,20 @@ def write_proxy_band_rates(result: GateResult, records: list[dict], path: Path |
         "current_value": result.current_value,
         "criterion": result.criterion,
         "date": _dt.date.today().isoformat(),
+        # The score-changing and display switches this run read, so a
+        # before/after pair can be told apart from the file alone.
+        "switches": {
+            k: os.environ.get(k)
+            for k in (
+                "HABIT_WEIGHTS",
+                "QUOTE_STRIP_ENABLED",
+                "UPLOAD_ALSO_MEASURE",
+                "BASELINE_INTERVALS",
+                "LENGTH_MATCHED_SUBMISSION",
+                "LENGTH_MATCHED_BASELINE",
+                "FEATURE_SET",
+            )
+        },
         "detail": result.detail,
         "records": records,
     }
@@ -6710,6 +6733,11 @@ def main(argv=None) -> int:
         help="record gate G9P's result and per-trial records in "
         "validation/proxy_band_rates.json (never read by the teacher page)",
     )
+    parser.add_argument(
+        "--proxy-band-rates-out",
+        help="with --write-proxy-band-rates: write to this path instead (a run with "
+        "switches on, kept beside the default-settings file)",
+    )
     args = parser.parse_args(argv)
     if args.write_band_rates and not args.strict:
         parser.error("--write-band-rates requires --strict")
@@ -6735,7 +6763,11 @@ def main(argv=None) -> int:
             print("proxy band rates: G9P did not run (use --only G9P); nothing written")
         else:
             records = list(_LAST_G9P_RECORDS)
-            written = write_proxy_band_rates(g9p[-1], records)
+            written = write_proxy_band_rates(
+                g9p[-1],
+                records,
+                Path(args.proxy_band_rates_out) if args.proxy_band_rates_out else None,
+            )
             print(f"proxy band rates: wrote {written} (verdict {g9p[-1].verdict})")
     if args.out:
         from original.quantum.typicality import (
