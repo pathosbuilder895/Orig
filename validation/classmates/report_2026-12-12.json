@@ -1,0 +1,636 @@
+{
+  "study": "classmates-2026-12-12",
+  "seed": 20261212,
+  "corpus": "validation/adversarial/corpus/riddell_juola (not student writing)",
+  "rules": {
+    "move_steps": 1.0,
+    "whole_class_share": "more than half of classmates compared",
+    "min_classmates": 3
+  },
+  "results": [
+    {
+      "condition": "control",
+      "writers": 21,
+      "past_papers": 3,
+      "class_size": "all others",
+      "honest": {
+        "trials": 21,
+        "mean_habits_moved": 27.71,
+        "mean_whole_class": 8.71,
+        "mean_only_this_student": 19.0,
+        "mean_share_marked_whole_class": 0.308,
+        "furthest_share": 0.048,
+        "mean_place_fraction": 0.5
+      },
+      "other": {
+        "trials": 63,
+        "mean_habits_moved": 29.19,
+        "mean_whole_class": 8.97,
+        "mean_only_this_student": 20.22,
+        "mean_share_marked_whole_class": 0.31,
+        "furthest_share": 0.032,
+        "mean_place_fraction": 0.675
+      },
+      "auc_other_vs_honest": {
+        "habits_moved": 0.563,
+        "only_this_student": 0.581,
+        "place_in_class": 0.659
+      },
+      "writer_bootstrap_95": {
+        "auc_gain_only_vs_moved": [
+          -0.051,
+          0.09
+        ],
+        "honest_share_whole_class": [
+          0.273,
+          0.343
+        ]
+      }
+    },
+    {
+      "condition": "control",
+      "writers": 21,
+      "past_papers": 3,
+      "class_size": 5,
+      "honest": {
+        "trials": 21,
+        "mean_habits_moved": 27.71,
+        "mean_whole_class": 8.62,
+        "mean_only_this_student": 19.1,
+        "mean_share_marked_whole_class": 0.302,
+        "furthest_share": 0.143,
+        "mean_place_fraction": 0.486
+      },
+      "other": {
+        "trials": 63,
+        "mean_habits_moved": 28.65,
+        "mean_whole_class": 7.97,
+        "mean_only_this_student": 20.68,
+        "mean_share_marked_whole_class": 0.279,
+        "furthest_share": 0.111,
+        "mean_place_fraction": 0.606
+      },
+      "auc_other_vs_honest": {
+        "habits_moved": 0.536,
+        "only_this_student": 0.593,
+        "place_in_class": 0.604
+      },
+      "writer_bootstrap_95": {
+        "auc_gain_only_vs_moved": [
+          -0.025,
+          0.156
+        ],
+        "honest_share_whole_class": [
+          0.243,
+          0.355
+        ]
+      }
+    },
+    {
+      "condition": "imitation",
+      "writers": 17,
+      "past_papers": 3,
+      "class_size": "all others",
+      "honest": {
+        "trials": 17,
+        "mean_habits_moved": 31.06,
+        "mean_whole_class": 13.76,
+        "mean_only_this_student": 17.29,
+        "mean_share_marked_whole_class": 0.44,
+        "furthest_share": 0.059,
+        "mean_place_fraction": 0.5
+      },
+      "other": {
+        "trials": 51,
+        "mean_habits_moved": 30.33,
+        "mean_whole_class": 13.2,
+        "mean_only_this_student": 17.14,
+        "mean_share_marked_whole_class": 0.435,
+        "furthest_share": 0.157,
+        "mean_place_fraction": 0.472
+      },
+      "auc_other_vs_honest": {
+        "habits_moved": 0.472,
+        "only_this_student": 0.482,
+        "place_in_class": 0.48
+      },
+      "writer_bootstrap_95": {
+        "auc_gain_only_vs_moved": [
+          -0.078,
+          0.111
+        ],
+        "honest_share_whole_class": [
+          0.404,
+          0.478
+        ]
+      }
+    },
+    {
+      "condition": "imitation",
+      "writers": 17,
+      "past_papers": 3,
+      "class_size": 5,
+      "honest": {
+        "trials": 17,
+        "mean_habits_moved": 31.06,
+        "mean_whole_class": 12.76,
+        "mean_only_this_student": 18.29,
+        "mean_share_marked_whole_class": 0.412,
+        "furthest_share": 0.118,
+        "mean_place_fraction": 0.447
+      },
+      "other": {
+        "trials": 51,
+        "mean_habits_moved": 31.2,
+        "mean_whole_class": 12.61,
+        "mean_only_this_student": 18.59,
+        "mean_share_marked_whole_class": 0.403,
+        "furthest_share": 0.314,
+        "mean_place_fraction": 0.514
+      },
+      "auc_other_vs_honest": {
+        "habits_moved": 0.518,
+        "only_this_student": 0.548,
+        "place_in_class": 0.551
+      },
+      "writer_bootstrap_95": {
+        "auc_gain_only_vs_moved": [
+          -0.069,
+          0.098
+        ],
+        "honest_share_whole_class": [
+          0.369,
+          0.451
+        ]
+      }
+    },
+    {
+      "condition": "obfuscation",
+      "writers": 27,
+      "past_papers": 3,
+      "class_size": "all others",
+      "honest": {
+        "trials": 27,
+        "mean_habits_moved": 29.63,
+        "mean_whole_class": 9.89,
+        "mean_only_this_student": 19.74,
+        "mean_share_marked_whole_class": 0.336,
+        "furthest_share": 0.037,
+        "mean_place_fraction": 0.5
+      },
+      "other": {
+        "trials": 81,
+        "mean_habits_moved": 30.65,
+        "mean_whole_class": 10.85,
+        "mean_only_this_student": 19.8,
+        "mean_share_marked_whole_class": 0.351,
+        "furthest_share": 0.012,
+        "mean_place_fraction": 0.584
+      },
+      "auc_other_vs_honest": {
+        "habits_moved": 0.567,
+        "only_this_student": 0.533,
+        "place_in_class": 0.578
+      },
+      "writer_bootstrap_95": {
+        "auc_gain_only_vs_moved": [
+          -0.119,
+          0.036
+        ],
+        "honest_share_whole_class": [
+          0.3,
+          0.366
+        ]
+      }
+    },
+    {
+      "condition": "obfuscation",
+      "writers": 27,
+      "past_papers": 3,
+      "class_size": 5,
+      "honest": {
+        "trials": 27,
+        "mean_habits_moved": 29.63,
+        "mean_whole_class": 10.96,
+        "mean_only_this_student": 18.67,
+        "mean_share_marked_whole_class": 0.374,
+        "furthest_share": 0.185,
+        "mean_place_fraction": 0.481
+      },
+      "other": {
+        "trials": 81,
+        "mean_habits_moved": 29.98,
+        "mean_whole_class": 11.37,
+        "mean_only_this_student": 18.6,
+        "mean_share_marked_whole_class": 0.379,
+        "furthest_share": 0.185,
+        "mean_place_fraction": 0.543
+      },
+      "auc_other_vs_honest": {
+        "habits_moved": 0.545,
+        "only_this_student": 0.514,
+        "place_in_class": 0.55
+      },
+      "writer_bootstrap_95": {
+        "auc_gain_only_vs_moved": [
+          -0.108,
+          0.041
+        ],
+        "honest_share_whole_class": [
+          0.332,
+          0.415
+        ]
+      }
+    },
+    {
+      "condition": "control (no shift: next own piece)",
+      "writers": 21,
+      "past_papers": 3,
+      "class_size": "all others",
+      "honest": {
+        "trials": 21,
+        "mean_habits_moved": 23.38,
+        "mean_whole_class": 0.29,
+        "mean_only_this_student": 23.1,
+        "mean_share_marked_whole_class": 0.011,
+        "furthest_share": 0.048,
+        "mean_place_fraction": 0.5
+      },
+      "other": {
+        "trials": 63,
+        "mean_habits_moved": 30.62,
+        "mean_whole_class": 0.48,
+        "mean_only_this_student": 30.14,
+        "mean_share_marked_whole_class": 0.015,
+        "furthest_share": 0.238,
+        "mean_place_fraction": 0.845
+      },
+      "auc_other_vs_honest": {
+        "habits_moved": 0.811,
+        "only_this_student": 0.811,
+        "place_in_class": 0.818
+      },
+      "writer_bootstrap_95": {
+        "auc_gain_only_vs_moved": [
+          -0.011,
+          0.01
+        ],
+        "honest_share_whole_class": [
+          0.005,
+          0.02
+        ]
+      }
+    },
+    {
+      "condition": "control (no shift: next own piece)",
+      "writers": 21,
+      "past_papers": 3,
+      "class_size": 5,
+      "honest": {
+        "trials": 21,
+        "mean_habits_moved": 23.38,
+        "mean_whole_class": 1.52,
+        "mean_only_this_student": 21.86,
+        "mean_share_marked_whole_class": 0.065,
+        "furthest_share": 0.238,
+        "mean_place_fraction": 0.505
+      },
+      "other": {
+        "trials": 63,
+        "mean_habits_moved": 29.19,
+        "mean_whole_class": 1.9,
+        "mean_only_this_student": 27.29,
+        "mean_share_marked_whole_class": 0.064,
+        "furthest_share": 0.603,
+        "mean_place_fraction": 0.879
+      },
+      "auc_other_vs_honest": {
+        "habits_moved": 0.78,
+        "only_this_student": 0.78,
+        "place_in_class": 0.786
+      },
+      "writer_bootstrap_95": {
+        "auc_gain_only_vs_moved": [
+          -0.029,
+          0.028
+        ],
+        "honest_share_whole_class": [
+          0.048,
+          0.082
+        ]
+      }
+    },
+    {
+      "condition": "control",
+      "writers": 21,
+      "past_papers": 5,
+      "class_size": "all others",
+      "honest": {
+        "trials": 21,
+        "mean_habits_moved": 28.52,
+        "mean_whole_class": 8.67,
+        "mean_only_this_student": 19.86,
+        "mean_share_marked_whole_class": 0.3,
+        "furthest_share": 0.048,
+        "mean_place_fraction": 0.5
+      },
+      "other": {
+        "trials": 63,
+        "mean_habits_moved": 31.38,
+        "mean_whole_class": 8.95,
+        "mean_only_this_student": 22.43,
+        "mean_share_marked_whole_class": 0.286,
+        "furthest_share": 0.016,
+        "mean_place_fraction": 0.645
+      },
+      "auc_other_vs_honest": {
+        "habits_moved": 0.635,
+        "only_this_student": 0.647,
+        "place_in_class": 0.631
+      },
+      "writer_bootstrap_95": {
+        "auc_gain_only_vs_moved": [
+          -0.042,
+          0.067
+        ],
+        "honest_share_whole_class": [
+          0.267,
+          0.332
+        ]
+      }
+    },
+    {
+      "condition": "control",
+      "writers": 21,
+      "past_papers": 5,
+      "class_size": 5,
+      "honest": {
+        "trials": 21,
+        "mean_habits_moved": 28.52,
+        "mean_whole_class": 8.67,
+        "mean_only_this_student": 19.86,
+        "mean_share_marked_whole_class": 0.3,
+        "furthest_share": 0.19,
+        "mean_place_fraction": 0.457
+      },
+      "other": {
+        "trials": 63,
+        "mean_habits_moved": 30.29,
+        "mean_whole_class": 8.06,
+        "mean_only_this_student": 22.22,
+        "mean_share_marked_whole_class": 0.264,
+        "furthest_share": 0.127,
+        "mean_place_fraction": 0.597
+      },
+      "auc_other_vs_honest": {
+        "habits_moved": 0.59,
+        "only_this_student": 0.659,
+        "place_in_class": 0.61
+      },
+      "writer_bootstrap_95": {
+        "auc_gain_only_vs_moved": [
+          0.009,
+          0.134
+        ],
+        "honest_share_whole_class": [
+          0.254,
+          0.342
+        ]
+      }
+    },
+    {
+      "condition": "imitation",
+      "writers": 17,
+      "past_papers": 5,
+      "class_size": "all others",
+      "honest": {
+        "trials": 17,
+        "mean_habits_moved": 33.18,
+        "mean_whole_class": 14.18,
+        "mean_only_this_student": 19.0,
+        "mean_share_marked_whole_class": 0.432,
+        "furthest_share": 0.059,
+        "mean_place_fraction": 0.5
+      },
+      "other": {
+        "trials": 51,
+        "mean_habits_moved": 32.88,
+        "mean_whole_class": 14.82,
+        "mean_only_this_student": 18.06,
+        "mean_share_marked_whole_class": 0.452,
+        "furthest_share": 0.118,
+        "mean_place_fraction": 0.502
+      },
+      "auc_other_vs_honest": {
+        "habits_moved": 0.481,
+        "only_this_student": 0.419,
+        "place_in_class": 0.503
+      },
+      "writer_bootstrap_95": {
+        "auc_gain_only_vs_moved": [
+          -0.167,
+          0.036
+        ],
+        "honest_share_whole_class": [
+          0.399,
+          0.469
+        ]
+      }
+    },
+    {
+      "condition": "imitation",
+      "writers": 17,
+      "past_papers": 5,
+      "class_size": 5,
+      "honest": {
+        "trials": 17,
+        "mean_habits_moved": 33.18,
+        "mean_whole_class": 15.0,
+        "mean_only_this_student": 18.18,
+        "mean_share_marked_whole_class": 0.456,
+        "furthest_share": 0.235,
+        "mean_place_fraction": 0.494
+      },
+      "other": {
+        "trials": 51,
+        "mean_habits_moved": 34.02,
+        "mean_whole_class": 14.67,
+        "mean_only_this_student": 19.35,
+        "mean_share_marked_whole_class": 0.43,
+        "furthest_share": 0.157,
+        "mean_place_fraction": 0.537
+      },
+      "auc_other_vs_honest": {
+        "habits_moved": 0.546,
+        "only_this_student": 0.583,
+        "place_in_class": 0.538
+      },
+      "writer_bootstrap_95": {
+        "auc_gain_only_vs_moved": [
+          -0.034,
+          0.106
+        ],
+        "honest_share_whole_class": [
+          0.42,
+          0.491
+        ]
+      }
+    },
+    {
+      "condition": "obfuscation",
+      "writers": 27,
+      "past_papers": 5,
+      "class_size": "all others",
+      "honest": {
+        "trials": 27,
+        "mean_habits_moved": 32.11,
+        "mean_whole_class": 10.33,
+        "mean_only_this_student": 21.78,
+        "mean_share_marked_whole_class": 0.32,
+        "furthest_share": 0.037,
+        "mean_place_fraction": 0.5
+      },
+      "other": {
+        "trials": 81,
+        "mean_habits_moved": 33.44,
+        "mean_whole_class": 10.93,
+        "mean_only_this_student": 22.52,
+        "mean_share_marked_whole_class": 0.325,
+        "furthest_share": 0.012,
+        "mean_place_fraction": 0.543
+      },
+      "auc_other_vs_honest": {
+        "habits_moved": 0.554,
+        "only_this_student": 0.548,
+        "place_in_class": 0.54
+      },
+      "writer_bootstrap_95": {
+        "auc_gain_only_vs_moved": [
+          -0.066,
+          0.05
+        ],
+        "honest_share_whole_class": [
+          0.291,
+          0.346
+        ]
+      }
+    },
+    {
+      "condition": "obfuscation",
+      "writers": 27,
+      "past_papers": 5,
+      "class_size": 5,
+      "honest": {
+        "trials": 27,
+        "mean_habits_moved": 32.11,
+        "mean_whole_class": 10.56,
+        "mean_only_this_student": 21.56,
+        "mean_share_marked_whole_class": 0.329,
+        "furthest_share": 0.222,
+        "mean_place_fraction": 0.489
+      },
+      "other": {
+        "trials": 81,
+        "mean_habits_moved": 33.25,
+        "mean_whole_class": 11.62,
+        "mean_only_this_student": 21.63,
+        "mean_share_marked_whole_class": 0.35,
+        "furthest_share": 0.173,
+        "mean_place_fraction": 0.509
+      },
+      "auc_other_vs_honest": {
+        "habits_moved": 0.555,
+        "only_this_student": 0.516,
+        "place_in_class": 0.517
+      },
+      "writer_bootstrap_95": {
+        "auc_gain_only_vs_moved": [
+          -0.108,
+          0.032
+        ],
+        "honest_share_whole_class": [
+          0.298,
+          0.358
+        ]
+      }
+    },
+    {
+      "condition": "control (no shift: next own piece)",
+      "writers": 19,
+      "past_papers": 5,
+      "class_size": "all others",
+      "honest": {
+        "trials": 19,
+        "mean_habits_moved": 25.0,
+        "mean_whole_class": 0.0,
+        "mean_only_this_student": 25.0,
+        "mean_share_marked_whole_class": 0.0,
+        "furthest_share": 0.053,
+        "mean_place_fraction": 0.5
+      },
+      "other": {
+        "trials": 57,
+        "mean_habits_moved": 31.77,
+        "mean_whole_class": 0.4,
+        "mean_only_this_student": 31.37,
+        "mean_share_marked_whole_class": 0.013,
+        "furthest_share": 0.123,
+        "mean_place_fraction": 0.783
+      },
+      "auc_other_vs_honest": {
+        "habits_moved": 0.772,
+        "only_this_student": 0.76,
+        "place_in_class": 0.757
+      },
+      "writer_bootstrap_95": {
+        "auc_gain_only_vs_moved": [
+          -0.025,
+          -0.004
+        ],
+        "honest_share_whole_class": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "condition": "control (no shift: next own piece)",
+      "writers": 19,
+      "past_papers": 5,
+      "class_size": 5,
+      "honest": {
+        "trials": 19,
+        "mean_habits_moved": 25.0,
+        "mean_whole_class": 2.05,
+        "mean_only_this_student": 22.95,
+        "mean_share_marked_whole_class": 0.087,
+        "furthest_share": 0.158,
+        "mean_place_fraction": 0.474
+      },
+      "other": {
+        "trials": 57,
+        "mean_habits_moved": 31.0,
+        "mean_whole_class": 2.44,
+        "mean_only_this_student": 28.56,
+        "mean_share_marked_whole_class": 0.079,
+        "furthest_share": 0.351,
+        "mean_place_fraction": 0.726
+      },
+      "auc_other_vs_honest": {
+        "habits_moved": 0.731,
+        "only_this_student": 0.723,
+        "place_in_class": 0.708
+      },
+      "writer_bootstrap_95": {
+        "auc_gain_only_vs_moved": [
+          -0.04,
+          0.02
+        ],
+        "honest_share_whole_class": [
+          0.065,
+          0.109
+        ]
+      }
+    }
+  ]
+}
