@@ -509,7 +509,7 @@ def range_detail(
     }
 
 
-# ── The reading: consistent, inconclusive or different ──────────────────────
+# ── The reading: consistent, can't tell, or different ──────────────────────
 #
 # The headline a teacher reads used to be the engine's action band alone, so a
 # paper with 46 of 90 habits outside a 3-paper range could still say "Reads
@@ -525,15 +525,42 @@ def range_detail(
 #   habits far outside the range (weight at least DIFFERENT_MIN_FAR, from at
 #   least DIFFERENT_MIN_TIERS different tiers), so one family of habits
 #   cannot make the call alone.
-# * inconclusive: everything else, including a thin baseline.
+# * inconclusive, shown to the teacher as "Can't tell" (owner decision
+#   2026-12-12): everything else. The internal key stays "inconclusive"
+#   because the gates, the stored G9P records and the API schema use it.
+#
+# Can't tell, first (``cant_tell_triggers``): before the bands are read at
+# all, four settings that are known to mislead force "Can't tell", whatever
+# the band says, and each one is listed with a plain reason and what would
+# help, in this order:
+#
+#   1. thin_baseline  fewer approved past papers than the score route's floor
+#   2. short_paper    the new paper's body is under CANT_TELL_MIN_WORDS words
+#   3. much_shorter   the new paper's body is at most CANT_TELL_LENGTH_RATIO of
+#                     the median past paper's body (skipped when the
+#                     LENGTH_MATCHED_BASELINE match was applied: the engine
+#                     then compares pieces of the same length)
+#   4. genre_change   a CONFIDENT genre mismatch only, which the caller
+#                     decides (GENRE_RESOLVER_V2=on and
+#                     context.baseline_match.genre_covered_by_baseline False);
+#                     under the default resolver no genre signal is reliable
+#                     enough, so this never fires there
+#
+# A trigger never earns "consistent" and never "different": with a short or
+# much shorter paper the papers a writer wrote themselves read "different"
+# far more often than at equal length (docs/research/2026-12-12-cant-tell.md).
+# Only when no trigger fires are the bands read; a paper in the middle band
+# ("monitor", which holds most own AND most other writers' papers) is
+# always "Can't tell" there too.
 #
 # Measured 2026-12-10 on the development authors of validation/corpus/
 # (published prose and synthetic seminary papers, 3 past papers; not student
 # writing; hold-out not opened): of papers the writer wrote, 5-15% were in the
 # engine's lowest band and every one of those sat at or under 45% outside; of
 # other writers' papers 0.3-1.7% were in the lowest band. About 70% of both
-# kinds land in the middle band, which is why "inconclusive" is the common
-# reading with a 3-paper baseline. See docs/research/2026-12-10-three-way-reading.md.
+# kinds land in the middle band, which is why "Can't tell" is the common
+# reading with a 3-paper baseline. See docs/research/2026-12-10-three-way-reading.md
+# and docs/research/2026-12-12-cant-tell.md.
 # This is the display reading only: it never changes deviation_score or the
 # recommended action.
 
@@ -544,11 +571,46 @@ DIFFERENT_MIN_FAR = 5.0
 DIFFERENT_MIN_TIERS = 3
 _HIGH_BANDS = ("schedule_conversation", "escalate")
 
+#: The teacher's words for the inconclusive reading (owner decision 2026-12-12).
+CANT_TELL_WORDS = "Can't tell from this paper"
+#: The same, when the baseline itself is below the floor.
+CANT_TELL_THIN_WORDS = "Can't tell yet: not enough past writing on file"
+
 VERDICT_WORDS = {
     "consistent": "Consistent with their past writing",
-    "inconclusive": "Inconclusive: not clearly like or unlike their past writing",
+    "inconclusive": CANT_TELL_WORDS,
     "different": "Different from their past writing in several habits",
 }
+
+#: A new paper whose body is shorter than this is "Can't tell". Chosen on the
+#: development authors only (docs/research/2026-12-12-cant-tell.md): with 3
+#: past papers of the same length, a writer's own paper read "different" in
+#: 19-29% of trials at 150-250 words and 12-20% from 300 words up, about the
+#: same as at 1,200. 300 is also the reference minimum's word count.
+CANT_TELL_MIN_WORDS = 300
+#: A new paper whose body is at most this share of the median past paper's
+#: body is "Can't tell" (the length-match studies: 1200/600 and 600/300 past
+#: to new words flag far more of the writer's own papers than equal lengths).
+CANT_TELL_LENGTH_RATIO = 0.5
+
+#: Plain names for the genre resolver's labels (GENRE_RESOLVER_V2), for the
+#: genre_change reason. A label without one is never named to a teacher.
+GENRE_PLAIN = {
+    "academic_exegesis": "a close study of a text",
+    "scholarly_essay": "an essay or report",
+    "narrative_prose": "a story or personal narrative",
+    "structured_template": "a form, outline or template",
+}
+
+MIDDLE_HELP = (
+    "Read the habits below side by side with their past papers. More approved past "
+    "papers (5 or more) give a firmer picture of their usual writing."
+)
+#: The same, once 5 or more past papers are on file.
+MIDDLE_HELP_MANY = (
+    "Read the habits below side by side with their past papers. Each approved past "
+    "paper added gives a firmer picture of their usual writing."
+)
 
 
 def chance_outside_share(n_past: int) -> float:
@@ -557,23 +619,109 @@ def chance_outside_share(n_past: int) -> float:
     return 2.0 / (n_past + 1) if n_past > 0 else 1.0
 
 
-def reading_verdict(
-    action: str | None,
-    detail: dict[str, Any] | None,
+def _papers(n: int) -> str:
+    return f"{n} approved past paper" + ("" if n == 1 else "s")
+
+
+def _median(values: Sequence[int]) -> float:
+    v = sorted(values)
+    m = len(v) // 2
+    return float(v[m]) if len(v) % 2 else (v[m - 1] + v[m]) / 2.0
+
+
+def cant_tell_triggers(
     *,
     thin_baseline: bool,
-    deviation: float | None = None,
-) -> tuple[str, str]:
-    """``(verdict, reason)``: the three-way reading and one plain sentence
-    saying why. ``detail`` is ``range_detail``'s result.
+    approved: int | None = None,
+    floor: int | None = None,
+    paper_words: int | None = None,
+    past_words: Sequence[int] | None = None,
+    length_matched: bool = False,
+    genre: Mapping[str, Any] | None = None,
+) -> list[dict[str, str]]:
+    """The settings that force "Can't tell", in the order a teacher reads
+    them, each as ``{"code", "reason", "help"}``. Empty when none applies.
 
-    ``deviation`` is the engine's distance. Consistent also needs it below the
-    product's first cut point (``ACTION_THRESHOLDS``, 0.40): another check
-    (the LLR gate under ``NULL_MODEL=impostor``) can move the action down a
-    step, and a step down must never earn "consistent" on its own. Without a
-    distance, consistent cannot be earned."""
-    if thin_baseline or action not in BAND_WORDS:
-        return "inconclusive", INCONCLUSIVE_WORDS
+    ``paper_words`` is the new paper's body word count and ``past_words`` the
+    counted past papers' body word counts (``quantum.length_match
+    .body_word_count``); either missing skips the triggers that need it.
+    ``genre`` is ``{"paper": label, "past": [labels]}`` and only ever passed
+    for a confident mismatch (the caller decides; see the block comment)."""
+    if floor is None:
+        from .routers._shared import min_baseline_samples
+
+        floor = min_baseline_samples()
+    out: list[dict[str, str]] = []
+    if thin_baseline:
+        if approved is not None and 0 <= approved < floor:
+            more = floor - approved
+            reason = (
+                f"Only {_papers(approved)} on file. Original needs at least {floor} "
+                "before it compares a new paper."
+            )
+            help_ = f"Approve {more} more of their earlier papers."
+        else:
+            reason = INCONCLUSIVE_WORDS
+            help_ = f"Approve at least {floor} of their earlier papers."
+        out.append({"code": "thin_baseline", "reason": reason, "help": help_})
+    if paper_words is not None and 0 <= paper_words < CANT_TELL_MIN_WORDS:
+        out.append(
+            {
+                "code": "short_paper",
+                "reason": (
+                    f"This paper is short ({paper_words} words). Below "
+                    f"{CANT_TELL_MIN_WORDS} words a writer's own paper can easily read "
+                    "unlike their past papers, so Original does not call it either way."
+                ),
+                "help": (
+                    f"Analyse a longer piece of their writing ({CANT_TELL_MIN_WORDS} "
+                    "words or more)."
+                ),
+            }
+        )
+    past = [int(w) for w in (past_words or []) if w and w > 0]
+    if paper_words is not None and past and not length_matched:
+        typical = _median(past)
+        if paper_words <= CANT_TELL_LENGTH_RATIO * typical:
+            out.append(
+                {
+                    "code": "much_shorter",
+                    "reason": (
+                        f"This paper ({paper_words} words) is much shorter than their "
+                        f"past papers (about {int(round(typical))} words each). Measured "
+                        "against much longer papers, a writer's own short paper often "
+                        "reads different, so Original does not call it either way."
+                    ),
+                    "help": (
+                        "Compare it with past papers closer to its length, or analyse "
+                        "a longer paper."
+                    ),
+                }
+            )
+    if genre:
+        paper = GENRE_PLAIN.get(str(genre.get("paper")))
+        past_names = sorted(
+            {GENRE_PLAIN[g] for g in genre.get("past") or [] if g in GENRE_PLAIN}
+        )
+        if paper and past_names:
+            out.append(
+                {
+                    "code": "genre_change",
+                    "reason": (
+                        f"This paper reads as {paper}, while their past papers read as "
+                        f"{' or '.join(past_names)}. A change in the kind of writing alone "
+                        "can make a writer's own paper look different."
+                    ),
+                    "help": "Add an approved past paper of the same kind of writing.",
+                }
+            )
+    return out
+
+
+def _band_reading(
+    action: str | None, detail: dict[str, Any] | None, deviation: float | None
+) -> tuple[str, str]:
+    """The bands' reading once no Can't-tell trigger applies."""
     if not detail or not detail.get("compared"):
         return "inconclusive", (
             "Original could not compare this paper habit by habit with the past "
@@ -617,6 +765,81 @@ def reading_verdict(
     return "inconclusive", (
         f"Neither clearly close to nor clearly far from their usual writing. {count}; {usual}."
     )
+
+
+def reading(
+    action: str | None,
+    detail: dict[str, Any] | None,
+    *,
+    thin_baseline: bool,
+    deviation: float | None = None,
+    approved: int | None = None,
+    paper_words: int | None = None,
+    past_words: Sequence[int] | None = None,
+    length_matched: bool = False,
+    genre: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    """The reading a teacher sees: ``{"verdict", "words", "reason",
+    "cant_tell"}``. ``cant_tell`` lists every reason the paper reads "Can't
+    tell" (``{"code", "reason", "help"}``), empty otherwise. See
+    ``reading_verdict`` for the bands and ``cant_tell_triggers`` for the
+    settings that force "Can't tell" first."""
+    thin = thin_baseline or action not in BAND_WORDS
+    triggers = cant_tell_triggers(
+        thin_baseline=thin,
+        approved=approved,
+        paper_words=paper_words,
+        past_words=past_words,
+        length_matched=length_matched,
+        genre=genre,
+    )
+    if triggers:
+        return {
+            "verdict": "inconclusive",
+            "words": CANT_TELL_THIN_WORDS if thin else CANT_TELL_WORDS,
+            "reason": " ".join(t["reason"] for t in triggers),
+            "cant_tell": triggers,
+        }
+    verdict, reason = _band_reading(action, detail, deviation)
+    cant = (
+        [
+            {
+                "code": "middle_zone",
+                "reason": reason,
+                "help": MIDDLE_HELP_MANY
+                if detail and int(detail.get("n_past") or 0) >= 5
+                else MIDDLE_HELP,
+            }
+        ]
+        if verdict == "inconclusive"
+        else []
+    )
+    return {"verdict": verdict, "words": VERDICT_WORDS[verdict], "reason": reason, "cant_tell": cant}
+
+
+_reading = reading
+
+
+def reading_verdict(
+    action: str | None,
+    detail: dict[str, Any] | None,
+    *,
+    thin_baseline: bool,
+    deviation: float | None = None,
+    **context: Any,
+) -> tuple[str, str]:
+    """``(verdict, reason)``: the three-way reading and one plain sentence
+    saying why. ``detail`` is ``range_detail``'s result.
+
+    ``deviation`` is the engine's distance. Consistent also needs it below the
+    product's first cut point (``ACTION_THRESHOLDS``, 0.40): another check
+    (the LLR gate under ``NULL_MODEL=impostor``) can move the action down a
+    step, and a step down must never earn "consistent" on its own. Without a
+    distance, consistent cannot be earned. ``context`` takes ``reading``'s
+    Can't-tell inputs (``approved``, ``paper_words``, ``past_words``,
+    ``length_matched``, ``genre``)."""
+    r = reading(action, detail, thin_baseline=thin_baseline, deviation=deviation, **context)
+    return r["verdict"], r["reason"]
 
 
 def range_counts(
@@ -2779,6 +3002,11 @@ def preliminary_score(
     habits_compared: int | None = None,
     band_rates: dict[str, Any] | None = None,
     range_info: dict[str, Any] | None = None,
+    approved: int | None = None,
+    paper_words: int | None = None,
+    past_words: Sequence[int] | None = None,
+    length_matched: bool = False,
+    genre: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """The optional preliminary score: Original's deviation and action band.
 
@@ -2787,15 +3015,32 @@ def preliminary_score(
     (``range_counts``) and gate G9's measured rate for the band
     (``band_rate_for``) ride along when the caller has them; the band's
     calibration status is always attached so a staff page can show it.
+
+    The reading (``reading``) rides along too: ``verdict``, its words, one
+    reason, and ``cant_tell``, every reason it reads "Can't tell" with what
+    would help. ``approved``, ``paper_words``, ``past_words``,
+    ``length_matched`` and ``genre`` are its Can't-tell inputs
+    (``cant_tell_triggers``); none of them changes the score or the band.
     """
     status = band_rate_status(band_rates)
     thin = inconclusive or deviation is None or action not in BAND_WORDS
-    verdict, reason = reading_verdict(action, range_info, thin_baseline=thin, deviation=deviation)
+    r = _reading(
+        action,
+        range_info,
+        thin_baseline=thin,
+        deviation=deviation,
+        approved=approved,
+        paper_words=paper_words,
+        past_words=past_words,
+        length_matched=length_matched,
+        genre=genre,
+    )
     reading = {
-        "verdict": verdict,
-        "verdict_words": VERDICT_WORDS[verdict] if not thin else INCONCLUSIVE_WORDS,
-        "verdict_reason": reason,
+        "verdict": r["verdict"],
+        "verdict_words": r["words"],
+        "verdict_reason": r["reason"],
         "far_habits": list(range_info["far"]) if range_info and not thin else [],
+        "cant_tell": r["cant_tell"],
     }
     if thin:
         return {
@@ -2972,6 +3217,19 @@ def _md_full_entry(f: dict[str, Any]) -> list[str]:
     return lines
 
 
+def _headline(preliminary: dict[str, Any]) -> str:
+    """The report's headline: the reading, never the band alone ("monitor"
+    holds most papers of both kinds, so its words carry no information).
+    A preliminary stored before the reading existed falls back to the
+    band's words, except the middle band's, which reads "Can't tell"."""
+    words = preliminary.get("verdict_words")
+    if words:
+        return str(words)
+    if preliminary.get("band") == "monitor":
+        return CANT_TELL_WORDS
+    return str(preliminary.get("band_words") or CANT_TELL_WORDS)
+
+
 def render_markdown(
     submission_id: str,
     evidence: dict[str, Any],
@@ -2988,8 +3246,11 @@ def render_markdown(
     if preliminary is not None:
         score = "–" if preliminary["score"] is None else f"{preliminary['score']:.2f}"
         lines += [
-            f"**{preliminary['label']}**: {score} · {preliminary['band_words']}",
+            f"**{preliminary['label']}**: {score} · {_headline(preliminary)}",
             "",
+            *([f"{preliminary['verdict_reason']}", ""] if preliminary.get("verdict_reason") else []),
+            *[f"- What would help: {c['help']}" for c in preliminary.get("cant_tell") or []],
+            *([""] if preliminary.get("cant_tell") else []),
             f"> {preliminary['note']}",
             "",
         ]
@@ -3211,9 +3472,18 @@ def render_html(
         score = "–" if preliminary["score"] is None else f"{preliminary['score']:.2f}"
         parts.append(
             f"<p><strong>{html.escape(preliminary['label'])}</strong>: {score} · "
-            f"{html.escape(preliminary['band_words'])}"
+            f"{html.escape(_headline(preliminary))}"
             f"<br><span class='note'>{html.escape(preliminary['note'])}</span></p>"
         )
+        if preliminary.get("verdict_reason"):
+            parts.append(f"<p>{html.escape(preliminary['verdict_reason'])}</p>")
+        helps = [c["help"] for c in preliminary.get("cant_tell") or []]
+        if helps:
+            parts.append(
+                "<ul>"
+                + "".join(f"<li>What would help: {html.escape(h)}</li>" for h in helps)
+                + "</ul>"
+            )
     measured = evidence.get("measured")
     if measured:
         tp = measured["this_paper"]

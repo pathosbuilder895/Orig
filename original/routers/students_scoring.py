@@ -1010,7 +1010,15 @@ def _score_submission(student_id: str, req: ScoreSubmissionRequest, force: bool,
     if stamp is not None:
         response.measurement = MeasurementOut(**stamp)
     _attach_staff_explainability(
-        response, request, _text, state, result, student_id, approved=approved, sources=sources
+        response,
+        request,
+        _text,
+        state,
+        result,
+        student_id,
+        approved=approved,
+        sources=sources,
+        manifest=manifest,
     )
     # The habit reference reading is for staff only, like rule D.
     _hr_principal = getattr(getattr(request, "state", None), "principal", None)
@@ -1082,6 +1090,38 @@ def _baseline_papers(
     ]
 
 
+def _confident_genre_change(manifest, state) -> dict | None:
+    """``{"paper", "past"}`` when the paper's genre is confidently one none of
+    the counted past papers has, else None.
+
+    Only under ``GENRE_RESOLVER_V2=on``: the default resolver (v1) puts most
+    prose in one fall-through label and never abstains, so its labels are not
+    a reliable signal; ``shadow`` leaves ``primary`` to v1. The rule is
+    ``context.baseline_match.genre_covered_by_baseline`` over the counted
+    past papers: an unknown genre on either side means do nothing."""
+    import types as _types
+
+    from ..constants import GENRE_UNKNOWN
+    from ..context.baseline_match import genre_covered_by_baseline
+    from ..context.genre_mode import resolve_mode
+
+    if manifest is None or resolve_mode() != "on":
+        return None
+    counted = [s for s in state.samples if s.auth_weight > 0]
+    if genre_covered_by_baseline(manifest, _types.SimpleNamespace(samples=counted)):
+        return None
+    genre = manifest.get("genre") if isinstance(manifest, dict) else getattr(manifest, "genre", None)
+    paper = (genre or {}).get("primary")
+    past = sorted(
+        {
+            s.genre
+            for s in counted
+            if getattr(s, "genre", None) is not None and s.genre != GENRE_UNKNOWN
+        }
+    )
+    return {"paper": paper, "past": past}
+
+
 def _attach_staff_explainability(
     response,
     request,
@@ -1091,6 +1131,7 @@ def _attach_staff_explainability(
     student_id: str | None = None,
     approved: int | None = None,
     sources: list[str] | None = None,
+    manifest=None,
 ) -> None:
     """ADR-013: located evidence and the preliminary score, both on by default.
 
@@ -1144,6 +1185,24 @@ def _attach_staff_explainability(
             logging.getLogger(__name__).exception("range counts failed; omitted")
             detail = None
             outside = compared = None
+        # The reading's Can't-tell inputs (evidence.cant_tell_triggers): the
+        # body word counts of this paper and of the counted past papers that
+        # still have their text, measured as length_match measures them, and
+        # a genre change only when the resolver is confident. Display only.
+        paper_words = past_words = genre = None
+        try:
+            from ..quantum.length_match import body_word_count
+
+            paper_words = body_word_count(text)
+            past_words = [
+                body_word_count(s.text) for s in state.samples if s.auth_weight > 0 and s.text
+            ]
+        except Exception:
+            logging.getLogger(__name__).exception("word counts for the reading failed; omitted")
+        try:
+            genre = _confident_genre_change(manifest, state)
+        except Exception:
+            logging.getLogger(__name__).exception("genre check for the reading failed; omitted")
         pre = preliminary_score(
             result.authorship.deviation_score,
             result.recommendation.action,
@@ -1152,6 +1211,11 @@ def _attach_staff_explainability(
             habits_compared=compared,
             band_rates=load_band_rates(),
             range_info=detail,
+            approved=approved,
+            paper_words=paper_words,
+            past_words=past_words,
+            length_matched=bool(getattr(result, "length_match_applied", False)),
+            genre=genre,
         )
         if baseline_intervals_enabled() and len(counted_vectors) >= 2:
             # BASELINE_INTERVALS: the counts follow 90% prediction intervals;

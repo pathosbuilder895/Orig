@@ -1261,6 +1261,16 @@ class ThinBaselineOut(BaseModel):
     note: str
 
 
+class CantTellReasonOut(BaseModel):
+    """One reason a reading is "Can't tell": a stable code (thin_baseline,
+    short_paper, much_shorter, genre_change, middle_zone), one plain
+    sentence, and what would help."""
+
+    code: str
+    reason: str
+    help: str
+
+
 class PreliminaryScoreOut(BaseModel):
     """Optional preliminary score (ADR-013). Staff and teachers only, never a
     student session; null unless PRELIMINARY_SCORE_ENABLED=1. Built only from
@@ -1291,6 +1301,10 @@ class PreliminaryScoreOut(BaseModel):
     verdict_words: str = ""
     verdict_reason: str = ""
     far_habits: list[str] = []
+    # Every reason the reading is "Can't tell" (the teacher's words for
+    # "inconclusive"), in the order the page lists them, each with what
+    # would help (original/evidence.py cant_tell_triggers). Empty otherwise.
+    cant_tell: list[CantTellReasonOut] = []
 
 
 class RuleDObservationOut(BaseModel):
