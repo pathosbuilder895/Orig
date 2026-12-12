@@ -139,3 +139,49 @@ wired. D and Dm are report-only by construction and are never wired here.
 
 Several variants are tested on the same trials with no correction for
 multiplicity; a lone narrow pass would be read with that in mind.
+
+## Results (run 2026-12-12, `report_2026-12-12.json`)
+
+Everything below was written after the run. 51 writers (6 cross_work, 12
+pan20, 33 rj derivation writers; rj writers `2ce4c4` and `8c70d4` were
+skipped for having fewer than 4 candidates). Same-topic cells: 114 genuine,
+1,380 other-writer trials. Cross-topic cells: 126 genuine, 1,380 other-writer.
+Flagged = schedule_conversation or escalate.
+
+Pooled cross-topic cells:
+
+| Arm | AUC | AUC - A (95% interval) | Honest flagged | Other writers caught |
+|---|---|---|---|---|
+| A | 0.724 | | 17.5% (22/126) | 43.8% |
+| B | 0.717 | -0.008 (-0.016 to +0.001) | 24.6% (31/126) | 54.6% |
+| Bg | 0.724 | +0.000 (-0.001 to +0.001) | 17.5% (22/126) | 43.8% |
+| C1 | 0.692 | -0.032 (-0.060 to -0.007) | 21.4% (27/126) | 41.0% |
+| C2 | 0.723 | -0.001 (-0.008 to +0.006) | 19.8% (25/126) | 46.1% |
+| D | 0.894 | +0.170 (+0.131 to +0.213) | 26.2% (33/126) | 83.1% |
+| Dm | 0.847 | +0.122 (+0.063 to +0.183) | | |
+
+Pooled same-topic cells:
+
+| Arm | AUC | AUC - A (95% interval) | Honest flagged | Other writers caught |
+|---|---|---|---|---|
+| A | 0.844 | | 5.3% (6/114) | 41.8% |
+| B | 0.825 | -0.018 (-0.026 to -0.012) | 11.4% (13/114) | 53.0% |
+| Bg | 0.844 | +0.000 (+0.000 to +0.000) | 5.3% (6/114) | 41.8% |
+| C1 | 0.825 | -0.019 (-0.046 to +0.008) | 7.0% (8/114) | 39.2% |
+| C2 | 0.833 | -0.010 (-0.016 to -0.005) | 5.3% (6/114) | 44.5% |
+| D | 0.979 | +0.136 (+0.097 to +0.177) | 2.6% (3/114) | 86.4% |
+| Dm | 0.958 | +0.114 (+0.075 to +0.155) | | |
+
+**Verdicts: B, Bg, C1, C2 and D all FAIL.** No candidate has a cross-topic AUC
+gain whose interval is above 0 except D, and D fails the cross-topic honest
+flag criterion (26.2% against A's 17.5%). Nothing is wired. Bg changed almost
+nothing because the product's topic distance exceeded 0.25 on only 1 of 126
+genuine cross-topic papers (0.8%) and 2.2% of other-writer ones: on these
+corpora the gate almost never opens.
+
+Correction to the descriptive habit table (not a criterion): the first run
+listed habits active in the first writer's past papers only, which dropped
+five V habits. It was recomputed from the cached vectors with
+`--habits-into` (per writer, over the writers where the habit is active);
+the criteria numbers above did not change. See
+`docs/research/2026-12-12-topic-masking.md` for the reading.
