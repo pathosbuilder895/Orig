@@ -149,7 +149,7 @@ def test_reference_minimum_is_three_papers_and_three_hundred_words():
     assert below["met"] is False and below["tone"] == "warn"
     assert below["need"] == "Needs 1 more paper and at least 31 more words."
     assert below["text"].startswith("2 papers, 269 words. Below the minimum")
-    assert "inconclusive" in below["text"]
+    assert "cannot tell either way" in below["text"]
 
     assert few_words["met"] is False and few_words["need"] == "Needs at least 50 more words."
     assert met["met"] is True and met["short"] == "Meets the minimum"

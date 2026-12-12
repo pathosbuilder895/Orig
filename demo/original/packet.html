@@ -7,9 +7,9 @@
 <link rel="stylesheet" href="../assets/type.css" />
 <script src="../assets/display-prefs.js"></script>
 <link rel="stylesheet" href="../bluebook/fonts.css" />
-<link rel="stylesheet" href="fonts.css?v=2026-12-10.4" />
-<link rel="stylesheet" href="../assets/tokens.css?v=2026-12-10.4" />
-<link rel="stylesheet" href="suite.css?v=2026-12-10.4" />
+<link rel="stylesheet" href="fonts.css?v=2026-12-12.1" />
+<link rel="stylesheet" href="../assets/tokens.css?v=2026-12-12.1" />
+<link rel="stylesheet" href="suite.css?v=2026-12-12.1" />
 <style>
   *,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
   /* This page's own colours, on top of ../assets/tokens.css. */
@@ -212,7 +212,7 @@
 <body>
 <div class="frame">
   <nav class="shell" data-audience="teacher" data-current="packet" aria-label="Original"></nav>
-  <script src="shell.js?v=2026-12-10.4"></script>
+  <script src="shell.js?v=2026-12-12.1"></script>
   <main class="body" id="live-main">
     <div class="wrap">
       <div class="chrome">
@@ -275,10 +275,10 @@
     </div>
   </main>
 </div>
-<script src="live.js?v=2026-12-10.4"></script>
-<script src="js/feature-data.js?v=2026-12-10.4"></script>
-<script src="js/evidence-view.js?v=2026-12-10.4"></script>
-<script src="js/evidence-cards.js?v=2026-12-10.4"></script>
+<script src="live.js?v=2026-12-12.1"></script>
+<script src="js/feature-data.js?v=2026-12-12.1"></script>
+<script src="js/evidence-view.js?v=2026-12-12.1"></script>
+<script src="js/evidence-cards.js?v=2026-12-12.1"></script>
 <script>
 (function(){
   'use strict';
@@ -455,9 +455,9 @@
     }
     if(verdict==='developing'||verdict==='insufficient'){
       // The verdict is named in the suite's one set of words (Live.VERDICT_WORDS).
-      t+='Original rates this baseline \u201c'+Live.verdictWord(verdict)+'\u201d. With this little to compare against, a paper the student wrote themselves can also look different, especially on a new topic or in a new genre, so treat this reading as inconclusive.';
+      t+='Original rates this baseline \u201c'+Live.verdictWord(verdict)+'\u201d. With this little to compare against, a paper the student wrote themselves can also look different, especially on a new topic or in a new genre, so it cannot tell from this paper yet.';
     } else if(verdict==null){
-      t+='Original could not read this baseline’s readiness, so treat this reading as inconclusive.';
+      t+='Original could not read this baseline’s readiness, so it cannot tell from this paper yet.';
     } else {
       t+='A paper on a new topic or in a new genre can look different from '+poss+' usual writing even when the student wrote it. The numbers above describe distance from their own habits, nothing more.';
     }
