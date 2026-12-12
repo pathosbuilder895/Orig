@@ -50,9 +50,7 @@ def _mask_word(m: re.Match) -> str:
     word = m.group(0)
     if is_kept(word):
         return word
-    return "".join(
-        ("X" if ch.isupper() else "x") if ch.isalpha() else ch for ch in word
-    )
+    return "".join(("X" if ch.isupper() else "x") if ch.isalpha() else ch for ch in word)
 
 
 def mask_topic_words(text: str) -> str:

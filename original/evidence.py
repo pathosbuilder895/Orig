@@ -684,8 +684,7 @@ def cant_tell_triggers(
                 ),
                 "help": (
                     f"Analyse a longer piece of their writing ({CANT_TELL_MIN_WORDS} "
-                    "words or more)."
-                    + STEADY_HINT
+                    "words or more)." + STEADY_HINT
                 ),
             }
         )
@@ -704,16 +703,13 @@ def cant_tell_triggers(
                     ),
                     "help": (
                         "Compare it with past papers closer to its length, or analyse "
-                        "a longer paper."
-                        + STEADY_HINT
+                        "a longer paper." + STEADY_HINT
                     ),
                 }
             )
     if genre:
         paper = GENRE_PLAIN.get(str(genre.get("paper")))
-        past_names = sorted(
-            {GENRE_PLAIN[g] for g in genre.get("past") or [] if g in GENRE_PLAIN}
-        )
+        past_names = sorted({GENRE_PLAIN[g] for g in genre.get("past") or [] if g in GENRE_PLAIN})
         if paper and past_names:
             out.append(
                 {
@@ -825,7 +821,12 @@ def reading(
         if verdict == "inconclusive"
         else []
     )
-    return {"verdict": verdict, "words": VERDICT_WORDS[verdict], "reason": reason, "cant_tell": cant}
+    return {
+        "verdict": verdict,
+        "words": VERDICT_WORDS[verdict],
+        "reason": reason,
+        "cant_tell": cant,
+    }
 
 
 _reading = reading
@@ -3259,7 +3260,11 @@ def render_markdown(
         lines += [
             f"**{preliminary['label']}**: {score} · {_headline(preliminary)}",
             "",
-            *([f"{preliminary['verdict_reason']}", ""] if preliminary.get("verdict_reason") else []),
+            *(
+                [f"{preliminary['verdict_reason']}", ""]
+                if preliminary.get("verdict_reason")
+                else []
+            ),
             *[f"- What would help: {c['help']}" for c in preliminary.get("cant_tell") or []],
             *([""] if preliminary.get("cant_tell") else []),
             f"> {preliminary['note']}",

@@ -1150,7 +1150,9 @@ def _confident_genre_change(manifest, state) -> dict | None:
     counted = [s for s in state.samples if s.auth_weight > 0]
     if genre_covered_by_baseline(manifest, _types.SimpleNamespace(samples=counted)):
         return None
-    genre = manifest.get("genre") if isinstance(manifest, dict) else getattr(manifest, "genre", None)
+    genre = (
+        manifest.get("genre") if isinstance(manifest, dict) else getattr(manifest, "genre", None)
+    )
     paper = (genre or {}).get("primary")
     past = sorted(
         {

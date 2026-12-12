@@ -284,7 +284,9 @@ def compare_for(
         peer_samples = list(getattr(peer, "samples", []) or [])
         if not any(assignment_key(getattr(s, "assignment", "")) == key for s in peer_samples):
             continue  # cheap filter before the approval lookup
-        paper, past = _split(peer_samples, _approved_flags(peer_samples, sources_of(pid, peer_samples)), key, skip)
+        paper, past = _split(
+            peer_samples, _approved_flags(peer_samples, sources_of(pid, peer_samples)), key, skip
+        )
         if paper is None:
             continue
         found += 1
