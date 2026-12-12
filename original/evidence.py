@@ -588,6 +588,15 @@ VERDICT_WORDS = {
 #: 19-29% of trials at 150-250 words and 12-20% from 300 words up, about the
 #: same as at 1,200. 300 is also the reference minimum's word count.
 CANT_TELL_MIN_WORDS = 300
+
+#: Added to the short, much-shorter and genre-change help: which habits still
+#: carry weight there (docs/research/2026-12-12-steady-habits.md; published
+#: and crowd-sourced writing, not student writing; ``steady_habits()``).
+STEADY_HINT = (
+    " Meanwhile, punctuation, sentence length and the small everyday words "
+    "(the, of, and) hold up best on such a paper; differences in contractions, "
+    "I and we, or vocabulary range say little here."
+)
 #: A new paper whose body is at most this share of the median past paper's
 #: body is "Can't tell" (the length-match studies: 1200/600 and 600/300 past
 #: to new words flag far more of the writer's own papers than equal lengths).
@@ -676,6 +685,7 @@ def cant_tell_triggers(
                 "help": (
                     f"Analyse a longer piece of their writing ({CANT_TELL_MIN_WORDS} "
                     "words or more)."
+                    + STEADY_HINT
                 ),
             }
         )
@@ -695,6 +705,7 @@ def cant_tell_triggers(
                     "help": (
                         "Compare it with past papers closer to its length, or analyse "
                         "a longer paper."
+                        + STEADY_HINT
                     ),
                 }
             )
@@ -712,7 +723,7 @@ def cant_tell_triggers(
                         f"{' or '.join(past_names)}. A change in the kind of writing alone "
                         "can make a writer's own paper look different."
                     ),
-                    "help": "Add an approved past paper of the same kind of writing.",
+                    "help": "Add an approved past paper of the same kind of writing." + STEADY_HINT,
                 }
             )
     return out

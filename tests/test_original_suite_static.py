@@ -4373,8 +4373,11 @@ def test_evidence_page_is_keyboard_and_motion_friendly():
     # Section headings are real headings, in order.
     heads = re.findall(r'<h2 class="sec-t" id="(h-[a-z]+)"', page)
     # h-ruled: rule D, hidden unless sent. h-about: "About the papers", hidden
-    # unless the server sent a paper profile.
-    assert heads == ["h-summary", "h-ruled", "h-diff", "h-steady", "h-all", "h-past", "h-about"]
+    # unless the server sent a paper profile. h-classmates: the same-assignment
+    # classmates section, hidden unless sent (CLASSMATE_COMPARISON).
+    assert heads == [
+        "h-summary", "h-ruled", "h-diff", "h-steady", "h-all", "h-past", "h-classmates", "h-about"
+    ]
 
 
 def test_writing_state_links_to_the_side_by_side_page_only_with_evidence():
