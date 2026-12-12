@@ -152,6 +152,35 @@ drop by more than 0.02, with the same-length cell not worse by more than
 outside rises in at least two of the three cells and falls by no more than
 0.02 in the third.
 
+## Addendum (2026-12-12, after the study ran, before the hold-out evaluation)
+
+**The pre-registered rule found no steady habit.** On the fit half 2
+habits passed all three tests, and neither passed again on the confirm half
+(`report_v1.json`, `summary`). The short-paper test is the one almost
+nothing passes: at 250 words only 10 habits (fit) and 4 (confirm) of 90
+stay within half a writer-gap of bias and one writer-gap of wobble. The
+genre test passes about half the habits, telling writers apart about 35.
+So, read plainly: **no single habit is steady enough to trust on its own on
+a 250-word paper, and about half move with genre** (13 of the 16 two-genre
+writers here go from academic papers to an informal description of their
+neighbourhood, a large change of register).
+
+The steadiness ranking itself is reproducible: its rank correlation between
+the two halves of writers is 0.72. So two things were added **after** seeing
+the fit and confirm numbers, and **before** the G9P hold-out evaluation was
+run (it had not been opened by this study):
+
+* **Steadiest habits (post hoc).** Habits whose `r_steady` is in the top
+  quarter on both halves, that are not on the not-safe list, and whose
+  genre shift was actually tested. `theological_register_score` is left out
+  on the last point: no genre pair here moves to or from a religious
+  subject, so its genre shift of 0 is untested, not steady. 12 habits.
+  Arm 2 of the evaluation counts these instead of the (empty) steady list.
+* Arm 3 (weight by steadiness) is unchanged: it never used the list.
+
+A pass of either arm on the hold-out is evidence for this post hoc list, not
+for the pre-registered one, which stays a negative result.
+
 ## Re-running
 
 ```bash
