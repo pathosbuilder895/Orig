@@ -232,10 +232,59 @@ def summarize(ts: list[dict], arms: dict[str, list[dict]], shares: dict[str, lis
     return out
 
 
+def matched_and_bootstrap(records: list[dict], arms=("habit_weights", "steady_weight"),
+                          n_boot: int = 2000, seed: int = 20261212) -> dict:
+    """Descriptive extras from the records, per cell: each arm's catch of
+    other writers' papers at the cut point that flags the same share of own
+    papers as today's arm does at "worth a conversation"; and a writer-level
+    bootstrap 95% interval of each arm's AUC gain over today."""
+    rng = np.random.default_rng(seed)
+    out = {}
+    for cell in ("same", "short", "genre"):
+        rs = [r for r in records if r["cell"] == cell]
+        own = [r for r in rs if r["kind"] == "own"]
+        oth = [r for r in rs if r["kind"] == "other"]
+        if not own or not oth:
+            continue
+        k = sum(r["today_action"] in HIGH for r in own)
+        res = {"own_flagged_today": k, "n_own": len(own)}
+        for arm in ("today", *arms):
+            d_own = sorted((r[f"{arm}_deviation"] for r in own), reverse=True)
+            cut = d_own[k - 1] if k > 0 else float("inf")
+            res[f"{arm}_catch_at_matched_own_rate"] = round(
+                sum(r[f"{arm}_deviation"] >= cut for r in oth) / len(oth), 4)
+        writers = sorted({r["writer"] for r in rs})
+        by = {w: [r for r in rs if r["writer"] == w] for w in writers}
+        for arm in arms:
+            gains = []
+            for _ in range(n_boot):
+                pick = [r for w in rng.choice(writers, size=len(writers)) for r in by[w]]
+                o = [r for r in pick if r["kind"] == "own"]
+                t = [r for r in pick if r["kind"] == "other"]
+                if not o or not t:
+                    continue
+                a1 = auc([r[f"{arm}_deviation"] for r in o], [r[f"{arm}_deviation"] for r in t])
+                a0 = auc([r["today_deviation"] for r in o], [r["today_deviation"] for r in t])
+                gains.append(a1 - a0)
+            res[f"{arm}_auc_gain_ci"] = [round(float(np.percentile(gains, 2.5)), 4),
+                                         round(float(np.percentile(gains, 97.5)), 4)]
+        out[cell] = res
+    return out
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--jobs", type=int, default=os.cpu_count() or 1)
+    ap.add_argument("--summarize-only", action="store_true",
+                    help="recompute the descriptive extras from evaluation_v1.json")
     a = ap.parse_args()
+    if a.summarize_only:
+        path = HERE / "evaluation_v1.json"
+        report = json.loads(path.read_text(encoding="utf-8"))
+        report["extras"] = matched_and_bootstrap(report["records"])
+        path.write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8")
+        print(json.dumps(report["extras"], indent=1))
+        return
     ts = trials()
     vec = vectors(ts, a.jobs)
     data = json.loads(DATA.read_text(encoding="utf-8"))
@@ -285,6 +334,7 @@ def main() -> None:
                      "share_outside_steadiest": round(shares["steadiest"][i], 4)}
                     for i, t in enumerate(ts)],
     }
+    report["extras"] = matched_and_bootstrap(report["records"])
     (HERE / "evaluation_v1.json").write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8")
     print(json.dumps({k: v for k, v in report.items() if k != "records"}, indent=1))
 

@@ -188,3 +188,86 @@ for the pre-registered one, which stays a negative result.
 .venv/bin/python -m validation.steady_habits.study              # report_v1.json, original/data/steady_habits_v1.json
 .venv/bin/python -m validation.steady_habits.evaluate --jobs 4  # evaluation_v1.json
 ```
+
+## Results
+
+### The study (`report_v1.json`)
+
+62 writers (453 home-genre papers) for telling writers apart, 16 writers in
+two genres, 226 published or theology papers excerpted at 250 and 400 words.
+Units: one "writer gap" is the between-writer spread of that habit.
+
+**Pre-registered steady list: empty** (see the addendum). The 12 steadiest
+habits (post hoc), with pooled numbers over all writers: `r` (writers differ
+compared with one writer's own papers), genre shift, and 250-word bias and
+wobble, all in writer gaps.
+
+| Habit | Plain name | r | genre shift | bias 250 | wobble 250 |
+|---|---|---|---|---|---|
+| clause_depth_mean | depth of sentence structure | 1.44 | 1.24 | +0.08 | 1.09 |
+| comma_rate | comma usage | 1.27 | 1.23 | -0.14 | 1.26 |
+| quote_rate | use of quotation marks | 1.50 | 1.16 | +0.03 | 1.33 |
+| signal_verb_entropy | variety of citing verbs | 0.53 | 0.00 | -0.12 | 0.92 |
+| punctuation_diversity | punctuation variety | 1.29 | 0.75 | -0.83 | 1.21 |
+| mean_sentence_length | typical sentence length | 1.16 | 1.40 | +0.15 | 1.48 |
+| latinate_ratio | words with Latin endings (-ous, -ive) | 1.10 | 1.56 | +0.12 | 1.07 |
+| function_word_ratio | small everyday words (the, of) | 0.72 | 0.86 | -0.27 | 1.57 |
+| stress_entropy_unigram | balance of stressed syllables | 1.08 | 1.78 | -0.02 | 1.25 |
+| semicolon_colon_rate | semicolon and colon usage | 1.02 | 0.61 | -0.16 | 1.79 |
+| avg_word_length | average word length | 1.10 | 1.89 | +0.17 | 0.86 |
+| perplexity_proxy | rarity of word choices | 0.74 | 1.23 | +0.30 | 1.78 |
+
+Pooled numbers can differ from the per-half ones the rule reads: a habit is
+listed because it ranked in the top quarter on **both** halves. A genre
+shift of 0.00 means the estimate was no larger than paper-to-paper noise,
+not that the habit cannot move.
+
+**Not safe on short or genre-shifted papers** (both halves): 60 of 90
+habits. Moves with genre (26), for example contractions (genre shift 4.4
+writer gaps), abstract nouns, I and we, passive voice, adverbs, modal verbs,
+sentence-length variation, sound habits; pushed one way on short papers
+(21), for example vocabulary range and words used only once (+7.6 and +6.0
+gaps at 250 words), variety of grammar patterns, linking words, how early
+new words appear, list style, bunching of hedge words; too noisy on short
+papers (13), for example contrast, cause and sequence words, certainty
+words, questions, comma splices. 13 habits barely tell writers apart here
+at all (`r < 0.1`, mostly citation habits on a corpus with almost no
+citations). Full table: `report_v1.json` `habits`, ranked by `r_steady`.
+
+### Leaning on them (`evaluation_v1.json`)
+
+G9P hold-out, scored in process; today's arm reproduces the recorded G9P
+run exactly (210 of 210 trials, same action, same distance).
+
+| Cell (own / other papers) | Arm | Own at "worth a conversation"+ | Other at that level | AUC |
+|---|---|---|---|---|
+| same length (94 / 96) | today | 16.0% | 47.9% | 0.728 |
+| | habit weights | 13.8% | 50.0% | 0.753 |
+| | weight by steadiness | 20.2% | 63.5% | 0.794 |
+| short, 250 words (76 / 81) | today | 28.9% | 65.4% | 0.727 |
+| | habit weights | 25.0% | 65.4% | 0.757 |
+| | weight by steadiness | 23.7% | 74.1% | 0.799 |
+| new genre (8 / 24) | today | 12.5% | 66.7% | 0.787 |
+| | habit weights | 25.0% | 70.8% | 0.740 |
+| | weight by steadiness | 25.0% | 79.2% | 0.740 |
+
+Writer-bootstrap 95% interval of the AUC gain of weighting by steadiness:
++0.031 to +0.102 (same length), +0.027 to +0.129 (short), -0.125 to +0.031
+(new genre, 8 writers). At the cut point that flags as many own papers as
+today does, it catches 58% of other writers' papers against 46% (same
+length) and 77% against 65% (short).
+
+Counting only the 12 steadiest habits for "habits outside the range": AUC
+0.697 against 0.721 (same length), 0.736 against 0.692 (short), 0.521
+against 0.615 (new genre).
+
+**Verdicts against the rules fixed above:**
+
+* Arm 3, weight by steadiness: **not a help by the pre-set rule.** It
+  lowers own-paper flags on short papers (28.9% to 23.7%) with a higher
+  AUC, but on same-length papers it raises them from 16.0% to 20.2% (the
+  rule allowed 2 points), because it raises every distance at today's cut
+  points. It is the best ranking tried here, so the lead is a cut-point
+  study for it, which this work did not do.
+* Arm 2, count the steadiest only: **not a help.** It rose in 1 of 3 cells.
+* The new-genre cell has 8 writers; nothing can be read from it either way.
