@@ -44,7 +44,9 @@ def _valid(d: object) -> bool:
         if not isinstance(v, list) or not all(isinstance(c, str) and c in known for c in v):
             return False
     ns = d.get("not_safe")
-    if not isinstance(ns, dict) or not all(k in known and isinstance(v, str) for k, v in ns.items()):
+    if not isinstance(ns, dict) or not all(
+        k in known and isinstance(v, str) for k, v in ns.items()
+    ):
         return False
     f = d.get("factor")
     if not isinstance(f, list) or len(f) != FEATURE_DIM:

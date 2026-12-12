@@ -53,7 +53,9 @@ def main() -> None:
         for k, (vec, mask) in enumerate(ex.map(_one, [t for _, _, t in todo], chunksize=2)):
             i, tag, text = todo[k]
             p = papers[i]
-            rows.append((p.writer, p.genre, p.home, p.cohort, p.key, tag, len(text.split()), vec, mask))
+            rows.append(
+                (p.writer, p.genre, p.home, p.cohort, p.key, tag, len(text.split()), vec, mask)
+            )
             if k % 50 == 0:
                 print(f"{k}/{len(todo)}", flush=True)
     np.savez_compressed(

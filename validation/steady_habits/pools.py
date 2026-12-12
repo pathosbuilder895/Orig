@@ -108,7 +108,7 @@ def excerpt(text: str, n_words: int) -> str | None:
             continue
         need = n_words - n
         head = " ".join(w[:need])
-        rest = w[need:need + 60]
+        rest = w[need : need + 60]
         tail = []
         for tok in rest:
             tail.append(tok)
@@ -146,8 +146,14 @@ def _pieces_of(works: list[list[Path]]) -> list[tuple[str, str]]:
     return out
 
 
-def _add(papers: list[Paper], writer: str, genre: str, home: bool, cohort: str,
-         items: list[tuple[str, str]]) -> None:
+def _add(
+    papers: list[Paper],
+    writer: str,
+    genre: str,
+    home: bool,
+    cohort: str,
+    items: list[tuple[str, str]],
+) -> None:
     for key, text in _spread(items):
         if len(text.split()) >= MIN_WORDS:
             papers.append(Paper(writer, genre, home, cohort, key, text))
@@ -159,8 +165,11 @@ def _douglass_corpus() -> tuple[list[Path], list[Path]]:
     letter and are left out, as are the title pages 001-002)."""
     files = sorted(VC.glob("douglass_*.txt"), key=lambda p: int(p.stem.split("_")[1]))
     nar = [p for p in files if 3 <= int(p.stem.split("_")[1]) <= 148]
-    sp = [p for p in files if 149 <= int(p.stem.split("_")[1]) <= 154
-          or 158 <= int(p.stem.split("_")[1]) <= 173]
+    sp = [
+        p
+        for p in files
+        if 149 <= int(p.stem.split("_")[1]) <= 154 or 158 <= int(p.stem.split("_")[1]) <= 173
+    ]
     return nar, sp
 
 
@@ -173,44 +182,116 @@ def all_papers() -> list[Paper]:
         _add(papers, f"rj_{i}", "academic", True, "crowd_academic", items)
         ctl = RJ / "control" / f"{i}.txt"
         if ctl.exists():
-            papers.append(Paper(f"rj_{i}", "descriptive", False, "crowd_descriptive",
-                                str(ctl.relative_to(ROOT)), _read(ctl)))
+            papers.append(
+                Paper(
+                    f"rj_{i}",
+                    "descriptive",
+                    False,
+                    "crowd_descriptive",
+                    str(ctl.relative_to(ROOT)),
+                    _read(ctl),
+                )
+            )
 
     # Published writers with two genres.
     ch = _work_files(CW / "chesterton")
-    _add(papers, "chesterton", "essay", True, "published_essay",
-         _pieces_of([ch["heretics"], ch["orthodoxy"], ch["what_s_wrong_with_the_world"]]))
-    _add(papers, "chesterton", "novel", False, "published_narrative",
-         _pieces_of([ch["the_man_who_was_thursday"]]))
+    _add(
+        papers,
+        "chesterton",
+        "essay",
+        True,
+        "published_essay",
+        _pieces_of([ch["heretics"], ch["orthodoxy"], ch["what_s_wrong_with_the_world"]]),
+    )
+    _add(
+        papers,
+        "chesterton",
+        "novel",
+        False,
+        "published_narrative",
+        _pieces_of([ch["the_man_who_was_thursday"]]),
+    )
     nar, sp = _douglass_corpus()
     _add(papers, "douglass", "autobiography", True, "published_narrative", _pieces_of([nar]))
-    _add(papers, "douglass", "speech", False, "published_essay",
-         _pieces_of([sp, [PA / "douglass/what_to_the_slave_is_the_fourth_of_july.txt"]]))
+    _add(
+        papers,
+        "douglass",
+        "speech",
+        False,
+        "published_essay",
+        _pieces_of([sp, [PA / "douglass/what_to_the_slave_is_the_fourth_of_july.txt"]]),
+    )
     th = _work_files(CW / "thoreau")
     essays = [[p] for p in sorted((PA / "thoreau").glob("*.txt")) if not p.name.startswith("_")]
-    _add(papers, "thoreau", "essay", True, "published_essay",
-         _pieces_of(essays + [th["walden_and_on_the_duty_of_civil_disobedience"]]))
-    _add(papers, "thoreau", "travel", False, "published_narrative",
-         _pieces_of([th["cape_cod"], th["the_maine_woods"],
-                     th["a_week_on_the_concord_and_merrimack_rivers"]]))
+    _add(
+        papers,
+        "thoreau",
+        "essay",
+        True,
+        "published_essay",
+        _pieces_of(essays + [th["walden_and_on_the_duty_of_civil_disobedience"]]),
+    )
+    _add(
+        papers,
+        "thoreau",
+        "travel",
+        False,
+        "published_narrative",
+        _pieces_of(
+            [
+                th["cape_cod"],
+                th["the_maine_woods"],
+                th["a_week_on_the_concord_and_merrimack_rivers"],
+            ]
+        ),
+    )
 
     # Published writers in one genre (two or more works where available;
     # the work is kept in the key so work-to-work shifts can be reported).
-    for name, cohort in (("emerson", "published_essay"), ("mill", "published_essay"),
-                         ("dickens", "published_narrative"), ("christie", "published_narrative")):
-        _add(papers, name, cohort.split("_")[1], True, cohort,
-             _pieces_of(list(_work_files(CW / name).values())))
+    for name, cohort in (
+        ("emerson", "published_essay"),
+        ("mill", "published_essay"),
+        ("dickens", "published_narrative"),
+        ("christie", "published_narrative"),
+    ):
+        _add(
+            papers,
+            name,
+            cohort.split("_")[1],
+            True,
+            cohort,
+            _pieces_of(list(_work_files(CW / name).values())),
+        )
     for d in sorted(p for p in GC.iterdir() if p.is_dir()):
-        _add(papers, d.name, "narrative", True, "published_narrative",
-             _pieces_of(list(_work_files(d).values())))
-    for name, cohort in (("augustine", "published_narrative"), ("boethius", "published_essay"),
-                         ("james", "published_essay"), ("newman", "published_essay"),
-                         ("edwards", "theology"), ("kempis", "theology")):
-        _add(papers, name, cohort.split("_")[-1], True, cohort,
-             _pieces_of(list(_work_files(PA / name).values())))
+        _add(
+            papers,
+            d.name,
+            "narrative",
+            True,
+            "published_narrative",
+            _pieces_of(list(_work_files(d).values())),
+        )
+    for name, cohort in (
+        ("augustine", "published_narrative"),
+        ("boethius", "published_essay"),
+        ("james", "published_essay"),
+        ("newman", "published_essay"),
+        ("edwards", "theology"),
+        ("kempis", "theology"),
+    ):
+        _add(
+            papers,
+            name,
+            cohort.split("_")[-1],
+            True,
+            cohort,
+            _pieces_of(list(_work_files(PA / name).values())),
+        )
     for name in ("burke", "fed_hamilton"):
-        files = sorted((p for p in VC.glob(f"{name}_*.txt") if re.fullmatch(rf"{name}_\d+\.txt", p.name)),
-                       key=lambda p: int(p.stem.split("_")[-1]))
+        files = sorted(
+            (p for p in VC.glob(f"{name}_*.txt") if re.fullmatch(rf"{name}_\d+\.txt", p.name)),
+            key=lambda p: int(p.stem.split("_")[-1]),
+        )
         _add(papers, name, "essay", True, "published_essay", _pieces_of([files]))
     for s in ("seminary_06", "seminary_08", "seminary_09", "seminary_11"):
         files = sorted(VC.glob(f"{s}_*.txt"))

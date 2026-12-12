@@ -69,20 +69,40 @@ def trials() -> list[dict]:
     for i, t in enumerate(m["trials"]):
         if t["writer"] not in writers:
             continue
-        base = {"writer": t["writer"], "pool": writers[t["writer"]]["pool"], "kind": t["kind"],
-                "past": writers[t["writer"]]["past"], "g9p_trial": i}
+        base = {
+            "writer": t["writer"],
+            "pool": writers[t["writer"]]["pool"],
+            "kind": t["kind"],
+            "past": writers[t["writer"]]["past"],
+            "g9p_trial": i,
+        }
         out.append({**base, "cell": "same", "paper": t["paper"], "cut": None})
         if len(_read(t["paper"]).split()) >= SHORT_WORDS * 1.5:
             out.append({**base, "cell": "short", "paper": t["paper"], "cut": SHORT_WORDS})
-    ctl = sorted(w for w in writers if w.startswith("rj_") and (RJ_CONTROL / f"{w[3:]}.txt").exists())
+    ctl = sorted(
+        w for w in writers if w.startswith("rj_") and (RJ_CONTROL / f"{w[3:]}.txt").exists()
+    )
     for w in ctl:
-        base = {"writer": w, "pool": writers[w]["pool"], "past": writers[w]["past"],
-                "cell": "genre", "cut": None, "g9p_trial": None}
-        out.append({**base, "kind": "own", "paper": str((RJ_CONTROL / f"{w[3:]}.txt").relative_to(ROOT))})
+        base = {
+            "writer": w,
+            "pool": writers[w]["pool"],
+            "past": writers[w]["past"],
+            "cell": "genre",
+            "cut": None,
+            "g9p_trial": None,
+        }
+        out.append(
+            {**base, "kind": "own", "paper": str((RJ_CONTROL / f"{w[3:]}.txt").relative_to(ROOT))}
+        )
         others = sorted((o for o in ctl if o != w), key=lambda o: _h(f"steady-genre:{w}:{o}"))
         for o in others[:N_OTHER_GENRE]:
-            out.append({**base, "kind": "other",
-                        "paper": str((RJ_CONTROL / f"{o[3:]}.txt").relative_to(ROOT))})
+            out.append(
+                {
+                    **base,
+                    "kind": "other",
+                    "paper": str((RJ_CONTROL / f"{o[3:]}.txt").relative_to(ROOT)),
+                }
+            )
     return out
 
 
@@ -98,12 +118,16 @@ def _measure(arg: tuple[str, int | None]) -> tuple[np.ndarray, dict]:
     return feature_vector(t), extract_features(t)
 
 
-def vectors(ts: list[dict], jobs: int) -> dict[tuple[str, int | None], tuple[np.ndarray, dict, int]]:
-    need = sorted({(t["paper"], t["cut"]) for t in ts} | {(p, None) for t in ts for p in t["past"]},
-                  key=lambda x: (x[0], x[1] or 0))
+def vectors(
+    ts: list[dict], jobs: int
+) -> dict[tuple[str, int | None], tuple[np.ndarray, dict, int]]:
+    need = sorted(
+        {(t["paper"], t["cut"]) for t in ts} | {(p, None) for t in ts for p in t["past"]},
+        key=lambda x: (x[0], x[1] or 0),
+    )
     out = {}
     with ProcessPoolExecutor(jobs) as ex:
-        for k, (v, fd) in zip(need, ex.map(_measure, need, chunksize=2)):
+        for k, (v, fd) in zip(need, ex.map(_measure, need, chunksize=2), strict=True):
             out[k] = (v, fd, len(_text_of(*k).split()))
     return out
 
@@ -118,7 +142,7 @@ def steady_reference(path: Path) -> None:
     f = np.asarray(data["factor"], dtype=float)
     fmax = float(f.max()) * 1.0001
     within, between = [], []
-    for c, x in zip(ALL_FEATURE_CODES, f):
+    for c, x in zip(ALL_FEATURE_CODES, f, strict=True):
         if c in codes:
             s = x / fmax  # rescaled into (0, 1); the median step undoes it
             within.append(1.0)
@@ -126,8 +150,14 @@ def steady_reference(path: Path) -> None:
         else:
             within.append(0.0)
             between.append(0.0)
-    ref = {"codes": list(ALL_FEATURE_CODES), "n_writers": 0, "n_documents": 0,
-           "within_var": within, "between_var": between, "groups": {}}
+    ref = {
+        "codes": list(ALL_FEATURE_CODES),
+        "n_writers": 0,
+        "n_documents": 0,
+        "within_var": within,
+        "between_var": between,
+        "groups": {},
+    }
     path.write_text(json.dumps(ref), encoding="utf-8")
 
 
@@ -162,14 +192,22 @@ def score_all(ts: list[dict], vec: dict) -> list[dict]:
         st = StudentState(student_id=f"steady:{i}")
         for j, p in enumerate(t["past"]):
             v, _, _ = vec[(p, None)]
-            st.add_sample(BaselineSample(text="", vector=v, provenance="verified",
-                                         auth_weight=1.0, assignment=f"a{j}"))
+            st.add_sample(
+                BaselineSample(
+                    text="", vector=v, provenance="verified", auth_weight=1.0, assignment=f"a{j}"
+                )
+            )
         v, fd, n = vec[(t["paper"], t["cut"])]
-        r = quantum_score(state=st, submission_vector=v, feature_dict=fd, n_tokens=n,
-                          scoring_config=cfg)
-        out.append({"deviation": float(r.authorship.deviation_score),
-                    "action": r.recommendation.action,
-                    "habit_weights_applied": bool(getattr(r, "habit_weights_applied", False))})
+        r = quantum_score(
+            state=st, submission_vector=v, feature_dict=fd, n_tokens=n, scoring_config=cfg
+        )
+        out.append(
+            {
+                "deviation": float(r.authorship.deviation_score),
+                "action": r.recommendation.action,
+                "habit_weights_applied": bool(getattr(r, "habit_weights_applied", False)),
+            }
+        )
     return out
 
 
@@ -205,7 +243,11 @@ def summarize(ts: list[dict], arms: dict[str, list[dict]], shares: dict[str, lis
         sel = [i for i, t in enumerate(ts) if t["cell"] == cell]
         own = [i for i in sel if ts[i]["kind"] == "own"]
         oth = [i for i in sel if ts[i]["kind"] == "other"]
-        res = {"n_own": len(own), "n_other": len(oth), "n_writers": len({ts[i]["writer"] for i in sel})}
+        res = {
+            "n_own": len(own),
+            "n_other": len(oth),
+            "n_writers": len({ts[i]["writer"] for i in sel}),
+        }
         for arm, recs in arms.items():
             ko = sum(recs[i]["action"] in HIGH for i in own)
             kt = sum(recs[i]["action"] in HIGH for i in oth)
@@ -214,26 +256,46 @@ def summarize(ts: list[dict], arms: dict[str, list[dict]], shares: dict[str, lis
                 "own_conversation_plus_ci": wilson(ko, len(own)),
                 "other_conversation_plus": round(kt / max(len(oth), 1), 4),
                 "other_conversation_plus_ci": wilson(kt, len(oth)),
-                "own_monitor_plus": round(sum(SEVERITY[recs[i]["action"]] >= 1 for i in own) / max(len(own), 1), 4),
-                "auc": auc([recs[i]["deviation"] for i in own], [recs[i]["deviation"] for i in oth]),
-                "mean_dev_own": round(float(np.mean([recs[i]["deviation"] for i in own])), 4) if own else None,
-                "mean_dev_other": round(float(np.mean([recs[i]["deviation"] for i in oth])), 4) if oth else None,
+                "own_monitor_plus": round(
+                    sum(SEVERITY[recs[i]["action"]] >= 1 for i in own) / max(len(own), 1), 4
+                ),
+                "auc": auc(
+                    [recs[i]["deviation"] for i in own], [recs[i]["deviation"] for i in oth]
+                ),
+                "mean_dev_own": round(float(np.mean([recs[i]["deviation"] for i in own])), 4)
+                if own
+                else None,
+                "mean_dev_other": round(float(np.mean([recs[i]["deviation"] for i in oth])), 4)
+                if oth
+                else None,
             }
         bar = 0.9 * 2 / (3 + 1)
         for name, sh in shares.items():
             res[f"count_{name}"] = {
                 "auc": auc([sh[i] for i in own], [sh[i] for i in oth]),
-                "own_mean_share_outside": round(float(np.mean([sh[i] for i in own])), 4) if own else None,
-                "other_mean_share_outside": round(float(np.mean([sh[i] for i in oth])), 4) if oth else None,
-                "own_at_or_under_bar": round(sum(sh[i] <= bar + 1e-9 for i in own) / max(len(own), 1), 4),
-                "other_at_or_under_bar": round(sum(sh[i] <= bar + 1e-9 for i in oth) / max(len(oth), 1), 4),
+                "own_mean_share_outside": round(float(np.mean([sh[i] for i in own])), 4)
+                if own
+                else None,
+                "other_mean_share_outside": round(float(np.mean([sh[i] for i in oth])), 4)
+                if oth
+                else None,
+                "own_at_or_under_bar": round(
+                    sum(sh[i] <= bar + 1e-9 for i in own) / max(len(own), 1), 4
+                ),
+                "other_at_or_under_bar": round(
+                    sum(sh[i] <= bar + 1e-9 for i in oth) / max(len(oth), 1), 4
+                ),
             }
         out[cell] = res
     return out
 
 
-def matched_and_bootstrap(records: list[dict], arms=("habit_weights", "steady_weight"),
-                          n_boot: int = 2000, seed: int = 20261212) -> dict:
+def matched_and_bootstrap(
+    records: list[dict],
+    arms=("habit_weights", "steady_weight"),
+    n_boot: int = 2000,
+    seed: int = 20261212,
+) -> dict:
     """Descriptive extras from the records, per cell: each arm's catch of
     other writers' papers at the cut point that flags the same share of own
     papers as today's arm does at "worth a conversation"; and a writer-level
@@ -252,7 +314,8 @@ def matched_and_bootstrap(records: list[dict], arms=("habit_weights", "steady_we
             d_own = sorted((r[f"{arm}_deviation"] for r in own), reverse=True)
             cut = d_own[k - 1] if k > 0 else float("inf")
             res[f"{arm}_catch_at_matched_own_rate"] = round(
-                sum(r[f"{arm}_deviation"] >= cut for r in oth) / len(oth), 4)
+                sum(r[f"{arm}_deviation"] >= cut for r in oth) / len(oth), 4
+            )
         writers = sorted({r["writer"] for r in rs})
         by = {w: [r for r in rs if r["writer"] == w] for w in writers}
         for arm in arms:
@@ -266,8 +329,10 @@ def matched_and_bootstrap(records: list[dict], arms=("habit_weights", "steady_we
                 a1 = auc([r[f"{arm}_deviation"] for r in o], [r[f"{arm}_deviation"] for r in t])
                 a0 = auc([r["today_deviation"] for r in o], [r["today_deviation"] for r in t])
                 gains.append(a1 - a0)
-            res[f"{arm}_auc_gain_ci"] = [round(float(np.percentile(gains, 2.5)), 4),
-                                         round(float(np.percentile(gains, 97.5)), 4)]
+            res[f"{arm}_auc_gain_ci"] = [
+                round(float(np.percentile(gains, 2.5)), 4),
+                round(float(np.percentile(gains, 97.5)), 4),
+            ]
         out[cell] = res
     return out
 
@@ -275,8 +340,11 @@ def matched_and_bootstrap(records: list[dict], arms=("habit_weights", "steady_we
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--jobs", type=int, default=os.cpu_count() or 1)
-    ap.add_argument("--summarize-only", action="store_true",
-                    help="recompute the descriptive extras from evaluation_v1.json")
+    ap.add_argument(
+        "--summarize-only",
+        action="store_true",
+        help="recompute the descriptive extras from evaluation_v1.json",
+    )
     a = ap.parse_args()
     if a.summarize_only:
         path = HERE / "evaluation_v1.json"
@@ -288,8 +356,13 @@ def main() -> None:
     ts = trials()
     vec = vectors(ts, a.jobs)
     data = json.loads(DATA.read_text(encoding="utf-8"))
-    pilot = {"TYPICALITY_SCORING": "0", "NULL_MODEL": "none", "FEATURE_SET": None,
-             "OPPORTUNITY_MASK": None, "LENGTH_MATCHED_BASELINE": None}
+    pilot = {
+        "TYPICALITY_SCORING": "0",
+        "NULL_MODEL": "none",
+        "FEATURE_SET": None,
+        "OPPORTUNITY_MASK": None,
+        "LENGTH_MATCHED_BASELINE": None,
+    }
     arms = {}
     with env(**pilot, HABIT_WEIGHTS="off"):
         arms["today"] = score_all(ts, vec)
@@ -303,15 +376,17 @@ def main() -> None:
     codes = measured_codes()
     all_idx = [ALL_FEATURE_CODES.index(c) for c in codes]
     st_idx = [ALL_FEATURE_CODES.index(c) for c in data["steadiest"]]
-    shares = {"all": [outside_share(t, vec, all_idx) for t in ts],
-              "steadiest": [outside_share(t, vec, st_idx) for t in ts]}
+    shares = {
+        "all": [outside_share(t, vec, all_idx) for t in ts],
+        "steadiest": [outside_share(t, vec, st_idx) for t in ts],
+    }
 
     # Fidelity: today's arm against the recorded G9P actions, same trials.
     rec = json.loads(RECORDED.read_text(encoding="utf-8"))["records"]
     by_trial = {r["trial"]: r for r in rec}
     agree = n = 0
     dev_gap = []
-    for t, r in zip(ts, arms["today"]):
+    for t, r in zip(ts, arms["today"], strict=True):
         if t["cell"] == "same" and t["g9p_trial"] in by_trial:
             g = by_trial[t["g9p_trial"]]
             n += 1
@@ -324,15 +399,22 @@ def main() -> None:
         "writers": "G9P hold-out only (validation/proxy_bands/manifest.json split holdout)",
         "steady_habits_preregistered": data["steady"],
         "steadiest_habits": data["steadiest"],
-        "fidelity_vs_recorded_g9p": {"n": n, "same_action": agree,
-                                     "max_abs_deviation_gap": round(max(dev_gap), 6) if dev_gap else None},
+        "fidelity_vs_recorded_g9p": {
+            "n": n,
+            "same_action": agree,
+            "max_abs_deviation_gap": round(max(dev_gap), 6) if dev_gap else None,
+        },
         "cells": summarize(ts, arms, shares),
-        "records": [{**{k: t[k] for k in ("cell", "writer", "pool", "kind", "paper", "cut")},
-                     **{f"{arm}_action": arms[arm][i]["action"] for arm in arms},
-                     **{f"{arm}_deviation": round(arms[arm][i]["deviation"], 5) for arm in arms},
-                     "share_outside_all": round(shares["all"][i], 4),
-                     "share_outside_steadiest": round(shares["steadiest"][i], 4)}
-                    for i, t in enumerate(ts)],
+        "records": [
+            {
+                **{k: t[k] for k in ("cell", "writer", "pool", "kind", "paper", "cut")},
+                **{f"{arm}_action": arms[arm][i]["action"] for arm in arms},
+                **{f"{arm}_deviation": round(arms[arm][i]["deviation"], 5) for arm in arms},
+                "share_outside_all": round(shares["all"][i], 4),
+                "share_outside_steadiest": round(shares["steadiest"][i], 4),
+            }
+            for i, t in enumerate(ts)
+        ],
     }
     report["extras"] = matched_and_bootstrap(report["records"])
     (HERE / "evaluation_v1.json").write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8")

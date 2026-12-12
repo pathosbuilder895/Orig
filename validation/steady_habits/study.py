@@ -37,7 +37,9 @@ NO_SEPARATION_R = 0.1
 # no habit, before the hold-out evaluation was run.
 STEADIEST_QUANTILE = 75
 UNTESTED_FOR_GENRE = {
-    "theological_register_score": "not tested: no genre pair here moves to or from a religious subject",
+    "theological_register_score": (
+        "not tested: no genre pair here moves to or from a religious subject"
+    ),
 }
 FACTOR_MIN, FACTOR_MAX = 0.25, 2.0
 _VAR_FLOOR = 1e-8
@@ -91,7 +93,9 @@ def _work_shift(X, writer, key, idx: np.ndarray) -> tuple[np.ndarray, int]:
     return acc / max(n, 1), n
 
 
-def _short(d: dict, tag: str, sel_writers: set[str]) -> tuple[np.ndarray, np.ndarray, np.ndarray, int]:
+def _short(
+    d: dict, tag: str, sel_writers: set[str]
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, int]:
     """Per-habit mean and sd of (excerpt - whole), share unmeasured, n pairs."""
     whole = {}
     for i in np.where(d["tag"] == "whole")[0]:
@@ -168,8 +172,14 @@ def verdicts(m: dict, i: int) -> dict:
         reason = "pushed one way on short papers"
     elif m["noise_250"][i] > NOT_SAFE_NOISE:
         reason = "too noisy on short papers"
-    return {"S": s, "G": gk, "L": lk, "steady": s and gk and lk, "not_safe": reason,
-            "no_separation": bool(m["r"][i] < NO_SEPARATION_R)}
+    return {
+        "S": s,
+        "G": gk,
+        "L": lk,
+        "steady": s and gk and lk,
+        "not_safe": reason,
+        "no_separation": bool(m["r"][i] < NO_SEPARATION_R),
+    }
 
 
 def factor_from(r_steady: np.ndarray, idx: list[int]) -> np.ndarray:
@@ -191,12 +201,28 @@ def run(d: dict) -> tuple[dict, dict]:
     idx = [ALL_FEATURE_CODES.index(c) for c in codes]
     writers = sorted(set(d["writer"].astype(str).tolist()))
     halves = {k: {w for w in writers if half(w) == k} for k in (0, 1)}
-    m = {"fit": measure(d, halves[0]), "confirm": measure(d, halves[1]),
-         "all": measure(d, set(writers))}
-    keys = ("r", "g", "g_crowd", "g_published", "work_shift", "bias_250", "noise_250",
-            "bias_400", "noise_400", "unmeasured_250", "r_genre", "r_short", "r_steady")
+    m = {
+        "fit": measure(d, halves[0]),
+        "confirm": measure(d, halves[1]),
+        "all": measure(d, set(writers)),
+    }
+    keys = (
+        "r",
+        "g",
+        "g_crowd",
+        "g_published",
+        "work_shift",
+        "bias_250",
+        "noise_250",
+        "bias_400",
+        "noise_400",
+        "unmeasured_250",
+        "r_genre",
+        "r_short",
+        "r_steady",
+    )
     rows = []
-    for c, i in zip(codes, idx):
+    for c, i in zip(codes, idx, strict=True):
         vf, vc = verdicts(m["fit"], i), verdicts(m["confirm"], i)
         row = {"code": c, "plain": FEATURE_PLAIN_NAMES.get(c, c)}
         for part in ("fit", "confirm", "all"):
@@ -212,12 +238,17 @@ def run(d: dict) -> tuple[dict, dict]:
     factor = factor_from(m["all"]["r_steady"], idx)
 
     def counts(part: str) -> dict:
-        return {k: (int(v) if isinstance(v, (int, np.integer)) else v)
-                for k, v in m[part].items() if k.startswith("n_")}
+        return {
+            k: (int(v) if isinstance(v, (int, np.integer)) else v)
+            for k, v in m[part].items()
+            if k.startswith("n_")
+        }
 
     steady = [r["code"] for r in rows if r["steady"]]
-    q = {part: float(np.percentile([r[part]["r_steady"] for r in rows], STEADIEST_QUANTILE))
-         for part in ("fit", "confirm")}
+    q = {
+        part: float(np.percentile([r[part]["r_steady"] for r in rows], STEADIEST_QUANTILE))
+        for part in ("fit", "confirm")
+    }
     for r in rows:
         top = r["fit"]["r_steady"] >= q["fit"] and r["confirm"]["r_steady"] >= q["confirm"]
         r["top_quarter_both_halves"] = bool(top)
@@ -230,10 +261,16 @@ def run(d: dict) -> tuple[dict, dict]:
         "study": "steady_habits_v1",
         "student_writing": False,
         "measurement": "v1",
-        "criteria": {"S_min_r": S_MIN_R, "G_max": G_MAX, "L_max_bias": L_MAX_BIAS,
-                     "L_max_noise": L_MAX_NOISE, "not_safe_g": NOT_SAFE_G,
-                     "not_safe_bias": NOT_SAFE_BIAS, "not_safe_noise": NOT_SAFE_NOISE,
-                     "no_separation_r": NO_SEPARATION_R},
+        "criteria": {
+            "S_min_r": S_MIN_R,
+            "G_max": G_MAX,
+            "L_max_bias": L_MAX_BIAS,
+            "L_max_noise": L_MAX_NOISE,
+            "not_safe_g": NOT_SAFE_G,
+            "not_safe_bias": NOT_SAFE_BIAS,
+            "not_safe_noise": NOT_SAFE_NOISE,
+            "no_separation_r": NO_SEPARATION_R,
+        },
         "n": {"fit": counts("fit"), "confirm": counts("confirm"), "all": counts("all")},
         "summary": {
             "habits": len(codes),
@@ -246,8 +283,11 @@ def run(d: dict) -> tuple[dict, dict]:
             "pass_S_confirm": sum(r["confirm"]["verdict"]["S"] for r in rows),
             "pass_G_confirm": sum(r["confirm"]["verdict"]["G"] for r in rows),
             "pass_L_confirm": sum(r["confirm"]["verdict"]["L"] for r in rows),
-            "rank_corr_r_steady_fit_confirm": _r(_spearman(
-                [r["fit"]["r_steady"] for r in rows], [r["confirm"]["r_steady"] for r in rows])),
+            "rank_corr_r_steady_fit_confirm": _r(
+                _spearman(
+                    [r["fit"]["r_steady"] for r in rows], [r["confirm"]["r_steady"] for r in rows]
+                )
+            ),
             "steady": steady,
             "steadiest_post_hoc": steadiest,
             "top_quarter_thresholds": {k: _r(v) for k, v in q.items()},
@@ -264,14 +304,19 @@ def run(d: dict) -> tuple[dict, dict]:
         "codes": list(ALL_FEATURE_CODES),
         "steady": steady,
         "steadiest": steadiest,
-        "steadiest_rule": ("post hoc: steadiness (r_steady) in the top quarter on both halves of "
-                           "the writers, not on the not-safe list, genre shift actually tested"),
+        "steadiest_rule": (
+            "post hoc: steadiness (r_steady) in the top quarter on both halves of "
+            "the writers, not on the not-safe list, genre shift actually tested"
+        ),
         "not_safe": not_safe,
         "factor": [round(float(x), 6) for x in factor],
-        "note": ("steady: the pre-registered rule (none passed). steadiest: the habits that "
-                 "stayed steadiest for the same writer across a change of genre and on a 250-word "
-                 "opening while still telling writers apart, relative to the other habits. Published and "
-                 "crowd-sourced writing, not student writing. See validation/steady_habits/README.md."),
+        "note": (
+            "steady: the pre-registered rule (none passed). steadiest: the habits that "
+            "stayed steadiest for the same writer across a change of genre and on a 250-word "
+            "opening while still telling writers apart, relative to the other habits. "
+            "Published and "
+            "crowd-sourced writing, not student writing. See validation/steady_habits/README.md."
+        ),
     }
     return report, data
 

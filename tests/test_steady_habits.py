@@ -57,7 +57,11 @@ class TestCommittedData:
         assert np.all((f >= 0.25 - 1e-9) & (f <= 2.0 + 1e-9))
 
     def test_reasons_are_plain(self):
-        allowed = {"moves with genre", "pushed one way on short papers", "too noisy on short papers"}
+        allowed = {
+            "moves with genre",
+            "pushed one way on short papers",
+            "too noisy on short papers",
+        }
         assert set(sh.not_safe_habits().values()) <= allowed
 
 
