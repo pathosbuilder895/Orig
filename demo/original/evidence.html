@@ -7,9 +7,9 @@
 <link rel="stylesheet" href="../assets/type.css" />
 <script src="../assets/display-prefs.js"></script>
 <link rel="stylesheet" href="../bluebook/fonts.css" />
-<link rel="stylesheet" href="fonts.css?v=2026-12-10.4" />
-<link rel="stylesheet" href="../assets/tokens.css?v=2026-12-10.4" />
-<link rel="stylesheet" href="suite.css?v=2026-12-10.4" />
+<link rel="stylesheet" href="fonts.css?v=2026-12-12.1" />
+<link rel="stylesheet" href="../assets/tokens.css?v=2026-12-12.1" />
+<link rel="stylesheet" href="suite.css?v=2026-12-12.1" />
 <style>
   *,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
   /* This page's own colours, on top of ../assets/tokens.css. */
@@ -45,6 +45,10 @@
   .p-meta{text-align:right;font-size:.88rem;color:var(--ink-2);line-height:1.6;}
   .p-meta b{color:var(--ink);font-weight:600;}
   .chip{display:inline-block;margin-top:.4rem;padding:.25rem .7rem;border-radius:999px;border:1px solid var(--rule);background:#f1ead7;color:var(--ink);font-size:.82rem;line-height:1.4;text-align:left;}
+  .cant-tell{margin:0 0 1rem;padding:.8rem 1.1rem;border:1px solid var(--rule);border-left:4px solid #8ba8dd;border-radius:8px;background:#f1ead7;font-size:1rem;line-height:1.55;}
+  .cant-tell ul{margin:.4rem 0 0;padding-left:1.1rem;}
+  .cant-tell li{margin:.3rem 0;}
+  .cant-tell .ct-help{display:block;color:var(--ink-2);font-style:italic;}
   .chip b{font-family:var(--mono);font-size:.78rem;}
   .chip .lbl{display:block;font-family:var(--mono);font-size:.6rem;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2);}
   h1{font-family:var(--display);font-weight:500;font-size:1.9rem;margin:1.6rem 0 .3rem;overflow-wrap:anywhere;}
@@ -185,7 +189,7 @@
 <body>
 <div class="frame">
   <nav class="shell" data-audience="teacher" data-current="evidence" aria-label="Original"></nav>
-  <script src="shell.js?v=2026-12-10.4"></script>
+  <script src="shell.js?v=2026-12-12.1"></script>
   <main class="body" id="live-main">
     <div class="wrap">
       <div class="chrome">
@@ -244,10 +248,10 @@
     </div>
   </main>
 </div>
-<script src="live.js?v=2026-12-10.4"></script>
-<script src="js/evidence-view.js?v=2026-12-10.4"></script>
-<script src="js/evidence-cards.js?v=2026-12-10.4"></script>
-<script src="js/paper-profile.js?v=2026-12-10.4"></script>
+<script src="live.js?v=2026-12-12.1"></script>
+<script src="js/evidence-view.js?v=2026-12-12.1"></script>
+<script src="js/evidence-cards.js?v=2026-12-12.1"></script>
+<script src="js/paper-profile.js?v=2026-12-12.1"></script>
 <script>
 (function(){
   'use strict';
@@ -452,15 +456,26 @@
     const v=verdictOf(d);
     if(v==='ready') return '';
     const word=v?'Original rates this baseline \u201c'+Live.verdictWord(v)+'\u201d. ':'';
-    return '<p class="prov-note" id="thin-note"><b>'+esc(word)+'</b>'+esc('With '+EV.plural(nPast,'past paper')+' to compare against, a paper the student wrote themselves can also look different, so treat this comparison as inconclusive.')+'</p>';
+    return '<p class="prov-note" id="thin-note"><b>'+esc(word)+'</b>'+esc('With '+EV.plural(nPast,'past paper')+' to compare against, a paper the student wrote themselves can also look different, so Original cannot tell from this comparison yet.')+'</p>';
   }
   // The chip names the server's three-way reading (preliminary.verdict_words),
-  // never the action band alone; with no reading sent it says inconclusive.
+  // never the action band alone; with no reading sent it says Can't tell.
   function renderChip(pre){
     if(!isObj(pre)||typeof pre.label!=='string') return '';
     const score=num(pre.score);
     return '<span class="chip" id="prelim-chip"><span class="lbl">'+esc(EV.clean(pre.label,'Preliminary · unvalidated · not a judgment'))+'</span>'+
-      (score!=null?'<b>'+esc(score.toFixed(2))+'</b> · ':'')+esc(EV.clean(typeof pre.verdict_words==='string'&&pre.verdict_words?pre.verdict_words:'Inconclusive: not clearly like or unlike their past writing',''))+'</span>';
+      (score!=null?'<b>'+esc(score.toFixed(2))+'</b> · ':'')+esc(EV.clean(typeof pre.verdict_words==='string'&&pre.verdict_words?pre.verdict_words:'Can\u2019t tell from this paper',''))+'</span>';
+  }
+
+  // Why the reading is "Can't tell" and what would help (preliminary.cant_tell,
+  // original/evidence.py cant_tell_triggers), at the top of the summary. Only
+  // for a Can't-tell reading; each sentence through the wording check.
+  function renderCantTell(pre){
+    if(!isObj(pre)||pre.verdict!=='inconclusive'||!Array.isArray(pre.cant_tell)) return '';
+    const items=pre.cant_tell.filter(isObj).map(c=>({code:String(c.code||''),reason:EV.clean(c.reason,''),help:EV.clean(c.help,'')})).filter(c=>c.reason);
+    if(!items.length) return '';
+    return '<div class="cant-tell" id="cant-tell"><b>'+esc(EV.clean(pre.verdict_words,'Can\u2019t tell from this paper'))+'</b><ul>'+
+      items.map(c=>'<li data-code="'+esc(c.code)+'">'+esc(c.reason)+(c.help?'<span class="ct-help">What would help: '+esc(c.help)+'</span>':'')+'</li>').join('')+'</ul></div>';
   }
 
   // Rule D (RULE_D_OBSERVATION=on, staff only): the server's own sentences, each passed
@@ -533,6 +548,8 @@
     $('back').href='writing-state.html?student='+encodeURIComponent(id);
 
     const sum=renderSummary(ev);
+    const ct=renderCantTell(d.result.preliminary);
+    if(ct) $('p-summary').insertAdjacentHTML('afterbegin',ct);
     if(!sum.pastCount){
       $('p-summary').insertAdjacentHTML('beforeend','<p class="none-line" id="insufficient">No past papers with stored text are on file for this analysis, so there is nothing to set beside it. Add past papers on the Reference papers by student page, then analyse again.</p>');
     }
