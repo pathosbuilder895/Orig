@@ -162,6 +162,10 @@
   .rd-list{list-style:disc;padding-left:1.1rem;font-size:.95rem;line-height:1.55;}
   .rd-list li+li{margin-top:.4rem;}
   .rd-sum{font-size:1rem;line-height:1.6;margin:.6rem 0 1rem;}
+  .cm-h{font-family:var(--display);font-weight:500;font-size:1.05rem;margin:1.1rem 0 .5rem;}
+  .cm-more{margin-top:.5rem;font-size:.92rem;}
+  .cm-more summary{cursor:pointer;color:var(--base);}
+  .cm-h span{font-family:var(--body);font-style:italic;font-weight:400;font-size:.88rem;color:var(--ink-2);margin-left:.4rem;}
   .prov-note{font-size:.88rem;font-style:italic;color:var(--ink-2);margin-top:.7rem;line-height:1.55;}
   .p-foot{margin-top:1.6rem;display:flex;justify-content:space-between;gap:1rem;font-family:var(--mono);font-size:.62rem;letter-spacing:.1em;color:var(--ink-2);}
 
@@ -239,6 +243,10 @@
           <h2 class="sec-t" id="h-past">Past papers <span>what this paper was compared with</span></h2>
           <div id="p-past"></div>
         </section>
+        <section id="s-classmates" aria-labelledby="h-classmates" hidden>
+          <h2 class="sec-t" id="h-classmates">Compared with classmates on the same assignment <span>each paper against its own writer&rsquo;s past papers</span></h2>
+          <div id="p-classmates"></div>
+        </section>
         <section id="s-about" aria-labelledby="h-about" hidden>
           <h2 class="sec-t" id="h-about">About the papers <span>headings, citations and sources; not part of the comparison</span></h2>
           <div id="p-about"></div>
@@ -252,6 +260,7 @@
 <script src="js/evidence-view.js?v=2026-12-12.1"></script>
 <script src="js/evidence-cards.js?v=2026-12-12.1"></script>
 <script src="js/paper-profile.js?v=2026-12-12.1"></script>
+<script src="js/classmates.js?v=2026-12-12.1"></script>
 <script>
 (function(){
   'use strict';
@@ -509,6 +518,16 @@
     const toc=document.querySelector('nav.toc');
     if(toc&&!toc.querySelector('a[href="#s-about"]')) toc.insertAdjacentHTML('beforeend','<a href="#s-about">About the papers</a>');
   }
+  // Compared with classmates on the same assignment (teacher only, CLASSMATE_COMPARISON):
+  // js/classmates.js, with its own contents link. Only when it was sent.
+  function renderClassmates(ev,byCode){
+    const CM=window.Classmates;
+    if(!CM||!CM.has(ev)) return;
+    $('p-classmates').innerHTML=CM.html(ev,byCode,{esc:esc,habitName:EV.habitName,isHidden:EV.isHidden});
+    $('s-classmates').hidden=false;
+    const toc=document.querySelector('nav.toc');
+    if(toc&&!toc.querySelector('a[href="#s-classmates"]')) toc.insertAdjacentHTML('beforeend','<a href="#s-classmates">Classmates on this assignment</a>');
+  }
   // A current server records each past paper's `source` in the analysis itself. This is
   // only the fallback for an older one that sends provenance only. When exactly one sample on the
   // student's record matches a paper (same title, date and provenance), or every match
@@ -559,6 +578,7 @@
     renderSteady(ev);
     renderAll(ev);
     renderPast(ev,d);
+    renderClassmates(ev,byCode);
     renderAbout(ev);
     $('status').hidden=true;
     $('paper').hidden=false;

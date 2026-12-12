@@ -283,6 +283,9 @@ FLAG_OFF_VALUES: dict[str, str] = {
     "BASELINE_INTERVALS": "off",
     # Rule D: report-only, staff-only consistency observation; never moves a score.
     "RULE_D_OBSERVATION": "off",
+    # Same-assignment classmates (original/classmates.py): staff evidence only; never
+    # moves a score; off by default.
+    "CLASSMATE_COMPARISON": "off",
     # Measurement versions (features/feature_flags.py): off = the old measurement.
     "FEATURE_SET": "1",
     "MATTER_SPLITTER_ENABLED": "0",
@@ -1585,6 +1588,20 @@ def test_api_paper_profile_only_adds_its_own_staff_field(api_call):
     assert all(path.startswith("evidence.paper_profile") for path in changed), sorted(changed)
     # Without evidence there is nowhere to attach it: the response is the default.
     assert changed_paths(api_call({}), api_call({"PAPER_PROFILE_ENABLED": "1"})) == set()
+
+
+def test_api_classmates_only_adds_its_own_staff_field(api_call):
+    """CLASSMATE_COMPARISON=on is report-only: with evidence on, it adds
+    ``evidence.same_assignment_classmates`` (here "can't tell yet": the fixed
+    profile names no assignment) and moves nothing else in the response."""
+    evidence_on = {"EVIDENCE_PASSAGES_ENABLED": "1"}
+    reference = api_call(evidence_on)
+    assert "same_assignment_classmates" not in (reference.get("evidence") or {})
+    changed = changed_paths(reference, api_call({**evidence_on, "CLASSMATE_COMPARISON": "on"}))
+    assert changed, "CLASSMATE_COMPARISON=on attached nothing"
+    assert all(p.startswith("evidence.same_assignment_classmates") for p in changed), sorted(changed)
+    # Without evidence there is nowhere to attach it: the response is the default.
+    assert changed_paths(api_call({}), api_call({"CLASSMATE_COMPARISON": "on"})) == set()
 
 
 def test_api_empty_part_choice_is_byte_identical(api_call):
