@@ -1012,6 +1012,10 @@ def _score_submission(student_id: str, req: ScoreSubmissionRequest, force: bool,
     _attach_staff_explainability(
         response, request, _text, state, result, student_id, approved=approved, sources=sources
     )
+    # CLASSMATE_COMPARISON (report-only, staff-only, off by default): which of this
+    # paper's differences classmates on the same assignment share. Stored vectors only;
+    # evidence is attached for staff HTTP callers only, so a student never gets it.
+    _attach_classmates(response, request, req, student_id, state, sources, vec, _all_states)
     # The habit reference reading is for staff only, like rule D.
     _hr_principal = getattr(getattr(request, "state", None), "principal", None)
     if request is None or getattr(_hr_principal, "role", None) == "student":
@@ -1023,6 +1027,42 @@ def _score_submission(student_id: str, req: ScoreSubmissionRequest, force: bool,
             logging.getLogger(__name__).exception("rule_d attach failed; omitted")
             response.rule_d = None
     return response
+
+
+def _attach_classmates(response, request, req, student_id, state, sources, vector, all_states):
+    """``evidence.same_assignment_classmates`` (original/classmates.py) under
+    CLASSMATE_COMPARISON. Off: nothing is read and nothing is added. Never for a
+    student session or an in-process caller; a failure leaves it out."""
+    from .. import classmates
+
+    if not classmates.enabled() or request is None or not isinstance(response.evidence, dict):
+        return
+    principal = getattr(getattr(request, "state", None), "principal", None)
+    if principal is not None and principal.role == "student":
+        return
+    try:
+        from ..approved_papers import gate_sources
+
+        block = classmates.compare_for(
+            student_id=student_id,
+            samples=state.samples,
+            sources=sources,
+            text=req.text,
+            vector=vector,
+            assignment=req.assignment,
+            peer_states=all_states(),
+            sources_of=gate_sources,
+        )
+        response.evidence[classmates.EVIDENCE_KEY] = block
+        logging.getLogger(__name__).info(
+            "classmate_comparison status=%s classmates=%d habits_moved=%s whole_class=%s",
+            block["status"],
+            block["classmates"],
+            block.get("habits_moved", "-"),
+            block.get("whole_class_count", "-"),
+        )
+    except Exception:
+        logging.getLogger(__name__).exception("classmate comparison failed; omitted")
 
 
 def _attach_rule_d(response, request, obs) -> None:
