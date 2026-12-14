@@ -643,6 +643,15 @@ _MEASURED_V3: dict[str, tuple[str, str | None]] = {
         "brought in, not what the writer does with them afterwards.",
         None,
     ),
+    "list_marker_preference": (
+        "How the writer lists things: of all list items, the share written inside sentences "
+        "(“First, … Second, … Finally, …”) rather than set out on their own lines (1. a) "
+        "or a bullet). Running-text items count only when the paper uses two different "
+        "ones, so “the first time” or “I finally finished” is not a list; set-out items "
+        "count only with two or more of one style. A paper with no list has nothing to "
+        "measure (Biber et al. 1999 on enumerating linking words).",
+        "share of list items",
+    ),
 }
 _COMPARISON_TEXT_V3: dict[str, str] = {
     "argument_sequence_likelihood": (
@@ -870,6 +879,7 @@ _PERCENT_V3: dict[str, str] = {
     "structural_centrist_penalty": "of sentences",
     "pronoun_ambiguity_rate": "of he, she, it and they pronouns",
     "source_integration_style": "of sentences",
+    "list_marker_preference": "of list items written inside sentences",
 }
 _UNIT_V3: dict[str, tuple[str, float | None, float | None]] = {
     "theological_register_score": ("theology words per 100 words", 15.0, 1.0),

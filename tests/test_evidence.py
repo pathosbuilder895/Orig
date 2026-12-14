@@ -93,6 +93,10 @@ def test_every_locatable_habit_is_located_and_counts_match_the_engine(index):
             # No citing sentence: the extractor scores summary phrases instead, so numbers only.
             assert reading.places is None
             continue
+        if code == "list_marker_preference":
+            # Under v1 the habit is a category code with no places (fs3 locates it).
+            assert reading.places is None and reading.unplaced == "list_category"
+            continue
         assert reading.places is not None, code
         assert reading.value == spec.value(doc)
         if spec.sentence_length is None:

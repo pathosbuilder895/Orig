@@ -147,6 +147,10 @@ def whole_text_note(code: str) -> str:
 
 #: Why a quotable habit has no places in some paper, by design (not a mismatch).
 UNPLACED_NOTES = {
+    "list_category": (
+        "Numbers only: this measurement records which list style a paper uses most, "
+        "not where its lists are. The newer measurement shows each list's items."
+    ),
     "no_citations": (
         "Numbers only: with no citing sentence in a paper, Original scores summary "
         "phrases (in other words, this means) for this habit instead, and those are "
@@ -1196,6 +1200,38 @@ def _paragraph_openers(view: EngineView):
     return "prose", spans
 
 
+def _list_items(view: EngineView):
+    """Each list item tier6.list_item_counts counts, from its marker ("1."
+    "b)" a bullet) or its ordinal ("First," "Finally,") to the end of the
+    item's first sentence, in stored-text offsets ("original"): a formatted
+    item is found in the prose with its line breaks (doc.raw), a running-text
+    one in the cleaned string, so the two are mapped back separately. Shown
+    in document order, the first places of a paper are the items of its first
+    list, one sentence each, often in different paragraphs.
+
+    Only under FEATURE_SET=3: under v1 the habit is a category code for the
+    most used style, and its inline count takes any "first" or "finally" in
+    the paper ("the first time", "I finally finished"), so its places would
+    not be list items."""
+    if not _ff.text_v3():
+        return "unplaced:list_category", None
+    sentences = _sentence_spans(view)
+    if sentences is None:
+        return "clean", None
+    items = [view.prose.span(a, b) for a, b in tier6.formatted_item_spans(view.doc)]
+    for a, b in tier6.inline_list_spans(view.doc):
+        end = next((s1 for s0, s1 in sentences if s0 <= a < s1), b)
+        items.append(view.clean.span(a, end))
+    return "original", sorted(items)
+
+
+def _inline_item_share(n: int, doc: TextDoc) -> float:
+    """tier6.list_marker_preference rebuilt from the located items: the share
+    written in running text (0.0 with no list)."""
+    inline = tier6.list_item_counts(doc)[1]
+    return inline / n if n else 0.0
+
+
 def _ambiguous_sentences(doc: TextDoc) -> list[int]:
     return [i for i, flagged in prosodic._pronoun_ambiguity_flags(doc) if flagged]
 
@@ -1425,6 +1461,15 @@ LOCATABLE: dict[str, Locatable] = {
             tier3.source_integration_style,
             what_v3="sentence that quotes or names a source",
             unit_v3="share of sentences",
+        ),
+        Locatable(
+            "list_marker_preference",
+            "list item, numbered, lettered or bulleted, or First, Second, Finally "
+            "(first sentence shown)",
+            "share of list items written inside sentences",
+            _list_items,
+            _inline_item_share,
+            tier6.list_marker_preference,
         ),
         Locatable(
             "counter_argument_ratio",
@@ -1664,10 +1709,10 @@ def read_paper(text: str, code: str) -> PaperReading | None:
         return PaperReading(value, None, unplaced=why)
     if abs(spec.formula(len(spans), view.doc) - value) > 1e-9:
         return PaperReading(value, None)  # fail closed: counts disagree
-    mapped = view.prose if level == "prose" else view.clean
+    mapped = {"prose": view.prose, "clean": view.clean}.get(level)
     places = []
     for a, b in spans:
-        start, end = mapped.span(a, b)
+        start, end = (a, b) if mapped is None else mapped.span(a, b)
         places.append(
             Place(
                 start,
@@ -1989,6 +2034,7 @@ FAMILIES: dict[str, tuple[str, ...]] = {
         "transition_density",
         "counter_argument_ratio",
         "paragraph_topic_position",
+        "list_marker_preference",
         "that_which_ratio",
     ),
     "Voice": (
