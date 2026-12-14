@@ -239,9 +239,13 @@ def test_evidence_aligns_with_the_splitter_on(name, feature_set, splitter_on, mo
         reading = ev.read_paper(text, code)
         assert reading is not None
         if reading.unplaced is not None:
-            # No places by design, not a count mismatch: the only such case is
-            # source_integration_style in a paper with no citing sentence, where the
-            # extractor scores summary phrases instead (shown as numbers only).
+            # No places by design, not a count mismatch: list style under v1 (a
+            # category code), or source_integration_style in a paper with no citing
+            # sentence, where the extractor scores summary phrases instead (shown as
+            # numbers only).
+            if code == "list_marker_preference":
+                assert reading.unplaced == "list_category" and feature_set != "3"
+                continue
             assert (code, reading.unplaced) == ("source_integration_style", "no_citations")
             assert not tier3._source_integration_parts(view.doc)[0], name
             continue
