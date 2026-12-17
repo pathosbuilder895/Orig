@@ -3207,6 +3207,55 @@
             ],
             "title": "Opportunity Mode"
           },
+          "pattern_action_preview": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pattern Action Preview"
+          },
+          "pattern_deviation_preview": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pattern Deviation Preview"
+          },
+          "pattern_distance": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pattern Distance"
+          },
+          "pattern_distance_applied": {
+            "default": false,
+            "title": "Pattern Distance Applied",
+            "type": "boolean"
+          },
+          "pattern_distance_mode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pattern Distance Mode"
+          },
           "preliminary": {
             "anyOf": [
               {
