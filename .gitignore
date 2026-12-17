@@ -163,3 +163,4 @@ dist-teacher-demo/
 validation/scholarly/cache/
 validation/habit_weights/vectors_*.npz
 validation/steady_habits/*.npz
+validation/scoring_variants/*.npz
