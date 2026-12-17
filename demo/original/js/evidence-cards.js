@@ -30,10 +30,18 @@
     function sourceFor(q, ctx) {
       return q.paper === 'this paper' ? (ctx.thisSource || 'This paper') : EV.pastSource(q.paper, ctx.papers);
     }
+    // A counted mark that is punctuation only (a dash, a comma): every copy of
+    // it in the quoted sentence is counted too, so every copy is marked, not
+    // just the one the server's offsets name.
+    function markEvery(text, m) {
+      return String(text).split(m).map(esc).join('<mark class="tiny">' + esc(m) + '</mark>');
+    }
     function quoteHTML(q, side, ctx) {
       var parts = EV.markParts(q);
       var lead = q.clipped_start ? '… ' : '', tail = q.clipped_end ? ' …' : '';
-      var body = esc(parts.before) + (parts.mark ? '<mark' + (parts.tiny ? ' class="tiny"' : '') + '>' + esc(parts.mark) + '</mark>' : '') + esc(parts.after);
+      var body = parts.mark && parts.tiny && !/[A-Za-z0-9]/.test(parts.mark)
+        ? markEvery(parts.before, parts.mark) + '<mark class="tiny">' + esc(parts.mark) + '</mark>' + markEvery(parts.after, parts.mark)
+        : esc(parts.before) + (parts.mark ? '<mark' + (parts.tiny ? ' class="tiny"' : '') + '>' + esc(parts.mark) + '</mark>' : '') + esc(parts.after);
       // Character offsets stay out of the visible line; they are in the tooltip.
       var at = num(q.start) != null && num(q.end) != null ? ' title="' + esc('characters ' + q.start + ' to ' + q.end) + '"' : '';
       return '<div class="ex-q' + (side === 'base' ? ' base' : '') + (parts.mark ? '' : ' unmarked') + '" data-mark="' + esc(parts.mark) + '">' +
@@ -199,11 +207,55 @@
       });
       return rows.length ? '<ul class="ex-other">' + rows.join('') + '</ul>' : '';
     }
+    // "Alike and different" at a glance: two short lists, each habit with its
+    // plain line and a strip (the past papers' range shaded, one dot per past
+    // paper, a diamond for this paper), linking to its card below.
+    function stripSVG(s, name) {
+      if (!s) return '';
+      var W = 200, P = 8, x = function (a) { return (P + a * (W - 2 * P)).toFixed(1); };
+      var band = '<rect x="' + x(s.lo) + '" y="7" width="' + Math.max(2, (s.hi - s.lo) * (W - 2 * P)).toFixed(1) + '" height="14" rx="3" class="gl-band"/>';
+      var dots = s.pastAt.map(function (a) { return '<circle cx="' + x(a) + '" cy="14" r="4" class="gl-past"/>'; }).join('');
+      var cx = Number(x(s.thisAt));
+      var dia = '<path d="M' + cx + ' 5 L' + (cx + 7) + ' 14 L' + cx + ' 23 L' + (cx - 7) + ' 14 Z" class="gl-this' + (s.outside ? ' out' : '') + '"/>';
+      return '<svg class="gl-strip" viewBox="0 0 ' + W + ' 28" width="' + W + '" height="28" aria-hidden="true" focusable="false">' +
+        '<line x1="' + P + '" y1="14" x2="' + (W - P) + '" y2="14" class="gl-axis"/>' + band + dots + dia + '</svg>';
+    }
+    // Each row carries its habit code, its group (f.group, the tier) and its
+    // place in the steadiness order (1 = steadiest in that list) as data-*
+    // attributes, so another page can listen for clicks on .gl-link and filter
+    // rows by group without parsing the text.
+    function glanceRow(f, kind, i) {
+      var line = kind === 'alike' ? EV.alikeLine(f) : (EV.differenceLine(f) || EV.oneLine(f));
+      var grp = typeof f.group === 'number' ? ' data-group="' + f.group + '"' : '';
+      return '<li class="gl-row" data-code="' + esc(f.code) + '"' + grp + ' data-rank="' + (i + 1) + '">' +
+        '<a class="gl-link" href="#ex-' + esc(f.code) + '" data-code="' + esc(f.code) + '">' +
+        '<span class="gl-name">' + esc(EV.clean(f.name, f.code)) + '</span>' +
+        (line ? '<span class="gl-line">' + esc(line) + '</span>' : '') + '</a>' + stripSVG(EV.strip(f), f.name) + '</li>';
+    }
+    // opts.steady: window.HabitSteadiness; opts.words: this paper's word count;
+    // opts.alikeTitle / opts.diffTitle: the two list headings.
+    function glanceHTML(ev, opts) {
+      var o = opts || {};
+      var g = EV.glance(ev, 4, topList(ev), o.steady, o.words);
+      if (!g.alike.length && !g.different.length) return '';
+      var col = function (list, kind, title, sub, none) {
+        return '<div class="gl-col ' + kind + '"><h3 class="gl-h">' + esc(title) + '</h3><p class="gl-sub">' + esc(sub) + '</p>' +
+          (list.length ? '<ul class="gl-list">' + list.map(function (f, i) { return glanceRow(f, kind, i); }).join('') + '</ul>' : '<p class="none-line">' + esc(none) + '</p>') + '</div>';
+      };
+      var order = g.ordered
+        ? '<p class="gl-order">Each list starts with the habits writers keep most steadily from paper to paper: the ones that are part of how a person writes, more than of what they write about. That order was measured on 8 published authors, not on students, and it does not say how hard a habit is to copy on purpose.</p>'
+        : '';
+      return '<div class="glance">' + order +
+        col(g.alike, 'alike', o.alikeTitle || 'Like the past papers', g.ordered ? 'Steady habits where this paper sits with the student\u2019s own past writing.' : 'Habits where this paper sits with the student\u2019s own past writing.', 'No habit sits inside the past papers\u2019 range.') +
+        col(g.different, 'diff', o.diffTitle || 'Different from the past papers', g.ordered ? 'Steady habits where this paper sits outside the student\u2019s past writing.' : 'Habits where this paper sits furthest from the past writing.', 'No habit sits outside the past papers\u2019 range.') +
+        '<p class="gl-key"><span class="k-band"></span>range of the past papers <span class="k-dot"></span>one past paper <span class="k-dia"></span>this paper. Select a habit to see the sentences behind it.</p>' +
+        '</div>';
+    }
     function papersOf(ev) {
       return isObj(ev) && Array.isArray(ev.baseline_papers) ? ev.baseline_papers.filter(isObj) : [];
     }
     var hasQuotes = function (f) { return isObj(f) && f.kind === 'located' && (quotes(f.this_paper, 'examples').length > 0 || quotes(f.past_papers, 'examples').length > 0); };
-    return { card: card, topList: topList, splitTop: splitTop, otherList: otherList, breakdownHTML: breakdownHTML, papersOf: papersOf, hasQuotes: hasQuotes, esc: esc };
+    return { card: card, glanceHTML: glanceHTML, topList: topList, splitTop: splitTop, otherList: otherList, breakdownHTML: breakdownHTML, papersOf: papersOf, hasQuotes: hasQuotes, esc: esc };
   }
 
   if (typeof module !== 'undefined' && module.exports) module.exports = make;
