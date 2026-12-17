@@ -179,8 +179,19 @@ def test_bad_reference_fails_closed(tmp_path, monkeypatch, breakage):
 
 
 def test_other_measurement_abstains():
-    assert hw.habit_weight_factor("fs3") is None
+    assert hw.habit_weight_factor("fs2") is None
+    assert hw.habit_weight_factor("fs2+matter") is None
     assert hw.habit_weight_factor("v1") is not None
+
+
+def test_committed_fs3_reference_loads_and_differs_from_v1():
+    ref = hw.load_reference("fs3")
+    assert ref is not None and ref["measurement"] == "fs3"
+    assert hw.REFERENCE_PATHS["fs3"].name == "habit_reference_fs3_v1.json"
+    f3 = hw.habit_weight_factor("fs3+matter+para+quote")
+    assert f3 is not None and np.array_equal(f3, hw.habit_weight_factor("fs3"))
+    assert not np.array_equal(f3, hw.habit_weight_factor("v1"))
+    assert f3.min() >= hw.FACTOR_MIN and f3.max() <= hw.FACTOR_MAX
 
 
 def _impostor_stats():
@@ -286,3 +297,124 @@ def test_more_malformed_references_and_lonely_cohort(tmp_path, monkeypatch):
     c[w == "w4"] = "alone"
     ref = hw.fit_reference(X, w, g, c)
     assert ref["between_var"][0] > 0
+
+
+# ── Reference per measurement family (v1, fs3) ──────────────────────────────
+
+
+@pytest.mark.parametrize(
+    "measurement,family",
+    [
+        ("v1", "v1"),
+        ("matter", "v1"),
+        ("quote", "v1"),
+        ("matter+para+quote", "v1"),
+        ("fs3", "fs3"),
+        ("fs3+matter+para", "fs3"),
+        ("fs3+matter+para+quote", "fs3"),
+        ("fs2", None),
+        ("fs2+matter+quote", None),
+        ("nonsense", None),
+    ],
+)
+def test_reference_family(measurement, family):
+    assert hw.reference_family(measurement) == family
+
+
+def _relabelled(tmp_path, family):
+    ref = json.loads(hw.REFERENCE_PATH.read_text())
+    ref["measurement"] = family
+    p = tmp_path / f"{family}.json"
+    p.write_text(json.dumps(ref))
+    return p
+
+
+def test_override_is_used_only_for_its_own_family(tmp_path, monkeypatch):
+    monkeypatch.setenv("HABIT_REFERENCE_PATH", str(_relabelled(tmp_path, "fs3")))
+    assert hw.load_reference("v1") is None
+    assert hw.habit_weight_factor("v1") is None
+    assert hw.load_reference("fs3+matter+para+quote") is not None
+    assert hw.habit_weight_factor("fs3") is not None
+    assert hw.habit_weight_factor("fs2") is None
+
+
+def test_missing_family_file_abstains(tmp_path, monkeypatch):
+    monkeypatch.setitem(hw.REFERENCE_PATHS, "fs3", tmp_path / "missing.json")
+    assert hw.load_reference("fs3") is None
+    assert hw.habit_weight_factor("fs3") is None
+    assert hw.habit_weight_factor("v1") is not None
+
+
+def test_v1_factor_and_reading_are_unchanged_by_the_family_lookup():
+    ref = json.loads(hw.REFERENCE_PATH.read_text())
+    assert np.array_equal(hw.habit_weight_factor("v1"), hw.discrimination_factor(ref))
+    st, v, _ = _state_and_paper()
+    rd = hw.reference_reading(v, st.baseline_mean, st.baseline_std, st.active_feature_mask)
+    assert rd["reference"] == "habit_reference_v1"
+
+
+def test_fs3_score_uses_the_fs3_reference(tmp_path, monkeypatch):
+    from original.features import feature_flags as ff
+
+    monkeypatch.setenv("HABIT_REFERENCE_PATH", str(_relabelled(tmp_path, "fs3")))
+    st, v, fd = _state_and_paper()
+    with ff.measuring("fs3"):
+        off = score(st, v, fd, n_tokens=800, scoring_config=ScoringConfig(measurement="fs3"))
+        on = score(st, v, fd, n_tokens=800,
+                   scoring_config=ScoringConfig(measurement="fs3", habit_weights="on"))
+        fs2 = score(st, v, fd, n_tokens=800,
+                    scoring_config=ScoringConfig(measurement="fs2", habit_weights="on"))
+    assert off.habit_weights_mode is None and off.habit_reference is None
+    assert on.habit_weights_applied and on.habit_weights_mode == "on"
+    assert on.authorship.deviation_score != off.authorship.deviation_score
+    assert on.habit_reference["reference"] == "habit_reference_fs3_v1"
+    assert not fs2.habit_weights_applied and fs2.habit_reference is None
+    # The v1 score under the same override (an fs3 file) abstains to exactly off.
+    v1_off, v1_on = _run("off"), _run("on")
+    assert v1_on.authorship.deviation_score == v1_off.authorship.deviation_score
+    assert v1_on.habit_weights_mode is None
+
+
+def test_masked_fit_leaves_placeholders_out():
+    X, w, g, c = _synthetic(seed=3)
+    M = np.zeros_like(X, dtype=bool)
+    plain = hw.fit_reference(X, w, g, c, M)
+    # With nothing masked the masked fit agrees with the plain one.
+    ref = hw.fit_reference(X, w, g, c)
+    assert np.allclose(plain["within_var"], ref["within_var"])
+    assert np.allclose(plain["between_var"], ref["between_var"])
+    assert np.allclose(plain["groups"]["general"]["mean"], ref["groups"]["general"]["mean"])
+    # A placeholder on habit 0 in some papers, far from the real values,
+    # would blow up the within spread if counted; masked, it is ignored.
+    Xp = X.copy()
+    Mp = M.copy()
+    Xp[::3, 0] = 0.0
+    Mp[::3, 0] = True
+    masked = hw.fit_reference(Xp, w, g, c, Mp)
+    unmasked = hw.fit_reference(Xp, w, g, c)
+    assert masked["within_var"][0] < 0.01 < unmasked["within_var"][0]
+    assert masked["between_var"][0] > 0.001
+
+
+def test_masked_fit_edges():
+    X, w, g, c = _synthetic(n_writers=4, n_docs=3)
+    M = np.zeros_like(X, dtype=bool)
+    M[:, 5] = True  # nobody measured habit 5
+    M[w != "w0", 6] = True  # one writer measured habit 6
+    g = g.astype(object)
+    g[w == "w0"] = "theology"
+    w = np.concatenate([w, ["ai", "ai"]])
+    g = np.concatenate([g, ["ai", "ai"]])
+    c = np.concatenate([c, ["ai", "ai"]])
+    X = np.vstack([X, np.full((2, FEATURE_DIM), 0.4)])
+    M = np.vstack([M, np.zeros((2, FEATURE_DIM), bool)])
+    M[-1, 7] = M[-2, 7] = True
+    ref = hw.fit_reference(X, w, g, c, M)
+    assert ref["within_var"][5] == 0.0 and ref["between_var"][5] == 0.0
+    assert ref["between_var"][6] == 0.0
+    assert ref["groups"]["general"]["mean"][5] == 0.5
+    assert ref["groups"]["ai"]["mean"][7] == 0.5
+    assert ref["groups"]["theology"]["spread"] == [0.0] * FEATURE_DIM
+    assert hw._valid(ref | {"measurement": "fs3"})
+    one_ai = hw.fit_reference(X[:-1], w[:-1], g[:-1], None, M[:-1])
+    assert one_ai["groups"]["ai"]["spread"] is None

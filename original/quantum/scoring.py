@@ -753,7 +753,9 @@ class ScoringConfig:
     # Only takes effect when the caller passes score(length_matched_state=...).
     length_matched_baseline: str = "off"
     # Weight each habit by how well it tells writers apart
-    # (original/quantum/habit_weights.py, original/data/habit_reference_v1.json).
+    # (original/quantum/habit_weights.py; original/data/habit_reference_v1.json
+    # for FEATURE_SET=1 ids, habit_reference_fs3_v1.json for FEATURE_SET=3 ids,
+    # none for FEATURE_SET=2, which abstains).
     #   "off"    : DEFAULT. Byte-identical.
     #   "shadow" : nothing changes; the score "on" would produce is attached
     #              report-only as habit_weights_deviation_preview /
