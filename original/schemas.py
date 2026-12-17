@@ -1465,6 +1465,15 @@ class Layer7OutputResponse(BaseModel):
     )
     habit_weights_action_preview: str | None = Field(default=None, exclude_if=lambda v: v is None)
     habit_reference: dict[str, Any] | None = Field(default=None, exclude_if=lambda v: v is None)
+    # Pattern distance (PATTERN_DISTANCE) audit trail + shadow preview. Left
+    # out of the JSON unless set, so a flag-off response is byte-identical.
+    # The distance and the previews are staff-only: the score route clears
+    # them for a student session. Report-only in shadow.
+    pattern_distance_applied: bool = Field(default=False, exclude_if=lambda v: not v)
+    pattern_distance_mode: str | None = Field(default=None, exclude_if=lambda v: v is None)
+    pattern_distance: float | None = Field(default=None, exclude_if=lambda v: v is None)
+    pattern_deviation_preview: float | None = Field(default=None, exclude_if=lambda v: v is None)
+    pattern_action_preview: str | None = Field(default=None, exclude_if=lambda v: v is None)
     # Length-matched submission (LENGTH_MATCHED_SUBMISSION): the mirror case,
     # a paper much longer than the past papers compared through the mean of
     # its own pieces. Left out of the JSON entirely unless set, so every

@@ -589,6 +589,23 @@ def _score_submission(student_id: str, req: ScoreSubmissionRequest, force: bool,
             ",".join(f"{k}:{v}" for k, v in (_hr.get("nearest_counts") or {}).items()) or "none",
         )
 
+    # ── Pattern distance audit line ───────────────────────────────────────────
+    # One INFO line per scoring call whenever PATTERN_DISTANCE is not "off".
+    # distance=None means the reading abstained (another measurement, a
+    # length match, or fewer than 3 past papers). No student id.
+    if _scoring_config_env.pattern_distance != "off":
+        logging.getLogger(__name__).info(
+            "pattern_distance mode=%s applied=%d distance=%s deviation=%.4f action=%s "
+            "deviation_preview=%s action_preview=%s",
+            _scoring_config_env.pattern_distance,
+            int(result.pattern_distance_applied),
+            None if result.pattern_distance is None else round(result.pattern_distance, 4),
+            result.authorship.deviation_score,
+            result.recommendation.action,
+            result.pattern_deviation_preview,
+            result.pattern_action_preview,
+        )
+
     # ── Length-match audit line ───────────────────────────────────────────────
     # One INFO line per scoring call whenever LENGTH_MATCHED_BASELINE is not
     # "off". pieces=0 means no past paper was twice this paper's length, so
@@ -1028,6 +1045,10 @@ def _score_submission(student_id: str, req: ScoreSubmissionRequest, force: bool,
     _hr_principal = getattr(getattr(request, "state", None), "principal", None)
     if request is None or getattr(_hr_principal, "role", None) == "student":
         response.habit_reference = None
+        # Pattern distance diagnostics too (PATTERN_DISTANCE).
+        response.pattern_distance = None
+        response.pattern_deviation_preview = None
+        response.pattern_action_preview = None
     if _rd_mode == "on" and _rule_d_obs is not None:
         try:
             _attach_rule_d(response, request, _rule_d_obs)

@@ -7,7 +7,7 @@ import json
 import numpy as np
 import pytest
 
-from validation.scoring_variants import run as R
+from validation.scoring_variants import run as R  # noqa: N812
 
 
 def test_cut_for_rate_flags_at_most_the_rate():
