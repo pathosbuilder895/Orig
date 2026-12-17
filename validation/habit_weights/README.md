@@ -82,8 +82,10 @@ the answer could differ, and the build script can be re-run on it.
   (riddell_juola), 23 published writers, 8 theology writers (4 synthetic,
   4 public-domain preachers). The AI group is 47 papers from one generator
   (Claude), and AI test papers share sources with the AI fit papers.
-* The reference is for the default measurement (`v1`). Under fs3 or any
-  other measurement the flag abstains.
+* There are two references: `habit_reference_v1.json` for the default
+  measurement and `habit_reference_fs3_v1.json` for `FEATURE_SET=3` (see
+  "fs3 results" below). A measurement id reads its feature set's reference;
+  `FEATURE_SET=2` ids have none and the flag abstains there.
 * Writer lists are fixed in `pools.py` and were sent to the calibration-set
   study, which keeps its hold-out to writers never read here.
 
@@ -131,6 +133,65 @@ Criteria (`study_fs3.verdict`):
   `+matter` and `+para` cannot be tested here: the corpora are plain text
   with no title pages, page markers or Word pastes, so those bits measure
   them exactly as `fs3` does.
+
+## fs3 results (`report_fs3.json`, 2026-12-17)
+
+Verdict for `fs3`: **PASS** (C1, C2, C3 all hold). Verdict for `fs3+quote`
+with the fs3 reference: **PASS**. A separate quote reference is not needed.
+So the flag now uses `habit_reference_fs3_v1.json` for every
+`FEATURE_SET=3` id.
+
+65 test writers; 182 honest, 192 same-source other-writer, 195 other-source
+and 195 AI trials (the same trials as the v1 study). Papers left on average
+14.3 habits unmeasured under fs3. Intervals are writer-bootstrap 95%.
+
+| fs3 | off | on |
+|---|---|---|
+| Other writer, same source: AUC | 0.867 | 0.880 (gain +0.001 to +0.025) |
+| Other source: AUC | 0.942 | 0.955 (+0.005 to +0.022) |
+| AI paper: AUC | 0.941 | 0.953 (+0.005 to +0.019) |
+| Honest papers at "have a conversation" or higher | 8.8% | 7.1% (change -3.8 to 0.0 points) |
+| Honest papers at "monitor" or higher | 79.1% | 73.6% |
+| Other writers (same source) caught at "have a conversation" or higher | 59.4% | 57.3% |
+
+| fs3+quote | off | on (fs3 reference) | on (own reference) |
+|---|---|---|---|
+| Other writer, same source: AUC | 0.860 | 0.874 (+0.003 to +0.025) | 0.874 |
+| AI paper: AUC | 0.940 | 0.951 (+0.004 to +0.019) | 0.951 |
+| Honest papers at "have a conversation" or higher | 8.8% | 7.1% | 7.1% |
+
+Own reference minus fs3 reference, same-source AUC: -0.003 to +0.001.
+
+By source of writers (same-source AUC off to on; honest at "have a
+conversation" or higher off to on): crowd-sourced 0.831 to 0.840, 11.0% to
+9.0% (100 honest trials); published 0.911 to 0.928, 6.5% to 6.5% (62);
+theology 0.907 to 0.900, 5.0% to 0.0% (20, too few to read; 4 of the 8
+writers are synthetic).
+
+Read with care:
+
+* The gain is the same size as under v1 (+0.013 on same-source AUC) and the
+  interval only just clears 0. It is a small, consistent improvement, not a
+  new detector. At the fs3 cut points it lowers flags on every kind of
+  paper: fewer honest papers flagged, and slightly fewer other writers
+  caught (59.4% to 57.3%), because the cut points were set without it.
+* The habits that count most under fs3 differ from v1 (fold 0, top:
+  `source_loyalty_index`, `avg_paragraph_length`, `list_marker_preference`,
+  `metric_flatness_score`; bottom: `signal_verb_assertiveness`,
+  `signal_verb_entropy`, `conclusion_strategy_score`,
+  `paraphrase_density`). That is why the fs3 reference is fitted on fs3
+  measurements rather than reusing the v1 one; the v1 reference was not
+  tested under fs3.
+* `+matter` and `+para` were not tested (the corpora have nothing those
+  bits act on). They read the fs3 reference on the reasoning that they
+  change which words are measured, not what a habit counts; the quote bit,
+  which does the same, needed no reference of its own. The same reasoning
+  sends the v1-based ids (`matter`, `para`, `quote` and their combinations)
+  to the v1 reference; those were not measured either.
+* The fs3 cut points (`FS3_ACTION_THRESHOLDS`) were chosen on
+  `validation/corpus/` dev authors, some of whom (burke, douglass, paine,
+  fed_hamilton, seminary dev writers) are also writers here.
+* Not student writing. Same caveats as the v1 study.
 
 ## Re-running
 
