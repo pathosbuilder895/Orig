@@ -38,10 +38,16 @@ two report-only readings that never change a score:
 norm on each habit) and ``reference_reading`` (whether a paper sits nearer
 the student, the genre norm or AI-written papers on the habits that count).
 
-The committed reference (``original/data/habit_reference_v1.json``) is built
-by ``validation/habit_weights/build.py`` from published writers, crowd-sourced
-modern writers, synthetic and public-domain theology writers and Claude-written
-papers. None of it is student writing.
+The committed references are built by ``validation/habit_weights/build.py``
+from published writers, crowd-sourced modern writers, synthetic and
+public-domain theology writers and Claude-written papers, one per
+measurement family: ``original/data/habit_reference_v1.json`` for the
+default measurement and ``original/data/habit_reference_fs3_v1.json`` for
+FEATURE_SET=3. A score's measurement id picks its family by its feature set
+(``reference_family``): the splitter, paragraph and quote bits change which
+words are measured, not what a habit counts, so ``fs3+matter+para+quote``
+reads the fs3 reference and ``matter`` the v1 one; FEATURE_SET=2 has no
+reference and abstains. None of it is student writing.
 """
 
 from __future__ import annotations
@@ -54,13 +60,29 @@ from pathlib import Path
 import numpy as np
 
 from ..constants import ALL_FEATURE_CODES, FEATURE_DIM
+from ..features.feature_flags import MEASUREMENTS
 
 FACTOR_MIN = 0.25
 FACTOR_MAX = 2.0
 _VAR_FLOOR = 1e-6
 GROUPS = ("general", "theology", "ai")
 
-REFERENCE_PATH = Path(__file__).resolve().parents[1] / "data" / "habit_reference_v1.json"
+_DATA = Path(__file__).resolve().parents[1] / "data"
+REFERENCE_PATH = _DATA / "habit_reference_v1.json"
+#: One reference per measurement family (``reference_family``).
+REFERENCE_PATHS = {"v1": REFERENCE_PATH, "fs3": _DATA / "habit_reference_fs3_v1.json"}
+#: The name the report-only reading gives each family's reference.
+REFERENCE_NAMES = {"v1": "habit_reference_v1", "fs3": "habit_reference_fs3_v1"}
+_FAMILY_OF_FEATURE_SET = {1: "v1", 3: "fs3"}
+
+
+def reference_family(measurement: str) -> str | None:
+    """The reference family a measurement id reads: its feature set's
+    (``v1`` for FEATURE_SET=1 ids, ``fs3`` for FEATURE_SET=3 ids), whatever
+    its splitter, paragraph and quote bits say. None (abstain) for
+    FEATURE_SET=2 ids and unknown ids."""
+    key = MEASUREMENTS.get(measurement)
+    return None if key is None else _FAMILY_OF_FEATURE_SET.get(key[0])
 
 
 def _writer_stats(X: np.ndarray, writers: np.ndarray) -> tuple[np.ndarray, np.ndarray, float, int]:
@@ -79,8 +101,110 @@ def _writer_stats(X: np.ndarray, writers: np.ndarray) -> tuple[np.ndarray, np.nd
     return np.vstack(means), within, n_h, len(names)
 
 
+def _masked_writer_stats(
+    X: np.ndarray, writers: np.ndarray, M: np.ndarray
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """``_writer_stats`` with the entries ``M`` marks (unmeasured) left out.
+
+    Per habit: writer means over the papers that measured it (NaN for a
+    writer with none), pooled within variance over those papers, and the
+    harmonic mean papers per writer and the number of writers among those
+    with at least one measured paper. Returns (means, within, n_h, n_w),
+    the last two per habit."""
+    names = sorted(set(writers.tolist()))
+    D = X.shape[1]
+    means, ss, dof, inv, n_w = [], np.zeros(D), np.zeros(D), np.zeros(D), np.zeros(D)
+    for w in names:
+        rows, ok = X[writers == w], ~M[writers == w]
+        c = ok.sum(axis=0)
+        m = np.where(c > 0, (rows * ok).sum(axis=0) / np.maximum(c, 1), np.nan)
+        means.append(m)
+        ss += (((rows - np.nan_to_num(m)) ** 2) * ok).sum(axis=0)
+        dof += np.maximum(c - 1, 0)
+        inv += np.where(c > 0, 1.0 / np.maximum(c, 1), 0.0)
+        n_w += c > 0
+    within = ss / np.maximum(dof, 1)
+    n_h = np.where(inv > 0, n_w / np.where(inv > 0, inv, 1.0), 1.0)
+    return np.vstack(means), within, n_h, n_w
+
+
+def _masked_between(means: np.ndarray, within: np.ndarray, n_h: np.ndarray, n_w: np.ndarray):
+    """Between-writer variance component per habit; 0 below two writers."""
+    ok = n_w >= 2
+    var = np.zeros(means.shape[1])
+    if ok.any():
+        var[ok] = np.nanvar(means[:, ok], axis=0, ddof=1)
+    return np.where(ok, np.maximum(var - within / n_h, 0.0), 0.0)
+
+
+def _fit_reference_masked(X, writers, groups, cohorts, M) -> dict:
+    """``fit_reference`` for a measurement whose papers say which habits they
+    could not measure (FEATURE_SET=3): each such entry is a placeholder (the
+    bounds midpoint), not a measurement, so it is left out of every mean and
+    spread here, as the score route leaves it out of a student's."""
+    human = groups != "ai"
+    counts = {w: int((writers == w).sum()) for w in set(writers[human].tolist())}
+    keep = human & np.array([counts.get(w, 0) >= 2 for w in writers])
+    wm, within, n_h, n_w = _masked_writer_stats(X[keep], writers[keep], M[keep])
+    if cohorts is None:
+        between = _masked_between(wm, within, n_h, n_w)
+    else:
+        cohorts = np.asarray(cohorts).astype(str)
+        acc, wsum = np.zeros(X.shape[1]), np.zeros(X.shape[1])
+        for c in sorted(set(cohorts[keep].tolist())):
+            sel = keep & (cohorts == c)
+            if len(set(writers[sel].tolist())) < 2:
+                continue
+            cm, cw, cn, cnw = _masked_writer_stats(X[sel], writers[sel], M[sel])
+            weight = np.maximum(cnw - 1, 0)
+            acc += weight * _masked_between(cm, cw, cn, cnw)
+            wsum += weight
+        between = acc / np.maximum(wsum, 1)
+    ref = {
+        "codes": list(ALL_FEATURE_CODES),
+        "n_writers": len(set(writers[keep].tolist())),
+        "n_documents": int(keep.sum()),
+        "within_var": within.tolist(),
+        "between_var": between.tolist(),
+        "groups": {},
+    }
+    for g in GROUPS:
+        sel = groups == g
+        if not sel.any():
+            continue
+        if g == "ai":
+            ok = ~M[sel]
+            c = ok.sum(axis=0)
+            mean = np.where(c > 0, (X[sel] * ok).sum(axis=0) / np.maximum(c, 1), 0.5)
+            var = (((X[sel] - mean) ** 2) * ok).sum(axis=0) / np.maximum(c - 1, 1)
+            ref["groups"][g] = {
+                "n_writers": None,
+                "n_documents": int(sel.sum()),
+                "mean": mean.tolist(),
+                "spread": np.sqrt(var).tolist() if sel.sum() > 1 else None,
+            }
+            continue
+        gm, _, _, gn = _masked_writer_stats(X[sel], writers[sel], M[sel])
+        mean = np.where(gn > 0, np.nanmean(np.where(gn > 0, gm, 0.0), axis=0), 0.5)
+        spread = np.zeros(X.shape[1])
+        two = gn >= 2
+        if two.any():
+            spread[two] = np.nanstd(gm[:, two], axis=0, ddof=1)
+        ref["groups"][g] = {
+            "n_writers": len(set(writers[sel].tolist())),
+            "n_documents": int(sel.sum()),
+            "mean": mean.tolist(),
+            "spread": spread.tolist(),
+        }
+    return ref
+
+
 def fit_reference(
-    X: np.ndarray, writers: np.ndarray, groups: np.ndarray, cohorts: np.ndarray | None = None
+    X: np.ndarray,
+    writers: np.ndarray,
+    groups: np.ndarray,
+    cohorts: np.ndarray | None = None,
+    unmeasured: np.ndarray | None = None,
 ) -> dict:
     """Reference statistics from documents ``X`` (n, FEATURE_DIM).
 
@@ -94,10 +218,17 @@ def fit_reference(
     between whole sources of writing, rather than between writers of one
     source, does not count as telling writers apart. A class of students
     writing the same assignment is one cohort.
+
+    ``unmeasured`` (bool, same shape as ``X``, True = the paper gave that
+    habit nothing to measure): FEATURE_SET=3 papers carry it; those entries
+    are left out of every statistic (``_fit_reference_masked``). None keeps
+    exactly the computation the v1 reference was built with.
     """
     X = np.asarray(X, dtype=np.float64)
     writers = np.asarray(writers).astype(str)
     groups = np.asarray(groups).astype(str)
+    if unmeasured is not None:
+        return _fit_reference_masked(X, writers, groups, cohorts, np.asarray(unmeasured, dtype=bool))
     human = groups != "ai"
     counts = {w: int((writers == w).sum()) for w in set(writers[human].tolist())}
     keep = human & np.array([counts.get(w, 0) >= 2 for w in writers])
@@ -247,19 +378,29 @@ def _load(path: str) -> dict | None:
     return ref if _valid(ref) else None
 
 
-def load_reference() -> dict | None:
-    """The committed reference, or None (fail closed) if it is missing,
-    malformed, or does not match the current habit list."""
-    return _load(os.environ.get("HABIT_REFERENCE_PATH", "") or str(REFERENCE_PATH))
+def load_reference(measurement: str = "v1") -> dict | None:
+    """The committed reference for ``measurement``'s family
+    (``reference_family``), or None (fail closed) if the family has none, or
+    the file is missing, malformed, does not match the current habit list,
+    or was measured for another family. ``HABIT_REFERENCE_PATH`` replaces
+    the file for every family; it is then used only for the family its
+    ``measurement`` field names."""
+    family = reference_family(measurement)
+    if family is None:
+        return None
+    ref = _load(os.environ.get("HABIT_REFERENCE_PATH", "") or str(REFERENCE_PATHS[family]))
+    if ref is None or ref.get("measurement", "v1") != family:
+        return None
+    return ref
 
 
 def habit_weight_factor(measurement: str = "v1") -> np.ndarray | None:
     """The per-habit factor, or None (the caller then changes nothing) when
-    the reference is missing or bad, was measured with a different
-    measurement than this score uses, or anything goes wrong."""
+    the measurement's family has no reference, the reference is missing or
+    bad, or anything goes wrong."""
     try:
-        ref = load_reference()
-        if ref is None or ref.get("measurement", "v1") != measurement:
+        ref = load_reference(measurement)
+        if ref is None:
             return None
         f = discrimination_factor(ref)
         return f if np.all(np.isfinite(f)) else None
@@ -274,6 +415,7 @@ def reference_reading(
     active: np.ndarray,
     top_k: int = 20,
     ref: dict | None = None,
+    measurement: str = "v1",
 ) -> dict | None:
     """Report-only: on the habits that tell writers apart best, is this
     paper nearer the student's own papers, the usual values of general or
@@ -283,9 +425,9 @@ def reference_reading(
     paper's distance to the student's mean and to each reference group's
     mean is measured in units of the student's own spread, and the nearest
     one is counted. Never changes a score. None when the reference is
-    missing.
+    missing. ``measurement`` picks the reference when ``ref`` is not given.
     """
-    ref = ref if ref is not None else load_reference()
+    ref = ref if ref is not None else load_reference(measurement)
     if ref is None:
         return None
     factor = discrimination_factor(ref)
@@ -321,5 +463,5 @@ def reference_reading(
         "habits_compared": len(idx),
         "nearest_counts": counts,
         "habits": habits,
-        "reference": "habit_reference_v1",
+        "reference": REFERENCE_NAMES.get(ref.get("measurement", "v1"), "habit_reference_v1"),
     }

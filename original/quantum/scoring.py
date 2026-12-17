@@ -1395,8 +1395,9 @@ def score(
     # as given, so it is what "on" produces by construction.
     _habit_factor: np.ndarray | None = None
     if config.habit_weights in ("on", "shadow"):
-        # The reference was measured with one measurement (v1); under any
-        # other, its numbers describe different habits: abstain to off.
+        # Each reference was measured with one measurement family (v1 or
+        # fs3, habit_weights.reference_family); a score whose measurement
+        # has no family reference (FEATURE_SET=2) abstains to off.
         _habit_factor = habit_weight_factor(config.measurement)
     _habit_preview: float | None = None
     _habit_action_preview: str | None = None
@@ -2353,7 +2354,9 @@ def score(
         habit_weights_mode=(config.habit_weights if _habit_factor is not None else None),
         habit_weights_deviation_preview=_habit_preview,
         habit_weights_action_preview=_habit_action_preview,
-        habit_reference=_habit_reading(_habit_factor, submission_vector, state, active),
+        habit_reference=_habit_reading(
+            _habit_factor, submission_vector, state, active, config.measurement
+        ),
         length_match_submission_applied=_sub_applied,
         length_match_submission_mode=(
             config.length_matched_submission if _sub_match is not None else None
@@ -2364,13 +2367,19 @@ def score(
     )
 
 
-def _habit_reading(factor, submission_vector, state, active) -> dict | None:
+def _habit_reading(factor, submission_vector, state, active, measurement="v1") -> dict | None:
     """Report-only reading for HABIT_WEIGHTS on/shadow; None otherwise or on
     any failure (a report must never fail a request off would have served)."""
     if factor is None:
         return None
     try:
-        return reference_reading(submission_vector, state.baseline_mean, state.baseline_std, active)
+        return reference_reading(
+            submission_vector,
+            state.baseline_mean,
+            state.baseline_std,
+            active,
+            measurement=measurement,
+        )
     except Exception:
         log.exception("habit reference reading failed: reported without it")
         return None
