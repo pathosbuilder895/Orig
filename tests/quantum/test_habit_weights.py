@@ -418,3 +418,14 @@ def test_masked_fit_edges():
     assert hw._valid(ref | {"measurement": "fs3"})
     one_ai = hw.fit_reference(X[:-1], w[:-1], g[:-1], None, M[:-1])
     assert one_ai["groups"]["ai"]["spread"] is None
+
+
+def test_masked_fit_lonely_cohort_and_one_measuring_writer():
+    X, w, g, c = _synthetic(n_writers=5)
+    c = c.astype(object)
+    c[w == "w4"] = "alone"
+    M = np.zeros_like(X, dtype=bool)
+    assert hw.fit_reference(X, w, g, c, M)["between_var"][0] > 0
+    M[w != "w0", :] = True  # only one writer measured anything
+    ref = hw.fit_reference(X, w, g, None, M)
+    assert ref["between_var"] == [0.0] * FEATURE_DIM
