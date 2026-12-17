@@ -670,6 +670,11 @@ def _to_response(r, arc=None, report=None, sources=None, state=None) -> Layer7Ou
         habit_weights_deviation_preview=getattr(r, "habit_weights_deviation_preview", None),
         habit_weights_action_preview=getattr(r, "habit_weights_action_preview", None),
         habit_reference=getattr(r, "habit_reference", None),
+        pattern_distance_applied=getattr(r, "pattern_distance_applied", False),
+        pattern_distance_mode=getattr(r, "pattern_distance_mode", None),
+        pattern_distance=getattr(r, "pattern_distance", None),
+        pattern_deviation_preview=getattr(r, "pattern_deviation_preview", None),
+        pattern_action_preview=getattr(r, "pattern_action_preview", None),
         # Length-matched submission (LENGTH_MATCHED_SUBMISSION): absent from
         # the JSON unless set.
         length_match_submission_applied=getattr(r, "length_match_submission_applied", False),
