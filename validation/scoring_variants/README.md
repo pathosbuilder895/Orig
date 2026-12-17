@@ -171,6 +171,67 @@ HF_HUB_OFFLINE=1 .venv/bin/python -m validation.scoring_variants.run holdout    
 The hold-out phase refuses to run unless `derivation_v1.json` and this
 README are committed and unchanged.
 
-## Hold-out results
+## Hold-out results (2026-12-17, the one run)
 
-(Filled in after the one hold-out run.)
+`report_v1.json`. The hold-out was opened once by this study, after the
+design above was committed (commit 14e1490e). Checks: today's arm
+reproduced the recorded G9P run exactly (210 of 210 same-length trials,
+same action and distance), and arm E reproduced the steady-habits
+evaluation's `steady_weight` arm (387 trials, largest gap 0.000005).
+
+**Same length**, 32 writers (94 own, 96 other, 20 AI papers), cut points
+set on derivation for 5% of own papers. Brackets: 95% intervals (Wilson
+for rates, writer bootstrap for AUC and the gains).
+
+| Arm | AUC | Own flagged | Other writers caught | AI caught | Catch gain over A | AUC gain over A | Verdict |
+|---|---|---|---|---|---|---|---|
+| A today (re-cut) | 0.728 (0.654-0.796) | 7 of 94, 7.4% (3.7-14.6%) | 6.3% (2.9-13.0%) | 85% | | | |
+| B cosine | 0.798 (0.733-0.861) | 6 of 94, 6.4% (3.0-13.2%) | 27.1% (19.2-36.7%) | 80% | +20.8 pts (+13.5 to +29.2) | +0.070 (+0.010 to +0.130) | fail (own above 5%) |
+| C ternary | 0.761 (0.688-0.830) | 4 of 94, 4.3% (1.7-10.4%) | 19.8% (13.1-28.9%) | 80% | +13.5 pts (+7.3 to +20.8) | +0.034 (-0.030 to +0.104) | fail (AUC gain not clear of 0) |
+| D drop noisy | 0.739 (0.671-0.803) | 3 of 94, 3.2% (1.1-9.0%) | 9.4% (5.0-16.9%) | 100% | +3.1 pts (0.0 to +8.3) | +0.011 (-0.017 to +0.041) | fail (AUC gain not clear of 0) |
+| E steadiness | 0.794 (0.726-0.860) | 1 of 94, 1.1% (0.2-5.8%) | 11.5% (6.5-19.4%) | 95% | +5.2 pts (-1.0 to +12.5) | +0.066 (+0.031 to +0.104) | **pass** |
+| F steadiness + cosine | 0.825 (0.761-0.882) | 2 of 94, 2.1% (0.6-7.4%) | 29.2% (21.0-38.9%) | 85% | +22.9 pts (+13.5 to +32.3) | +0.097 (+0.030 to +0.163) | **pass** |
+
+For comparison, today's product cut points on the same papers: own 16.0%
+(15 of 94), other writers 47.9%, AUC 0.728.
+
+**Short cell** (the same new papers cut to 250 words, 76 own, 81 other),
+same cut points:
+
+| Arm | AUC | Own flagged | Other writers caught |
+|---|---|---|---|
+| A today (re-cut) | 0.727 | 1.3% (1 of 76) | 21.0% |
+| B | 0.782 | 3.9% | 22.2% |
+| C | 0.754 | 9.2% | 21.0% |
+| D | 0.741 | 1.3% | 17.3% |
+| E | 0.799 | 1.3% | 16.0% |
+| F | 0.815 | 2.6% (2 of 76) | 29.6% |
+
+Today's product cut points there: own 28.9%, other writers 65.4%.
+
+**At today's honest rate** (cut on derivation for 17.4% of own papers),
+same length: own / other writers caught: A 16.0% / 46.9%, B 14.9% / 54.2%,
+C 18.1% / 53.1%, D 16.0% / 44.8%, E 9.6% / 49.0%, F 17.0% / 64.6% (F's
+catch gain over A +17.7 points, interval +4.2 to +31.3).
+
+**G9P's own bar** (own upper bound at or under 5% and other writers' lower
+bound at or over 50%): no arm meets it. At 5% honest flags the best arm
+catches about 3 in 10 other writers' papers.
+
+### Verdicts
+
+* **B (cosine)**: fail, narrowly, on the honest leg (6 of 94 flagged). It
+  separates own from other papers clearly better than today.
+* **C (ternary)**: fail. Better than today at matched honest rate, but the
+  AUC gain is not clear of zero.
+* **D (drop noisy habits)**: fail. Close to today on every measure; the
+  noisy habits were not doing much harm.
+* **E (steadiness weighting)**: pass. Its own cut points fix the problem the
+  steady-habits study found (honest flags rising at today's cut points).
+* **F (steadiness + cosine)**: pass, and the best on every measure. Wired
+  as `PATTERN_DISTANCE` (off by default; see `original/quantum/pattern_distance.py`).
+  The wired `on` reproduces this table: on all 387 hold-out trials it gives
+  the same action as arm F, distance within 0.0000005.
+
+A pass here is a pass of this study's rule on published and crowd-sourced
+writing. It is not a G9 or G9P pass and licenses no rate shown to teachers.
