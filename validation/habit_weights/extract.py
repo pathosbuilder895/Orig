@@ -63,7 +63,7 @@ def main() -> None:
     docs = all_docs()
     rows = []
     with ProcessPoolExecutor(a.jobs) as ex:
-        for i, (path, n, vec, mask) in enumerate(
+        for i, (_path, n, vec, mask) in enumerate(
             ex.map(_one, [(d.writer, d.group, d.path, a.measurement) for d in docs], chunksize=4)
         ):
             if vec is not None:

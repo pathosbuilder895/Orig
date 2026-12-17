@@ -69,8 +69,9 @@ def _codes(mask_row: np.ndarray) -> frozenset[str]:
 
 def _state(name: str, X: np.ndarray, M: np.ndarray) -> StudentState:
     samples = [
-        BaselineSample(text="", vector=v, provenance="verified", auth_weight=1.0,
-                       assignment=f"a{i}")
+        BaselineSample(
+            text="", vector=v, provenance="verified", auth_weight=1.0, assignment=f"a{i}"
+        )
         for i, v in enumerate(X)
     ]
     samples, rows = _without_unmeasured(samples, [_codes(m) for m in M])
@@ -80,12 +81,16 @@ def _state(name: str, X: np.ndarray, M: np.ndarray) -> StudentState:
 
 
 def _score(st, v, mask, words, measurement, mode) -> tuple[float, str]:
-    fd = dict(zip(ALL_FEATURE_CODES, v.tolist()))
+    fd = dict(zip(ALL_FEATURE_CODES, v.tolist(), strict=True))
     with ff.measuring(measurement):
         r = quantum_score(
-            state=st, submission_vector=v, feature_dict=fd, n_tokens=int(words),
-            scoring_config=ScoringConfig(opportunity_mask="on", measurement=measurement,
-                                         habit_weights=mode),
+            state=st,
+            submission_vector=v,
+            feature_dict=fd,
+            n_tokens=int(words),
+            scoring_config=ScoringConfig(
+                opportunity_mask="on", measurement=measurement, habit_weights=mode
+            ),
             unmeasured_mask=mask,
         )
     return float(r.authorship.deviation_score), r.recommendation.action
@@ -105,8 +110,14 @@ def _use(path: Path) -> None:
 
 def run(vectors: Path, quote_vectors: Path | None) -> dict:
     d = load(vectors)
-    writer, group, path, words, X, M = (d["writer"], d["group"], d["path"], d["words"], d["X"],
-                                        d["unmeasured"])
+    writer, group, path, words, X, M = (
+        d["writer"],
+        d["group"],
+        d["path"],
+        d["words"],
+        d["X"],
+        d["unmeasured"],
+    )
     q = None
     if quote_vectors is not None and quote_vectors.exists():
         dq = load(quote_vectors)
@@ -114,14 +125,20 @@ def run(vectors: Path, quote_vectors: Path | None) -> dict:
         if all(p in pos for p in path.tolist()):
             order = [pos[p] for p in path.tolist()]
             q = {"X": dq["X"][order], "M": dq["unmeasured"][order], "words": dq["words"][order]}
-    human = sorted({w for w, g in zip(writer, group) if g != "ai"})
+    human = sorted({w for w, g in zip(writer, group, strict=True) if g != "ai"})
     by_w: dict[str, list[int]] = defaultdict(list)
     for i, w in enumerate(writer):
         by_w[w].append(i)
     ai_idx = by_w["ai"]
     gof = {w: group[by_w[w][0]] for w in human}
-    cohort_of = {w: ("theology" if gof[w] == "theology" else ("crowd" if w.startswith("rj_") else "published"))
-                 for w in human}
+    cohort_of = {
+        w: (
+            "theology"
+            if gof[w] == "theology"
+            else ("crowd" if w.startswith("rj_") else "published")
+        )
+        for w in human
+    }
     cohort_of["ai"] = "ai"
     cohorts = np.array([cohort_of[w] for w in writer])
     fold = {w: _h(f"fold:{w}") % 2 for w in human}
@@ -138,18 +155,24 @@ def run(vectors: Path, quote_vectors: Path | None) -> dict:
             ai_fit = [i for i in ai_idx if _h(f"aifold:{path[i]}") % 2 != test_fold]
             ai_test = [i for i in ai_idx if _h(f"aifold:{path[i]}") % 2 == test_fold]
             fit_rows = [i for w in fit for i in by_w[w]] + ai_fit
-            ref = hw.fit_reference(X[fit_rows], writer[fit_rows], group[fit_rows],
-                                   cohorts[fit_rows], M[fit_rows])
+            ref = hw.fit_reference(
+                X[fit_rows], writer[fit_rows], group[fit_rows], cohorts[fit_rows], M[fit_rows]
+            )
             ref_path = _write_ref(ref, tmp, f"fold{test_fold}")
             factors[test_fold] = hw.discrimination_factor(ref)
             own_path = None
             if q is not None:
-                ref_q = hw.fit_reference(q["X"][fit_rows], writer[fit_rows], group[fit_rows],
-                                         cohorts[fit_rows], q["M"][fit_rows])
+                ref_q = hw.fit_reference(
+                    q["X"][fit_rows],
+                    writer[fit_rows],
+                    group[fit_rows],
+                    cohorts[fit_rows],
+                    q["M"][fit_rows],
+                )
                 own_path = _write_ref(ref_q, tmp, f"fold{test_fold}_quote")
             for w in test:
                 rows = sorted(by_w[w], key=lambda i: path[i])
-                base, probes = rows[:N_BASE], rows[N_BASE:N_BASE + N_PROBE]
+                base, probes = rows[:N_BASE], rows[N_BASE : N_BASE + N_PROBE]
                 st = _state(w, X[base], M[base])
                 st_q = _state(w, q["X"][base], q["M"][base]) if q is not None else None
                 g = "theology" if gof[w] == "theology" else "general"
@@ -157,25 +180,46 @@ def run(vectors: Path, quote_vectors: Path | None) -> dict:
                 same = [o for o in others if cohort_of[o] == cohort_of[w]]
                 cross = [o for o in others if cohort_of[o] != cohort_of[w]]
                 kinds = [("honest", probes)]
-                kinds.append(("other", [by_w[o][_h(f"{w}:{o}") % len(by_w[o])]
-                                        for o in _pick(w, same, N_PROBE)]))
-                kinds.append(("cross", [by_w[o][_h(f"c{w}:{o}") % len(by_w[o])]
-                                        for o in _pick("c" + w, cross, N_PROBE)]))
+                kinds.append(
+                    (
+                        "other",
+                        [by_w[o][_h(f"{w}:{o}") % len(by_w[o])] for o in _pick(w, same, N_PROBE)],
+                    )
+                )
+                kinds.append(
+                    (
+                        "cross",
+                        [
+                            by_w[o][_h(f"c{w}:{o}") % len(by_w[o])]
+                            for o in _pick("c" + w, cross, N_PROBE)
+                        ],
+                    )
+                )
                 kinds.append(("ai", _pick("ai" + w, ai_test, N_PROBE)))
                 for kind, idxs in kinds:
                     for i in idxs:
-                        t = {"writer": w, "cohort": cohort_of[w], "writer_genre": g, "kind": kind,
-                             "fold": test_fold, "n_unmeasured": int(M[i].sum())}
+                        t = {
+                            "writer": w,
+                            "cohort": cohort_of[w],
+                            "writer_genre": g,
+                            "kind": kind,
+                            "fold": test_fold,
+                            "n_unmeasured": int(M[i].sum()),
+                        }
                         _use(ref_path)
                         for arm, mode in (("off", "off"), ("on", "on")):
-                            t[arm], t[arm + "_action"] = _score(st, X[i], M[i], words[i], "fs3", mode)
+                            t[arm], t[arm + "_action"] = _score(
+                                st, X[i], M[i], words[i], "fs3", mode
+                            )
                         if q is not None:
                             for arm, mode in (("quote_off", "off"), ("quote_on", "on")):
                                 t[arm], t[arm + "_action"] = _score(
-                                    st_q, q["X"][i], q["M"][i], q["words"][i], "fs3+quote", mode)
+                                    st_q, q["X"][i], q["M"][i], q["words"][i], "fs3+quote", mode
+                                )
                             _use(own_path)
                             t["quote_on_own"], t["quote_on_own_action"] = _score(
-                                st_q, q["X"][i], q["M"][i], q["words"][i], "fs3+quote", "on")
+                                st_q, q["X"][i], q["M"][i], q["words"][i], "fs3+quote", "on"
+                            )
                         trials.append(t)
     finally:
         if saved_env is None:
@@ -189,8 +233,12 @@ def rates(sel: list[dict], arm: str) -> dict:
     hon = [t for t in sel if t["kind"] == "honest"]
     out = {"n_honest": len(hon)}
     if hon:
-        out["honest_conversation_plus"] = float(np.mean([t[arm + "_action"] in FLAGGED for t in hon]))
-        out["honest_monitor_plus"] = float(np.mean([t[arm + "_action"] in MONITOR_PLUS for t in hon]))
+        out["honest_conversation_plus"] = float(
+            np.mean([t[arm + "_action"] in FLAGGED for t in hon])
+        )
+        out["honest_monitor_plus"] = float(
+            np.mean([t[arm + "_action"] in MONITOR_PLUS for t in hon])
+        )
     for kind in ("other", "cross", "ai"):
         neg = [t for t in sel if t["kind"] == kind]
         if not neg or not hon:
@@ -198,7 +246,8 @@ def rates(sel: list[dict], arm: str) -> dict:
         out[f"n_{kind}"] = len(neg)
         out[f"auc_{kind}"] = float(auc([t[arm] for t in hon], [t[arm] for t in neg]))
         out[f"{kind}_caught_conversation_plus"] = float(
-            np.mean([t[arm + "_action"] in FLAGGED for t in neg]))
+            np.mean([t[arm + "_action"] in FLAGGED for t in neg])
+        )
     return out
 
 
@@ -218,13 +267,17 @@ def _boot(trials: list[dict], pairs: list[tuple[str, str]]) -> dict:
                 if hon and neg:
                     acc[f"{a}-{b}:auc_{kind}"].append(
                         auc([t[a] for t in hon], [t[a] for t in neg])
-                        - auc([t[b] for t in hon], [t[b] for t in neg]))
+                        - auc([t[b] for t in hon], [t[b] for t in neg])
+                    )
             if hon:
                 acc[f"{a}-{b}:honest_conversation_plus"].append(
                     float(np.mean([t[a + "_action"] in FLAGGED for t in hon]))
-                    - float(np.mean([t[b + "_action"] in FLAGGED for t in hon])))
-    return {k: [round(float(np.percentile(v, 2.5)), 4), round(float(np.percentile(v, 97.5)), 4)]
-            for k, v in acc.items()}
+                    - float(np.mean([t[b + "_action"] in FLAGGED for t in hon]))
+                )
+    return {
+        k: [round(float(np.percentile(v, 2.5)), 4), round(float(np.percentile(v, 97.5)), 4)]
+        for k, v in acc.items()
+    }
 
 
 def verdict(report: dict, on: str, off: str) -> dict:
@@ -245,18 +298,27 @@ def verdict(report: dict, on: str, off: str) -> dict:
         v = "NO_HARM_NO_GAIN"
     else:
         v = "UNINFORMATIVE"
-    return {"C1_same_source_gain_interval_above_0": c1_gain,
-            "C1_point_gain": round(g_other, 4),
-            "C2_ai_no_loss": c2, "C3_honest_flags_not_up": c3,
-            "verdict": v, "wire": v in ("PASS", "NO_HARM_NO_GAIN")}
+    return {
+        "C1_same_source_gain_interval_above_0": c1_gain,
+        "C1_point_gain": round(g_other, 4),
+        "C2_ai_no_loss": c2,
+        "C3_honest_flags_not_up": c3,
+        "verdict": v,
+        "wire": v in ("PASS", "NO_HARM_NO_GAIN"),
+    }
 
 
 def summarise(trials: list[dict], arms: list[str], factors: dict) -> dict:
-    report: dict = {"measurement": "fs3", "n_trials": len(trials),
-                    "n_writers_tested": len({t["writer"] for t in trials}),
-                    "trials_by_kind": {k: sum(t["kind"] == k for t in trials)
-                                       for k in ("honest", "other", "cross", "ai")},
-                    "cut_points": "FS3_ACTION_THRESHOLDS (read by score())", "arms": {}}
+    report: dict = {
+        "measurement": "fs3",
+        "n_trials": len(trials),
+        "n_writers_tested": len({t["writer"] for t in trials}),
+        "trials_by_kind": {
+            k: sum(t["kind"] == k for t in trials) for k in ("honest", "other", "cross", "ai")
+        },
+        "cut_points": "FS3_ACTION_THRESHOLDS (read by score())",
+        "arms": {},
+    }
     for a in arms:
         report["arms"][a] = {
             "all": rates(trials, a),
@@ -264,11 +326,15 @@ def summarise(trials: list[dict], arms: list[str], factors: dict) -> dict:
         }
     report["arms_by_cohort"] = {
         c: {a: rates([t for t in trials if t["cohort"] == c], a) for a in arms}
-        for c in ("crowd", "published", "theology")}
+        for c in ("crowd", "published", "theology")
+    }
     pairs = [("on", "off")]
     if "quote_on" in arms:
-        pairs += [("quote_on", "quote_off"), ("quote_on_own", "quote_off"),
-                  ("quote_on_own", "quote_on")]
+        pairs += [
+            ("quote_on", "quote_off"),
+            ("quote_on_own", "quote_off"),
+            ("quote_on_own", "quote_on"),
+        ]
     report["intervals_95"] = _boot(trials, pairs)
     report["verdict_fs3"] = verdict(report, "on", "off")
     if "quote_on" in arms:
@@ -276,11 +342,17 @@ def summarise(trials: list[dict], arms: list[str], factors: dict) -> dict:
         own = report["intervals_95"]["quote_on_own-quote_on:auc_other"]
         report["quote_separate_reference_needed"] = bool(own[0] > 0.01)
     top = np.argsort(-factors[0])
-    report["fold0_top_habits"] = [(ALL_FEATURE_CODES[i], round(float(factors[0][i]), 3))
-                                  for i in top[:12]]
-    report["fold0_bottom_habits"] = [(ALL_FEATURE_CODES[i], round(float(factors[0][i]), 3))
-                                     for i in top[::-1][:12] if factors[0][i] > 0]
-    report["mean_unmeasured_per_paper"] = round(float(np.mean([t["n_unmeasured"] for t in trials])), 2)
+    report["fold0_top_habits"] = [
+        (ALL_FEATURE_CODES[i], round(float(factors[0][i]), 3)) for i in top[:12]
+    ]
+    report["fold0_bottom_habits"] = [
+        (ALL_FEATURE_CODES[i], round(float(factors[0][i]), 3))
+        for i in top[::-1][:12]
+        if factors[0][i] > 0
+    ]
+    report["mean_unmeasured_per_paper"] = round(
+        float(np.mean([t["n_unmeasured"] for t in trials])), 2
+    )
     return report
 
 

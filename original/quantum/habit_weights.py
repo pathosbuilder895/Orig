@@ -228,7 +228,8 @@ def fit_reference(
     writers = np.asarray(writers).astype(str)
     groups = np.asarray(groups).astype(str)
     if unmeasured is not None:
-        return _fit_reference_masked(X, writers, groups, cohorts, np.asarray(unmeasured, dtype=bool))
+        mask = np.asarray(unmeasured, dtype=bool)
+        return _fit_reference_masked(X, writers, groups, cohorts, mask)
     human = groups != "ai"
     counts = {w: int((writers == w).sum()) for w in set(writers[human].tolist())}
     keep = human & np.array([counts.get(w, 0) >= 2 for w in writers])
