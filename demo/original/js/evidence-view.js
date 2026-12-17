@@ -642,7 +642,8 @@
   // Where it held steady: active measurements inside the past range, closest
   // to the past-paper average first. Up to `located` text cards (both sides
   // have a sentence to show) and up to `whole` whole-text ones.
-  function steady(ev, located, whole) {
+  function steady(ev, located, whole) { return steady_(ev, located, whole); }
+  function steady_(ev, located, whole) {
     var full = ev && Array.isArray(ev.all_features) ? ev.all_features : [];
     var inside = full.filter(function (f) {
       return isComparable(f) && !isNoneAnywhere(f) && f.engine_scale && !f.engine_scale.outside_past_range &&
@@ -658,6 +659,78 @@
     var a = inside.filter(withText).slice(0, located == null ? 3 : located);
     var b = inside.filter(function (f) { return f.kind === 'whole_text'; }).slice(0, whole == null ? 2 : whole);
     return a.concat(b);
+  }
+
+  // "Alike and different" at a glance (evidence.html's first section).
+  // With `steady` (window.HabitSteadiness: the length-stability study's
+  // between-writer over within-writer ratio per habit, on published authors)
+  // each list leads with the habits writers keep most steadily, read at the
+  // study length nearest this paper's word count: alike = inside the past
+  // range, different = outside it. Without it, the held-steady list and
+  // Original's own top list, as before. A habit every paper scores the same
+  // on (often none at all) says nothing, so it is never offered as alike.
+  function steadinessAt(steady, words) {
+    if (!steady || !steady.F || !Array.isArray(steady.lengths) || !steady.lengths.length) return null;
+    var w = num(words), i = 0;
+    if (w != null) {
+      steady.lengths.forEach(function (L, j) { if (Math.abs(L - w) < Math.abs(steady.lengths[i] - w)) i = j; });
+    } else i = Math.min(1, steady.lengths.length - 1);
+    return function (code) {
+      var row = Object.prototype.hasOwnProperty.call(steady.F, code) ? steady.F[code] : null;
+      return row && num(row[i]) != null ? row[i] : null;
+    };
+  }
+  function glance(ev, n, topList, steady, words) {
+    var k = n == null ? 4 : n;
+    var F = steadinessAt(steady, words);
+    if (!F) {
+      var diff0 = (Array.isArray(topList) ? topList : []).filter(function (f) { return f && isComparable(f) && position(f) !== 'none'; }).slice(0, k);
+      var alike0 = steady_(ev, 3, 2).filter(function (f) { return !isConstant(f); }).slice(0, k);
+      return { different: diff0, alike: alike0, ordered: false };
+    }
+    var full = ev && Array.isArray(ev.all_features) ? ev.all_features : [];
+    var pool = full.filter(function (f) {
+      return f && isComparable(f) && !isNoneAnywhere(f) && position(f) !== 'none' && !isConstant(f) && !tooShort(f) && F(f.code) != null;
+    });
+    var byF = function (a, b) { return F(b.code) - F(a.code) || (a.rank || 0) - (b.rank || 0); };
+    return {
+      alike: pool.filter(function (f) { return position(f) === 'within'; }).sort(byF).slice(0, k),
+      different: pool.filter(function (f) { return position(f) !== 'within'; }).sort(byF).slice(0, k),
+      ordered: true,
+    };
+  }
+  // The line beside an alike habit: this paper's value and the past range in
+  // the habit's own unit, or the comparison in words when it has none.
+  function alikeLine(f) {
+    if (!isActive(f) || position(f) === 'none') return '';
+    var n = readable(f);
+    if (n.mode === 'category') return clean(oneLine(f), '');
+    if (n.plain && n.thisValue != null && n.lo != null && n.hi != null) {
+      var unit = n.unit ? ' ' + n.unit : '';
+      return clean(n.show(n.thisValue) + unit + ' in this paper; ' + rangeText(n) + unit + ' in the past papers.', '');
+    }
+    return clean('This paper is ' + (compareWords(f) || 'within the range of the past papers') + '.', '');
+  }
+  // Where the dots go on a habit's strip: the plain values when the habit has
+  // an everyday unit, else the engine's own positions, each placed between the left end (0) and the right end (1)
+  // across the lowest to highest of this paper and the past papers. Null when
+  // there is nothing to place.
+  function strip(f) {
+    if (!f || position(f) === 'none') return null;
+    var n = readable(f);
+    var eng = f.engine_scale || {};
+    var src = n.plain && n.mode !== 'category'
+      ? { t: n.thisValue, past: n.past.map(function (p) { return num(p.value); }), lo: n.lo, hi: n.hi }
+      : { t: num(eng.this_paper), past: (eng.past_papers || []).map(function (p) { return num(p && p.value); }), lo: null, hi: null };
+    var past = src.past.filter(function (v) { return v != null; });
+    if (src.t == null || !past.length) return null;
+    var lo = src.lo != null ? src.lo : Math.min.apply(null, past);
+    var hi = src.hi != null ? src.hi : Math.max.apply(null, past);
+    var all = past.concat([src.t, lo, hi]);
+    var min = Math.min.apply(null, all), max = Math.max.apply(null, all);
+    var span = max - min;
+    var at = function (v) { return span > 0 ? (v - min) / span : 0.5; };
+    return { thisAt: at(src.t), pastAt: past.map(at), lo: at(lo), hi: at(hi), outside: position(f) !== 'within' };
   }
 
   // How this paper differs, in one plain line, for the 23 habits Original
@@ -859,6 +932,7 @@
     isInterval: isInterval, INTERVAL_WORDS: INTERVAL_WORDS,
     rangeText: rangeText, rangeWords: rangeWords, compareWords: compareWords, positionDetail: positionDetail,
     valueWords: valueWords, breakdownOf: breakdownOf, tooShort: tooShort,
+    glance: glance, alikeLine: alikeLine, strip: strip, steadinessAt: steadinessAt,
     NOT_COMPARED_CODES: NOT_COMPARED_CODES, isUnmeasured: isUnmeasured, isNoneAnywhere: isNoneAnywhere, isComparable: isComparable,
     statusWords: statusWords, statusLine: statusLine, NOT_ENOUGH_WORDS: NOT_ENOUGH_WORDS,
     NOT_ENOUGH_LINE: NOT_ENOUGH_LINE, NONE_ANYWHERE_WORDS: NONE_ANYWHERE_WORDS, MODALS: MODALS,
