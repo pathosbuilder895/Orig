@@ -87,10 +87,61 @@ the answer could differ, and the build script can be re-run on it.
 * Writer lists are fixed in `pools.py` and were sent to the calibration-set
   study, which keeps its hold-out to writers never read here.
 
+## fs3 study (pre-registered 2026-12-17, before the first run)
+
+Question: does the same weighting help under the newer measurement
+(`FEATURE_SET=3`, ids `fs3`, `fs3+matter+para`, `fs3+...+quote`)?
+
+Set-up, fixed before the first run:
+
+* Same writers (`pools.py`), same two-fold writer split, same trials per
+  test writer as the v1 study (3 past papers; up to 3 honest, 3 same-source
+  other-writer, 3 other-source, 3 AI papers).
+* Every document measured under `fs3` (`extract.py --measurement fs3`), with
+  each paper's list of habits it gave nothing to measure. The fit leaves
+  those placeholders out (`fit_reference(..., unmeasured=...)`), as the
+  score route leaves them out of a student's past papers.
+* Scores go through the real flag path exactly as the score route runs an
+  fs3 measurement: past papers' unmeasured habits left out, the new paper's
+  left out (opportunity mask), sentence-length family counted once, then
+  `HABIT_WEIGHTS` off or on with the fold's reference. Actions are read
+  against `FS3_ACTION_THRESHOLDS`.
+* Writer-bootstrap (1,000 resamples of test writers, seed 20261217) 95%
+  intervals for every on-minus-off difference.
+
+Criteria (`study_fs3.verdict`):
+
+* C1 (gain): same-source other-writer AUC, on minus off, interval lower
+  bound above 0.
+* C2 (no AI loss): AI AUC, on minus off, interval lower bound above -0.01.
+* C3 (no more false alarms): honest papers at schedule_conversation or
+  higher, on at most 1 point above off (point estimate).
+* Verdict: **PASS** if C1, C2 and C3 hold. **HARM** if the C1 interval is
+  wholly below 0, or C2 or C3 fails. **NO_HARM_NO_GAIN** if neither, with
+  the C1 point gain at or above 0; **UNINFORMATIVE** otherwise.
+* Wiring rule: the fs3 reference is used for fs3 ids on PASS or
+  NO_HARM_NO_GAIN (it does no harm, and the v1 study found a gain); on HARM
+  or UNINFORMATIVE the flag keeps abstaining under fs3 and the reference is
+  committed for the record only.
+* Quote (`fs3+quote`, if its vectors are measured): the same three criteria
+  on fs3+quote scores with the **fs3** reference (the mapping rule: a
+  `+quote`, `+matter` or `+para` id reads its feature set's reference). A
+  separate quote reference is called for only if one fitted on fs3+quote
+  vectors beats the fs3 one on C1 by more than 0.01 (interval lower bound).
+  `+matter` and `+para` cannot be tested here: the corpora are plain text
+  with no title pages, page markers or Word pastes, so those bits measure
+  them exactly as `fs3` does.
+
 ## Re-running
 
 ```bash
 .venv/bin/python -m validation.habit_weights.extract --jobs 4   # ~10 min, writes vectors_v1.npz (not committed)
 .venv/bin/python -m validation.habit_weights.study              # report_v1.json
 .venv/bin/python -m validation.habit_weights.build              # original/data/habit_reference_v1.json
+
+# fs3
+.venv/bin/python -m validation.habit_weights.extract --jobs 4 --measurement fs3        # vectors_fs3.npz
+.venv/bin/python -m validation.habit_weights.extract --jobs 4 --measurement fs3+quote  # vectors_fs3_quote.npz
+.venv/bin/python -m validation.habit_weights.study_fs3                                 # report_fs3.json
+.venv/bin/python -m validation.habit_weights.build --measurement fs3                   # original/data/habit_reference_fs3_v1.json
 ```
