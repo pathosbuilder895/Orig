@@ -1,0 +1,7984 @@
+{
+ "by_split": {
+  "derivation": {
+   "ai": {
+    "after": {
+     "answered": 40,
+     "cant_tell": 0.0,
+     "consistent": 0,
+     "consistent_among_answered": 0.0,
+     "different": 40,
+     "different_among_answered": 1.0,
+     "different_of_all": 1.0
+    },
+    "before": {
+     "answered": 40,
+     "cant_tell": 0.0,
+     "consistent": 0,
+     "consistent_among_answered": 0.0,
+     "different": 40,
+     "different_among_answered": 1.0,
+     "different_of_all": 1.0
+    },
+    "n": 40
+   },
+   "other": {
+    "after": {
+     "answered": 55,
+     "cant_tell": 0.5299,
+     "consistent": 0,
+     "consistent_among_answered": 0.0,
+     "different": 55,
+     "different_among_answered": 1.0,
+     "different_of_all": 0.4701
+    },
+    "before": {
+     "answered": 62,
+     "cant_tell": 0.4701,
+     "consistent": 0,
+     "consistent_among_answered": 0.0,
+     "different": 62,
+     "different_among_answered": 1.0,
+     "different_of_all": 0.5299
+    },
+    "n": 117
+   },
+   "own": {
+    "after": {
+     "answered": 22,
+     "cant_tell": 0.8087,
+     "consistent": 6,
+     "consistent_among_answered": 0.2727,
+     "different": 16,
+     "different_among_answered": 0.7273,
+     "different_of_all": 0.1391
+    },
+    "before": {
+     "answered": 26,
+     "cant_tell": 0.7739,
+     "consistent": 6,
+     "consistent_among_answered": 0.2308,
+     "different": 20,
+     "different_among_answered": 0.7692,
+     "different_of_all": 0.1739
+    },
+    "n": 115
+   }
+  },
+  "holdout": {
+   "ai": {
+    "after": {
+     "answered": 20,
+     "cant_tell": 0.0,
+     "consistent": 0,
+     "consistent_among_answered": 0.0,
+     "different": 20,
+     "different_among_answered": 1.0,
+     "different_of_all": 1.0
+    },
+    "before": {
+     "answered": 20,
+     "cant_tell": 0.0,
+     "consistent": 0,
+     "consistent_among_answered": 0.0,
+     "different": 20,
+     "different_among_answered": 1.0,
+     "different_of_all": 1.0
+    },
+    "n": 20
+   },
+   "other": {
+    "after": {
+     "answered": 39,
+     "cant_tell": 0.5938,
+     "consistent": 1,
+     "consistent_among_answered": 0.0256,
+     "different": 38,
+     "different_among_answered": 0.9744,
+     "different_of_all": 0.3958
+    },
+    "before": {
+     "answered": 47,
+     "cant_tell": 0.5104,
+     "consistent": 1,
+     "consistent_among_answered": 0.0213,
+     "different": 46,
+     "different_among_answered": 0.9787,
+     "different_of_all": 0.4792
+    },
+    "n": 96
+   },
+   "own": {
+    "after": {
+     "answered": 10,
+     "cant_tell": 0.8936,
+     "consistent": 5,
+     "consistent_among_answered": 0.5,
+     "different": 5,
+     "different_among_answered": 0.5,
+     "different_of_all": 0.0532
+    },
+    "before": {
+     "answered": 20,
+     "cant_tell": 0.7872,
+     "consistent": 5,
+     "consistent_among_answered": 0.25,
+     "different": 15,
+     "different_among_answered": 0.75,
+     "different_of_all": 0.1596
+    },
+    "n": 94
+   }
+  }
+ },
+ "length_ratio": 0.5,
+ "rows": [
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 508,
+   "past_words": [
+    743,
+    731,
+    558
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_00b941"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 586,
+   "past_words": [
+    743,
+    731,
+    558
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_00b941"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 351,
+   "past_words": [
+    743,
+    731,
+    558
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [
+    "much_shorter"
+   ],
+   "writer": "rj_00b941"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 516,
+   "past_words": [
+    580,
+    485,
+    496
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_0429aa"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "inconclusive",
+   "before": "different",
+   "kind": "own",
+   "paper_words": 113,
+   "past_words": [
+    580,
+    485,
+    496
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [
+    "short_paper",
+    "much_shorter"
+   ],
+   "writer": "rj_0429aa"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 519,
+   "past_words": [
+    580,
+    485,
+    496
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_0429aa"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 575,
+   "past_words": [
+    523,
+    540,
+    526
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_071975"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 370,
+   "past_words": [
+    523,
+    540,
+    526
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_071975"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 496,
+   "past_words": [
+    523,
+    540,
+    526
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_071975"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "own",
+   "paper_words": 559,
+   "past_words": [
+    456,
+    573,
+    121
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_0a03f9"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "own",
+   "paper_words": 424,
+   "past_words": [
+    456,
+    573,
+    121
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_0a03f9"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 512,
+   "past_words": [
+    456,
+    573,
+    121
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_0a03f9"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 803,
+   "past_words": [
+    605,
+    358,
+    271
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_0bea01"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 521,
+   "past_words": [
+    605,
+    358,
+    271
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_0bea01"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 650,
+   "past_words": [
+    605,
+    358,
+    271
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_0bea01"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 735,
+   "past_words": [
+    605,
+    457,
+    509
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_1165b4"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 560,
+   "past_words": [
+    605,
+    457,
+    509
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_1165b4"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 570,
+   "past_words": [
+    605,
+    457,
+    509
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_1165b4"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 521,
+   "past_words": [
+    515,
+    125,
+    486
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_11dfae"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 489,
+   "past_words": [
+    515,
+    125,
+    486
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_11dfae"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 546,
+   "past_words": [
+    515,
+    125,
+    486
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_11dfae"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 267,
+   "past_words": [
+    515,
+    288,
+    355
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [
+    "short_paper"
+   ],
+   "writer": "rj_141722"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 577,
+   "past_words": [
+    515,
+    288,
+    355
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_141722"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "inconclusive",
+   "before": "different",
+   "kind": "own",
+   "paper_words": 166,
+   "past_words": [
+    515,
+    288,
+    355
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [
+    "short_paper",
+    "much_shorter"
+   ],
+   "writer": "rj_141722"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 539,
+   "past_words": [
+    476,
+    663,
+    624
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_16eac2"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 500,
+   "past_words": [
+    476,
+    663,
+    624
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_16eac2"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 524,
+   "past_words": [
+    476,
+    663,
+    624
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_16eac2"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 365,
+   "past_words": [
+    276,
+    454,
+    569
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_185ccf"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 514,
+   "past_words": [
+    276,
+    454,
+    569
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_185ccf"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 536,
+   "past_words": [
+    276,
+    454,
+    569
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_185ccf"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 553,
+   "past_words": [
+    594,
+    612,
+    445
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_1b7827"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 571,
+   "past_words": [
+    594,
+    612,
+    445
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_1b7827"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "own",
+   "paper_words": 582,
+   "past_words": [
+    594,
+    612,
+    445
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_1b7827"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 658,
+   "past_words": [
+    384,
+    333,
+    405
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_20a782"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 450,
+   "past_words": [
+    384,
+    333,
+    405
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_20a782"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 392,
+   "past_words": [
+    384,
+    333,
+    405
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_20a782"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 621,
+   "past_words": [
+    178,
+    535,
+    206
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_241e50"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "own",
+   "paper_words": 732,
+   "past_words": [
+    178,
+    535,
+    206
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_241e50"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 548,
+   "past_words": [
+    178,
+    535,
+    206
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_241e50"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "own",
+   "paper_words": 400,
+   "past_words": [
+    629,
+    568,
+    593
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_2c5493"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 523,
+   "past_words": [
+    629,
+    568,
+    593
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_2c5493"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 548,
+   "past_words": [
+    629,
+    568,
+    593
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_2c5493"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 465,
+   "past_words": [
+    505,
+    518,
+    114
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_2ce4c4"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 234,
+   "past_words": [
+    505,
+    518,
+    114
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [
+    "short_paper",
+    "much_shorter"
+   ],
+   "writer": "rj_2ce4c4"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 531,
+   "past_words": [
+    518,
+    604,
+    104
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_320392"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 640,
+   "past_words": [
+    518,
+    604,
+    104
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_320392"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 200,
+   "past_words": [
+    518,
+    604,
+    104
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [
+    "short_paper",
+    "much_shorter"
+   ],
+   "writer": "rj_320392"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 578,
+   "past_words": [
+    408,
+    523,
+    224
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_33f186"
+  },
+  {
+   "action": "no_action",
+   "after": "consistent",
+   "before": "consistent",
+   "kind": "own",
+   "paper_words": 627,
+   "past_words": [
+    408,
+    523,
+    224
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_33f186"
+  },
+  {
+   "action": "no_action",
+   "after": "consistent",
+   "before": "consistent",
+   "kind": "own",
+   "paper_words": 557,
+   "past_words": [
+    408,
+    523,
+    224
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_33f186"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 512,
+   "past_words": [
+    374,
+    371,
+    352
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_3b79ad"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 610,
+   "past_words": [
+    374,
+    371,
+    352
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_3b79ad"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 386,
+   "past_words": [
+    374,
+    371,
+    352
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_3b79ad"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "inconclusive",
+   "before": "different",
+   "kind": "own",
+   "paper_words": 150,
+   "past_words": [
+    560,
+    540,
+    604
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [
+    "short_paper",
+    "much_shorter"
+   ],
+   "writer": "rj_3e44dd"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 553,
+   "past_words": [
+    560,
+    540,
+    604
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_3e44dd"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 580,
+   "past_words": [
+    560,
+    540,
+    604
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_3e44dd"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 227,
+   "past_words": [
+    494,
+    608,
+    181
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [
+    "short_paper",
+    "much_shorter"
+   ],
+   "writer": "rj_3f5fcd"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 543,
+   "past_words": [
+    494,
+    608,
+    181
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_3f5fcd"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "inconclusive",
+   "before": "different",
+   "kind": "own",
+   "paper_words": 259,
+   "past_words": [
+    494,
+    608,
+    181
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [
+    "short_paper"
+   ],
+   "writer": "rj_3f5fcd"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "inconclusive",
+   "before": "different",
+   "kind": "own",
+   "paper_words": 92,
+   "past_words": [
+    679,
+    486,
+    511
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [
+    "short_paper",
+    "much_shorter"
+   ],
+   "writer": "rj_42609c"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "inconclusive",
+   "before": "different",
+   "kind": "own",
+   "paper_words": 152,
+   "past_words": [
+    679,
+    486,
+    511
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [
+    "short_paper",
+    "much_shorter"
+   ],
+   "writer": "rj_42609c"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 543,
+   "past_words": [
+    679,
+    486,
+    511
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_42609c"
+  },
+  {
+   "action": "no_action",
+   "after": "consistent",
+   "before": "consistent",
+   "kind": "own",
+   "paper_words": 704,
+   "past_words": [
+    668,
+    792,
+    621
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_435853"
+  },
+  {
+   "action": "no_action",
+   "after": "consistent",
+   "before": "consistent",
+   "kind": "own",
+   "paper_words": 619,
+   "past_words": [
+    668,
+    792,
+    621
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_435853"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 519,
+   "past_words": [
+    668,
+    792,
+    621
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_435853"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 687,
+   "past_words": [
+    525,
+    589,
+    525
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_4465e4"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 569,
+   "past_words": [
+    525,
+    589,
+    525
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_4465e4"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 431,
+   "past_words": [
+    525,
+    589,
+    525
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_4465e4"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 522,
+   "past_words": [
+    536,
+    549,
+    437
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_44d761"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "inconclusive",
+   "before": "different",
+   "kind": "own",
+   "paper_words": 195,
+   "past_words": [
+    536,
+    549,
+    437
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [
+    "short_paper",
+    "much_shorter"
+   ],
+   "writer": "rj_44d761"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 275,
+   "past_words": [
+    536,
+    549,
+    437
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [
+    "short_paper"
+   ],
+   "writer": "rj_44d761"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 519,
+   "past_words": [
+    512,
+    544,
+    541
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_461e6a"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 582,
+   "past_words": [
+    512,
+    544,
+    541
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_461e6a"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 559,
+   "past_words": [
+    512,
+    544,
+    541
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_461e6a"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "inconclusive",
+   "before": "different",
+   "kind": "own",
+   "paper_words": 293,
+   "past_words": [
+    686,
+    599,
+    467
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [
+    "short_paper",
+    "much_shorter"
+   ],
+   "writer": "rj_4f01e3"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 277,
+   "past_words": [
+    686,
+    599,
+    467
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [
+    "short_paper",
+    "much_shorter"
+   ],
+   "writer": "rj_4f01e3"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 505,
+   "past_words": [
+    686,
+    599,
+    467
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_4f01e3"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 471,
+   "past_words": [
+    599,
+    593,
+    539
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_5157d2"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 546,
+   "past_words": [
+    599,
+    593,
+    539
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_5157d2"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 543,
+   "past_words": [
+    599,
+    593,
+    539
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_5157d2"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 594,
+   "past_words": [
+    574,
+    576,
+    521
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_54e4e8"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 414,
+   "past_words": [
+    574,
+    576,
+    521
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_54e4e8"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 530,
+   "past_words": [
+    574,
+    576,
+    521
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_54e4e8"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 545,
+   "past_words": [
+    425,
+    510,
+    506
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_57d76b"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 206,
+   "past_words": [
+    425,
+    510,
+    506
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [
+    "short_paper",
+    "much_shorter"
+   ],
+   "writer": "rj_57d76b"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 484,
+   "past_words": [
+    425,
+    510,
+    506
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_57d76b"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 567,
+   "past_words": [
+    557,
+    629,
+    481
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_58473c"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 512,
+   "past_words": [
+    557,
+    629,
+    481
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_58473c"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 560,
+   "past_words": [
+    557,
+    629,
+    481
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_58473c"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 503,
+   "past_words": [
+    600,
+    512,
+    438
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_59db82"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 690,
+   "past_words": [
+    600,
+    512,
+    438
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_59db82"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "inconclusive",
+   "before": "different",
+   "kind": "own",
+   "paper_words": 211,
+   "past_words": [
+    600,
+    512,
+    438
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [
+    "short_paper",
+    "much_shorter"
+   ],
+   "writer": "rj_59db82"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 602,
+   "past_words": [
+    529,
+    651,
+    430
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_5f393f"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 507,
+   "past_words": [
+    529,
+    651,
+    430
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_5f393f"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 578,
+   "past_words": [
+    529,
+    651,
+    430
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_5f393f"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "own",
+   "paper_words": 387,
+   "past_words": [
+    468,
+    472,
+    484
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_65f633"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "own",
+   "paper_words": 516,
+   "past_words": [
+    468,
+    472,
+    484
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_65f633"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "own",
+   "paper_words": 509,
+   "past_words": [
+    468,
+    472,
+    484
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_65f633"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 533,
+   "past_words": [
+    459,
+    465,
+    527
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_6ec9c0"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 635,
+   "past_words": [
+    459,
+    465,
+    527
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_6ec9c0"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "own",
+   "paper_words": 564,
+   "past_words": [
+    459,
+    465,
+    527
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_6ec9c0"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 476,
+   "past_words": [
+    451,
+    570,
+    584
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_70e0c0"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 479,
+   "past_words": [
+    451,
+    570,
+    584
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_70e0c0"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 696,
+   "past_words": [
+    451,
+    570,
+    584
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_70e0c0"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 567,
+   "past_words": [
+    432,
+    327,
+    86
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_7383a8"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "own",
+   "paper_words": 552,
+   "past_words": [
+    765,
+    718,
+    533
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_760018"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 781,
+   "past_words": [
+    765,
+    718,
+    533
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_760018"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 511,
+   "past_words": [
+    765,
+    718,
+    533
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_760018"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 606,
+   "past_words": [
+    531,
+    511,
+    585
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_76b6bf"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "own",
+   "paper_words": 605,
+   "past_words": [
+    531,
+    511,
+    585
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_76b6bf"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 559,
+   "past_words": [
+    531,
+    511,
+    585
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_76b6bf"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 267,
+   "past_words": [
+    522,
+    446,
+    625
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [
+    "short_paper"
+   ],
+   "writer": "rj_7c5ab3"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 468,
+   "past_words": [
+    522,
+    446,
+    625
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_7c5ab3"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 679,
+   "past_words": [
+    522,
+    446,
+    625
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_7c5ab3"
+  },
+  {
+   "action": "no_action",
+   "after": "consistent",
+   "before": "consistent",
+   "kind": "own",
+   "paper_words": 544,
+   "past_words": [
+    586,
+    560,
+    105
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_7e5890"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 500,
+   "past_words": [
+    586,
+    560,
+    105
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_7e5890"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 587,
+   "past_words": [
+    586,
+    560,
+    105
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_7e5890"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "inconclusive",
+   "before": "different",
+   "kind": "own",
+   "paper_words": 216,
+   "past_words": [
+    521,
+    595,
+    521
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [
+    "short_paper",
+    "much_shorter"
+   ],
+   "writer": "rj_81f6d4"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "own",
+   "paper_words": 581,
+   "past_words": [
+    521,
+    595,
+    521
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_81f6d4"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 533,
+   "past_words": [
+    521,
+    595,
+    521
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_81f6d4"
+  },
+  {
+   "action": "no_action",
+   "after": "consistent",
+   "before": "consistent",
+   "kind": "own",
+   "paper_words": 630,
+   "past_words": [
+    574,
+    604,
+    609
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_8c70d4"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 384,
+   "past_words": [
+    574,
+    604,
+    609
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_8c70d4"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 660,
+   "past_words": [
+    524,
+    544,
+    507
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_8ec2f0"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 456,
+   "past_words": [
+    524,
+    544,
+    507
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_8ec2f0"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 302,
+   "past_words": [
+    524,
+    544,
+    507
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_8ec2f0"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 494,
+   "past_words": [
+    526,
+    650,
+    515
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_96131a"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 443,
+   "past_words": [
+    526,
+    650,
+    515
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_96131a"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 258,
+   "past_words": [
+    526,
+    650,
+    515
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [
+    "short_paper",
+    "much_shorter"
+   ],
+   "writer": "rj_96131a"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 283,
+   "past_words": [
+    513,
+    524,
+    697
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [
+    "short_paper"
+   ],
+   "writer": "rj_9ab97e"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "inconclusive",
+   "before": "different",
+   "kind": "own",
+   "paper_words": 141,
+   "past_words": [
+    513,
+    524,
+    697
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [
+    "short_paper",
+    "much_shorter"
+   ],
+   "writer": "rj_9ab97e"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 800,
+   "past_words": [
+    513,
+    524,
+    697
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_9ab97e"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 617,
+   "past_words": [
+    571,
+    654,
+    560
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_9d8268"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 551,
+   "past_words": [
+    571,
+    654,
+    560
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_9d8268"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 435,
+   "past_words": [
+    571,
+    654,
+    560
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_9d8268"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 647,
+   "past_words": [
+    330,
+    517,
+    619
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_afcd47"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 512,
+   "past_words": [
+    330,
+    517,
+    619
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_afcd47"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "own",
+   "paper_words": 599,
+   "past_words": [
+    330,
+    517,
+    619
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_afcd47"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 379,
+   "past_words": [
+    782,
+    605,
+    579
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_b17b9d"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "inconclusive",
+   "before": "different",
+   "kind": "own",
+   "paper_words": 228,
+   "past_words": [
+    782,
+    605,
+    579
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [
+    "short_paper",
+    "much_shorter"
+   ],
+   "writer": "rj_b17b9d"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "own",
+   "paper_words": 674,
+   "past_words": [
+    782,
+    605,
+    579
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_b17b9d"
+  },
+  {
+   "action": "no_action",
+   "after": "consistent",
+   "before": "consistent",
+   "kind": "own",
+   "paper_words": 572,
+   "past_words": [
+    723,
+    584,
+    556
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_b2f054"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 487,
+   "past_words": [
+    723,
+    584,
+    556
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_b2f054"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 533,
+   "past_words": [
+    723,
+    584,
+    556
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_b2f054"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 224,
+   "past_words": [
+    559,
+    501,
+    465
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [
+    "short_paper",
+    "much_shorter"
+   ],
+   "writer": "rj_b456c9"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 591,
+   "past_words": [
+    559,
+    501,
+    465
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_b456c9"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 353,
+   "past_words": [
+    559,
+    501,
+    465
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_b456c9"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "inconclusive",
+   "before": "different",
+   "kind": "own",
+   "paper_words": 296,
+   "past_words": [
+    516,
+    539,
+    723
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [
+    "short_paper"
+   ],
+   "writer": "rj_bade61"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 471,
+   "past_words": [
+    516,
+    539,
+    723
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_bade61"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 679,
+   "past_words": [
+    516,
+    539,
+    723
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_bade61"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "own",
+   "paper_words": 386,
+   "past_words": [
+    505,
+    509,
+    618
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_bc588e"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 383,
+   "past_words": [
+    505,
+    509,
+    618
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_bc588e"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 512,
+   "past_words": [
+    505,
+    509,
+    618
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_bc588e"
+  },
+  {
+   "action": "no_action",
+   "after": "consistent",
+   "before": "consistent",
+   "kind": "own",
+   "paper_words": 582,
+   "past_words": [
+    510,
+    596,
+    656
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_c416a5"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 547,
+   "past_words": [
+    510,
+    596,
+    656
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_c416a5"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "inconclusive",
+   "before": "different",
+   "kind": "own",
+   "paper_words": 240,
+   "past_words": [
+    510,
+    596,
+    656
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [
+    "short_paper",
+    "much_shorter"
+   ],
+   "writer": "rj_c416a5"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 419,
+   "past_words": [
+    492,
+    541,
+    593
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_cfe6f9"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "own",
+   "paper_words": 498,
+   "past_words": [
+    492,
+    541,
+    593
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_cfe6f9"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 375,
+   "past_words": [
+    492,
+    541,
+    593
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_cfe6f9"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 653,
+   "past_words": [
+    542,
+    270,
+    513
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_d0856f"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 626,
+   "past_words": [
+    542,
+    270,
+    513
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_d0856f"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 436,
+   "past_words": [
+    542,
+    270,
+    513
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_d0856f"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 540,
+   "past_words": [
+    412,
+    261,
+    524
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_d1a692"
+  },
+  {
+   "action": "no_action",
+   "after": "consistent",
+   "before": "consistent",
+   "kind": "own",
+   "paper_words": 523,
+   "past_words": [
+    412,
+    261,
+    524
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_d1a692"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 568,
+   "past_words": [
+    412,
+    261,
+    524
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_d1a692"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 524,
+   "past_words": [
+    476,
+    472,
+    505
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_d50ff5"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 287,
+   "past_words": [
+    476,
+    472,
+    505
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [
+    "short_paper"
+   ],
+   "writer": "rj_d50ff5"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 560,
+   "past_words": [
+    476,
+    472,
+    505
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_d50ff5"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "own",
+   "paper_words": 483,
+   "past_words": [
+    515,
+    531,
+    528
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_db3506"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "own",
+   "paper_words": 473,
+   "past_words": [
+    515,
+    531,
+    528
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_db3506"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "own",
+   "paper_words": 639,
+   "past_words": [
+    515,
+    531,
+    528
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_db3506"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 398,
+   "past_words": [
+    448,
+    559,
+    490
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_de8b9e"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 614,
+   "past_words": [
+    448,
+    559,
+    490
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_de8b9e"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 540,
+   "past_words": [
+    448,
+    559,
+    490
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_de8b9e"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 470,
+   "past_words": [
+    642,
+    518,
+    529
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_de9184"
+  },
+  {
+   "action": "no_action",
+   "after": "consistent",
+   "before": "consistent",
+   "kind": "own",
+   "paper_words": 585,
+   "past_words": [
+    642,
+    518,
+    529
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_de9184"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 504,
+   "past_words": [
+    642,
+    518,
+    529
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_de9184"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 838,
+   "past_words": [
+    502,
+    486,
+    516
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_e7ea00"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 409,
+   "past_words": [
+    502,
+    486,
+    516
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_e7ea00"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 352,
+   "past_words": [
+    502,
+    486,
+    516
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_e7ea00"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 540,
+   "past_words": [
+    569,
+    359,
+    667
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_ed1b70"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 579,
+   "past_words": [
+    569,
+    359,
+    667
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_ed1b70"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 491,
+   "past_words": [
+    569,
+    359,
+    667
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_ed1b70"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 804,
+   "past_words": [
+    600,
+    677,
+    880
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_f0932e"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 580,
+   "past_words": [
+    600,
+    677,
+    880
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_f0932e"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 660,
+   "past_words": [
+    600,
+    677,
+    880
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_f0932e"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 605,
+   "past_words": [
+    491,
+    242,
+    339
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_f730e4"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 401,
+   "past_words": [
+    491,
+    242,
+    339
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_f730e4"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 489,
+   "past_words": [
+    491,
+    242,
+    339
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_f730e4"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 637,
+   "past_words": [
+    519,
+    591,
+    609
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_f787de"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "own",
+   "paper_words": 528,
+   "past_words": [
+    519,
+    591,
+    609
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_f787de"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 596,
+   "past_words": [
+    519,
+    591,
+    609
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_f787de"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 514,
+   "past_words": [
+    743,
+    731,
+    558
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_00b941"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 378,
+   "past_words": [
+    743,
+    731,
+    558
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_00b941"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 585,
+   "past_words": [
+    743,
+    731,
+    558
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_00b941"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 540,
+   "past_words": [
+    580,
+    485,
+    496
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_0429aa"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 546,
+   "past_words": [
+    580,
+    485,
+    496
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_0429aa"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "inconclusive",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 163,
+   "past_words": [
+    580,
+    485,
+    496
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [
+    "short_paper",
+    "much_shorter"
+   ],
+   "writer": "rj_0429aa"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 552,
+   "past_words": [
+    523,
+    540,
+    526
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_071975"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 618,
+   "past_words": [
+    523,
+    540,
+    526
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_071975"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 211,
+   "past_words": [
+    523,
+    540,
+    526
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [
+    "short_paper",
+    "much_shorter"
+   ],
+   "writer": "rj_071975"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 453,
+   "past_words": [
+    456,
+    573,
+    121
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_0a03f9"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 468,
+   "past_words": [
+    456,
+    573,
+    121
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_0a03f9"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 589,
+   "past_words": [
+    456,
+    573,
+    121
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_0a03f9"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 630,
+   "past_words": [
+    605,
+    358,
+    271
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_0bea01"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 672,
+   "past_words": [
+    605,
+    358,
+    271
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_0bea01"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 732,
+   "past_words": [
+    605,
+    358,
+    271
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_0bea01"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 582,
+   "past_words": [
+    605,
+    457,
+    509
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_1165b4"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 536,
+   "past_words": [
+    605,
+    457,
+    509
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_1165b4"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 509,
+   "past_words": [
+    605,
+    457,
+    509
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_1165b4"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 461,
+   "past_words": [
+    515,
+    125,
+    486
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_11dfae"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 506,
+   "past_words": [
+    515,
+    125,
+    486
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_11dfae"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 323,
+   "past_words": [
+    515,
+    125,
+    486
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_11dfae"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 451,
+   "past_words": [
+    515,
+    288,
+    355
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_141722"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 545,
+   "past_words": [
+    515,
+    288,
+    355
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_141722"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 578,
+   "past_words": [
+    515,
+    288,
+    355
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_141722"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 473,
+   "past_words": [
+    476,
+    663,
+    624
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_16eac2"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 589,
+   "past_words": [
+    476,
+    663,
+    624
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_16eac2"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 560,
+   "past_words": [
+    476,
+    663,
+    624
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_16eac2"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 704,
+   "past_words": [
+    276,
+    454,
+    569
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_185ccf"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 732,
+   "past_words": [
+    276,
+    454,
+    569
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_185ccf"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 523,
+   "past_words": [
+    276,
+    454,
+    569
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_185ccf"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "inconclusive",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 277,
+   "past_words": [
+    594,
+    612,
+    445
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [
+    "short_paper",
+    "much_shorter"
+   ],
+   "writer": "rj_1b7827"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 526,
+   "past_words": [
+    594,
+    612,
+    445
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_1b7827"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 523,
+   "past_words": [
+    594,
+    612,
+    445
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_1b7827"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 193,
+   "past_words": [
+    384,
+    333,
+    405
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [
+    "short_paper"
+   ],
+   "writer": "rj_20a782"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 514,
+   "past_words": [
+    384,
+    333,
+    405
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_20a782"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 838,
+   "past_words": [
+    384,
+    333,
+    405
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_20a782"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 704,
+   "past_words": [
+    178,
+    535,
+    206
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_241e50"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 536,
+   "past_words": [
+    178,
+    535,
+    206
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_241e50"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 551,
+   "past_words": [
+    178,
+    535,
+    206
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_241e50"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 493,
+   "past_words": [
+    629,
+    568,
+    593
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_2c5493"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 551,
+   "past_words": [
+    629,
+    568,
+    593
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_2c5493"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 719,
+   "past_words": [
+    629,
+    568,
+    593
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_2c5493"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 519,
+   "past_words": [
+    505,
+    518,
+    114
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_2ce4c4"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 623,
+   "past_words": [
+    505,
+    518,
+    114
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_2ce4c4"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 635,
+   "past_words": [
+    505,
+    518,
+    114
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_2ce4c4"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 562,
+   "past_words": [
+    518,
+    604,
+    104
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_320392"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 383,
+   "past_words": [
+    518,
+    604,
+    104
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_320392"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 591,
+   "past_words": [
+    518,
+    604,
+    104
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_320392"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 543,
+   "past_words": [
+    408,
+    523,
+    224
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_33f186"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 637,
+   "past_words": [
+    408,
+    523,
+    224
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_33f186"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 564,
+   "past_words": [
+    408,
+    523,
+    224
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_33f186"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 529,
+   "past_words": [
+    374,
+    371,
+    352
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_3b79ad"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 520,
+   "past_words": [
+    374,
+    371,
+    352
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_3b79ad"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 506,
+   "past_words": [
+    374,
+    371,
+    352
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_3b79ad"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 552,
+   "past_words": [
+    560,
+    540,
+    604
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_3e44dd"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 603,
+   "past_words": [
+    560,
+    540,
+    604
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_3e44dd"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 439,
+   "past_words": [
+    560,
+    540,
+    604
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_3e44dd"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "inconclusive",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 166,
+   "past_words": [
+    494,
+    608,
+    181
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [
+    "short_paper",
+    "much_shorter"
+   ],
+   "writer": "rj_3f5fcd"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 489,
+   "past_words": [
+    494,
+    608,
+    181
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_3f5fcd"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 351,
+   "past_words": [
+    494,
+    608,
+    181
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_3f5fcd"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 526,
+   "past_words": [
+    679,
+    486,
+    511
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_42609c"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "inconclusive",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 266,
+   "past_words": [
+    679,
+    486,
+    511
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [
+    "short_paper"
+   ],
+   "writer": "rj_42609c"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 516,
+   "past_words": [
+    679,
+    486,
+    511
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_42609c"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 664,
+   "past_words": [
+    668,
+    792,
+    621
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_435853"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 514,
+   "past_words": [
+    668,
+    792,
+    621
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_435853"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 800,
+   "past_words": [
+    668,
+    792,
+    621
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_435853"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 326,
+   "past_words": [
+    525,
+    589,
+    525
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_4465e4"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 519,
+   "past_words": [
+    525,
+    589,
+    525
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_4465e4"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 799,
+   "past_words": [
+    525,
+    589,
+    525
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_4465e4"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 583,
+   "past_words": [
+    536,
+    549,
+    437
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_44d761"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 500,
+   "past_words": [
+    536,
+    549,
+    437
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_44d761"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 431,
+   "past_words": [
+    536,
+    549,
+    437
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_44d761"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "inconclusive",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 122,
+   "past_words": [
+    512,
+    544,
+    541
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [
+    "short_paper",
+    "much_shorter"
+   ],
+   "writer": "rj_461e6a"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "inconclusive",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 113,
+   "past_words": [
+    512,
+    544,
+    541
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [
+    "short_paper",
+    "much_shorter"
+   ],
+   "writer": "rj_461e6a"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 518,
+   "past_words": [
+    512,
+    544,
+    541
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_461e6a"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 580,
+   "past_words": [
+    686,
+    599,
+    467
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_4f01e3"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 701,
+   "past_words": [
+    686,
+    599,
+    467
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_4f01e3"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 471,
+   "past_words": [
+    686,
+    599,
+    467
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_4f01e3"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 519,
+   "past_words": [
+    599,
+    593,
+    539
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_5157d2"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 563,
+   "past_words": [
+    599,
+    593,
+    539
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_5157d2"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 613,
+   "past_words": [
+    599,
+    593,
+    539
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_5157d2"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 607,
+   "past_words": [
+    574,
+    576,
+    521
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_54e4e8"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "inconclusive",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 195,
+   "past_words": [
+    574,
+    576,
+    521
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [
+    "short_paper",
+    "much_shorter"
+   ],
+   "writer": "rj_54e4e8"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 496,
+   "past_words": [
+    574,
+    576,
+    521
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_54e4e8"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 560,
+   "past_words": [
+    425,
+    510,
+    506
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_57d76b"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 670,
+   "past_words": [
+    425,
+    510,
+    506
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_57d76b"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 391,
+   "past_words": [
+    425,
+    510,
+    506
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_57d76b"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 505,
+   "past_words": [
+    557,
+    629,
+    481
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_58473c"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 529,
+   "past_words": [
+    557,
+    629,
+    481
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_58473c"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 729,
+   "past_words": [
+    557,
+    629,
+    481
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_58473c"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 519,
+   "past_words": [
+    600,
+    512,
+    438
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_59db82"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 367,
+   "past_words": [
+    600,
+    512,
+    438
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_59db82"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 523,
+   "past_words": [
+    600,
+    512,
+    438
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_59db82"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 533,
+   "past_words": [
+    529,
+    651,
+    430
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_5f393f"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 453,
+   "past_words": [
+    529,
+    651,
+    430
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_5f393f"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 493,
+   "past_words": [
+    529,
+    651,
+    430
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_5f393f"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 582,
+   "past_words": [
+    468,
+    472,
+    484
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_65f633"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 402,
+   "past_words": [
+    468,
+    472,
+    484
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_65f633"
+  },
+  {
+   "action": "escalate",
+   "after": "inconclusive",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 189,
+   "past_words": [
+    468,
+    472,
+    484
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [
+    "short_paper",
+    "much_shorter"
+   ],
+   "writer": "rj_65f633"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 527,
+   "past_words": [
+    459,
+    465,
+    527
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_6ec9c0"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 512,
+   "past_words": [
+    459,
+    465,
+    527
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_6ec9c0"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "inconclusive",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 258,
+   "past_words": [
+    459,
+    465,
+    527
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [
+    "short_paper"
+   ],
+   "writer": "rj_6ec9c0"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 504,
+   "past_words": [
+    451,
+    570,
+    584
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_70e0c0"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 634,
+   "past_words": [
+    451,
+    570,
+    584
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_70e0c0"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 551,
+   "past_words": [
+    451,
+    570,
+    584
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_70e0c0"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 595,
+   "past_words": [
+    432,
+    327,
+    86
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_7383a8"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 660,
+   "past_words": [
+    432,
+    327,
+    86
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_7383a8"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 528,
+   "past_words": [
+    432,
+    327,
+    86
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_7383a8"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 484,
+   "past_words": [
+    765,
+    718,
+    533
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_760018"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 384,
+   "past_words": [
+    765,
+    718,
+    533
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_760018"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 520,
+   "past_words": [
+    765,
+    718,
+    533
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_760018"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 578,
+   "past_words": [
+    531,
+    511,
+    585
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_76b6bf"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 401,
+   "past_words": [
+    531,
+    511,
+    585
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_76b6bf"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 507,
+   "past_words": [
+    531,
+    511,
+    585
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_76b6bf"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 488,
+   "past_words": [
+    522,
+    446,
+    625
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_7c5ab3"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 526,
+   "past_words": [
+    522,
+    446,
+    625
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_7c5ab3"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 254,
+   "past_words": [
+    522,
+    446,
+    625
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [
+    "short_paper",
+    "much_shorter"
+   ],
+   "writer": "rj_7c5ab3"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 679,
+   "past_words": [
+    586,
+    560,
+    105
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_7e5890"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 542,
+   "past_words": [
+    586,
+    560,
+    105
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_7e5890"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 602,
+   "past_words": [
+    586,
+    560,
+    105
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_7e5890"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 530,
+   "past_words": [
+    521,
+    595,
+    521
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_81f6d4"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 526,
+   "past_words": [
+    521,
+    595,
+    521
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_81f6d4"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 521,
+   "past_words": [
+    521,
+    595,
+    521
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_81f6d4"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 470,
+   "past_words": [
+    574,
+    604,
+    609
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_8c70d4"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 527,
+   "past_words": [
+    574,
+    604,
+    609
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_8c70d4"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 591,
+   "past_words": [
+    574,
+    604,
+    609
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_8c70d4"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 610,
+   "past_words": [
+    524,
+    544,
+    507
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_8ec2f0"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 362,
+   "past_words": [
+    524,
+    544,
+    507
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_8ec2f0"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 611,
+   "past_words": [
+    524,
+    544,
+    507
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_8ec2f0"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 384,
+   "past_words": [
+    526,
+    650,
+    515
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_96131a"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 520,
+   "past_words": [
+    526,
+    650,
+    515
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_96131a"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 562,
+   "past_words": [
+    526,
+    650,
+    515
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_96131a"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 548,
+   "past_words": [
+    513,
+    524,
+    697
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_9ab97e"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 497,
+   "past_words": [
+    513,
+    524,
+    697
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_9ab97e"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 504,
+   "past_words": [
+    513,
+    524,
+    697
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_9ab97e"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "inconclusive",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 245,
+   "past_words": [
+    571,
+    654,
+    560
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [
+    "short_paper",
+    "much_shorter"
+   ],
+   "writer": "rj_9d8268"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 424,
+   "past_words": [
+    571,
+    654,
+    560
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_9d8268"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 465,
+   "past_words": [
+    571,
+    654,
+    560
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_9d8268"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 571,
+   "past_words": [
+    330,
+    517,
+    619
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_afcd47"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 560,
+   "past_words": [
+    330,
+    517,
+    619
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_afcd47"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 453,
+   "past_words": [
+    330,
+    517,
+    619
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_afcd47"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "inconclusive",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 266,
+   "past_words": [
+    782,
+    605,
+    579
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [
+    "short_paper",
+    "much_shorter"
+   ],
+   "writer": "rj_b17b9d"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 722,
+   "past_words": [
+    782,
+    605,
+    579
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_b17b9d"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "inconclusive",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 166,
+   "past_words": [
+    782,
+    605,
+    579
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [
+    "short_paper",
+    "much_shorter"
+   ],
+   "writer": "rj_b17b9d"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 305,
+   "past_words": [
+    723,
+    584,
+    556
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_b2f054"
+  },
+  {
+   "action": "no_action",
+   "after": "consistent",
+   "before": "consistent",
+   "kind": "other",
+   "paper_words": 504,
+   "past_words": [
+    723,
+    584,
+    556
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_b2f054"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 505,
+   "past_words": [
+    723,
+    584,
+    556
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_b2f054"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 511,
+   "past_words": [
+    559,
+    501,
+    465
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_b456c9"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "inconclusive",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 234,
+   "past_words": [
+    559,
+    501,
+    465
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [
+    "short_paper",
+    "much_shorter"
+   ],
+   "writer": "rj_b456c9"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 630,
+   "past_words": [
+    559,
+    501,
+    465
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_b456c9"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 576,
+   "past_words": [
+    516,
+    539,
+    723
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_bade61"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 477,
+   "past_words": [
+    516,
+    539,
+    723
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_bade61"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 474,
+   "past_words": [
+    516,
+    539,
+    723
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_bade61"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "inconclusive",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 236,
+   "past_words": [
+    505,
+    509,
+    618
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [
+    "short_paper",
+    "much_shorter"
+   ],
+   "writer": "rj_bc588e"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "inconclusive",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 158,
+   "past_words": [
+    505,
+    509,
+    618
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [
+    "short_paper",
+    "much_shorter"
+   ],
+   "writer": "rj_bc588e"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 369,
+   "past_words": [
+    505,
+    509,
+    618
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_bc588e"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 593,
+   "past_words": [
+    510,
+    596,
+    656
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_c416a5"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 497,
+   "past_words": [
+    510,
+    596,
+    656
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_c416a5"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 679,
+   "past_words": [
+    510,
+    596,
+    656
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_c416a5"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 567,
+   "past_words": [
+    492,
+    541,
+    593
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_cfe6f9"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 526,
+   "past_words": [
+    492,
+    541,
+    593
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_cfe6f9"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 557,
+   "past_words": [
+    492,
+    541,
+    593
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_cfe6f9"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 484,
+   "past_words": [
+    542,
+    270,
+    513
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_d0856f"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 539,
+   "past_words": [
+    542,
+    270,
+    513
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_d0856f"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 560,
+   "past_words": [
+    542,
+    270,
+    513
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_d0856f"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 508,
+   "past_words": [
+    412,
+    261,
+    524
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_d1a692"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 496,
+   "past_words": [
+    412,
+    261,
+    524
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_d1a692"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 591,
+   "past_words": [
+    412,
+    261,
+    524
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_d1a692"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 543,
+   "past_words": [
+    476,
+    472,
+    505
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_d50ff5"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 583,
+   "past_words": [
+    476,
+    472,
+    505
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_d50ff5"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 496,
+   "past_words": [
+    476,
+    472,
+    505
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_d50ff5"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 560,
+   "past_words": [
+    515,
+    531,
+    528
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_db3506"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 468,
+   "past_words": [
+    515,
+    531,
+    528
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_db3506"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 529,
+   "past_words": [
+    515,
+    531,
+    528
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_db3506"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 273,
+   "past_words": [
+    448,
+    559,
+    490
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [
+    "short_paper"
+   ],
+   "writer": "rj_de8b9e"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 437,
+   "past_words": [
+    448,
+    559,
+    490
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_de8b9e"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 542,
+   "past_words": [
+    448,
+    559,
+    490
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_de8b9e"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 483,
+   "past_words": [
+    642,
+    518,
+    529
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_de9184"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 467,
+   "past_words": [
+    642,
+    518,
+    529
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_de9184"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 366,
+   "past_words": [
+    642,
+    518,
+    529
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_de9184"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 578,
+   "past_words": [
+    502,
+    486,
+    516
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_e7ea00"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 601,
+   "past_words": [
+    502,
+    486,
+    516
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_e7ea00"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 413,
+   "past_words": [
+    502,
+    486,
+    516
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_e7ea00"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 386,
+   "past_words": [
+    569,
+    359,
+    667
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_ed1b70"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 476,
+   "past_words": [
+    569,
+    359,
+    667
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_ed1b70"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 483,
+   "past_words": [
+    569,
+    359,
+    667
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_ed1b70"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 520,
+   "past_words": [
+    600,
+    677,
+    880
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_f0932e"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 536,
+   "past_words": [
+    600,
+    677,
+    880
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_f0932e"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 583,
+   "past_words": [
+    600,
+    677,
+    880
+   ],
+   "pool": "modern_everyday",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "rj_f0932e"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 229,
+   "past_words": [
+    491,
+    242,
+    339
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [
+    "short_paper"
+   ],
+   "writer": "rj_f730e4"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 610,
+   "past_words": [
+    491,
+    242,
+    339
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_f730e4"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 476,
+   "past_words": [
+    491,
+    242,
+    339
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_f730e4"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 526,
+   "past_words": [
+    519,
+    591,
+    609
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_f787de"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 597,
+   "past_words": [
+    519,
+    591,
+    609
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_f787de"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 543,
+   "past_words": [
+    519,
+    591,
+    609
+   ],
+   "pool": "modern_everyday",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "rj_f787de"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 374,
+   "past_words": [
+    466,
+    532,
+    429
+   ],
+   "pool": "theology",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "seminary_06"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 509,
+   "past_words": [
+    466,
+    532,
+    429
+   ],
+   "pool": "theology",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "seminary_06"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 505,
+   "past_words": [
+    466,
+    532,
+    429
+   ],
+   "pool": "theology",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "seminary_06"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 529,
+   "past_words": [
+    513,
+    501,
+    558
+   ],
+   "pool": "theology",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "seminary_07"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 393,
+   "past_words": [
+    513,
+    501,
+    558
+   ],
+   "pool": "theology",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "seminary_07"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 337,
+   "past_words": [
+    513,
+    501,
+    558
+   ],
+   "pool": "theology",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "seminary_07"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 369,
+   "past_words": [
+    416,
+    427,
+    526
+   ],
+   "pool": "theology",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "seminary_08"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "own",
+   "paper_words": 336,
+   "past_words": [
+    416,
+    427,
+    526
+   ],
+   "pool": "theology",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "seminary_08"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 373,
+   "past_words": [
+    416,
+    427,
+    526
+   ],
+   "pool": "theology",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "seminary_08"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 397,
+   "past_words": [
+    498,
+    404,
+    484
+   ],
+   "pool": "theology",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "seminary_09"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 337,
+   "past_words": [
+    498,
+    404,
+    484
+   ],
+   "pool": "theology",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "seminary_09"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 454,
+   "past_words": [
+    498,
+    404,
+    484
+   ],
+   "pool": "theology",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "seminary_09"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 420,
+   "past_words": [
+    424,
+    592,
+    518
+   ],
+   "pool": "theology",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "seminary_10"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 455,
+   "past_words": [
+    424,
+    592,
+    518
+   ],
+   "pool": "theology",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "seminary_10"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 519,
+   "past_words": [
+    424,
+    592,
+    518
+   ],
+   "pool": "theology",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "seminary_10"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 350,
+   "past_words": [
+    500,
+    375,
+    490
+   ],
+   "pool": "theology",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "seminary_11"
+  },
+  {
+   "action": "no_action",
+   "after": "consistent",
+   "before": "consistent",
+   "kind": "own",
+   "paper_words": 550,
+   "past_words": [
+    500,
+    375,
+    490
+   ],
+   "pool": "theology",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "seminary_11"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "own",
+   "paper_words": 346,
+   "past_words": [
+    500,
+    375,
+    490
+   ],
+   "pool": "theology",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "seminary_11"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 350,
+   "past_words": [
+    466,
+    532,
+    429
+   ],
+   "pool": "theology",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "seminary_06"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 371,
+   "past_words": [
+    466,
+    532,
+    429
+   ],
+   "pool": "theology",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "seminary_06"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 303,
+   "past_words": [
+    466,
+    532,
+    429
+   ],
+   "pool": "theology",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "seminary_06"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "ai",
+   "paper_words": 422,
+   "past_words": [
+    466,
+    532,
+    429
+   ],
+   "pool": "theology",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "seminary_06"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "ai",
+   "paper_words": 444,
+   "past_words": [
+    466,
+    532,
+    429
+   ],
+   "pool": "theology",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "seminary_06"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "ai",
+   "paper_words": 441,
+   "past_words": [
+    466,
+    532,
+    429
+   ],
+   "pool": "theology",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "seminary_06"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "ai",
+   "paper_words": 413,
+   "past_words": [
+    466,
+    532,
+    429
+   ],
+   "pool": "theology",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "seminary_06"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "ai",
+   "paper_words": 494,
+   "past_words": [
+    466,
+    532,
+    429
+   ],
+   "pool": "theology",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "seminary_06"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "ai",
+   "paper_words": 386,
+   "past_words": [
+    466,
+    532,
+    429
+   ],
+   "pool": "theology",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "seminary_06"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "ai",
+   "paper_words": 392,
+   "past_words": [
+    466,
+    532,
+    429
+   ],
+   "pool": "theology",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "seminary_06"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "ai",
+   "paper_words": 435,
+   "past_words": [
+    466,
+    532,
+    429
+   ],
+   "pool": "theology",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "seminary_06"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "ai",
+   "paper_words": 383,
+   "past_words": [
+    466,
+    532,
+    429
+   ],
+   "pool": "theology",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "seminary_06"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "ai",
+   "paper_words": 419,
+   "past_words": [
+    466,
+    532,
+    429
+   ],
+   "pool": "theology",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "seminary_06"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 526,
+   "past_words": [
+    513,
+    501,
+    558
+   ],
+   "pool": "theology",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "seminary_07"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 519,
+   "past_words": [
+    513,
+    501,
+    558
+   ],
+   "pool": "theology",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "seminary_07"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 434,
+   "past_words": [
+    513,
+    501,
+    558
+   ],
+   "pool": "theology",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "seminary_07"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "ai",
+   "paper_words": 442,
+   "past_words": [
+    513,
+    501,
+    558
+   ],
+   "pool": "theology",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "seminary_07"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "ai",
+   "paper_words": 436,
+   "past_words": [
+    513,
+    501,
+    558
+   ],
+   "pool": "theology",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "seminary_07"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "ai",
+   "paper_words": 435,
+   "past_words": [
+    513,
+    501,
+    558
+   ],
+   "pool": "theology",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "seminary_07"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "ai",
+   "paper_words": 435,
+   "past_words": [
+    513,
+    501,
+    558
+   ],
+   "pool": "theology",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "seminary_07"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "ai",
+   "paper_words": 476,
+   "past_words": [
+    513,
+    501,
+    558
+   ],
+   "pool": "theology",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "seminary_07"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "ai",
+   "paper_words": 454,
+   "past_words": [
+    513,
+    501,
+    558
+   ],
+   "pool": "theology",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "seminary_07"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "ai",
+   "paper_words": 458,
+   "past_words": [
+    513,
+    501,
+    558
+   ],
+   "pool": "theology",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "seminary_07"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "ai",
+   "paper_words": 408,
+   "past_words": [
+    513,
+    501,
+    558
+   ],
+   "pool": "theology",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "seminary_07"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "ai",
+   "paper_words": 470,
+   "past_words": [
+    513,
+    501,
+    558
+   ],
+   "pool": "theology",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "seminary_07"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "ai",
+   "paper_words": 452,
+   "past_words": [
+    513,
+    501,
+    558
+   ],
+   "pool": "theology",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "seminary_07"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 496,
+   "past_words": [
+    416,
+    427,
+    526
+   ],
+   "pool": "theology",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "seminary_08"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 337,
+   "past_words": [
+    416,
+    427,
+    526
+   ],
+   "pool": "theology",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "seminary_08"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 359,
+   "past_words": [
+    416,
+    427,
+    526
+   ],
+   "pool": "theology",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "seminary_08"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "ai",
+   "paper_words": 413,
+   "past_words": [
+    416,
+    427,
+    526
+   ],
+   "pool": "theology",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "seminary_08"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "ai",
+   "paper_words": 392,
+   "past_words": [
+    416,
+    427,
+    526
+   ],
+   "pool": "theology",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "seminary_08"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "ai",
+   "paper_words": 435,
+   "past_words": [
+    416,
+    427,
+    526
+   ],
+   "pool": "theology",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "seminary_08"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "ai",
+   "paper_words": 441,
+   "past_words": [
+    416,
+    427,
+    526
+   ],
+   "pool": "theology",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "seminary_08"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "ai",
+   "paper_words": 383,
+   "past_words": [
+    416,
+    427,
+    526
+   ],
+   "pool": "theology",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "seminary_08"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "ai",
+   "paper_words": 422,
+   "past_words": [
+    416,
+    427,
+    526
+   ],
+   "pool": "theology",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "seminary_08"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "ai",
+   "paper_words": 444,
+   "past_words": [
+    416,
+    427,
+    526
+   ],
+   "pool": "theology",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "seminary_08"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "ai",
+   "paper_words": 494,
+   "past_words": [
+    416,
+    427,
+    526
+   ],
+   "pool": "theology",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "seminary_08"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "ai",
+   "paper_words": 386,
+   "past_words": [
+    416,
+    427,
+    526
+   ],
+   "pool": "theology",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "seminary_08"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "ai",
+   "paper_words": 419,
+   "past_words": [
+    416,
+    427,
+    526
+   ],
+   "pool": "theology",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "seminary_08"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 539,
+   "past_words": [
+    498,
+    404,
+    484
+   ],
+   "pool": "theology",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "seminary_09"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 305,
+   "past_words": [
+    498,
+    404,
+    484
+   ],
+   "pool": "theology",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "seminary_09"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 359,
+   "past_words": [
+    498,
+    404,
+    484
+   ],
+   "pool": "theology",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "seminary_09"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "ai",
+   "paper_words": 441,
+   "past_words": [
+    498,
+    404,
+    484
+   ],
+   "pool": "theology",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "seminary_09"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "ai",
+   "paper_words": 386,
+   "past_words": [
+    498,
+    404,
+    484
+   ],
+   "pool": "theology",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "seminary_09"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "ai",
+   "paper_words": 413,
+   "past_words": [
+    498,
+    404,
+    484
+   ],
+   "pool": "theology",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "seminary_09"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "ai",
+   "paper_words": 444,
+   "past_words": [
+    498,
+    404,
+    484
+   ],
+   "pool": "theology",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "seminary_09"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "ai",
+   "paper_words": 392,
+   "past_words": [
+    498,
+    404,
+    484
+   ],
+   "pool": "theology",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "seminary_09"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "ai",
+   "paper_words": 422,
+   "past_words": [
+    498,
+    404,
+    484
+   ],
+   "pool": "theology",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "seminary_09"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "ai",
+   "paper_words": 494,
+   "past_words": [
+    498,
+    404,
+    484
+   ],
+   "pool": "theology",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "seminary_09"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "ai",
+   "paper_words": 383,
+   "past_words": [
+    498,
+    404,
+    484
+   ],
+   "pool": "theology",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "seminary_09"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "ai",
+   "paper_words": 419,
+   "past_words": [
+    498,
+    404,
+    484
+   ],
+   "pool": "theology",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "seminary_09"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "ai",
+   "paper_words": 435,
+   "past_words": [
+    498,
+    404,
+    484
+   ],
+   "pool": "theology",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "seminary_09"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 383,
+   "past_words": [
+    424,
+    592,
+    518
+   ],
+   "pool": "theology",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "seminary_10"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 530,
+   "past_words": [
+    424,
+    592,
+    518
+   ],
+   "pool": "theology",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "seminary_10"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "other",
+   "paper_words": 476,
+   "past_words": [
+    424,
+    592,
+    518
+   ],
+   "pool": "theology",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "seminary_10"
+  },
+  {
+   "action": "escalate",
+   "after": "different",
+   "before": "different",
+   "kind": "ai",
+   "paper_words": 442,
+   "past_words": [
+    424,
+    592,
+    518
+   ],
+   "pool": "theology",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "seminary_10"
+  },
+  {
+   "action": "escalate",
+   "after": "different",
+   "before": "different",
+   "kind": "ai",
+   "paper_words": 470,
+   "past_words": [
+    424,
+    592,
+    518
+   ],
+   "pool": "theology",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "seminary_10"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "ai",
+   "paper_words": 408,
+   "past_words": [
+    424,
+    592,
+    518
+   ],
+   "pool": "theology",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "seminary_10"
+  },
+  {
+   "action": "escalate",
+   "after": "different",
+   "before": "different",
+   "kind": "ai",
+   "paper_words": 454,
+   "past_words": [
+    424,
+    592,
+    518
+   ],
+   "pool": "theology",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "seminary_10"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "ai",
+   "paper_words": 435,
+   "past_words": [
+    424,
+    592,
+    518
+   ],
+   "pool": "theology",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "seminary_10"
+  },
+  {
+   "action": "escalate",
+   "after": "different",
+   "before": "different",
+   "kind": "ai",
+   "paper_words": 458,
+   "past_words": [
+    424,
+    592,
+    518
+   ],
+   "pool": "theology",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "seminary_10"
+  },
+  {
+   "action": "escalate",
+   "after": "different",
+   "before": "different",
+   "kind": "ai",
+   "paper_words": 452,
+   "past_words": [
+    424,
+    592,
+    518
+   ],
+   "pool": "theology",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "seminary_10"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "ai",
+   "paper_words": 436,
+   "past_words": [
+    424,
+    592,
+    518
+   ],
+   "pool": "theology",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "seminary_10"
+  },
+  {
+   "action": "escalate",
+   "after": "different",
+   "before": "different",
+   "kind": "ai",
+   "paper_words": 435,
+   "past_words": [
+    424,
+    592,
+    518
+   ],
+   "pool": "theology",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "seminary_10"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "ai",
+   "paper_words": 476,
+   "past_words": [
+    424,
+    592,
+    518
+   ],
+   "pool": "theology",
+   "split": "holdout",
+   "triggers": [],
+   "writer": "seminary_10"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 405,
+   "past_words": [
+    500,
+    375,
+    490
+   ],
+   "pool": "theology",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "seminary_11"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 322,
+   "past_words": [
+    500,
+    375,
+    490
+   ],
+   "pool": "theology",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "seminary_11"
+  },
+  {
+   "action": "monitor",
+   "after": "inconclusive",
+   "before": "inconclusive",
+   "kind": "other",
+   "paper_words": 534,
+   "past_words": [
+    500,
+    375,
+    490
+   ],
+   "pool": "theology",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "seminary_11"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "ai",
+   "paper_words": 386,
+   "past_words": [
+    500,
+    375,
+    490
+   ],
+   "pool": "theology",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "seminary_11"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "ai",
+   "paper_words": 383,
+   "past_words": [
+    500,
+    375,
+    490
+   ],
+   "pool": "theology",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "seminary_11"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "ai",
+   "paper_words": 392,
+   "past_words": [
+    500,
+    375,
+    490
+   ],
+   "pool": "theology",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "seminary_11"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "ai",
+   "paper_words": 441,
+   "past_words": [
+    500,
+    375,
+    490
+   ],
+   "pool": "theology",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "seminary_11"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "ai",
+   "paper_words": 494,
+   "past_words": [
+    500,
+    375,
+    490
+   ],
+   "pool": "theology",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "seminary_11"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "ai",
+   "paper_words": 413,
+   "past_words": [
+    500,
+    375,
+    490
+   ],
+   "pool": "theology",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "seminary_11"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "ai",
+   "paper_words": 422,
+   "past_words": [
+    500,
+    375,
+    490
+   ],
+   "pool": "theology",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "seminary_11"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "ai",
+   "paper_words": 444,
+   "past_words": [
+    500,
+    375,
+    490
+   ],
+   "pool": "theology",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "seminary_11"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "ai",
+   "paper_words": 419,
+   "past_words": [
+    500,
+    375,
+    490
+   ],
+   "pool": "theology",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "seminary_11"
+  },
+  {
+   "action": "schedule_conversation",
+   "after": "different",
+   "before": "different",
+   "kind": "ai",
+   "paper_words": 435,
+   "past_words": [
+    500,
+    375,
+    490
+   ],
+   "pool": "theology",
+   "split": "derivation",
+   "triggers": [],
+   "writer": "seminary_11"
+  }
+ ],
+ "short_floor": 300,
+ "source": "validation/proxy_band_rates.json (date 2026-12-10)",
+ "student_writing": false,
+ "triggers_holdout": {
+  "much_shorter": 18,
+  "short_paper": 26
+ }
+}

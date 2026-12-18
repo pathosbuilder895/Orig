@@ -350,7 +350,21 @@ def project_headline(name: str, arc: list[dict[str, Any]]) -> dict[str, str]:
 #: here, but a student session's own ``POST /students/{id}/score`` (the
 #: Collections seal call) is not a student projection and receives the whole
 #: score response, which also carries ``unmeasured_features``.
-STAFF_ONLY_KEYS = frozenset({"paper_profile", "quote_guard_applied", "habit_reference"})
+#: ``same_assignment_classmates`` (original/classmates.py) counts classmates on the
+#: same assignment for the teacher only. ``pattern_distance`` and its two
+#: previews (PATTERN_DISTANCE, original/quantum/pattern_distance.py) are
+#: staff diagnostics.
+STAFF_ONLY_KEYS = frozenset(
+    {
+        "paper_profile",
+        "quote_guard_applied",
+        "habit_reference",
+        "same_assignment_classmates",
+        "pattern_distance",
+        "pattern_deviation_preview",
+        "pattern_action_preview",
+    }
+)
 
 
 def drop_staff_only(blob: Any) -> Any:

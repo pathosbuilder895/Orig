@@ -68,6 +68,7 @@ from ..constants import (
 )
 from ..features.baseline_scope import NOT_COMPUTED_FOR_BASELINES_MASK
 from ..features.feature_flags import is_text_v3
+from . import pattern_distance as _pd
 from .families_fs3 import apply_families
 from .fs3_thresholds import action_thresholds_for
 from .habit_weights import habit_weight_factor, preserve_sum_of_squares, reference_reading
@@ -574,6 +575,19 @@ def _parse_habit_weights_mode(raw: str) -> str:
     return value if value in _HABIT_WEIGHTS_MODES else "off"
 
 
+_PATTERN_DISTANCE_MODES = frozenset({"off", "shadow", "on"})
+
+
+def _parse_pattern_distance_mode(raw: str) -> str:
+    """Map PATTERN_DISTANCE to a mode. Same rules as the parsers around it:
+    "1" is an alias for "on", and anything unrecognised is "off", so a typo
+    can never turn on a score-changing reading."""
+    value = (raw or "").strip().lower()
+    if value == "1":
+        return "on"
+    return value if value in _PATTERN_DISTANCE_MODES else "off"
+
+
 def _length_match_preview(run) -> tuple[float | None, str | None]:
     """The deviation_score and recommended action ``run()`` produces under
     "on", or (None, None) if it raised. Shadow must never fail a request that
@@ -753,7 +767,9 @@ class ScoringConfig:
     # Only takes effect when the caller passes score(length_matched_state=...).
     length_matched_baseline: str = "off"
     # Weight each habit by how well it tells writers apart
-    # (original/quantum/habit_weights.py, original/data/habit_reference_v1.json).
+    # (original/quantum/habit_weights.py; original/data/habit_reference_v1.json
+    # for FEATURE_SET=1 ids, habit_reference_fs3_v1.json for FEATURE_SET=3 ids,
+    # none for FEATURE_SET=2, which abstains).
     #   "off"    : DEFAULT. Byte-identical.
     #   "shadow" : nothing changes; the score "on" would produce is attached
     #              report-only as habit_weights_deviation_preview /
@@ -775,6 +791,19 @@ class ScoringConfig:
     # score(length_matched_submission=...), and never on a paper the
     # length-matched baseline (above) was handed for.
     length_matched_submission: str = "off"
+    # Read the paper by the pattern of its habits (cosine Delta with
+    # steadiness weights; original/quantum/pattern_distance.py,
+    # original/data/pattern_distance_v1.json).
+    #   "off"    : DEFAULT. Byte-identical.
+    #   "shadow" : nothing changes; the pattern distance and the score and
+    #              action "on" would produce are attached report-only.
+    #   "on"     : CHANGES SCORES. deviation_score is the pattern distance
+    #              mapped onto the product's bands, read against the
+    #              product's cut points ahead of an admin-tuned set. Not
+    #              validated on real student writing.
+    # Abstains to exactly off under another measurement than v1, an applied
+    # length match (either direction) or fewer than 3 contributing past papers.
+    pattern_distance: str = "off"
     # The measurement this score actually used (original/measurement.py,
     # ``plan.used``), set by the score route; never read from the environment.
     # Under a FEATURE_SET=3 id ("fs3", "fs3+matter", ...) the action is read
@@ -833,6 +862,9 @@ class ScoringConfig:
             habit_weights=_parse_habit_weights_mode(os.environ.get("HABIT_WEIGHTS", "off")),
             length_matched_submission=_parse_length_matched_submission_mode(
                 os.environ.get("LENGTH_MATCHED_SUBMISSION", "0")
+            ),
+            pattern_distance=_parse_pattern_distance_mode(
+                os.environ.get("PATTERN_DISTANCE", "off")
             ),
         )
 
@@ -1000,6 +1032,20 @@ class Layer7Output:
     # own papers, general writers, theology writers or AI-written papers
     # (habit_weights.reference_reading). Never changes a score.
     habit_reference: dict | None = field(default=None)
+    # ── Pattern distance (PATTERN_DISTANCE, audit trail) ──────────────────────
+    # All stay at their defaults unless config.pattern_distance is
+    # "on"/"shadow", the committed reference loaded and the reading did not
+    # abstain. Staff-only: the score route clears the distance and the
+    # previews for a student session (voice.STAFF_ONLY_KEYS).
+    # True only in "on" mode: deviation_score is the mapped pattern distance.
+    pattern_distance_applied: bool = field(default=False)
+    pattern_distance_mode: str | None = field(default=None)
+    # The cosine distance itself (0 to 2), in both modes.
+    pattern_distance: float | None = field(default=None)
+    # Shadow only: what "on" would have produced. Never influence
+    # `recommendation`.
+    pattern_deviation_preview: float | None = field(default=None)
+    pattern_action_preview: str | None = field(default=None)
     # ── Length-matched submission (audit trail) ───────────────────────────────
     # All five stay at their defaults unless config.length_matched_submission
     # is "on"/"shadow" AND the caller supplied a LengthMatchedSubmission (this
@@ -1395,8 +1441,9 @@ def score(
     # as given, so it is what "on" produces by construction.
     _habit_factor: np.ndarray | None = None
     if config.habit_weights in ("on", "shadow"):
-        # The reference was measured with one measurement (v1); under any
-        # other, its numbers describe different habits: abstain to off.
+        # Each reference was measured with one measurement family (v1 or
+        # fs3, habit_weights.reference_family); a score whose measurement
+        # has no family reference (FEATURE_SET=2) abstains to off.
         _habit_factor = habit_weight_factor(config.measurement)
     _habit_preview: float | None = None
     _habit_action_preview: str | None = None
@@ -1417,6 +1464,34 @@ def score(
                 unmeasured_mask=unmeasured_mask,
                 length_matched_state=length_matched_state,
                 leave_out=leave_out,
+            )
+        )
+
+    # ── Pattern distance shadow preview ──────────────────────────────────────
+    # Same device as the habit-weights preview: this function run under "on".
+    _pattern_ref: dict | None = None
+    if config.pattern_distance in ("on", "shadow"):
+        _pattern_ref = _pd.load_reference(config.measurement)
+    _pattern_preview: float | None = None
+    _pattern_action_preview: str | None = None
+    if config.pattern_distance == "shadow" and _pattern_ref is not None:
+        _pattern_preview, _pattern_action_preview = _length_match_preview(
+            lambda: score(
+                state=state,
+                submission_vector=submission_vector,
+                feature_dict=feature_dict,
+                submission_id=submission_id,
+                adaptive_weights=adaptive_weights,
+                manifest=manifest,
+                n_tokens=n_tokens,
+                impostor_stats=impostor_stats,
+                scoring_config=replace(config, pattern_distance="on"),
+                pooled_states=pooled_states,
+                student_id=student_id,
+                unmeasured_mask=unmeasured_mask,
+                length_matched_state=length_matched_state,
+                leave_out=leave_out,
+                length_matched_submission=length_matched_submission,
             )
         )
 
@@ -1819,6 +1894,24 @@ def score(
     n_active = int(active.sum())
     rms_z = _rms_z_from_z(z, weight_vec, active, n_active)
 
+    # ── Pattern distance (PATTERN_DISTANCE) ──────────────────────────────────
+    # The new paper's habit pattern against the past papers' (cosine Delta),
+    # over the same weights and active set as rms_z. Abstains (None) under an
+    # applied length match in either direction, where the past side or the
+    # paper is pieces the reference was not built on.
+    _pattern_d: float | None = None
+    if _pattern_ref is not None and not _length_applied and not _sub_applied:
+        try:
+            _past = [s.vector for s in state.samples if s.auth_weight > 0]
+            if _past:
+                _pattern_d = _pd.pattern_distance(
+                    submission_vector, np.vstack(_past), weight_vec, active, _pattern_ref
+                )
+        except Exception:  # a reading must never fail a request off would serve
+            log.exception("pattern distance failed: scored without it")
+            _pattern_d = None
+    _pattern_applied = _pattern_d is not None and config.pattern_distance == "on"
+
     # ── Shadow-mode preview (rms_z stage) ────────────────────────────────────
     # Recompute rms_z against an inflated sigma here, where sub_raw, mu, sigma,
     # weight_vec, active, and n_active are all in scope and sigma is still the
@@ -1905,6 +1998,8 @@ def score(
         and not _length_applied
         # And HABIT_WEIGHTS=on: loo_distances are unweighted by habit.
         and not _habit_applied
+        # And PATTERN_DISTANCE=on: the score is no longer an rms_z.
+        and not _pattern_applied
         # Nor from a mean of pieces of a much longer paper, which is
         # smoother than any one paper.
         and not _sub_applied
@@ -2078,6 +2173,11 @@ def score(
         )
 
     D_adjusted = float(np.clip(D_raw * adj_factor, 0.0, 1.0))
+    # PATTERN_DISTANCE=on: the score is the pattern distance on the product's
+    # scale. No trajectory adjustment: the study that set its cut points
+    # read the distance as it is (validation/scoring_variants/).
+    if _pattern_applied:
+        D_adjusted = _pd.to_deviation_scale(_pattern_d, _pattern_ref)
 
     # ── Shadow-mode preview (opportunity mask, final score) ──────────────────
     # Unlike the two previews below, this one cannot reuse adj_factor: "on"
@@ -2196,10 +2296,16 @@ def score(
         # A matched reference and an fs3 measurement read against their own
         # cut points: the product's and an admin-tuned set were both made for
         # whole-paper v1 references. Precedence: fs3_thresholds.py.
-        tuned_action_thresholds=action_thresholds_for(
-            config.measurement,
-            LENGTH_MATCHED_ACTION_THRESHOLDS if _length_applied else None,
-            config.tuned_action_thresholds,
+        # The pattern distance is mapped onto the product's bands, so it is
+        # read against them, ahead of an admin-tuned set (made on rms_z).
+        tuned_action_thresholds=(
+            _pd.PATTERN_ACTION_THRESHOLDS
+            if _pattern_applied
+            else action_thresholds_for(
+                config.measurement,
+                LENGTH_MATCHED_ACTION_THRESHOLDS if _length_applied else None,
+                config.tuned_action_thresholds,
+            )
         ),
     )
 
@@ -2353,7 +2459,9 @@ def score(
         habit_weights_mode=(config.habit_weights if _habit_factor is not None else None),
         habit_weights_deviation_preview=_habit_preview,
         habit_weights_action_preview=_habit_action_preview,
-        habit_reference=_habit_reading(_habit_factor, submission_vector, state, active),
+        habit_reference=_habit_reading(
+            _habit_factor, submission_vector, state, active, config.measurement
+        ),
         length_match_submission_applied=_sub_applied,
         length_match_submission_mode=(
             config.length_matched_submission if _sub_match is not None else None
@@ -2361,16 +2469,27 @@ def score(
         length_match_submission_pieces=(int(_sub_match.pieces) if _sub_match is not None else None),
         length_match_submission_deviation_preview=_sub_preview,
         length_match_submission_action_preview=_sub_action_preview,
+        pattern_distance_applied=_pattern_applied,
+        pattern_distance_mode=(config.pattern_distance if _pattern_d is not None else None),
+        pattern_distance=_pattern_d,
+        pattern_deviation_preview=(_pattern_preview if _pattern_d is not None else None),
+        pattern_action_preview=(_pattern_action_preview if _pattern_d is not None else None),
     )
 
 
-def _habit_reading(factor, submission_vector, state, active) -> dict | None:
+def _habit_reading(factor, submission_vector, state, active, measurement="v1") -> dict | None:
     """Report-only reading for HABIT_WEIGHTS on/shadow; None otherwise or on
     any failure (a report must never fail a request off would have served)."""
     if factor is None:
         return None
     try:
-        return reference_reading(submission_vector, state.baseline_mean, state.baseline_std, active)
+        return reference_reading(
+            submission_vector,
+            state.baseline_mean,
+            state.baseline_std,
+            active,
+            measurement=measurement,
+        )
     except Exception:
         log.exception("habit reference reading failed: reported without it")
         return None

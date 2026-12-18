@@ -399,6 +399,11 @@
   "opportunity_deviation_preview": null,
   "opportunity_mask_applied": false,
   "opportunity_mode": null,
+  "pattern_action_preview": null,
+  "pattern_deviation_preview": null,
+  "pattern_distance": null,
+  "pattern_distance_applied": false,
+  "pattern_distance_mode": null,
   "quote_guard_applied": false,
   "recommendation": {
     "action": "monitor",

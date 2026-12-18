@@ -597,7 +597,7 @@
     }
     return {
       met: false, tone: 'warn', short: 'Below the minimum', need: 'Needs ' + adds.join(' and ') + '.',
-      text: have + '. Below the minimum of ' + MIN_RULE + ': add ' + adds.join(' and ') + '. Until then Original’s reading is inconclusive.'
+      text: have + '. Below the minimum of ' + MIN_RULE + ': add ' + adds.join(' and ') + '. Until then Original cannot tell either way.'
     };
   }
 
@@ -746,7 +746,7 @@
       head.push(plur(need.length, 'student') + (need.length === 1 ? ' needs' : ' need') + ' more past writing');
       items.push({
         title: 'More past writing needed',
-        text: 'Original reads a new paper once a student has ' + MIN_RULE + '. Until then a reading is inconclusive.',
+        text: 'Original reads a new paper once a student has ' + MIN_RULE + '. Until then Original cannot tell either way.',
         rows: need.slice(0, show).map(function (st) {
           return { name: st.name, note: 'Baseline: ' + verdictWord(st.verdict) + counted(st),
             act: { label: 'Add past writing', aria: 'Add past writing for ' + st.name, href: 'baseline.html?student=' + enc(st.id) + '#add-writing' } };

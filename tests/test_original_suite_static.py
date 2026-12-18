@@ -2958,7 +2958,8 @@ def test_writing_state_band_words_are_the_suites_one_copy_and_inconclusive_shows
     for gone in ("Close to their usual writing", "A few habits differ", "Several habits differ markedly"):
         assert gone not in page, gone
     # A baseline that is not rated ready gets the inconclusive answer and no band words.
-    assert "const INCONCLUSIVE_ANSWER='Inconclusive: not enough past writing to compare yet';" in page
+    assert "const INCONCLUSIVE_ANSWER='Can\\u2019t tell yet: not enough past writing on file';" in page
+    assert "const READING_INCONCLUSIVE='Can\\u2019t tell from this paper';" in page
     assert "setAnswer(INCONCLUSIVE_ANSWER,'inc',who());" in page
     assert "action_words:readyNow()?look().words:INCONCLUSIVE_ANSWER," in page
     # The two upper bands carry the innocent-causes reminder (NORTH_STAR rule 4).
@@ -3057,7 +3058,7 @@ def test_packet_says_the_same_thing_as_writing_state_about_a_listed_habit():
         "Furthest from their usual range",
         "This is one of the habits furthest from '+poss+' usual range in this paper, by Original\u2019s measure.",
         "(Original lists up to five.)",
-        "treat this reading as inconclusive",
+        "it cannot tell from this paper yet",
         "Offer a way to add reference writing",
         "What this habit measures:",
     ):
@@ -3367,15 +3368,15 @@ def test_writing_state_adds_the_inconclusive_line_unless_the_baseline_is_ready()
     assert ready["line"] == ""  # three counted samples: the alpha's baseline reads normally
     assert building["line"] == (
         " Original rates this baseline \u201cBuilding\u201d (2 counted samples; "
-        "ready needs 3 or more counted samples), so treat this reading as inconclusive."
+        "ready needs 3 or more counted samples), so it cannot tell from this paper yet."
     )
     assert thin["line"] == (
         " Original rates this baseline \u201cNeeds more\u201d (1 counted sample; "
-        "ready needs 3 or more counted samples), so treat this reading as inconclusive."
+        "ready needs 3 or more counted samples), so it cannot tell from this paper yet."
     )
     # Nothing could be read: the page says so rather than leave the reading unqualified.
     assert unreadable["line"] == (
-        " Original could not read this baseline\u2019s readiness, so treat this reading as inconclusive."
+        " Original could not read this baseline\u2019s readiness, so it cannot tell from this paper yet."
     )
     # The card's own note speaks only for a rated-thin baseline.
     assert ready["note"] == "" and unreadable["note"] == ""
@@ -3595,7 +3596,7 @@ def test_packet_with_an_unknown_approved_count_prints_no_count_and_says_so():
     assert not re.search(r"\d+ counted sample", out["habits"])
     assert "A weighted average of Ada\u2019s counted samples" in out["habits"]
     assert "compared against" not in out["sub"]
-    assert "Original could not read this baseline\u2019s readiness, so treat this reading as inconclusive." in out["baseline"]
+    assert "Original could not read this baseline\u2019s readiness, so it cannot tell from this paper yet." in out["baseline"]
     assert "could not be loaded just now" in out["baseline"]
 
 
@@ -3619,7 +3620,7 @@ def test_packet_falls_back_to_the_counts_stored_with_the_analysis_when_readiness
     if not_said:
         assert not_said not in out["baseline"]
     if said != "A paper on a new topic or in a new genre":
-        assert "treat this reading as inconclusive" in out["baseline"]
+        assert "it cannot tell from this paper yet" in out["baseline"]
 
 
 @needs_node
@@ -3650,7 +3651,7 @@ def test_packet_trusts_a_fresh_readiness_verdict_only_when_it_is_one_of_the_serv
 def test_packet_keeps_the_thin_baseline_caution_when_the_sample_list_is_missing(student, table_says):
     out = _packet_run({"authenticated_count": 1, "effective_sample_count": 1}, student=student)
     assert table_says in out["baseline"]
-    assert "\u201cBuilding\u201d" in out["baseline"] and "treat this reading as inconclusive" in out["baseline"]
+    assert "\u201cBuilding\u201d" in out["baseline"] and "it cannot tell from this paper yet" in out["baseline"]
 
 
 @needs_node
@@ -4372,8 +4373,11 @@ def test_evidence_page_is_keyboard_and_motion_friendly():
     # Section headings are real headings, in order.
     heads = re.findall(r'<h2 class="sec-t" id="(h-[a-z]+)"', page)
     # h-ruled: rule D, hidden unless sent. h-about: "About the papers", hidden
-    # unless the server sent a paper profile.
-    assert heads == ["h-summary", "h-ruled", "h-diff", "h-steady", "h-all", "h-past", "h-about"]
+    # unless the server sent a paper profile. h-classmates: the same-assignment
+    # classmates section, hidden unless sent (CLASSMATE_COMPARISON).
+    assert heads == [
+        "h-summary", "h-ruled", "h-diff", "h-steady", "h-all", "h-past", "h-classmates", "h-about"
+    ]
 
 
 def test_writing_state_links_to_the_side_by_side_page_only_with_evidence():

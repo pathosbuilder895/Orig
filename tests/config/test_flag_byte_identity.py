@@ -261,6 +261,7 @@ FLAG_OFF_VALUES: dict[str, str] = {
     "LENGTH_MATCHED_BASELINE": "off",
     "HABIT_WEIGHTS": "off",
     "LENGTH_MATCHED_SUBMISSION": "off",
+    "PATTERN_DISTANCE": "off",
     "RANK_REMEDIATION": "none",
     "AI_LIKELIHOOD_ENABLED": "0",
     "AI_LIKELIHOOD_SHADOW": "0",
@@ -283,6 +284,9 @@ FLAG_OFF_VALUES: dict[str, str] = {
     "BASELINE_INTERVALS": "off",
     # Rule D: report-only, staff-only consistency observation; never moves a score.
     "RULE_D_OBSERVATION": "off",
+    # Same-assignment classmates (original/classmates.py): staff evidence only; never
+    # moves a score; off by default.
+    "CLASSMATE_COMPARISON": "off",
     # Measurement versions (features/feature_flags.py): off = the old measurement.
     "FEATURE_SET": "1",
     "MATTER_SPLITTER_ENABLED": "0",
@@ -763,6 +767,7 @@ UNIT_OFF_ARMS: dict[str, dict[str, Any]] = {
     "length_matched_baseline": {"length_matched_baseline": "off"},
     "habit_weights": {"habit_weights": "off"},
     "length_matched_submission": {"length_matched_submission": "off"},
+    "pattern_distance": {"pattern_distance": "off"},
     "authentic_fidelities": {"authentic_fidelities": None},
     "genre_stats": {"genre_stats": None},
     "tuned_action_thresholds": {"tuned_action_thresholds": None},
@@ -895,6 +900,16 @@ API_SHADOW_ARMS: dict[str, tuple[dict[str, str], dict[str, str], set[str]]] = {
         {"NULL_MODEL": "impostor", "LLR_ACTION_MODE": "shadow"},
         {"authorship.llr_deviation_score"},
     ),
+    "PATTERN_DISTANCE=shadow": (
+        {},
+        {"PATTERN_DISTANCE": "shadow"},
+        {
+            "pattern_distance_mode",
+            "pattern_distance",
+            "pattern_deviation_preview",
+            "pattern_action_preview",
+        },
+    ),
     "HABIT_WEIGHTS=shadow": (
         {},
         {"HABIT_WEIGHTS": "shadow"},
@@ -1019,6 +1034,18 @@ UNIT_ON_ARMS: dict[str, tuple[dict[str, Any], dict[str, Any], bool, set[str] | N
         "reference already has: since the T-01 tanh de-saturation the reference "
         "scores monitor, not escalate. blend's effect is still pinned by "
         "test_api_on_arm_is_not_inert[LLR_ACTION_MODE=blend], where it moves the action",
+    ),
+    "PATTERN_DISTANCE=on": (
+        {},
+        {"pattern_distance": "on"},
+        False,
+        {
+            "authorship.deviation_score",
+            "pattern_distance_applied",
+            "pattern_distance_mode",
+            "pattern_distance",
+        },
+        "",
     ),
     "HABIT_WEIGHTS=on": (
         {},
@@ -1223,6 +1250,17 @@ API_ON_ARMS: dict[str, tuple[dict[str, str], dict[str, str], set[str] | None, st
         {},
         {"CHARACTERISTIC_WEIGHTS": "on"},
         {"authorship.deviation_score", "characteristic_weighting_applied"},
+        "",
+    ),
+    "PATTERN_DISTANCE=on": (
+        {},
+        {"PATTERN_DISTANCE": "on"},
+        {
+            "authorship.deviation_score",
+            "pattern_distance_applied",
+            "pattern_distance_mode",
+            "pattern_distance",
+        },
         "",
     ),
     "HABIT_WEIGHTS=on": (
@@ -1585,6 +1623,20 @@ def test_api_paper_profile_only_adds_its_own_staff_field(api_call):
     assert all(path.startswith("evidence.paper_profile") for path in changed), sorted(changed)
     # Without evidence there is nowhere to attach it: the response is the default.
     assert changed_paths(api_call({}), api_call({"PAPER_PROFILE_ENABLED": "1"})) == set()
+
+
+def test_api_classmates_only_adds_its_own_staff_field(api_call):
+    """CLASSMATE_COMPARISON=on is report-only: with evidence on, it adds
+    ``evidence.same_assignment_classmates`` (here "can't tell yet": the fixed
+    profile names no assignment) and moves nothing else in the response."""
+    evidence_on = {"EVIDENCE_PASSAGES_ENABLED": "1"}
+    reference = api_call(evidence_on)
+    assert "same_assignment_classmates" not in (reference.get("evidence") or {})
+    changed = changed_paths(reference, api_call({**evidence_on, "CLASSMATE_COMPARISON": "on"}))
+    assert changed, "CLASSMATE_COMPARISON=on attached nothing"
+    assert all(p.startswith("evidence.same_assignment_classmates") for p in changed), sorted(changed)
+    # Without evidence there is nowhere to attach it: the response is the default.
+    assert changed_paths(api_call({}), api_call({"CLASSMATE_COMPARISON": "on"})) == set()
 
 
 def test_api_empty_part_choice_is_byte_identical(api_call):

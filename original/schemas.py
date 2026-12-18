@@ -1261,6 +1261,16 @@ class ThinBaselineOut(BaseModel):
     note: str
 
 
+class CantTellReasonOut(BaseModel):
+    """One reason a reading is "Can't tell": a stable code (thin_baseline,
+    short_paper, much_shorter, genre_change, middle_zone), one plain
+    sentence, and what would help."""
+
+    code: str
+    reason: str
+    help: str
+
+
 class PreliminaryScoreOut(BaseModel):
     """Optional preliminary score (ADR-013). Staff and teachers only, never a
     student session; null unless PRELIMINARY_SCORE_ENABLED=1. Built only from
@@ -1291,6 +1301,10 @@ class PreliminaryScoreOut(BaseModel):
     verdict_words: str = ""
     verdict_reason: str = ""
     far_habits: list[str] = []
+    # Every reason the reading is "Can't tell" (the teacher's words for
+    # "inconclusive"), in the order the page lists them, each with what
+    # would help (original/evidence.py cant_tell_triggers). Empty otherwise.
+    cant_tell: list[CantTellReasonOut] = []
 
 
 class RuleDObservationOut(BaseModel):
@@ -1451,6 +1465,15 @@ class Layer7OutputResponse(BaseModel):
     )
     habit_weights_action_preview: str | None = Field(default=None, exclude_if=lambda v: v is None)
     habit_reference: dict[str, Any] | None = Field(default=None, exclude_if=lambda v: v is None)
+    # Pattern distance (PATTERN_DISTANCE) audit trail + shadow preview. Left
+    # out of the JSON unless set, so a flag-off response is byte-identical.
+    # The distance and the previews are staff-only: the score route clears
+    # them for a student session. Report-only in shadow.
+    pattern_distance_applied: bool = Field(default=False, exclude_if=lambda v: not v)
+    pattern_distance_mode: str | None = Field(default=None, exclude_if=lambda v: v is None)
+    pattern_distance: float | None = Field(default=None, exclude_if=lambda v: v is None)
+    pattern_deviation_preview: float | None = Field(default=None, exclude_if=lambda v: v is None)
+    pattern_action_preview: str | None = Field(default=None, exclude_if=lambda v: v is None)
     # Length-matched submission (LENGTH_MATCHED_SUBMISSION): the mirror case,
     # a paper much longer than the past papers compared through the mean of
     # its own pieces. Left out of the JSON entirely unless set, so every

@@ -291,10 +291,14 @@ def test_preliminary_score_is_the_engines_numbers_with_its_label():
                  "note": ev.PRELIMINARY_NOTE, "habits_outside": None, "habits_compared": None,
                  "band_rate": None, "band_rate_status": NOT_RUN,
                  "verdict": "inconclusive",
-                 "verdict_words": "Inconclusive: not clearly like or unlike their past writing",
+                 "verdict_words": "Can't tell from this paper",
                  "verdict_reason": ("Original could not compare this paper habit by habit with the "
                                     "past papers, so it does not call it either way."),
-                 "far_habits": []}
+                 "far_habits": [],
+                 "cant_tell": [{"code": "middle_zone",
+                                "reason": ("Original could not compare this paper habit by habit with "
+                                           "the past papers, so it does not call it either way."),
+                                "help": ev.MIDDLE_HELP}]}
     for args in ((0.9, "escalate", True), (None, "monitor", False), (0.2, "error", False)):
         q = ev.preliminary_score(args[0], args[1], inconclusive=args[2], habits_outside=3, habits_compared=90)
         assert q["score"] is None and q["band_words"] == "Not enough writing on file to compare yet."
@@ -445,6 +449,10 @@ def test_html_report_has_two_columns_and_escapes_text():
     assert "&lt;b&gt;hi&lt;/b&gt;<mark>;</mark>" in html_out
     assert "<b>hi</b>" not in html_out and "sub&lt;1&gt;" in html_out and "past &lt;1&gt;" in html_out
     assert "Preliminary · unvalidated · not a judgment" in html_out
+    # The report's headline is the reading, never the monitor band's words.
+    assert "0.50 · Can&#x27;t tell from this paper" in html_out
+    assert ev.BAND_WORDS["monitor"] not in html_out
+    assert "What would help:" in html_out
     assert "None in the past papers." in html_out and ev.WHOLE_PAPER["char_trigram_entropy"] in html_out
     assert "words)</small>" in html_out
     whole = ev.render_html("s", ev.build_evidence([_feature("question_ratio")], "Why now? Fine.", [("p", "Who? Yes.")]), None)
@@ -611,7 +619,8 @@ def test_overview_and_full_markdown_render():
     assert evidence["features"][0]["description"] == feature_info()["typing_speed_cv"]["description"]
     md = ev.render_markdown("sub-1", evidence, ev.preliminary_score(None, None, inconclusive=True), overview)
     assert "Every countable habit (fixed order, not a ranking; numbers only)" in md
-    assert "**Preliminary · unvalidated · not a judgment**: – · Not enough writing on file to compare yet." in md
+    assert "**Preliminary · unvalidated · not a judgment**: – · Can't tell yet: not enough past writing on file" in md
+    assert "- What would help: Approve at least" in md
     assert "| This paper | Past papers |" in md
     html_out = ev.render_html("sub-1", {"features": evidence["features"]}, None)
     assert "Measured:" not in html_out
@@ -785,3 +794,11 @@ def test_a_failed_range_count_leaves_the_preliminary_reading_without_it(monkeypa
     prelim = response.preliminary
     assert prelim.habits_outside is None and prelim.habits_compared is None
     assert "range counts failed; omitted" in caplog.text
+
+
+def test_report_headline_falls_back_for_a_stored_preliminary_without_a_reading():
+    """A preliminary stored before the reading existed: the middle band's words
+    are never the headline; other bands keep their words."""
+    assert ev._headline({"band": "monitor", "band_words": ev.BAND_WORDS["monitor"]}) == ev.CANT_TELL_WORDS
+    assert ev._headline({"band": "escalate", "band_words": ev.BAND_WORDS["escalate"]}) == ev.BAND_WORDS["escalate"]
+    assert ev._headline({"band": None, "band_words": None}) == ev.CANT_TELL_WORDS
