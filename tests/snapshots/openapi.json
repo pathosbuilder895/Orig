@@ -4585,6 +4585,27 @@
             "description": "Staff only (a student session gets 403); 409 unless MATTER_SPLITTER_ENABLED and PAPER_PROFILE_ENABLED are both on. Character ranges of `text`, as [start, end] pairs, sorted and non-overlapping, set aside by the splitter's measurement whatever its rules say: a teacher's 'Set this part aside'. Snapped to whole lines; each must hold a word; together at most 60% of the words the rules measure (422 otherwise). Never changes the default measurement. Absent, empty or null: the rules alone, as before.",
             "title": "Exclude Ranges"
           },
+          "how_made": {
+            "default": "",
+            "description": "How the paper was made, as the teacher knows it (original/composition.py). Report-only and staff-only: never changes the score or the action. 'dictated', 'ai_rewritten' and 'translated' make the staff reading Can't tell unless how_made_matches_past; every mode but typed adds evidence.composition.",
+            "enum": [
+              "",
+              "typed",
+              "dictated",
+              "grammar_checked",
+              "revised_with_feedback",
+              "ai_rewritten",
+              "translated"
+            ],
+            "title": "How Made",
+            "type": "string"
+          },
+          "how_made_matches_past": {
+            "default": false,
+            "description": "The past papers were made the same way (e.g. also voice-typed).",
+            "title": "How Made Matches Past",
+            "type": "boolean"
+          },
           "include_ranges": {
             "anyOf": [
               {
