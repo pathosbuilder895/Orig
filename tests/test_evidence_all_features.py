@@ -21,6 +21,7 @@ import numpy as np
 import pytest
 
 from original import evidence as ev
+from original.features import feature_flags as ff
 from original.constants import (
     ALL_FEATURE_CODES,
     COMPARISON_CODES,
@@ -156,6 +157,10 @@ def test_kinds_notes_and_off_or_placeholder_measurements(full_evidence):
         elif code == "source_integration_style" and f["kind"] == "whole_text":
             # A paper with no citing sentence: numbers only, and the note says why.
             assert f["locatable"] is False and f["note"] == ev.UNPLACED_NOTES["no_citations"]
+        elif code == "list_marker_preference" and not ff.text_v3():
+            # v1: a category code for the most used list style, with no places.
+            assert f["kind"] == "whole_text" and f["locatable"] is False
+            assert f["note"] == ev.UNPLACED_NOTES["list_category"]
         elif code in ev.LOCATABLE:
             assert f["kind"] == "located" and f["locatable"] is True
             assert "examples" in f["this_paper"] and f["plain"]["unit"] == ev.LOCATABLE[code].unit
@@ -164,6 +169,7 @@ def test_kinds_notes_and_off_or_placeholder_measurements(full_evidence):
             assert ("plain" in f) == (info[code]["unit"] is not None)
             assert ("plain_note" in f) == (info[code]["unit"] is None)
     unplaced = int(by_code["source_integration_style"]["kind"] == "whole_text")
+    unplaced += int(by_code["list_marker_preference"]["kind"] == "whole_text")
     assert sum(f["kind"] == "located" for f in by_code.values()) == len(ev.LOCATABLE) - unplaced
     assert by_code["comma_rate"]["in_top_list"] is True
     assert sum(f["in_top_list"] for f in by_code.values()) == 1

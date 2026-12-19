@@ -39,8 +39,10 @@ import re
 #: (``rules_stamp``) and are measured again by the backfill. 2 since the
 #: habit-audit counting fixes of 2026-12-10 (dashes, commands, linking uses,
 #: clauses per 100 words, 250-word pieces, and the rest of that round), so any
-#: fs3 measurement stored under the earlier rules is measured again.
-RULES_VERSION = 2
+#: fs3 measurement stored under the earlier rules is measured again. 3 since
+#: 2026-12-14: list style no longer drops lettered items from a paper that
+#: also has roman-numeral items (the two patterns never matched the same line).
+RULES_VERSION = 3
 
 # ── 1. Footnote numbers ──────────────────────────────────────────────────────
 

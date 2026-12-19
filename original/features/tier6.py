@@ -913,18 +913,38 @@ def inline_list_spans(doc: TextDoc) -> list[tuple[int, int]]:
     return [span for span, _ in found]
 
 
+#: Where a formatted item's first sentence ends inside its line: a full stop,
+#: question or exclamation mark (and any closing quote or bracket) before a
+#: space or the line's end.
+_ITEM_SENTENCE_END = re.compile("[.!?][\"'\u201d\u2019)\\]]*(?=[ \t]|$)", re.MULTILINE)
+
+
+def formatted_item_spans(doc: TextDoc) -> list[tuple[int, int]]:
+    """Formatted list items in ``doc.raw``, in order: each from its marker
+    ("1." "b)" "ii." a bullet) to the end of the item's first sentence, or of
+    its line when the item has no sentence end. A style counts only with two
+    or more items of that style. The lettered and roman patterns cannot match
+    the same line ("i", "v" and "x" are not among the letters a-h), so each
+    item is counted once."""
+    spans: list[tuple[int, int]] = []
+    for rx in _LIST_STYLES.values():
+        found = list(rx.finditer(doc.raw))
+        if len(found) < 2:
+            continue
+        for m in found:
+            start = m.start() + len(m.group(0)) - len(m.group(0).lstrip(" \t"))
+            line_end = doc.raw.find("\n", m.end())
+            line_end = len(doc.raw) if line_end == -1 else line_end
+            stop = _ITEM_SENTENCE_END.search(doc.raw, m.end() - 1, line_end)
+            spans.append((start, stop.end() if stop else line_end))
+    return sorted(spans)
+
+
 def list_item_counts(doc: TextDoc) -> tuple[int, int]:
-    """(formatted list items, running-text enumerators). A formatted style
-    counts only with two or more items of that style."""
-    formatted = 0
-    roman = len(_LIST_STYLES["roman"].findall(doc.raw))
-    for style, rx in _LIST_STYLES.items():
-        n = len(rx.findall(doc.raw))
-        if style == "lettered" and roman:
-            n = max(0, n - roman)  # "i." "v." "x." are read as roman numerals
-        if n >= 2:
-            formatted += n
-    return formatted, len(inline_list_spans(doc))
+    """(formatted list items, running-text enumerators): the items of
+    ``formatted_item_spans`` and ``inline_list_spans``, which the evidence
+    page shows, so the count and the examples cannot disagree."""
+    return len(formatted_item_spans(doc)), len(inline_list_spans(doc))
 
 
 # citation_style_consistency. A citation format is one way of pointing to a
