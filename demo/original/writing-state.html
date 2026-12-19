@@ -364,6 +364,9 @@
   textarea.an-field{resize:vertical;min-height:150px;line-height:1.5;}
   select.an-field{cursor:pointer;}
   select.an-field option{background:#0d1530;color:var(--cream);}
+  .an-same{display:flex;gap:.5rem;align-items:center;margin-top:.5rem;font-size:.85rem;color:var(--cream);cursor:pointer;}
+  .an-same[hidden]{display:none;}
+  .an-hint{margin:.35rem 0 0;font-size:.78rem;color:var(--dim-2);font-style:italic;}
   .an-row{display:flex;align-items:center;justify-content:space-between;gap:.6rem;margin-top:.6rem;flex-wrap:wrap;}
   .an-file{position:relative;font-size:.82rem;font-style:italic;color:var(--gold-2);cursor:pointer;}
   .an-file:hover{color:var(--gold);}
@@ -639,6 +642,17 @@
             <label class="an-file">or open a .docx, .pdf or .txt file<input id="an-file" type="file" accept=".docx,.pdf,.txt,text/plain,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" /></label>
             <span class="an-words" id="an-words"></span>
           </div>
+          <label class="an-lbl" for="an-made">How was this paper made?</label>
+          <select class="an-field" id="an-made">
+            <option value="typed">Typed by the student</option>
+            <option value="dictated">Voice-typed (dictated)</option>
+            <option value="grammar_checked">A spelling or grammar checker was used</option>
+            <option value="revised_with_feedback">Revised after teacher or peer feedback</option>
+            <option value="ai_rewritten">Rewritten by an AI or paraphrasing tool</option>
+            <option value="translated">Translated from another language</option>
+          </select>
+          <label class="an-same" id="an-same-row" hidden><input type="checkbox" id="an-made-same" /> Their past papers were made the same way</label>
+          <p class="an-hint">Only explains the reading. It never changes the score.</p>
           <div class="an-row">
             <button class="an-btn btn-gold" id="an-go" type="submit">Analyse</button>
             <span class="an-msg" id="an-msg" role="status"></span>
@@ -2110,7 +2124,7 @@
     S.choosing=true;
     document.querySelectorAll('.pp-part-btn').forEach(b=>{ b.disabled=true; });
     const m=$('ppp-msg'); m.classList.remove('err'); m.textContent='Analysing the paper again.';
-    const res=await postScore({text:S.sentText,assignment:S.assignment||'',submission_id:newSubmissionId(),exclude_ranges:choice.exclude_ranges,include_ranges:choice.include_ranges});
+    const res=await postScore(Object.assign({text:S.sentText,assignment:S.assignment||'',submission_id:newSubmissionId(),exclude_ranges:choice.exclude_ranges,include_ranges:choice.include_ranges},S.howMade||{}));
     S.choosing=false;
     const d=res.data;
     if(res.ok&&d&&typeof d==='object'&&d.feature_vector&&d.baseline_vector){
@@ -2370,7 +2384,7 @@
   // until the teacher presses Analyse.
   function sealedPaperText(sub){ const raw=sub&&Array.isArray(sub.answers)?sub.answers:[]; if(raw.length) return raw.map(a=>String(a||'').trim()).filter(Boolean).join('\n\n'); return String((sub&&sub.text)||'').trim(); }
   function sealedFail(text){
-    $('an-text').value=''; $('an-assign').value=''; S.fromSub=''; S.fromText='';
+    $('an-text').value=''; $('an-assign').value=''; $('an-made').value='typed'; syncMade(); S.fromSub=''; S.fromText='';
     updateWords(); msg(text,true);
   }
   async function loadSealed(){
@@ -2522,6 +2536,14 @@
   }
 
   // The one place a paper is sent to be analysed: the Analyse button, and a part set aside or measured again.
+  // How the paper was made (original/composition_mode.py): sent only when it
+  // is not "typed", so a typed paper's request is exactly as before.
+  function howMade(){
+    const v=$('an-made').value;
+    if(!v||v==='typed') return {};
+    return {how_made:v,how_made_matches_past:!!$('an-made-same').checked};
+  }
+  function syncMade(){ $('an-same-row').hidden=$('an-made').value==='typed'; if($('an-made').value==='typed') $('an-made-same').checked=false; }
   function postScore(body){ return Live.api('/students/'+encodeURIComponent(S.id)+'/score',{method:'POST',body:body}); }
   async function analyse(e){
     e.preventDefault();
@@ -2530,11 +2552,12 @@
     if(text.length<30){ msg('Paste the paper (at least a few sentences) before analysing.',true); return; }
     if(text.length>200000){ msg('This paper is too long to analyse here (the limit is 200,000 characters).',true); return; }
     const assignment=$('an-assign').value.trim().slice(0,200);
+    S.howMade=howMade();
     const go=$('an-go');
     go.disabled=true; go.textContent='Analysing'; msg('This takes a few seconds.');
     // A fresh id per analysis, so two papers never share the server's
     // default <student>_submission_<n> name.
-    const res=await postScore({text:text,assignment:assignment,submission_id:newSubmissionId()});
+    const res=await postScore(Object.assign({text:text,assignment:assignment,submission_id:newSubmissionId()},S.howMade));
     go.disabled=false; go.textContent='Analyse';
     const d=res.data;
     if(res.ok&&d&&typeof d==='object'&&d.feature_vector&&d.baseline_vector){
@@ -2810,11 +2833,12 @@
     HM=makeHeatmap(); RADAR=makeRadar(); DETAIL=makeDetail(); EVI=makeEvidence(); FP=makeFingerprint(); CHIPS=makeChips();
     document.querySelectorAll('.fpq-btn').forEach(btn=>btn.addEventListener('click',()=>{ if(!btn.disabled) setView(btn.dataset.state,true); }));
     $('an-form').addEventListener('submit',analyse);
+    $('an-made').addEventListener('change',syncMade);
     $('ppp-list').addEventListener('click',e=>{ const b=e.target.closest('.pp-part-btn'); if(b&&!b.disabled) choosePart(parseInt(b.dataset.part,10),b.dataset.act); });
     $('an-text').addEventListener('input',()=>{ ++openSeq; updateWords(); });
     $('an-again').addEventListener('click',()=>{
       // A new paper: the last one's title and text would otherwise label it.
-      ++openSeq; $('an-text').value=''; $('an-assign').value=''; S.autoAssign=''; updateWords();
+      ++openSeq; $('an-text').value=''; $('an-assign').value=''; $('an-made').value='typed'; syncMade(); S.autoAssign=''; updateWords();
       setCard('form'); note(thinNote()); $('an-text').focus();
     });
     $('an-file').addEventListener('change',e=>{

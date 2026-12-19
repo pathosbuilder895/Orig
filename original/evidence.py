@@ -647,6 +647,7 @@ def cant_tell_triggers(
     past_words: Sequence[int] | None = None,
     length_matched: bool = False,
     genre: Mapping[str, Any] | None = None,
+    composition: Mapping[str, Any] | None = None,
 ) -> list[dict[str, str]]:
     """The settings that force "Can't tell", in the order a teacher reads
     them, each as ``{"code", "reason", "help"}``. Empty when none applies.
@@ -655,7 +656,10 @@ def cant_tell_triggers(
     counted past papers' body word counts (``quantum.length_match
     .body_word_count``); either missing skips the triggers that need it.
     ``genre`` is ``{"paper": label, "past": [labels]}`` and only ever passed
-    for a confident mismatch (the caller decides; see the block comment)."""
+    for a confident mismatch (the caller decides; see the block comment).
+    ``composition`` is ``{"mode", "matches_past"}``, the teacher's answer to
+    how the paper was made (``original/composition_mode.py``); absent or typed adds
+    nothing."""
     if floor is None:
         from .routers._shared import min_baseline_samples
 
@@ -722,6 +726,14 @@ def cant_tell_triggers(
                     "help": "Add an approved past paper of the same kind of writing." + STEADY_HINT,
                 }
             )
+    if composition:
+        from .composition_mode import cant_tell_trigger
+
+        trig = cant_tell_trigger(
+            composition.get("mode"), matches_past=bool(composition.get("matches_past"))
+        )
+        if trig:
+            out.append(trig)
     return out
 
 
@@ -785,6 +797,7 @@ def reading(
     past_words: Sequence[int] | None = None,
     length_matched: bool = False,
     genre: Mapping[str, Any] | None = None,
+    composition: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """The reading a teacher sees: ``{"verdict", "words", "reason",
     "cant_tell"}``. ``cant_tell`` lists every reason the paper reads "Can't
@@ -799,6 +812,7 @@ def reading(
         past_words=past_words,
         length_matched=length_matched,
         genre=genre,
+        composition=composition,
     )
     if triggers:
         return {
@@ -849,7 +863,7 @@ def reading_verdict(
     step, and a step down must never earn "consistent" on its own. Without a
     distance, consistent cannot be earned. ``context`` takes ``reading``'s
     Can't-tell inputs (``approved``, ``paper_words``, ``past_words``,
-    ``length_matched``, ``genre``)."""
+    ``length_matched``, ``genre``, ``composition``)."""
     r = reading(action, detail, thin_baseline=thin_baseline, deviation=deviation, **context)
     return r["verdict"], r["reason"]
 
@@ -3019,6 +3033,7 @@ def preliminary_score(
     past_words: Sequence[int] | None = None,
     length_matched: bool = False,
     genre: Mapping[str, Any] | None = None,
+    composition: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """The optional preliminary score: Original's deviation and action band.
 
@@ -3031,8 +3046,9 @@ def preliminary_score(
     The reading (``reading``) rides along too: ``verdict``, its words, one
     reason, and ``cant_tell``, every reason it reads "Can't tell" with what
     would help. ``approved``, ``paper_words``, ``past_words``,
-    ``length_matched`` and ``genre`` are its Can't-tell inputs
-    (``cant_tell_triggers``); none of them changes the score or the band.
+    ``length_matched``, ``genre`` and ``composition`` are its Can't-tell
+    inputs (``cant_tell_triggers``); none of them changes the score or the
+    band.
     """
     status = band_rate_status(band_rates)
     thin = inconclusive or deviation is None or action not in BAND_WORDS
@@ -3046,6 +3062,7 @@ def preliminary_score(
         past_words=past_words,
         length_matched=length_matched,
         genre=genre,
+        composition=composition,
     )
     reading = {
         "verdict": r["verdict"],

@@ -107,6 +107,25 @@ class ScoreSubmissionRequest(BaseModel):
     text: str = Field(..., max_length=200000, description="Raw essay text of the submission")
     submission_id: str = Field("", description="Optional external ID")
     assignment: str = Field("", description="Assignment name/label")
+    how_made: Literal[
+        "",
+        "typed",
+        "dictated",
+        "grammar_checked",
+        "revised_with_feedback",
+        "ai_rewritten",
+        "translated",
+    ] = Field(
+        "",
+        description="How the paper was made, as the teacher knows it (original/composition.py). "
+        "Report-only and staff-only: never changes the score or the action. 'dictated', "
+        "'ai_rewritten' and 'translated' make the staff reading Can't tell unless "
+        "how_made_matches_past; every mode but typed adds evidence.composition.",
+    )
+    how_made_matches_past: bool = Field(
+        False,
+        description="The past papers were made the same way (e.g. also voice-typed).",
+    )
     submitted_at: str = Field(
         "",
         description="Optional ISO submission date used only by report-only longitudinal analysis.",

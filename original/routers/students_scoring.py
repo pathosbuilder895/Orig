@@ -1036,6 +1036,12 @@ def _score_submission(student_id: str, req: ScoreSubmissionRequest, force: bool,
         approved=approved,
         sources=sources,
         manifest=manifest,
+        composition={
+            "mode": getattr(req, "how_made", ""),
+            "matches_past": getattr(req, "how_made_matches_past", False),
+        }
+        if getattr(req, "how_made", "") not in ("", "typed")
+        else None,
     )
     # CLASSMATE_COMPARISON (report-only, staff-only, off by default): which of this
     # paper's differences classmates on the same assignment share. Stored vectors only;
@@ -1195,6 +1201,7 @@ def _attach_staff_explainability(
     approved: int | None = None,
     sources: list[str] | None = None,
     manifest=None,
+    composition: dict | None = None,
 ) -> None:
     """ADR-013: located evidence and the preliminary score, both on by default.
 
@@ -1202,6 +1209,9 @@ def _attach_staff_explainability(
     (``/me/work`` scores a student's own piece with ``request=None``) never
     get either, and neither changes the score or the action. ``approved`` and
     ``sources`` are the score route's own count and lookup (rule B).
+    ``composition`` is the teacher's answer to how the paper was made
+    (``{"mode", "matches_past"}``, ``original/composition_mode.py``): report-only,
+    it can add a Can't-tell reason and ``evidence.composition``.
     """
     from ..evidence import (
         baseline_intervals_enabled,
@@ -1279,6 +1289,7 @@ def _attach_staff_explainability(
             past_words=past_words,
             length_matched=bool(getattr(result, "length_match_applied", False)),
             genre=genre,
+            composition=composition,
         )
         if baseline_intervals_enabled() and len(counted_vectors) >= 2:
             # BASELINE_INTERVALS: the counts follow 90% prediction intervals;
@@ -1317,6 +1328,16 @@ def _attach_staff_explainability(
                     )
             if getattr(response, "measurement", None) is not None:
                 response.evidence["measurement"] = response.measurement.model_dump()
+            if composition:
+                # How the paper was made (original/composition_mode.py): which habits
+                # the tool or translator set. Report-only; absent when typed.
+                from ..composition_mode import evidence_block
+
+                block = evidence_block(
+                    composition.get("mode"), matches_past=bool(composition.get("matches_past"))
+                )
+                if block is not None:
+                    response.evidence["composition"] = block
         except Exception:
             logging.getLogger(__name__).exception(
                 "evidence passages failed; omitted from the response"
