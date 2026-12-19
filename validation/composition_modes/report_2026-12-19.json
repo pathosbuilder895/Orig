@@ -1,0 +1,98 @@
+{
+  "status": "Real writing (Riddell-Juola, CC0, adult crowd workers), not student writing. Translation not run (no offline translation model reachable).",
+  "past_papers": 4,
+  "writers": 65,
+  "n": {
+    "control": 21,
+    "obfuscation": 27,
+    "imitation": 17,
+    "other_writer_trials": 1344
+  },
+  "median_deviation": {
+    "control": 0.555,
+    "obfuscation": 0.619,
+    "imitation": 0.602,
+    "other_writer": 0.59
+  },
+  "auc_own_vs_other": {
+    "control": 0.601,
+    "obfuscation": 0.448,
+    "imitation": 0.406
+  },
+  "auc_95_interval": {
+    "control": [
+      0.473,
+      0.725
+    ],
+    "obfuscation": [
+      0.325,
+      0.586
+    ],
+    "imitation": [
+      0.262,
+      0.561
+    ]
+  },
+  "share_of_habits_outside_past_range": {
+    "punctuation": {
+      "control": 0.299,
+      "obfuscation": 0.317,
+      "imitation": 0.244,
+      "other_writer": 0.304
+    },
+    "mistakes": {
+      "control": 0.129,
+      "obfuscation": 0.09,
+      "imitation": 0.076,
+      "other_writer": 0.098
+    },
+    "layout": {
+      "control": 0.114,
+      "obfuscation": 0.141,
+      "imitation": 0.129,
+      "other_writer": 0.133
+    },
+    "letter patterns": {
+      "control": 0.238,
+      "obfuscation": 0.278,
+      "imitation": 0.176,
+      "other_writer": 0.238
+    },
+    "vocabulary": {
+      "control": 0.463,
+      "obfuscation": 0.534,
+      "imitation": 0.546,
+      "other_writer": 0.506
+    },
+    "small words": {
+      "control": 0.298,
+      "obfuscation": 0.37,
+      "imitation": 0.309,
+      "other_writer": 0.313
+    },
+    "linking words": {
+      "control": 0.449,
+      "obfuscation": 0.402,
+      "imitation": 0.496,
+      "other_writer": 0.443
+    },
+    "grammar": {
+      "control": 0.505,
+      "obfuscation": 0.578,
+      "imitation": 0.424,
+      "other_writer": 0.516
+    },
+    "sentence length": {
+      "control": 0.54,
+      "obfuscation": 0.605,
+      "imitation": 0.647,
+      "other_writer": 0.514
+    },
+    "voice": {
+      "control": 0.476,
+      "obfuscation": 0.444,
+      "imitation": 0.324,
+      "other_writer": 0.447
+    }
+  }
+}
