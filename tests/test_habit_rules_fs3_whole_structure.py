@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import pytest
 
+from original import evidence as ev
 from original.features import feature_flags as ff
 from original.features import tier2, tier3, tier6, tier9, tier10
 from original.features.pipeline import extract_raw_features
@@ -145,6 +146,50 @@ def test_list_style(text, counts, value, v1):
 def test_a_single_ordinal_is_not_a_list():
     with ff.measuring("fs3"):
         assert tier6.inline_list_spans(TextDoc("First, we ate. Then we slept.")) == []
+
+
+def test_formatted_items_run_from_the_marker_to_their_first_sentence_end():
+    text = "Plan:\n  1. Wake up early. Then stretch.\n  2. Eat breakfast\n- one bullet only\n"
+    doc = TextDoc(text)
+    shown = [text[a:b] for a, b in tier6.formatted_item_spans(doc)]
+    assert shown == ["1. Wake up early.", "2. Eat breakfast"]  # a lone bullet is no list
+
+
+def test_lettered_items_are_not_dropped_by_roman_numeral_items():
+    # Old count subtracted the roman items from the lettered ones, although
+    # "i", "v" and "x" are not among the letters a-h, so both lists vanished.
+    text = "Parts:\ni. One.\nii. Two.\na. Apple.\nb. Bean.\n"
+    with ff.measuring("fs3"):
+        assert tier6.list_item_counts(TextDoc(text)) == (4, 0)
+
+
+LIST_PAPER = (
+    "There are three reasons I care about recycling. First, it keeps our town clean. "
+    "Parks look better.\n\nSecond, it saves money for the school. The district sells "
+    "the cans.\n\nFinally, it teaches kids to care. My brother now sorts his trash.\n\n"
+    "My plan for next month:\n1. Put a bin in every classroom. Each bin gets a label.\n"
+    "2. Ask the art club to make posters.\n3. Count the cans every Friday.\n"
+)
+
+
+def test_evidence_shows_each_list_items_first_sentence_under_fs3():
+    with ff.measuring("fs3"):
+        reading = ev.read_paper(LIST_PAPER, "list_marker_preference")
+    assert reading.value == 0.5  # 3 items in sentences, 3 set out on lines
+    assert [LIST_PAPER[p.start : p.end] for p in reading.places] == [
+        "First, it keeps our town clean.",
+        "Second, it saves money for the school.",
+        "Finally, it teaches kids to care.",
+        "1. Put a bin in every classroom.",
+        "2. Ask the art club to make posters.",
+        "3. Count the cans every Friday.",
+    ]
+
+
+def test_v1_list_style_has_no_places():
+    with ff.measuring("v1"):
+        reading = ev.read_paper(LIST_PAPER, "list_marker_preference")
+    assert reading.places is None and reading.unplaced == "list_category"
 
 
 # ── Citation formats ─────────────────────────────────────────────────────────
