@@ -1465,13 +1465,18 @@ def _citing_sentences_v3(doc) -> list[int]:
     appeals = [(a, b) for a, b, named in _authority_places(doc) if named]
     citing = []
     for i, (sent, where) in enumerate(zip(doc.sentences, _sentence_offsets(doc), strict=True)):
+        # A removed quote may leave only "Smith says." The reporting
+        # verb survives, and the existing named-speaker checks still apply.
+        frames = doc.quoted_frames
+        position = bisect.bisect_left(frames, where[0]) if where else len(frames)
+        attributed = bool(where and position < len(frames) and frames[position] < where[1])
         if (
-            len(_WORD_RE.findall(sent)) < 5
+            (not attributed and len(_WORD_RE.findall(sent)) < 5)
             or _JOINED_SENTENCES.search(sent)
             or _src3.broken_sentence(sent)
         ):
             continue
-        quoted = any(len(q.split()) >= 3 for q in _QUOTED.findall(sent))
+        quoted = attributed or any(len(q.split()) >= 3 for q in _QUOTED.findall(sent))
         if not quoted and _ff.text_v3():
             # a quotation that opens here and closes in a later sentence
             spans, still_open = _src3.quotation_spans(sent)

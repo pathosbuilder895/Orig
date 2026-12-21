@@ -18,7 +18,9 @@ from . import text_rules as _text_rules
 class TextDoc:
     """Pre-processed representation of a text sample."""
 
-    def __init__(self, text: str):
+    def __init__(self, text: str, *, quoted_frames: tuple[int, ...] = ()):
+        # Reporting verbs in clean whose quotations were removed before parsing.
+        self.quoted_frames = quoted_frames
         self.raw = text
         self.text = text  # alias — used by tension_arc via pipeline
         self.clean = _clean(text)
@@ -235,7 +237,10 @@ def function_word_ratio(doc: TextDoc) -> float:
         return 0.0
     if _ff.text_v3():
         rate = _function_word_ratio_v3(doc)
-        return rate if rate is not None else 0.0  # masked if parser unavailable
+        if rate is not None:
+            return rate
+        # Direct callers retain the word-list estimate. The comparison
+        # pipeline masks this habit if the parser supplied no usable words.
     fn = sum(1 for w in doc.lower_words if w in FUNCTION_WORDS)
     return fn / doc.word_count
 

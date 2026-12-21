@@ -532,6 +532,25 @@ def _doc(text: str) -> _Doc:
         spans = [(a, min(b, end), raw) for a, b, raw in spans if a < end]
     lines_raw = [s for _, _, s in spans]
     lines = [s.replace(PAGE_MARK, "") for _, _, s in spans]  # only uploads carry marks
+    # An isolated source before an identifying header or after Works Cited
+    # cannot move the start of the paper or dilute the reference list. Only
+    # ignore whole quoted lines the FS3 cleaner will remove. Keep the actual
+    # text and every stored offset intact for review and citation features.
+    from . import feature_flags as ff
+    from . import quotes
+
+    if ff.text_v3():
+        for direction in (range(len(lines)), reversed(range(len(lines)))):
+            for i in direction:
+                line = lines[i].strip()
+                if not line:
+                    continue
+                if line[0] not in '"“' or PAGE_MARK in lines_raw[i]:
+                    break
+                edits = quotes.quote_ops(line, fs3=True, strip=ff.quote_strip_enabled())
+                if edits != [(0, len(line), "")]:
+                    break
+                lines[i] = ""
     brk, pending = [], False
     for _, _, raw in spans:
         if _is_mark_line(raw):

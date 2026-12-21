@@ -181,7 +181,7 @@ def extract_raw_and_unmeasured(
     prose, citation_data = preprocess(text)
 
     # Build TextDoc from clean prose (not raw text)
-    doc = TextDoc(prose)
+    doc = TextDoc(prose, quoted_frames=citation_data.quoted_frames)
 
     raw: dict[str, float] = {}
     raw.update(extract_tier1(doc))

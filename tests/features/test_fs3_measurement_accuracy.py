@@ -191,3 +191,59 @@ def test_old_versions_and_stamps():
             text = "Jones writes “I may go” now."
             assert preprocess(text)[0] == text
             assert tier4.comma_rate(tier1.TextDoc("I saw 1,200 votes.")) > 0
+
+
+@pytest.mark.parametrize("mode", ["fs3", MODE])
+def test_attribution_survives_without_quoted_words(mode):
+    if not tier5.is_spacy_available():
+        pytest.skip("requires English parser")
+    with ff.measuring(mode):
+        text = (
+            "The rain fell (Jones, 2021).  \n\n  Smith   writes: “I am home.” "
+            "Johnson says, “We must go”; and our business is over."
+        )
+        view = evidence.engine_view(text)
+        assert view is not None
+        assert "I am home" not in view.doc.clean and "We must go" not in view.doc.clean
+        assert [view.doc.clean[p : p + 4] for p in view.doc.quoted_frames] == ["writ", "says"]
+        code = "source_integration_style"
+        reading = evidence.read_paper(text, code)
+        assert [text[p.start : p.end].split()[0] for p in reading.places] == ["Smith", "Johnson"]
+        assert reading.value == pytest.approx(2 / 3)
+        assert pipeline.extract_raw_features(text)[code] == reading.value
+        # The identical cleaned sentence without the quote is a missing lead-in.
+        assert evidence.read_paper("Smith writes.", code).value == 0
+        assert evidence.read_paper("Smith writes: “Home.”", code).value == 0
+
+
+def test_fallbacks_stay_out_of_comparisons(monkeypatch):
+    text = "The dog and the cat."
+    monkeypatch.setattr(tier1.TextDoc, "spacy_doc", property(lambda doc: None))
+    doc = tier1.TextDoc(text)
+    assert tier1.function_word_ratio(doc) == pytest.approx(3 / 5)
+    assert tier5.noun_verb_ratio(doc) == 1.0
+    assert {"function_word_ratio", "noun_verb_ratio"} <= opportunity.below_floor(
+        opportunity.opportunity_counts(text)
+    )
+
+
+def test_quotation_cannot_hide_a_header_or_move_a_bibliography():
+    from pathlib import Path
+
+    fixture = Path(__file__).resolve().parents[1] / "fixtures" / "paper_matter" / "mla_variants.txt"
+    paper = fixture.read_text(encoding="utf-8")
+    quote = (
+        "“" + "The current passes through the valley and into the sea. " * 25 + "The river falls.”"
+    )
+    plain = preprocess(paper)[0]
+    assert "John Roe" not in plain and "Works Cited" not in plain
+    assert "refuses to gloat" in plain
+    for text in (
+        quote + "\n\n" + paper,
+        paper + "\n\n" + quote,
+        paper.replace("In the final paragraph", quote + "\n\nIn the final paragraph"),
+    ):
+        view = evidence.engine_view(text)
+        assert view is not None
+        assert view.doc.words == tier1.TextDoc(plain).words
+        assert view.clean.origin[view.clean.text.index("refuses")] == text.index("refuses")

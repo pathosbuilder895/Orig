@@ -194,6 +194,22 @@ _REPORTING = re.compile(
 )
 
 
+def reporting_offset(body: str, start: int, end: int) -> int | None:
+    """Find the author's reporting verb for a removed inline quotation.
+
+    Match the source habit's three-word minimum. The edit may include the
+    introductory comma or colon, so count only words inside the marks.
+    """
+    left = max(0, start - 64)
+    match = _REPORTING.search(body[left:start])
+    if not match or "\n" in match.group():
+        return None
+    inner = body[start:end].lstrip(",: \t")
+    if not inner or inner[0] not in _QUOTE_CHARS or _words(inner[1:-1]) < 3:
+        return None
+    return left + match.start()
+
+
 def _own_line(body: str, a: int, b: int) -> bool:
     # Inspect just the adjacent whitespace even on very long single-line pastes.
     while a and body[a - 1] in " \t":

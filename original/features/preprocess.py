@@ -343,6 +343,8 @@ class CitationData:
 
     # Total prose word count (for rate normalisation)
     prose_word_count: int = 0
+    # Offsets into TextDoc.clean, never text from the quoted source.
+    quoted_frames: tuple[int, ...] = ()
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -381,7 +383,7 @@ def preprocess(text: str) -> tuple[str, CitationData]:
     citation_data = _extract_citation_data(body)
 
     # ── 3. Strip citations and block quotes from prose ────────────────────────
-    prose = _clean_prose(body)
+    prose = _clean_prose(body, citation_data)
 
     citation_data.prose_word_count = len(
         (prose.replace(_text_rules.GAP, " ") if _ff.text_v3() else prose).split()
@@ -494,7 +496,7 @@ def _separated(text: str, start: int, end: int, replacement: str) -> str:
     return replacement
 
 
-def prose_edits_v3(body: str):
+def prose_edits_v3(body: str, frames: list[int] | None = None):
     """Yield successive edit batches shared by extraction and located evidence.
 
     Offsets in each batch refer to the result of the preceding one. Keep
@@ -513,6 +515,11 @@ def prose_edits_v3(body: str):
         )
     ]
     if ops:
+        if frames is not None:
+            for a, b, _ in ops:
+                pos = _quotes.reporting_offset(body, a, b)
+                if pos is not None:
+                    frames.append(pos)
         yield ops
         body = _reflow.apply_ops(body, ops)
     for pat in skippers:
@@ -524,7 +531,27 @@ def prose_edits_v3(body: str):
             body = _reflow.apply_ops(body, ops)
 
 
-def _clean_prose(body: str) -> str:
+def _shift_frames(frames: list[int], edits) -> list[int]:
+    """Map sorted offsets through one batch of edits, dropping removed verbs."""
+    result = []
+    pending = iter(frames)
+    pos = next(pending, None)
+    delta = 0
+    for start, end, replacement in edits:
+        while pos is not None and pos < end:
+            if pos < start:
+                result.append(pos + delta)
+            pos = next(pending, None)
+        if pos is None:
+            return result
+        delta += len(replacement) - (end - start)
+    if pos is not None:
+        result.append(pos + delta)
+    result.extend(p + delta for p in pending)
+    return result
+
+
+def _clean_prose(body: str, citation_data: CitationData | None = None) -> str:
     """
     Remove citation markers and block quotes from body prose.
 
@@ -538,10 +565,31 @@ def _clean_prose(body: str) -> str:
     """
     if _ff.text_v3():
         prose = body
-        for edits in prose_edits_v3(body):
+        frames: list[int] = []
+        for edits in prose_edits_v3(body, frames):
+            if frames:
+                frames[:] = _shift_frames(frames, edits)
             prose = _reflow.apply_ops(prose, edits)
-        prose = re.sub(r" {2,}", " ", prose)
-        return re.sub(r"\s+([.,;:!?])", r"\1", prose).strip()
+        # Track only the reporting verbs through the same whitespace edits
+        # as the prose and TextDoc.clean. Never insert markers in the text.
+        for pattern, repl in ((r" {2,}", " "), (r"\s+(?=[.,;:!?])", "")):
+            if frames:
+                frames = _shift_frames(
+                    frames, ((m.start(), m.end(), repl) for m in re.finditer(pattern, prose))
+                )
+            prose = re.sub(pattern, repl, prose)
+        if frames and citation_data is not None:
+            lead = len(prose) - len(prose.lstrip())
+            frames = _shift_frames(
+                frames,
+                (
+                    (m.start(), m.end(), " ")
+                    for m in re.finditer(r"\s+", prose)
+                    if m.start() >= lead
+                ),
+            )
+            citation_data.quoted_frames = tuple(p - lead for p in frames)
+        return prose.strip()
 
     # Remove block quotes (indented) first so we don't process their content
     prose = body if _indent_is_paragraph_style(body) else _INDENT_BLOCK.sub(" ", body)

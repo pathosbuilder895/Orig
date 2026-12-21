@@ -354,6 +354,8 @@ def _noun_verb_ratio_v3(doc: TextDoc) -> float:
     verbs here, so a passive or progressive ("was being considered") does not
     add three verbs; proper names are not counted as nouns, since a paper
     about Paul and Augustine is not thereby nominal in style."""
+    if doc.spacy_doc is None:
+        return 1.0  # legacy direct-call default, masked in comparisons
     nouns, verbs = noun_verb_counts_v3(doc)
     return min(nouns / verbs, 5.0) if verbs else 3.0
 

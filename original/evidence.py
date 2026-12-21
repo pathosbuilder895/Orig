@@ -1084,10 +1084,10 @@ def engine_view(text: str) -> EngineView | None:
         m_p, re.compile(r"\s+([.,;:!?])"), lambda mt: (mt.group(1), (m_p.origin[mt.start(1)],))
     )
     prose = _strip(m)
-    expected_prose, _ = _pp.preprocess(text)
+    expected_prose, citation_data = _pp.preprocess(text)
     if prose.text != expected_prose:
         return None
-    doc = TextDoc(expected_prose)
+    doc = TextDoc(expected_prose, quoted_frames=citation_data.quoted_frames)
     c = _collapse(prose, re.compile(r"\s+"))
     c = _collapse(c, re.compile(r"\n{3,}"))
     clean = _strip(c)
@@ -1944,8 +1944,7 @@ def read_paper(text: str, code: str) -> PaperReading | None:
         return None
     view = engine_view(text)
     if view is None:
-        prose, _ = _pp.preprocess(text)
-        return PaperReading(spec.value(TextDoc(prose)), None)
+        return PaperReading(spec.value(_unmapped_doc(text)), None)
     value = spec.value(view.doc)
     sentences = _original_sentences(view)
     if sentences is None:
@@ -2490,7 +2489,7 @@ def countable_overview(
     rows = []
     views = [engine_view(submission_text)] + [engine_view(t) for _, t in baselines]
     docs = [
-        v.doc if v is not None else TextDoc(_pp.preprocess(t)[0])
+        v.doc if v is not None else _unmapped_doc(t)
         for v, t in zip(views, [submission_text] + [t for _, t in baselines], strict=True)
     ]
     for code, spec in LOCATABLE.items():
@@ -2601,7 +2600,7 @@ def _light_raw(text: str) -> tuple[dict[str, float], frozenset[str]]:
     from .features.tier16 import extract_tier16
 
     prose, citation_data = _pp.preprocess(text)
-    doc = TextDoc(prose)
+    doc = TextDoc(prose, quoted_frames=citation_data.quoted_frames)
     raw: dict[str, float] = {}
     for extract in (
         tier1.extract_tier1,
@@ -2702,9 +2701,14 @@ VOCAB_MIN_WORDS = _nothing.VOCAB_MIN_WORDS  # vocabulary_introduction_rate: 0.5 
 BREAKDOWN_CLOSING = 3
 
 
+def _unmapped_doc(text: str) -> TextDoc:
+    prose, citation_data = _pp.preprocess(text)
+    return TextDoc(prose, quoted_frames=citation_data.quoted_frames)
+
+
 def _doc_of(text: str) -> TextDoc:
     view = engine_view(text)
-    return view.doc if view is not None else TextDoc(_pp.preprocess(text)[0])
+    return view.doc if view is not None else _unmapped_doc(text)
 
 
 def _arc_quarters(doc: TextDoc) -> list[float] | None:

@@ -122,7 +122,10 @@ def _words(doc: TextDoc, _cd: CitationData) -> int:
 
 
 def _parsed_words(doc: TextDoc, _cd: CitationData) -> int:
-    return doc.word_count if doc.spacy_doc is not None else 0
+    sp = doc.spacy_doc
+    if sp is None or not any(tier5._is_word(t) for t in sp):
+        return 0
+    return doc.word_count
 
 
 def _parsed_sentences(doc: TextDoc, _cd: CitationData) -> int:
