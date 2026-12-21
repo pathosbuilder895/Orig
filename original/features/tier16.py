@@ -242,6 +242,7 @@ class CitationsV3:
 
     citations: list[Citation] = field(default_factory=list)
     paraphrase_sentences: int = 0
+    standalone_citations: int = 0
     paragraphs_counted: int = 0
     notes: int = 0
     ibid_notes: int = 0
@@ -633,7 +634,11 @@ def citations_v3(body: str, full_text: str | None = None) -> CitationsV3:
                 if e.author:
                     last_author = e.author
             res.citations.extend(events)
-            if events and not quoting:
+            # A citation on a line of its own is metadata, not a restatement.
+            # Keep the citation event for the sources panel.
+            if events and not _WORDS.search(re.sub(r"\([^()]*\)", "", sent)):
+                res.standalone_citations += len(events)
+            elif events and not quoting:
                 res.paraphrase_sentences += 1
     res.paragraphs_counted = counted + 1
     for c in res.citations:
@@ -687,7 +692,7 @@ def citation_opportunities(cd: CitationData) -> dict[str, int]:
             if v3.paragraphs_counted >= V3_MIN_DENSITY_PARAGRAPHS
             else 0
         ),
-        "paraphrase_density": n,
+        "paraphrase_density": n - v3.standalone_citations,
         "ibid_usage_rate": v3.notes,
     }
 

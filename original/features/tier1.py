@@ -75,7 +75,18 @@ class TextDoc:
             nlp = _get_nlp()
             if nlp == "unavailable":
                 return None
-            self._spacy_doc = nlp(self.clean)
+            if _ff.text_v3() and _text_rules.GAP in self.clean:
+                # The parser respects sentence boundaries set before parsing.
+                # Keep offsets identical to clean, including the separator.
+                doc = nlp.make_doc(self.clean)
+                for token in doc:
+                    if token.text == _text_rules.GAP:
+                        token.is_sent_start = True
+                        if token.i + 1 < len(doc):
+                            doc[token.i + 1].is_sent_start = True
+                self._spacy_doc = nlp(doc)
+            else:
+                self._spacy_doc = nlp(self.clean)
         return self._spacy_doc
 
 
@@ -224,16 +235,40 @@ def function_word_ratio(doc: TextDoc) -> float:
         return 0.0
     if _ff.text_v3():
         rate = _function_word_ratio_v3(doc)
-        if rate is not None:
-            return rate
+        return rate if rate is not None else 0.0  # masked if parser unavailable
     fn = sum(1 for w in doc.lower_words if w in FUNCTION_WORDS)
     return fn / doc.word_count
+
+
+def passive_spans(doc: TextDoc) -> list[tuple[int, int]]:
+    """One passive predicate per author sentence. Do not infer voice from spelling."""
+    parsed = doc.spacy_doc
+    if parsed is None:
+        return []
+    hits = []
+    cursor = 0
+    for sent in doc.sentences:
+        start = doc.clean.find(sent, cursor)
+        if start < 0:
+            continue
+        cursor = start + len(sent)
+        if _text_rules.GAP in sent:
+            continue
+        span = parsed.char_span(start, cursor, alignment_mode="contract")
+        for t in span or ():
+            if t.dep_ in {"auxpass", "aux:pass"} and t.head.pos_ == "VERB":
+                if start <= t.idx < t.head.idx < cursor:
+                    hits.append((t.idx, t.head.idx + len(t.head.text)))
+                    break
+    return hits
 
 
 def passive_voice_ratio(doc: TextDoc) -> float:
     """Passive constructions / sentence count (approximated by regex)."""
     if not doc.sentence_count:
         return 0.0
+    if _ff.text_v3():
+        return len(passive_spans(doc)) / doc.sentence_count
     count = 0
     for pattern in PASSIVE_PATTERNS:
         count += len(re.findall(pattern, doc.clean, re.IGNORECASE))

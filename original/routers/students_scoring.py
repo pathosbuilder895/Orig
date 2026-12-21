@@ -249,6 +249,23 @@ def _score_submission(student_id: str, req: ScoreSubmissionRequest, force: bool,
     # papers carry their own stored choices (part_overrides.text_of); a choice
     # applies only to the splitter's measurement with both switches on.
     _text = _po.chosen(req.text, _choice)
+    _n_tokens = len(req.text.split())
+    if _ff.is_text_v3(plan.used):
+        # Match the denominator used by the FS3 extractors, including a
+        # teacher's local exclusions. A long quotation cannot supply support.
+        from ..features.preprocess import preprocess
+        from ..features.tier1 import TextDoc
+
+        body = TextDoc(preprocess(_text)[0])
+        _n_tokens = body.word_count
+        if not _n_tokens or not body.sentence_count:
+            raise HTTPException(
+                status_code=422,
+                detail={
+                    "code": "insufficient_prose",
+                    "message": "Not enough body prose to compare. Check the excluded passages.",
+                },
+            )
 
     # Results are recomputed on every request. Keep the legacy `force` query
     # parameter for client compatibility; there is no persisted result cache.
@@ -296,10 +313,6 @@ def _score_submission(student_id: str, req: ScoreSubmissionRequest, force: bool,
         adaptive_weights = None
 
     manifest_dict = manifest.to_dict() if manifest is not None else None
-    # n_tokens: thread the actual word count into the scorer so the Gaussian
-    # wave packet attenuation in encode_amplitudes is proportional to the
-    # real submission length, not a fixed default.
-    _n_tokens = len(req.text.split())
 
     # ── Shared all_states() lookup (I3, 2026-08 fix pass) ─────────────────────
     # store.all_states() does a full-table select and JSON-deserializes every
@@ -492,7 +505,12 @@ def _score_submission(student_id: str, req: ScoreSubmissionRequest, force: bool,
             from ..features.opportunity import unmeasured_mask
 
             _unmeasured_mask = unmeasured_mask(_text)
-        except Exception:
+        except Exception as exc:
+            if _ff.is_text_v3(plan.used):
+                raise HTTPException(
+                    status_code=503,
+                    detail="Comparison unavailable because habit eligibility could not be checked.",
+                ) from exc
             logging.getLogger(__name__).exception("opportunity mask failed: scored without it")
 
     # ── Block-quote transition guard (features/block_quotes.py) ───────────────
@@ -521,7 +539,7 @@ def _score_submission(student_id: str, req: ScoreSubmissionRequest, force: bool,
     # papers are (feature_vector on plain text). A failure here leaves the
     # state None, which score() treats exactly as flag-off.
     # The paper's length here is its BODY, counted as past papers are cut
-    # (body_word_count); _n_tokens stays the raw count everywhere else.
+    # (body_word_count). Only FS3 uses eligible prose for _n_tokens.
     _length_state = None
     _body_words = 0
     if _scoring_config_env.length_matched_baseline != "off":

@@ -383,7 +383,9 @@ def preprocess(text: str) -> tuple[str, CitationData]:
     # ── 3. Strip citations and block quotes from prose ────────────────────────
     prose = _clean_prose(body)
 
-    citation_data.prose_word_count = len(prose.split())
+    citation_data.prose_word_count = len(
+        (prose.replace(_text_rules.GAP, " ") if _ff.text_v3() else prose).split()
+    )
     if _ff.text_v3():
         # FEATURE_SET=3: tier16's citation rules read the body (before in-text
         # citations are stripped) and the whole text (notes, list of sources).
@@ -474,6 +476,54 @@ def _extract_citation_data(body: str) -> CitationData:
     return cd
 
 
+def _separated(text: str, start: int, end: int, replacement: str) -> str:
+    """A removed inline span must not turn its neighbors into a phrase."""
+    if replacement.strip():
+        return replacement
+    while start > 0 and text[start - 1] in " \t":
+        start -= 1
+    while end < len(text) and text[end] in " \t":
+        end += 1
+    if (
+        start
+        and end < len(text)
+        and text[start - 1] not in "\n.,;:!?"
+        and text[end] not in "\n.,;:!?"
+    ):
+        return " " + _text_rules.GAP + " "
+    return replacement
+
+
+def prose_edits_v3(body: str):
+    """Yield successive edit batches shared by extraction and located evidence.
+
+    Offsets in each batch refer to the result of the preceding one. Keep
+    citations in CitationData, which is built before these edits.
+    """
+    if not _indent_is_paragraph_style(body):
+        ops = [(m.start(), m.end(), " ") for m in _INDENT_BLOCK.finditer(body)]
+        if ops:
+            yield ops
+            body = _reflow.apply_ops(body, ops)
+    skippers = (_PAREN_CITATION, _SCRIPTURE_PAREN, _footnote_re())
+    ops = [
+        (a, b, _separated(body, a, b, repl))
+        for a, b, repl in _quotes.quote_ops(
+            body, skippers, fs3=True, strip=_ff.quote_strip_enabled()
+        )
+    ]
+    if ops:
+        yield ops
+        body = _reflow.apply_ops(body, ops)
+    for pat in skippers:
+        ops = [
+            (a, b, _separated(body, a, b, "")) for a, b in (m.span() for m in pat.finditer(body))
+        ]
+        if ops:
+            yield ops
+            body = _reflow.apply_ops(body, ops)
+
+
 def _clean_prose(body: str) -> str:
     """
     Remove citation markers and block quotes from body prose.
@@ -486,6 +536,13 @@ def _clean_prose(body: str) -> str:
     - With QUOTE_STRIP_ENABLED on, every double-quoted quotation of 8 words
       or more (``features.quotes``)
     """
+    if _ff.text_v3():
+        prose = body
+        for edits in prose_edits_v3(body):
+            prose = _reflow.apply_ops(prose, edits)
+        prose = re.sub(r" {2,}", " ", prose)
+        return re.sub(r"\s+([.,;:!?])", r"\1", prose).strip()
+
     # Remove block quotes (indented) first so we don't process their content
     prose = body if _indent_is_paragraph_style(body) else _INDENT_BLOCK.sub(" ", body)
 

@@ -1007,6 +1007,10 @@ def _link_v3(text: str, a: int, b: int, phrase: str, toks, purpose: str) -> bool
         m = _WORD.match(text, len(text) - len(text[b:].lstrip()))
         nxt_tok = toks.get(m.start()) if m else None
 
+    if p == "on the other hand":
+        # A literal place ("a ring on the other hand") is not a connective.
+        # Permit a clause boundary or a parenthetical contrast.
+        return bool(start or pause or (nch == "," and prv in {"but", "and", "yet"}))
     if p == "so":
         if nxt in {"on", "forth"} or prv in {"or", "in", "do", "did", "does", "done"}:
             return False
@@ -1253,6 +1257,16 @@ def _link_v3(text: str, a: int, b: int, phrase: str, toks, purpose: str) -> bool
         return False
 
     if p == "however":
+        if (
+            not start
+            and not pause
+            and re.match(
+                r"\s+(?:you|we|they|he|she|i)\s+(?:like|want|wish|prefer|choose|please)\w*\b",
+                text[b : b + 55],
+                re.I,
+            )
+        ):
+            return False  # manner free relative, e.g. "arrange it however you like"
         if nch in {",", ".", ";", ":", "!", "?", ""}:
             return True
         if nxt in _DEGREE_AFTER:

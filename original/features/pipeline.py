@@ -121,7 +121,13 @@ _CATASTROPHE_MIN_PARAGRAPHS = 3
 
 def paragraph_left_open_v3(last_sentence: str) -> bool:
     s = last_sentence.strip()
-    return bool(_OPEN_END.search(s) or _CONTRAST_OPENER.search(s))
+    if _OPEN_END.search(s):
+        return True
+    # Still water, still life, yet another, however hard/long ... are
+    # unreliable as contrast openers without a separating comma.
+    if re.match(r"^(?:still|however)\s+|^yet\s+(?:another|more|again)\b", s, re.I):
+        return False
+    return bool(_CONTRAST_OPENER.search(s))
 
 
 def _catastrophe_index_v3(doc: TextDoc) -> float:
