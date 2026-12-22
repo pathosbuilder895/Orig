@@ -94,7 +94,7 @@ async function bootInExam(page, { minWords = 12 } = {}) {
       blockWeb: true,
       blockCopy: true,
       spellChk: false,
-      aiDetect: true, // writing consistency is off by default; this flow scores
+      aiDetect: true, // writing consistency is off by default; the seal must not score even with it on
       id: 'e2e-exam-1',
     }
   }, [TEST_STUDENT_ID, TEST_STUDENT_NAME, minWords, proctorToken, sessionToken])
@@ -240,10 +240,9 @@ test.describe('Bluebook exam lockdown — full flow', () => {
       'a record built by patience is one a student can stand on.'
     await page.keyboard.type(longProse, { delay: 1 })
 
-    // Compare-only seal (plan Phase 7): sealing never adds a baseline
-    // sample; only a professor's approval does. The sitting holds Original,
-    // so the seal must still run its comparison: record the score calls too,
-    // so this test cannot pass merely because Original was never reached.
+    // Sealing never adds a baseline sample (only a professor's approval does)
+    // and never asks Original for a score, even in a sitting that holds
+    // Original with writing consistency on: a teacher compares it later.
     const baselineWrites = []
     const scoreCalls = []
     page.on('request', r => {
@@ -266,7 +265,7 @@ test.describe('Bluebook exam lockdown — full flow', () => {
     await expect(page.getByText('✓ Delivered to your teacher'))
       .toBeVisible({ timeout: 5_000 })
 
-    expect(scoreCalls.length).toBeGreaterThan(0)
+    expect(scoreCalls).toEqual([])
     expect(baselineWrites).toEqual([])
   })
 

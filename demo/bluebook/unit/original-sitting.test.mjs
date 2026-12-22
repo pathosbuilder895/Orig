@@ -70,7 +70,6 @@ test('Begin writes the displayed decision when the draft has none', () => {
   const d = read();
   assert.equal(d.seal.withOriginal, false);
   assert.equal(d.seal.uuid, null);
-  assert.equal(d.seal.baselineData, null);
   assert.deepEqual(d.answers, ['']);
   assert.equal(d.content, '');
   assert.deepEqual(d.warnings, []);
