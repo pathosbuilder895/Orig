@@ -35,8 +35,9 @@ from ._shared import (
     drift_gate_advisory,
     min_baseline_samples,
 )
+from .baseline_records import Removed, after_removal, read_kappas, remove_in_place, take_out
 from .baseline_records import hashes_from_samples as _hashes_from_samples
-from .baseline_records import take_out
+from .near_copy_gate import Choice, NearCopyGate, NearCopyRefused
 
 router = APIRouter()
 
@@ -139,6 +140,15 @@ def _check_drift(state, sample):
         return None
 
 
+def _replaced_by(request: Request | None) -> dict:
+    principal = getattr(getattr(request, "state", None), "principal", None)
+    return {
+        "actor": getattr(principal, "user_id", "") or "",
+        "result": "removed",
+        "details": {"replaced_by_near_copy": True},
+    }
+
+
 def drift_stands_out(result) -> bool:
     """Whether the drift check said anything but accept."""
     return result is not None and result.recommendation != "accept"
@@ -222,6 +232,16 @@ def remove_baseline_sample(
 
 @router.post("/students/{student_id}/baseline")
 def add_baseline(student_id: str, req: AddSampleRequest, request: Request = None):
+    """Add one paper to a student's baseline. 409 with ``near_copy`` when it is
+    almost a paper already on file (``near_copy_gate``)."""
+    try:
+        return add_paper(student_id, req, request)
+    except NearCopyRefused as exc:
+        return exc.response()
+
+
+def add_paper(student_id: str, req: AddSampleRequest, request: Request | None = None) -> dict:
+    """:func:`add_baseline` for other routes: raises ``NearCopyRefused``."""
     if req.provenance not in AUTH_WEIGHTS:
         raise HTTPException(
             status_code=422, detail=f"provenance must be one of: {list(AUTH_WEIGHTS)}"
@@ -255,6 +275,12 @@ def add_baseline(student_id: str, req: AddSampleRequest, request: Request = None
 
     if already_on_file(state):
         return skipped(state)
+    gate = NearCopyGate(
+        teacher=request is None or _caller_is_trusted(request),
+        choice=req.near_copy,
+        replace=req.replace_text_sha256,
+    )
+    known_kappas = read_kappas(state) if gate.check(req.text, state) else {}
 
     # Everything slow (measuring, the tension arc) happens here, before the
     # record is locked; ``admit`` below only decides and appends.
@@ -314,12 +340,14 @@ def add_baseline(student_id: str, req: AddSampleRequest, request: Request = None
     drift_result = None
     outcome = "added"
     sample_index = 0
+    replaced = Removed()
 
     def admit(current):
-        nonlocal drift_result, outcome, sample_index
+        nonlocal drift_result, outcome, sample_index, replaced
         if already_on_file(current):
             outcome = "duplicate"
             return False
+        to_replace = gate.check(req.text, current)
         # ── Phase 8: drift gate before adding to baseline ─────────────────────
         # Best-effort: a failure is logged and the sample is admitted as before
         # (Phase 1 behaviour).
@@ -329,6 +357,7 @@ def add_baseline(student_id: str, req: AddSampleRequest, request: Request = None
             # the counter, which is saved so the workflow is sticky.
             outcome = "held"
             return True
+        replaced = remove_in_place(current, to_replace, known_kappas)
         current.add_sample(sample)
         sample_index = current.sample_count - 1
         _note_kappa(current, kappa)
@@ -357,6 +386,8 @@ def add_baseline(student_id: str, req: AddSampleRequest, request: Request = None
         status_code = 202 if drift_result.recommendation == "flag_for_review" else 409
         raise HTTPException(status_code=status_code, detail=body.model_dump())
 
+    if replaced.count:
+        after_removal(state, replaced, action="baseline_sample_remove", **_replaced_by(request))
     _sync_rule_d(student_id)
 
     # Audit log — record the baseline addition
@@ -398,6 +429,8 @@ def add_baseline(student_id: str, req: AddSampleRequest, request: Request = None
         "purity": state.purity,
         "words": word_count(req.text),
     }
+    if replaced.count:
+        response["replaced"] = replaced.count
     # Signal to the caller when a requested high-trust provenance was downgraded
     # for lack of staff/attestation, so a UI can explain it rather than silently
     # showing a weaker sample than asked for.
@@ -578,6 +611,8 @@ def upload_baseline_batch(
     provenance: str = Form("verified"),
     assignment: str = Form(""),
     submitted_at: str = Form(""),
+    near_copy: Choice | None = Form(None),
+    replace_text_sha256: list[str] = Form([]),
     request: Request = None,
 ):
     """
@@ -597,7 +632,15 @@ def upload_baseline_batch(
     downgrade; ``provenance_counts`` counts admitted files per provenance,
     since a batch under one attestation admits only its first file as
     proctored.
+
+    A file that is almost a paper already on file, or almost another file of
+    the batch, is left out and listed in ``near_copies``. A teacher answers for
+    one file at a time by sending that file again with ``near_copy``.
     """
+    if near_copy and len(files) != 1:
+        raise HTTPException(
+            status_code=422, detail="Choose what to do about a similar paper one file at a time."
+        )
     if provenance not in AUTH_WEIGHTS:
         raise HTTPException(
             status_code=422, detail=f"provenance must be one of: {list(AUTH_WEIGHTS)}"
@@ -630,6 +673,13 @@ def upload_baseline_batch(
     # Files read and measured, waiting for the one save at the end:
     # (filename, text hash, sample, tension-arc κ).
     ready: list[tuple[str, str, BaselineSample, float]] = []
+    gate = NearCopyGate(
+        teacher=request is None or _caller_is_trusted(request),
+        choice=near_copy,
+        replace=replace_text_sha256,
+    )
+    near_copies: list[dict] = []
+    known_kappas: dict[str, float] = {}
 
     for upload in files:
         filename = upload.filename or "unknown"
@@ -660,6 +710,13 @@ def upload_baseline_batch(
         text_hash = text_digest(text)
         if text_hash in seen_hashes:
             skipped_duplicates += 1
+            continue
+
+        try:
+            if gate.check(text, state):
+                known_kappas = read_kappas(state)
+        except NearCopyRefused as exc:
+            near_copies.append(exc.row(filename=filename))
             continue
 
         # ── Feature extraction & store ────────────────────────────────────────
@@ -717,13 +774,19 @@ def upload_baseline_batch(
     # Per admitted file: an attestation authorizes one proctored file, so a
     # batch can mix provenances and one batch-level value cannot describe it.
     provenance_counts: Counter[str] = Counter()
+    replaced = Removed()
 
     def admit_all(current):
-        nonlocal imported, arrived_meanwhile
+        nonlocal imported, arrived_meanwhile, replaced
         on_file = _hashes_from_samples(current.samples)
         for filename, text_hash, sample, kappa in ready:
             if text_hash in on_file:
                 arrived_meanwhile += 1
+                continue
+            try:
+                to_replace = gate.check(sample.text, current)
+            except NearCopyRefused as exc:
+                near_copies.append(exc.row(filename=filename))
                 continue
             # ── Phase 8: per-file drift gate (best-effort) ────────────────────
             # Batch ingestion does NOT 202/409 on drift: that would block the
@@ -735,6 +798,8 @@ def upload_baseline_batch(
             if needs_attestation and (imported or not consumed_jti):
                 sample.provenance = "unverified"
                 sample.auth_weight = AUTH_WEIGHTS["unverified"]
+            if to_replace:  # one file only, see above
+                replaced = remove_in_place(current, to_replace, known_kappas)
             current.add_sample(sample)
             added.append(
                 {
@@ -763,6 +828,8 @@ def upload_baseline_batch(
             raise
         if consumed_jti and not imported:
             consumed_attestations.release(consumed_jti)
+        if replaced.count:
+            after_removal(state, replaced, action="baseline_sample_remove", **_replaced_by(request))
         skipped_duplicates += arrived_meanwhile
         if provenance_counts["unverified"] and provenance != "unverified":
             provenance = "unverified"
@@ -781,6 +848,7 @@ def upload_baseline_batch(
             "provenance_counts": dict(provenance_counts),
             "skipped_duplicates": skipped_duplicates,
             "drift_holds": len(drift_holds),
+            "near_copies": len(near_copies),
             "sample_count_after": state.sample_count,
             **(
                 {"requested_provenance": requested_provenance, "provenance_downgraded": True}
@@ -796,6 +864,7 @@ def upload_baseline_batch(
         "errors": errors,
         "drift_holds": drift_holds,
         "drift_notes": drift_notes,
+        "near_copies": near_copies,
         "added": added,
         "provenance": provenance,
         "provenance_counts": dict(provenance_counts),

@@ -18,7 +18,8 @@ Only a student's own self-upload that no teacher approved is left out: an
 ``unverified`` sample that is neither of the two approvals above. The
 sample's provenance and weight are untouched: this decides the floor and the
 readiness wording only, never which samples enter the baseline or how much
-they weigh (``AUTH_WEIGHTS``).
+they weigh (``AUTH_WEIGHTS``). Copies of one paper count once
+(:func:`near_copy_groups`).
 
 How each sample got in is not stored, so :func:`sample_sources` derives it at
 read time from the audit rows the take-home approve/undo routes write and
@@ -38,8 +39,18 @@ from collections.abc import Sequence
 from . import principal as principal_mod
 from .baseline_integrity import APPROVED_SOURCES, count_approved
 from .constants import TRUSTED_PROVENANCE
+from .near_copies import SAME_PAPER, shared_share, word_runs
+from .upload_utils import text_digest
 
 log = logging.getLogger(__name__)
+
+# In ``gate_sources`` only: a further copy of a paper already counted.
+NEAR_COPY = "near_copy"
+
+
+# Groups already worked out, by the papers' hashes only (never their text).
+_GROUPS: dict[tuple[str, ...], tuple[tuple[int, ...], ...]] = {}
+_MAX_GROUPS = 256
 
 __all__ = [
     "APPROVED_SOURCES",
@@ -47,6 +58,7 @@ __all__ = [
     "approved_submission_ids",
     "count_approved",
     "gate_sources",
+    "near_copy_groups",
     "sample_sources",
 ]
 
@@ -241,14 +253,62 @@ def sample_sources(student_id: str, samples: Sequence) -> list[str]:
     return out
 
 
+def _group(texts: list[str]) -> tuple[tuple[int, ...], ...]:
+    runs = [word_runs(t) for t in texts]
+    group = list(range(len(runs)))
+    for i in range(len(runs)):
+        for j in range(i):
+            if group[i] != group[j] and shared_share(runs[i], runs[j]) >= SAME_PAPER:
+                old, new = max(group[i], group[j]), min(group[i], group[j])
+                group = [new if g == old else g for g in group]
+    members: dict[int, list[int]] = {}
+    for i, g in enumerate(group):
+        members.setdefault(g, []).append(i)
+    return tuple(tuple(m) for m in members.values() if len(m) > 1)
+
+
+def near_copy_groups(samples: Sequence) -> list[list[int]]:
+    """Positions of past papers that are copies of one another (half or more of
+    their three-word runs shared, ``original/near_copies.py``), one list per
+    paper that is there more than once. Remembered by the papers' hashes, since
+    one request asks several times."""
+    texts = [getattr(s, "text", "") or "" for s in samples]
+    if len(texts) < 2:
+        return []
+    key = tuple(text_digest(t) for t in texts)
+    found = _GROUPS.get(key)
+    if found is None:
+        found = _group(texts)
+        if len(_GROUPS) >= _MAX_GROUPS:
+            _GROUPS.clear()
+        _GROUPS[key] = found
+    return [list(g) for g in found]
+
+
 def gate_sources(student_id: str, samples: Sequence) -> list[str] | None:
     """:func:`sample_sources` for a gate, or ``None`` when the lookup failed.
 
     ``None`` makes :func:`count_approved` count no ``unverified`` sample,
     the part of rule B that needs no record: a failed read can only make the
-    count smaller, never let a self-upload through."""
+    count smaller, never let a self-upload through.
+
+    A further copy of a paper already counted is ``near_copy`` here, which is
+    in no list of approved sources; :func:`sample_sources`, the wording for the
+    teacher's list, still says how each copy got in."""
     try:
-        return sample_sources(student_id, samples)
+        sources = sample_sources(student_id, samples)
+        # Copies of one paper count once: its first approved copy stands for
+        # the group, the others are left out of the count (R1).
+        for group in near_copy_groups(samples):
+            approved = [
+                i
+                for i in group
+                if sources[i] in APPROVED_SOURCES
+                and (getattr(samples[i], "auth_weight", 0) or 0) > 0
+            ]
+            for i in approved[1:]:
+                sources[i] = NEAR_COPY
+        return sources
     except Exception:
         log.exception("approved-paper lookup failed; counting no unverified sample")
         return None

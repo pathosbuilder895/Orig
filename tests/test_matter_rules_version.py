@@ -34,6 +34,7 @@ from original.features import feature_flags as ff
 from original.features import matter
 from original.features import part_overrides as po
 from original.quantum.state import BaselineSample, StudentState
+from tests.different_papers import copies_allowed
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "tests" / "fixtures" / "paper_matter"
@@ -41,6 +42,13 @@ MLA = (FIXTURES / "mla_docx.txt").read_text(encoding="utf-8")
 FIRST = MLA.index("Wendell Berry writes")
 SECOND = MLA.index("Critics have often")
 PAST = [(FIXTURES / f"{n}.txt").read_text(encoding="utf-8") for n in ("mla_docx", "apa")]
+
+
+@pytest.fixture(autouse=True)
+def _copies_allowed():
+    """The fixture files are one essay in several layouts; one copy per paper is tested elsewhere."""
+    with copies_allowed():
+        yield
 
 
 def _bf():

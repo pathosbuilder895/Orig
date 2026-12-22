@@ -29,6 +29,7 @@ from original.quantum.null_pool import (
     fit_impostor_gaussian,
 )
 from original.quantum.state import BaselineSample, StudentState
+from tests.different_papers import copies_allowed
 
 app = run.load_legacy_demo_app()
 client = TestClient(app)
@@ -56,6 +57,13 @@ VARIANTS = [
     " Consequently, pastors must teach with clarity, humility, and courage.",
     " Indeed, the history of doctrine bears witness to this same pattern.",
 ]
+
+
+@pytest.fixture(autouse=True, scope="module")
+def _copies_allowed():
+    """One base text plus a line, on purpose; one copy per paper is tested elsewhere."""
+    with copies_allowed():
+        yield
 
 
 def _auth(token: str):

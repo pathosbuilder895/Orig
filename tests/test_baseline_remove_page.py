@@ -25,14 +25,17 @@ DIFFERENT = (
 )
 
 _ROUTES = r"""
+  if (path === '/bluebook/past-papers' && sc.shared) return [200, { papers: [{ paper_id: 'p1', student_id: 's1', title: 'Shared', text: WORDS, word_count: 80, status: 'pending', created_at: '2026-01-02' }] }];
+  if (path === '/bluebook/past-papers/p1/approve') return answers.length ? answers.shift() : [200, { paper_id: 'p1', status: 'approved' }];
   if (path === '/students/s1/samples/1' && method === 'DELETE') {
     if (sc.refuse) return [sc.refuse, { detail: sc.detail }];
     papers = papers.filter((p) => p.text_sha256 !== 'b'.repeat(64));
     return [200, { removed: 1, message: 'Removed. Earlier readings used this paper.' }];
   }
-  if (method === 'POST' && path === '/students/s1/baseline/upload-batch') return [200, sc.batch];
+  if (method === 'POST' && path === '/students/s1/baseline/upload-batch') return answers.length ? answers.shift() : [200, sc.batch];
   return [404, {}];
 }
+const answers = sc.answers || [];
 let papers = ['Bees', '<b>Rivers</b>', 'Pears'].map((t, i) => ({ index: i, assignment: t, provenance: 'verified', submitted_at: '2026-01-01', auth_weight: 1, text_sha256: 'abc'[i].repeat(64) }));
 """
 
@@ -46,6 +49,17 @@ _MAIN = r"""
   };
   for (let i = 0; i < 300 && !list.innerHTML.includes('data-remove='); i++) await sleep(10);
   for (let i = 0; i < 300 && !el('sealed-list').innerHTML.includes('data-act="approve"'); i++) await sleep(10);
+  const near = async (word) => {
+    const btn = made.filter((b) => b.attrs['data-near'] === word).pop();
+    for (const fn of btn.handlers.click) fn();
+    await sleep(300);
+  };
+  // The button of a drawn list: the exams and the shared papers.
+  const tap = async (box, attr, act, id) => {
+    const btn = { disabled: false, getAttribute: (k) => ({ [attr]: act, 'data-id': id })[k] };
+    for (const fn of el(box).handlers.click || []) fn({ target: { closest: () => btn } });
+    await sleep(300);
+  };
   const out = { first: list.innerHTML, readiness: driftText() };
   if (sc.batch) {
     el('file-in').handlers.change[0]({ target: { files: [{ name: 'a.txt' }, { name: 'b.txt' }], value: '' } });
@@ -57,6 +71,17 @@ _MAIN = r"""
     click('paste-go');
     await sleep(400);
     out.lines = addMsg.lines;
+  } else if (sc.exam) {
+    await tap('sealed-list', 'data-act', 'approve', 'x1');
+    out.asked = el('sealed-list').innerHTML;
+    await tap('sealed-list', 'data-act', 'near-' + sc.exam, 'x1');
+    out.after = el('sealed-list').innerHTML;
+  } else if (sc.shared) {
+    await sleep(100);
+    await tap('shared-list', 'data-sact', 'approve', 'p1');
+    out.asked = el('shared-list').innerHTML;
+    await tap('shared-list', 'data-sact', 'near-' + sc.shared, 'p1');
+    out.after = el('shared-list').innerHTML;
   } else {
     await press({ 'data-remove': 'b'.repeat(64) });
     out.asked = list.innerHTML;
@@ -67,10 +92,28 @@ _MAIN = r"""
     out.message = el('from-msg').textContent;
     out.kind = el('from-msg').className;
   }
+  if (sc.press) {
+    out.buttons = made.filter((b) => b.attrs['data-near']).map((b) => b.textContent);
+    await near(sc.press);
+    out.lines = addMsg.lines;
+  }
+  out.note = [el('copy-note').hidden, el('copy-note').textContent];
+  out.minimum = el('s-min-sub').textContent;
+  out.bodies = bodies;
   out.sent = sent;
   process.stdout.write(JSON.stringify(out));
   process.exit(0);
 })();
+"""
+
+
+# Keeps what was put in it, and reads as a real FormData to live.js.
+_FORM = r"""
+globalThis.FormData = class {
+  sent = [];
+  append(k, v) { this.sent.push([k, (v && v.name) || v]); }
+  get [Symbol.toStringTag]() { return 'FormData'; }
+};
 """
 
 
@@ -101,7 +144,27 @@ def _run(**scenario) -> dict:
         "  calls.push(method",
         "  sent.push(method + ' ' + href.replace(/^https?:..[^/]+/, ''));\n  calls.push(method",
     )
-    swap("const calls = [];", "const calls = [];\nconst sent = [];")
+    swap(
+        "const calls = [];",
+        "const calls = [];\nconst sent = [];\nconst bodies = [];\nconst made = [];",
+    )
+    swap(
+        "createElement() { return makeEl(); }",
+        "createElement() { const e = makeEl(); made.push(e); return e; }",
+    )
+    swap(
+        "  const [status, body] = route(",
+        "  if (init && init.body) bodies.push(init.body);\n  const [status, body] = route(",
+    )
+    # The first answer of an add (or an exam's approval) comes from the scenario.
+    for old in (
+        "{ sample += 1; wrote = true; return",
+        "/x1/baseline') { sample += 1; return",
+    ):
+        swap(
+            old, old.replace("{ sample", "{ if (answers.length) return answers.shift(); sample", 1)
+        )
+    swap("samples }];", "samples, near_copy_groups: sc.groups }];")
     swap(
         "querySelectorAll() { return []; }, addEventListener() {},\n};",
         "querySelectorAll(q) { return q === '[data-drift]' ? [exam, add] : []; }, addEventListener() {},\n};\n"
@@ -113,7 +176,7 @@ def _run(**scenario) -> dict:
         [
             shutil.which("node"),
             "-e",
-            "globalThis.FormData = class { append() {} };\n" + head + _MAIN,
+            _FORM + head + _MAIN,
         ],
         input=json.dumps(
             {
@@ -219,3 +282,108 @@ def test_the_page_promises_only_what_the_check_can_do():
     # DRIFT_GATE=hold really holds a paper back, so its own sentence stays.
     assert _run(keep=True, gate="hold")["readiness"] == ["held", "held"]
     assert "Original says so" not in _baseline_page()
+
+
+# ── A paper almost the same as one on file (R1) ──────────────────────────────
+
+SAME = "This looks like a paper already on file (<i>Bees</i>). It was not added."
+ASK = "Part of this paper matches a paper already on file (Bees). It was not added."
+
+
+def _near(band, share=0.82, papers=1):
+    return {
+        "band": band,
+        "papers": [
+            {"title": "Bees", "date": "", "share": share, "text_sha256": "abc"[i] * 64}
+            for i in range(papers)
+        ],
+        "choices": ["keep", "replace" if band == "same" else "add"],
+    }
+
+
+@needs_node
+@pytest.mark.parametrize(
+    "band,papers,buttons,choice",
+    [
+        (
+            "same",
+            1,
+            ["Replace it with this one", "Keep the one on file"],
+            {"near_copy": "replace", "replace_text_sha256": ["a" * 64]},
+        ),
+        (
+            "same",
+            2,
+            ["Replace them with this one", "Keep the one on file"],
+            {"near_copy": "replace", "replace_text_sha256": ["a" * 64, "b" * 64]},
+        ),
+        ("ask", 1, ["Add it anyway", "Do not add it"], {"near_copy": "add"}),
+    ],
+)
+def test_a_pasted_near_copy_waits_for_the_teachers_answer(band, papers, buttons, choice):
+    said = SAME if band == "same" else ASK
+    answers = [[409, {"detail": said, "near_copy": _near(band, papers=papers)}]]
+    out = _run(paste=True, answers=answers, press="yes")
+    assert out["buttons"] == buttons
+    first, second = map(json.loads, out["bodies"])
+    assert "near_copy" not in first
+    assert {k: second[k] for k in choice} == choice and second["text"] == first["text"]
+    assert out["lines"][0].startswith("Added as sample")
+
+    kept = _run(paste=True, answers=answers, press="no")
+    assert len(kept["bodies"]) == 1 and kept["lines"] == ["Nothing was changed."]
+    waiting = _run(paste=True, answers=answers)
+    assert waiting["lines"] == [said + " About 82% the same."]
+
+
+@needs_node
+def test_a_near_copy_among_files_is_sent_again_alone_with_the_answer():
+    empty = {
+        "skipped_duplicates": 0,
+        "errors": [],
+        "drift_holds": [],
+        "added": [],
+        "drift_notes": [],
+    }
+    row = {"filename": "b.txt", "message": ASK, **_near("ask", 0.41)}
+    first = {**empty, "imported": 1, "near_copies": [row], "provenance": "verified"}
+    last = {**empty, "imported": 1, "near_copies": [], "provenance": "verified"}
+    out = _run(batch=last, answers=[[200, first]])
+    assert "left out 1 almost the same as a paper on file" in out["lines"][0]
+    assert f"b.txt: {ASK} About 41% the same." in out["lines"]
+    out = _run(batch=last, answers=[[200, first]], press="yes")
+    one, two = (body["sent"] for body in out["bodies"])
+    assert [v for k, v in one if k == "files"] == ["a.txt", "b.txt"]
+    assert [v for k, v in two if k == "files"] == ["b.txt"] and ["near_copy", "add"] in two
+
+
+@needs_node
+@pytest.mark.parametrize("where", ["exam", "shared"])
+def test_an_exam_or_shared_paper_that_is_a_near_copy_asks_too(where):
+    near = {"detail": SAME, "near_copy": _near("same")}
+    answer = [200, {"status": "near_copy", **near}] if where == "exam" else [409, near]
+    out = _run(**{where: "yes"}, answers=[answer])
+    assert "Replace it with this one" in out["asked"] and "Keep the one on file" in out["asked"]
+    assert "About 82% the same." in out["asked"] and "<i>Bees" not in out["asked"]
+    path = "submissions/x1/baseline" if where == "exam" else "past-papers/p1/approve"
+    posts = [c for c in out["sent"] if c.startswith("POST")]
+    assert posts == [
+        f"POST /bluebook/{path}",
+        f"POST /bluebook/{path}?near_copy=replace&replace_text_sha256=" + "a" * 64,
+    ]
+    kept = _run(**{where: "no"}, answers=[answer])
+    assert len([c for c in kept["sent"] if c.startswith("POST")]) == 1
+    assert "Nothing was changed." in kept["after"] and "near-yes" not in kept["after"]
+
+
+@needs_node
+def test_copies_on_file_are_named_and_count_once_toward_the_minimum():
+    out = _run(keep=True, groups=[[0, 2]])
+    assert out["note"] == [
+        False,
+        "Two of these papers are almost the same, so they count as one: Bees, Pears. "
+        "Remove the ones you do not need.",
+    ]
+    plain = _run(keep=True)
+    assert out["minimum"].startswith("4 of 3 papers") and plain["minimum"].startswith("5 of")
+    assert plain["note"] == [True, ""]

@@ -95,6 +95,17 @@ class AddSampleRequest(BaseModel):
         description="Bluebook seal id: when present, an identical text already in the "
         "profile is skipped instead of re-ingested (retried-seal replay guard).",
     )
+    near_copy: Literal["add", "replace"] | None = Field(
+        None,
+        description="A teacher's answer after a 409 that named a similar paper on file: "
+        "'add' keeps both (only when they share under half), 'replace' takes out the "
+        "papers in replace_text_sha256 and adds this one. Ignored from a student.",
+    )
+    replace_text_sha256: list[str] = Field(
+        default_factory=list,
+        max_length=64,
+        description="With near_copy 'replace': the hash of every paper the 409 named.",
+    )
 
     @model_validator(mode="after")
     def _no_keystroke_data(self):
@@ -1556,6 +1567,11 @@ class StudentStateResponse(BaseModel):
     trajectory_confidence: float
     baseline_vector: dict[str, float]
     samples: list[SampleSummary]
+    near_copy_groups: list[list[int]] = Field(
+        default_factory=list,
+        description="Positions of papers that are copies of one another and so count as "
+        "one toward the minimum. Staff only; empty for a student.",
+    )
 
 
 class BaselineWordStats(BaseModel):

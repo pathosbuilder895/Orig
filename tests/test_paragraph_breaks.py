@@ -18,6 +18,7 @@ from original.features import part_overrides, pdf_reflow
 from original.features import preprocess as pp
 from original.features.pipeline import feature_vector
 from original.quantum import length_match
+from tests.different_papers import copies_allowed
 
 PARAS = [
     "The question of how a community remembers its founders is never only a question "
@@ -39,6 +40,13 @@ PARAS = [
     "tells the story of the pasture in two careful sentences, and most people who cross the "
     "square on their way to the market never stop to read it at all.",
 ]
+
+
+@pytest.fixture(autouse=True)
+def _copies_allowed():
+    """The papers are the same paragraphs reordered; one copy per paper is tested elsewhere."""
+    with copies_allowed():
+        yield
 
 
 def blank(paras: list[str]) -> str:

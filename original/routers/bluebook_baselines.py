@@ -16,8 +16,9 @@ from __future__ import annotations
 
 import hashlib
 import logging
+from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import ValidationError
 
 from .. import bluebook_rules as rules
@@ -32,7 +33,9 @@ from ._shared import (
 )
 from .baseline_records import take_out
 from .bluebook import _can_touch, _owned_exam
-from .students_baseline import _hashes_from_samples, add_baseline
+from .near_copy_gate import Choice, NearCopyRefused
+from .students_baseline import _hashes_from_samples
+from .students_baseline import add_paper as add_baseline
 
 log = logging.getLogger(__name__)
 router = APIRouter()
@@ -158,7 +161,13 @@ def _review_reason(rec: dict) -> str:
     return ", ".join(reasons)
 
 
-def _add(rec: dict, request: Request, set_aside_flagged: bool = False) -> dict:
+def _add(
+    rec: dict,
+    request: Request,
+    set_aside_flagged: bool = False,
+    near_copy: Choice | None = None,
+    replace_text_sha256: list[str] | None = None,
+) -> dict:
     # Per row, not only per exam: an exam with no workspace (a legacy row)
     # lists submissions from every workspace, and a row from one without
     # Original must never reach a profile.
@@ -202,6 +211,8 @@ def _add(rec: dict, request: Request, set_aside_flagged: bool = False) -> dict:
             assignment=rec.get("exam") or "",
             submitted_at=_submitted_at(rec),
             submission_uuid=rec.get("submission_uuid") or rec["id"],
+            near_copy=near_copy,
+            replace_text_sha256=replace_text_sha256 or [],
         )
     except ValidationError:
         # The seal caps the answers' total length; the blank lines joining
@@ -209,6 +220,8 @@ def _add(rec: dict, request: Request, set_aside_flagged: bool = False) -> dict:
         raise HTTPException(status_code=422, detail=TOO_LONG) from None
     try:
         out = add_baseline(rec["student_id"], req, request)
+    except NearCopyRefused as exc:
+        return {**_row(rec, "near_copy", exc.detail), "near_copy": exc.near_copy}
     except HTTPException as exc:
         if exc.status_code in (202, 409):  # drift gate: flag for review / rebaseline
             return _row(rec, "held", HELD_DETAIL)
@@ -236,10 +249,17 @@ def _matching_indices(state, fingerprints: set[str]) -> list[int]:
 
 
 @router.post("/bluebook/submissions/{submission_id}/baseline")
-def approve_submission_baseline(submission_id: str, request: Request):
-    """Add one sealed exam to the student's writing baseline."""
+def approve_submission_baseline(
+    submission_id: str,
+    request: Request,
+    near_copy: Choice | None = None,
+    replace_text_sha256: Annotated[list[str] | None, Query()] = None,
+):
+    """Add one sealed exam to the student's writing baseline. Status
+    ``near_copy``: not added, it is almost a paper already on file; the row
+    says which and what the teacher may choose (``near_copy_gate``)."""
     rec = _owned_submission(submission_id, request)
-    result = _add(rec, request)
+    result = _add(rec, request, near_copy=near_copy, replace_text_sha256=replace_text_sha256)
     if result["status"] == "nothing_written":
         raise HTTPException(status_code=422, detail=NOTHING_WRITTEN)
     _repo().log_audit(
@@ -290,6 +310,7 @@ def approve_exam_baselines(exam_id: str, request: Request):
             "already_in_baseline",
             "held",
             "needs_review",
+            "near_copy",
             "nothing_written",
             "error",
         )
@@ -312,6 +333,7 @@ def approve_exam_baselines(exam_id: str, request: Request):
         "already_in_baseline": len(ids["already_in_baseline"]),
         "held": len(ids["held"]),
         "needs_review": len(ids["needs_review"]),
+        "near_copy": len(ids["near_copy"]),
         "nothing_written": len(ids["nothing_written"]),
         "errors": len(ids["error"]),
     }

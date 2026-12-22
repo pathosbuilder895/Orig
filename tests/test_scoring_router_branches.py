@@ -22,9 +22,11 @@ from __future__ import annotations
 
 import numpy as np
 
+from original import approved_papers
 from original.constants import FEATURE_DIM
 from original.quantum.state import BaselineSample, StudentState
 from original.repository import get_repository
+from original.routers.near_copy_gate import NearCopyGate
 
 BASELINE = "/students/{sid}/baseline"
 SCORE = "/students/{sid}/score"
@@ -348,6 +350,10 @@ def test_fused_score_hit_enabled_shadow_and_persistence_failure(
         "/tenants", json={"tenant_id": tenant, "name": tenant, "environment": "demo"}
     )
     assert r.status_code == 201, r.text
+
+    # Every baseline is one text here; one copy per paper is tested elsewhere.
+    monkeypatch.setattr(NearCopyGate, "alike", lambda self, text, state: [])
+    monkeypatch.setattr(approved_papers, "near_copy_groups", lambda samples: [])
 
     long_text = (
         "However, a reader might ask why these claims have been made; therefore we "

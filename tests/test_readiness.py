@@ -17,6 +17,7 @@ from fastapi.testclient import TestClient
 
 import run
 from tests.test_ai_likelihood import _ESSAY  # ~214 words — under the 300 floor
+from tests.different_papers import paper
 
 app = run.load_legacy_demo_app()
 client = TestClient(app)
@@ -25,9 +26,16 @@ _SHORT_TEXT = " ".join(_ESSAY.split()[:150])  # 150 words — well under
 _LONG_TEXT = _ESSAY + " " + _ESSAY  # ~428 words — over the floor
 
 
+_ADDED: dict[str, int] = {}
+
+
 def _add_baseline(
-    sid: str, text: str = _LONG_TEXT, provenance: str = "proctored", assignment: str = ""
+    sid: str, text: str | None = None, provenance: str = "proctored", assignment: str = ""
 ) -> None:
+    # A new paper each time: copies of one paper count once (R1).
+    if text is None:
+        text = paper(_ADDED.get(sid, 0))
+        _ADDED[sid] = _ADDED.get(sid, 0) + 1
     r = client.post(
         f"/students/{sid}/baseline",
         json={"text": text, "provenance": provenance, "assignment": assignment},

@@ -303,12 +303,12 @@ def test_attestation_held_for_drift_review_is_not_consumed(client, store_reset, 
         recommendation="flag_for_review",
         consecutive_drift_count=1,
     )
-    monkeypatch.setattr(StudentState, "check_drift", lambda self, sample: held)
-
-    first = _post_baseline(client, sid, "proctored", headers=headers)
+    # The retry goes through the real (accepting) drift gate, in the same store.
+    with monkeypatch.context() as gate:
+        gate.setattr(StudentState, "check_drift", lambda self, sample: held)
+        first = _post_baseline(client, sid, "proctored", headers=headers)
     assert first.status_code == 202, first.text
 
-    monkeypatch.undo()  # let the retry through the real (accepting) drift gate
     retry = _post_baseline(client, sid, "proctored", headers=headers)
     assert retry.status_code == 200, retry.text
     assert retry.json()["provenance"] == "proctored", (

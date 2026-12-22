@@ -9,6 +9,7 @@ from validation.termsim.personas import CorpusTextResolver, build_manifest
 from validation.termsim.runner import install_vector_cache, run_events
 from validation.termsim.scorecard import HONESTY, build, markdown
 from validation.termsim.script import dumps, generate, script_hash
+from tests.different_papers import paper
 
 
 def test_term_metrics_count_students_not_submissions():
@@ -177,11 +178,10 @@ def test_runner_extracts_nested_fields_and_records_drift_holds():
 
 def test_runner_uses_live_api(live_client, store_reset):
     events = generate(7, cohort_sizes=(4,), weeks=3, scenarios=("HONEST",))
-    # The real feature pipeline needs submission-sized prose; repeated words
-    # keep this smoke deterministic and cheap while still crossing its floors.
+    # The real feature pipeline needs submission-sized prose, and a different
+    # paper each time: a near copy of one on file is refused (R1).
     def text_for(event):
-        return (("Careful writers revise claims with evidence and context. " * 70)
-                + str(event["doc_number"]))
+        return paper(event["doc_number"], 500)
 
     rows = run_events(live_client, events, text_for)
     scored = [row for row in rows if row["kind"] == "score"]

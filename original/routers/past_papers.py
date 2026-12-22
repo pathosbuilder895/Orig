@@ -30,23 +30,30 @@ from __future__ import annotations
 
 import uuid
 from datetime import UTC, datetime, timedelta
+from typing import Annotated
 
-from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
+from fastapi import APIRouter, File, Form, HTTPException, Query, Request, UploadFile
 from pydantic import ValidationError
 
 from .. import principal as principal_mod
 from ..features.matter import without_page_breaks
+from ..near_copies import SAME_PAPER, shared_share, word_runs
 from ..schemas import AddSampleRequest
 from ..upload_utils import extract_text_from_bytes, strip_upload, text_digest
 from ._shared import _bluebook_tenant, _repo, _require_staff
 from .baseline_records import Removed, take_out
 from .bluebook import _can_touch, only_waiting
 from .bluebook_accounts import _require_student
-from .students_baseline import _hashes_from_samples, add_baseline
+from .near_copy_gate import Choice, NearCopyRefused
+from .students_baseline import _hashes_from_samples
+from .students_baseline import add_paper as add_baseline
 
 router = APIRouter()
 
 RECEIVED = "Received — your teacher will review it."
+ALMOST_THE_SAME = (
+    "This looks like a paper you or your teacher already gave. Please share a different paper."
+)
 NOT_AVAILABLE = "Sharing past papers isn't available in this workspace."
 MAX_TEXT_CHARS = 200_000  # AddSampleRequest.text's own cap
 MIN_WORDS = 20
@@ -169,8 +176,17 @@ def share_past_paper(
             detail="You have shared a lot of papers today. Please try again tomorrow.",
         )
     digest = _sha(body)
-    if any(_sha(r["text"]) == digest for r in _repo().list_past_papers(p.tenant_id, p.user_id)):
+    own = _repo().list_past_papers(p.tenant_id, p.user_id)
+    if any(_sha(r["text"]) == digest for r in own):
         raise HTTPException(status_code=409, detail="You have already shared this paper.")
+    # Almost a paper they shared before (a declined one may be sent again,
+    # corrected) or one already on file. 30% to 50% alike is for the teacher.
+    runs = word_runs(body)
+    on_file = _repo().get(p.user_id)
+    earlier = [r["text"] for r in own if r["status"] != "declined"]
+    earlier += [s.text or "" for s in on_file.samples] if on_file is not None else []
+    if any(shared_share(runs, word_runs(t)) >= SAME_PAPER for t in earlier):
+        raise HTTPException(status_code=409, detail=ALMOST_THE_SAME)
 
     rec = {
         "paper_id": uuid.uuid4().hex[:16],
@@ -263,8 +279,15 @@ def read_shared_paper(paper_id: str, request: Request):
 
 
 @router.post("/bluebook/past-papers/{paper_id}/approve")
-def approve_shared_paper(paper_id: str, request: Request):
-    """Add the paper to the student's baseline (as a self-upload)."""
+def approve_shared_paper(
+    paper_id: str,
+    request: Request,
+    near_copy: Choice | None = None,
+    replace_text_sha256: Annotated[list[str] | None, Query()] = None,
+):
+    """Add the paper to the student's baseline (as a self-upload). A near copy
+    of a paper on file is a 409 with ``near_copy`` and the paper keeps waiting
+    (``near_copy_gate``)."""
     rec = _owned_paper(paper_id, request)
     if rec["status"] == "approved":
         return {"paper_id": paper_id, "status": "approved"}
@@ -278,6 +301,8 @@ def approve_shared_paper(paper_id: str, request: Request):
             assignment=rec["title"],
             submitted_at=created,
             submission_uuid=f"past_paper_{rec['paper_id']}",
+            near_copy=near_copy,
+            replace_text_sha256=replace_text_sha256 or [],
         )
     except ValidationError:
         raise HTTPException(status_code=422, detail="This paper is too long to add.") from None
@@ -291,6 +316,8 @@ def approve_shared_paper(paper_id: str, request: Request):
         # (approved_papers.py counts only approvals that wrote one).
         added = not (isinstance(out, dict) and out.get("skipped"))
         drift = out.get("drift") if isinstance(out, dict) else None
+    except NearCopyRefused as exc:
+        return exc.response()
     except HTTPException as exc:
         if exc.status_code not in (202, 409):  # drift gate: hold for review
             raise

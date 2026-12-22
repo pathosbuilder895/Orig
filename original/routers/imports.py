@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import csv
 import io
+from functools import partial
 
 import anyio
 from fastapi import APIRouter, File, HTTPException, Request, UploadFile
@@ -22,7 +23,14 @@ from ._shared import (
     _require_non_demo_staff,
     _require_staff,
 )
-from .students_baseline import _check_drift, _existing_text_hashes, _hashes_from_samples
+from .baseline_records import Removed, after_removal, read_kappas, remove_in_place
+from .near_copy_gate import NearCopyGate, NearCopyRefused
+from .students_baseline import (
+    _check_drift,
+    _existing_text_hashes,
+    _hashes_from_samples,
+    _replaced_by,
+)
 
 router = APIRouter()
 
@@ -180,6 +188,21 @@ async def import_canvas_baseline(student_id: str, req: dict | None = None, reque
     submission_ids = [str(value) for value in body.get("submission_ids", []) if str(value)]
     if not submission_ids:
         raise HTTPException(status_code=422, detail="submission_ids is required")
+    choice = body.get("near_copy")
+    if choice not in (None, "add", "replace"):
+        raise HTTPException(status_code=422, detail="near_copy must be 'add' or 'replace'")
+    if choice and len(submission_ids) != 1:
+        raise HTTPException(
+            status_code=422, detail="Choose what to do about a similar paper one file at a time."
+        )
+    gate = NearCopyGate(
+        teacher=True,
+        choice=choice,
+        replace=[str(h) for h in body.get("replace_text_sha256") or []],
+    )
+    near_copies: list[dict] = []
+    known_kappas: dict[str, float] = {}
+    replaced = Removed()
     provenance, downgraded = _authorize_provenance(request, student_id, "canvas")
     state = await anyio.to_thread.run_sync(_repo().get_or_create, student_id)
     existing_hashes = _hashes_from_samples(state.samples)
@@ -215,6 +238,8 @@ async def import_canvas_baseline(student_id: str, req: dict | None = None, reque
                 if digest in existing_hashes:
                     skipped += 1
                     continue
+                if gate.check(text, state):
+                    known_kappas = await anyio.to_thread.run_sync(read_kappas, state)
                 # Default measurement for the stored vector (original/measurement.py).
                 vec = await anyio.to_thread.run_sync(_measure_default, text)
                 extra_vectors = await anyio.to_thread.run_sync(
@@ -239,15 +264,22 @@ async def import_canvas_baseline(student_id: str, req: dict | None = None, reque
                 )
                 existing_hashes.add(digest)
                 ready.append((submission_id, digest, sample))
+            except NearCopyRefused as exc:
+                near_copies.append(exc.row(canvas_submission_id=submission_id))
             except Exception as exc:
                 errors.append(f"Submission {submission_id}: {str(exc)[:100]}")
 
     def admit_all(current):
-        nonlocal imported, skipped
+        nonlocal imported, skipped, replaced
         on_file = _hashes_from_samples(current.samples)
         for submission_id, digest, sample in ready:
             if digest in on_file:  # arrived while Canvas was being read
                 skipped += 1
+                continue
+            try:
+                to_replace = gate.check(sample.text, current)
+            except NearCopyRefused as exc:
+                near_copies.append(exc.row(canvas_submission_id=submission_id))
                 continue
             drift = _check_drift(current, sample)
             if drift is not None and drift.recommendation != "accept":
@@ -255,17 +287,30 @@ async def import_canvas_baseline(student_id: str, req: dict | None = None, reque
                     {"canvas_submission_id": submission_id, "drift": drift.to_dict()}
                 )
                 continue
+            if to_replace:  # one submission only, see above
+                replaced = remove_in_place(current, to_replace, known_kappas)
             current.add_sample(sample)
             imported += 1
         return bool(imported or drift_holds)
 
     if ready:
-        await anyio.to_thread.run_sync(_persist_or_503, student_id, admit_all)
+        state = await anyio.to_thread.run_sync(_persist_or_503, student_id, admit_all)
+        if replaced.count:
+            await anyio.to_thread.run_sync(
+                partial(
+                    after_removal,
+                    state,
+                    replaced,
+                    action="baseline_sample_remove",
+                    **_replaced_by(request),
+                )
+            )
     return {
         "imported": imported,
         "skipped": skipped,
         "errors": errors,
         "drift_holds": drift_holds,
+        "near_copies": near_copies,
         "provenance": provenance,
         "provenance_downgraded": downgraded,
     }
