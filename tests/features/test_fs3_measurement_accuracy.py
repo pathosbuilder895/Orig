@@ -46,11 +46,20 @@ def test_full_prose_and_comparison_profiles_ignore_apparatus():
     decorated = (
         "Dating the Letter\nA study of the evidence\nMarch 2024\n\nThe surviving evidence\n\n"
         + BODY
-        + "\n\n“Which source does this support?”\n\n“Which record was first?”"
+        # A set-off quotation says whose it is: without a citation it could
+        # be a story's dialogue, which stays (test_dialogue_and_source_quotes.py).
+        + "\n\n“Which source does this support?” (Smith, 2020)"
         + "\n\n(Smith, 2020, pp. 12–13)\n\n1. I prefer the earlier copy."
         + "\n\nJones, B. 2021. The Manuscript."
     )
-    assert measured(decorated) == measured(BODY)
+    ((got, unmeasured), profile), ((want, want_unmeasured), want_profile) = (
+        measured(decorated),
+        measured(BODY),
+    )
+    # The quotation is not measured as prose, but it is counted.
+    assert got.pop("quote_rate") == 1 / tier1.TextDoc(BODY).word_count * 100
+    assert want.pop("quote_rate") == 0
+    assert (got, unmeasured, profile) == (want, want_unmeasured, want_profile)
     assert tier1.TextDoc(preprocess(decorated)[0]).words == tier1.TextDoc(BODY).words
 
 
@@ -201,6 +210,8 @@ def test_attribution_survives_without_quoted_words(mode):
         text = (
             "The rain fell (Jones, 2021).  \n\n  Smith   writes: “I am home.” "
             "Johnson says, “We must go”; and our business is over."
+            # Cited, so these are sources and not two people talking in a story.
+            "\n\nWorks Cited\n\nJohnson, B. Going. 2019.\n\nSmith, A. Homes. 2020."
         )
         view = evidence.engine_view(text)
         assert view is not None
