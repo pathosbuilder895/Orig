@@ -16,7 +16,7 @@
 
 import { readFileSync } from 'node:fs'
 import { isolatedTest as test, expect } from './fixtures/tenancy.mjs'
-import { COLLECTIONS_HOME, staffStorageState } from './fixtures/api-setup.mjs'
+import { COLLECTIONS_HOME, staffStorageState, studentPaper } from './fixtures/api-setup.mjs'
 import { confirmSeal } from './fixtures/seal.mjs'
 
 const PHONE = { width: 375, height: 812 }
@@ -257,7 +257,7 @@ test.describe('Alpha journey @alpha', () => {
     await test.step('the reference-papers page counts papers per student and warns below the minimum', async () => {
       const roster = (await (await request.get('/bluebook/students', { headers: staffAuth })).json()).students
       const ada = roster.find(r => r.email === people[0].email)
-      const paper = n => `Paper ${n}. ` + 'I grew up near the river, and most of what I know about patience I learned there, waiting. '.repeat(7)
+      const paper = n => studentPaper(`the river, part ${n}`)
       for (const n of [1, 2, 3]) {
         const r = await request.post(`/students/${encodeURIComponent(ada.student_id)}/baseline`, {
           headers: staffAuth, data: { text: paper(n), provenance: 'verified', assignment: `Essay ${n}` },

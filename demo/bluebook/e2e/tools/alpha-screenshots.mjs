@@ -15,7 +15,7 @@
 import { readFileSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { chromium, request as pwRequest } from '@playwright/test'
-import { provisionTenantWithStaff, studentLogin, addBaselineFor, createCourse, staffStorageState } from '../fixtures/api-setup.mjs'
+import { provisionTenantWithStaff, studentLogin, addBaselineFor, createCourse, staffStorageState, studentPaper } from '../fixtures/api-setup.mjs'
 
 const BASE = process.env.ALPHA_BASE_URL || 'http://localhost:8001'
 const OUT = process.env.ALPHA_OUT
@@ -58,7 +58,7 @@ async function seed(api, staff, { sealedInClass }) {
   }
   const takeHome = await seal('Confessions, take-home', { timed: false, setting: 'take_home', size: 'small', blockCopy: false }, [ANSWERS[0]])
   await api.post(`/bluebook/submissions/${enc(takeHome)}/baseline`, { headers: teacher })
-  await addBaselineFor(api, student.student_id, student.token, { text: read('mill-1.txt').split(/\n\s*\n/).reverse().join('\n\n'), provenance: 'unverified', assignment: 'Own upload' })
+  await addBaselineFor(api, student.student_id, student.token, { text: studentPaper('my own street', 400), provenance: 'unverified', assignment: 'Own upload' })
   const sealedId = sealedInClass ? await seal('Midterm: Augustine and Boethius', null, ANSWERS) : null
   return { student, sealedId }
 }

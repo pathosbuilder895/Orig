@@ -53,7 +53,7 @@ def _default_values() -> list[dict[str, float]]:
     from original.features.pipeline import feature_vector
 
     with measuring("v1"):
-        return [dict(zip(ALL_FEATURE_CODES, map(float, feature_vector(t)))) for t in TEXTS]
+        return [dict(zip(ALL_FEATURE_CODES, map(float, feature_vector(t)), strict=True)) for t in TEXTS]
 
 
 def test_a_default_counter_that_moves_needs_a_new_version():
@@ -65,15 +65,16 @@ def test_a_default_counter_that_moves_needs_a_new_version():
     pinned = json.loads(PINNED.read_text())
     assert pinned["counters"] == measurement_stamp.COUNTERS_VERSION
     installed = measurement_stamp.current_stamp()
-    if pinned["model"] != installed["model"] or pinned["spacy"] != installed["spacy"]:
-        pytest.fail(f"pinned with {pinned['model']}, spaCy {pinned['spacy']}; have {installed}")
+    # Another spaCy release (CI takes the newest, the pilot the locked one) must
+    # give the same values too, so it is compared, not refused.
+    assert pinned["model"] == installed["model"]
     for text_values, expected in zip(_default_values(), pinned["values"], strict=True):
         moved = {
             code: (expected[code], round(value, 6))
             for code, value in text_values.items()
             if code not in MACHINE_DEPENDENT and abs(value - expected[code]) > 1e-4
         }
-        assert not moved
+        assert not moved, f"pinned with spaCy {pinned['spacy']}, have {installed['spacy']}"
 
 
 def _sample(text="words", value=0.5, rules=None) -> BaselineSample:

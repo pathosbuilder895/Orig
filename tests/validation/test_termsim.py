@@ -369,8 +369,8 @@ def test_runner_postgres_smoke(monkeypatch, store_reset, termsim_smoke_db):
 
         client = TestClient(run_module.load_legacy_demo_app())
         events = generate(7, cohort_sizes=(4,), weeks=3, scenarios=("HONEST",))
-        text = "Careful writers revise claims with evidence and context. " * 70
-        rows = run_events(client, events, lambda event: text + str(event["doc_number"]))
+        # Different papers: a near copy of one on file is refused (R1).
+        rows = run_events(client, events, lambda event: paper(event["doc_number"], 500))
         scored = [row for row in rows if row["kind"] == "score"]
         assert len(scored) == 2
         assert all(row["action"] in {"no_action", "monitor", "schedule_conversation",

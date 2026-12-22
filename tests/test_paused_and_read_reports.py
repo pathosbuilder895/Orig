@@ -114,20 +114,22 @@ def test_the_reply_says_what_was_read(live_client, monkeypatch):
 
     asked = []
 
-    def report(raw, name):
+    def read(raw, name):  # one parse gives the text and the report
         asked.append(name)
-        if b"To the" in raw[:400]:
-            raise RuntimeError("the report failed")
-        return ReadReport(words_read=390, words_in_file=400, notes=("A table was read.",))
+        report = ReadReport(words_read=390, words_in_file=400, notes=("A table was read.",))
+        return raw.decode(), report
 
-    monkeypatch.setattr(students_baseline, "read_report", report)
+    monkeypatch.setattr(students_baseline, "read_upload", read)
     files = [
         ("files", (f"Name of a student {i}.txt", text.encode(), "text/plain"))
         for i, text in enumerate([paper(1), "To the class. " + paper(2)])
     ]
     out = _ok(live_client.post(f"/students/{sid}/baseline/upload-batch", files=files))
-    assert out["imported"] == 2, "a report that fails never keeps a paper out"
-    first, second = (a["read_report"] for a in out["added"])
-    assert first == {"words_read": 390, "words_in_file": 400, "notes": ["A table was read."]}
-    assert second == {"words_read": 403, "words_in_file": None, "notes": []}
+    assert out["imported"] == 2
+    for added in out["added"]:
+        assert added["read_report"] == {
+            "words_read": 390,
+            "words_in_file": 400,
+            "notes": ["A table was read."],
+        }
     assert asked == ["upload.txt", "upload.txt"]

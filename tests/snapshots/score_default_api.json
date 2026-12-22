@@ -272,9 +272,9 @@
     "severity": "watch",
     "summary": "This submission shows minor stylistic variations from the baseline (deviation score: 56%), which may reflect topic differences or natural writing variation. No immediate action required, but continued monitoring is recommended.",
     "top_reasons": [
-      "quotes and cites sources is dramatically higher than usual",
-      "use of passive voice is dramatically higher than usual",
-      "bunching of hedge words is dramatically higher than usual"
+      "own sentence after a source is dramatically higher than usual",
+      "\"was\" or \"is\" + -ed/-en words is dramatically higher than usual",
+      "uneven gaps between hedge words is dramatically higher than usual"
     ],
     "verdict": "This submission shows minor variation from the student's baseline."
   },
@@ -428,7 +428,7 @@
   "recommendation": {
     "action": "monitor",
     "confidence": 0.8347402147,
-    "rationale": "Deviation score 0.568 (primary verdict signal). Born authorship probability 0.892 (secondary alignment check). 5 destructive interference features detected. Primary anomaly: Hedge Clustering. Born and deviation signals diverge by 0.46 \u2014 confidence reduced; manual review advised. Broken entanglement: T1\u2013T7 passive\u2013hedge entanglement."
+    "rationale": "Deviation score 0.568 (primary verdict signal). 5 destructive interference features detected. Primary anomaly: Hedge Clustering. Broken entanglement: T1\u2013T7 passive\u2013hedge entanglement."
   },
   "report": null,
   "rule_d": null,

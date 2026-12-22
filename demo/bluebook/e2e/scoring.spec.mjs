@@ -21,7 +21,7 @@
  */
 
 import { test, expect } from '@playwright/test'
-import { provisionTenantWithStaff, studentLogin, addBaselineFor } from './fixtures/api-setup.mjs'
+import { provisionTenantWithStaff, studentLogin, addBaselineFor, studentPaper } from './fixtures/api-setup.mjs'
 
 async function openStudentInProfessorConsole(page, staff, studentName) {
   await page.addInitScript(([token, role, tenantId]) => {
@@ -39,9 +39,9 @@ test.describe('Submit → score → recommendation @smoke', () => {
     const { tenant, staff } = await provisionTenantWithStaff(request)
     const student = await studentLogin(request, { staffToken: staff.token, name: 'Scoring Test Student' })
     // Original scores only with 3+ approved baseline papers (MIN_BASELINE_SAMPLES).
-    for (const when of ['some weeks ago', 'last month', 'at the start of term']) {
+    for (const topic of ['the river', 'my first job', 'learning to cook']) {
       await addBaselineFor(request, student.student_id, staff.token, {
-        text: `An established baseline essay with a clear and consistent authorial voice used to score against, written ${when}.`,
+        text: studentPaper(topic),
       })
     }
 
@@ -71,9 +71,9 @@ test.describe('Blend-detection surface', () => {
     const { tenant, staff } = await provisionTenantWithStaff(request)
     const student = await studentLogin(request, { staffToken: staff.token, name: 'Blend Test Student' })
     // Original scores only with 3+ approved baseline papers (MIN_BASELINE_SAMPLES).
-    for (const when of ['some weeks ago', 'last month', 'at the start of term']) {
+    for (const topic of ['the river', 'my first job', 'learning to cook']) {
       await addBaselineFor(request, student.student_id, staff.token, {
-        text: `An established baseline essay with a clear and consistent authorial voice used to score against, written ${when}.`,
+        text: studentPaper(topic),
       })
     }
 
