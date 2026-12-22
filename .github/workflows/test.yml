@@ -375,7 +375,8 @@ jobs:
     runs-on: ubuntu-latest
     needs: lint
     # tests/adversarial and the block-quote and .docx tests, split out of
-    # `rest2` (block comment above).
+    # `rest2` (block comment above), and the evidence, text-rule and uploaded
+    # file tests, split out of `rest`.
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

@@ -117,6 +117,13 @@ SHARDS: dict[str, list[str] | str] = {
         "tests/adversarial",
         "tests/test_block_quote*.py",
         "tests/test_docx_*.py",
+        # 2026-12-22, later the same day: `rest` was cancelled at its own
+        # 20-minute cap on PR #413, so the evidence, text-rule and uploaded
+        # file tests are here too.
+        "tests/test_evidence*.py",
+        "tests/test_text_rules*.py",
+        "tests/test_upload_*.py",
+        "tests/test_teacher_reading_checks.py",
     ],
     # Everything else under tests/. Expressed as the root with --ignore for
     # every path the other shards own (see module docstring).
