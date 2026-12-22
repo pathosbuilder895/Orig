@@ -1572,6 +1572,11 @@ class StudentStateResponse(BaseModel):
         description="Positions of papers that are copies of one another and so count as "
         "one toward the minimum. Staff only; empty for a student.",
     )
+    measured_by: dict[str, int] | None = Field(
+        None,
+        description="How many papers were measured by the counters in use now (current), by "
+        "another version (older) or before versions were kept (unknown). Staff only.",
+    )
 
 
 class BaselineWordStats(BaseModel):

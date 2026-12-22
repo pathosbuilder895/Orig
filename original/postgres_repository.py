@@ -86,6 +86,7 @@ from .store import (
     _extra_vectors_from_doc,
     _part_overrides_doc,
     _refuse_measurement_view,
+    _vector_rules_doc,
     genre_stats_from_groups,
     park_iso_utc,
     park_utc,
@@ -206,6 +207,7 @@ class PostgresRepository:
                     "composition_summary": s.composition_summary,
                     # Versioned measurements — mirrors store.py's _serialize.
                     **_extra_vectors_doc(s),
+                    **_vector_rules_doc(s),
                     # A teacher's choice of parts: mirrors store.py's _serialize.
                     **_part_overrides_doc(s),
                 }
@@ -269,6 +271,7 @@ class PostgresRepository:
                     extra_vector_rules=_extra_vector_rules_from_doc(s),
                     extra_unmeasured=_extra_unmeasured_from_doc(s),
                     part_overrides=s.get("part_overrides") or None,
+                    vector_rules=s.get("vector_rules") or None,
                 )
             )
         return state

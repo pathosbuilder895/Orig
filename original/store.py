@@ -984,6 +984,13 @@ def _part_overrides_doc(sample) -> dict:
     return {"part_overrides": choice} if choice else {}
 
 
+def _vector_rules_doc(sample) -> dict:
+    """``{"vector_rules": {...}}`` for a stamped sample (measurement_stamp.py),
+    else {}: a sample without one stores exactly as before."""
+    stamp = getattr(sample, "vector_rules", None)
+    return {"vector_rules": stamp} if stamp else {}
+
+
 def _extra_vectors_from_doc(s: dict, student_id: str) -> dict | None:
     """Stored other measurements, read with ``.get()``; a vector of the wrong
     length is dropped (that paper then counts as not yet measured that way)."""
@@ -1044,6 +1051,7 @@ def _serialize(state: StudentState) -> str:
             # Versioned measurements (additive): written only when present,
             # so a document with none is byte-identical to before.
             **_extra_vectors_doc(s),
+            **_vector_rules_doc(s),
             # A teacher's choice of parts (additive, same rule).
             **_part_overrides_doc(s),
         }
@@ -1124,6 +1132,7 @@ def _deserialize(data: str) -> StudentState:
                 extra_vector_rules=_extra_vector_rules_from_doc(s),
                 extra_unmeasured=_extra_unmeasured_from_doc(s),
                 part_overrides=s.get("part_overrides") or None,
+                vector_rules=s.get("vector_rules") or None,
             )
         )
     return state

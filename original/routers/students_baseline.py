@@ -13,7 +13,13 @@ from datetime import date as _date
 
 from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 
-from .. import baseline_requests, bbook_client, consumed_attestations, student_auth
+from .. import (
+    baseline_requests,
+    bbook_client,
+    consumed_attestations,
+    measurement_stamp,
+    student_auth,
+)
 from .. import measurement as _measurement
 from .. import principal as principal_mod
 from ..approved_papers import approved_paper_count
@@ -323,6 +329,7 @@ def add_paper(student_id: str, req: AddSampleRequest, request: Request | None = 
         extra_vectors=extra_vectors,
         extra_vector_rules=_measurement.rules_stamps(extra_vectors),
         extra_unmeasured=extra_unmeasured,
+        vector_rules=measurement_stamp.current_stamp(),
     )
 
     # Proctor attestations are single-use (T-69). Spent before the save, since
@@ -740,6 +747,7 @@ def upload_baseline_batch(
             extra_vectors=extra_vectors,
             extra_vector_rules=_measurement.rules_stamps(extra_vectors),
             extra_unmeasured=extra_unmeasured,
+            vector_rules=measurement_stamp.current_stamp(),
         )
         seen_hashes.add(text_hash)
         ready.append((filename, text_hash, sample, _tension_kappa(text, provenance)))

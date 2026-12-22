@@ -14,8 +14,8 @@ import secrets
 
 from fastapi import APIRouter, File, HTTPException, Request, UploadFile
 
+from .. import measurement_stamp, student_auth
 from .. import principal as principal_mod
-from .. import student_auth
 from ..approved_papers import (
     approved_submission_ids,
     count_approved,
@@ -188,6 +188,7 @@ def get_student(student_id: str, request: Request):
         baseline_vector=baseline_dict,
         samples=samples_out,
         near_copy_groups=[] if is_student else near_copy_groups(state.samples),
+        measured_by=None if is_student else measurement_stamp.counts(state.samples),
     )
 
 

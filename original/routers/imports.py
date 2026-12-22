@@ -11,6 +11,7 @@ import anyio
 from fastapi import APIRouter, File, HTTPException, Request, UploadFile
 
 from .. import measurement as _measurement
+from .. import measurement_stamp
 from ..constants import AUTH_WEIGHTS
 from ..features import feature_flags as _ff
 from ..features.pipeline import feature_vector
@@ -261,6 +262,7 @@ async def import_canvas_baseline(student_id: str, req: dict | None = None, reque
                     extra_vectors=extra_vectors,
                     extra_vector_rules=_measurement.rules_stamps(extra_vectors),
                     extra_unmeasured=extra_unmeasured,
+                    vector_rules=measurement_stamp.current_stamp(),
                 )
                 existing_hashes.add(digest)
                 ready.append((submission_id, digest, sample))
