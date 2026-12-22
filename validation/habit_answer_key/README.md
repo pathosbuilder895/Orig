@@ -1,0 +1,46 @@
+# Answer-key papers: does Original catch what a careful reader would?
+
+The simplest check of the habit counts: two short made-up papers, each
+marked by hand for every place a habit should be caught, then compared with
+what Original marks on the same papers.
+
+- `papers/grade5_narrative.txt`: a 5th-grade camping story, 231 words.
+- `papers/grade10_argument.txt`: a 10th-grade essay for later school start
+  times, 349 words.
+- `answer_key.json`: for each paper and each of the 36 habits Original can
+  point to in a text, every place that should count (`expected`) and the
+  tempting places that should not (`not_expected`, the traps: "so much",
+  "the first time", "well-known", the colon in 8:30, ...). It was written by
+  hand from the teacher-facing definitions and the word lists, **before**
+  Original was run on the papers, and it has not been edited since.
+- `verdicts.json`: written after the comparison. For every disagreement,
+  which side was right and why, in plain words.
+- `run.py`: runs Original's own place-finder (`evidence.read_paper`, the
+  same code behind the teacher's "Side by side" page) and writes
+  `report.md` / `report.html`.
+
+```bash
+FEATURE_SET=3 .venv/bin/python -m validation.habit_answer_key.run
+```
+
+Reads no database and changes nothing. `tests/test_habit_answer_key.py`
+fails whenever a difference appears that has no verdict, or a verdict no
+longer matches a difference, so a rule change that adds a miss (or fixes
+one) shows up here.
+
+**What it does not cover.** The other habits of the 90 compared (word
+variety, rhythm, and so on) belong to the whole paper, not to a place in it,
+so there is nothing to mark by hand. Those are checked against independent
+reference measures in `validation/habit_accuracy/whole_paper.py`.
+
+**How this differs from `validation/habit_accuracy/`.** That check samples
+places Original marked in published writing and asks labellers whether each
+one is right, which shows how often a marked place is right. This one marks
+whole papers, so it also shows what Original **missed**. Two papers are few:
+read a miss here as a concrete example to fix, not as a rate.
+
+First run (2026-12-22, `FEATURE_SET=3`): grade 5 agrees on 30 of 36 habits,
+grade 10 on 25 of 36. Of the 19 differences, 8 are real misses, 3 are
+over-counts, 3 are descriptions that no longer match their rule, 1 could go
+either way, 2 were the key's mistakes and 2 are a harmless word-count
+difference. See `report.md`.
