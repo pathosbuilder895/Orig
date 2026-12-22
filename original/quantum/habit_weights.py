@@ -53,6 +53,7 @@ reference and abstains. None of it is student writing.
 from __future__ import annotations
 
 import json
+import logging
 import os
 from functools import lru_cache
 from pathlib import Path
@@ -61,6 +62,8 @@ import numpy as np
 
 from ..constants import ALL_FEATURE_CODES, FEATURE_DIM
 from ..features.feature_flags import MEASUREMENTS
+
+log = logging.getLogger(__name__)
 
 FACTOR_MIN = 0.25
 FACTOR_MAX = 2.0
@@ -379,18 +382,53 @@ def _load(path: str) -> dict | None:
     return ref if _valid(ref) else None
 
 
+def _stale(ref: dict, named_by_hand: bool) -> bool:
+    """True when an fs3 reference was built on other counting rules or other
+    bounds than today's, so its spreads describe habits counted differently.
+    A file named by ``HABIT_REFERENCE_PATH`` (the studies fit one on the spot)
+    may leave them out; the committed file may not."""
+    from ..features import norm_v3, text_rules
+
+    said = ref.get("provenance") or {}
+    for key, today in (
+        ("rules_version", text_rules.RULES_VERSION),
+        ("bounds_digest", norm_v3.bounds_digest()),
+    ):
+        built = said.get(key)
+        if built != today and not (built is None and named_by_hand):
+            _warn_stale(key, str(built), str(today))
+            return True
+    return False
+
+
+@lru_cache(maxsize=8)  # once per mismatch, not once per score
+def _warn_stale(key: str, built: str, today: str) -> None:
+    log.warning(
+        "The fs3 habit reference is not used: its %s is %s and today's is %s. "
+        "HABIT_WEIGHTS has no effect on fs3 scores until you rebuild it "
+        "(validation/habit_weights/build.py).",
+        key,
+        built,
+        today,
+    )
+
+
 def load_reference(measurement: str = "v1") -> dict | None:
     """The committed reference for ``measurement``'s family
     (``reference_family``), or None (fail closed) if the family has none, or
     the file is missing, malformed, does not match the current habit list,
-    or was measured for another family. ``HABIT_REFERENCE_PATH`` replaces
+    was measured for another family, or (fs3) was built on other counting
+    rules or bounds than today's (``_stale``). ``HABIT_REFERENCE_PATH`` replaces
     the file for every family; it is then used only for the family its
     ``measurement`` field names."""
     family = reference_family(measurement)
     if family is None:
         return None
-    ref = _load(os.environ.get("HABIT_REFERENCE_PATH", "") or str(REFERENCE_PATHS[family]))
+    named = os.environ.get("HABIT_REFERENCE_PATH", "")
+    ref = _load(named or str(REFERENCE_PATHS[family]))
     if ref is None or ref.get("measurement", "v1") != family:
+        return None
+    if family == "fs3" and _stale(ref, bool(named)):
         return None
     return ref
 
