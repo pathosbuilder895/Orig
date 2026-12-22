@@ -12,7 +12,7 @@ beyond any CI timeout and beyond what a reviewer will re-run. Memoising
 document.
 
 What it does NOT do: change a single vector. The memo is a pure function of
-the inputs extraction itself depends on — the text, the code that measures
+the inputs extraction itself depends on: the text, the code that measures
 it (``source_digest``: feature code, constants, word list, spaCy and model
 version), the feature layout
 (``FEATURE_DIM`` + ``ALL_FEATURE_CODES``), the process-global
