@@ -132,3 +132,22 @@ the same bootstrap: near minus far AUC inside one method (what theme costs), and
 funnel minus today inside the far cell (what the measuring costs).
 
 Bootstrap: claimed writers resampled, 2,000 draws, seed 20261222.
+
+## Added after the build run, before the check run
+
+Nothing above changed, no choice or cut point changed, and none of this enters the verdict.
+
+* **What build chose** (`choices.json`): letters + shapes + small words + habits, the
+  grid reading, and no self-check floor (each floor caught less: 64.7% without,
+  58.8% and 58.3% with). Step 2 therefore dropped out of the funnel.
+* **A fifth cell, "hard"**: the student's own paper on another theme against another
+  writer's paper on the *same* theme as the past papers. Own papers share more
+  content words with past papers than other writers' do, even in the far cell, so this
+  shows how much of the result leans on theme.
+* **Formatting clues ruled out on build**: with curly quotes, dashes, accents and spacing
+  all made the same, the far AUC was 0.916 against 0.918.
+* **Class size on build**, far AUC: 24 classmates 0.918, 10 classmates 0.915, 5 classmates 0.905.
+* **Tried on build and not used**: shifting the bar by how alike the themes are. Far
+  AUC fell from 0.918 to 0.873.
+* `works` has only 6 writers, so its outsider class has 4, one under the step 1 floor. It is
+  reported for the AUC, not as something the funnel would answer.
