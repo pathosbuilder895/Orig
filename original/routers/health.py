@@ -3,16 +3,25 @@
 from __future__ import annotations
 
 import os
+from typing import Literal
 
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
 from .. import backup as backup_mod
 from ..constants import FEATURE_DIM
-from ..schemas import HealthResponse
+from ..features.spacy_model import language_model_failed
+from ..schemas import HealthResponse as _HealthResponse
 from ._shared import _api, _repo, _require_staff, _signup_open, drift_gate_advisory
 
 router = APIRouter()
+
+
+class HealthResponse(_HealthResponse):
+    # "paused" when the language model's last load failed: Original's routes
+    # answer 503 and store nothing, while Collections keeps working, so the
+    # status stays "ok" and Render does not restart a server mid-exam.
+    original: Literal["on", "paused"] = "on"
 
 
 # ── Health ────────────────────────────────────────────────────────────────────
@@ -81,6 +90,7 @@ def health():
         drift_gate="advisory" if drift_gate_advisory() else "hold",
         commit=commit,
         backend=backend,
+        original="paused" if language_model_failed() else "on",
     )
 
 

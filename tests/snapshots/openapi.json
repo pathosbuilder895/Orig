@@ -2636,6 +2636,15 @@
             "title": "Feature Dim",
             "type": "integer"
           },
+          "original": {
+            "default": "on",
+            "enum": [
+              "on",
+              "paused"
+            ],
+            "title": "Original",
+            "type": "string"
+          },
           "signup_open": {
             "default": true,
             "title": "Signup Open",
