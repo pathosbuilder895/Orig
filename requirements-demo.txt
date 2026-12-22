@@ -51,7 +51,9 @@ python-docx>=1.1,<2.0
 # pypdf <6.20.1 adds CVE-2026-113792..113795; <6.21.1 adds CVE-2026-113786.
 # pypdf <6.21.2 adds CVE-2026-115572/115580/115585 (pip-audit, 2026-10-24).
 # pypdf <6.21.4 adds CVE-2026-119203..119209 (pip-audit, 2026-11-05).
-pypdf>=6.21.4
+# pypdf <7.2.0 adds CVE-2026-150312 (pip-audit, 2026-12-22). Same words read from
+# our sample PDFs under 7.4.2; only line ends differ in two of nine files.
+pypdf>=7.4.2
 
 # ── Canvas integration ─────────────────────────────────────────────────────────
 # canvas/live_import.py makes real Canvas Submissions API calls when

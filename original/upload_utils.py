@@ -180,7 +180,7 @@ def read_upload(raw: bytes, filename: str) -> tuple[str, ReadReport]:
         try:
             from pypdf import PdfReader
         except ImportError as err:
-            raise ExtractorUnavailableError("pypdf", "pypdf>=4.0,<5.0") from err
+            raise ExtractorUnavailableError("pypdf", "pypdf>=7.4.2") from err
         try:
             reader = PdfReader(io.BytesIO(raw))
             pages = []
