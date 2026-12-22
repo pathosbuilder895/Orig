@@ -32,15 +32,14 @@ def test_txt_decodes_utf8():
     assert extract_text_from_bytes(text.encode("utf-8"), "essay.txt") == text
 
 
-def test_txt_replaces_undecodable_bytes_instead_of_raising():
-    """errors='replace': a latin-1 byte must not abort a whole batch import.
+def test_a_txt_that_is_not_utf8_is_read_as_windows_1252():
+    """A latin-1 byte must not abort a whole batch import, and since TI-11 it
+    is read as the letter it is: it used to become U+FFFD, silently.
 
     Catches a switch to strict decoding, which would turn one mis-encoded
     student file into a UnicodeDecodeError the callers don't handle.
     """
-    out = extract_text_from_bytes(b"caf\xe9 au lait", "note.txt")
-    assert "caf" in out and "au lait" in out
-    assert "�" in out  # the undecodable byte became U+FFFD, not an exception
+    assert extract_text_from_bytes(b"caf\xe9 au lait", "note.txt") == "caf\u00e9 au lait"
 
 
 # ── extension dispatch ────────────────────────────────────────────────────────
