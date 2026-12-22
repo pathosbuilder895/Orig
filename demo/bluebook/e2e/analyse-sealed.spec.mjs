@@ -37,7 +37,7 @@ async function verifiedBaseline(request, studentId, staffToken) {
 }
 
 // A course, a two-question exam, an enrolled student who sits and seals it.
-async function sealedExam(request, staff) {
+async function sealedExam(request, staff, aiDetect = true) {
   const id = uid()
   const teacher = { Authorization: `Bearer ${staff.token}` }
   const course = await createCourse(request, staff.token, { name: `Sealed course ${id}` })
@@ -46,6 +46,7 @@ async function sealedExam(request, staff) {
     headers: teacher,
     data: {
       title: examTitle, course: course.code, course_id: course.id, duration: 30, status: 'ACTIVE',
+      conditions: { aiDetect },
       questions: ['What does Augustine say about rest?', 'What does Philosophy offer Boethius?'],
     },
   })
@@ -168,5 +169,27 @@ test('a student who has no baseline gets "Add writing first" on Submissions', as
   await expect(add).toBeVisible({ timeout: 30_000 })
   await expect(add).toHaveAttribute('href', `baseline.html?student=${encodeURIComponent(student.student_id)}#add-writing`)
   await expect(row.getByRole('link', { name: 'Analyse against baseline' })).toHaveCount(0)
+  await context.close()
+})
+
+test('an exam whose writing check was off offers no comparison', async ({ browser, request, testTenant }) => {
+  const { staff, baseURL } = testTenant
+  const { examTitle, student } = await sealedExam(request, staff, false)
+  await verifiedBaseline(request, student.student_id, staff.token)
+  const context = await browser.newContext({ storageState: staffStorageState(baseURL, staff) })
+  const page = await context.newPage()
+
+  await page.goto('/original/submissions.html')
+  await page.locator('#deep-queue > summary').click()
+  const row = page.locator('.q-item').filter({ hasText: examTitle })
+  await expect(row.getByText('Writing check was off for this exam')).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByRole('link', { name: 'Analyse against baseline' })).toHaveCount(0)
+
+  await page.goto(COLLECTIONS_HOME)
+  await page.getByRole('button', { name: 'Collections' }).first().click()
+  await page.getByRole('button', { name: examTitle }).click()
+  await page.getByRole('button', { name: 'Read & mark' }).first().click()
+  await expect(page.getByText('Augustine argues').first()).toBeVisible()
+  await expect(page.getByRole('link', { name: /^Compare with past writing/ })).toHaveCount(0)
   await context.close()
 })

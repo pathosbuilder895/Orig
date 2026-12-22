@@ -681,6 +681,7 @@ SEALED_FIELDS = (
     "late",
     "mark",
     "graded_at",
+    "can_compare",
 )
 
 

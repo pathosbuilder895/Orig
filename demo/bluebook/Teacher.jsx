@@ -176,9 +176,11 @@ export function baselineSummary(r) {
 
 // The sealed exam opened in Original's Writing State against the student's
 // baseline (the teacher still presses Analyse there). Only for staff in a
-// workspace with Original, and only for a submission tied to a student.
+// workspace with Original, only for a submission tied to a student, and only
+// when the server says this exam may be compared (can_compare: its writing
+// consistency switch was on, so its students were told).
 export function analyseInOriginalHref(sub, { hasOriginal, staff }) {
-  if (!hasOriginal || !staff || !sub || !sub.id || !sub.student_id) return null;
+  if (!hasOriginal || !staff || !sub || !sub.id || !sub.student_id || !sub.can_compare) return null;
   return `/original/writing-state.html?student=${encodeURIComponent(sub.student_id)}&submission=${encodeURIComponent(sub.id)}`;
 }
 

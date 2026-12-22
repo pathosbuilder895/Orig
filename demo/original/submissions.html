@@ -7,9 +7,9 @@
 <link rel="stylesheet" href="../assets/type.css" />
 <script src="../assets/display-prefs.js"></script>
 <link rel="stylesheet" href="../bluebook/fonts.css" />
-<link rel="stylesheet" href="fonts.css?v=2026-12-17.1" />
-<link rel="stylesheet" href="../assets/tokens.css?v=2026-12-17.1" />
-<link rel="stylesheet" href="suite.css?v=2026-12-17.1" />
+<link rel="stylesheet" href="fonts.css?v=2026-12-22.1" />
+<link rel="stylesheet" href="../assets/tokens.css?v=2026-12-22.1" />
+<link rel="stylesheet" href="suite.css?v=2026-12-22.1" />
 <style>
   *,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
   html,body{height:100%;}
@@ -92,7 +92,7 @@
 <body>
 <div class="frame">
   <nav class="shell" data-audience="teacher" data-current="submissions" aria-label="Original"></nav>
-  <script src="shell.js?v=2026-12-17.1"></script>
+  <script src="shell.js?v=2026-12-22.1"></script>
   <main class="body" id="live-main">
     <div class="head">
       <div>
@@ -140,7 +140,7 @@
     </div>
   </main>
 </div>
-<script src="live.js?v=2026-12-17.1"></script>
+<script src="live.js?v=2026-12-22.1"></script>
 <script>
 (function(){
   const $=id=>document.getElementById(id);
@@ -192,6 +192,8 @@
     if(!counted||!sid||r.id==null||r.id==='') return '';
     // Removed from every roster and unknown to Original: no baseline page to open.
     if(!r.named&&!counted.has(sid)) return '<div class="q-act"><span class="q-gone">No longer on your roster</span></div>';
+    // The exam's writing check was off, so its students were not told.
+    if(!r.can_compare) return '<div class="q-act"><span class="q-gone">Writing check was off for this exam</span></div>';
     if((counted.get(sid)||0)>0){
       const href='writing-state.html?student='+encodeURIComponent(sid)+'&submission='+encodeURIComponent(String(r.id));
       return '<div class="q-act"><a class="q-analyse" href="'+esc(href)+'">Analyse against baseline</a></div>';
@@ -230,7 +232,7 @@
   function nextStep(r){
     const sid=r.student_id!=null?String(r.student_id):'';
     const named=r.title+', '+r.who;
-    if(counted&&sid&&r.id!=null&&r.id!==''&&(r.named||counted.has(sid))){
+    if(r.can_compare&&counted&&sid&&r.id!=null&&r.id!==''&&(r.named||counted.has(sid))){
       if((counted.get(sid)||0)>0) return {label:'Analyse against baseline',aria:'Analyse against baseline: '+named,href:'writing-state.html?student='+encodeURIComponent(sid)+'&submission='+encodeURIComponent(String(r.id))};
       return {label:'Add writing first',aria:'Add writing first: '+r.who,href:'baseline.html?student='+encodeURIComponent(sid)+'#add-writing'};
     }

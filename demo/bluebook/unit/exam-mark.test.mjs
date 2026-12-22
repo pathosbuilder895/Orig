@@ -41,7 +41,7 @@ const signIn = (role = 'professor', products = ['original', 'bluebook']) => {
 };
 const sealed = {
   id: 'sub 1', student: 'Ada Lovelace', candidateId: '00042', exam: 'Ethics', course: 'PHIL',
-  words: 847, timeMin: 72, status: 'SUBMITTED', aiScore: null, student_id: 'school:abc',
+  words: 847, timeMin: 72, status: 'SUBMITTED', aiScore: null, student_id: 'school:abc', can_compare: true,
 };
 const HREF = '/original/writing-state.html?student=school%3Aabc&amp;submission=sub%201';
 const OLD = /An older version of Original may have marked this exam\. We no longer use that mark\./;
@@ -82,6 +82,7 @@ test('no link without Original, without a known student, or for a student', () =
   signIn();
   assert.equal(linked(sealed), true);
   assert.equal(linked({ ...sealed, student_id: '' }), false);
+  assert.equal(linked({ ...sealed, can_compare: false }), false); // its writing check was off
   // Nothing to choose, so the old-mark note does not point at a link that is not there.
   const noStudent = row({ ...sealed, student_id: '', status: 'FLAGGED' }, true);
   assert.match(noStudent, OLD);

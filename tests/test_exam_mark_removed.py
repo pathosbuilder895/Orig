@@ -117,3 +117,37 @@ def test_the_unlinked_dashboard_does_not_print_the_number_either():
     assert "withoutBornNumber(rec.rationale)" in (DEMO / "app" / "Submissions.jsx").read_text(
         encoding="utf-8"
     )
+
+
+@pytest.mark.parametrize(
+    ("conditions", "offered"),
+    [({"aiDetect": True}, True), ({"aiDetect": False}, False), ({}, False)],
+    ids=["on", "off", "never-set"],
+)
+def test_only_an_exam_with_the_writing_check_on_is_offered_for_comparison(
+    live_client, monkeypatch, conditions, offered
+):
+    """The student briefing mentions a comparison only when the switch was on."""
+    T, [(sid, S), _] = _workspace(live_client, "mark9@example.test")
+    exam = {"title": "Essay", "duration": 25, "status": "ACTIVE", "questions": ["Say something."]}
+    exam_id = _ok(
+        live_client.post("/bluebook/exams", json={**exam, "conditions": conditions}, headers=T), 201
+    )["id"]
+    ids = [
+        _ok(live_client.post("/bluebook/submissions", json={**body, **row}, headers=T), 201)["id"]
+        for body in [{"student_id": sid, "candidate": "A", "text": "hello", "word_count": 1}]
+        for row in ({"exam_id": exam_id}, {})
+    ]
+
+    def shown():
+        rows = _ok(live_client.get("/bluebook/submissions", headers=T))["submissions"]
+        listed = {r["id"]: r["can_compare"] for r in rows}
+        one = [
+            _ok(live_client.get(f"/bluebook/submissions/{i}", headers=T))["can_compare"] for i in ids
+        ]
+        assert [listed[i] for i in ids] == one
+        return one
+
+    assert shown() == [offered, False]  # the second sitting belongs to no exam
+    monkeypatch.setattr("original.bluebook_rules.COMPARE_NEEDS_SWITCH", False)
+    assert shown() == [True, True]

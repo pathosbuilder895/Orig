@@ -137,6 +137,8 @@ def _with_names(recs: list[dict]) -> list[dict]:
     An account student's seal carries no ``candidate`` and an exam linked to a
     course by id carries no ``course`` text, so rows showed "Candidate" and no
     course. Nothing is written: existing rows display correctly as they are.
+    Each row also says whether its exam may be compared with past writing
+    (``can_compare``, bluebook_rules.can_compare).
     """
     need_user = {
         r["student_id"] for r in recs if r.get("student_id") and not (r.get("candidate") or "")
@@ -151,22 +153,24 @@ def _with_names(recs: list[dict]) -> list[dict]:
         if u:
             r["student"] = u.get("name") or u.get("email") or r.get("student")
             r["candidate"] = r["student"]
-        if not r.get("course") and r.get("exam_id"):
-            eid = r["exam_id"]
-            if eid not in exams:
-                exams[eid] = _repo().get_bluebook_exam(eid)
-            exam = exams[eid]
-            if exam and exam.get("tenant_id") == r.get("tenant_id"):
-                course = exam.get("course") or ""
-                cid = exam.get("course_id")
-                if not course and cid:
-                    if cid not in courses:
-                        courses[cid] = _repo().get_bluebook_course(cid)
-                    c = courses[cid] or {}
-                    course = c.get("code") or c.get("name") or ""
-                r["course"] = course
-                if not r.get("exam"):
-                    r["exam"] = exam.get("title") or ""
+        eid = r.get("exam_id")
+        if eid and eid not in exams:
+            exams[eid] = _repo().get_bluebook_exam(eid)
+        exam = exams.get(eid)
+        if exam and exam.get("tenant_id") != r.get("tenant_id"):
+            exam = None
+        r["can_compare"] = rules.can_compare(exam)
+        if exam and not r.get("course"):
+            course = exam.get("course") or ""
+            cid = exam.get("course_id")
+            if not course and cid:
+                if cid not in courses:
+                    courses[cid] = _repo().get_bluebook_course(cid)
+                c = courses[cid] or {}
+                course = c.get("code") or c.get("name") or ""
+            r["course"] = course
+            if not r.get("exam"):
+                r["exam"] = exam.get("title") or ""
     return recs
 
 

@@ -59,7 +59,7 @@ async function seed(api, staff, { sealedInClass }) {
   const takeHome = await seal('Confessions, take-home', { timed: false, setting: 'take_home', size: 'small', blockCopy: false }, [ANSWERS[0]])
   await api.post(`/bluebook/submissions/${enc(takeHome)}/baseline`, { headers: teacher })
   await addBaselineFor(api, student.student_id, student.token, { text: studentPaper('my own street', 400), provenance: 'unverified', assignment: 'Own upload' })
-  const sealedId = sealedInClass ? await seal('Midterm: Augustine and Boethius', null, ANSWERS) : null
+  const sealedId = sealedInClass ? await seal('Midterm: Augustine and Boethius', { aiDetect: true }, ANSWERS) : null
   return { student, sealedId }
 }
 

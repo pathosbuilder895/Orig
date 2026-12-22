@@ -210,6 +210,20 @@ def shape_for_products(rec: dict, products) -> dict:
     return {k: v for k, v in rec.items() if k not in SCORE_FIELDS}
 
 
+# Whether a teacher is offered "Compare with past writing" only on exams whose
+# writing-consistency switch was on. The student briefing says so only then, so
+# the other students were not told. False offers it on every sealed exam.
+COMPARE_NEEDS_SWITCH = True
+
+
+def can_compare(exam: dict | None) -> bool:
+    """Whether a sitting of this stored exam is offered for comparison."""
+    if not COMPARE_NEEDS_SWITCH:
+        return True
+    conditions = (exam or {}).get("conditions")
+    return isinstance(conditions, dict) and conditions.get("aiDetect") is True
+
+
 GRADE_FIELDS = ("mark", "feedback", "graded_at")
 
 

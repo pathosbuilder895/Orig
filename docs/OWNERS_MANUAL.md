@@ -91,7 +91,7 @@ that's exactly what an LTI launch does (binds the student id, skips login).
 ## 6. Reading the numbers (so you never misspeak)
 
 - **Deviation score** (professor dashboard): 0–1, higher = further from their voice. Thresholds (`ACTION_THRESHOLDS` in constants.py): <0.40 no action · 0.40–0.60 monitor · 0.60–0.75 conversation · >0.75 escalate.
-- **Collections Results**: sealed submissions and their session facts (word count, time spent, notes for the teacher). It shows no score. Where Original is on, each sitting links to **Compare with past writing**.
+- **Collections Results**: sealed submissions and their session facts (word count, time spent, notes for the teacher). It shows no score. Where Original is on, each sitting links to **Compare with past writing**, but only for an exam whose Writing consistency switch was on, because only those students were told. To offer it on every exam, set `COMPARE_NEEDS_SWITCH = False` in `original/bluebook_rules.py`.
 - Escalation is suppressed below 5 authenticated baselines. If a number surprises you, open the explanation panel before explaining it to anyone else.
 
 ## 7. When something misbehaves
