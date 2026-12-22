@@ -901,6 +901,15 @@ class MeasurementOut(BaseModel):
     )
 
 
+class OnFilePaperOut(BaseModel):
+    """A past paper that is the scored paper itself or a near copy of it, so it
+    was left out of the comparison (original/on_file.py)."""
+
+    title: str | None
+    submitted_at: str | None
+    share: float
+
+
 class BlendResultOut(BaseModel):
     """Aggregated blend-detection result for a single submission (Phase 7)."""
 
@@ -931,6 +940,11 @@ class BlendResultOut(BaseModel):
     )
     # Versioned measurements: left out of the JSON when only the default was asked for.
     measurement: MeasurementOut | None = Field(default=None, exclude_if=lambda v: v is None)
+    # The student's past papers that are this very paper, left out of the
+    # comparison (original/on_file.py). Staff only, like the route itself.
+    already_on_file: list[OnFilePaperOut] | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
 
 
 # ── Layer 7 response models ───────────────────────────────────────────────────
@@ -1282,12 +1296,22 @@ class ThinBaselineOut(BaseModel):
 
 class CantTellReasonOut(BaseModel):
     """One reason a reading is "Can't tell": a stable code (thin_baseline,
-    short_paper, much_shorter, genre_change, middle_zone), one plain
-    sentence, and what would help."""
+    near_copy, short_paper, much_shorter, few_capitals, few_end_marks,
+    past_marks, genre_change, middle_zone), one plain sentence, and what
+    would help."""
 
     code: str
     reason: str
     help: str
+
+
+class ReadingNoticeOut(BaseModel):
+    """Something the teacher should know beside the reading that does not
+    change it: a stable code (already_on_file, near_copy, cut_off) and plain
+    sentences."""
+
+    code: str
+    text: str
 
 
 class PreliminaryScoreOut(BaseModel):
@@ -1327,6 +1351,8 @@ class PreliminaryScoreOut(BaseModel):
     # "inconclusive"), in the order the page lists them, each with what
     # would help (original/evidence.py cant_tell_triggers). Empty otherwise.
     cant_tell: list[CantTellReasonOut] = []
+    # Left out of the JSON when there is none.
+    notices: list[ReadingNoticeOut] = Field(default=[], exclude_if=lambda v: not v)
 
 
 class RuleDObservationOut(BaseModel):
@@ -1524,6 +1550,11 @@ class Layer7OutputResponse(BaseModel):
     # for something other than the default; left out of the JSON entirely
     # otherwise (absent means "v1"), so the default response is byte-identical.
     measurement: MeasurementOut | None = Field(default=None, exclude_if=lambda v: v is None)
+    # Staff only (voice.STAFF_ONLY_KEYS): the student's past papers that are
+    # this very paper. The comparison above was made without them.
+    already_on_file: list[OnFilePaperOut] | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
 
 
 # ── Student state summary ─────────────────────────────────────────────────────

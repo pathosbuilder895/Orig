@@ -147,6 +147,15 @@ def test_unverified_samples_never_pooled():
 # ── API: flag-gated attach behaviour ──────────────────────────────────────────
 
 
+@pytest.fixture(autouse=True)
+def _papers_share_their_text(monkeypatch):
+    """The papers here are made from the same sentences. A past paper that is a
+    copy of the new one is left out since 2026-12-22 (tested in
+    test_teacher_reading_checks.py); these tests are about something else, so
+    no paper counts as a copy."""
+    monkeypatch.setattr("original.on_file.SAME_PAPER", 1.01)
+
+
 @pytest.fixture(scope="module")
 def cohort():
     """Pilot tenant with 4 students × 2 authenticated baselines each."""

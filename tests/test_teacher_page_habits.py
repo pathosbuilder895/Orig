@@ -122,8 +122,7 @@ def test_writing_state_fills_in_the_number_of_habits_used():
     assert "Original looks at 90 habits." in page
     assert (
         "of them went into the distance. The others gave the same number in every "
-        "past paper, so they cannot show a change."
-        in page
+        "past paper, so they cannot show a change." in page
     )
     assert "pre.habits_used" in page
     assert "fall outside by chance, even in the student\\u2019s own work." in page

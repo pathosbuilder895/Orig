@@ -55,6 +55,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
+from . import missing_marks as _missing_marks
 from .constants import (
     ACTION_THRESHOLDS,
     ALL_FEATURE_CODES,
@@ -535,17 +536,23 @@ def range_detail(
 #   because the gates, the stored G9P records and the API schema use it.
 #
 # Can't tell, first (``cant_tell_triggers``): before the bands are read at
-# all, four settings that are known to mislead force "Can't tell", whatever
+# all, a few settings that are known to mislead force "Can't tell", whatever
 # the band says, and each one is listed with a plain reason and what would
 # help, in this order:
 #
 #   1. thin_baseline  fewer approved past papers than the score route's floor
+#      near_copy      fewer different past papers than that floor, once near
+#                     copies count as one (original/on_file.py)
 #   2. short_paper    the new paper's body is under CANT_TELL_MIN_WORDS words
 #   3. much_shorter   the new paper's body is at most CANT_TELL_LENGTH_RATIO of
 #                     the median past paper's body (skipped when the
 #                     LENGTH_MATCHED_BASELINE match was applied: the engine
 #                     then compares pieces of the same length)
-#   4. genre_change   a CONFIDENT genre mismatch only, which the caller
+#   4. few_capitals, few_end_marks   the new paper is missing many capitals or
+#                     end marks, so sentences could not be found
+#                     (original/missing_marks.py); past_marks says the same
+#                     of a counted past paper
+#   5. genre_change   a CONFIDENT genre mismatch only, which the caller
 #                     decides (GENRE_RESOLVER_V2=on and
 #                     context.baseline_match.genre_covered_by_baseline False);
 #                     under the default resolver no genre signal is reliable
@@ -607,6 +614,31 @@ STEADY_HINT = (
 #: to new words flag far more of the writer's own papers than equal lengths).
 CANT_TELL_LENGTH_RATIO = 0.5
 
+#: The two reasons a new paper's sentences could not be found
+#: (original/missing_marks.py), and what a teacher can do about it.
+MISSING_MARKS_WORDS = {
+    _missing_marks.FEW_CAPITALS: (
+        "Many sentences in this paper do not start with a capital letter. Original uses "
+        "capitals to find where sentences begin, so it misread this paper. It does not "
+        "call it either way."
+    ),
+    _missing_marks.FEW_END_MARKS: (
+        "Many sentences in this paper have no period, question mark or exclamation point "
+        "at the end. Original needs these to count sentences, so it does not call this "
+        "paper either way."
+    ),
+}
+MISSING_MARKS_HELP = (
+    "Read the paper yourself beside the past papers. Do not fix the student's text and "
+    "run it again: that would no longer be the student's writing."
+)
+
+#: A lone "Notes" or "References" line ends the part Original reads. Said to the
+#: teacher when at least this many words, and this share of the paper, follow it.
+#: Chosen so a usual list of sources stays quiet; not measured.
+CUT_NOTE_MIN_WORDS = 100
+CUT_NOTE_MIN_SHARE = 0.25
+
 #: Plain names for the genre resolver's labels (GENRE_RESOLVER_V2), for the
 #: genre_change reason. A label without one is never named to a teacher.
 GENRE_PLAIN = {
@@ -643,6 +675,26 @@ def _median(values: Sequence[int]) -> float:
     return float(v[m]) if len(v) % 2 else (v[m - 1] + v[m]) / 2.0
 
 
+def cut_off_note(text: str) -> str | None:
+    """What to tell the teacher when a lone heading line ("Notes", "References")
+    took a large part of the paper out of the reading, else None. The splitter
+    (MATTER_SPLITTER_ENABLED) checks what follows such a line, and lists the
+    parts it sets aside itself."""
+    if _ff.matter_splitter_enabled():
+        return None
+    m = _pp._BACKMATTER_HEADING.search(text)
+    if m is None:
+        return None
+    unread = len(text[m.end() :].split())
+    if unread < CUT_NOTE_MIN_WORDS or unread < CUT_NOTE_MIN_SHARE * len(text.split()):
+        return None
+    return (
+        f"Original stopped reading at the line “{m.group().strip()}”, so it did not read "
+        f"the {unread} words after it. If they are a list of sources or notes, nothing is "
+        "wrong. If they are the student's own writing, take that line out and compare again."
+    )
+
+
 def cant_tell_triggers(
     *,
     thin_baseline: bool,
@@ -653,6 +705,9 @@ def cant_tell_triggers(
     length_matched: bool = False,
     genre: Mapping[str, Any] | None = None,
     composition: Mapping[str, Any] | None = None,
+    near_copies: Mapping[str, Any] | None = None,
+    missing_marks: Sequence[str] = (),
+    past_marks: bool = False,
 ) -> list[dict[str, str]]:
     """The settings that force "Can't tell", in the order a teacher reads
     them, each as ``{"code", "reason", "help"}``. Empty when none applies.
@@ -664,7 +719,11 @@ def cant_tell_triggers(
     for a confident mismatch (the caller decides; see the block comment).
     ``composition`` is ``{"mode", "matches_past"}``, the teacher's answer to
     how the paper was made (``original/composition_mode.py``); absent or typed adds
-    nothing."""
+    nothing.
+    ``near_copies`` is ``{"sentence", "different"}``: which past papers are
+    copies of each other and how many different approved ones that leaves.
+    ``missing_marks`` is ``missing_marks.missing_marks`` of the new paper, and
+    ``past_marks`` whether that found anything in a counted past paper."""
     if floor is None:
         from .routers._shared import min_baseline_samples
 
@@ -682,6 +741,18 @@ def cant_tell_triggers(
             reason = INCONCLUSIVE_WORDS
             help_ = f"Approve at least {floor} of their earlier papers."
         out.append({"code": "thin_baseline", "reason": reason, "help": help_})
+    if near_copies and near_copies["different"] < floor:
+        n = near_copies["different"]
+        out.append(
+            {
+                "code": "near_copy",
+                "reason": (
+                    f"{near_copies['sentence']} That leaves {n} different "
+                    f"paper{'' if n == 1 else 's'}, and Original needs at least {floor}."
+                ),
+                "help": "Add another paper by this student on a different topic.",
+            }
+        )
     if paper_words is not None and 0 <= paper_words < CANT_TELL_MIN_WORDS:
         out.append(
             {
@@ -716,6 +787,21 @@ def cant_tell_triggers(
                     ),
                 }
             )
+    out += [
+        {"code": code, "reason": MISSING_MARKS_WORDS[code], "help": MISSING_MARKS_HELP}
+        for code in missing_marks
+    ]
+    if past_marks:
+        out.append(
+            {
+                "code": "past_marks",
+                "reason": (
+                    "One or more past papers are missing many capitals or end marks, so "
+                    "the comparison is not reliable."
+                ),
+                "help": "Add past papers that have them.",
+            }
+        )
     if genre:
         paper = GENRE_PLAIN.get(str(genre.get("paper")))
         past_names = sorted({GENRE_PLAIN[g] for g in genre.get("past") or [] if g in GENRE_PLAIN})
@@ -803,6 +889,9 @@ def reading(
     length_matched: bool = False,
     genre: Mapping[str, Any] | None = None,
     composition: Mapping[str, Any] | None = None,
+    near_copies: Mapping[str, Any] | None = None,
+    missing_marks: Sequence[str] = (),
+    past_marks: bool = False,
 ) -> dict[str, Any]:
     """The reading a teacher sees: ``{"verdict", "words", "reason",
     "cant_tell"}``. ``cant_tell`` lists every reason the paper reads "Can't
@@ -818,11 +907,18 @@ def reading(
         length_matched=length_matched,
         genre=genre,
         composition=composition,
+        near_copies=near_copies,
+        missing_marks=missing_marks,
+        past_marks=past_marks,
     )
     if triggers:
         return {
             "verdict": "inconclusive",
-            "words": CANT_TELL_THIN_WORDS if thin else CANT_TELL_WORDS,
+            "words": (
+                CANT_TELL_THIN_WORDS
+                if triggers[0]["code"] in ("thin_baseline", "near_copy")
+                else CANT_TELL_WORDS
+            ),
             "reason": " ".join(t["reason"] for t in triggers),
             "cant_tell": triggers,
         }
@@ -3125,6 +3221,9 @@ def preliminary_score(
     length_matched: bool = False,
     genre: Mapping[str, Any] | None = None,
     composition: Mapping[str, Any] | None = None,
+    near_copies: Mapping[str, Any] | None = None,
+    missing_marks: Sequence[str] = (),
+    past_marks: bool = False,
 ) -> dict[str, Any]:
     """The optional preliminary score: Original's deviation and action band.
 
@@ -3138,7 +3237,8 @@ def preliminary_score(
     The reading (``reading``) rides along too: ``verdict``, its words, one
     reason, and ``cant_tell``, every reason it reads "Can't tell" with what
     would help. ``approved``, ``paper_words``, ``past_words``,
-    ``length_matched``, ``genre`` and ``composition`` are its Can't-tell
+    ``length_matched``, ``genre``, ``composition``, ``near_copies``,
+    ``missing_marks`` and ``past_marks`` are its Can't-tell
     inputs (``cant_tell_triggers``); none of them changes the score or the
     band.
     """
@@ -3155,6 +3255,9 @@ def preliminary_score(
         length_matched=length_matched,
         genre=genre,
         composition=composition,
+        near_copies=near_copies,
+        missing_marks=missing_marks,
+        past_marks=past_marks,
     )
     reading = {
         "verdict": r["verdict"],

@@ -333,6 +333,8 @@ def _papers() -> list[list[str]]:
 
 
 def test_api_word_paste_reads_as_the_blank_line_paste(live_client, store_reset, clean_flags):
+    # The new paper shares most of its words with a past one; not what this tests.
+    clean_flags.setattr("original.on_file.SAME_PAPER", 1.01)
     clean_flags.setenv("PRELIMINARY_SCORE_ENABLED", "0")
     clean_flags.setenv("EVIDENCE_PASSAGES_ENABLED", "0")
     clean_flags.setenv("UPLOAD_ALSO_MEASURE", "para")

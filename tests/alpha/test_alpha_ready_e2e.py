@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import csv
 import os
+import random
 import re
 import subprocess
 import sys
@@ -29,19 +30,48 @@ TOPICS = [
 ]
 
 
+# Words that take turns by topic, so papers on two topics are different papers.
+# Until 2026-12-22 only the topic changed; every pair shared most of its text,
+# and a score now leaves out past papers that are near copies of the new one.
+_SLOTS = [
+    ["matter", "count", "pay off", "hold up", "deserve care"],
+    ["people", "families", "older neighbors", "new arrivals", "shift workers"],
+    ["rely on them", "ask for them", "plan around them", "talk about them", "need them"],
+    ["every day", "each week", "all winter", "after work", "most mornings"],
+    ["work well", "run smoothly", "open early", "stay cheap", "are kept clean"],
+    ["nobody notices", "few say thanks", "the town relaxes", "we forget them", "it looks easy"],
+    ["fail", "close", "break down", "run late", "lose money"],
+    ["the whole street", "one small school", "every bus stop", "the corner shop", "my own block"],
+    ["feels it", "hears about it", "pays for it", "grows quiet", "has to wait"],
+    ["small budgets", "plain rules", "spare parts", "good maps", "clear signs"],
+    ["patient staff", "steady volunteers", "honest bosses", "kind drivers", "careful clerks"],
+    ["grand plans", "loud speeches", "long reports", "new slogans", "costly studies"],
+]
+
+
 def _paper(voice: int, topic: str, words: int = 360) -> str:
     """Deterministic, voice-consistent prose so a real scorer has something to read."""
     openers = [
         ["I think", "Honestly,", "To be fair,", "In my experience,"],
         ["It is evident that", "Consequently,", "Moreover,", "It follows that"],
     ][voice % 2]
+    rng = random.Random(f"{voice % 2} {topic}")
     out, i = [], 0
     while len(" ".join(out).split()) < words:
         o = openers[i % len(openers)]
+        w = [rng.choice(slot) for slot in _SLOTS]
         out.append(
-            f"{o} {topic} matter because people rely on them every day, and when "
-            f"they work well nobody notices, but when they fail the whole street feels it. "
-            f"Point {i} is that small budgets and patient staff do more than grand plans."
+            [
+                f"{o} {topic} {w[0]} because {w[1]} {w[2]} {w[3]}, and when "
+                f"they {w[4]} {w[5]}, but when they {w[6]} {w[7]} {w[8]}. "
+                f"Point {i} is that {w[9]} and {w[10]} do more than {w[11]}.",
+                f"{o} {w[1]} {w[2]} {w[3]}, so {topic} {w[0]} if {w[10]} {w[4]}, "
+                f"yet {w[7]} {w[8]} as soon as {w[9]} {w[6]}. "
+                f"Case {i} shows {w[5]} once {w[11]} stop.",
+                f"{o} {w[11]} help less than {w[9]}, since {topic} {w[4]} only while {w[10]} "
+                f"{w[2]}. Then {w[5]}, or {w[7]} {w[8]} until {w[1]} {w[6]} {w[3]}. "
+                f"Reason {i} {w[0]}.",
+            ][rng.randrange(3)]
         )
         i += 1
     return " ".join(out)

@@ -103,7 +103,7 @@
   },
   "POST /students/{A_student}/score": {
     "anonymous": 401,
-    "student_own": 200,
+    "student_own": 403,
     "student_other": 403,
     "professor_own": 200,
     "professor_other": 403,

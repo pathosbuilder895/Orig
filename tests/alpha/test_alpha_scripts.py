@@ -4,6 +4,7 @@ import csv
 import json
 import math
 import os
+import random
 import re
 import socket
 import subprocess
@@ -43,8 +44,22 @@ def _invite_token(path: str) -> str:
     return parse_qs(urlparse(path).query)["invite"][0]
 
 
+_WORDS = (
+    "river market bridge teacher garden window letter summer engine harbor kitchen "
+    "village doctor music winter station painter orchard lantern meadow captain silver "
+    "paper stone corner morning sister forest journey butter"
+).split()
+
+
 def _text(seed: str) -> str:
-    return " ".join(f"{seed} detail number {index} follows a careful observation in the city." for index in range(18))
+    """Eighteen sentences whose nouns depend on the seed, so two seeds make two
+    different papers (a near copy is no longer compared with its original)."""
+    rng = random.Random(seed)
+    lines = []
+    for index in range(18):
+        a, b, c, d, e = rng.sample(_WORDS, 5)
+        lines.append(f"{seed} detail number {index} follows a {a} {b} past the {c} {d} near one {e}.")
+    return " ".join(lines)
 
 
 def _assert_ok(response, expected=200):
@@ -491,7 +506,8 @@ def test_student_token_cannot_call_scoring_when_exam_consistency_is_off(live_cli
     score = live_client.post(f"/students/{student_id}/score", json={"text": _text("private writing")}, headers=headers)
     blend = live_client.post(f"/students/{student_id}/score/blend", json={"text": _text("private writing")}, headers=headers)
     assert score.status_code == blend.status_code == 403
-    assert "unavailable" in score.json()["detail"].lower()
+    # Whatever the exam says: since 2026-12-22 no student session may compare.
+    assert "only staff" in score.json()["detail"].lower()
 
 
 def test_local_runbook_rehearsal_twenty_concurrent_students_full_delete(live_app, live_client, tmp_path, monkeypatch):

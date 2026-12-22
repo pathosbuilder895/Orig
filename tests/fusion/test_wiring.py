@@ -104,6 +104,15 @@ def _long_text_analyses() -> tuple[np.ndarray, object]:
 
 
 @pytest.fixture(autouse=True)
+def _papers_share_their_text(monkeypatch):
+    """The papers here are made from the same sentences. A past paper that is a
+    copy of the new one is left out since 2026-12-22 (tested in
+    test_teacher_reading_checks.py); these tests are about something else, so
+    no paper counts as a copy."""
+    monkeypatch.setattr("original.on_file.SAME_PAPER", 1.01)
+
+
+@pytest.fixture(autouse=True)
 def _cached_baseline_text_analyses(_long_text_analyses, monkeypatch):
     """Serve the cached `_LONG` analyses to the baseline-ingestion route only.
 
