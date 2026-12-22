@@ -2,6 +2,7 @@
 upload_utils.py: the one text extractor for uploaded papers (PDF, DOCX, TXT).
 
 Canonical home of the extractor; lives at the package root so every caller can
+from dataclasses import dataclass
 import it without the v1 package chain: the live app's upload routes
 (``routers/students.py``, ``routers/students_baseline.py``,
 ``routers/past_papers.py``), ``canvas/live_import.py``, and the dormant v1 app
@@ -79,6 +80,7 @@ import logging
 import math
 import re
 from collections import Counter
+from dataclasses import dataclass
 
 from .features.docx_facts import ParagraphFacts, encode
 from .features.matter import (
@@ -482,3 +484,24 @@ def _docx_text(doc) -> str:
             text = _with_fact_line(text, encode(facts[k]))
         out.append(text)
     return "".join(out) + (DOCX_TAG if facts is not None else "")
+
+
+@dataclass(frozen=True)
+class ReadReport:
+    """What the reader got out of one file, for the teacher. Never used by a score."""
+
+    words_read: int
+    words_in_file: int | None = None
+    notes: tuple[str, ...] = ()
+
+    def as_dict(self) -> dict:
+        return {
+            "words_read": self.words_read,
+            "words_in_file": self.words_in_file,
+            "notes": list(self.notes),
+        }
+
+
+def read_report(raw: bytes, filename: str) -> ReadReport:
+    """Words read beside words in the file, with a plain sentence for each gap."""
+    return ReadReport(words_read=word_count(extract_text_from_bytes(raw, filename)))

@@ -84,6 +84,15 @@ def load_view(disable: Iterable[str] = ()):
     return PipelineView(nlp, disable) if disable else nlp
 
 
+def language_model_ready() -> bool:
+    """True when the shared pipeline loads. Measuring without it stores stand-in values."""
+    try:
+        shared_nlp()
+    except (ImportError, OSError):
+        return False
+    return True
+
+
 def reset_for_tests() -> None:
     global _shared
     with _lock:
