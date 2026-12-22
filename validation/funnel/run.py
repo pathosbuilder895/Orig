@@ -17,7 +17,6 @@ import subprocess
 import sys
 from collections import Counter, defaultdict
 from concurrent.futures import ProcessPoolExecutor
-from pathlib import Path
 
 import numpy as np
 
@@ -88,7 +87,10 @@ def content_gram(texts: list[str]) -> np.ndarray:
     n = len(docs)
     prof = []
     for d in docs:
-        p = {vocab[w]: (1 + math.log(k)) * (math.log((1 + n) / (1 + df[w])) + 1) for w, k in d.items()}
+        p = {
+            vocab[w]: (1 + math.log(k)) * (math.log((1 + n) / (1 + df[w])) + 1)
+            for w, k in d.items()
+        }
         s = math.sqrt(sum(x * x for x in p.values()))
         prof.append({k: x / s for k, x in p.items()})
     return gram(prof)
@@ -239,15 +241,15 @@ def rel(v: float, o: np.ndarray) -> float:
 
 
 def readings(D: Data, ch: str, x: int, past: tuple, cls: list, memo: dict) -> tuple:
-    def L(a, b):
+    def lk(a, b):
         k = (ch, a, b)
         if k not in memo:
             memo[k] = D.like(ch, a, b)
         return memo[k]
 
-    raw = L(x, past)
-    t = rel(raw, np.array([L(x, c[0]) for c in cls]))
-    z = rel(raw, np.array([L(c[1], past) for c in cls if c[1] != x]))
+    raw = lk(x, past)
+    t = rel(raw, np.array([lk(x, c[0]) for c in cls]))
+    z = rel(raw, np.array([lk(c[1], past) for c in cls if c[1] != x]))
     return raw, t, (t + z) / 2
 
 
@@ -261,7 +263,9 @@ def score_all(D: Data, T: list[dict]) -> None:
         if len(t["past"]) >= 3:
             t["self"] = [
                 {
-                    ch: readings(D, ch, p, tuple(q for q in t["past"] if q != p), t["outsider"], memo)
+                    ch: readings(
+                        D, ch, p, tuple(q for q in t["past"] if q != p), t["outsider"], memo
+                    )
                     for ch in CHANNELS
                 }
                 for p in t["past"]
@@ -351,7 +355,9 @@ def total(t: dict, c: dict, who: str = "outsider") -> float:
 def self_check(t: dict, c: dict) -> float | None:
     if "self" not in t:
         return None
-    return float(np.mean([fused(s, COMBOS[c["combo"]], c["reading"], c["scale"]) for s in t["self"]]))
+    return float(
+        np.mean([fused(s, COMBOS[c["combo"]], c["reading"], c["scale"]) for s in t["self"]])
+    )
 
 
 def answer(t: dict, c: dict, who: str = "outsider") -> str:
@@ -421,7 +427,11 @@ def describe(rows: list[dict], c: dict) -> dict:
             )
     act = {}
     for kind in ("own", "other"):
-        v = [t["today_action"] in ("schedule_conversation", "escalate") for t in rows if t["kind"] == kind]
+        v = [
+            t["today_action"] in ("schedule_conversation", "escalate")
+            for t in rows
+            if t["kind"] == kind
+        ]
         act[kind] = round(float(np.mean(v)), 4)
     out["today_flagged_at_product_cut"] = act
     out["funnel"] = tally(rows, c)
@@ -441,7 +451,8 @@ def theme_cost(T: list[dict], c: dict) -> dict:
         )
 
     return {
-        n: dict(auc=round(d(T, f), 3), ci95=boot(T, lambda r, f=f: d(r, f))) for n, f in arms.items()
+        n: dict(auc=round(d(T, f), 3), ci95=boot(T, lambda r, f=f: d(r, f)))
+        for n, f in arms.items()
     }
 
 

@@ -151,3 +151,73 @@ Nothing above changed, no choice or cut point changed, and none of this enters t
   AUC fell from 0.918 to 0.873.
 * `works` has only 6 writers, so its outsider class has 4, one under the step 1 floor. It is
   reported for the AUC, not as something the funnel would answer.
+
+---
+
+# Results (check run 2026-12-22, once)
+
+**Verdict: FAIL.** Three of the four pass rules held; rule 4 (near cell) did not. `report.json`.
+
+| check writers (29, adults) | own read "differently" | other writers read "differently" | AUC funnel | AUC pattern | AUC today |
+|---|---|---|---|---|---|
+| far: past papers on another theme (main) | 8 of 173, 4.6% (2.4-8.9) | 104 of 174, 59.8% (52.4-66.8) | 0.911 | 0.836 | 0.730 |
+| near: past papers on the same theme | 0 of 173 (0-2.2) | 47 of 174, 27.0% (21.0-34.1) | 0.987 | 0.935 | 0.853 |
+| hard: own off theme, other writer on theme | 4.6% | 27.0% | 0.764 | 0.793 | 0.703 |
+
+Gain over `pattern`, far: +0.075 (0.035 to 0.120). Over today: +0.181 (0.116 to 0.249).
+
+| repeat, theme changed | writers | own | other | AUC funnel | AUC today |
+|---|---|---|---|---|---|
+| fandom | 12 | 8 of 72, 11.1% | 30 of 72, 41.7% | 0.852 | 0.716 |
+| works | 6 | 4 of 36, 11.1% | 15 of 30, 50.0% | 0.868 | 0.769 |
+| prompt | 21 | 2 of 21, 9.5% | 175 of 420, 41.7% | 0.742 | 0.623 |
+
+## What it means
+
+* **Theme matters, and the way of measuring matters more.** On check, a change of theme costs
+  today's score 0.123 AUC (0.071 to 0.176). Changing the measuring from today's to
+  the funnel gains 0.181 on another theme and 0.133 on the same theme.
+* **The order is much better; the fixed line is not settled.** The near cell separates best
+  (0.987) but catches least, because one cut point was used for both cells. A same-theme
+  own paper sits far higher, so the line is too low there. Build's own near line does
+  not travel either: 12.1% of check own papers and 40.3% of fandom own papers fall
+  below it (looked at after the check run).
+* **The letters channel reads theme.** In the hard cell it is at chance (0.513), while habits
+  (0.820) and shapes (0.796) hold. Without letters the hard cell reads 0.829, and 0.849 with only
+  shapes and habits, for about 0.01 less in the other cells. Seen after the check run:
+  a lead for the next pre-registered test, not a result.
+* **By family, alone, far cell:** surface habits 0.860, rhetoric 0.720, discourse 0.709. Rhetoric
+  and discourse help a teacher see a difference; alone they do not decide whose paper it is.
+
+## Independent audit (2026-12-22, a second reader with its own code)
+
+* Every check number was reproduced from `papers.pkl`; no paper sits in its own past set, no
+  real author in an outsider class, no check writer in any choice.
+* **Far flatters catching.** Picking the 3 *least* similar files pushes other writers' papers
+  further off theme (0.019) than own ones (0.052). With 3 past papers picked at random: own 0 of 173,
+  other 68 of 174 (39.1%), AUC 0.956. With pairs matched on theme: own 5.0%, other
+  40.9%, AUC 0.809. Both looked at after the check run.
+* "Hard" is misnamed: theme likeness there is about *equal* for own and other papers, so it is
+  closer to a theme-matched test than to a worst case.
+* The 5% leg held by one paper (9 of 173 would be 5.2%).
+* Shared text is not the cause: dropping papers that share an 8-word run leaves far at
+  0.911 and near at 0.985.
+* 13 of the 21 prompt writers are build writers, so prompt is not independent of build.
+* Step 1 is not coded: fandom (2 past papers) and works (4 classmates) are below its floor.
+* Writers with fewer than 5 files are left out (34 of 35 build, 29 of 30 check used).
+
+Nothing here is wired into the product, and nothing here is a rate a teacher may be shown
+(NORTH_STAR rule 2). Next: name one channel set without letters, and test it on real student essays.
+
+## Beside the repaired-counters test (2026-12-22)
+
+Another study the same day (`fs3-and-pattern.md`, project files) ran the repaired counters
+(`FEATURE_SET=3`) with the pattern method on the 71 writers of `validation/proxy_bands/manifest.json`:
+AUC 0.810 with live counters, 0.819 repaired (+0.009, -0.015 to +0.033), so it cannot tell whether
+repair helps. Pattern instead of adding up gained +0.061 (+0.017 to +0.108). It points the same way as this study:
+how papers are compared moves the result, repair has not been shown to.
+
+* **Overlap.** Those 71 writers include all 34 build and all 29 check writers used here, so the two
+  studies are not independent confirmation. The check run here was finished before that result was known,
+  and no rule or cut point was changed because of it.
+* The student essays proposed for the next test (Uppsala Student English) are in neither study.
