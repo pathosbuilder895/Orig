@@ -21,10 +21,11 @@ echo ""
 echo "[1/3] Installing Python dependencies..."
 "$PYTHON" -m pip install -r requirements-demo.txt -q
 
-# Download spaCy language model if not already present
+# Install the pinned spaCy language model unless that version is present
+# (another version measures habits differently).
 echo "[2/3] Checking spaCy language model..."
-"$PYTHON" -c "import spacy; spacy.load('en_core_web_sm')" 2>/dev/null || \
-    "$PYTHON" -m spacy download en_core_web_sm -q
+"$PYTHON" -c "import en_core_web_sm as m; assert m.__version__ == '3.8.0'; m.load()" 2>/dev/null || \
+    "$PYTHON" -m pip install -q https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl
 
 echo "[3/3] Starting demo server on http://localhost:8001 ..."
 echo ""
