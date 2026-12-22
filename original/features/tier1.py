@@ -7,6 +7,8 @@ in its natural unit. Normalization to [0,1] happens in pipeline.py.
 """
 
 import re
+from bisect import bisect_left
+from functools import cached_property
 
 from ..constants import FUNCTION_WORDS, MODAL_VERBS, PASSIVE_PATTERNS, STOP_WORDS
 from . import feature_flags as _ff
@@ -18,9 +20,20 @@ from . import text_rules as _text_rules
 class TextDoc:
     """Pre-processed representation of a text sample."""
 
-    def __init__(self, text: str, *, quoted_frames: tuple[int, ...] = ()):
+    def __init__(
+        self,
+        text: str,
+        *,
+        quoted_frames: tuple[int, ...] = (),
+        quote_cuts: tuple[int, ...] = (),
+        quotation_count: int | None = None,
+    ):
         # Reporting verbs in clean whose quotations were removed before parsing.
         self.quoted_frames = quoted_frames
+        # Places in clean where a removed quotation cut the writer's sentence.
+        self.quote_cuts = quote_cuts
+        # Quotations counted before any was removed; None: count the text itself.
+        self.quotation_count = quotation_count
         self.raw = text
         self.text = text  # alias — used by tension_arc via pipeline
         self.clean = _clean(text)
@@ -42,6 +55,43 @@ class TextDoc:
         self.word_count: int = len(self.words)
         self.sentence_count: int = len(self.sentences)
         self._spacy_doc = None  # lazy cache — see `spacy_doc` property
+
+    @classmethod
+    def for_paper(cls, prose: str, citation_data) -> "TextDoc":
+        """The measured prose together with what ``preprocess`` noted about the
+        quotations it removed. Every reader of a whole paper builds this one."""
+        return cls(
+            prose,
+            quoted_frames=citation_data.quoted_frames,
+            quote_cuts=citation_data.quote_cuts,
+            quotation_count=citation_data.quotation_count,
+        )
+
+    @cached_property
+    def whole(self) -> list[bool]:
+        """For each of ``sentences``: are all of the writer's words still there?
+        False where a removed quotation cut the sentence ('Smith argues.' left
+        of 'Smith argues, "Hope grows slowly."'), so habits of sentence length
+        do not read what is left as a short sentence. Always True outside
+        FEATURE_SET=3, where no cut is ever recorded."""
+        if not self.quote_cuts:
+            return [True] * len(self.sentences)
+        out = []
+        end = 0
+        for s in self.sentences:
+            start = self.clean.find(s, end)
+            if start < 0:  # pragma: no cover - a sentence is a slice of clean
+                out.append(True)
+                continue
+            end = start + len(s)
+            i = bisect_left(self.quote_cuts, start)
+            out.append(not (i < len(self.quote_cuts) and self.quote_cuts[i] <= end))
+        return out
+
+    @property
+    def whole_sentences(self) -> list[str]:
+        """The sentences no removed quotation cut (``whole``)."""
+        return [s for s, ok in zip(self.sentences, self.whole, strict=True) if ok]
 
     def sent_words(self) -> list[list[str]]:
         """List of word lists, one per sentence."""
@@ -215,18 +265,20 @@ def hapax_legomena_rate(doc: TextDoc) -> float:
 
 
 def mean_sentence_length(doc: TextDoc) -> float:
-    """Mean words per sentence."""
-    if not doc.sentences:
+    """Mean words per sentence (sentences a removed quotation cut left out)."""
+    sentences = doc.whole_sentences
+    if not sentences:
         return 0.0
-    lengths = [len(_tokenize(s)) for s in doc.sentences]
+    lengths = [len(_tokenize(s)) for s in sentences]
     return sum(lengths) / len(lengths)
 
 
 def sentence_length_variance(doc: TextDoc) -> float:
     """Variance of per-sentence word counts."""
-    if len(doc.sentences) < 2:
+    sentences = doc.whole_sentences
+    if len(sentences) < 2:
         return 0.0
-    lengths = [float(len(_tokenize(s))) for s in doc.sentences]
+    lengths = [float(len(_tokenize(s))) for s in sentences]
     mean = sum(lengths) / len(lengths)
     return sum((l - mean) ** 2 for l in lengths) / len(lengths)
 

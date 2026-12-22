@@ -79,9 +79,10 @@ def _v3_lemma_map(doc: TextDoc) -> dict[str, str]:
 
 def _v3_sentence_lengths(doc: TextDoc) -> list[int]:
     """Words per sentence (numbers and punctuation left out), sentences with
-    no word dropped."""
+    no word dropped, and those a removed quotation cut."""
     lengths = [
-        sum(1 for t in _text_rules.tokenize(s) if _text_rules.is_word(t)) for s in doc.sentences
+        sum(1 for t in _text_rules.tokenize(s) if _text_rules.is_word(t))
+        for s in doc.whole_sentences
     ]
     return [n for n in lengths if n]
 

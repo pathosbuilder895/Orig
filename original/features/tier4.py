@@ -287,7 +287,10 @@ def quote_rate(doc: TextDoc) -> float:
     if not doc.word_count:
         return 0.0
     if _ff.text_v3():
-        return len(quote_spans(doc.raw)) / doc.word_count * 100
+        # Counted before source quotations were removed (preprocess), over the
+        # writer's own words. A bare text is counted as it stands.
+        n = doc.quotation_count
+        return (len(quote_spans(doc.raw)) if n is None else n) / doc.word_count * 100
     # Count opening quotes (straight + smart)
     count = (
         _count_pattern(doc.raw, r'(?<!\w)"(?=\w)')  # straight opening "

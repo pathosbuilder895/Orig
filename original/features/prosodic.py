@@ -3692,7 +3692,7 @@ def breath_groups_v3(doc: TextDoc) -> list[int]:
     from .text_rules import GAP
     from .tier4 import prose_marks
 
-    for sent in doc.sentences:
+    for sent in doc.whole_sentences:
         if GAP in sent:
             continue  # no invented pause or group across an exclusion
         start = 0
@@ -3725,7 +3725,7 @@ def _arc_resolution_score_v3(doc: TextDoc) -> float:
     the rest, above 0.5 when it is shorter (0.75 at half as long), 0 at twice
     as long. (With the mean, v1's cap at 1.5× put 12% of dev papers on 0.) 0.5 under 8
     sentences."""
-    sents = doc.sentences
+    sents = doc.whole_sentences
     if len(sents) < 8:
         return 0.5
     lengths = [sum(1 for t in _tokenize(s) if re.search(r"[A-Za-z]", t)) for s in sents]

@@ -1043,6 +1043,7 @@ class EngineView:
     prose: Mapped  # what features.preprocess returns (TextDoc.raw)
     clean: Mapped  # TextDoc.clean
     doc: TextDoc
+    body: Mapped | None = None  # the prose before any quotation is removed
 
 
 @_ff.text_cache(maxsize=16)
@@ -1061,8 +1062,9 @@ def engine_view(text: str) -> EngineView | None:
     m = _drop(m, _matter.LONE_PAGE_MARK)  # a stored page marker is not measured
     if _ff.paragraph_breaks_enabled():  # a Word-style paste: line breaks as paragraphs
         m = _apply_ops(m, _para.paragraph_ops(m.text))
+    body = m
     if _ff.text_v3():
-        for edits in _pp.prose_edits_v3(m.text):
+        for edits in _pp.prose_edits_v3(m.text, _pp.cited_names(m.text, text)):
             m = _apply_ops(m, edits, synthetic=True)
     else:
         if not _pp._indent_is_paragraph_style(m.text):  # every paragraph indented: nothing stripped
@@ -1087,13 +1089,13 @@ def engine_view(text: str) -> EngineView | None:
     expected_prose, citation_data = _pp.preprocess(text)
     if prose.text != expected_prose:
         return None
-    doc = TextDoc(expected_prose, quoted_frames=citation_data.quoted_frames)
+    doc = TextDoc.for_paper(expected_prose, citation_data)
     c = _collapse(prose, re.compile(r"\s+"))
     c = _collapse(c, re.compile(r"\n{3,}"))
     clean = _strip(c)
     if clean.text != doc.clean:  # pragma: no cover - TextDoc._clean is exactly the two subs above
         return None
-    return EngineView(text, prose, clean, doc)
+    return EngineView(text, prose, clean, doc, body)
 
 
 # ── Counting rules, mirrored from the feature extractors ─────────────────────
@@ -1239,7 +1241,9 @@ def _chars(*needles):
 
 def _quote_marks(view: EngineView):
     if _ff.text_v3():
-        return "prose", [(a, a + 1) for a, _ in tier4.quote_spans(view.prose.text)]
+        # A source's words are not measured, so these are places in the stored
+        # text: each quotation whole, with its marks.
+        return "original", [view.body.span(a, b) for a, b in _pp.quotation_spans(view.body.text)]
     spans = [mt.span() for mt in re.finditer(r'(?<!\w)"(?=\w)', view.prose.text)]
     return "prose", sorted(spans + _str_count(view.prose.text, "\u201c"))
 
@@ -1675,7 +1679,7 @@ LOCATABLE: dict[str, Locatable] = {
             _quote_marks,
             _per100,
             tier4.quote_rate,
-            what_v3="opening mark of a paired quotation in retained text",
+            what_v3="quotation in double marks",
         ),
         Locatable(
             "contraction_rate",
@@ -2600,7 +2604,7 @@ def _light_raw(text: str) -> tuple[dict[str, float], frozenset[str]]:
     from .features.tier16 import extract_tier16
 
     prose, citation_data = _pp.preprocess(text)
-    doc = TextDoc(prose, quoted_frames=citation_data.quoted_frames)
+    doc = TextDoc.for_paper(prose, citation_data)
     raw: dict[str, float] = {}
     for extract in (
         tier1.extract_tier1,
@@ -2703,7 +2707,7 @@ BREAKDOWN_CLOSING = 3
 
 def _unmapped_doc(text: str) -> TextDoc:
     prose, citation_data = _pp.preprocess(text)
-    return TextDoc(prose, quoted_frames=citation_data.quoted_frames)
+    return TextDoc.for_paper(prose, citation_data)
 
 
 def _doc_of(text: str) -> TextDoc:

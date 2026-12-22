@@ -121,6 +121,11 @@ def _words(doc: TextDoc, _cd: CitationData) -> int:
     return doc.word_count
 
 
+def _whole_sentences(doc: TextDoc, _cd: CitationData) -> int:
+    """Sentences the length habits read: none that a removed quotation cut."""
+    return sum(doc.whole)
+
+
 def _parsed_words(doc: TextDoc, _cd: CitationData) -> int:
     sp = doc.spacy_doc
     if sp is None or not any(tier5._is_word(t) for t in sp):
@@ -259,7 +264,8 @@ _V3_FEATURES.update(
         "breath_group_regularity": OpportunityFeature(
             lambda d, _c: len(prosodic.breath_groups_v3(d)), 0.5, prosodic._BREATH_MIN_GROUPS
         ),
-        "arc_resolution_score": OpportunityFeature(lambda d, _c: d.sentence_count, 0.5, 8),
+        "mean_sentence_length": OpportunityFeature(_whole_sentences, 0.0),
+        "arc_resolution_score": OpportunityFeature(_whole_sentences, 0.5, 8),
         "metric_flatness_score": OpportunityFeature(
             lambda d, _c: len(prosodic.paragraph_stress_densities(d)),
             0.5,
@@ -272,7 +278,13 @@ _V3_FEATURES.update(
             lambda d, _c: sum(n >= 4 for n in _rhythm_counts(d)), 0.5, 2
         ),
         "clausulae_consistency": OpportunityFeature(lambda d, _c: len(_rhythm_counts(d)), 0.5, 2),
-        "breath_group_variance": OpportunityFeature(lambda d, _c: len(_rhythm_counts(d)), 0.5, 2),
+        "breath_group_variance": OpportunityFeature(
+            lambda d, _c: sum(
+                bool(s) for s, ok in zip(prosodic.rhythm_sentences(d), d.whole, strict=True) if ok
+            ),
+            0.5,
+            2,
+        ),
         "stress_entropy_unigram": OpportunityFeature(lambda d, _c: sum(_rhythm_counts(d)), 0.5),
         "stress_entropy_bigram": OpportunityFeature(
             lambda d, _c: sum(max(0, n - 1) for n in _rhythm_counts(d)), 0.5
@@ -354,7 +366,7 @@ def counts_for(doc: TextDoc, citation_data: CitationData) -> dict[str, int]:
 def opportunity_counts(text: str) -> dict[str, int]:
     """{feature code: opportunities in this text} for every registered feature."""
     prose, citation_data = preprocess(text)
-    return counts_for(TextDoc(prose), citation_data)
+    return counts_for(TextDoc.for_paper(prose, citation_data), citation_data)
 
 
 def below_floor(counts: Mapping[str, int]) -> frozenset[str]:

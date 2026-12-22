@@ -343,8 +343,14 @@ class CitationData:
 
     # Total prose word count (for rate normalisation)
     prose_word_count: int = 0
-    # Offsets into TextDoc.clean, never text from the quoted source.
+    # FEATURE_SET=3 only. Offsets into TextDoc.clean, never text from the
+    # quoted source: reporting verbs whose quotation was removed, and the
+    # places where a removed quotation cut the student's own sentence.
     quoted_frames: tuple[int, ...] = ()
+    quote_cuts: tuple[int, ...] = ()
+    # Double-quoted quotations the student wrote, counted before any is
+    # removed (``quotation_spans``). None: not counted, not FEATURE_SET=3.
+    quotation_count: int | None = None
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -383,7 +389,9 @@ def preprocess(text: str) -> tuple[str, CitationData]:
     citation_data = _extract_citation_data(body)
 
     # ── 3. Strip citations and block quotes from prose ────────────────────────
-    prose = _clean_prose(body, citation_data)
+    if _ff.text_v3():
+        citation_data.quotation_count = len(quotation_spans(body))
+    prose = _clean_prose(body, citation_data, cited_names(body, text) if _ff.text_v3() else None)
 
     citation_data.prose_word_count = len(
         (prose.replace(_text_rules.GAP, " ") if _ff.text_v3() else prose).split()
@@ -478,14 +486,69 @@ def _extract_citation_data(body: str) -> CitationData:
     return cd
 
 
-def _separated(text: str, start: int, end: int, replacement: str) -> str:
-    """A removed inline span must not turn its neighbors into a phrase."""
-    if replacement.strip():
-        return replacement
+def quotation_spans(body: str) -> list[tuple[int, int]]:
+    """FEATURE_SET=3: every double-quoted quotation in the measured body, as
+    [start, end), before any is removed. The habit counts these and the
+    evidence page shows these. Marks inside an indented block quote are the
+    source's own, so they are not read."""
+    if not _quotes.has_marks(body):
+        return []
+    for m in _indent_blocks(body):
+        a, b = m.span()
+        body = body[:a] + re.sub(r"\S", " ", body[a:b]) + body[b:]
+    return _quotes.quote_spans(body)
+
+
+# "Smith (2020)", "Smith and Jones (2020)": a source cited by name.
+_NAME_THEN_YEAR = re.compile(
+    r"\b([A-Z][\w'\u2019-]+)(?:\s+et\s+al\.?|\s+(?:and|&)\s+([A-Z][\w'\u2019-]+))?"
+    r"\s*\((?:1[5-9]|20)\d\d[a-z]?(?:,[^()\n]*)?\)"
+)
+_LIST_OF_SOURCES = re.compile(
+    r"^\W*(?:works?\s+(?:cited|referenced|consulted)|references?(?:\s+list)?|"
+    r"(?:selected\s+|annotated\s+)?bibliography|literature\s+cited|"
+    r"sources?(?:\s+(?:cited|consulted|used))?)\W*$",
+    re.IGNORECASE | re.MULTILINE,
+)
+# An entry opens with the surname: "Smith, John." or "Smith, J., & Jones, K."
+_ENTRY = re.compile(r"^[^\w\n]*(?:\d{1,3}[.)\]]*\s+)?([A-Z][\w'\u2019-]+),\s+([A-Z][^\n]*)", re.M)
+_ENTRY_AUTHORS_END = re.compile(r"[\"\u201c(]|\.\s+[A-Z][a-z]|\d")
+_CO_AUTHOR = re.compile(r"(?:\band|&)\s+(?:[A-Z][\w.]*\s+)*([A-Z][\w'\u2019-]+)")
+
+
+def cited_names(body: str, full_text: str) -> frozenset[str]:
+    """FEATURE_SET=3: lower-cased surnames of the sources this paper cites, in
+    brackets, by name and year, in its list of sources or in its notes. A
+    speaker is a source only when the paper cites that name, so a character
+    in a story never is."""
+    if not _quotes.has_marks(body):
+        return frozenset()
+    from . import tier16  # deferred: tier16 imports this module
+
+    names = {author for _, _, kind, author in tier16._paren_parts(body, set()) if author}
+    for m in _NAME_THEN_YEAR.finditer(body):
+        names.update(n.lower() for n in m.groups() if n)
+    heading = _LIST_OF_SOURCES.search(full_text)
+    for m in _ENTRY.finditer(full_text, heading.end()) if heading else ():
+        names.add(m.group(1).lower())
+        authors = _ENTRY_AUTHORS_END.split(m.group(2), maxsplit=1)[0]
+        names.update(n.lower() for n in _CO_AUTHOR.findall(authors))
+    _, notes = tier16._source_list(full_text)
+    names.update(n for n in tier16._note_authors(notes).values() if n)
+    return frozenset(names - tier16._NOT_AUTHORS - {"bible"})
+
+
+def _separated(text: str, start: int, end: int, blank: str) -> str:
+    """A removed inline span must not turn its neighbors into a phrase:
+    ``GAP`` stands between them where they would, else ``blank``."""
     while start > 0 and text[start - 1] in " \t":
         start -= 1
     while end < len(text) and text[end] in " \t":
         end += 1
+    # What follows a removed opening quotation is not the end of the sentence
+    # before it: 'It rained. "..." argues Smith.'
+    if start and text[start - 1] in ".!?" and text[end : end + 1].islower():
+        return " " + _text_rules.GAP + " "
     if (
         start
         and end < len(text)
@@ -493,33 +556,46 @@ def _separated(text: str, start: int, end: int, replacement: str) -> str:
         and text[end] not in "\n.,;:!?"
     ):
         return " " + _text_rules.GAP + " "
-    return replacement
+    return blank
 
 
-def prose_edits_v3(body: str, frames: list[int] | None = None):
+def prose_edits_v3(
+    body: str,
+    names: frozenset[str] = frozenset(),
+    frames: list[int] | None = None,
+    cuts: list[int] | None = None,
+):
     """Yield successive edit batches shared by extraction and located evidence.
 
+    ``names``: the paper's ``cited_names``. ``frames`` and ``cuts`` receive
+    the offsets described on ``CitationData``, in the text a batch edits.
     Offsets in each batch refer to the result of the preceding one. Keep
     citations in CitationData, which is built before these edits.
     """
     if not _indent_is_paragraph_style(body):
         ops = [(m.start(), m.end(), " ") for m in _INDENT_BLOCK.finditer(body)]
         if ops:
+            if cuts is not None:  # "Smith writes:" and the block it introduced
+                befores = (body[:a].rstrip() for a, _, _ in ops)
+                cuts += [len(s) - 1 for s in befores if s.endswith((":", ","))]
             yield ops
             body = _reflow.apply_ops(body, ops)
     skippers = (_PAREN_CITATION, _SCRIPTURE_PAREN, _footnote_re())
-    ops = [
-        (a, b, _separated(body, a, b, repl))
-        for a, b, repl in _quotes.quote_ops(
-            body, skippers, fs3=True, strip=_ff.quote_strip_enabled()
-        )
-    ]
-    if ops:
+    removed = _quotes.removals(body, skippers, names=names, strip=_ff.quote_strip_enabled())
+    if removed:
+        ops = [
+            (
+                r.start,
+                r.end,
+                _separated(body, r.start, r.end, " ") if r.replacement == " " else r.replacement,
+            )
+            for r in removed
+        ]
         if frames is not None:
-            for a, b, _ in ops:
-                pos = _quotes.reporting_offset(body, a, b)
-                if pos is not None:
-                    frames.append(pos)
+            frames += sorted({r.verb for r in removed if r.verb is not None})
+        if cuts is not None:
+            cuts += [r.cut for r in removed if r.cut is not None]
+            cuts.sort()
         yield ops
         body = _reflow.apply_ops(body, ops)
     for pat in skippers:
@@ -551,7 +627,31 @@ def _shift_frames(frames: list[int], edits) -> list[int]:
     return result
 
 
-def _clean_prose(body: str, citation_data: CitationData | None = None) -> str:
+def _shift_cuts(cuts: list[int], edits) -> list[int]:
+    """Map sorted boundary offsets through one batch of edits. A cut inside or
+    at the edge of an edit stays there: the place outlives the text."""
+    result = []
+    pending = iter(cuts)
+    pos = next(pending, None)
+    delta = 0
+    for start, end, replacement in edits:
+        while pos is not None and pos <= end:
+            inside = min(pos - start, len(replacement)) if pos > start else pos - start
+            result.append(start + delta + inside)
+            pos = next(pending, None)
+        if pos is None:
+            return result
+        delta += len(replacement) - (end - start)
+    result.append(pos + delta)
+    result.extend(p + delta for p in pending)
+    return result
+
+
+def _clean_prose(
+    body: str,
+    citation_data: CitationData | None = None,
+    names: frozenset[str] | None = None,
+) -> str:
     """
     Remove citation markers and block quotes from body prose.
 
@@ -566,29 +666,31 @@ def _clean_prose(body: str, citation_data: CitationData | None = None) -> str:
     if _ff.text_v3():
         prose = body
         frames: list[int] = []
-        for edits in prose_edits_v3(body, frames):
+        cuts: list[int] = []
+
+        def track(edits) -> None:
             if frames:
                 frames[:] = _shift_frames(frames, edits)
+            if cuts:
+                cuts[:] = _shift_cuts(cuts, edits)
+
+        for edits in prose_edits_v3(body, names or frozenset(), frames, cuts):
+            track(edits)
             prose = _reflow.apply_ops(prose, edits)
-        # Track only the reporting verbs through the same whitespace edits
-        # as the prose and TextDoc.clean. Never insert markers in the text.
+        # Track only these places through the same whitespace edits as the
+        # prose and TextDoc.clean. Never insert markers in the text.
         for pattern, repl in ((r" {2,}", " "), (r"\s+(?=[.,;:!?])", "")):
-            if frames:
-                frames = _shift_frames(
-                    frames, ((m.start(), m.end(), repl) for m in re.finditer(pattern, prose))
-                )
+            track([(m.start(), m.end(), repl) for m in re.finditer(pattern, prose)])
             prose = re.sub(pattern, repl, prose)
-        if frames and citation_data is not None:
+        if (frames or cuts) and citation_data is not None:
             lead = len(prose) - len(prose.lstrip())
-            frames = _shift_frames(
-                frames,
-                (
-                    (m.start(), m.end(), " ")
-                    for m in re.finditer(r"\s+", prose)
-                    if m.start() >= lead
-                ),
+            track(
+                [(m.start(), m.end(), " ") for m in re.finditer(r"\s+", prose) if m.start() >= lead]
             )
             citation_data.quoted_frames = tuple(p - lead for p in frames)
+            citation_data.quote_cuts = tuple(
+                min(max(0, p - lead), len(prose.strip())) for p in cuts
+            )
         return prose.strip()
 
     # Remove block quotes (indented) first so we don't process their content
