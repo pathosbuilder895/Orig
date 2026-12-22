@@ -219,6 +219,8 @@ def remove_baseline_sample(
         digests = [text_digest(s.text or "") for s in current.samples]
         if not 0 <= index < len(digests) or digests[index] != text_sha256:
             raise HTTPException(status_code=409, detail=PAPER_MOVED)
+        if not current.samples[index].text:
+            return [index]  # papers kept without text all share one hash
         return [i for i, digest in enumerate(digests) if digest == text_sha256]
 
     pick(state)

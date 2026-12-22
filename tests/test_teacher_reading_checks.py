@@ -12,6 +12,7 @@ import pytest
 
 from original import evidence as ev
 from original import on_file, voice
+from original.approved_papers import near_copy_groups
 from original.missing_marks import FEW_CAPITALS, FEW_END_MARKS, missing_marks
 from original.routers import students_scoring as ss
 
@@ -155,22 +156,23 @@ def test_past_papers_without_end_marks_make_the_reading_cant_tell(client):
     assert "past_marks" in _codes(_score(client, texts[3]))
 
 
-def test_two_copies_among_three_past_papers_leave_too_few(client):
+def test_copies_stored_before_the_check_count_once_and_the_teacher_is_told(client, store_reset):
     texts = _papers()
-    _add(client, [texts[0], texts[1], texts[1] + " One more line at the end."])
-    body = _score(client, texts[3])
-    first = body["preliminary"]["cant_tell"][0]
-    assert first["code"] == "near_copy"
-    assert first["reason"] == (
-        "Two of the past papers are almost the same, so they count as one. "
-        "That leaves 2 different papers, and Original needs at least 3."
-    )
-    assert body["preliminary"]["verdict_words"] == ev.CANT_TELL_THIN_WORDS
-    # With one more different paper it is only a notice.
-    _add(client, [texts[2]])
+    _add(client, texts[:3])
+    state = store_reset.get(SID)
+    second = state.samples[1]
+    longer = second.text + " One more line at the end."
+    copy = type(second)(**{**vars(second), "text": longer})
+    state.samples = [*state.samples, copy]
+    store_reset.put(state)
     body = _score(client, texts[3])
     assert "near_copy" not in _codes(body)
-    assert [n["code"] for n in body["preliminary"]["notices"]] == ["near_copy"]
+    [notice] = body["preliminary"]["notices"]
+    assert notice["code"] == "near_copy"
+    assert notice["text"] == (
+        "Two of the past papers are almost the same, so they count as one. "
+        "That leaves 3 different papers."
+    )
 
 
 # ── A paper already on file ──────────────────────────────────────────────────
@@ -283,7 +285,7 @@ def test_the_words_for_how_few_papers_are_left():
 def test_which_past_papers_are_copies_of_each_other():
     a, b, c = _papers(n=3)
     samples = [SimpleNamespace(text=t) for t in (a, b, a + " More.", c, b, "", a)]
-    groups = on_file.copy_groups(samples)
+    groups = near_copy_groups(samples)
     assert groups == [[0, 2, 6], [1, 4]]
     assert on_file.copies_sentence(groups).startswith("Some of the past papers")
     assert on_file.copies_sentence(groups[:1]).startswith("Three of the past papers")

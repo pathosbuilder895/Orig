@@ -351,3 +351,71 @@ def test_canvas_leaves_out_near_copies_and_takes_the_teachers_answer(live_client
 
     out = _ok(_canvas(live_client, monkeypatch, sid, {"4": essay(8)}, meanwhile=arrives))
     assert out["imported"] == 0 and len(out["near_copies"]) == 1, out
+
+
+# ── One worksheet, different answers (2026-12-22 review) ─────────────────────
+
+QUESTIONS = essay(900, 110)
+
+
+def _worksheet(week: int) -> str:
+    """The same printed questions under answers that share nothing."""
+    return QUESTIONS + " " + essay(910 + week, 77)
+
+
+def test_different_answers_on_one_worksheet_can_be_added_and_all_count(ws):
+    client, T, sid, _S = ws
+    _ok(_add(client, sid, T, _worksheet(0)))
+    for week in (1, 2):
+        asked = _add(client, sid, T, _worksheet(week))
+        assert asked.status_code == 409
+        near = asked.json()["near_copy"]
+        assert near["band"] == "ask" and near["choices"] == ["keep", "add"]
+        assert "same worksheet are different papers" in asked.json()["detail"]
+        _ok(_add(client, sid, T, _worksheet(week), near_copy="add"))
+    assert _ok(client.get(f"/students/{sid}", headers=T))["near_copy_groups"] == []
+    assert _ok(client.get(f"/students/{sid}/readiness", headers=T))["approved_count"] == 3
+    body = _ok(client.post(f"/students/{sid}/score", json={"text": _worksheet(3)}, headers=T))
+    assert not body.get("already_on_file")
+
+
+def test_a_supervised_paper_says_so_before_it_is_replaced(ws):
+    client, T, sid, _S = ws
+    _ok(_add(client, sid, T, HERO))
+    repo = get_repository()
+    state = repo.get(sid)
+    state.samples[0].provenance = "proctored"
+    repo.put(state)
+    refused = _add(client, sid, T, VERSIONS[1])
+    assert "written under supervision" in refused.json()["detail"]
+    assert refused.json()["near_copy"]["papers"][0]["supervised"] is True
+
+
+def test_removing_a_paper_kept_without_text_leaves_the_others(ws):
+    client, T, sid, _S = ws
+    _ok(_add(client, sid, T, HERO))
+    repo = get_repository()
+    state = repo.get(sid)
+    first = state.samples[0]
+    state.samples = [first, *(type(first)(**{**vars(first), "text": ""}) for _ in range(3))]
+    repo.put(state)
+    gone = client.delete(
+        f"/students/{sid}/samples/2", params={"text_sha256": text_digest("")}, headers=T
+    )
+    assert _ok(gone)["removed"] == 1 and repo.get(sid).sample_count == 3
+
+
+def test_a_copy_that_stood_for_its_set_hands_its_place_on(ws):
+    """The new paper is part of the first paper on file; the second is a copy
+    of the first alone. With the first left out, the second counts."""
+    client, T, sid, _S = ws
+    a, b = essay(5, 200), essay(6, 200)
+    _ok(_add(client, sid, T, f"{a} {b}"))
+    repo = get_repository()
+    state = repo.get(sid)
+    first = state.samples[0]
+    others = [type(first)(**{**vars(first), "text": x}) for x in (b, essay(7), essay(8))]
+    state.samples = [first, *others]
+    repo.put(state)
+    r = client.post(f"/students/{sid}/score", json={"text": a}, headers=T)
+    assert r.status_code == 200, r.text

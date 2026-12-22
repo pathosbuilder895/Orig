@@ -181,7 +181,7 @@ def share_past_paper(
     if any(_sha(r["text"]) == digest for r in own):
         raise HTTPException(status_code=409, detail="You have already shared this paper.")
     # Almost a paper they shared before (a declined one may be sent again,
-    # corrected) or one already on file. 30% to 50% alike is for the teacher.
+    # corrected) or one already on file. 30% to 65% alike is for the teacher.
     runs = word_runs(body)
     on_file = _repo().get(p.user_id)
     earlier = [r["text"] for r in own if r["status"] != "declined"]

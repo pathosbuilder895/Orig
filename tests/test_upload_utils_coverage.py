@@ -190,3 +190,19 @@ def test_word_count_splits_on_arbitrary_whitespace():
 def test_word_count_of_blank_text_is_zero():
     """Whitespace-only text counts zero — the readiness surfaces divide by this."""
     assert word_count("   \n\t ") == 0
+
+
+def test_a_docx_with_an_absurd_number_of_paragraphs_is_refused(monkeypatch):
+    """Hundreds of thousands of table cells in a small file kept the server busy."""
+    from docx import Document
+
+    from original import upload_utils
+
+    doc = Document()
+    for _ in range(4):
+        doc.add_paragraph("A short line.")
+    raw = io.BytesIO()
+    doc.save(raw)
+    monkeypatch.setattr(upload_utils, "_MAX_PARAGRAPHS", 3)
+    with pytest.raises(ValueError, match="too many paragraphs"):
+        extract_text_from_bytes(raw.getvalue(), "cells.docx")

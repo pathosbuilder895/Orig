@@ -1123,7 +1123,7 @@
       });
     });
   }
-  // A paper almost the same as one on file is not added (409, near_copy_gate.py). Half or more
+  // A paper almost the same as one on file is not added (409, near_copy_gate.py). 65% or more
   // alike: keep the one on file or replace it. Less: the teacher may add it anyway.
   const nearOf=d=>{
     const n=d&&typeof d==='object'?d.near_copy:null, papers=n&&Array.isArray(n.papers)?n.papers.filter(p=>p&&typeof p==='object'):[];

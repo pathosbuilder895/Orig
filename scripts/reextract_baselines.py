@@ -92,6 +92,8 @@ def _measure(sample, extract: Callable) -> np.ndarray:
         vector = np.asarray(extract(sample.text), dtype=np.float64)
     if vector.shape != (FEATURE_DIM,):
         raise ValueError(f"measured {vector.shape} values, expected {FEATURE_DIM}")
+    if not np.isfinite(vector).all():
+        raise ValueError("a measured value is not a number")
     vector[_TYPING] = sample.vector[_TYPING]
     return vector
 

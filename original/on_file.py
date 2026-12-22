@@ -19,8 +19,8 @@ from typing import Any
 from .near_copies import SAME_PAPER, shared_share, word_runs
 
 ON_FILE_NOTE = (
-    "This paper is already one of the student's past papers. Original left that copy "
-    "out so the paper is not compared with itself."
+    "This paper is the same, or almost the same, as one of the student's past papers. "
+    "Original left that copy out so the paper is not compared with itself."
 )
 _NUMBERS = ("No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine")
 
@@ -88,21 +88,6 @@ def too_few_others(have: int, need: int) -> str:
     """The refusal when leaving the copy out leaves too few papers."""
     left = "no other papers" if have <= 0 else f"only {have} other paper" + "s" * (have != 1)
     return f"{ON_FILE_NOTE} It can't compare: {left}. It needs at least {need}."
-
-
-def copy_groups(samples: Sequence[Any]) -> list[list[int]]:
-    """Positions of the past papers that are near copies of one another, one
-    list per set of two or more. A copy of a copy joins the same set."""
-    runs = [word_runs(s.text or "") for s in samples]
-    group = list(range(len(runs)))
-    for i in range(len(runs)):
-        for j in range(i):
-            if group[i] != group[j] and shared_share(runs[i], runs[j]) >= SAME_PAPER:
-                group = [group[j] if g == group[i] else g for g in group]
-    sets: dict[int, list[int]] = {}
-    for i, g in enumerate(group):
-        sets.setdefault(g, []).append(i)
-    return [members for members in sets.values() if len(members) > 1]
 
 
 def copies_sentence(groups: Sequence[Sequence[int]]) -> str:

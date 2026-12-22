@@ -5,9 +5,10 @@ as three papers, and Original then "knew" the student from one. Every route
 that adds a paper asks :class:`NearCopyGate` first, before measuring, and again
 inside the record's lock, where the answer counts.
 
-* Half or more of the shorter paper's three-word runs shared: the same paper.
+* 65% or more of the shorter paper's three-word runs shared: the same paper.
   Refused. A teacher may replace the one on file, naming it by its hash.
-* 30% to 50%: a shared draft or a long shared quotation. The teacher decides.
+* 30% to 65%: a shared draft, a long shared quotation or one worksheet with other
+  answers. The teacher decides.
 * A student gets a plain sentence and no choice; a teacher decides for them.
 
 ``original/near_copies.py`` holds the measure and where its cut points come from.
@@ -96,6 +97,7 @@ class NearCopyGate:
                         "date": sample.submitted_at or "",
                         "share": round(share, 2),
                         "text_sha256": text_digest(sample.text or ""),
+                        "supervised": sample.provenance == "proctored",
                         "same": share >= SAME_PAPER,
                     }
                 )
@@ -123,11 +125,14 @@ class NearCopyGate:
                 f"This looks like a paper already on file ({_named(same[0])}). It was not "
                 "added. Original needs different papers to learn how this student writes."
             )
+            if any(p["supervised"] for p in same):
+                message += " The one on file was written under supervision, so keep it if unsure."
             raise NearCopyRefused(
                 message, {"band": "same", "papers": same, "choices": ["keep", "replace"]}
             )
         message = (
             f"Part of this paper matches a paper already on file ({_named(found[0])}). It was "
-            "not added. Add it only if it is a different paper, not another draft."
+            "not added. Add it only if it is a different paper, not another draft. "
+            "Different answers on the same worksheet are different papers."
         )
         raise NearCopyRefused(message, {"band": "ask", "papers": found, "choices": ["keep", "add"]})

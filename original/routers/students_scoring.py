@@ -125,7 +125,7 @@ def _refuse_student_session(request: Request | None) -> None:
 # ── Score submission ──────────────────────────────────────────────────────────
 
 
-from ..approved_papers import count_approved, gate_sources  # noqa: E402
+from ..approved_papers import count_approved, gate_sources, near_copy_groups  # noqa: E402
 from ._shared import min_baseline_samples  # noqa: E402
 
 
@@ -153,6 +153,8 @@ def _state_to_compare(student_id: str, text: str) -> tuple[Any, _on_file.Others,
     approved = _require_min_baseline(state, sources)
     others = _on_file.leave_out_copies(state, sources, text)
     if others.copies:
+        # Asked again: the copy left out may be the one that stood for its set.
+        others = dataclasses.replace(others, sources=gate_sources(student_id, others.state.samples))
         approved = count_approved(others.state.samples, others.sources)
         need = min_baseline_samples()
         if approved < need or others.state.authenticated_count == 0:
@@ -1238,20 +1240,16 @@ def _reading_checks(text: str, state, sources) -> tuple[dict[str, Any], list[dic
     from ..missing_marks import missing_marks
     from ..quantum.length_match import _body
 
-    counted = [i for i, s in enumerate(state.samples) if s.auth_weight > 0 and s.text]
-    samples = [state.samples[i] for i in counted]
+    samples = [s for s in state.samples if s.auth_weight > 0 and s.text]
     checks: dict[str, Any] = {
         "missing_marks": missing_marks(_body(text)),
         "past_marks": any(missing_marks(_body(s.text)) for s in samples),
     }
     notices = []
-    groups = _on_file.copy_groups(samples)
+    groups = near_copy_groups(samples)
     if groups:
-        extra_copies = {counted[i] for group in groups for i in group[1:]}
-        keep = [i for i in range(len(state.samples)) if i not in extra_copies]
-        different = count_approved(
-            [state.samples[i] for i in keep], [sources[i] for i in keep] if sources else None
-        )
+        # ``sources`` already counts each set of copies once (gate_sources).
+        different = count_approved(state.samples, sources)
         sentence = _on_file.copies_sentence(groups)
         checks["near_copies"] = {"sentence": sentence, "different": different}
         if different >= min_baseline_samples():

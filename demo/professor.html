@@ -2760,7 +2760,7 @@ async function importSelectedCanvas() {
       return;
     }
     const result = await r.json();
-    if (status) status.textContent = `✓ Imported ${result.imported}, skipped ${result.skipped}${result.errors.length ? ', ' + result.errors.length + ' errors' : ''}.`;
+    if (status) status.textContent = `✓ Imported ${result.imported}, skipped ${result.skipped}${result.errors.length ? ', ' + result.errors.length + ' errors' : ''}.${notAddedNote(result)}`;
 
     // Refresh student data and baseline panel
     activeApiData = await API.getStudent(active.id);
@@ -3525,14 +3525,16 @@ async function runBatchUpload() {
     }
     // Mark done / error from server response
     pending.forEach((f, i) => {
-      const serverErr = (result.errors || []).find(e => e.startsWith(f.name));
+      const near = (result.near_copies || []).find(n => n.filename === f.name);
+      const hold = (result.drift_holds || []).find(h => h.filename === f.name);
+      const serverErr = (result.errors || []).find(e => e.startsWith(f.name)) || (near && near.message) || (hold && (hold.message || 'Held: reads unlike the papers on file. It was not added.'));
       f.status = serverErr ? 'error' : 'done';
       if (serverErr) f.error = serverErr.replace(f.name + ': ', '');
     });
     if (fillEl) fillEl.style.width = '100%';
     _renderImportQueue();
     const msg = `✓ Imported ${result.imported}, skipped ${result.skipped_duplicates} duplicate${result.skipped_duplicates!==1?'s':''}` +
-                (result.errors?.length ? `, ${result.errors.length} error${result.errors.length!==1?'s':''}` : '') + '.';
+                (result.errors?.length ? `, ${result.errors.length} error${result.errors.length!==1?'s':''}` : '') + '.' + notAddedNote(result);
     if (statusEl) statusEl.textContent = msg;
     // Refresh student panel
     activeApiData = await API.getStudent(active.id);
@@ -3768,6 +3770,13 @@ async function listCanvasFromDrawer() {
   } catch(e) { if (statusEl) statusEl.textContent = 'Network error: '+e.message; }
 }
 
+// Papers the server did not add, said plainly so no one believes they are on file.
+function notAddedNote(result) {
+  const near = (result.near_copies || []).length, held = (result.drift_holds || []).length;
+  return (near ? ` ${near} not added: almost the same as a paper on file. Use Voice baseline to choose.` : '') +
+         (held ? ` ${held} not added: read unlike the papers on file.` : '');
+}
+
 async function importCanvasFromDrawer() {
   const courseId = (document.getElementById('imCiCourseId')?.value||'').trim();
   const userId   = (document.getElementById('imCiUserId')?.value||'').trim();
@@ -3787,7 +3796,7 @@ async function importCanvasFromDrawer() {
     });
     const result = await r.json().catch(()=>({}));
     if (!r.ok) { if (statusEl) statusEl.textContent='Error: '+(result.detail||r.statusText); return; }
-    if (statusEl) statusEl.textContent = `✓ Imported ${result.imported}, skipped ${result.skipped}${result.errors?.length?', '+result.errors.length+' errors':''}.`;
+    if (statusEl) statusEl.textContent = `✓ Imported ${result.imported}, skipped ${result.skipped}${result.errors?.length?', '+result.errors.length+' errors':''}.${notAddedNote(result)}`;
     activeApiData = await API.getStudent(active.id);
     if (activeApiData) {
       document.getElementById('panelMeta').textContent = baselineSummary(activeApiData);

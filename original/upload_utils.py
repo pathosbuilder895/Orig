@@ -207,7 +207,10 @@ def read_upload(raw: bytes, filename: str) -> tuple[str, ReadReport]:
         except ImportError as err:
             raise ExtractorUnavailableError("python-docx", "python-docx>=1.1,<2.0") from err
         try:
-            text, left_out = _docx_text(Document(io.BytesIO(raw)))
+            doc = Document(io.BytesIO(raw))
+            if sum(1 for _ in doc.element.body.iter(_w("p"))) > _MAX_PARAGRAPHS:
+                raise ValueError("the file has too many paragraphs or table cells")
+            text, left_out = _docx_text(doc)
         except Exception as exc:
             raise ValueError(f"DOCX extraction failed: {exc}") from exc
         words = word_count(text)
@@ -345,6 +348,9 @@ _RUN_TEXT = frozenset(map(_w, ("t", "tab", "br", "cr", "noBreakHyphen", "ptab"))
 #: reading aid printed above a word (``w:rt``).
 _NOT_TEXT = frozenset(map(_w, ("del", "moveFrom", "pPr", "rPr", "sdtPr", "rt")))
 _CELL_WORDS = 25  # a paragraph in a table is read from this many words
+#: More than any paper holds. A small file can pack hundreds of thousands of
+#: table cells, and reading them kept the server busy for 11 seconds.
+_MAX_PARAGRAPHS = 20_000
 #: Where words that were not read are, in the order a note names them.
 _PLACES = {
     "table": "in a table",

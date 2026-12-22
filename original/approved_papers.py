@@ -268,7 +268,7 @@ def _group(texts: list[str]) -> tuple[tuple[int, ...], ...]:
 
 
 def near_copy_groups(samples: Sequence) -> list[list[int]]:
-    """Positions of past papers that are copies of one another (half or more of
+    """Positions of past papers that are copies of one another (65% or more of
     their three-word runs shared, ``original/near_copies.py``), one list per
     paper that is there more than once. Remembered by the papers' hashes, since
     one request asks several times."""
