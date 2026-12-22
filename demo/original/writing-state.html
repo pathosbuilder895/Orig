@@ -1944,7 +1944,7 @@
     const rel={};
     if(grouped) grouped.forEach(x=>{ rel[x.code]=Array.isArray(x.related)?x.related.length:0; });
     const list=grouped?grouped.map(x=>OF.byCode[x.code]):[...S.D.keys()].map(c=>OF.byCode[c]);
-    if(!list.length) return 'None of the habits measured in this paper sits outside '+esc(poss())+' usual range by Original\u2019s measure.';
+    if(!list.length) return 'No single habit stands out in this paper.';
     const named=list.map(f=>{
       const cls=FAMILY_CLS[TIER_BY_KEY.get(f.tier).group]||FAMILY_CLS.Surface, b=baseOf(f), s=subOf(f);
       const way=b!=null&&s!=null?(s<b?'lower':'higher'):'', r=rel[f.code]||0;
@@ -1954,7 +1954,7 @@
       return '<button type="button" class="hab '+cls+'" data-code="'+esc(f.code)+'">'+esc(f.phrase)+'</button>'+(way||more?' ('+[way,more?'and '+more:''].filter(Boolean).join(', ')+')':'');
     });
     const joined=named.length>1?named.slice(0,-1).join(', ')+' and '+named[named.length-1]:named[0];
-    return (list.length>1?'The habits furthest from ':'The habit furthest from ')+esc(poss())+' usual range in this paper '+(list.length>1?'are ':'is ')+joined+'.';
+    return (list.length>1?'These habits moved the reading most: ':'This habit moved the reading most: ')+joined+'. A habit is left out when all of the student\u2019s past papers gave the same number for it.';
   }
 
   // When the roster gave no verdict (past its 60-student cap, a failed

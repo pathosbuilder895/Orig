@@ -3710,13 +3710,10 @@ def test_packet_gives_no_teacher_approved_split_beside_a_count_the_record_no_lon
 def test_packet_with_no_listed_habits_says_so_and_with_unkept_figures_says_that_instead():
     counts = {"authenticated_count": 5, "effective_sample_count": 4}
     none = _packet_run(counts, student=[200, {"samples": _samples(5)}], habit=False)
-    assert (
-        "None of the habits measured in this paper sits outside Ada\u2019s usual range by Original\u2019s measure"
-        in none["habits"]
-    )
+    assert "No single habit stands out in this paper" in none["habits"]
     unkept = _packet_run(counts, student=[200, {"samples": _samples(5)}], habit="no-figures")
     assert "The figures for these habits were not kept with this analysis" in unkept["habits"]
-    assert "None of the habits" not in unkept["habits"]
+    assert "No single habit" not in unkept["habits"]
 
 
 # ── Voice Baseline: the follow-up reads, the save lock and the opening load ──

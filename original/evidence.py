@@ -2424,11 +2424,13 @@ def build_evidence(
     submission_vector: Any = None,
     baseline_vectors: Sequence[Any] | None = None,
     past_average: Any = None,
+    score_sizes: Mapping[str, float] | None = None,
 ) -> dict[str, Any]:
     """Evidence for the engine's top differing habits, in the engine's order.
 
     With ``all_features`` the result also lists every measurement in the
-    vector (``build_all_features``); the vector arguments pass through.
+    vector (``build_all_features``); the vector arguments and ``score_sizes``
+    pass through.
     """
     features = [
         build_feature_evidence(f, submission_text, baselines, rank=i + 1, max_examples=max_examples)
@@ -2456,10 +2458,13 @@ def build_evidence(
             past_average=past_average,
             top_codes=[f["code"] for f in features],
             max_examples=max_examples,
+            score_sizes=score_sizes,
         )
         by_code = {f["code"]: f["engine_scale"] for f in full}
         out["feature_count"] = FEATURE_DIM
-        out["all_features_ordering"] = ALL_FEATURES_ORDERING
+        out["all_features_ordering"] = (
+            ALL_FEATURES_ORDERING if score_sizes is None else SCORE_ORDERING
+        )
         out["past_average_matches_top_list"] = all(
             f["engine_scale"]["past_papers_average"] is None
             or abs(
@@ -2529,14 +2534,19 @@ OWN_SCORE_NOTE = "Original measures this as a score of its own, with no everyday
 ALL_FEATURES_ORDERING = (
     "Sorted by how far this paper sits from the past-paper average on Original's internal "
     "scale, times the weight Original gives that measurement's group (constants."
-    "TIER_WEIGHTS). This is the same size measure the engine uses to pick its top "
-    "differences (quantum/scoring.py _decompose), applied to every measurement. Ties, "
+    "TIER_WEIGHTS). Ties, "
     "including every measurement that does not differ, keep the engine's feature order "
     "(constants.ALL_FEATURE_CODES). Original's own top list only takes measurements more "
     "than one standard deviation from the writer's usual range, so a measurement can sit "
     "high here and still be missing from that list, for example when the past papers "
     "themselves vary widely on it. Comparison measurements that the past papers have no "
     "value for come last, not compared and not sized."
+)
+#: The order when the caller passes the score's own sizes (the API does).
+SCORE_ORDERING = (
+    "Sorted by how much each habit moved the distance in this score. Habits the score did "
+    "not use come after them, and comparison habits last. A habit is left out of the score "
+    "when all of the student's past papers gave the same number for it."
 )
 #: Shown when the score's top list used a different past-paper average.
 AVERAGE_DIFFERS_NOTE = (
@@ -2925,6 +2935,7 @@ def build_all_features(
     past_average: Any = None,
     top_codes: Sequence[str] = (),
     max_examples: int = MAX_EXAMPLES,
+    score_sizes: Mapping[str, float] | None = None,
 ) -> list[dict[str, Any]]:
     """One entry for every code in the engine's vector, largest difference first.
 
@@ -2934,6 +2945,10 @@ def build_all_features(
     ``baseline_vectors`` and ``past_average`` so the page shows exactly the
     numbers the score used. Raw (plain-unit) values are always recomputed
     from the texts. Nothing here feeds back into a score.
+
+    ``score_sizes`` (``InterferenceDecomposition.score_sizes``) holds the
+    habits the score used and how much each moved it: the list then stands in
+    that order, unused habits after, and each entry says ``used_in_score``.
     """
     info = feature_info()
     if baseline_vectors is not None and len(baseline_vectors) != len(baselines):
@@ -2964,7 +2979,7 @@ def build_all_features(
     # BASELINE_INTERVALS: the usual range is a 90% prediction interval (needs
     # two past papers); off, nothing below differs from before the switch.
     intervals = baseline_intervals_enabled() and len(past_rows) >= 2
-    entries: list[tuple[tuple[float, int], dict[str, Any]]] = []
+    entries: list[tuple[tuple[int, float, int], dict[str, Any]]] = []
     for d, code in enumerate(ALL_FEATURE_CODES):
         tier = FEATURE_TIER[code]
         meta = info[code]
@@ -3001,6 +3016,8 @@ def build_all_features(
             entry["engine_scale"]["usual_range"] = [_round(ulo), _round(uhi)]
         # Report only: too few cases to measure on a paper, or none of a counted
         # habit in any paper. The pages leave such habits out of their lists.
+        if score_sizes is not None:
+            entry["used_in_score"] = code in score_sizes
         entry["unmeasured"] = _cases(code, this_unmeasured, past_unmeasured)
         entry["none_anywhere"] = _none_anywhere(code, this, past, entry["unmeasured"])
         kind = meta["kind"]
@@ -3068,11 +3085,17 @@ def build_all_features(
             entry["note"] = NOT_COMPARED_WORDS[0].upper() + NOT_COMPARED_WORDS[1:] + "."
             entry["kind"] = kind
             entry["locatable"] = False
-            entries.append(((1, 0.0, d), entry))
+            entries.append(((2, 0.0, d), entry))
             continue
         entry["kind"] = kind
         entry["locatable"] = kind == "located"
-        entries.append(((0, -round(size, 12), d), entry))
+        if score_sizes is None:
+            key = (0, -round(size, 12), d)
+        elif code in score_sizes:
+            key = (0, -round(score_sizes[code], 12), d)
+        else:
+            key = (1, -round(size, 12), d)
+        entries.append((key, entry))
     entries.sort(key=lambda pair: pair[0])
     out = []
     for rank, (_, entry) in enumerate(entries, start=1):

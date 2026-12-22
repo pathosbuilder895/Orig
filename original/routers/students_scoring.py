@@ -1330,6 +1330,7 @@ def _attach_staff_explainability(
                 submission_vector=result.feature_vector,
                 baseline_vectors=[s.vector for s in used],
                 past_average=state.baseline_mean if complete else None,
+                score_sizes=getattr(result.interference, "score_sizes", None),
             )
             response.evidence["baseline_papers"] = _baseline_papers(
                 state, used, baselines, student_id, sources

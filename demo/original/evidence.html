@@ -373,8 +373,9 @@
 
   // How the two lists are ordered, in the words of the server's own ordering
   // notes (original/evidence.py) without their code references.
-  const TOP_ORDER='Original\u2019s own top list, in its own order: the measurements it puts furthest from the past papers.';
-  const ALL_ORDER='Sorted by how far this paper sits from the past-paper average on Original\u2019s internal scale, times the weight Original gives that measurement\u2019s group: the same size Original uses to pick its top list. Ties keep Original\u2019s own feature order. The top list only takes measurements more than one standard deviation from the writer\u2019s usual range, so a measurement can sit high here and still be missing from it, for example when the past papers themselves vary widely on it. Comparison measurements that past papers have no value for are not compared; they are listed under \u201cNot used\u201d.';
+  const TOP_ORDER='These habits moved the reading most, the strongest first. A habit is left out when all of the student\u2019s past papers gave the same number for it.';
+  const SCORE_ORDER='Sorted by how much each habit moved the reading. Habits the reading did not use come after them: all of the student\u2019s past papers gave the same number for those, so they cannot show a change.';
+  const ALL_ORDER='Sorted by how far this paper sits from the past-paper average on Original\u2019s internal scale, times the weight Original gives that measurement\u2019s group. Ties keep Original\u2019s own feature order. The top list only takes measurements more than one standard deviation from the writer\u2019s usual range, so a measurement can sit high here and still be missing from it, for example when the past papers themselves vary widely on it. Comparison measurements that past papers have no value for are not compared; they are listed under \u201cNot used\u201d.';
   const AVERAGE_DIFFERS='The past-paper averages in Original\u2019s own top list differ from the ones in the full list (for example when the score blended in a wider reference average for a short baseline, or some past papers have no stored text), so compare the two lists with care.';
 
   // ── sections ──
@@ -422,7 +423,9 @@
     const hidden=full.filter(EV.isHidden);
     const active=full.filter(f=>EV.isListed(f)&&!EV.isHidden(f)), unused=full.filter(f=>!EV.isListed(f)&&!EV.isHidden(f));
     $('all-count').textContent=active.length+' listed, largest difference first';
-    const lede=typeof ev.all_features_ordering==='string'?ALL_ORDER:'';
+    // An analysis kept from before 2026-12-22 carries no used_in_score and stands in the older order.
+    const byScore=full.some(f=>typeof f.used_in_score==='boolean');
+    const lede=typeof ev.all_features_ordering==='string'?(byScore?SCORE_ORDER:ALL_ORDER):'';
     const rows=active.map(f=>{
       const eng=f.engine_scale||{};
       const n=EV.numbersOf(f);

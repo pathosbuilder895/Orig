@@ -695,7 +695,7 @@
     var byF = function (a, b) { return F(b.code) - F(a.code) || (a.rank || 0) - (b.rank || 0); };
     return {
       alike: pool.filter(function (f) { return position(f) === 'within'; }).sort(byF).slice(0, k),
-      different: pool.filter(function (f) { return position(f) !== 'within'; }).sort(byF).slice(0, k),
+      different: pool.filter(function (f) { return position(f) !== 'within' && f.used_in_score !== false; }).sort(byF).slice(0, k),
       ordered: true,
     };
   }
