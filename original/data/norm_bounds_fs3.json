@@ -323,6 +323,7 @@
     "git_sha": "99a8c1d673c9221f4cab343a6207f94f8effc061",
     "method": "lo = P05 x (1 - 0.05), floored at 0; hi = P95 x (1 + 0.05); papers below a habit's opportunity floor left out; a habit that reads 0 on most papers takes its P95 over its non-zero papers (ZERO_HEAVY); only habits whose fs3 value changed from v1 and whose old bounds misfit (scripts/calibrate_fs3_bounds.py)",
     "papers": 619,
+    "rules_version": 2,
     "script": "scripts/calibrate_fs3_bounds.py",
     "source_digest": "fd0665c6ca17982f0c52e9e2ae3c0e52198113d31cef80b02dcce281ed9c456d",
     "spacy_model": "en_core_web_sm 3.8.0"

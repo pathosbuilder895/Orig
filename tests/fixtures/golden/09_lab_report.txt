@@ -1,0 +1,7 @@
+This experiment tested whether salt changes the temperature at which water boils. The measurement of each sample was repeated three times. It was expected that the addition of salt would cause an increase in the boiling temperature.
+
+The preparation was simple. Four containers were filled with identical quantities of water (500 ml each). Salt was added to three of them in different concentrations. The containers were heated, and the temperature was recorded at regular intervals until evaporation was visible.
+
+The observations support the prediction. The solution with the highest concentration boiled at 102 degrees, while the control boiled at 100 degrees (the standard value). The variation between repetitions was small, which indicates that the instrumentation was reliable.
+
+There were limitations. In addition, the room was cold. The calibration of the thermometer was not verified, and the classification of "boiling" depended on observation. A replication with better equipment would improve the interpretation of these results. The implication for ordinary cooking is negligible.

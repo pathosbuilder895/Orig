@@ -30,6 +30,13 @@ from ..features.feature_flags import is_text_v3
 #: counting fixes earlier that day; 0.479, 0.672 and 0.820 before them).
 FS3_ACTION_THRESHOLDS = {"no_action": 0.484, "monitor": 0.680, "escalate": 0.835}
 
+#: What the cut points were derived on (2026-12-10): the counting rules
+#: (``text_rules.RULES_VERSION``) and the bounds (``norm_v3.bounds_digest()``).
+#: Change these only together with the cut points, after a new derivation.
+#: ``tests/test_reference_rules_match.py`` fails when they differ from today's.
+BUILT_ON_RULES_VERSION = 2
+BUILT_ON_BOUNDS_DIGEST = "3e1db4059ebbf2360a7a0d678264c9312ff0016ae556fa4a882833b61fbf67f9"
+
 
 def action_thresholds_for(
     measurement: str, length_matched: dict | None, tuned: dict | None
