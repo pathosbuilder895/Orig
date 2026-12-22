@@ -26,7 +26,7 @@ from ..schemas import (
     StudentStateResponse,
     WriterCreateRequest,
 )
-from ..upload_utils import ExtractorUnavailableError, extract_text_from_bytes
+from ..upload_utils import ExtractorUnavailableError, NotPlainTextError, read_upload
 from ._shared import (
     _bluebook_tenant,
     _repo,
@@ -498,6 +498,9 @@ def upload_file(student_id: str, file: UploadFile = File(...)):
     also keeps its fact lines and its tag (``features.docx_facts``), made of
     the same mark and U+2007, which the box's word count skips too: a .docx
     analysed from the box is read like the stored one.
+
+    ``read_report`` says how many words were read, how many the file holds,
+    and in plain sentences what was not read (``upload_utils.ReadReport``).
     """
     filename = file.filename or "unknown"
     ext = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
@@ -510,13 +513,20 @@ def upload_file(student_id: str, file: UploadFile = File(...)):
             detail=f"Unsupported file type '.{ext}'. Use .txt, .docx, or .pdf.",
         )
     try:
-        text = extract_text_from_bytes(raw, f"upload.{ext}")
+        text, report = read_upload(raw, f"upload.{ext}")
     except ExtractorUnavailableError as exc:
         raise HTTPException(status_code=500, detail=f"{exc.package} not installed") from exc
+    except NotPlainTextError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     except ValueError as exc:  # corrupt file: the caller's input
         raise HTTPException(status_code=422, detail="This file could not be read.") from exc
 
     if ext == "pdf":
         text = without_page_breaks(text)
     word_count = len(text.split())
-    return {"text": text, "filename": filename, "word_count": word_count}
+    return {
+        "text": text,
+        "filename": filename,
+        "word_count": word_count,
+        "read_report": report.as_dict(),
+    }

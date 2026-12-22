@@ -2,7 +2,6 @@
 upload_utils.py: the one text extractor for uploaded papers (PDF, DOCX, TXT).
 
 Canonical home of the extractor; lives at the package root so every caller can
-from dataclasses import dataclass
 import it without the v1 package chain: the live app's upload routes
 (``routers/students.py``, ``routers/students_baseline.py``,
 ``routers/past_papers.py``), ``canvas/live_import.py``, and the dormant v1 app
@@ -22,6 +21,16 @@ line) where the file breaks a page, in the blank line that stood there:
     from its style), a ``w:lastRenderedPageBreak`` before a paragraph's first
     text, and a section break that starts a new page. Headers, footers and
     footnotes stay out, as before.
+
+    The body is read in the order it is written (``_blocks``), and that
+    includes text python-docx's own list leaves out: text boxes (each one
+    after the paragraph it hangs on), suggested edits nobody has accepted
+    (the added words; deleted ones stay out), and form fields and other
+    content controls. A paragraph in a table is read when it has at least
+    ``_CELL_WORDS`` words: an essay typed into a table is read, a rubric or a
+    name grid is not. Hidden text, a table of contents Word built, and a form
+    field nobody filled in stay out. A .docx with none of these reads exactly
+    as before. What was left out is counted for ``ReadReport``.
 
     Two more things, both made of the same invisible characters
     (``features.docx_facts``). A fact line, alone on its line just before
@@ -55,7 +64,9 @@ line) where the file breaks a page, in the blank line that stood there:
     (``features.matter``, ``features.pdf_reflow``), so the stored text is the
     same whatever the switch says.
 ``.txt``
-    Decoded as UTF-8, unchanged. Pasted text never comes through here.
+    Decoded by ``_read_txt``: the mark at the start of the file, then UTF-8
+    (unchanged, so its duplicate digest is too), then Windows-1252. A file
+    that is not text is refused. Pasted text never comes through here.
 
 A page marker, a fact line and the .docx tag are never measured and never
 part of a duplicate check: every measurement (``features.preprocess``), the
@@ -105,16 +116,56 @@ class ExtractorUnavailableError(ValueError):
         super().__init__(f"{package} is not installed; run: pip install {pip_spec}")
 
 
+class NotPlainTextError(ValueError):
+    """A .txt that holds no readable text. Its message is for the teacher."""
+
+    def __init__(self):
+        super().__init__(
+            "This file is not plain text, so it could not be read. Open it, save it as "
+            "a Word file or a PDF, and add it again."
+        )
+
+
+@dataclass(frozen=True)
+class ReadReport:
+    """What the reader got out of one file, for the teacher. Never used by a score."""
+
+    words_read: int
+    #: Words read plus the words found and left out. None when it cannot be
+    #: known: a PDF with pages that are pictures.
+    words_in_file: int | None = None
+    notes: tuple[str, ...] = ()
+
+    def as_dict(self) -> dict:
+        return {
+            "words_read": self.words_read,
+            "words_in_file": self.words_in_file,
+            "notes": list(self.notes),
+        }
+
+
 def extract_text_from_bytes(raw: bytes, filename: str) -> str:
+    """The text of ``read_upload`` alone."""
+    return read_upload(raw, filename)[0]
+
+
+def read_report(raw: bytes, filename: str) -> ReadReport:
+    """The report of ``read_upload`` alone. It parses the whole file: a caller
+    that needs the text as well calls ``read_upload`` once instead."""
+    return read_upload(raw, filename)[1]
+
+
+def read_upload(raw: bytes, filename: str) -> tuple[str, ReadReport]:
     """
-    Extract plain text from raw file bytes.
+    Extract plain text from raw file bytes, and report what was not read.
+    One pass over the file.
 
     Args:
         raw:      Raw bytes of the uploaded file.
         filename: Original filename, used to determine the format by extension.
 
     Returns:
-        Extracted plain text string (may be empty for blank PDFs).
+        The plain text (may be empty for blank PDFs) and its ``ReadReport``.
 
     Raises:
         ValueError: If the file type is unsupported or extraction fails.
@@ -122,7 +173,8 @@ def extract_text_from_bytes(raw: bytes, filename: str) -> str:
     name_lower = filename.lower()
 
     if name_lower.endswith(".txt"):
-        return raw.decode("utf-8", errors="replace")
+        text, notes = _read_txt(raw)
+        return text, ReadReport(word_count(text), word_count(text), notes)
 
     if name_lower.endswith(".pdf"):
         try:
@@ -131,12 +183,23 @@ def extract_text_from_bytes(raw: bytes, filename: str) -> str:
             raise ExtractorUnavailableError("pypdf", "pypdf>=4.0,<5.0") from err
         try:
             reader = PdfReader(io.BytesIO(raw))
-            pages = [page.extract_text() or "" for page in reader.pages]
+            pages = []
+            pictures = []
+            for number, page in enumerate(reader.pages, 1):
+                pages.append(page.extract_text() or "")
+                if word_count(pages[-1]) < _PICTURE_PAGE_WORDS and _has_picture(page):
+                    pictures.append(number)
         except Exception as exc:
             raise ValueError(f"PDF extraction failed: {exc}") from exc
         text = PDF_PAGE_BREAK.join(pages)
         # A PDF with no text (a scan) stays as empty as before: no tag.
-        return text + PDF_TAG if text.strip() else text
+        words = word_count(text)
+        report = (
+            ReadReport(words, None, (_picture_note(pictures),))
+            if pictures
+            else ReadReport(words, words)
+        )
+        return (text + PDF_TAG if words else text), report
 
     if name_lower.endswith(".docx"):
         try:
@@ -144,9 +207,11 @@ def extract_text_from_bytes(raw: bytes, filename: str) -> str:
         except ImportError as err:
             raise ExtractorUnavailableError("python-docx", "python-docx>=1.1,<2.0") from err
         try:
-            return _docx_text(Document(io.BytesIO(raw)))
+            text, left_out = _docx_text(Document(io.BytesIO(raw)))
         except Exception as exc:
             raise ValueError(f"DOCX extraction failed: {exc}") from exc
+        words = word_count(text)
+        return text, ReadReport(words, words + left_out.total(), _left_out_notes(words, left_out))
 
     ext = filename.rsplit(".", 1)[-1] if "." in filename else "unknown"
     raise ValueError(f"Unsupported file type '.{ext}'. Accepted formats: {ACCEPTED}")
@@ -186,15 +251,217 @@ def text_digest(text: str) -> str:
     return hashlib.sha256(without_page_breaks(text).encode()).hexdigest()
 
 
+# ── .txt ─────────────────────────────────────────────────────────────────────
+
+
+def _read_txt(raw: bytes) -> tuple[str, tuple[str, ...]]:
+    """A .txt file's text, and what to tell the teacher about it.
+
+    UTF-16 is known by the mark at its start (the mark is dropped). Anything
+    else is UTF-8 when it is valid UTF-8, exactly as before, a UTF-8 mark at
+    its start included, so a file already on file keeps its duplicate digest.
+    The rest is Windows-1252, Word's and Notepad's old plain text, unless most
+    of its marks and accents are good UTF-8: that is a UTF-8 file with a few
+    broken bytes, read as before. A NUL is in no text file (UTF-16 without its
+    mark, a picture renamed .txt), so such a file is refused."""
+    guessed = False
+    if raw.startswith((b"\xff\xfe", b"\xfe\xff")):
+        text = raw.decode("utf-16", errors="replace")
+    else:
+        try:
+            text = raw.decode("utf-8")
+        except UnicodeDecodeError:
+            text = raw.decode("utf-8", errors="replace")
+            broken = text.count("\ufffd")
+            guessed = sum(c > "\x7f" for c in text) < 2 * broken
+            if guessed:
+                text = raw.decode("cp1252", errors="replace")
+    if "\0" in text:
+        raise NotPlainTextError
+    notes = []
+    if guessed:
+        notes.append(
+            "This file is in an old text format. Check that its quotation marks and "
+            "accents look right."
+        )
+    if bad := text.count("\ufffd"):
+        notes.append(
+            f"{bad:,} {'character' if bad == 1 else 'characters'} in this file could not be read."
+        )
+    return text, tuple(notes)
+
+
+# ── .pdf ─────────────────────────────────────────────────────────────────────
+
+_PICTURE_PAGE_WORDS = 5  # a page with a picture and fewer words than this was not read
+
+
+def _has_picture(page) -> bool:
+    """Whether a PDF page holds a picture (counted, never decoded)."""
+    try:
+        return len(page.images) > 0
+    except Exception as exc:
+        log.warning("pdf pictures: a page is unreadable (%s)", type(exc).__name__)
+        return False
+
+
+def _picture_note(pages: list[int]) -> str:
+    """Which pages were not read, as in: Pages 2, 5 and 7 to 9 look like
+    pictures and were not read."""
+    if len(pages) == 1:
+        return f"Page {pages[0]} looks like a picture and was not read."
+    runs: list[list[int]] = []
+    for n in pages:
+        if runs and n == runs[-1][-1] + 1:
+            runs[-1].append(n)
+        else:
+            runs.append([n])
+    names = []
+    for run in runs:
+        names += [f"{run[0]} to {run[-1]}"] if len(run) > 2 else [str(n) for n in run]
+    return f"Pages {_listed(names)} look like pictures and were not read."
+
+
+def _listed(items: list[str]) -> str:
+    """One, two and three."""
+    return " and ".join(filter(None, [", ".join(items[:-1]), items[-1]]))
+
+
 # ── .docx ────────────────────────────────────────────────────────────────────
 
 _W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+_MC_NS = "http://schemas.openxmlformats.org/markup-compatibility/2006"
 _NO_PAGE = frozenset({"continuous", "nextColumn"})
 _OFF = frozenset({"0", "false", "off"})
 
 
 def _w(tag: str) -> str:
     return f"{{{_W_NS}}}{tag}"
+
+
+#: The parts of a run that are text (python-docx's ``CT_R.text`` reads these).
+_RUN_TEXT = frozenset(map(_w, ("t", "tab", "br", "cr", "noBreakHyphen", "ptab")))
+#: Never the paper's text: deleted and moved-away words, properties, and the
+#: reading aid printed above a word (``w:rt``).
+_NOT_TEXT = frozenset(map(_w, ("del", "moveFrom", "pPr", "rPr", "sdtPr", "rt")))
+_CELL_WORDS = 25  # a paragraph in a table is read from this many words
+#: Where words that were not read are, in the order a note names them.
+_PLACES = {
+    "table": "in a table",
+    "contents": "in the table of contents",
+    "notes": "in footnotes or endnotes",
+    "hidden": "hidden",
+}
+
+
+def _children(el):
+    """``el``'s child elements that can hold the paper's text. Where a file
+    keeps two versions of one thing (``mc:AlternateContent``, every text
+    box), only the first is given: the second is the same words again. A form
+    field nobody has filled in holds only its own prompt, and is left out."""
+    for child in el:
+        if child.tag in _NOT_TEXT:
+            continue
+        if child.tag == f"{{{_MC_NS}}}AlternateContent":
+            yield from child[:1]
+        elif child.tag != _w("sdt") or child.find(f"{_w('sdtPr')}/{_w('showingPlcHdr')}") is None:
+            yield child
+
+
+def _blocks(el, place: str):
+    """(paragraph element, place) for each paragraph under ``el``, in the
+    order written. ``place`` becomes "table" in a table and "contents" in a
+    table of contents Word built. Text boxes are read with the paragraph they
+    hang on (``_Paragraph.boxes``)."""
+    for child in _children(el):
+        if child.tag == _w("p"):
+            yield child, place
+        elif child.tag == _w("tbl"):
+            yield from _blocks(child, "table")
+        else:
+            part = child.find(f"{_w('sdtPr')}/{_w('docPartObj')}/{_w('docPartGallery')}")
+            built = part is not None and part.get(_w("val")) == "Table of Contents"
+            yield from _blocks(child, "contents" if built else place)
+
+
+class _HiddenRuns:
+    """Whether Word hides a run: said on the run, or in its character style,
+    or in its paragraph's style (each with its base styles)."""
+
+    def __init__(self, styles):
+        self._styles = {st.get(_w("styleId")): st for st in styles.iter(_w("style"))}
+        self._known: dict[str | None, bool | None] = {None: None}
+
+    @staticmethod
+    def _said(el) -> bool | None:
+        mark = el.find(f"{_w('rPr')}/{_w('vanish')}")
+        return None if mark is None else mark.get(_w("val")) not in _OFF
+
+    def _in_style(self, name: str | None) -> bool | None:
+        if name not in self._known:
+            self._known[name] = None  # so a loop of base styles ends here
+            style = self._styles.get(name)
+            if style is not None:
+                said, base = self._said(style), style.find(_w("basedOn"))
+                if said is None and base is not None:
+                    said = self._in_style(base.get(_w("val")))
+                self._known[name] = said
+        return self._known[name]
+
+    def __call__(self, run, paragraph_style: str | None) -> bool:
+        said = self._said(run)
+        if said is None:
+            said = self._in_style(run.style)
+        if said is None:
+            said = self._in_style(paragraph_style)
+        return bool(said)
+
+
+class _Paragraph:
+    """One paragraph as it is read: python-docx's paragraph for its
+    formatting, and its own words. ``text`` is python-docx's
+    ``Paragraph.text`` plus the words in added suggested edits, form fields
+    and other wrappers, less hidden ones (``hidden_words``)."""
+
+    def __init__(self, paragraph, place: str, hidden: _HiddenRuns):
+        self._p = paragraph._p
+        self._paragraph = paragraph
+        self.place = place
+        self.boxes: list = []  # its text boxes
+        shown: list = []
+        out_of_sight: list = []
+        self._collect(self._p, False, shown, out_of_sight, hidden)
+        self.text = self._text(shown)
+        self.hidden_words = word_count(self._text(out_of_sight))
+        self.has_note = any(el.tag == _w("footnoteReference") for el in shown)
+        #: (page break before the text, page break after it), from its runs.
+        self.run_breaks = _run_breaks(shown)
+
+    @property
+    def style(self):
+        return self._paragraph.style
+
+    @property
+    def paragraph_format(self):
+        return self._paragraph.paragraph_format
+
+    def _collect(self, el, is_hidden: bool, shown: list, out: list, hidden) -> None:
+        """Every element under ``el``, in order: to ``shown``, or to ``out``
+        from a hidden run down."""
+        for child in _children(el):
+            if child.tag == _w("txbxContent") and not is_hidden:
+                self.boxes.append(child)
+                continue
+            gone = is_hidden or (child.tag == _w("r") and hidden(child, self._p.style))
+            (out if gone else shown).append(child)
+            self._collect(child, gone, shown, out, hidden)
+
+    @staticmethod
+    def _text(elements: list) -> str:
+        run = _w("r")
+        return "".join(
+            str(el) for el in elements if el.tag in _RUN_TEXT and el.getparent().tag == run
+        )
 
 
 def _style_chain(style):
@@ -214,13 +481,10 @@ def _style_breaks_before(style) -> bool:
     return False
 
 
-def _paragraph_breaks(paragraph) -> tuple[bool, bool]:
-    """(page break before the paragraph's text, page break after it)."""
-    direct = paragraph.paragraph_format.page_break_before
-    before = bool(direct) if direct is not None else _style_breaks_before(paragraph.style)
-    after = False
-    seen_text = False
-    for el in paragraph._p.iter():
+def _run_breaks(elements: list) -> tuple[bool, bool]:
+    """(page break before the first words in ``elements``, page break after)."""
+    before = after = seen_text = False
+    for el in elements:
         if el.tag == _w("t"):
             seen_text = seen_text or bool((el.text or "").strip())
         elif el.tag == _w("br") and el.get(_w("type")) == "page":
@@ -231,6 +495,14 @@ def _paragraph_breaks(paragraph) -> tuple[bool, bool]:
         elif el.tag == _w("lastRenderedPageBreak") and not seen_text:
             before = True
     return before, after
+
+
+def _paragraph_breaks(paragraph: _Paragraph) -> tuple[bool, bool]:
+    """(page break before the paragraph's text, page break after it)."""
+    direct = paragraph.paragraph_format.page_break_before
+    styled = bool(direct) if direct is not None else _style_breaks_before(paragraph.style)
+    before, after = paragraph.run_breaks
+    return styled or before, after
 
 
 def _section_types(body) -> list[str]:
@@ -328,7 +600,7 @@ def _paragraph_format(p, defaults) -> dict:
         "quote": any("quote" in n or n == "block text" for n in names),
         "heading": any(n.startswith("heading") or n in ("title", "subtitle") for n in names),
         "list": num_id not in (None, "0"),  # numId 0 takes a paragraph out of a list
-        "note": any(el.tag == _w("footnoteReference") for el in p._p.iter()),
+        "note": p.has_note,
     }
 
 
@@ -393,7 +665,9 @@ def _paragraph_facts(doc, paragraphs: list) -> list[ParagraphFacts | None] | Non
     The body's usual left indent and line spacing are the most common among
     paragraphs of at least ``_BODY_WORDS`` words that are not list items,
     headings, in a quotation style, hanging, or set centred or right
-    (``_not_body``; none: indent 0, spacing unknown).
+    (``_not_body``; none: indent 0, spacing unknown). Paragraphs in tables
+    and text boxes have a layout of their own, so they set the usual values
+    only when no other paragraph does (an essay typed into a table).
     Reading facts never fails an upload: a paragraph whose formatting cannot
     be read gets no facts and its text as before."""
     try:
@@ -411,11 +685,12 @@ def _paragraph_facts(doc, paragraphs: list) -> list[ParagraphFacts | None] | Non
             )
             formats.append(None)
     try:
-        body = [
-            f
+        prose = [
+            (p.place, f)
             for p, f in zip(paragraphs, formats, strict=True)
-            if f is not None and not _not_body(f) and len(p.text.split()) >= _BODY_WORDS
+            if f is not None and not _not_body(f) and word_count(p.text) >= _BODY_WORDS
         ]
+        body = [f for place, f in prose if place == "body"] or [f for _, f in prose]
         usual_left = _usual([f["left"] for f in body]) or 0
         usual_spacing = _usual([f["spacing"] for f in body])
     except Exception as exc:
@@ -452,29 +727,49 @@ def _with_fact_line(text: str, fact: str) -> str:
     return "\n".join(out)
 
 
-def _docx_text(doc) -> str:
-    """Paragraph text as before, with ``PAGE_BREAK`` where a page breaks, a
-    fact line before each piece of each paragraph that has facts
-    (``_with_fact_line``), and ``DOCX_TAG`` at the end (none when there is
-    no text)."""
+def _docx_text(doc) -> tuple[str, Counter]:
+    """The text, with ``PAGE_BREAK`` where a page breaks, a fact line before
+    each piece of each paragraph that has facts (``_with_fact_line``), and
+    ``DOCX_TAG`` at the end (none when there is no text). And the number of
+    words not read, by place (``_PLACES``)."""
+    from docx.text.paragraph import Paragraph
+
     sections = _section_types(doc.element.body)
     n_section = 0
     parts: list[tuple[str, bool, object]] = []
+    left_out: Counter = Counter()
     pending = False
-    for p in doc.paragraphs:
-        before, after = _paragraph_breaks(p)
-        ppr = p._p.pPr
+    hidden = _HiddenRuns(doc.styles.element)
+
+    def read(el, place: str) -> None:
+        nonlocal n_section, pending
+        p = _Paragraph(Paragraph(el, doc), place, hidden)
+        left_out["hidden"] += p.hidden_words
+        words = word_count(p.text)
+        kept = place != "contents" and (place != "table" or words >= _CELL_WORDS)
+        # A page break in text that is not read is not marked either.
+        before, after = _paragraph_breaks(p) if kept else (False, False)
+        ppr = el.pPr
         if ppr is not None and ppr.find(_w("sectPr")) is not None:
             n_section += 1
             nxt = sections[n_section] if n_section < len(sections) else "continuous"
             after = after or nxt not in _NO_PAGE
         pending = pending or before
-        if p.text.strip():
+        if not kept:
+            left_out[place] += words
+        elif words:
             parts.append((p.text, pending and bool(parts), p))
             pending = False
+        for box in p.boxes:
+            for inner, where in _blocks(box, "box"):
+                read(inner, where)
         pending = pending or after
+
+    for el, place in _blocks(doc.element.body, "body"):
+        read(el, place)
+    left_out["notes"] += _note_words(doc, hidden)
     if not parts:
-        return ""
+        return "", left_out
     facts = _paragraph_facts(doc, [p for _, _, p in parts])
     out = []
     for k, (text, brk, _) in enumerate(parts):
@@ -483,25 +778,36 @@ def _docx_text(doc) -> str:
         if facts is not None and facts[k] is not None:
             text = _with_fact_line(text, encode(facts[k]))
         out.append(text)
-    return "".join(out) + (DOCX_TAG if facts is not None else "")
+    return "".join(out) + (DOCX_TAG if facts is not None else ""), left_out
 
 
-@dataclass(frozen=True)
-class ReadReport:
-    """What the reader got out of one file, for the teacher. Never used by a score."""
+def _note_words(doc, hidden: _HiddenRuns) -> int:
+    """Words in the footnotes and endnotes, which are never read. Counting
+    them never fails an upload."""
+    from docx.oxml import parse_xml
+    from docx.text.paragraph import Paragraph
 
-    words_read: int
-    words_in_file: int | None = None
-    notes: tuple[str, ...] = ()
+    words = 0
+    for rel in doc.part.rels.values():
+        if rel.is_external or not rel.reltype.endswith(("/footnotes", "/endnotes")):
+            continue
+        try:
+            for el, _ in _blocks(parse_xml(rel.target_part.blob), "notes"):
+                words += word_count(_Paragraph(Paragraph(el, doc), "notes", hidden).text)
+        except Exception as exc:
+            log.warning("docx notes: unreadable, not counted (%s)", type(exc).__name__)
+    return words
 
-    def as_dict(self) -> dict:
-        return {
-            "words_read": self.words_read,
-            "words_in_file": self.words_in_file,
-            "notes": list(self.notes),
-        }
 
-
-def read_report(raw: bytes, filename: str) -> ReadReport:
-    """Words read beside words in the file, with a plain sentence for each gap."""
-    return ReadReport(words_read=word_count(extract_text_from_bytes(raw, filename)))
+def _left_out_notes(words: int, left_out: Counter) -> tuple[str, ...]:
+    """The sentence for the words that were not read, when there are enough
+    to matter: more than 20, or more than 2% of the file."""
+    missing = left_out.total()
+    if missing <= 20 and missing * 50 <= words + missing:
+        return ()
+    found = [(left_out[place], where) for place, where in _PLACES.items() if left_out[place]]
+    says = _listed([f"{n:,} {'is' if n == 1 else 'are'} {where}" for n, where in found])
+    end = " and were not read." if len(found) == 1 else ". These words were not read."
+    if missing == 1:
+        end = " and was not read."
+    return (f"Read {words:,} of about {words + missing:,} words. {says}{end}",)
