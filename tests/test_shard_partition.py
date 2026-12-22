@@ -1,19 +1,18 @@
-"""The three CI pytest shards must partition the blocking collection exactly.
+"""The CI pytest shards must partition the blocking collection exactly.
 
-`.github/workflows/test.yml` runs `pytest-core`, `pytest-api` and
-`pytest-rest` in parallel and enforces the coverage floor on the combined
-result. That is only sound if every test the old single job ran is run by
-exactly one shard. Two ways it could silently stop being true:
+`.github/workflows/test.yml` runs one job per shard in parallel and enforces
+the coverage floor on the combined result. That is only sound if every test the
+old single job ran is run by exactly one shard. Two ways it could silently stop being true:
 
 * **A test runs nowhere.** A new file added to `tests/` root that nobody
   remembers to shard would leave CI green on a test that never executes.
   `scripts/shard_paths.py` prevents this structurally (`rest` is `tests/`
-  MINUS the other two shards' paths), and this test pins it.
+  MINUS the other shards' paths), and this test pins it.
 * **A test runs twice.** Harmless for correctness, but it inflates wall time
   and makes a flake look like it failed in two shards.
 
-Cost: four `pytest --collect-only` subprocesses (~15 s each). Collection only
-— nothing here executes a test.
+Cost: one `pytest --collect-only` subprocess per shard plus one for the full
+set (~15 s each). Collection only, nothing here executes a test.
 """
 
 from __future__ import annotations
@@ -26,6 +25,7 @@ import sys
 from pathlib import Path
 
 import pytest
+import yaml
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
@@ -194,3 +194,37 @@ def test_run_mode_matches_print_mode_argv() -> None:
             *shard_paths.pytest_args(name),
             *extra,
         ]
+
+
+def test_every_shard_is_wired_into_ci_and_the_makefile() -> None:
+    """A shard nobody runs, or whose coverage is not combined, is a hole the
+    collection checks above cannot see: they only read shard_paths.py.
+    """
+    jobs = yaml.safe_load((REPO_ROOT / ".github/workflows/test.yml").read_text())["jobs"]
+    combine = jobs["coverage-combine"]
+    verify = next(s["run"] for s in combine["steps"] if s.get("name", "").startswith("Verify all"))
+    downloaded = re.search(r"for f in (.*?);", verify).group(1).split()
+    names = shard_paths.SHARD_NAMES
+
+    assert sorted(combine["needs"]) == sorted(f"pytest-{n}" for n in names)
+    assert sorted(downloaded) == sorted(f".coverage.{n}" for n in names)
+    makefile = (REPO_ROOT / "Makefile").read_text()
+    for name in names:
+        steps = jobs[f"pytest-{name}"]["steps"]
+        run = next(s for s in steps if "shard_paths.py" in s.get("run", ""))
+        assert f"--run {name} " in run["run"]
+        assert run["env"]["COVERAGE_FILE"] == f".coverage.{name}"
+        upload = next(s["with"] for s in steps if s.get("name") == "Upload coverage data")
+        assert upload["name"] == f"coverage-data-{name}"
+        assert upload["path"] == f".coverage.{name}"
+        assert f"\ntest-shard-{name}:\n" in makefile
+        assert f"--run {name} " in makefile
+
+
+def test_rest2_and_rest3_split_the_long_shard() -> None:
+    """`rest2` took 19.6 of its 20 minutes on PR #412. Its two biggest parts,
+    tests/alpha and tests/adversarial, must stay in different shards."""
+    rest2, rest3 = (set(shard_paths.expand(name)) for name in ("rest2", "rest3"))
+    assert not rest2 & rest3
+    assert {"tests/alpha", "tests/test_habit_accuracy.py"} <= rest2
+    assert {"tests/adversarial", "tests/test_docx_block_quotes.py"} <= rest3
