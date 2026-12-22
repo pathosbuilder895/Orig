@@ -28,7 +28,7 @@ from datetime import UTC, datetime
 import numpy as np
 from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from .constants import FEATURE_DIM, GENRE_UNKNOWN
 from .core.logging import get_logger
@@ -79,6 +79,7 @@ from .quantum.state import BaselineSample, StudentState
 # import, so this costs nothing.
 from .store import (
     PARK_MAX_TRANSITIONS,
+    StudentRemovedError,
     _extra_unmeasured_from_doc,
     _extra_vector_rules_from_doc,
     _extra_vectors_doc,
@@ -337,6 +338,35 @@ class PostgresRepository:
         except Exception:
             log.exception("put failed for %s", state.student_id)
             raise  # mirror store.py's _persist: a write failure must surface, not vanish
+
+    def update_state(self, student_id, change):
+        """One locked read-change-write; the contract is ``store.update_state``'s.
+        ``SELECT ... FOR UPDATE`` holds this student's row until the commit, so a
+        second change waits and then sees the first, and an erasure waits too."""
+        tenant_id, local_id = split_scoped_id(student_id)
+        try:
+            with session_scope() as session:
+                here = (
+                    StudentProfile.tenant_id == tenant_id,
+                    StudentProfile.student_id == local_id,
+                )
+                doc = session.execute(
+                    select(StudentProfile.data).where(*here).with_for_update()
+                ).scalar_one_or_none()
+                if doc is None:
+                    raise StudentRemovedError("this student has no record")
+                state = self._doc_to_state(doc)
+                if change(state) is False:
+                    session.rollback()
+                    return state
+                session.execute(
+                    update(StudentProfile).where(*here).values(data=self._state_to_doc(state))
+                )
+        except SQLAlchemyError as e:
+            log.error("changing a student record failed: %s", type(e).__name__)
+            raise
+        self._genre_stats_cache.clear()
+        return state
 
     def list_ids(self):
         try:

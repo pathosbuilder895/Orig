@@ -43,6 +43,11 @@ log = logging.getLogger(__name__)
 #: The splitter measurement a choice is stored under (ADR-014 ids).
 SPLITTER_MEASUREMENT = "matter"
 
+PAPERS_CHANGED = (
+    "This student's papers changed since the page was opened, so nothing was changed. "
+    "Reload the page and try again."
+)
+
 
 def _sample_or_404(student_id: str, index: int):
     state = _repo().get(student_id)
@@ -149,8 +154,16 @@ def _store(student_id: str, index: int, choice) -> dict[str, Any]:
         stored = _po.to_stored(
             choice, text, vectors, {k: v for k, v in unmeasured.items() if v is not None}
         )
-    state.samples[index] = dataclasses.replace(sample, part_overrides=stored)
-    _persist_or_503(state)
+
+    def keep_choice(current):
+        # The paper may have moved or gone while it was being measured: the
+        # choice belongs to this text, never to whatever sits at the position.
+        here = current.samples[index] if index < len(current.samples) else None
+        if here is None or here.text != sample.text:
+            raise HTTPException(status_code=409, detail=PAPERS_CHANGED)
+        current.samples[index] = dataclasses.replace(here, part_overrides=stored)
+
+    state = _persist_or_503(student_id, keep_choice)
     try:
         _repo().log_audit(
             action="baseline_parts",

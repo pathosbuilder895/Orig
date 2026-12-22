@@ -361,18 +361,23 @@ def unapprove_shared_paper(paper_id: str, request: Request):
         )
     state = _repo().get(rec["student_id"])
     indices = _approval_indices(state, rec) if state is not None else []
-    # Every text this undo takes out. _approval_indices matches by text, title
+    # Every text this undo takes out (settled under the lock). _approval_indices matches by text, title
     # and provenance, all of which another approval's sample can share (a
     # take-home whose exam title equals this paper's title, another shared
     # paper with the same title and text), so approved_papers undoes any
     # approval whose sample went with it, as for DELETE .../baseline.
-    removed_hashes = (
-        sorted(_hashes_from_samples([state.samples[i] for i in indices])) if indices else []
-    )
-    if indices:
+    removed_hashes: list[str] = []
+
+    def take_out(current):
+        nonlocal indices, removed_hashes
+        indices = _approval_indices(current, rec)
+        removed_hashes = sorted(_hashes_from_samples([current.samples[i] for i in indices]))
         for index in indices:
-            state.remove_sample(index)
-        _persist_or_503(state)
+            current.remove_sample(index)
+        return bool(indices)
+
+    if indices:
+        state = _persist_or_503(rec["student_id"], take_out)
         # The fused score keeps a per-student profile of raw baseline text in
         # process (FUSED_SCORE_* flags); drop it, as baseline removal does.
         fusion_peers = sys.modules.get("original.fusion.peers")

@@ -15,6 +15,7 @@ import logging
 import os
 import sqlite3
 import sys
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -1172,13 +1173,69 @@ def get_or_create(student_id: str) -> StudentState:
     existing = get(student_id)
     if existing is not None:
         return existing
+    # INSERT OR IGNORE, then read back: two first adds at the same moment both
+    # find no row, and a plain upsert here would write the slower one's empty
+    # record over the paper the faster one has just saved.
     state = StudentState(student_id=student_id)
-    _persist(state)
+    try:
+        with _get_conn() as conn:
+            conn.execute(
+                "INSERT OR IGNORE INTO student_profiles (student_id, data) VALUES (?, ?)",
+                (student_id, _serialize(state)),
+            )
+    except sqlite3.Error as e:
+        log.error("creating a student record failed: %s", e)
+        raise
+    return get(student_id) or state
+
+
+class StudentRemovedError(LookupError):
+    """The student's record is gone: erased while a change to it was on its way."""
+
+
+def update_state(student_id: str, change: Callable[[StudentState], object]) -> StudentState:
+    """Read, change and write one student's record as a single locked step.
+
+    ``change`` gets the record as it is at that moment and edits it in place.
+    Nobody else can write any record until it returns (``BEGIN IMMEDIATE``;
+    Postgres locks the one row), so two changes at once both land. Rules for
+    ``change``: keep it short (measure papers before calling this) and never
+    call the repository from inside it, which would wait on its own lock.
+
+    Returning ``False`` leaves the stored record as it was; so does raising,
+    and the exception reaches the caller. Returns the record ``change`` left.
+    Raises :class:`StudentRemovedError`, and writes nothing, when the student
+    has no record: this never creates one, so an erased student stays erased.
+    """
+    try:
+        with _get_conn() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            row = conn.execute(
+                "SELECT data FROM student_profiles WHERE student_id = ?", (student_id,)
+            ).fetchone()
+            if row is None:
+                raise StudentRemovedError("this student has no record")
+            state = _deserialize(row[0])
+            if change(state) is False:
+                conn.rollback()
+                return state
+            conn.execute(
+                "UPDATE student_profiles SET data = ? WHERE student_id = ?",
+                (_serialize(state), student_id),
+            )
+    except sqlite3.Error as e:
+        log.error("changing a student record failed: %s", e)
+        raise
+    _GENRE_STATS_CACHE.clear()
     return state
 
 
 def put(state: StudentState) -> None:
-    """Persist a full student state (whole-document upsert)."""
+    """Persist a full student state (whole-document upsert).
+
+    For seeding and tests. It writes over whatever is there and creates the
+    record when there is none, so anything that changes a stored student goes
+    through :func:`update_state` instead."""
     _persist(state)
     # Bust the Bayesian genre-stats cache (keyed on (tenant, genre)) — a new
     # sample may shift the cross-student genre distribution that

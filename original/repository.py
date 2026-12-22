@@ -24,6 +24,7 @@ demonstrator slice) so ``api.py`` never reaches ``store`` directly.
 from __future__ import annotations
 
 import os
+from collections.abc import Callable
 from datetime import datetime
 from typing import Protocol, runtime_checkable
 
@@ -50,6 +51,12 @@ class Repository(Protocol):
     def get(self, student_id: str) -> StudentState | None: ...
     def get_or_create(self, student_id: str) -> StudentState: ...
     def put(self, state: StudentState) -> None: ...
+    # One locked read-change-write (store.update_state): the only way to change
+    # a stored record. ``change`` returning False writes nothing; a student with
+    # no record raises StudentRemovedError and is never created.
+    def update_state(
+        self, student_id: str, change: Callable[[StudentState], object]
+    ) -> StudentState: ...
     def list_ids(self) -> list[str]: ...
     def all_states(self, tenant_id: str | None = None) -> list[StudentState]: ...
     def count(self) -> int: ...
@@ -422,6 +429,11 @@ class SqliteRepository:
 
     def put(self, state: StudentState) -> None:
         store.put(state)
+
+    def update_state(
+        self, student_id: str, change: Callable[[StudentState], object]
+    ) -> StudentState:
+        return store.update_state(student_id, change)
 
     def list_ids(self) -> list[str]:
         return store.list_ids()
@@ -1159,6 +1171,26 @@ class ShadowRepository:
     def __init__(self, primary: Repository, shadow: Repository):
         self._primary = primary
         self._shadow = shadow
+
+    def update_state(
+        self, student_id: str, change: Callable[[StudentState], object]
+    ) -> StudentState:
+        """Run ``change`` once, on the primary, then copy what the primary holds
+        now to the shadow. ``change`` may append a paper, so running it again on
+        the shadow would add the paper twice. A student erased meanwhile is not
+        copied: the shadow must not bring them back either."""
+        state = self._primary.update_state(student_id, change)
+        try:
+            stored = self._primary.get(student_id)
+            if stored is not None:
+                self._shadow.put(stored)
+        except Exception as e:
+            log.warning(
+                "REPO_SHADOW divergence: update_state() was not copied to the shadow "
+                "(Postgres) backend: %s",
+                e,
+            )
+        return state
 
     def __getattr__(self, name: str):
         # Only reached for names not set on the instance/class, i.e. every

@@ -166,9 +166,7 @@ def test_anonymous_proctored_downgraded_on_real_deploy(real_deploy):
     )
 
 
-def test_anonymous_baseline_post_refused_on_real_deploy_even_for_a_demo_tenant(
-    client, real_deploy
-):
+def test_anonymous_baseline_post_refused_on_real_deploy_even_for_a_demo_tenant(client, real_deploy):
     """The tenant is registered with environment="demo", which used to be what
     let the anonymous principal past the isolation middleware. The middleware
     now answers 401 for it, and nothing is stored. (The tenant is registered
@@ -313,9 +311,9 @@ def test_attestation_held_for_drift_review_is_not_consumed(client, store_reset, 
     monkeypatch.undo()  # let the retry through the real (accepting) drift gate
     retry = _post_baseline(client, sid, "proctored", headers=headers)
     assert retry.status_code == 200, retry.text
-    assert (
-        retry.json()["provenance"] == "proctored"
-    ), "the held attempt must not have consumed the attestation"
+    assert retry.json()["provenance"] == "proctored", (
+        "the held attempt must not have consumed the attestation"
+    )
 
 
 def test_attestation_reused_in_a_batch_upload_downgrades_remaining_files(client, store_reset):
@@ -394,9 +392,7 @@ def test_reissued_attestation_for_the_same_sitting_is_single_use(client, store_r
     sid = "acme:examtaker-reissue"
     stu = pr.mint_principal_token(sid, "student", "acme")
     first = student_auth.mint_proctor_attestation(sid, "Exam", sitting="link-1")
-    second = student_auth.mint_proctor_attestation(
-        sid, "Exam", ttl_seconds=3600, sitting="link-1"
-    )
+    second = student_auth.mint_proctor_attestation(sid, "Exam", ttl_seconds=3600, sitting="link-1")
     assert first != second
     r1 = _post_baseline(
         client, sid, "proctored", headers={**_auth(stu), "X-Proctor-Attestation": first}
@@ -458,7 +454,7 @@ def test_failed_persist_releases_the_attestation(client, store_reset, monkeypatc
     attest = student_auth.mint_proctor_attestation(sid, "Exam", sitting="s-503")
     headers = {**_auth(stu), "X-Proctor-Attestation": attest}
 
-    def _fail(state):
+    def _fail(student_id, change):
         raise HTTPException(status_code=503, detail="Not persisted; retry.")
 
     # A scoped patch: monkeypatch.undo() would also revert store_reset's

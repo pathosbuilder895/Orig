@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import csv
 import io
-import logging
 
 import anyio
 from fastapi import APIRouter, File, HTTPException, Request, UploadFile
@@ -23,7 +22,7 @@ from ._shared import (
     _require_non_demo_staff,
     _require_staff,
 )
-from .students_baseline import _existing_text_hashes
+from .students_baseline import _check_drift, _existing_text_hashes, _hashes_from_samples
 
 router = APIRouter()
 
@@ -182,11 +181,15 @@ async def import_canvas_baseline(student_id: str, req: dict | None = None, reque
     if not submission_ids:
         raise HTTPException(status_code=422, detail="submission_ids is required")
     provenance, downgraded = _authorize_provenance(request, student_id, "canvas")
-    state = _repo().get_or_create(student_id)
-    existing_hashes = _existing_text_hashes(student_id)
+    state = await anyio.to_thread.run_sync(_repo().get_or_create, student_id)
+    existing_hashes = _hashes_from_samples(state.samples)
     imported = skipped = 0
     errors = []
     drift_holds = []
+    # Read and measured, waiting for the one save after Canvas has answered for
+    # every submission: (submission id, text hash, sample). The student's record
+    # is never locked while a Canvas request is on its way.
+    ready: list[tuple[str, str, BaselineSample]] = []
     async with canvas_live.make_client() as client:
         fetched = await canvas_live.fetch_submissions(
             client,
@@ -234,28 +237,30 @@ async def import_canvas_baseline(student_id: str, req: dict | None = None, reque
                     extra_vector_rules=_measurement.rules_stamps(extra_vectors),
                     extra_unmeasured=extra_unmeasured,
                 )
-                sample.text_hash = digest  # type: ignore[attr-defined]
-                if AUTH_WEIGHTS[provenance] > 0:
-                    try:
-                        drift = await anyio.to_thread.run_sync(state.check_drift, sample)
-                        if drift.recommendation != "accept":
-                            drift_holds.append(
-                                {"canvas_submission_id": submission_id, "drift": drift.to_dict()}
-                            )
-                            continue
-                    except Exception as exc:
-                        logging.getLogger(__name__).warning(
-                            "drift check failed for canvas submission %s: %s",
-                            submission_id,
-                            exc,
-                        )
-                state.add_sample(sample)
                 existing_hashes.add(digest)
-                imported += 1
+                ready.append((submission_id, digest, sample))
             except Exception as exc:
                 errors.append(f"Submission {submission_id}: {str(exc)[:100]}")
-    if imported or drift_holds:
-        await anyio.to_thread.run_sync(_persist_or_503, state)
+
+    def admit_all(current):
+        nonlocal imported, skipped
+        on_file = _hashes_from_samples(current.samples)
+        for submission_id, digest, sample in ready:
+            if digest in on_file:  # arrived while Canvas was being read
+                skipped += 1
+                continue
+            drift = _check_drift(current, sample)
+            if drift is not None and drift.recommendation != "accept":
+                drift_holds.append(
+                    {"canvas_submission_id": submission_id, "drift": drift.to_dict()}
+                )
+                continue
+            current.add_sample(sample)
+            imported += 1
+        return bool(imported or drift_holds)
+
+    if ready:
+        await anyio.to_thread.run_sync(_persist_or_503, student_id, admit_all)
     return {
         "imported": imported,
         "skipped": skipped,

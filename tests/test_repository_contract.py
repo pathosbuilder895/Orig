@@ -3601,3 +3601,110 @@ class TestProctorAttestationLedger:
     def test_release_of_an_unknown_jti_is_a_no_op(self, repo):
         repo.release_proctor_attestation("never-used")
         assert repo.consume_proctor_attestation("never-used", "acme", "", "acme:s") is True
+
+
+def _paper(text: str) -> BaselineSample:
+    return BaselineSample(
+        text=text,
+        vector=np.full(FEATURE_DIM, 0.4),
+        provenance="verified",
+        auth_weight=0.9,
+        assignment=text,
+    )
+
+
+def _at_once(jobs):
+    """Run every job in its own thread, all released together; raise what they raise."""
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+
+    gate = Barrier(len(jobs))
+
+    def go(job):
+        gate.wait()
+        return job()
+
+    with ThreadPoolExecutor(len(jobs)) as pool:
+        return [f.result() for f in [pool.submit(go, job) for job in jobs]]
+
+
+class TestUpdateState:
+    """One locked read-change-write (records R7): nothing is lost, nothing comes back."""
+
+    def test_papers_added_at_the_same_moment_are_all_kept(self, repo):
+        repo.put(_make_state("sem:maya", n=1))
+
+        def add(text):
+            place = []
+
+            def change(state):
+                state.add_sample(_paper(text))
+                place.append(len(state.samples) - 1)
+
+            repo.update_state("sem:maya", change)
+            return place[0]
+
+        places = _at_once([lambda t=f"paper {i}": add(t) for i in range(8)])
+        assert sorted(places) == list(range(1, 9))
+        texts = [s.text for s in repo.get("sem:maya").samples]
+        assert len(texts) == 9 and {f"paper {i}" for i in range(8)} < set(texts)
+
+    def test_the_same_paper_sent_three_times_at_once_is_kept_once(self, repo):
+        repo.get_or_create("sem:maya")
+
+        def add():
+            def change(state):
+                if any(s.text == "one" for s in state.samples):
+                    return False
+                state.add_sample(_paper("one"))
+
+            repo.update_state("sem:maya", change)
+
+        _at_once([add] * 3)
+        assert [s.text for s in repo.get("sem:maya").samples] == ["one"]
+
+    def test_an_erased_student_is_not_brought_back(self, repo):
+        from original.store import StudentRemovedError
+
+        repo.put(_make_state("sem:maya", n=2))
+        assert repo.delete_student("sem:maya") is True
+        calls = []
+        with pytest.raises(StudentRemovedError):
+            repo.update_state("sem:maya", calls.append)
+        assert calls == [] and repo.get("sem:maya") is None and repo.count() == 0
+
+    def test_false_and_an_error_both_leave_the_record_as_it_was(self, repo):
+        repo.put(_make_state("sem:maya", n=1))
+
+        def refuse(state):
+            state.samples.clear()
+            return False
+
+        assert repo.update_state("sem:maya", refuse).samples == []
+
+        def boom(state):
+            state.samples.clear()
+            raise ValueError("no")
+
+        with pytest.raises(ValueError):
+            repo.update_state("sem:maya", boom)
+        assert len(repo.get("sem:maya").samples) == 1
+        # Neither left the record locked.
+        repo.update_state("sem:maya", lambda s: s.add_sample(_paper("next")))
+        assert len(repo.get("sem:maya").samples) == 2
+
+    def test_first_adds_at_the_same_moment_do_not_wipe_each_other(self, repo):
+        def add(text):
+            repo.get_or_create("sem:new")
+            repo.update_state("sem:new", lambda s: s.add_sample(_paper(text)))
+
+        repo.get("sem:new")  # the tables exist before the race, as after startup
+        _at_once([lambda t=f"paper {i}": add(t) for i in range(6)])
+        assert len(repo.get("sem:new").samples) == 6
+
+    def test_a_change_clears_the_genre_pool(self, repo):
+        for i in range(4):
+            repo.put(_make_state(f"sem:p{i}", n=2, genre="sermon"))
+        before = repo.get_genre_stats("sermon", "sem", None)
+        repo.update_state("sem:p0", lambda s: s.samples.clear())
+        assert repo.get_genre_stats("sermon", "sem", None)["n_samples"] < before["n_samples"]

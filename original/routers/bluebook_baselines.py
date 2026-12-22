@@ -277,13 +277,22 @@ def remove_submission_baseline(submission_id: str, request: Request):
     indices = _matching_indices(state, fingerprints) if state is not None else []
     if not indices:
         return _row(rec, "not_in_baseline")
-    # Every text this removal takes out, so approved_papers can undo any other
-    # approval (a shared paper, another take-home) whose sample went with it.
-    removed_hashes = sorted(_hashes_from_samples([state.samples[i] for i in indices]))
-    for index in indices:
-        state.remove_sample(index)
-    _rebuild_kappa(state)
-    _persist_or_503(state)
+    removed_hashes: list[str] = []
+
+    def take_out(current):
+        nonlocal indices, removed_hashes
+        indices = _matching_indices(current, fingerprints)
+        # Every text this removal takes out, so approved_papers can undo any other
+        # approval (a shared paper, another take-home) whose sample went with it.
+        removed_hashes = sorted(_hashes_from_samples([current.samples[i] for i in indices]))
+        for index in indices:
+            current.remove_sample(index)
+        _rebuild_kappa(current)
+        return bool(indices)
+
+    state = _persist_or_503(rec["student_id"], take_out)
+    if not indices:  # taken out by someone else meanwhile
+        return _row(rec, "not_in_baseline")
     # The fused score keeps a per-student profile of raw baseline text in
     # process (FUSED_SCORE_* flags); drop it, as delete_student does.
     fusion_peers = sys.modules.get("original.fusion.peers")
