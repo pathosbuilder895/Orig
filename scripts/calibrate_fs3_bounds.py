@@ -155,35 +155,15 @@ def _git(*args: str) -> str:
 
 
 def source_digest() -> str:
-    """Digest of everything a raw value depends on, for the cache key."""
-    h = hashlib.sha256()
-    files = sorted(
-        p
-        for p in (ROOT / "original" / "features").rglob("*.py")
-        # Bounds only. Under fs3 a habit with nothing to measure holds its
-        # bounds midpoint in the raw values (pipeline.extract_raw_features),
-        # but such a value is left out of every statistic here.
-        if p.name != "norm_v3.py"
-    )
-    files += [
-        ROOT / "original" / "constants.py",
-        ROOT / "original" / "tension_arc.py",
-        ROOT / "original" / "data" / "word_frequencies.json",
-    ]
-    for path in files:
-        if path.exists():
-            h.update(str(path.relative_to(ROOT)).encode())
-            h.update(path.read_bytes())
-    try:
-        import spacy
+    """Digest of everything a raw value depends on, for the cache key: the
+    calibration battery's own (validation/vector_cache.py) without norm_v3.py.
 
-        h.update(spacy.__version__.encode())
-        import en_core_web_sm
+    That file is bounds only. Under fs3 a habit with nothing to measure holds
+    its bounds midpoint in the raw values (pipeline.extract_raw_features), but
+    such a value is left out of every statistic here."""
+    from validation.vector_cache import source_digest as shared
 
-        h.update(en_core_web_sm.__version__.encode())
-    except ImportError:
-        h.update(b"no-spacy-model")
-    return h.hexdigest()
+    return shared(exclude=("norm_v3.py",))
 
 
 def _measure(args: tuple[str, str, str]) -> dict:
