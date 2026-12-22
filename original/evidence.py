@@ -82,7 +82,9 @@ from .evidence_features import (
     feature_info,
     whole_paper_note,
 )
+from .explainer import FEATURE_DESCRIPTIONS_V3 as _FEATURE_DESCRIPTIONS_V3
 from .explainer import FEATURE_PLAIN_NAMES_V3 as _FEATURE_PLAIN_NAMES_V3
+from .explainer import REWORDED_HABITS as _REWORDED_HABITS
 from .explainer import plain_names
 from .features import block_quotes as _block_quotes
 from .features import docx_facts as _docx_facts
@@ -929,14 +931,17 @@ def plain_name(code: str) -> str:
     with no plain name."""
     plain = plain_names().get(code)
     if plain:
-        return plain[0].upper() + plain[1:]
+        # The first letter, which may sit behind an opening quotation mark.
+        return re.sub(r"[a-z]", lambda m: m.group().upper(), plain, count=1)
     return FEATURE_NAMES.get(code, code)
 
 
 def describe(code: str) -> tuple[str, str]:
     if _ff.text_v3() and code in _FEATURE_PLAIN_NAMES_V3:
         # Renamed under FEATURE_SET=3: feature-data.js carries the v1 name and text.
-        return plain_name(code), feature_info()[code]["description"] or ""
+        return plain_name(code), (
+            _FEATURE_DESCRIPTIONS_V3.get(code) or feature_info()[code]["description"] or ""
+        )
     name, desc = _descriptions().get(code, (plain_name(code), ""))
     if _ff.text_v3() and code in _MEASURED_V3:
         # Same name, but FEATURE_SET=3 counts it differently (habit audit
@@ -1778,13 +1783,14 @@ LOCATABLE: dict[str, Locatable] = {
         ),
         Locatable(
             "comma_splice_rate",
-            "likely comma splice (a heuristic, not a grammar check)",
+            "comma followed by it, he, this or the (most are correct sentences)",
             "extractor score (per 100 sentences ÷ 30, capped at 1)",
             _v3_or(_sentences_where(prosodic._is_comma_splice), prosodic.comma_splice_spans),
             lambda n, doc: (
                 min(n / doc.sentence_count * 100 / 30.0, 1.0) if doc.sentence_count else 0.0
             ),
             prosodic._comma_splice_rate,
+            what_v3="likely comma splice",
         ),
         Locatable(
             "polysyndeton_ratio",
@@ -2347,7 +2353,7 @@ def _extremes_pick(places: Sequence[Place]) -> list[tuple[str | None, Place]]:
 def _name_and_description(code: str) -> tuple[str, str]:
     name, description = describe(code)
     info = feature_info().get(code)
-    if info is not None:
+    if info is not None and code not in _REWORDED_HABITS:
         # Written from the extractor code, so it says how the number is made.
         description = info["description"]
     return name, description
@@ -2995,7 +3001,7 @@ def build_all_features(
             "name": describe(code)[0],
             "group": tier,
             "in_top_list": code in top_codes,
-            "description": meta["description"],
+            "description": _name_and_description(code)[1],
             "display": display_info(code),
             "direction": direction,
             "engine_scale": {

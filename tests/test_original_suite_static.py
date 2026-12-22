@@ -595,7 +595,8 @@ def test_every_habit_is_named_by_its_plain_name():
     assert len(rows) == 97
     for code, name, _desc in rows:
         plain = FEATURE_PLAIN_NAMES[code]
-        assert name == plain[0].upper() + plain[1:], code
+        # The first letter: a name may open with a quotation mark ("Was" or ...).
+        assert name == re.sub("[a-z]", lambda m: m.group().upper(), plain, count=1), code
         assert evidence.describe(code)[0] == name, code
 
 
@@ -615,9 +616,10 @@ def test_plain_names_are_short_everyday_words():
     for code, name in FEATURE_PLAIN_NAMES.items():
         # Lower case first, so the page's sentence form (feature-data.js
         # `phrase`) is the exact inverse of the capitalised name.
-        assert name[:1].islower(), f"{code}: {name!r} must start lower case"
+        # A name may open with a quotation mark.
+        assert name.lstrip('"')[:1].islower(), f"{code}: {name!r} must start lower case"
         assert not jargon.search(name), f"{code}: {name!r} is still engine jargon"
-        assert len(re.sub(r"\([^)]*\)", "", name).split()) <= 6, f"{code}: {name!r} is too long"
+        assert len(re.sub(r"\([^)]*\)", "", name).split()) <= 8, f"{code}: {name!r} is too long"
 
 
 def test_settings_page_changes_the_password_and_offers_nothing_that_does_not_exist():

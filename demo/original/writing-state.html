@@ -275,6 +275,7 @@
   /* --hm-col: one habit's column. 12px with a mouse; on a phone or touch screen each is 44px wide,
      a comfortable tap, and the strip scrolls sideways inside the card (the hint says so). */
   .hm-wrap{--hm-col:12px;overflow-x:auto;padding:1.4rem 1.2rem .6rem;}
+  .hm-rough{margin:0 0 .6rem;font-size:.88rem;color:var(--dim);}
   .hm-hint{display:none;margin:0 0 .6rem;font-size:.82rem;font-style:italic;color:var(--dim);}
   @media (max-width:760px),(pointer:coarse){
     .hm-wrap{--hm-col:44px;overscroll-behavior-x:contain;}
@@ -778,6 +779,7 @@
           <summary><b>Habit by habit</b><span id="hm-sub">90 writing habits compared, 7 more shown for information</span></summary>
           <div class="deep-body">
             <div class="card hm-wrap">
+              <p class="hm-rough">Some habits are rough counts. Read the sentences beside them before you draw any conclusion.</p>
               <p class="hm-hint">Swipe sideways along the strip for every habit; tap one to open it.</p>
               <div class="hm-grid" id="heatmap"></div>
               <div class="hm-band" id="heatmap-band"></div>
@@ -787,7 +789,7 @@
                 <span class="k"><i style="background:#c9a028"></i>Tick = this paper</span>
                 <span class="k"><i style="background:#c0392b"></i>below ↓</span>
                 <span class="k"><i style="background:#2a6b45"></i>above ↑</span>
-                <span class="k">red and green ticks: the habits furthest from their usual range</span>
+                <span class="k">red and green ticks: the habits that moved the reading most</span>
               </div>
             </div>
             <div class="card fd-card" id="feat-detail" style="margin-top:.9rem;">

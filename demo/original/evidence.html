@@ -374,6 +374,7 @@
   // How the two lists are ordered, in the words of the server's own ordering
   // notes (original/evidence.py) without their code references.
   const TOP_ORDER='These habits moved the reading most, the strongest first. A habit is left out when all of the student\u2019s past papers gave the same number for it.';
+  const ROUGH='Some habits are rough counts. Read the sentences beside them before you draw any conclusion.';
   const SCORE_ORDER='Sorted by how much each habit moved the reading. Habits the reading did not use come after them: all of the student\u2019s past papers gave the same number for those, so they cannot show a change.';
   const ALL_ORDER='Sorted by how far this paper sits from the past-paper average on Original\u2019s internal scale, times the weight Original gives that measurement\u2019s group. Ties keep Original\u2019s own feature order. The top list only takes measurements more than one standard deviation from the writer\u2019s usual range, so a measurement can sit high here and still be missing from it, for example when the past papers themselves vary widely on it. Comparison measurements that past papers have no value for are not compared; they are listed under \u201cNot used\u201d.';
   const AVERAGE_DIFFERS='The past-paper averages in Original\u2019s own top list differ from the ones in the full list (for example when the score blended in a wider reference average for a short baseline, or some past papers have no stored text), so compare the two lists with care.';
@@ -457,7 +458,7 @@
     }
     const differs=ev.past_average_matches_top_list===false?'<p class="sec-lede" id="average-differs"><b>Note:</b> '+esc(AVERAGE_DIFFERS)+'</p>':'';
     const hiddenNote=hidden.length?'<p class="none-line" id="hidden-note">'+esc(hidden.length===1?'One measurement ('+EV.habitName(hidden[0])+') is used in the score but not listed: it takes only a few values and almost never varies, so it says little on its own.':hidden.length+' measurements are used in the score but not listed: each takes only a few values and almost never varies.')+'</p>':'';
-    $('p-all').innerHTML=differs+(lede?'<p class="sec-lede">'+esc(lede)+' ★ marks Original&rsquo;s top list. Open any row to see its numbers'+(active.some(hasText)?' and, where Original can point to them, the sentences':'')+'.</p>':'')+rows+notUsed+hiddenNote;
+    $('p-all').innerHTML='<p class="sec-lede">'+esc(ROUGH)+'</p>'+differs+(lede?'<p class="sec-lede">'+esc(lede)+' ★ marks Original&rsquo;s top list. Open any row to see its numbers'+(active.some(hasText)?' and, where Original can point to them, the sentences':'')+'.</p>':'')+rows+notUsed+hiddenNote;
   }
   function renderPast(ev,d){
     const papers=Array.isArray(ev.baseline_papers)?ev.baseline_papers.filter(isObj):[];

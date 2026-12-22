@@ -742,7 +742,7 @@
   var PHRASES = {
     mean_sentence_length: ['writes longer sentences', 'writes shorter sentences'],
     sentence_length_variance: ['varies its sentence lengths more', 'varies its sentence lengths less'],
-    passive_voice_ratio: ['has more passive sentences', 'has fewer passive sentences', 'has no passive sentences'],
+    passive_voice_ratio: ['uses more phrases such as "was walked"', 'uses fewer phrases such as "was walked"', 'uses no phrases such as "was walked"'],
     modal_verb_ratio: ['uses more modal verbs (' + MODALS + ')', 'uses fewer modal verbs (' + MODALS + ')', 'uses no modal verbs (' + MODALS + ')'],
     discourse_marker_density: ['uses more linking words', 'uses fewer linking words', 'uses no linking words'],
     additive_ratio: ['gives more of its linking words to adding ideas', 'gives fewer of its linking words to adding ideas', 'uses no linking words that add ideas'],
