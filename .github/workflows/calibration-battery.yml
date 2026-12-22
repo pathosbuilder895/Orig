@@ -53,6 +53,14 @@ jobs:
           - { name: adversarial, legs: "G-A1,G-A2,G-A3,G-A4,G-A5,G-A6" }
     env:
       CALIBRATION_GATE_VECTOR_CACHE: .benchmark_cache/calibration_gate/vectors
+      # Report-only extras, on by default elsewhere; they change no score or
+      # action, and rule D reads every student on each request, which ran the
+      # G5 leg out of time (2026-11-30 to 2026-12-21). run_all() sets the same
+      # three (validation/calibration_gate.py REPORT_ONLY_OFF); they are here
+      # too so the job log shows what was measured.
+      RULE_D_OBSERVATION: "off"
+      EVIDENCE_PASSAGES_ENABLED: "0"
+      PRELIMINARY_SCORE_ENABLED: "0"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -62,23 +70,26 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt -r requirements-dev.txt
       - name: Install spaCy model
-        run: python -m spacy download en_core_web_sm
-      # Feature vectors are a pure function of (text, feature layout, disabled
-      # groups, tier-10 backend) -- validation/vector_cache.py keys on exactly
-      # that, so a stale entry can never be served. This key additionally
-      # drops the whole cache when the feature implementation or a committed
-      # corpus changes; restore-keys pick the newest cache for the same hash
-      # from any earlier run or matrix job, so the cache converges across runs
-      # even when a job is cut off (the save step below always runs).
+        # Pinned like test.yml: `spacy download` takes whatever is current,
+        # which changes measured habits with no code change.
+        run: pip install https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl
+      # Feature vectors are a pure function of (text, feature code, spaCy and
+      # model version, feature layout, disabled groups, tier-10 backend) --
+      # validation/vector_cache.py keys on exactly that, so a stale entry can
+      # never be served. This key additionally drops the whole cache when the
+      # feature implementation or a committed corpus changes; the restore key
+      # picks the newest cache for the same hash from any earlier run or
+      # matrix job, so the cache converges across runs even when a job is cut
+      # off (the save step below always runs). Never add a restore key without
+      # the hash: it hands the run an older code's cache, as on 2026-12-21.
       - name: Restore feature-vector cache
         id: vector-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .benchmark_cache/calibration_gate/vectors
-          key: calibration-vectors-${{ runner.os }}-${{ hashFiles('original/constants.py', 'original/features/**', 'validation/corpus/**', 'validation/manifest.json', 'validation/plato/corpus/**', 'validation/public_authors/corpus/**', 'validation/public_authors/manifest.json', 'validation/genre_2026-08/**') }}-${{ github.run_id }}-${{ matrix.name }}
+          key: calibration-vectors-${{ runner.os }}-${{ hashFiles('original/constants.py', 'original/features/**', 'original/tension_arc.py', 'original/data/word_frequencies.json', 'validation/corpus/**', 'validation/manifest.json', 'validation/plato/corpus/**', 'validation/public_authors/corpus/**', 'validation/public_authors/manifest.json', 'validation/genre_2026-08/**') }}-${{ github.run_id }}-${{ matrix.name }}
           restore-keys: |
-            calibration-vectors-${{ runner.os }}-${{ hashFiles('original/constants.py', 'original/features/**', 'validation/corpus/**', 'validation/manifest.json', 'validation/plato/corpus/**', 'validation/public_authors/corpus/**', 'validation/public_authors/manifest.json', 'validation/genre_2026-08/**') }}-
-            calibration-vectors-${{ runner.os }}-
+            calibration-vectors-${{ runner.os }}-${{ hashFiles('original/constants.py', 'original/features/**', 'original/tension_arc.py', 'original/data/word_frequencies.json', 'validation/corpus/**', 'validation/manifest.json', 'validation/plato/corpus/**', 'validation/public_authors/corpus/**', 'validation/public_authors/manifest.json', 'validation/genre_2026-08/**') }}-
       # TODO(campaign-plan-02): regenerate the uncommitted G7 corpus here
       # after its reproducible fetch/cache workflow lands. Until then G7 is
       # UNINFORMATIVE on a fresh checkout and --strict exits 1 -- a

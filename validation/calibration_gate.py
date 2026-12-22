@@ -3372,6 +3372,36 @@ def _compute_g_writerline_data(records_dir=None) -> GateResult:
     return result
 
 
+#: Report-only extras of the staff score response, all on by default since
+#: 2026-11. None of them changes a score or an action, and no leg reads them.
+#: Rule D reads every student in the workspace on each request, so with the
+#: battery's hundreds of made-up students it got slower as the run went on
+#: (mean 3.6 s a request on 2026-11-16, 31.9 s on 2026-12-21) until the G5 leg
+#: ran out of time. G-RD, which measures rule D's modes, is not a run_all leg:
+#: tests/test_rule_d.py sets the modes it needs itself.
+REPORT_ONLY_OFF = {
+    "RULE_D_OBSERVATION": "off",
+    "EVIDENCE_PASSAGES_ENABLED": "0",
+    "PRELIMINARY_SCORE_ENABLED": "0",
+}
+
+
+@contextmanager
+def _environment(values: dict[str, str]):
+    """Set environment values for one block and put back what was there,
+    unset ones included, even if the block raises."""
+    saved = {k: os.environ.get(k) for k in values}
+    os.environ.update(values)
+    try:
+        yield
+    finally:
+        for k, v in saved.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+
+
 def run_all(only: set[str] | None = None) -> list[GateResult]:
     """Run every gate. When CALIBRATION_GATE_VECTOR_CACHE names a directory,
     the two API route modules' feature_vector bindings are memoised on disk
@@ -3379,7 +3409,9 @@ def run_all(only: set[str] | None = None) -> list[GateResult]:
     vectors, one extraction per distinct text instead of one per fold) and
     restored afterwards, even if a leg raises. `only` (a set of GATE_LEGS
     names) runs just those legs -- the CI matrix splits the battery across
-    jobs with it, and a developer can re-run one gate without the rest."""
+    jobs with it, and a developer can re-run one gate without the rest.
+    Rule D, the staff evidence and the preliminary score are off for the call
+    (REPORT_ONLY_OFF) and restored afterwards."""
     global LAST_RUN_VECTOR_CACHE
     from validation.vector_cache import maybe_install_from_env
 
@@ -3388,7 +3420,8 @@ def run_all(only: set[str] | None = None) -> list[GateResult]:
     if description is not None:
         print(f"vector cache: {description['dir']} (backend={description['semantic_backend']})")
     try:
-        return _run_all_gates(only)
+        with _environment(REPORT_ONLY_OFF):
+            return _run_all_gates(only)
     finally:
         restore()
 
@@ -6026,16 +6059,8 @@ def _pilot_path_env():
     "on" every scoring call reads every state in the workspace, which makes
     the legs slow and lets other legs' students be read."""
     keys = {"TYPICALITY_SCORING": "0", "DRIFT_GATE": "advisory", "RULE_D_OBSERVATION": "off"}
-    saved = {k: os.environ.get(k) for k in keys}
-    os.environ.update(keys)
-    try:
+    with _environment(keys):
         yield
-    finally:
-        for k, v in saved.items():
-            if v is None:
-                os.environ.pop(k, None)
-            else:
-                os.environ[k] = v
 
 
 class _G9UnknownActionError(ValueError):
