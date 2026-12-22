@@ -370,6 +370,7 @@
             <div class="card tl-card">
               <div class="ex-msg" id="from-msg" role="status" aria-live="polite" hidden></div>
               <div class="min-note" id="copy-note" role="status" hidden></div>
+              <div class="min-note" id="counter-note" hidden></div>
               <div class="timeline" id="timeline"><div class="live-empty">Loading</div></div>
               <div class="wt-note" id="wt-note" hidden>Each paper's verification weight is set by how it was verified. Papers added more recently count more (by the order they were added, not the date written); that part is applied inside the baseline and is not shown per paper. Original currently counts student uploads toward a baseline too, at the lowest weight; new student uploads will stop counting.</div>
               <div class="traj" id="traj" hidden>
@@ -810,6 +811,7 @@
         '<div class="ti-prev" hidden></div></div>';
     }).join('');
     renderCopies(sm);
+    renderCounters();
     if(S.open!==null) showPreview(S.open,true);
   }
   // Papers that are copies of one another count once toward the minimum (the server's list).
@@ -819,6 +821,14 @@
     const el=$('copy-note'), groups=copyGroups(sm);
     el.hidden=!groups.length;
     el.textContent=groups.map(g=>(g.length===2?'Two':g.length)+' of these papers are almost the same, so they count as one: '+g.map(titleOf).join(', ')+'.').join(' ')+(groups.length?' Remove the ones you do not need.':'');
+  }
+  // Which papers the counters in use now measured (measurement_stamp.py). A paper kept
+  // before versions were recorded is said to be older: nothing shows that it is not.
+  function renderCounters(){
+    const m=S.student&&S.student.measured_by&&typeof S.student.measured_by==='object'?S.student.measured_by:{};
+    const old=(num(m.older)||0)+(num(m.unknown)||0), all=old+(num(m.current)||0), el=$('counter-note');
+    el.hidden=!old;
+    el.textContent=old?old+' of '+plural(all,'paper')+(old===1?' was':' were')+' measured by an older version of Original, so small differences from new papers can come from that.':'';
   }
 
   // ── taking one past paper out ──
@@ -1129,6 +1139,13 @@
   }
   const nearKept=()=>addMsg('Nothing was changed.','');
   // What was just added, so a wrong paper is seen at once, with a way to take it out.
+  // What was read of the file, only when something may be missing (upload_utils.read_report).
+  function readLines(r){
+    if(!r||typeof r!=='object') return [];
+    const read=num(r.words_read), all=num(r.words_in_file), out=[];
+    if(read!==null&&all!==null&&all>read) out.push('Original read '+read+' of the '+plural(all,'word')+' in this file.');
+    return out.concat((Array.isArray(r.notes)?r.notes:[]).filter(t=>typeof t==='string'&&t));
+  }
   function addedLine(name,words,starts,sha){
     const text='Added'+(name?' '+name:'')+': '+plural(words,'word')+(starts?', starting “'+starts+'...”':'')+'. Not the right paper? ';
     return sha?{text:text,sha:sha}:text.replace(/ Not the right paper\? $/,'');
@@ -1244,6 +1261,7 @@
         await refreshAfterWrite();
         const me=samples().find((s,pos)=>(num(s.index)!==null?s.index:pos)===idx);
         const lines=['Added as sample '+(idx+1)+'. '+nowHas(),addedLine('',num(d.words)!==null?d.words:countWords(text),text.split(/\s+/).slice(0,8).join(' ').slice(0,80),shaOf(me))];
+        lines.push(...readLines(d.read_report));
         if(standsOut(d.drift)) lines.push(DRIFT_NOTE);
         const pn=provNote(d,prov); if(pn) lines.push(pn);
         addMsg(lines,'ok');
@@ -1336,7 +1354,7 @@
       const notes=Array.isArray(d.drift_notes)?d.drift_notes:[];
       (Array.isArray(d.added)?d.added:[]).forEach(a=>{
         if(!a||typeof a!=='object') return;
-        lines.push(addedLine(String(a.filename||''),num(a.words)||0,String(a.starts||''),typeof a.text_sha256==='string'?a.text_sha256:''));
+        lines.push(addedLine(String(a.filename||''),num(a.words)||0,String(a.starts||''),typeof a.text_sha256==='string'?a.text_sha256:''),...readLines(a.read_report));
         if(notes.some(n=>n&&n.filename===a.filename&&standsOut(n.drift))) lines.push(DRIFT_NOTE);
       });
       errors.slice(0,5).forEach(e=>lines.push(e));

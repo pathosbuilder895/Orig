@@ -98,6 +98,7 @@ _MAIN = r"""
     out.lines = addMsg.lines;
   }
   out.note = [el('copy-note').hidden, el('copy-note').textContent];
+  out.counters = [el('counter-note').hidden, el('counter-note').textContent];
   out.minimum = el('s-min-sub').textContent;
   out.bodies = bodies;
   out.sent = sent;
@@ -164,7 +165,7 @@ def _run(**scenario) -> dict:
         swap(
             old, old.replace("{ sample", "{ if (answers.length) return answers.shift(); sample", 1)
         )
-    swap("samples }];", "samples, near_copy_groups: sc.groups }];")
+    swap("samples }];", "samples, near_copy_groups: sc.groups, measured_by: sc.measured }];")
     swap(
         "querySelectorAll() { return []; }, addEventListener() {},\n};",
         "querySelectorAll(q) { return q === '[data-drift]' ? [exam, add] : []; }, addEventListener() {},\n};\n"
@@ -387,3 +388,30 @@ def test_copies_on_file_are_named_and_count_once_toward_the_minimum():
     plain = _run(keep=True)
     assert out["minimum"].startswith("4 of 3 papers") and plain["minimum"].startswith("5 of")
     assert plain["note"] == [True, ""]
+
+
+@needs_node
+def test_the_page_says_what_was_not_read_and_which_papers_older_counters_measured():
+    report = {"words_read": 580, "words_in_file": 612, "notes": ["A table was <b>left out</b>.", 7]}
+    batch = {
+        "imported": 2,
+        "errors": [],
+        "drift_holds": [],
+        "added": [
+            {**_added("a.txt", 3, 580, "The"), "read_report": report},
+            {**_added("b.txt", 4, 300, "One"), "read_report": {"words_read": 300, "notes": []}},
+        ],
+        "provenance": "verified",
+    }
+    out = _run(batch=batch, measured={"current": 2, "older": 1, "unknown": 1})
+    assert out["lines"][2:4] == [
+        "Original read 580 of the 612 words in this file.",
+        "A table was <b>left out</b>.",  # drawn with textContent
+    ]
+    assert out["lines"][4].startswith("Added b.txt") and "Original read 300" not in str(out)
+    assert out["counters"] == [
+        False,
+        "2 of 4 papers were measured by an older version of Original, "
+        "so small differences from new papers can come from that.",
+    ]
+    assert _run(keep=True, measured={"current": 3})["counters"] == [True, ""]

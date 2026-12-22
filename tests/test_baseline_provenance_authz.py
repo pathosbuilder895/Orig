@@ -522,3 +522,52 @@ def test_magic_link_reredemption_keeps_one_sitting(client, monkeypatch):
     other = student_auth.mint_launch_token(sid, "acme", exam="Week 3")
     a3 = _attestation(client.get("/bluebook/launch", params={"t": other}))
     assert student_auth.attestation_jti(a3) != student_auth.attestation_jti(a1)
+
+
+@pytest.mark.parametrize("why", ["held", "database"])
+def test_a_batch_that_adds_nothing_gives_the_attestation_back(
+    client, store_reset, monkeypatch, why
+):
+    """The batch spends the attestation before its one save, so a save that
+    adds no file must leave it usable for the student's retry (R7)."""
+    import io
+    import sqlite3
+
+    from original.quantum.state import DriftResult, StudentState
+    from original.repository import SqliteRepository
+
+    sid = f"acme:examtaker-back-{why}"
+    stu = pr.mint_principal_token(sid, "student", "acme")
+    attest = student_auth.mint_proctor_attestation(sid, "Week 1 Writing Sample")
+    headers = {**_auth(stu), "X-Proctor-Attestation": attest}
+
+    def send():
+        return client.post(
+            f"/students/{sid}/baseline/upload-batch",
+            files=[("files", ("a.txt", io.BytesIO(LONG_TEXT.encode()), "text/plain"))],
+            data={"provenance": "proctored", "assignment": ""},
+            headers=headers,
+        )
+
+    def locked(self, student_id, change):
+        raise sqlite3.OperationalError("database is locked")
+
+    held = DriftResult(
+        drift_detected=True,
+        drift_magnitude=0.9,
+        anchor_tier_deviations={4: 0.9},
+        recommendation="flag_for_review",
+        consecutive_drift_count=1,
+    )
+    with monkeypatch.context() as first:
+        if why == "held":
+            first.setenv("DRIFT_GATE", "hold")
+            first.setattr(StudentState, "check_drift", lambda self, sample: held)
+        else:
+            first.setattr(SqliteRepository, "update_state", locked)
+        r = send()
+    if why == "held":
+        assert r.status_code == 200 and r.json()["imported"] == 0, r.text
+    else:
+        assert r.status_code == 503, r.text
+    assert send().json()["provenance_counts"] == {"proctored": 1}

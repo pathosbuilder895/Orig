@@ -243,3 +243,38 @@ def test_the_drift_reading_reaches_every_way_in(live_client, monkeypatch, mode):
     else:
         assert out["drift_notes"] == [] == out["added"] and len(out["drift_holds"]) == 1
         assert shared == {"paper_id": row["paper_id"], "status": "held"}
+
+
+def test_an_exam_added_or_undone_meanwhile_is_told_as_it_is(live_client, monkeypatch):
+    """Approving says when the paper looks unlike the others; undoing an exam
+    someone else has just undone removes nothing and says so."""
+    from original.quantum.state import DriftResult, StudentState
+    from original.routers import bluebook_baselines
+    from tests.test_collections_options import _auth, _exam, _prof, _seal, _student
+
+    monkeypatch.setenv("DRIFT_GATE", "advisory")
+    prof, course = _prof(live_client)
+    student = _student(live_client, prof, course)
+    exam = _exam(live_client, prof, course).json()
+    sealed = _seal(live_client, student, exam["id"], text=TEXTS[0])
+    url, staff = f"/bluebook/submissions/{sealed['id']}/baseline", _auth(prof["token"])
+    odd = DriftResult(
+        drift_detected=True,
+        drift_magnitude=0.4,
+        recommendation="flag_for_review",
+        consecutive_drift_count=1,
+        anchor_tier_deviations={},
+    )
+    monkeypatch.setattr(StudentState, "check_drift", lambda self, sample: odd)
+    added = _ok(live_client.post(url, headers=staff))
+    assert added["status"] == "added" and added["drift"]["recommendation"] == "flag_for_review"
+
+    sid, real = student["student_id"], bluebook_baselines.take_out
+
+    def someone_else_first(student_id, pick, **audit):
+        real(student_id, lambda current: [0], action="baseline_sample_remove", actor="other")
+        return real(student_id, pick, **audit)
+
+    monkeypatch.setattr(bluebook_baselines, "take_out", someone_else_first)
+    assert _ok(live_client.delete(url, headers=staff))["status"] == "not_in_baseline"
+    assert get_repository().get(sid).sample_count == 0

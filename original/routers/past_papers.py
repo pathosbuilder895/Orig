@@ -44,6 +44,7 @@ from ._shared import _bluebook_tenant, _repo, _require_staff
 from .baseline_records import Removed, take_out
 from .bluebook import _can_touch, only_waiting
 from .bluebook_accounts import _require_student
+from .language_guard import require_language_model
 from .near_copy_gate import Choice, NearCopyRefused
 from .students_baseline import _hashes_from_samples
 from .students_baseline import add_paper as add_baseline
@@ -293,6 +294,7 @@ def approve_shared_paper(
         return {"paper_id": paper_id, "status": "approved"}
     if rec["status"] == "declined":
         raise HTTPException(status_code=409, detail="This paper was declined.")
+    require_language_model()  # the paper keeps waiting
     created = str(rec.get("created_at") or "")[:10]
     try:
         req = AddSampleRequest(

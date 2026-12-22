@@ -33,6 +33,7 @@ from ._shared import (
 )
 from .baseline_records import take_out
 from .bluebook import _can_touch, _owned_exam
+from .language_guard import require_language_model
 from .near_copy_gate import Choice, NearCopyRefused
 from .students_baseline import _hashes_from_samples
 from .students_baseline import add_paper as add_baseline
@@ -259,6 +260,7 @@ def approve_submission_baseline(
     ``near_copy``: not added, it is almost a paper already on file; the row
     says which and what the teacher may choose (``near_copy_gate``)."""
     rec = _owned_submission(submission_id, request)
+    require_language_model()  # the sealed exam itself is untouched
     result = _add(rec, request, near_copy=near_copy, replace_text_sha256=replace_text_sha256)
     if result["status"] == "nothing_written":
         raise HTTPException(status_code=422, detail=NOTHING_WRITTEN)
@@ -303,6 +305,7 @@ def remove_submission_baseline(submission_id: str, request: Request):
 def approve_exam_baselines(exam_id: str, request: Request):
     """Add every sealed submission of an examination to its student's baseline, except late, warned or take-home sittings, which are set aside for the professor's review."""
     exam = _owned_original_exam(exam_id, request)
+    require_language_model()
     ids: dict[str, list[str]] = {
         status: []
         for status in (

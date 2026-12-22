@@ -25,6 +25,7 @@ from ._shared import (
     _require_staff,
 )
 from .baseline_records import Removed, after_removal, read_kappas, remove_in_place
+from .language_guard import require_language_model
 from .near_copy_gate import NearCopyGate, NearCopyRefused
 from .students_baseline import (
     _check_drift,
@@ -205,6 +206,8 @@ async def import_canvas_baseline(student_id: str, req: dict | None = None, reque
     known_kappas: dict[str, float] = {}
     replaced = Removed()
     provenance, downgraded = _authorize_provenance(request, student_id, "canvas")
+    # Before Canvas is asked for anything. In a thread: the first call loads the model.
+    await anyio.to_thread.run_sync(require_language_model)
     state = await anyio.to_thread.run_sync(_repo().get_or_create, student_id)
     existing_hashes = _hashes_from_samples(state.samples)
     imported = skipped = 0

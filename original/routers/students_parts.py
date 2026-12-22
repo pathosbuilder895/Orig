@@ -37,6 +37,7 @@ from ..features.pipeline import feature_vector
 from ..schemas import PartChoiceRequest
 from ..upload_utils import text_digest
 from ._shared import _persist_or_503, _repo, _require_staff
+from .language_guard import require_language_model
 
 router = APIRouter()
 log = logging.getLogger(__name__)
@@ -210,6 +211,7 @@ def put_sample_parts(
         choice = _po.validate(sample.text or "", body.exclude_ranges, body.include_ranges)
     except _po.OverrideError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+    require_language_model()  # the choice is measured before it is stored
     return _store(student_id, index, choice)
 
 

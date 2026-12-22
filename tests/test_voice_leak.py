@@ -369,7 +369,8 @@ def student_token():
     r = client.post(
         "/student-auth/login",
         json={
-            "email": "merton@gethsemani.edu",
+            # New each run: the same papers again would be refused (R1).
+            "email": f"merton-{uuid.uuid4().hex[:8]}@gethsemani.edu",
             "institution": "Gethsemani Demo",
             "name": "Thomas Merton",
         },

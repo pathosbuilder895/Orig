@@ -30,7 +30,13 @@ from ..features.pipeline import feature_vector
 from ..quantum.state import BaselineSample
 from ..schemas import AddSampleRequest, DriftPendingResponse, DriftResultOut
 from ..tension_arc import analyze_tension_arc, update_student_baseline_kappa
-from ..upload_utils import extract_text_from_bytes, text_digest, word_count
+from ..upload_utils import (
+    ReadReport,
+    extract_text_from_bytes,
+    read_report,
+    text_digest,
+    word_count,
+)
 from ._shared import (
     _authorize_provenance,
     _caller_is_trusted,
@@ -43,6 +49,7 @@ from ._shared import (
 )
 from .baseline_records import Removed, after_removal, read_kappas, remove_in_place, take_out
 from .baseline_records import hashes_from_samples as _hashes_from_samples
+from .language_guard import require_language_model
 from .near_copy_gate import Choice, NearCopyGate, NearCopyRefused
 
 router = APIRouter()
@@ -165,6 +172,16 @@ def paper_opening(text: str, words: int = 8) -> str:
     return " ".join(without_page_breaks(text).split()[:words])[:80]
 
 
+def _read_report(raw: bytes, ext: str, text: str) -> dict:
+    """What was read of one file (``upload_utils.read_report``). It is only
+    information, so a failure here never keeps a readable paper out."""
+    try:
+        return read_report(raw, f"upload.{ext}").as_dict()
+    except Exception as exc:
+        logging.getLogger(__name__).warning("read report failed: %s", type(exc).__name__)
+        return ReadReport(words_read=word_count(text)).as_dict()
+
+
 def _sync_rule_d(student_id: str) -> None:
     """Rule D (RULE_D_OBSERVATION, report-only, on by default while testing):
     derive a new paper's statistics now so scoring does not have to. Off:
@@ -256,6 +273,7 @@ def add_paper(student_id: str, req: AddSampleRequest, request: Request | None = 
     # Gate high-trust provenance behind staff/attestation (see _authorize_provenance).
     provenance, provenance_downgraded = _authorize_provenance(request, student_id, req.provenance)
     auth_weight = AUTH_WEIGHTS[provenance]
+    require_language_model()  # before anything is measured or stored
 
     state = _repo().get_or_create(student_id)
 
@@ -435,6 +453,7 @@ def add_paper(student_id: str, req: AddSampleRequest, request: Request | None = 
         "authenticated_count": state.authenticated_count,
         "purity": state.purity,
         "words": word_count(req.text),
+        "read_report": ReadReport(words_read=word_count(req.text)).as_dict(),
     }
     if replaced.count:
         response["replaced"] = replaced.count
@@ -668,6 +687,7 @@ def upload_baseline_batch(
     # _authorize_provenance) — the batch route previously skipped this.
     requested_provenance = provenance
     provenance, provenance_downgraded = _authorize_provenance(request, student_id, provenance)
+    require_language_model()  # before anything is measured or stored
 
     state = _repo().get_or_create(student_id)
     skipped_duplicates = 0
@@ -687,6 +707,7 @@ def upload_baseline_batch(
     )
     near_copies: list[dict] = []
     known_kappas: dict[str, float] = {}
+    reports: dict[str, dict] = {}  # what was read of each file, for the teacher
 
     for upload in files:
         filename = upload.filename or "unknown"
@@ -750,6 +771,7 @@ def upload_baseline_batch(
             vector_rules=measurement_stamp.current_stamp(),
         )
         seen_hashes.add(text_hash)
+        reports[text_hash] = _read_report(raw, ext, text)
         ready.append((filename, text_hash, sample, _tension_kappa(text, provenance)))
 
     # T-69: a proctor attestation authorizes ONE document. It is spent once,
@@ -816,6 +838,7 @@ def upload_baseline_batch(
                     "text_sha256": text_hash,
                     "words": word_count(sample.text),
                     "starts": paper_opening(sample.text),
+                    "read_report": reports[text_hash],
                 }
             )
             if drift_stands_out(dr):
