@@ -26,3 +26,49 @@ def test_every_marked_place_is_in_its_paper():
 def test_a_wrong_catch_and_a_miss_are_both_reported():
     expected = [(0, 3, True, "But"), (10, 12, True, "so"), (20, 25, False, "might")]
     assert run.match(expected, [(0, 3), (30, 33)], once=False) == ([(0, 3)], [(10, 12)], [(30, 33)])
+
+
+def test_school_key_covers_every_habit_that_can_be_pointed_to():
+    from original import evidence
+    from validation.answer_key.school import run as school
+
+    papers = school.load("answer_key.json")["papers"]
+    assert set(papers) == set(school.PAPERS.values())
+    for paper, habits in papers.items():
+        assert set(habits) == set(evidence.LOCATABLE)
+        for marks in habits.values():
+            for item in marks["expected"] + marks["not_expected"]:
+                school.find(school.text_of(paper), item)  # raises if it is not there
+
+
+def test_school_disagreements_and_verdicts_match():
+    """A rule change that adds a disagreement, or fixes one, fails here until
+    school/verdicts.json says who is right."""
+    from validation.answer_key.school import run as school
+
+    book = school.load("verdicts.json")
+    said = {(v["paper"], v["habit"], v["text"]) for v in book["items"]}
+    live = {
+        (school.PAPERS[p], code, text)
+        for (p, code), r in school.readings("fs3").items()
+        for text in r["differs"]
+    }
+    assert live == said
+    assert {v["verdict"] for v in book["items"]} <= set(book["kinds"])
+
+
+def test_school_faults_are_shown_and_the_rest_is_arguable():
+    from validation.answer_key.school import run as school
+
+    rows = {r["code"]: r for r in school.grade("fs3")}
+    assert rows["first_person_ratio"]["papers"]["a"]["missed"][0]["text"] == "we've"
+    ambiguous = rows["pronoun_ambiguity_rate"]
+    assert ambiguous["verdict"] == "right" and ambiguous["papers"]["a"]["arguable"]
+
+
+def test_the_command_writes_the_page(tmp_path, monkeypatch, capsys):
+    page = tmp_path / "out.html"
+    monkeypatch.setattr("sys.argv", ["run", "--page", str(page)])
+    run.main()
+    assert "school papers, repaired counting" in capsys.readouterr().out
+    assert "/*DATA*/null" not in page.read_text()

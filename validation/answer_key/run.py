@@ -1,4 +1,5 @@
-"""Run the 90 compared habits on the two papers and mark them against key.py.
+"""Run the 90 compared habits on the garden papers and mark them against key.py,
+then the 36 habits that can be pointed to on the papers in ``school/``.
 
 .venv/bin/python -m validation.answer_key.run            # today's and repaired counting
 .venv/bin/python -m validation.answer_key.run --json out.json
@@ -213,40 +214,57 @@ def codes() -> list[str]:
     return [c for c in ALL_FEATURE_CODES if c in known]
 
 
+def tell(name: str, rows: list[dict]) -> None:
+    print(f"\n== {name} ==")
+    for kind in dict.fromkeys(r["kind"] for r in rows):
+        print(f"{kind}: {dict(Counter(r['verdict'] for r in rows if r['kind'] == kind))}")
+    papers = [q for r in rows for q in r["papers"].values()]
+    n = {
+        h: sum(len(q.get(h, [])) for q in papers) for h in ("found", "missed", "expected", "wrong")
+    }
+    print(
+        f"places: {n['found']} found, {n['missed'] + n['expected']} missed, "
+        f"{n['wrong']} wrongly caught"
+    )
+    for r in rows:
+        if r["verdict"] != RIGHT:
+            detail = {
+                p: {
+                    h: [x["text"][:60] for x in v]
+                    for h, v in q.items()
+                    if h in n and h != "found" and v
+                }
+                for p, q in r["papers"].items()
+            } or (r.get("engine"), r.get("want"), r.get("reference"))
+            print("  ", r["verdict"], r["code"], detail)
+
+
 def main() -> None:
+    from validation.answer_key.school import run as school
+
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--json", type=Path)
     ap.add_argument("--page", type=Path, help="write the results as one web page")
     args = ap.parse_args()
-    out = {m: grade(m) for m in ("v1", "fs3")}
-    for m, rows in out.items():
-        print(f"\n== {m} ==")
-        for kind in ("places", "number", "higher", "no answer"):
-            tally = Counter(r["verdict"] for r in rows if r["kind"] == kind)
-            print(f"{kind}: {dict(tally)}")
-        spots_ = [q for r in rows for q in r["papers"].values() if "found" in q]
-        out_ = [q for r in rows for q in r["papers"].values() if q.get("expected")]
-        print(
-            f"places: {sum(len(q['found']) for q in spots_)} found, "
-            f"{sum(len(q['missed']) for q in spots_) + sum(len(q['expected']) for q in out_)} "
-            f"missed, {sum(len(q['wrong']) for q in spots_)} wrongly caught"
-        )
-        for r in rows:
-            if r["verdict"] != RIGHT:
-                detail = {
-                    p: {
-                        h: [x["text"][:60] for x in v]
-                        for h, v in q.items()
-                        if v and h not in ("sat_out", "arguable")
-                    }
-                    for p, q in r["papers"].items()
-                } or (r["engine"], r.get("want"), r.get("reference"))
-                print("  ", r["verdict"], r["code"], detail)
+    sets = {
+        "garden": {
+            "papers": {p: load(p)[0] for p in "ab"},
+            "today": grade("v1"),
+            "repaired": grade("fs3"),
+        },
+        "school": {
+            "papers": {p: school.text_of(name) for p, name in school.PAPERS.items()},
+            "today": school.grade("v1"),
+            "repaired": school.grade("fs3"),
+        },
+    }
+    for name, one in sets.items():
+        tell(f"{name} papers, today's counting (v1)", one["today"])
+        tell(f"{name} papers, repaired counting (fs3)", one["repaired"])
     if args.json:
-        args.json.write_text(json.dumps(out, indent=1, ensure_ascii=False))
+        args.json.write_text(json.dumps(sets, indent=1, ensure_ascii=False))
     if args.page:
-        data = {"papers": {p: load(p)[0] for p in "ab"}, "today": out["v1"], "repaired": out["fs3"]}
-        blob = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
+        blob = json.dumps(sets, ensure_ascii=False).replace("<", "\\u003c")
         args.page.write_text((HERE / "page.html").read_text().replace("/*DATA*/null", blob))
 
 
