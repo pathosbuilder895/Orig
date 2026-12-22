@@ -16,13 +16,15 @@ from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from .. import baseline_requests, bbook_client, consumed_attestations, student_auth
 from .. import measurement as _measurement
 from .. import principal as principal_mod
+from ..approved_papers import approved_paper_count
 from ..constants import AUTH_WEIGHTS, TRUSTED_PROVENANCE
 from ..features import feature_flags as _ff
+from ..features.matter import without_page_breaks
 from ..features.pipeline import feature_vector
 from ..quantum.state import BaselineSample
 from ..schemas import AddSampleRequest, DriftPendingResponse, DriftResultOut
 from ..tension_arc import analyze_tension_arc, update_student_baseline_kappa
-from ..upload_utils import extract_text_from_bytes, text_digest
+from ..upload_utils import extract_text_from_bytes, text_digest, word_count
 from ._shared import (
     _authorize_provenance,
     _caller_is_trusted,
@@ -31,7 +33,10 @@ from ._shared import (
     _require_guard,
     _require_staff,
     drift_gate_advisory,
+    min_baseline_samples,
 )
+from .baseline_records import hashes_from_samples as _hashes_from_samples
+from .baseline_records import take_out
 
 router = APIRouter()
 
@@ -59,22 +64,6 @@ def _strip_raw_keystroke_arrays(keystroke_data: dict | None) -> dict | None:
     stripped.pop("keystrokes", None)
     stripped.pop("pauses", None)
     return stripped
-
-
-def _hashes_from_samples(samples) -> set[str]:
-    """SHA-256 hashes of a sample iterable's text for dedup, covering both
-    batch-uploaded samples (which carry .text_hash) and paste-added ones
-    (hashed from .text here). Pure — takes samples directly so a caller that
-    already holds a fetched StudentState can dedup without a second repo
-    round-trip."""
-    hashes: set[str] = set()
-    for s in samples:
-        h = getattr(s, "text_hash", None)
-        if not h and getattr(s, "text", None):
-            h = text_digest(s.text)
-        if h:
-            hashes.add(h)
-    return hashes
 
 
 def _existing_text_hashes(student_id: str) -> set[str]:
@@ -150,6 +139,16 @@ def _check_drift(state, sample):
         return None
 
 
+def drift_stands_out(result) -> bool:
+    """Whether the drift check said anything but accept."""
+    return result is not None and result.recommendation != "accept"
+
+
+def paper_opening(text: str, words: int = 8) -> str:
+    """The first words of a paper, for the teacher to recognise it by."""
+    return " ".join(without_page_breaks(text).split()[:words])[:80]
+
+
 def _sync_rule_d(student_id: str) -> None:
     """Rule D (RULE_D_OBSERVATION, report-only, on by default while testing):
     derive a new paper's statistics now so scoring does not have to. Off:
@@ -171,6 +170,54 @@ def _sync_rule_d(student_id: str) -> None:
                 repo.delete_rule_d_profiles(student_id)
     except Exception:  # never let a report-only mechanism fail an approval
         logging.getLogger(__name__).exception("rule_d profile build failed at baseline add")
+
+
+PAPER_MOVED = (
+    "This student's papers changed since the page was opened, so nothing was removed. "
+    "Reload the page and try again."
+)
+
+
+@router.delete("/students/{student_id}/samples/{index}")
+def remove_baseline_sample(
+    student_id: str, index: int, request: Request, text_sha256: str = ""
+) -> dict:
+    """Take one past paper out of the student's baseline (R5). Staff only.
+
+    ``text_sha256`` is the paper's own hash from the student's sample list: a
+    position alone could name another paper once the list has changed, so a
+    mismatch is refused (409) and nothing is removed. Every copy of exactly
+    that text goes with it, as when an exam approval is undone."""
+    _require_staff(request)
+    state = _repo().get(student_id)
+    if state is None:
+        raise HTTPException(status_code=404, detail=f"Student '{student_id}' not found")
+
+    def pick(current) -> list[int]:
+        digests = [text_digest(s.text or "") for s in current.samples]
+        if not 0 <= index < len(digests) or digests[index] != text_sha256:
+            raise HTTPException(status_code=409, detail=PAPER_MOVED)
+        return [i for i, digest in enumerate(digests) if digest == text_sha256]
+
+    pick(state)
+    state, removed = take_out(
+        student_id,
+        pick,
+        action="baseline_sample_remove",
+        actor=getattr(request.state.principal, "user_id", "") or "",
+        tenant_id=principal_mod.tenant_of(student_id),
+        result="removed",
+    )
+    return {
+        "student_id": student_id,
+        "removed": removed.count,
+        "sample_count": state.sample_count,
+        "approved_count": approved_paper_count(student_id, state.samples),
+        "needed": min_baseline_samples(),
+        "message": (
+            "Removed. Earlier readings used this paper. Compare again to get a reading without it."
+        ),
+    }
 
 
 @router.post("/students/{student_id}/baseline")
@@ -277,11 +324,7 @@ def add_baseline(student_id: str, req: AddSampleRequest, request: Request = None
         # Best-effort: a failure is logged and the sample is admitted as before
         # (Phase 1 behaviour).
         drift_result = _check_drift(current, sample)
-        if (
-            drift_result is not None
-            and drift_result.recommendation != "accept"
-            and not drift_gate_advisory()
-        ):
+        if drift_stands_out(drift_result) and not drift_gate_advisory():
             # Held for review: DO NOT admit to state.samples. check_drift moved
             # the counter, which is saved so the workflow is sticky.
             outcome = "held"
@@ -353,6 +396,7 @@ def add_baseline(student_id: str, req: AddSampleRequest, request: Request = None
         "auth_weight": auth_weight,
         "authenticated_count": state.authenticated_count,
         "purity": state.purity,
+        "words": word_count(req.text),
     }
     # Signal to the caller when a requested high-trust provenance was downgraded
     # for lack of staff/attestation, so a UI can explain it rather than silently
@@ -664,6 +708,12 @@ def upload_baseline_batch(
     # Phase 8: per-file drift outcomes, surfaced on the batch response so
     # an instructor can see which files were held without aborting the batch.
     drift_holds: list[dict] = []
+    # DRIFT_GATE=advisory: the check never holds a paper, so its reading is
+    # passed on with the paper that was added (R5b). It cannot tell whose
+    # paper it is, only that the paper looks unlike the others.
+    drift_notes: list[dict] = []
+    # The papers added, so the page can name them and offer to remove one.
+    added: list[dict] = []
     # Per admitted file: an attestation authorizes one proctored file, so a
     # batch can mix provenances and one batch-level value cannot describe it.
     provenance_counts: Counter[str] = Counter()
@@ -679,13 +729,24 @@ def upload_baseline_batch(
             # Batch ingestion does NOT 202/409 on drift: that would block the
             # whole upload. Individual outliers are held and reported instead.
             dr = _check_drift(current, sample)
-            if dr is not None and dr.recommendation != "accept" and not drift_gate_advisory():
+            if drift_stands_out(dr) and not drift_gate_advisory():
                 drift_holds.append({"filename": filename, "drift": dr.to_dict()})
                 continue  # the drift counter already moved, and is saved
             if needs_attestation and (imported or not consumed_jti):
                 sample.provenance = "unverified"
                 sample.auth_weight = AUTH_WEIGHTS["unverified"]
             current.add_sample(sample)
+            added.append(
+                {
+                    "filename": filename,
+                    "sample_index": current.sample_count - 1,
+                    "text_sha256": text_hash,
+                    "words": word_count(sample.text),
+                    "starts": paper_opening(sample.text),
+                }
+            )
+            if drift_stands_out(dr):
+                drift_notes.append({"filename": filename, "drift": dr.to_dict()})
             provenance_counts[sample.provenance] += 1
             if sample.provenance in ("proctored", "verified"):
                 _note_kappa(current, kappa)
@@ -734,6 +795,8 @@ def upload_baseline_batch(
         "skipped_duplicates": skipped_duplicates,
         "errors": errors,
         "drift_holds": drift_holds,
+        "drift_notes": drift_notes,
+        "added": added,
         "provenance": provenance,
         "provenance_counts": dict(provenance_counts),
         "requested_provenance": requested_provenance,

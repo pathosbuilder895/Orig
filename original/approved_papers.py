@@ -60,6 +60,7 @@ _APPROVED_RESULTS = frozenset({"added"})
 _APPROVAL_ACTIONS = [
     "baseline_approve",
     "baseline_remove",
+    "baseline_sample_remove",
     "past_paper_approve",
     "past_paper_unapprove",
 ]
@@ -90,9 +91,10 @@ class _Approvals:
         self.papers: dict[str, int] = {}
         self.unwritten: set[str] = set()
         # (position, text hashes) of every removal that recorded them: an
-        # exam's DELETE .../baseline and a shared paper's unapprove, the only
-        # two routes that take single samples out (whole-student erasure also
-        # purges the audit rows, past papers and submissions this reads).
+        # exam's DELETE .../baseline, a shared paper's unapprove and the
+        # Remove button on Voice baseline (routers/baseline_records.py; whole-
+        # student erasure also purges the audit rows, past papers and
+        # submissions this reads).
         self.removals: list[tuple[int, set[str]]] = []
 
     def note_removal(self, pos: int, details: dict) -> None:
@@ -102,9 +104,10 @@ class _Approvals:
 
     def revoked(self, hashes: set[str], since: int) -> bool:
         """Whether a removal after ``since`` took out a sample with one of
-        these texts. Both removal routes pick samples by text (DELETE
+        these texts. Every removal route picks samples by text (DELETE
         /bluebook/submissions/{id}/baseline: every sample with the exam's
-        text; unapprove: text, title and provenance), so either can take out a
+        text; unapprove: text, title and provenance; Remove: every copy of the
+        paper's text), so any of them can take out a
         sample another approval wrote; that approval no longer has its sample
         and is undone with it."""
         return any(pos > since and removed & hashes for pos, removed in self.removals)
@@ -134,6 +137,9 @@ def _approval_records(repo, student_id: str) -> _Approvals:
             if paper_id:
                 out.unwritten.discard(paper_id)
                 out.papers.pop(paper_id, None)
+            out.note_removal(pos, details)
+            continue
+        if row["action"] == "baseline_sample_remove":
             out.note_removal(pos, details)
             continue
         sub_id = details.get("submission_id")

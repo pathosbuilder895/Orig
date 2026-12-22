@@ -1540,6 +1540,10 @@ class SampleSummary(BaseModel):
             "'student_upload' | 'unknown'. Wording only; never read by scoring."
         ),
     )
+    text_sha256: str | None = Field(
+        None,
+        description="The paper's own hash, sent back with its position to remove it. Staff only.",
+    )
 
 
 class StudentStateResponse(BaseModel):

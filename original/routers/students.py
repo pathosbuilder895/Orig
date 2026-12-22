@@ -26,7 +26,7 @@ from ..schemas import (
     StudentStateResponse,
     WriterCreateRequest,
 )
-from ..upload_utils import ExtractorUnavailableError, extract_text_from_bytes
+from ..upload_utils import ExtractorUnavailableError, extract_text_from_bytes, text_digest
 from ._shared import (
     _bluebook_tenant,
     _repo,
@@ -152,7 +152,8 @@ def get_student(student_id: str, request: Request):
     # derived source is staff wording, so a student gets "unknown" throughout
     # and no lookup runs on their behalf.
     principal = getattr(request.state, "principal", None)
-    if principal is not None and principal.role == "student":
+    is_student = principal is not None and principal.role == "student"
+    if is_student:
         sources = ["unknown"] * len(state.samples)
     else:
         sources = _sample_sources(student_id, state.samples)
@@ -164,6 +165,7 @@ def get_student(student_id: str, request: Request):
             submitted_at=s.submitted_at,
             auth_weight=s.auth_weight,
             source=sources[i],
+            text_sha256=None if is_student else text_digest(s.text or ""),
         )
         for i, s in enumerate(state.samples)
     ]

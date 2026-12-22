@@ -121,6 +121,16 @@
     "tampered": 401,
     "expired": 401
   },
+  "DELETE /students/{A_student}/samples/0": {
+    "anonymous": 401,
+    "student_own": 403,
+    "student_other": 403,
+    "professor_own": 409,
+    "professor_other": 403,
+    "operator": 409,
+    "tampered": 401,
+    "expired": 401
+  },
   "GET /students/{A_student}/verdicts/none": {
     "anonymous": 401,
     "student_own": 403,

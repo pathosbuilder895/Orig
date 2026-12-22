@@ -16,7 +16,6 @@ from __future__ import annotations
 
 import hashlib
 import logging
-import sys
 
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import ValidationError
@@ -25,14 +24,13 @@ from .. import bluebook_rules as rules
 from .. import principal as principal_mod
 from ..approved_papers import approved_paper_count
 from ..schemas import AddSampleRequest
-from ..tension_arc import analyze_tension_arc, update_student_baseline_kappa
 from ._shared import (
     _exam_submissions,
-    _persist_or_503,
     _repo,
     _require_staff,
     min_baseline_samples,
 )
+from .baseline_records import take_out
 from .bluebook import _can_touch, _owned_exam
 from .students_baseline import _hashes_from_samples, add_baseline
 
@@ -215,7 +213,11 @@ def _add(rec: dict, request: Request, set_aside_flagged: bool = False) -> dict:
         if exc.status_code in (202, 409):  # drift gate: flag for review / rebaseline
             return _row(rec, "held", HELD_DETAIL)
         raise
-    return _row(rec, "already_in_baseline" if out.get("skipped") else "added")
+    row = _row(rec, "already_in_baseline" if out.get("skipped") else "added")
+    # DRIFT_GATE=advisory: added, but the check found it unlike the others.
+    if (out.get("drift") or {}).get("recommendation", "accept") != "accept":
+        row["drift"] = out["drift"]
+    return row
 
 
 def _is_take_home(rec: dict) -> bool:
@@ -231,20 +233,6 @@ def _matching_indices(state, fingerprints: set[str]) -> list[int]:
         for i in range(len(state.samples) - 1, -1, -1)
         if _hashes_from_samples([state.samples[i]]) & fingerprints
     ]
-
-
-def _rebuild_kappa(state) -> None:
-    """Recompute the tension-arc κ baseline from the remaining samples with
-    the admission rule (authenticated provenance, κ > 0)."""
-    log: list[float] = []
-    mean = None
-    for sample in state.samples:
-        if sample.provenance in ("proctored", "verified") and sample.text:
-            kappa = analyze_tension_arc(sample.text).catastrophe_index
-            if kappa > 0:
-                mean = update_student_baseline_kappa(log, kappa)
-    state.kappa_log = log
-    state.baseline_kappa = mean
 
 
 @router.post("/bluebook/submissions/{submission_id}/baseline")
@@ -277,48 +265,17 @@ def remove_submission_baseline(submission_id: str, request: Request):
     indices = _matching_indices(state, fingerprints) if state is not None else []
     if not indices:
         return _row(rec, "not_in_baseline")
-    removed_hashes: list[str] = []
-
-    def take_out(current):
-        nonlocal indices, removed_hashes
-        indices = _matching_indices(current, fingerprints)
-        # Every text this removal takes out, so approved_papers can undo any other
-        # approval (a shared paper, another take-home) whose sample went with it.
-        removed_hashes = sorted(_hashes_from_samples([current.samples[i] for i in indices]))
-        for index in indices:
-            current.remove_sample(index)
-        _rebuild_kappa(current)
-        return bool(indices)
-
-    state = _persist_or_503(rec["student_id"], take_out)
-    if not indices:  # taken out by someone else meanwhile
-        return _row(rec, "not_in_baseline")
-    # The fused score keeps a per-student profile of raw baseline text in
-    # process (FUSED_SCORE_* flags); drop it, as delete_student does.
-    fusion_peers = sys.modules.get("original.fusion.peers")
-    if fusion_peers is not None:
-        fusion_peers.clear_student(rec["student_id"])
-    # Rule D keeps derived statistics per approved paper (RULE_D_OBSERVATION);
-    # a withdrawn paper's row goes with the approval, whatever the flag says.
-    try:
-        from ..rule_d.service import prune_profiles
-
-        prune_profiles(_repo(), state)
-    except Exception:  # pragma: no cover - logged; the next rule D run drops stale rows too
-        log.exception("rule_d profile prune failed after baseline removal")
-    _repo().log_audit(
+    _, removed = take_out(
+        rec["student_id"],
+        lambda current: _matching_indices(current, fingerprints),
         action="baseline_remove",
-        student_id=rec["student_id"],
-        tenant_id=rec.get("tenant_id"),
         actor=_actor(request),
+        tenant_id=rec.get("tenant_id"),
         result="removed",
-        details={
-            "submission_id": rec["id"],
-            "samples_removed": len(indices),
-            "sample_count_after": state.sample_count,
-            "text_hashes": removed_hashes,
-        },
+        details={"submission_id": rec["id"]},
     )
+    if not removed.count:  # taken out by someone else meanwhile
+        return _row(rec, "not_in_baseline")
     return _row(rec, "removed")
 
 

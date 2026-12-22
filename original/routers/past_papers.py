@@ -28,7 +28,6 @@ Nothing else in the baseline, and no exam or submission, is touched.
 
 from __future__ import annotations
 
-import sys
 import uuid
 from datetime import UTC, datetime, timedelta
 
@@ -39,7 +38,8 @@ from .. import principal as principal_mod
 from ..features.matter import without_page_breaks
 from ..schemas import AddSampleRequest
 from ..upload_utils import extract_text_from_bytes, strip_upload, text_digest
-from ._shared import _bluebook_tenant, _persist_or_503, _repo, _require_staff
+from ._shared import _bluebook_tenant, _repo, _require_staff
+from .baseline_records import Removed, take_out
 from .bluebook import _can_touch, only_waiting
 from .bluebook_accounts import _require_student
 from .students_baseline import _hashes_from_samples, add_baseline
@@ -283,12 +283,14 @@ def approve_shared_paper(paper_id: str, request: Request):
         raise HTTPException(status_code=422, detail="This paper is too long to add.") from None
     status = "approved"
     added = False
+    drift = None
     try:
         out = add_baseline(rec["student_id"], req, request)
         # Skipped when the text is already in the baseline (the replay guard):
         # this approval wrote nothing, so it stands behind no sample
         # (approved_papers.py counts only approvals that wrote one).
         added = not (isinstance(out, dict) and out.get("skipped"))
+        drift = out.get("drift") if isinstance(out, dict) else None
     except HTTPException as exc:
         if exc.status_code not in (202, 409):  # drift gate: hold for review
             raise
@@ -306,7 +308,11 @@ def approve_shared_paper(paper_id: str, request: Request):
             "added": added,
         },
     )
-    return {"paper_id": paper_id, "status": status}
+    body = {"paper_id": paper_id, "status": status}
+    # DRIFT_GATE=advisory: added, but the check found it unlike the others.
+    if (drift or {}).get("recommendation", "accept") != "accept":
+        body["drift"] = drift
+    return body
 
 
 @router.post("/bluebook/past-papers/{paper_id}/decline")
@@ -361,40 +367,30 @@ def unapprove_shared_paper(paper_id: str, request: Request):
         )
     state = _repo().get(rec["student_id"])
     indices = _approval_indices(state, rec) if state is not None else []
-    # Every text this undo takes out (settled under the lock). _approval_indices matches by text, title
-    # and provenance, all of which another approval's sample can share (a
-    # take-home whose exam title equals this paper's title, another shared
-    # paper with the same title and text), so approved_papers undoes any
-    # approval whose sample went with it, as for DELETE .../baseline.
-    removed_hashes: list[str] = []
-
-    def take_out(current):
-        nonlocal indices, removed_hashes
-        indices = _approval_indices(current, rec)
-        removed_hashes = sorted(_hashes_from_samples([current.samples[i] for i in indices]))
-        for index in indices:
-            current.remove_sample(index)
-        return bool(indices)
-
+    audit = {
+        "action": "past_paper_unapprove",
+        "tenant_id": rec["tenant_id"],
+        "actor": _actor(request),
+        "result": "pending",
+    }
+    removed = Removed()
     if indices:
-        state = _persist_or_503(rec["student_id"], take_out)
-        # The fused score keeps a per-student profile of raw baseline text in
-        # process (FUSED_SCORE_* flags); drop it, as baseline removal does.
-        fusion_peers = sys.modules.get("original.fusion.peers")
-        if fusion_peers is not None:
-            fusion_peers.clear_student(rec["student_id"])
+        # _approval_indices matches by text, title and provenance, all of which
+        # another approval's sample can share (a take-home whose exam title
+        # equals this paper's title, another shared paper with the same title
+        # and text), so approved_papers undoes any approval whose sample went
+        # with it, as for DELETE .../baseline.
+        _, removed = take_out(
+            rec["student_id"],
+            lambda current: _approval_indices(current, rec),
+            details={"paper_id": paper_id},
+            **audit,
+        )
+    if not removed.count:
+        _repo().log_audit(
+            student_id=rec["student_id"],
+            details={"paper_id": paper_id, "samples_removed": 0, "text_hashes": []},
+            **audit,
+        )
     _repo().set_past_paper_status(paper_id, "pending", _actor(request))
-    _repo().log_audit(
-        action="past_paper_unapprove",
-        student_id=rec["student_id"],
-        tenant_id=rec["tenant_id"],
-        actor=_actor(request),
-        result="pending",
-        details={
-            "paper_id": paper_id,
-            "samples_removed": len(indices),
-            **({"sample_count_after": state.sample_count} if indices else {}),
-            "text_hashes": removed_hashes,
-        },
-    )
-    return {"paper_id": paper_id, "status": "pending", "removed": len(indices)}
+    return {"paper_id": paper_id, "status": "pending", "removed": removed.count}
