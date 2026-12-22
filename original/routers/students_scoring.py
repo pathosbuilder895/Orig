@@ -1300,6 +1300,11 @@ def _attach_staff_explainability(
             inconclusive=not ready,
             habits_outside=outside,
             habits_compared=compared,
+            habits_used=(
+                len(sizes)
+                if (sizes := getattr(result.interference, "score_sizes", None)) is not None
+                else None
+            ),
             band_rates=load_band_rates(),
             range_info=detail,
             approved=approved,

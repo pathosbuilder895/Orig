@@ -3110,6 +3110,7 @@ def preliminary_score(
     inconclusive: bool,
     habits_outside: int | None = None,
     habits_compared: int | None = None,
+    habits_used: int | None = None,
     band_rates: dict[str, Any] | None = None,
     range_info: dict[str, Any] | None = None,
     approved: int | None = None,
@@ -3123,7 +3124,8 @@ def preliminary_score(
 
     Derived only from numbers the engine already returned; never shown to
     students (callers gate it). A thin baseline gives no number. The counts
-    (``range_counts``) and gate G9's measured rate for the band
+    (``range_counts``; ``habits_used``, how many habits went into the distance)
+    and gate G9's measured rate for the band
     (``band_rate_for``) ride along when the caller has them; the band's
     calibration status is always attached so a staff page can show it.
 
@@ -3164,6 +3166,7 @@ def preliminary_score(
             "note": PRELIMINARY_NOTE,
             "habits_outside": None,
             "habits_compared": None,
+            "habits_used": None,
             "band_rate": None,
             "band_rate_status": status,
             **reading,
@@ -3176,6 +3179,7 @@ def preliminary_score(
         "note": PRELIMINARY_NOTE,
         "habits_outside": habits_outside,
         "habits_compared": habits_compared,
+        "habits_used": habits_used,
         "band_rate": band_rate_for(action, band_rates),
         "band_rate_status": status,
         **reading,

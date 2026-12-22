@@ -4043,6 +4043,17 @@
             ],
             "title": "Habits Outside"
           },
+          "habits_used": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Habits Used"
+          },
           "label": {
             "title": "Label",
             "type": "string"

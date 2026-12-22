@@ -775,7 +775,7 @@
 
         <!-- Habit by habit: the state vector, one habit's numbers side by side, and the detail window -->
         <details class="deep" id="deep-habits">
-          <summary><b>Habit by habit</b><span id="hm-sub">97 measured writing habits</span></summary>
+          <summary><b>Habit by habit</b><span id="hm-sub">90 writing habits compared, 7 more shown for information</span></summary>
           <div class="deep-body">
             <div class="card hm-wrap">
               <p class="hm-hint">Swipe sideways along the strip for every habit; tap one to open it.</p>
@@ -814,7 +814,7 @@
                 </div>
                 <div class="fpq-readout" id="readout" hidden>
                   <span class="nm" id="ro-name"></span>
-                  <span class="rw" id="ro-habits">HABITS MEASURED · 97</span>
+                  <span class="rw" id="ro-habits">HABITS COMPARED · 90</span>
                   <details class="rw" id="ro-pur" hidden>
                     <summary>PURITY Tr(ρ²) · <span id="ro-pur-v"></span></summary>
                     <div class="ro-pur-body">
@@ -835,7 +835,8 @@
           <summary><b>How the number is made</b><span>the comparison, in its own terms</span></summary>
           <div class="deep-body">
             <div class="card mnote">
-              <p>Each of the 97 measured habits is compared with the range this student shows across their counted samples. The deviation summarises how far the paper sits from those ranges, taken together: <strong>tanh(rms z / k)</strong>. The distance in the reading above is that same deviation on a 0 to 100 scale: a distance, not a probability.</p>
+              <p id="math-habits">Original looks at 90 habits. The ones that gave the same number in every past paper are left out of the distance, because they cannot show a change.</p>
+              <p>The deviation summarises how far the paper sits from this student’s usual writing on the habits it used, taken together: <strong>tanh(rms z / k)</strong>. The distance in the reading above is that same deviation on a 0 to 100 scale: a distance, not a probability.</p>
               <p>The density matrix <strong>ρ = Σᵢ wᵢ |φᵢ⟩⟨φᵢ|</strong> summarises the same counted samples. It does not produce the deviation number. The pattern above is decorative, not drawn from ρ: it is the same pattern for every student.</p>
               <p>With few counted samples the ranges are wide and uncertain, so an honest paper on a new topic can still drift. Read the habit-by-habit numbers before the overall reading.</p>
             </div>
@@ -1058,7 +1059,7 @@
     });
   }
 
-  // State vector heatmap (all 97 measured habits, grouped by tier):
+  // State vector heatmap (all 97 measured, 90 of them compared, grouped by tier):
   // bar = baseline value, tick = this paper's value.
   function makeHeatmap(){
     const heatmap=$('heatmap'), labels=$('heatmap-labels'), band=$('heatmap-band');
@@ -1918,7 +1919,6 @@
     if(!S.id){ ro.hidden=true; return; }
     ro.hidden=false;
     $('ro-name').textContent=who();
-    $('ro-habits').textContent='HABITS MEASURED · '+N_HABITS;
     const bc=S.result&&S.result.baseline_confidence;
     const pur=bc?num(bc.purity):(S.student?num(S.student.purity):null);
     $('ro-pur').hidden=pur==null||!hasBaseline();
@@ -2037,6 +2037,7 @@
   // here is computed in the browser.
   function renderNumbers(){
     const nums=$('ess-nums'); nums.innerHTML=''; nums.hidden=true;
+    renderMath();
     const pre=S.result&&S.result.preliminary;
     if(!S.result||!readyNow()||!pre||typeof pre!=='object') return;
     const rows=[];
@@ -2048,11 +2049,30 @@
     // baseline of this many papers is. Without the marker, the line as before.
     const iv=pre.range_rule==='interval';
     if(out!=null&&cmp!=null) rows.push(iv?'<div>Outside their usual range ('+esc(EV.INTERVAL_WORDS)+') on <b>'+Math.round(out)+'</b> of '+Math.round(cmp)+' habits compared.</div>'
-      :'<div>Outside the range of their past papers on <b>'+Math.round(out)+'</b> of '+Math.round(cmp)+' habits compared.</div>');
+      :'<div>Outside the range of their past papers on <b>'+Math.round(out)+'</b> of '+Math.round(cmp)+' habits.'+chanceWords(cmp)+'</div>');
     const tb=iv&&pre.thin_baseline&&typeof pre.thin_baseline==='object'?pre.thin_baseline:null;
     if(tb&&typeof tb.note==='string') rows.push('<div class="ess-thin'+(tb.thin?' thin':'')+'" role="note">'+esc(EV.clean(tb.note,''))+'</div>');
     rows.push('<div class="ess-rate">'+rateSentence(pre.band_rate)+'</div>');
     nums.innerHTML=rows.join(''); nums.hidden=false;
+  }
+  // With n past papers a student's own new paper falls outside their lowest to
+  // highest on about 2 in n+1 habits by chance (original/evidence.py chance_outside_share).
+  function chanceWords(cmp){
+    const n=countedPast();
+    if(!n||cmp==null) return '';
+    const share=n===3?'about half':'about '+Math.round(cmp*2/(n+1));
+    return ' With '+plural(n,'past paper')+', '+share+' fall outside by chance, even in the student\u2019s own work.';
+  }
+  // How many past papers the ranges come from: the vectors of this score's own reply.
+  function countedPast(){
+    const ev=evidenceNow(), f=ev&&ev.all_features.find(x=>x&&x.engine_scale&&Array.isArray(x.engine_scale.past_papers));
+    return f?f.engine_scale.past_papers.length:null;
+  }
+  function renderMath(){
+    const pre=S.result&&S.result.preliminary, used=pre&&typeof pre==='object'?num(pre.habits_used):null;
+    $('math-habits').textContent='Original looks at 90 habits. '+(used!=null
+      ?'For this paper, '+Math.round(used)+' of them went into the distance. The others gave the same number in every past paper, so they cannot show a change.'
+      :'The ones that gave the same number in every past paper are left out of the distance, because they cannot show a change.');
   }
   function rateSentence(br){
     if(!br||typeof br!=='object'||num(br.rate)==null||num(br.n)==null||typeof br.date!=='string') return esc(Live.BAND_RATE_NOT_MEASURED);

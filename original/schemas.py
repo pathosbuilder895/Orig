@@ -1304,6 +1304,9 @@ class PreliminaryScoreOut(BaseModel):
     note: str
     habits_outside: int | None = None
     habits_compared: int | None = None
+    # How many of the compared habits went into the distance (2026-12-22): one
+    # whose past papers all gave the same number is left out of it.
+    habits_used: int | None = None
     band_rate: BandRateOut | None = None
     band_rate_status: BandRateStatusOut | None = None
     # BASELINE_INTERVALS=on only: the counts above were read against 90%

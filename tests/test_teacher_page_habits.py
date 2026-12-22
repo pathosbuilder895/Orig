@@ -84,3 +84,46 @@ def test_the_pages_say_the_listed_habits_moved_the_reading_most():
             r"gave the same number for it\.",
             page,
         ), name
+
+
+# ── T3: 90 looked at, N used ──
+
+
+def test_the_reply_says_how_many_habits_the_score_used(scored):
+    body, state = scored
+    pre = body["preliminary"]
+    assert pre["habits_used"] == int(state.active_feature_mask.sum()) < pre["habits_compared"] == 90
+
+
+def test_a_thin_reading_gives_no_used_count():
+    pre = ev.preliminary_score(None, None, inconclusive=True, habits_used=61)
+    assert pre["habits_used"] is None
+    assert ev.preliminary_score(0.3, "monitor", inconclusive=False)["habits_used"] is None
+
+
+def test_no_teacher_page_says_97_or_103_habits_are_compared():
+    pages = [
+        *SUITE.glob("*.html"),
+        ROOT / "demo" / "landing.html",
+        ROOT / "docs" / "PROFESSOR_QUICKSTART.md",
+    ]
+    for path in pages:
+        text = path.read_text(encoding="utf-8")
+        found = re.findall(
+            r"\b(?:97|103)\b(?:<[^>]*>|\s)*(?:measur\w+ |active |writing )*(?:habits|features)",
+            text,
+        )
+        assert not found, (path.name, found)
+        assert not re.search(r"(?:HABITS MEASURED|IN USE) · (?:97|')", text), path.name
+
+
+def test_writing_state_fills_in_the_number_of_habits_used():
+    page = (SUITE / "writing-state.html").read_text(encoding="utf-8")
+    assert "Original looks at 90 habits." in page
+    assert (
+        "of them went into the distance. The others gave the same number in every "
+        "past paper, so they cannot show a change."
+        in page
+    )
+    assert "pre.habits_used" in page
+    assert "fall outside by chance, even in the student\\u2019s own work." in page
