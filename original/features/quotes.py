@@ -186,15 +186,68 @@ def _skip_after(body: str, pos: int, skippers: tuple[re.Pattern, ...]) -> int:
             return pos
 
 
-def quote_ops(body: str, skippers: tuple[re.Pattern, ...] = ()) -> list[tuple[int, int, str]]:
-    """Edits (start, end, replacement) that leave each quotation of at least
+_REPORTING = re.compile(
+    r"\b(?:says?|said|writes?|wrote|states?|stated|argues?|argued|reads?|"
+    r"declares?|declared|notes?|noted|reports?|reported|observes?|observed|"
+    r"explains?|explained|claims?|claimed|asks?|asked|adds?|added)\s*[:,]?\s*$",
+    re.I,
+)
+
+
+def reporting_offset(body: str, start: int, end: int) -> int | None:
+    """Find the author's reporting verb for a removed inline quotation.
+
+    Match the source habit's three-word minimum. The edit may include the
+    introductory comma or colon, so count only words inside the marks.
+    """
+    left = max(0, start - 64)
+    match = _REPORTING.search(body[left:start])
+    if not match or "\n" in match.group():
+        return None
+    inner = body[start:end].lstrip(",: \t")
+    if not inner or inner[0] not in _QUOTE_CHARS or _words(inner[1:-1]) < 3:
+        return None
+    return left + match.start()
+
+
+def _own_line(body: str, a: int, b: int) -> bool:
+    # Inspect just the adjacent whitespace even on very long single-line pastes.
+    while a and body[a - 1] in " \t":
+        a -= 1
+    while b < len(body) and body[b] in " \t":
+        b += 1
+    return (not a or body[a - 1] == "\n") and (b == len(body) or body[b] == "\n")
+
+
+def _source_use(body: str, a: int, b: int, skippers: tuple[re.Pattern, ...]) -> bool:
+    """Attribution, attached citation, or a complete set-off quoted sentence."""
+    if _REPORTING.search(body[max(0, a - 64) : a]):
+        return True
+    right = re.match(r"[ \t]*[,.;:]?[ \t]*", body[b : b + 64])
+    if right and any(p.match(body, b + right.end()) for p in skippers):
+        return True
+    # A quotation on its own line must be a sentence, not just a quoted
+    # term, title or emphasis in the writer's sentence.
+    return body[a + 1 : b - 1].rstrip().endswith((".", "?", "!")) and _own_line(body, a, b)
+
+
+def quote_ops(
+    body: str, skippers: tuple[re.Pattern, ...] = (), *, fs3: bool = False, strip: bool = True
+) -> list[tuple[int, int, str]]:
+    """Under FS3 also remove shorter attributed or set-off quotations.
+    Edits (start, end, replacement) that leave each quotation of at least
     ``MIN_QUOTE_WORDS`` words out of ``body``, in order and not overlapping
     (the shape of ``pdf_reflow.reflow_ops``). ``skippers``: the citation
     patterns the cleaner removes after this step, looked past when reading
     what follows a quotation."""
     ops: list[tuple[int, int, str]] = []
     for a, b, over_paragraphs in _spans(body):
-        if _words(body[a:b]) < MIN_QUOTE_WORDS:
+        n = _words(body[a:b])
+        if not (strip and n >= MIN_QUOTE_WORDS):
+            if not fs3 or not (n > 40 or _source_use(body, a, b, skippers)):
+                continue
+        if fs3 and _own_line(body, a, b):
+            ops.append((a, b, ""))
             continue
         if over_paragraphs:  # whole paragraphs, as an indented block is removed
             ops.append((a, b, " "))

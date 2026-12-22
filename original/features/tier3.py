@@ -297,8 +297,33 @@ def imperative_density(doc: TextDoc) -> float:
     return _per_100(count, doc.word_count)
 
 
+_ROMAN_LABEL = re.compile(
+    r"\b(?:part|chapter|section|book|volume|vol\.?|act|appendix|world war|table|figure|point)\s+$",
+    re.I,
+)
+
+
+def pronoun_spans(doc: TextDoc, first_only: bool = False) -> list[tuple[int, int]]:
+    """Use one denominator and evidence filter for personal pronoun choices."""
+    from .text_rules import _TOKEN
+
+    out = []
+    for m in _TOKEN.finditer(doc.clean):
+        w = m.group().lower()
+        if w not in PERSONAL_PRONOUNS or (first_only and w not in FIRST_PERSON):
+            continue
+        if w == "i" and _ROMAN_LABEL.search(doc.clean[max(0, m.start() - 25) : m.start()]):
+            continue
+        if m.group() == "US" and not doc.clean.isupper():
+            continue
+        out.append(m.span())
+    return out
+
+
 def _personal_pronoun_count(doc: TextDoc) -> int:
     """Personal pronouns of any person. Shared with features/opportunity.py."""
+    if _ff.text_v3():
+        return len(pronoun_spans(doc))
     return sum(1 for w in doc.lower_words if w in PERSONAL_PRONOUNS)
 
 
@@ -307,6 +332,8 @@ def first_person_ratio(doc: TextDoc) -> float:
     all_pron = _personal_pronoun_count(doc)
     if not all_pron:
         return 0.0
+    if _ff.text_v3():
+        return len(pronoun_spans(doc, True)) / all_pron
     first = sum(1 for w in doc.lower_words if w in FIRST_PERSON)
     return first / all_pron
 
@@ -471,6 +498,19 @@ def theology_spans(doc) -> list[tuple[int, int]]:
         if any(taken[a:b]):
             continue
         w = m.group(0).lower().replace("’", "'")
+        if w == "grace":
+            following = text[b : b + 60]
+            if re.match(r"\s+(?:periods?|notes?|marks?)\b", following, re.I):
+                continue
+            if text[a:b] == "Grace" and (
+                re.match(
+                    r"\s+(?:mailed|sent|wrote|said|asked|walked|called|signed|"
+                    r"visited|arrived|[A-Z][a-z]+)\b",
+                    following,
+                )
+                or re.search(r"\b(?:Ms|Mrs|Dr|Prof)\.?\s+$", text[max(0, a - 12) : a])
+            ):
+                continue
         if w in _THEOLOGY_WORDS or (w.endswith("'s") and w[:-2] in _THEOLOGY_WORDS):
             spans.append((a, b))
     return sorted(spans)
@@ -1425,13 +1465,18 @@ def _citing_sentences_v3(doc) -> list[int]:
     appeals = [(a, b) for a, b, named in _authority_places(doc) if named]
     citing = []
     for i, (sent, where) in enumerate(zip(doc.sentences, _sentence_offsets(doc), strict=True)):
+        # A removed quote may leave only "Smith says." The reporting
+        # verb survives, and the existing named-speaker checks still apply.
+        frames = doc.quoted_frames
+        position = bisect.bisect_left(frames, where[0]) if where else len(frames)
+        attributed = bool(where and position < len(frames) and frames[position] < where[1])
         if (
-            len(_WORD_RE.findall(sent)) < 5
+            (not attributed and len(_WORD_RE.findall(sent)) < 5)
             or _JOINED_SENTENCES.search(sent)
             or _src3.broken_sentence(sent)
         ):
             continue
-        quoted = any(len(q.split()) >= 3 for q in _QUOTED.findall(sent))
+        quoted = attributed or any(len(q.split()) >= 3 for q in _QUOTED.findall(sent))
         if not quoted and _ff.text_v3():
             # a quotation that opens here and closes in a later sentence
             spans, still_open = _src3.quotation_spans(sent)

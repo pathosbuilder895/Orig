@@ -199,8 +199,9 @@ def mistake_counts(doc: TextDoc) -> dict[str, int]:
 
 
 def char_trigrams(doc: TextDoc) -> Counter:
-    low = doc.clean.lower()
-    return Counter(low[i : i + 3] for i in range(len(low) - 2))
+    from .tier4 import _char_trigrams
+
+    return _char_trigrams(doc.clean)
 
 
 def function_word_counts(doc: TextDoc) -> Counter:
@@ -290,7 +291,7 @@ def trigram_divergence(this: dict, past: list[dict]) -> float | None:
 
 def function_word_divergence(this: dict, past: list[dict]) -> float | None:
     pooled = _pooled(past, "function_words")
-    if sum(this["function_words"].values()) < MIN_FUNCTION_WORDS or not pooled:
+    if min(sum(this["function_words"].values()), sum(pooled.values())) < MIN_FUNCTION_WORDS:
         return None
     return excess_divergence_bits(this["function_words"], pooled)
 

@@ -194,6 +194,11 @@ def burstiness(doc: TextDoc) -> float:
     return variance / mean
 
 
+def frequency_exposure(doc: TextDoc) -> int:
+    _load_word_freqs()
+    return doc.word_count if _WORD_FREQS else 0
+
+
 def perplexity_proxy(doc: TextDoc) -> float:
     """
     Average negative log-frequency of word choices.
@@ -209,6 +214,8 @@ def perplexity_proxy(doc: TextDoc) -> float:
         return 0.0
 
     if not _WORD_FREQS:
+        if _ff.text_v3():
+            return 0.0  # masked by frequency_exposure, never switch methods
         # Fallback: use hapax-based estimate when no frequency table available
         freq = Counter(doc.lower_words)
         total = len(doc.lower_words)
@@ -310,12 +317,16 @@ def _repetition_cv(words: list[str], lemmas: dict[str, str]) -> float | None:
     return sd / mean
 
 
+def _repetition_windows(doc: TextDoc):
+    for run in doc.clean.split(_text_rules.GAP):
+        words = [_text_rules.straight(t).lower() for t in _tokenize(run) if _text_rules.is_word(t)]
+        yield from _v3_windows(words)
+
+
 def _repetition_spacing_v3(doc: TextDoc) -> float:
     lemmas = _v3_lemma_map(doc)
     values = [
-        v
-        for v in (_repetition_cv(w, lemmas) for w in _v3_windows(doc.lower_words))
-        if v is not None
+        v for v in (_repetition_cv(w, lemmas) for w in _repetition_windows(doc)) if v is not None
     ]
     if not values:
         return 0.0
@@ -333,7 +344,7 @@ def repetition_opportunities(doc: TextDoc) -> int:
         return max(
             (
                 sum(1 for p in _repetition_positions(w, lemmas).values() if len(p) >= 2)
-                for w in _v3_windows(doc.lower_words)
+                for w in _repetition_windows(doc)
             ),
             default=0,
         )

@@ -42,7 +42,14 @@ import re
 #: fs3 measurement stored under the earlier rules is measured again. 3 since
 #: 2026-12-14: list style no longer drops lettered items from a paper that
 #: also has roman-numeral items (the two patterns never matched the same line).
-RULES_VERSION = 3
+#: 4 invalidates older FS3 vectors after changing exclusions, event roles
+#: and availability. Earlier feature sets keep their original measurements.
+RULES_VERSION = 4
+
+# Internal non-word separator. Do not manufacture a word, a grammatical
+# relation or punctuation across a removed passage. Never stored as user text.
+GAP = "\ufffc"
+
 
 # ── 1. Footnote numbers ──────────────────────────────────────────────────────
 

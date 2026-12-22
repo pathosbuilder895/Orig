@@ -1065,7 +1065,17 @@ def _splice_at(left, right, comma, lo: int, hi: int) -> bool:
         return False
     n_left = sum(1 for i in left_ids if doc[i].is_alpha)
     n_right = sum(1 for i in right_ids if doc[i].is_alpha)
-    if n_left < _MIN_CLAUSE_WORDS or n_right < _MIN_CLAUSE_WORDS:
+    # A short finite predicate with its own personal subject ("we left")
+    # can still be independent. Retain the reporting/aside checks above.
+    short_statement = (
+        n_right == 2
+        and subj.tag_ == "PRP"
+        and right.tag_ == "VBD"
+        and right.i == subj.i + 1
+        and right.dep_ == "ROOT"
+        and right.lower_ not in _MENTAL_VERBS
+    )
+    if n_left < _MIN_CLAUSE_WORDS or (n_right < _MIN_CLAUSE_WORDS and not short_statement):
         return False  # "Luncheon concluded, ...", "..., you know."
     for t in doc[min(left.i, right.i) : max(left.i, right.i)]:
         if t.text in (";", ":") or _is_dash(t.text):
@@ -3550,10 +3560,19 @@ def _metric_flatness_score_v3(doc: TextDoc) -> float:
     one-line paragraph is not read as a rhythm of its own. 1 minus the
     coefficient of variation of the densities ÷ 0.4. 0.5 under 3 such
     paragraphs."""
+    densities = paragraph_stress_densities(doc)
+    if len(densities) < _FLATNESS_MIN_PARAGRAPHS:
+        return 0.5
+    arr = np.array(densities, dtype=float)
+    cv = float(arr.std() / arr.mean()) if arr.mean() > 0 else 0.0
+    return float(np.clip(1.0 - cv / _FLATNESS_CV_SCALE, 0.0, 1.0))
+
+
+def paragraph_stress_densities(doc: TextDoc) -> list[float]:
     para_of = _paragraph_of_sentence(doc)
     sents = rhythm_sentences(doc)
     if para_of is None:
-        return 0.5
+        return []
     groups: list[list[int]] = []
     words = 0
     current: list[int] = []
@@ -3570,12 +3589,7 @@ def _metric_flatness_score_v3(doc: TextDoc) -> float:
             groups.append(current)
         else:
             groups[-1].extend(current)
-    densities = [sum(g) / len(g) for g in groups if g]
-    if len(densities) < _FLATNESS_MIN_PARAGRAPHS:
-        return 0.5
-    arr = np.array(densities, dtype=float)
-    cv = float(arr.std() / arr.mean()) if arr.mean() > 0 else 0.0
-    return float(np.clip(1.0 - cv / _FLATNESS_CV_SCALE, 0.0, 1.0))
+    return [sum(g) / len(g) for g in groups if g]
 
 
 # Long vowel sounds (fs3). A long vowel is one of the tense vowels and
@@ -3666,15 +3680,26 @@ def _vowel_sonority_ratio_v3(doc: TextDoc) -> float:
 # is a pause, and so is each comma, semicolon, colon, dash (em or en dash, "--" or a
 # spaced hyphen), ellipsis or bracket inside a sentence. A comma inside a number
 # (1,000) is not a pause.
-_PAUSE_V3 = re.compile(r"(?<!\d),|,(?!\d)|[;:\u2014\u2013\u2026()\[\]]|--|\s-\s|\.{3}")
+_PAUSE_KINDS = frozenset(
+    {"comma", "colon", "semicolon", "dash", "ellipsis", "parenthesis", "bracket"}
+)
 _BREATH_MIN_GROUPS = 5
 
 
 def breath_groups_v3(doc: TextDoc) -> list[int]:
     """fs3: words in each pause-to-pause stretch, in order."""
     out = []
+    from .text_rules import GAP
+    from .tier4 import prose_marks
+
     for sent in doc.sentences:
-        for piece in _PAUSE_V3.split(sent):
+        if GAP in sent:
+            continue  # no invented pause or group across an exclusion
+        start = 0
+        spans = [m.span() for m in prose_marks(sent) if m.lastgroup in _PAUSE_KINDS]
+        for a, b in [*spans, (len(sent), len(sent))]:
+            piece = sent[start:a]
+            start = b
             n = sum(1 for t in _tokenize(piece) if re.search(r"[A-Za-z]", t))
             if n:
                 out.append(n)

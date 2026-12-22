@@ -71,7 +71,6 @@ from .constants import (
     HEDGE_WORDS,
     MODAL_VERBS,
     PASSIVE_PATTERNS,
-    PERSONAL_PRONOUNS,
     RECENCY_DECAY,
     TIER_WEIGHTS,
     TRANSITION_PHRASES,
@@ -997,7 +996,7 @@ def _drop(m: Mapped, pattern: re.Pattern) -> Mapped:
     return _msub(m, pattern, lambda mt: ("", ()))
 
 
-def _apply_ops(m: Mapped, ops: list[tuple[int, int, str]]) -> Mapped:
+def _apply_ops(m: Mapped, ops: list[tuple[int, int, str]], *, synthetic: bool = False) -> Mapped:
     """``pdf_reflow.apply_ops`` on a mapped string: each replacement character
     maps to the first character it replaces (the line break it stands for)."""
     out: list[str] = []
@@ -1007,7 +1006,7 @@ def _apply_ops(m: Mapped, ops: list[tuple[int, int, str]]) -> Mapped:
         out.append(m.text[last:start])
         origin.extend(m.origin[last:start])
         out.append(repl)
-        origin.extend([m.origin[start] if start < end else -1] * len(repl))
+        origin.extend([m.origin[start] if start < end and not synthetic else -1] * len(repl))
         last = end
     out.append(m.text[last:])
     origin.extend(m.origin[last:])
@@ -1062,29 +1061,33 @@ def engine_view(text: str) -> EngineView | None:
     m = _drop(m, _matter.LONE_PAGE_MARK)  # a stored page marker is not measured
     if _ff.paragraph_breaks_enabled():  # a Word-style paste: line breaks as paragraphs
         m = _apply_ops(m, _para.paragraph_ops(m.text))
-    if not _pp._indent_is_paragraph_style(m.text):  # every paragraph indented: nothing stripped
-        m = _msub(m, _pp._INDENT_BLOCK, lambda mt: (" ", (-1,)))  # removed: no origin
+    if _ff.text_v3():
+        for edits in _pp.prose_edits_v3(m.text):
+            m = _apply_ops(m, edits, synthetic=True)
+    else:
+        if not _pp._indent_is_paragraph_style(m.text):  # every paragraph indented: nothing stripped
+            m = _msub(m, _pp._INDENT_BLOCK, lambda mt: (" ", (-1,)))  # removed: no origin
 
-    def _quote(match: re.Match):
-        if len(match.group(0).split()) > 40:
-            return " ", (-1,)
-        return match.group(0), m_q.origin[match.start() : match.end()]
+        def _quote(match: re.Match):
+            if len(match.group(0).split()) > 40:
+                return " ", (-1,)
+            return match.group(0), m_q.origin[match.start() : match.end()]
 
-    m_q = m
-    m = _msub(m_q, _pp._DOUBLE_QUOTE_BLOCK, _quote)
-    m = _drop(m, _pp._PAREN_CITATION)
-    m = _drop(m, _pp._SCRIPTURE_PAREN)
-    m = _drop(m, _pp._footnote_re())
+        m_q = m
+        m = _msub(m_q, _pp._DOUBLE_QUOTE_BLOCK, _quote)
+        m = _drop(m, _pp._PAREN_CITATION)
+        m = _drop(m, _pp._SCRIPTURE_PAREN)
+        m = _drop(m, _pp._footnote_re())
     m = _collapse(m, re.compile(r" {2,}"))
     m_p = m
     m = _msub(
         m_p, re.compile(r"\s+([.,;:!?])"), lambda mt: (mt.group(1), (m_p.origin[mt.start(1)],))
     )
     prose = _strip(m)
-    expected_prose, _ = _pp.preprocess(text)
+    expected_prose, citation_data = _pp.preprocess(text)
     if prose.text != expected_prose:
         return None
-    doc = TextDoc(expected_prose)
+    doc = TextDoc(expected_prose, quoted_frames=citation_data.quoted_frames)
     c = _collapse(prose, re.compile(r"\s+"))
     c = _collapse(c, re.compile(r"\n{3,}"))
     clean = _strip(c)
@@ -1226,13 +1229,17 @@ def _tokens(vocabulary, v2: Callable[[TextDoc], list[tuple[int, int]]] | None = 
 
 
 def _chars(*needles):
-    return lambda view: (
-        "prose",
-        sorted(s for n in needles for s in _str_count(view.prose.text, n)),
-    )
+    def locate(view):
+        if _ff.text_v3() and set(needles) <= {",", ";", ":"}:
+            return "prose", tier4.prose_mark_spans(view.prose.text, "".join(needles))
+        return "prose", sorted(s for n in needles for s in _str_count(view.prose.text, n))
+
+    return locate
 
 
 def _quote_marks(view: EngineView):
+    if _ff.text_v3():
+        return "prose", [(a, a + 1) for a, _ in tier4.quote_spans(view.prose.text)]
     spans = [mt.span() for mt in re.finditer(r'(?<!\w)"(?=\w)', view.prose.text)]
     return "prose", sorted(spans + _str_count(view.prose.text, "\u201c"))
 
@@ -1245,6 +1252,8 @@ def _contractions(view: EngineView):
 
 
 def _passive(view: EngineView):
+    if _ff.text_v3():
+        return "clean", tier1.passive_spans(view.doc)
     spans = [
         mt.span()
         for pattern in PASSIVE_PATTERNS
@@ -1280,7 +1289,7 @@ def _marker_share(n, doc):
 
 
 def _first_person_share(n, doc):
-    total = sum(1 for w in doc.lower_words if w in PERSONAL_PRONOUNS)
+    total = tier3._personal_pronoun_count(doc)
     return n / total if total else 0.0
 
 
@@ -1519,6 +1528,7 @@ LOCATABLE: dict[str, Locatable] = {
             _passive,
             _passive_share,
             tier1.passive_voice_ratio,
+            what_v3="sentence with a parsed passive auxiliary and verb",
         ),
         Locatable(
             "modal_verb_ratio",
@@ -1617,7 +1627,7 @@ LOCATABLE: dict[str, Locatable] = {
             "first_person_ratio",
             "first-person word (I, me, we, our, …)",
             "share of personal pronouns",
-            _tokens(FIRST_PERSON),
+            _v3_or(_tokens(FIRST_PERSON), lambda doc: tier3.pronoun_spans(doc, True)),
             _first_person_share,
             tier3.first_person_ratio,
         ),
@@ -1665,6 +1675,7 @@ LOCATABLE: dict[str, Locatable] = {
             _quote_marks,
             _per100,
             tier4.quote_rate,
+            what_v3="opening mark of a paired quotation in retained text",
         ),
         Locatable(
             "contraction_rate",
@@ -1933,8 +1944,7 @@ def read_paper(text: str, code: str) -> PaperReading | None:
         return None
     view = engine_view(text)
     if view is None:
-        prose, _ = _pp.preprocess(text)
-        return PaperReading(spec.value(TextDoc(prose)), None)
+        return PaperReading(spec.value(_unmapped_doc(text)), None)
     value = spec.value(view.doc)
     sentences = _original_sentences(view)
     if sentences is None:
@@ -2479,7 +2489,7 @@ def countable_overview(
     rows = []
     views = [engine_view(submission_text)] + [engine_view(t) for _, t in baselines]
     docs = [
-        v.doc if v is not None else TextDoc(_pp.preprocess(t)[0])
+        v.doc if v is not None else _unmapped_doc(t)
         for v, t in zip(views, [submission_text] + [t for _, t in baselines], strict=True)
     ]
     for code, spec in LOCATABLE.items():
@@ -2590,7 +2600,7 @@ def _light_raw(text: str) -> tuple[dict[str, float], frozenset[str]]:
     from .features.tier16 import extract_tier16
 
     prose, citation_data = _pp.preprocess(text)
-    doc = TextDoc(prose)
+    doc = TextDoc(prose, quoted_frames=citation_data.quoted_frames)
     raw: dict[str, float] = {}
     for extract in (
         tier1.extract_tier1,
@@ -2691,9 +2701,14 @@ VOCAB_MIN_WORDS = _nothing.VOCAB_MIN_WORDS  # vocabulary_introduction_rate: 0.5 
 BREAKDOWN_CLOSING = 3
 
 
+def _unmapped_doc(text: str) -> TextDoc:
+    prose, citation_data = _pp.preprocess(text)
+    return TextDoc(prose, quoted_frames=citation_data.quoted_frames)
+
+
 def _doc_of(text: str) -> TextDoc:
     view = engine_view(text)
-    return view.doc if view is not None else TextDoc(_pp.preprocess(text)[0])
+    return view.doc if view is not None else _unmapped_doc(text)
 
 
 def _arc_quarters(doc: TextDoc) -> list[float] | None:

@@ -38,6 +38,7 @@ score is byte-for-byte what it was before they existed
 ``QUOTE_STRIP_ENABLED`` (default off)
     On: double-quoted quotations of 8 words or more (``features/quotes.py``)
     are left out of the measured prose too, not only those over 40 words.
+    FS3 also removes attributed and set-off quotations regardless of length.
     Combines with the others: ``quote``, ``fs2+quote``, ``matter+quote``,
     ``para+quote``, ``fs3+matter+para+quote`` and so on.
 
