@@ -183,6 +183,10 @@ def test_the_script_repairs_a_broken_measurement(capsys):
 def test_the_script_repairs_it_on_postgres_too(postgres_available, monkeypatch, capsys):
     if not postgres_available:
         pytest.skip("no Postgres")
+    from original.db import postgres_session
+    from original.db.models.live import LiveBase
+
+    LiveBase.metadata.create_all(bind=postgres_session.get_engine())
     monkeypatch.setenv("REPO_BACKEND", "postgres")
     reset_repository()
     repo = get_repository()
