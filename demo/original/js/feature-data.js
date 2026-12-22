@@ -45,7 +45,7 @@
       ['mean_sentence_length','Typical sentence length','Average words per sentence: short and punchy, or long and winding.'],
       ['sentence_length_variance','Variation in sentence length','How much the writer\'s sentence lengths bounce around compared with staying even.'],
       ['function_word_ratio','Small everyday words (the, of)','Share of words that are small function words (the, of, and, to, in and the others on Original\'s list).'],
-      ['passive_voice_ratio','Use of passive voice','Passive-looking phrases per sentence, capped at 1: is, was, been or a similar word followed by an -ed or -en word ("was thrown"). A word pattern, so some matches (such as "is often") are not passives.'],
+      ['passive_voice_ratio','"Was" or "is" + -ed/-en words','Counts "was walked" and "was tired". Misses "was thrown" and "was sung". Not a full count of passive voice.'],
       ['modal_verb_ratio','Modal verbs (can, may, might, must, should, would)','Share of words that are modal verbs (can, may, might, must, should, would), counting could, shall, will and similar too.'],
       ['stop_word_ratio','Very common words (a, is, at)','Share of common connector words (a, is, at) that carry little meaning alone.'],
       ['avg_word_length','Average word length','How long the writer\'s words tend to be: "utilize" writes differently than "use."'],
@@ -62,7 +62,7 @@
       ['lexical_chain_density','Word overlap between sentences','How much neighbouring sentences share words: the average overlap of their content words (three letters or more, very common words left out). Exact repeats only, not related words.'],
       ['paragraph_topic_position','Content-heavy paragraph openings','Share of paragraphs whose first sentence has the highest share of content words in that paragraph (one-sentence paragraphs count). A stand-in for opening a paragraph with its main point.'],
       ['avg_paragraph_length','Average paragraph length','How many sentences are packed into a paragraph before a new one starts.'],
-      ['sentence_opener_variety','Variety in sentence starters','How evenly sentence openings spread across six kinds: a pronoun, a word such as although or because, a linking word such as however, the, a or an, a lower-case start, or anything else. Higher means a more even mix.'],
+      ['sentence_opener_variety','Mix of six sentence openings','Sorts openings into six groups. Many different openings fall in one "other" group, so a varied paper can score low.'],
       ['cohesion_device_ratio','Words tying the text together','Share of words that are pronouns, repeats of a content word of four letters or more, or linking words (each different linking word counted once), capped at 1.'],
       ['transition_density','Transition phrases (for example, in fact)','Transition words and phrases (for example, in fact, however, therefore) per 100 words, every use counted wherever it falls in a sentence.'],
     ]},
@@ -71,13 +71,13 @@
       ['epistemic_certainty_ratio','Certainty versus hedging','Of all the hedging and certainty words found (perhaps, may, seems against clearly, certainly, must), the share that are certainty words. 0.5 when neither kind appears.'],
       ['hedging_density','Use of hedging words','Hedging words and phrases from Original\'s list (perhaps, may, seems, somewhat, to some extent) per 100 words. The list includes everyday words such as about and often, so not every match softens a claim.'],
       ['assertion_density','Certainty words (clearly, obviously)','Certainty words and phrases from Original\'s list (clearly, certainly, undoubtedly, must, it is obvious) per 100 words.'],
-      ['source_integration_style','Quotes and cites sources','After a sentence that cites (a reference such as Romans 8:28, or a phrase such as according to or argues), how often the next sentence is the writer\'s own, with four or more longer content words and no citation. Without a citing sentence the extractor scores phrases such as in other words instead, so the pages say Not enough to compare.'],
+      ['source_integration_style','Own sentence after a source','How often a sentence that names a source is followed by the student\'s own sentence. It does not see references such as (Smith 2020).'],
       ['counter_argument_ratio','Sentences that concede or contrast','Share of sentences with a contrast or concession word in their first six words (however, but, although, granted, one might argue). It does not check whether an opposing view is stated or answered.'],
       ['claim_density','Claim words (therefore, this shows)','How often claim and conclusion phrases appear: therefore, this shows, I argue.'],
       ['question_ratio','Use of questions','How often a question is asked instead of just stating something.'],
       ['imperative_density','Direct commands (consider, note)','Sentences that begin with a verb from a fixed list (consider, note, remember, pray), per 100 words. Some list words (be, let, know) can open a sentence that is not a command.'],
       ['first_person_ratio','Share of I and we','Of all personal pronouns, the share that are first person (I, me, my, we, us, our).'],
-      ['appeal_to_authority_density','Appeals to authority','Phrases that point to a source or authority (according to, as noted by, argues, et al., cf.) per 100 words. Common verbs on the list, such as states and suggests, count whoever their subject is.'],
+      ['appeal_to_authority_density','Source phrases','Counts phrases such as "according to". It also counts "states" in "United States", and misses "argued" and "claimed".'],
       ['conclusion_strategy_score','How the conclusion is built','In the last fifth of the paper, how many of three kinds of closing phrase appear: a summing-up phrase (in conclusion, therefore), an implication phrase (this means, consequently) and an open-question phrase (further research, remains to be seen). 0, one third, two thirds or 1.'],
       ['theological_register_score','Theological vocabulary','How much specialised theological vocabulary appears.'],
     ]},
@@ -105,25 +105,25 @@
       blurb:'small habits: contractions, sentence openers, that or which, lists, abbreviations and citation formats', features:[
       ['contraction_rate','Use of contractions (don\'t, it\'s)','How often don\'t is written instead of do not.'],
       ['sentence_initial_conjunction_rate','Sentences opening with and/but','How often a sentence starts with And, But or So.'],
-      ['that_which_ratio','That vs. which usage','The preference between these two when introducing a clause.'],
-      ['citation_style_consistency','Mix of citation formats','How many different citation formats are mixed together, compared with one format each time.'],
+      ['that_which_ratio','"That" and "which" in some sentences','Misses "which" after a comma, its most common place.'],
+      ['citation_style_consistency','Citation wording in sentences','References in brackets are taken out first, so it cannot tell whether a paper mixes styles.'],
       ['list_marker_preference','List style (numbers, bullets)','Whether numbers, letters or bullets are used when listing.'],
       ['abbreviation_tendency','Abbreviation usage','For a fixed list of short forms used in theology and Bible study (NT, cf., e.g., Rom., ch.), the share written short rather than in full. 0.5 when neither form appears.'],
     ]},
     { key:'tier7', pill:'Tier 7', name:'Natural Unevenness', status:'active', c:'#4d6fc8',
       blurb:'how evenly words, repetitions and transitions spread through the writing', features:[
       ['burstiness','Mix of short and long sentences','How uneven sentence lengths are: the variance of words per sentence divided by the average sentence length. Higher means more spread between short and long sentences.'],
-      ['perplexity_proxy','Rarity of word choices','How rare the paper\'s words are on average in a general English word-frequency list; higher means rarer words. Each word is looked up on its own, not in context.'],
+      ['perplexity_proxy','Words outside the 200 most common','Every word outside that short list counts the same. "Dog" counts as rare as "lemur".'],
       ['repetition_gap_entropy','Spacing of repeated words','How varied the distances are between repeats of the same word (four letters or more, small function words left out); higher means the gaps come in more different sizes.'],
       ['transition_predictability','Word overlap between paragraphs','How much each paragraph\'s vocabulary repeats the paragraph before it.'],
-      ['vocabulary_introduction_rate','How early new words appear','How quickly new words are introduced compared with recycling the same ones.'],
-      ['filler_hedge_cluster_rate','Bunching of hedge words','Whether hedging words (perhaps, may, seems) bunch together or spread out, from how uneven the gaps between them are. Higher means more bunched; 0 with fewer than three.'],
+      ['vocabulary_introduction_rate','Reuse of the same words','Higher means the paper reuses words. Lower means new words keep coming.'],
+      ['filler_hedge_cluster_rate','Uneven gaps between hedge words','How uneven the gaps are between words such as perhaps and may. It cannot tell if they all sit in one place.'],
     ]},
     { key:'tier8', pill:'Tier 8', name:'Prosodic Rhythm', status:'active', c:'#7aab2a',
       blurb:'a rough syllable-stress rhythm estimated from spelling, and the spans between pauses', features:[
       ['stress_entropy_unigram','Balance of stressed syllables','How evenly syllables split between stressed and unstressed under a rough spelling rule (each vowel group is a syllable; longer words are stressed on the second-to-last). Higher means a more even split.'],
       ['stress_entropy_bigram','Variety in syllable rhythm','The same rough stress rule over pairs of neighbouring syllables; higher means the four possible pairs occur in more even amounts.'],
-      ['clausulae_consistency','Ending sentences on a short word','How consistently sentences end on the same kind of syllable, stressed or not, under the same rough stress rule. In practice it tracks how consistently sentences end on a one-syllable word.'],
+      ['clausulae_consistency','Sentence endings that match','How alike sentence endings are: all short words or all longer words both score high.'],
       ['breath_group_variance','Variation in syllables per sentence','How much the number of syllables in a sentence varies through the paper.'],
     ]},
     { key:'tier9', pill:'Tier 9', name:'Cognitive Sequencing', status:'active', c:'#a06a3a',
@@ -133,7 +133,7 @@
     ]},
     { key:'tier10', pill:'Tier 10', name:'Semantic Gravity', status:'active', c:'#4a9b9b',
       blurb:'how widely the sentences spread in meaning, and how close they sit to past papers', features:[
-      ['semantic_field_dispersion','Spread of ideas across sentences','How much the distance in content between pairs of sentences varies, from a numerical summary of each sentence; higher means some pairs are much closer than others.'],
+      ['semantic_field_dispersion','Uneven word sharing between sentences','Whether some pairs of sentences share far more words than others. It does not measure ideas.'],
       ['semantic_centroid_proximity','Closeness to usual topics','How close this paper\'s sentences sit in content to the nearest past paper\'s average, from a numerical summary of each sentence; higher means closer.'],
     ]},
     { key:'tier11', pill:'Tier 11', name:'Error Ecology', status:'active', c:'#c85a5a',
@@ -144,27 +144,27 @@
     ]},
     { key:'tier12', pill:'Tier 12', name:'Tension Arc', status:'active', c:'#c8802a',
       blurb:'how much tension each paragraph raises and leaves open, start to finish', features:[
-      ['catastrophe_index','Loose ends across paragraphs','Built from a rough tension reading for each sentence (unfinished clauses, questions and contrast words, shifts in content). For each paragraph Original notes how often a tension peak is followed by a drop; higher means fewer drops overall and more difference between paragraphs.'],
+      ['catastrophe_index','Loose ends (not working)','This number is almost always zero. Please ignore it.'],
     ]},
     { key:'tier13', pill:'Tier 13', name:'Prosodic Depth', status:'active', c:'#5aab7a',
       blurb:'sentence endings, pauses and syllable patterns estimated from spelling, and whether sentences shorten toward the end', features:[
-      ['clausula_type_consistency','Same rhythm at sentence ends','How consistently sentences close on the same rhythm pattern, read from their last syllables under the rough stress rule; higher means more alike.'],
+      ['clausula_type_consistency','Repeated sentence-ending pattern (rough)','A rough guess from spelling. It often gets the beat wrong.'],
       ['breath_group_regularity','Even spacing between pauses','How even the stretches of words are between commas, semicolons, colons, dashes and ellipses (full stops do not end a stretch); higher means more even.'],
       ['vowel_sonority_ratio','Share of long vowel sounds','Share of vowel groups spelled as common long-vowel pairs (ee, ea, oo, ou, ai and similar). It goes by spelling, not sound.'],
       ['arc_resolution_score','Shorter sentences toward the end','Whether sentences in the last quarter run shorter than those earlier in the paper.'],
       ['metric_flatness_score','Rhythm evenness across paragraphs','How alike paragraphs are in their share of words with two or more syllables (counted roughly by vowel groups); higher means more alike.'],
-      ['clausula_shape_preference','Light or heavy sentence endings','The usual sentence ending, from light (0) to heavy classical endings (1), read from the last syllables under the rough stress rule.'],
+      ['clausula_shape_preference','Sentence-ending weight (rough)','A rough guess from spelling. It often gets the beat wrong.'],
     ]},
     { key:'tier14', pill:'Tier 14', name:'Error Topology', status:'active', c:'#c8955a',
-      blurb:'where possible slips fall (comma splices, likely missing articles), not just how many', features:[
-      ['error_topology_consistency','Where comma splices fall','Where likely comma splices fall in their paragraphs (early, middle or late); higher means they cluster in one position within this paper. 0.5 with fewer than two, and splices are found by a word pattern, not a grammar check.'],
-      ['article_omission_rate','Likely missing a, an, the','A rough count of singular nouns after a preposition with no a, an, the or similar word before them, per 100 words. Many are correct English (by faith, in practice), so this is not a count of mistakes.'],
+      blurb:'where some patterns fall (a comma before it or he, nouns without a, an, the), not just how many', features:[
+      ['error_topology_consistency','Where "comma + it/he/this" falls','Uses the comma pattern below, which mostly finds correct sentences.'],
+      ['article_omission_rate','Nouns without a, an, the','Counts nouns after words like "in" with no a, an or the. "In his house" is counted too. Not a mistake count.'],
       ['pronoun_ambiguity_rate','Pronouns after noun-heavy sentences','Of the sentences with he, she, it, they or their forms, the share whose two sentences before hold four or more noun-like words. It goes up with longer sentences; it is not a check of what each pronoun refers to, and not a mistake count.'],
-      ['comma_splice_rate','Comma splice frequency','Likely comma splices per 100 sentences: a comma followed by a word such as he, it, this or the, with a common verb on both sides. A word pattern, not a grammar check.'],
+      ['comma_splice_rate','Comma followed by it, he, this or the','Most sentences it finds are correct. Not a mistake count.'],
     ]},
     { key:'tier15', pill:'Tier 15', name:'Lexical Architecture', status:'active', c:'#8a7ad0',
       blurb:'word endings and patterns: Latin endings, abstract nouns, and-chains, mirrored phrases, related main words', features:[
-      ['semantic_field_concentration','How related the main nouns are','How related in meaning the 20 most frequent longer words are (four letters or more, nouns or not), from a table of word meanings; without that table, the share that start with the same four letters.'],
+      ['semantic_field_concentration','Main words that start alike','Counts main words that share their first four letters. It does not measure meaning.'],
       ['polysyndeton_ratio','And-chains vs. comma lists','Whether items are strung with repeated "and"s instead of commas.'],
       ['chiasmus_rate','Mirrored sentence patterns (A-B-B-A)','How often the last three word classes (noun, verb, adjective and so on) of one sentence appear in reverse order at the start of the next, per 100 sentence pairs. It compares grammar labels only, not words or meaning.'],
       ['latinate_ratio','Words with Latin endings (-ous, -ive)','Share of content words with Latin- or French-style endings (-tion, -ment, -ity, -ous, -ive, -ate and similar). It goes by the ending, not the word\'s history.'],
@@ -177,7 +177,7 @@
       ['source_loyalty_index','Returning to the same authors','Share of parenthetical citations, such as (Calvin 1559), that name an author already cited. 0.5 with fewer than three.'],
       ['block_quote_rate','Use of block quotes','Words inside long quotations (more than 40 words in quotation marks, or an indented block) per 1,000 words of the writer\'s own prose.'],
       ['citation_density_cv','Bunching of citations','Whether citations spread evenly or clump in certain paragraphs.'],
-      ['ibid_usage_rate','Use of ibid. and op. cit.','How often ibid. or op. cit. shorthand is used.'],
+      ['ibid_usage_rate','Ibid. in the main text','Counts "ibid." in sentences only. Notes at the end are not read.'],
       ['citation_position_pref','Where citations sit in sentences','Whether citations are placed at the start, middle or end of a sentence.'],
       ['paraphrase_density','Paraphrases credited to sources','Attribution phrases (according to, as Calvin noted, following Barth) per 100 words of the writer\'s own prose. It counts the phrases, whether or not a quotation follows.'],
     ]},
@@ -205,7 +205,7 @@
   const flat = [], byCode = Object.create(null);
   TIERS.forEach(tier => {
     tier.features = tier.features.map(([code, name, desc]) => {
-      const phrase = name.charAt(0).toLowerCase() + name.slice(1);
+      const phrase = name.replace(/[A-Za-z]/, c => c.toLowerCase()); // a name may open with a quotation mark
       const obj = { code, name, phrase, desc, tier: tier.key, tierName: tier.name, c: tier.c };
       flat.push(obj); byCode[code] = obj;
       return obj;

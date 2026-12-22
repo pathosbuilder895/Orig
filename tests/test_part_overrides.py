@@ -571,11 +571,13 @@ def _snapshot(sample) -> tuple:
     )
 
 
-def test_a_past_papers_choice_is_its_own(live_client, store_reset, switches):
+def test_a_past_papers_choice_is_its_own(live_client, store_reset, switches, monkeypatch):
     """Finding 3's witness: a submission whose words equal a past paper's does
     not pick up that paper's stored choice. The paper's choice is measured
     beside its rules' splitter measurement; neither its v1 vector nor its
     extra_vectors change."""
+    # The new paper repeats a past paper's text; not what this test is about.
+    monkeypatch.setattr("original.on_file.SAME_PAPER", 1.01)
     sid = "parts_school_ben"
     _seed(sid, [MLA, *BASELINES[1:]])
     score = lambda: live_client.post(  # noqa: E731

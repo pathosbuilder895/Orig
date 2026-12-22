@@ -695,7 +695,7 @@
     var byF = function (a, b) { return F(b.code) - F(a.code) || (a.rank || 0) - (b.rank || 0); };
     return {
       alike: pool.filter(function (f) { return position(f) === 'within'; }).sort(byF).slice(0, k),
-      different: pool.filter(function (f) { return position(f) !== 'within'; }).sort(byF).slice(0, k),
+      different: pool.filter(function (f) { return position(f) !== 'within' && f.used_in_score !== false; }).sort(byF).slice(0, k),
       ordered: true,
     };
   }
@@ -742,7 +742,7 @@
   var PHRASES = {
     mean_sentence_length: ['writes longer sentences', 'writes shorter sentences'],
     sentence_length_variance: ['varies its sentence lengths more', 'varies its sentence lengths less'],
-    passive_voice_ratio: ['has more passive sentences', 'has fewer passive sentences', 'has no passive sentences'],
+    passive_voice_ratio: ['uses more phrases such as "was walked"', 'uses fewer phrases such as "was walked"', 'uses no phrases such as "was walked"'],
     modal_verb_ratio: ['uses more modal verbs (' + MODALS + ')', 'uses fewer modal verbs (' + MODALS + ')', 'uses no modal verbs (' + MODALS + ')'],
     discourse_marker_density: ['uses more linking words', 'uses fewer linking words', 'uses no linking words'],
     additive_ratio: ['gives more of its linking words to adding ideas', 'gives fewer of its linking words to adding ideas', 'uses no linking words that add ideas'],
@@ -920,7 +920,21 @@
     return src.filter(Boolean).join(SEP);
   }
 
+  // What the teacher should know beside the reading (preliminary.notices: the
+  // paper is already on file, two past papers are copies, the paper was cut
+  // short), as one block of escaped HTML; '' when there is nothing to say.
+  function noticesHtml(pre) {
+    var list = pre && typeof pre === 'object' && Array.isArray(pre.notices) ? pre.notices : [];
+    var esc = function (t) { return String(t).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };
+    var items = list.filter(function (n) { return n && typeof n === 'object' && clean(n.text, ''); });
+    if (!items.length) return '';
+    return '<div class="notices" id="notices">' + items.map(function (n) {
+      return '<p data-code="' + esc(n.code) + '">' + esc(n.text) + '</p>';
+    }).join('') + '</div>';
+  }
+
   var API = {
+    noticesHtml: noticesHtml,
     BANNED: BANNED, isClean: isClean, clean: clean, fmt: fmt, signed: signed, plural: plural,
     paperName: paperName, isActive: isActive, isNotCompared: isNotCompared, NOT_COMPARED_WORDS: NOT_COMPARED_WORDS, isConstant: isConstant, isListed: isListed, numbersOf: numbersOf, position: position,
     positionSentence: positionSentence, oneLine: oneLine, noteFor: noteFor, noticeFor: noticeFor,

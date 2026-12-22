@@ -27,6 +27,15 @@ app = run.load_legacy_demo_app()
 client = TestClient(app)
 
 
+@pytest.fixture(autouse=True)
+def _papers_share_their_text(monkeypatch):
+    """The papers here are made from the same sentences. A past paper that is a
+    copy of the new one is left out since 2026-12-22 (tested in
+    test_teacher_reading_checks.py); these tests are about something else, so
+    no paper counts as a copy."""
+    monkeypatch.setattr("original.on_file.SAME_PAPER", 1.01)
+
+
 @pytest.fixture()
 def detector_reset():
     from original.ai_likelihood import reset_for_tests

@@ -22,6 +22,7 @@ from ..schemas import (
     VoiceView,
 )
 from ._shared import _repo, _require_student_session
+from .language_guard import require_language_model
 from .students_scoring import _throttle_score, score_submission
 
 router = APIRouter()
@@ -125,6 +126,8 @@ def my_work(request: Request, body: VoiceSubmitRequest):
     # Same scoring budget as /students/{id}/score (T-19). Checked here, outside
     # the try below, because that block reports every HTTPException as "no
     # writing on file", which would hide a 429.
+    # The language guard too: a paused Original is not "no writing on file".
+    require_language_model()
     _throttle_score(request)
 
     try:
@@ -140,7 +143,10 @@ def my_work(request: Request, body: VoiceSubmitRequest):
                 submission_id=f"{sid}_work_{uuid.uuid4().hex[:12]}",
             ),
         )
-    except HTTPException:
+    except HTTPException as exc:
+        if isinstance(exc.detail, dict) and exc.detail.get("code") == "already_on_file":
+            # The piece is on file itself, and too little other writing is.
+            return VoiceSubmitResult(**voice_mod.project_inconclusive_result())
         # No student record, or no writing on file yet: nothing to compare with.
         return VoiceSubmitResult(**voice_mod.project_no_baseline_result())
 

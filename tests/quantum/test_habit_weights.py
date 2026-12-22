@@ -155,8 +155,8 @@ def test_route_shadow_logs_and_keeps_reference_from_students(live_client, store_
     assert any("habit_weights mode=shadow" in m for m in caplog.messages)
     stu = live_client.post("/students/demo/score", json={"text": papers[3], "submission_id": "h2"},
                            headers={"x-demo-role": "student"})
-    assert stu.status_code == 200, stu.text[:300]
-    assert "habit_reference" not in stu.json()
+    # Since 2026-12-22 a student session gets no comparison at all.
+    assert stu.status_code == 403 and set(stu.json()) == {"detail"}
 
 
 @pytest.mark.parametrize("breakage", ["negative", "text", "list", "group"])

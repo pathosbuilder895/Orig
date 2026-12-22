@@ -176,7 +176,9 @@ def test_runner_extracts_nested_fields_and_records_drift_holds():
     assert [r["drift_gate_held"] for r in accrete_rows] == [False]
 
 
-def test_runner_uses_live_api(live_client, store_reset):
+def test_runner_uses_live_api(live_client, store_reset, monkeypatch):
+    # The new paper repeats a past paper's text; not what this test is about.
+    monkeypatch.setattr("original.on_file.SAME_PAPER", 1.01)
     events = generate(7, cohort_sizes=(4,), weeks=3, scenarios=("HONEST",))
     # The real feature pipeline needs submission-sized prose, and a different
     # paper each time: a near copy of one on file is refused (R1).

@@ -275,6 +275,7 @@
   /* --hm-col: one habit's column. 12px with a mouse; on a phone or touch screen each is 44px wide,
      a comfortable tap, and the strip scrolls sideways inside the card (the hint says so). */
   .hm-wrap{--hm-col:12px;overflow-x:auto;padding:1.4rem 1.2rem .6rem;}
+  .hm-rough{margin:0 0 .6rem;font-size:.88rem;color:var(--dim);}
   .hm-hint{display:none;margin:0 0 .6rem;font-size:.82rem;font-style:italic;color:var(--dim);}
   @media (max-width:760px),(pointer:coarse){
     .hm-wrap{--hm-col:44px;overscroll-behavior-x:contain;}
@@ -445,6 +446,9 @@
   .plain-read .hab{background:none;border:none;padding:0;font:inherit;font-weight:600;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px;min-height:0;}
   .ct-list{margin:.55rem 0 0;padding-left:1.1rem;}
   .ct-list li{margin:.35rem 0;}
+  .notices{margin:0 0 .7rem;padding:.6rem .8rem;border-left:3px solid var(--gold,#c9a028);}
+  .notices p{margin:.25rem 0;}
+  .an-read{margin:.35rem 0 0;padding-left:1.1rem;font-size:.86rem;}
   .ct-list .ct-help{display:block;color:var(--cream);}
   .plain-read .hab:hover,.plain-read .hab:focus-visible{text-decoration-style:solid;outline:none;}
   .ess-sure{margin-top:.7rem;font-size:.9rem;color:var(--dim);}
@@ -642,6 +646,7 @@
             <label class="an-file">or open a .docx, .pdf or .txt file<input id="an-file" type="file" accept=".docx,.pdf,.txt,text/plain,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" /></label>
             <span class="an-words" id="an-words"></span>
           </div>
+          <ul class="an-read" id="an-read" hidden></ul>
           <label class="an-lbl" for="an-made">How was this paper made?</label>
           <select class="an-field" id="an-made">
             <option value="typed">Typed by the student</option>
@@ -775,9 +780,10 @@
 
         <!-- Habit by habit: the state vector, one habit's numbers side by side, and the detail window -->
         <details class="deep" id="deep-habits">
-          <summary><b>Habit by habit</b><span id="hm-sub">97 measured writing habits</span></summary>
+          <summary><b>Habit by habit</b><span id="hm-sub">90 writing habits compared, 7 more shown for information</span></summary>
           <div class="deep-body">
             <div class="card hm-wrap">
+              <p class="hm-rough">Some habits are rough counts. Read the sentences beside them before you draw any conclusion.</p>
               <p class="hm-hint">Swipe sideways along the strip for every habit; tap one to open it.</p>
               <div class="hm-grid" id="heatmap"></div>
               <div class="hm-band" id="heatmap-band"></div>
@@ -787,7 +793,7 @@
                 <span class="k"><i style="background:#c9a028"></i>Tick = this paper</span>
                 <span class="k"><i style="background:#c0392b"></i>below ↓</span>
                 <span class="k"><i style="background:#2a6b45"></i>above ↑</span>
-                <span class="k">red and green ticks: the habits furthest from their usual range</span>
+                <span class="k">red and green ticks: the habits that moved the reading most</span>
               </div>
             </div>
             <div class="card fd-card" id="feat-detail" style="margin-top:.9rem;">
@@ -814,7 +820,7 @@
                 </div>
                 <div class="fpq-readout" id="readout" hidden>
                   <span class="nm" id="ro-name"></span>
-                  <span class="rw" id="ro-habits">HABITS MEASURED · 97</span>
+                  <span class="rw" id="ro-habits">HABITS COMPARED · 90</span>
                   <details class="rw" id="ro-pur" hidden>
                     <summary>PURITY Tr(ρ²) · <span id="ro-pur-v"></span></summary>
                     <div class="ro-pur-body">
@@ -835,7 +841,8 @@
           <summary><b>How the number is made</b><span>the comparison, in its own terms</span></summary>
           <div class="deep-body">
             <div class="card mnote">
-              <p>Each of the 97 measured habits is compared with the range this student shows across their counted samples. The deviation summarises how far the paper sits from those ranges, taken together: <strong>tanh(rms z / k)</strong>. The distance in the reading above is that same deviation on a 0 to 100 scale: a distance, not a probability.</p>
+              <p id="math-habits">Original looks at 90 habits. The ones that gave the same number in every past paper are left out of the distance, because they cannot show a change.</p>
+              <p>The deviation summarises how far the paper sits from this student’s usual writing on the habits it used, taken together: <strong>tanh(rms z / k)</strong>. The distance in the reading above is that same deviation on a 0 to 100 scale: a distance, not a probability.</p>
               <p>The density matrix <strong>ρ = Σᵢ wᵢ |φᵢ⟩⟨φᵢ|</strong> summarises the same counted samples. It does not produce the deviation number. The pattern above is decorative, not drawn from ρ: it is the same pattern for every student.</p>
               <p>With few counted samples the ranges are wide and uncertain, so an honest paper on a new topic can still drift. Read the habit-by-habit numbers before the overall reading.</p>
             </div>
@@ -1058,7 +1065,7 @@
     });
   }
 
-  // State vector heatmap (all 97 measured habits, grouped by tier):
+  // State vector heatmap (all 97 measured, 90 of them compared, grouped by tier):
   // bar = baseline value, tick = this paper's value.
   function makeHeatmap(){
     const heatmap=$('heatmap'), labels=$('heatmap-labels'), band=$('heatmap-band');
@@ -1918,7 +1925,6 @@
     if(!S.id){ ro.hidden=true; return; }
     ro.hidden=false;
     $('ro-name').textContent=who();
-    $('ro-habits').textContent='HABITS MEASURED · '+N_HABITS;
     const bc=S.result&&S.result.baseline_confidence;
     const pur=bc?num(bc.purity):(S.student?num(S.student.purity):null);
     $('ro-pur').hidden=pur==null||!hasBaseline();
@@ -1944,7 +1950,7 @@
     const rel={};
     if(grouped) grouped.forEach(x=>{ rel[x.code]=Array.isArray(x.related)?x.related.length:0; });
     const list=grouped?grouped.map(x=>OF.byCode[x.code]):[...S.D.keys()].map(c=>OF.byCode[c]);
-    if(!list.length) return 'None of the habits measured in this paper sits outside '+esc(poss())+' usual range by Original\u2019s measure.';
+    if(!list.length) return 'No single habit stands out in this paper.';
     const named=list.map(f=>{
       const cls=FAMILY_CLS[TIER_BY_KEY.get(f.tier).group]||FAMILY_CLS.Surface, b=baseOf(f), s=subOf(f);
       const way=b!=null&&s!=null?(s<b?'lower':'higher'):'', r=rel[f.code]||0;
@@ -1954,7 +1960,7 @@
       return '<button type="button" class="hab '+cls+'" data-code="'+esc(f.code)+'">'+esc(f.phrase)+'</button>'+(way||more?' ('+[way,more?'and '+more:''].filter(Boolean).join(', ')+')':'');
     });
     const joined=named.length>1?named.slice(0,-1).join(', ')+' and '+named[named.length-1]:named[0];
-    return (list.length>1?'The habits furthest from ':'The habit furthest from ')+esc(poss())+' usual range in this paper '+(list.length>1?'are ':'is ')+joined+'.';
+    return (list.length>1?'These habits moved the reading most: ':'This habit moved the reading most: ')+joined+'. A habit is left out when all of the student\u2019s past papers gave the same number for it.';
   }
 
   // When the roster gave no verdict (past its 60-student cap, a failed
@@ -2013,14 +2019,14 @@
       // A thin baseline: the answer is that there is no answer yet. The habits
       // still show, but no band words do.
       setAnswer(INCONCLUSIVE_ANSWER,'inc',who());
-      pr.innerHTML=furthestLine()+thinResultLine()+cantTellList(readingOf().cantTell);
+      pr.innerHTML=EV.noticesHtml(S.result.preliminary)+furthestLine()+thinResultLine()+cantTellList(readingOf().cantTell);
     } else {
       const lk=look(), rd=readingOf();
       setAnswer(lk.words,lk.cls,who());
       sub.textContent=(rd.verdict==='different'?Live.BAND_INNOCENT_CLAUSE+' ':'')+'A reading, not a conclusion.';
       sub.hidden=false;
       // Can't tell: each reason with what would help; otherwise the one reason.
-      pr.innerHTML=(rd.verdict==='inconclusive'&&rd.cantTell.length?'':(rd.reason?'<span class="ess-why">'+esc(rd.reason)+'</span> ':''))+furthestLine()+(rd.verdict==='inconclusive'?cantTellList(rd.cantTell):'');
+      pr.innerHTML=EV.noticesHtml(S.result.preliminary)+(rd.verdict==='inconclusive'&&rd.cantTell.length?'':(rd.reason?'<span class="ess-why">'+esc(rd.reason)+'</span> ':''))+furthestLine()+(rd.verdict==='inconclusive'?cantTellList(rd.cantTell):'');
     }
     bindHabitLinks(pr);
     // A baseline of the student's own uploads only can be "Ready" by count; say what it rests on.
@@ -2037,6 +2043,7 @@
   // here is computed in the browser.
   function renderNumbers(){
     const nums=$('ess-nums'); nums.innerHTML=''; nums.hidden=true;
+    renderMath();
     const pre=S.result&&S.result.preliminary;
     if(!S.result||!readyNow()||!pre||typeof pre!=='object') return;
     const rows=[];
@@ -2048,11 +2055,30 @@
     // baseline of this many papers is. Without the marker, the line as before.
     const iv=pre.range_rule==='interval';
     if(out!=null&&cmp!=null) rows.push(iv?'<div>Outside their usual range ('+esc(EV.INTERVAL_WORDS)+') on <b>'+Math.round(out)+'</b> of '+Math.round(cmp)+' habits compared.</div>'
-      :'<div>Outside the range of their past papers on <b>'+Math.round(out)+'</b> of '+Math.round(cmp)+' habits compared.</div>');
+      :'<div>Outside the range of their past papers on <b>'+Math.round(out)+'</b> of '+Math.round(cmp)+' habits.'+chanceWords(cmp)+'</div>');
     const tb=iv&&pre.thin_baseline&&typeof pre.thin_baseline==='object'?pre.thin_baseline:null;
     if(tb&&typeof tb.note==='string') rows.push('<div class="ess-thin'+(tb.thin?' thin':'')+'" role="note">'+esc(EV.clean(tb.note,''))+'</div>');
     rows.push('<div class="ess-rate">'+rateSentence(pre.band_rate)+'</div>');
     nums.innerHTML=rows.join(''); nums.hidden=false;
+  }
+  // With n past papers a student's own new paper falls outside their lowest to
+  // highest on about 2 in n+1 habits by chance (original/evidence.py chance_outside_share).
+  function chanceWords(cmp){
+    const n=countedPast();
+    if(!n||cmp==null) return '';
+    const share=n===3?'about half':'about '+Math.round(cmp*2/(n+1));
+    return ' With '+plural(n,'past paper')+', '+share+' fall outside by chance, even in the student\u2019s own work.';
+  }
+  // How many past papers the ranges come from: the vectors of this score's own reply.
+  function countedPast(){
+    const ev=evidenceNow(), f=ev&&ev.all_features.find(x=>x&&x.engine_scale&&Array.isArray(x.engine_scale.past_papers));
+    return f?f.engine_scale.past_papers.length:null;
+  }
+  function renderMath(){
+    const pre=S.result&&S.result.preliminary, used=pre&&typeof pre==='object'?num(pre.habits_used):null;
+    $('math-habits').textContent='Original looks at 90 habits. '+(used!=null
+      ?'For this paper, '+Math.round(used)+' of them went into the distance. The others gave the same number in every past paper, so they cannot show a change.'
+      :'The ones that gave the same number in every past paper are left out of the distance, because they cannot show a change.');
   }
   function rateSentence(br){
     if(!br||typeof br!=='object'||num(br.rate)==null||num(br.n)==null||typeof br.date!=='string') return esc(Live.BAND_RATE_NOT_MEASURED);
@@ -2384,7 +2410,7 @@
   // until the teacher presses Analyse.
   function sealedPaperText(sub){ const raw=sub&&Array.isArray(sub.answers)?sub.answers:[]; if(raw.length) return raw.map(a=>String(a||'').trim()).filter(Boolean).join('\n\n'); return String((sub&&sub.text)||'').trim(); }
   function sealedFail(text){
-    $('an-text').value=''; $('an-assign').value=''; $('an-made').value='typed'; syncMade(); S.fromSub=''; S.fromText='';
+    $('an-text').value=''; $('an-assign').value=''; showReadReport(null); $('an-made').value='typed'; syncMade(); S.fromSub=''; S.fromText='';
     updateWords(); msg(text,true);
   }
   async function loadSealed(){
@@ -2566,6 +2592,9 @@
       return;
     }
     const detail=d&&typeof d.detail==='string'?d.detail:'';
+    // Too few papers to compare with (already_on_file, insufficient_baseline): the server says it in words.
+    const said=res.status===422&&d&&d.detail&&typeof d.detail==='object'?EV.clean(d.detail.message,''):'';
+    if(said){ msg(said,true); return; }
     if(res.status===404||(res.status===422&&/baseline/i.test(detail))){ notEnough(); return; }
     if(res.status===401) msg('Your sign-in has ended. Sign in again, then analyse the paper.',true);
     else if(res.status===403) msg('You do not have access to this student’s writing.',true);
@@ -2794,9 +2823,16 @@
     return true;
   }
 
-  // .docx and .pdf are read by the server (it extracts the text and stores
-  // nothing); .txt is read in the browser. Same 10 MB cap as the server's body limit.
-  const FILE_LIMIT=10*1024*1024, TXT_LIMIT=1048576;
+  // Every file is read by the server (it extracts the text and stores nothing),
+  // so an old .txt file's quotation marks and accents are read the same way
+  // everywhere. Same 10 MB cap as the server's body limit.
+  const FILE_LIMIT=10*1024*1024;
+  // What the server could not read in the opened file (read_report.notes), one
+  // plain sentence each, kept until another paper is in the box.
+  function showReadReport(report){
+    const notes=report&&Array.isArray(report.notes)?report.notes.filter(t=>typeof t==='string'&&t.trim()):[];
+    const box=$('an-read'); box.innerHTML=notes.map(t=>'<li>'+esc(t)+'</li>').join(''); box.hidden=!notes.length;
+  }
   // Bumped by every newer way the paper box can change, so a late server reply never overwrites it.
   let openSeq=0, reading=0;
   // The opened file's name becomes the assignment unless the teacher typed one:
@@ -2807,11 +2843,11 @@
     const base=String(f&&f.name||'').replace(/\.[^.]*$/,'').slice(0,200);
     if(base){ $('an-assign').value=base; S.autoAssign=base; }
   }
-  async function openDocument(f,ext){
+  async function openDocument(f){
     const my=++openSeq;
     if(!S.id){ msg('Choose a student first, then open the file.',true); return; }
-    msg('Reading '+f.name+'...');
-    const fd=new FormData(); fd.append('file',f);
+    msg('Reading '+f.name+'...'); showReadReport(null);
+    const fd=new FormData(); fd.append('file',f,/\.(txt|docx|pdf)$/i.test(f.name)?f.name:f.name+'.txt');
     reading++; $('an-go').disabled=true;
     let res;
     try{ res=await Live.api('/students/'+encodeURIComponent(S.id)+'/upload',{method:'POST',body:fd}); }
@@ -2819,6 +2855,7 @@
     if(my!==openSeq) return;
     if(res.status===0){ msg('Original could not be reached. Check your connection and try again.',true); return; }
     if(res.status===413){ msg('That file is too large to analyse here (the limit is 10 MB).',true); return; }
+    if(res.status===422&&res.data&&/not (?:plain )?text/i.test(String(res.data.detail||''))){ msg(EV.clean(res.data.detail,'That file could not be read. Try pasting the text instead.'),true); return; }
     if(res.status===422&&res.data&&/could not be read/i.test(String(res.data.detail||''))){ msg('That file could not be read. Try pasting the text instead.',true); return; }
     if(res.status===422){ msg('Original reads .docx, .pdf and .txt files. For anything else, copy the text and paste it in.',true); return; }
     if(!res.ok||!res.data||typeof res.data.text!=='string'){ msg('That file could not be read. Try pasting the text instead.',true); return; }
@@ -2826,7 +2863,9 @@
     if(!text.trim()){ msg('This file has no text Original can read. If it is a scan, paste the text instead.',true); return; }
     $('an-text').value=text; updateWords();
     nameFromFile(f);
-    msg('Read '+plural(res.data.word_count>=0?res.data.word_count:countWords(text),'word')+' from '+f.name+'.');
+    const rr=res.data.read_report, read=res.data.word_count>=0?res.data.word_count:countWords(text), all=rr?num(rr.words_in_file):null;
+    msg(all!=null&&all>read?'Original read '+read+' of about '+plural(all,'word')+' in '+f.name+'.':'Read '+plural(read,'word')+' from '+f.name+'.');
+    showReadReport(rr);
   }
 
   function start(){
@@ -2847,16 +2886,8 @@
       if(!f) return;
       const m=/\.([a-z0-9]+)$/i.exec(f.name), ext=m?m[1].toLowerCase():'';
       if(ext!=='txt'&&ext!=='docx'&&ext!=='pdf'&&f.type!=='text/plain'){ msg('Original reads .docx, .pdf and .txt files. For anything else, copy the text and paste it in.',true); return; }
-      if(ext==='docx'||ext==='pdf'){
-        if(f.size>FILE_LIMIT){ msg('That file is too large to analyse here (the limit is 10 MB).',true); return; }
-        openDocument(f,ext); return;
-      }
-      if(f.size>TXT_LIMIT){ msg('That file is too large to analyse here.',true); return; }
-      const my=++openSeq;
-      const rd=new FileReader();
-      rd.onload=()=>{ if(my!==openSeq) return; $('an-text').value=String(rd.result||''); updateWords(); nameFromFile(f); msg(''); };
-      rd.onerror=()=>msg('That file could not be read.',true);
-      rd.readAsText(f);
+      if(f.size>FILE_LIMIT){ msg('That file is too large to analyse here (the limit is 10 MB).',true); return; }
+      openDocument(f);
     });
     document.querySelectorAll('.triage button.tri-btn[data-act]').forEach(b=>b.addEventListener('click',()=>triage(b.dataset.act)));
     document.querySelectorAll('.triage button.tri-out').forEach(b=>b.addEventListener('click',()=>triageOutcome(b.dataset.out)));

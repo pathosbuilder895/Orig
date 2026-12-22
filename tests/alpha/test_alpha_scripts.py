@@ -493,7 +493,8 @@ def test_student_token_cannot_call_scoring_when_exam_consistency_is_off(live_cli
     score = live_client.post(f"/students/{student_id}/score", json={"text": _text("private writing")}, headers=headers)
     blend = live_client.post(f"/students/{student_id}/score/blend", json={"text": _text("private writing")}, headers=headers)
     assert score.status_code == blend.status_code == 403
-    assert "unavailable" in score.json()["detail"].lower()
+    # Whatever the exam says: since 2026-12-22 no student session may compare.
+    assert "only staff" in score.json()["detail"].lower()
 
 
 def test_local_runbook_rehearsal_twenty_concurrent_students_full_delete(live_app, live_client, tmp_path, monkeypatch):

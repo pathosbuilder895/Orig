@@ -216,6 +216,8 @@ def test_api_flag_is_attach_only(monkeypatch):
     from original import store
     import original.style_authorship as style_module
 
+    # The new paper repeats a past paper's text; not what this test is about.
+    monkeypatch.setattr("original.on_file.SAME_PAPER", 1.01)
     identity = 50
     state = _state(identity, tenant="demo")
     sid = state.student_id

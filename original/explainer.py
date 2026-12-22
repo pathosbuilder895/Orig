@@ -17,7 +17,7 @@ FEATURE_PLAIN_NAMES: dict[str, str] = {
     "mean_sentence_length": "typical sentence length",
     "sentence_length_variance": "variation in sentence length",
     "function_word_ratio": "small everyday words (the, of)",
-    "passive_voice_ratio": "use of passive voice",
+    "passive_voice_ratio": '"was" or "is" + -ed/-en words',
     "modal_verb_ratio": "modal verbs (can, may, might, must, should, would)",
     "stop_word_ratio": "very common words (a, is, at)",
     "avg_word_length": "average word length",
@@ -32,20 +32,20 @@ FEATURE_PLAIN_NAMES: dict[str, str] = {
     "lexical_chain_density": "word overlap between sentences",
     "paragraph_topic_position": "content-heavy paragraph openings",
     "avg_paragraph_length": "average paragraph length",
-    "sentence_opener_variety": "variety in sentence starters",
+    "sentence_opener_variety": "mix of six sentence openings",
     "cohesion_device_ratio": "words tying the text together",
     "transition_density": "transition phrases (for example, in fact)",
     # Tier 3 — Rhetorical & register
     "epistemic_certainty_ratio": "certainty versus hedging",
     "hedging_density": "use of hedging words",
     "assertion_density": "certainty words (clearly, obviously)",
-    "source_integration_style": "quotes and cites sources",
+    "source_integration_style": "own sentence after a source",
     "counter_argument_ratio": "sentences that concede or contrast",
     "claim_density": "claim words (therefore, this shows)",
     "question_ratio": "use of questions",
     "imperative_density": "direct commands (consider, note)",
     "first_person_ratio": "share of I and we",
-    "appeal_to_authority_density": "appeals to authority",
+    "appeal_to_authority_density": "source phrases",
     "conclusion_strategy_score": "how the conclusion is built",
     "theological_register_score": "theological vocabulary",
     # Tier 4 — Character & Punctuation
@@ -67,48 +67,48 @@ FEATURE_PLAIN_NAMES: dict[str, str] = {
     # Tier 6 — Idiosyncratic
     "contraction_rate": "use of contractions (don't, it's)",
     "sentence_initial_conjunction_rate": "sentences opening with and/but",
-    "that_which_ratio": "that vs. which usage",
-    "citation_style_consistency": "mix of citation formats",
+    "that_which_ratio": '"that" and "which" in some sentences',
+    "citation_style_consistency": "citation wording in sentences",
     "list_marker_preference": "list style (numbers, bullets)",
     "abbreviation_tendency": "abbreviation usage",
     # Tier 7 — AI Detection
     "burstiness": "mix of short and long sentences",
-    "perplexity_proxy": "rarity of word choices",
+    "perplexity_proxy": "words outside the 200 most common",
     "repetition_gap_entropy": "spacing of repeated words",
     "transition_predictability": "word overlap between paragraphs",
-    "vocabulary_introduction_rate": "how early new words appear",
-    "filler_hedge_cluster_rate": "bunching of hedge words",
+    "vocabulary_introduction_rate": "reuse of the same words",
+    "filler_hedge_cluster_rate": "uneven gaps between hedge words",
     # Tier 8 — Prosodic Rhythm
     "stress_entropy_unigram": "balance of stressed syllables",
     "stress_entropy_bigram": "variety in syllable rhythm",
-    "clausulae_consistency": "ending sentences on a short word",
+    "clausulae_consistency": "sentence endings that match",
     "breath_group_variance": "variation in syllables per sentence",
     # Tier 9 — Cognitive Sequencing
     "structural_centrist_penalty": "repetitive argument steps",
     "argument_sequence_likelihood": "usual order of argument steps",
     # Tier 10 — Semantic
-    "semantic_field_dispersion": "spread of ideas across sentences",
+    "semantic_field_dispersion": "uneven word sharing between sentences",
     "semantic_centroid_proximity": "closeness to usual topics",
     # Tier 11 — Error Ecology
     "error_kl_divergence": "mix of mistake types",
     "stumble_rate_consistency": "overall mistake rate",
     "punctuation_error_ratio": "doubled punctuation marks",
     # Tier 12 — Tension Arc
-    "catastrophe_index": "loose ends across paragraphs",
+    "catastrophe_index": "loose ends (not working)",
     # Tier 13 — Prosodic Depth
-    "clausula_type_consistency": "same rhythm at sentence ends",
+    "clausula_type_consistency": "repeated sentence-ending pattern (rough)",
     "breath_group_regularity": "even spacing between pauses",
     "vowel_sonority_ratio": "share of long vowel sounds",
     "arc_resolution_score": "shorter sentences toward the end",
     "metric_flatness_score": "rhythm evenness across paragraphs",
-    "clausula_shape_preference": "light or heavy sentence endings",
+    "clausula_shape_preference": "sentence-ending weight (rough)",
     # Tier 14 — Error Topology
-    "error_topology_consistency": "where comma splices fall",
-    "article_omission_rate": "likely missing a, an, the",
+    "error_topology_consistency": 'where "comma + it/he/this" falls',
+    "article_omission_rate": "nouns without a, an, the",
     "pronoun_ambiguity_rate": "pronouns after noun-heavy sentences",
-    "comma_splice_rate": "comma splice frequency",
+    "comma_splice_rate": "comma followed by it, he, this or the",
     # Tier 15 — Lexical Architecture
-    "semantic_field_concentration": "how related the main nouns are",
+    "semantic_field_concentration": "main words that start alike",
     "polysyndeton_ratio": "and-chains vs. comma lists",
     "chiasmus_rate": "mirrored sentence patterns (A-B-B-A)",
     "latinate_ratio": "words with Latin endings (-ous, -ive)",
@@ -119,7 +119,7 @@ FEATURE_PLAIN_NAMES: dict[str, str] = {
     "source_loyalty_index": "returning to the same authors",
     "block_quote_rate": "use of block quotes",
     "citation_density_cv": "bunching of citations",
-    "ibid_usage_rate": "use of ibid. and op. cit.",
+    "ibid_usage_rate": "ibid. in the main text",
     "citation_position_pref": "where citations sit in sentences",
     "paraphrase_density": "paraphrases credited to sources",
     # Tier 17 — Behavioral Biometrics
@@ -154,7 +154,114 @@ FEATURE_PLAIN_NAMES_V3: dict[str, str] = {
     "pronoun_ambiguity_rate": "pronouns with more than one possible earlier noun",
     # owner decision 2026-12-10: counts quotations and named sources
     "source_integration_style": "quotes and cites sources",
+    # The live (v1) name says what the v1 counter counts; fs3 counts the habit
+    # itself, so it keeps a name of its own (FEATURE_DESCRIPTIONS_V3 below).
+    "passive_voice_ratio": "use of passive voice",
+    "sentence_opener_variety": "variety in sentence starters",
+    "appeal_to_authority_density": "phrases that lean on a source",
+    "that_which_ratio": '"that" or "which" to describe a noun',
+    "citation_style_consistency": "share of citations in one format",
+    "vocabulary_introduction_rate": "how early new words appear",
+    "filler_hedge_cluster_rate": "bunching of hedge words",
+    "clausulae_consistency": "ending on the same kind of syllable",
+    "semantic_field_dispersion": "spread of words across sentences",
+    "catastrophe_index": "mix of open and closed paragraph endings",
+    "clausula_type_consistency": "same rhythm at sentence ends",
+    "clausula_shape_preference": "light or heavy sentence endings",
+    "error_topology_consistency": "where comma splices fall",
+    "comma_splice_rate": "comma splice frequency",
+    "ibid_usage_rate": "use of ibid. and op. cit.",
 }
+
+#: What each of those habits counts under FEATURE_SET=3, for the ones whose
+#: words live only here (``evidence_features._MEASURED_V3`` has the others).
+FEATURE_DESCRIPTIONS_V3: dict[str, str] = {
+    "passive_voice_ratio": (
+        "Passive verbs per sentence, found from the grammar of each sentence, so “was thrown”"
+        " counts and “was tired” does not."
+    ),
+    "sentence_opener_variety": (
+        "How evenly sentences spread over eleven kinds of opening, such as a noun, a pronoun,"
+        " a name, “In the morning”, “When”, “But” or a question. Not measured under 8 "
+        "sentences."
+    ),
+    "appeal_to_authority_density": (
+        "Phrases that lean on an outside source (“according to”, “Calvin argues”) per 100 "
+        "words. A paper that reads as a story is not measured."
+    ),
+    "that_which_ratio": (
+        "Of the clauses that describe a noun with “that” or “which”, the share with “that”. A"
+        " “which” after a comma is left out. Not measured under 5 such clauses."
+    ),
+    "citation_style_consistency": (
+        "Share of the paper’s citations in its most used format. Near 1 means one format. It "
+        "can miss a mix when the formats look alike."
+    ),
+    "filler_hedge_cluster_rate": (
+        "Whether hedge words such as perhaps and may bunch together. The paper is cut into "
+        "equal pieces and the hedge words in each are compared. Higher means more bunched."
+    ),
+    "clausulae_consistency": (
+        "How alike the last syllables of sentences are: all stressed or all unstressed both "
+        "score high. Stress is worked out from spelling rules."
+    ),
+    "semantic_field_dispersion": (
+        "How far sentences sit from the paper’s own mix of main words. Higher means sentences"
+        " share fewer words. It does not measure ideas."
+    ),
+    "catastrophe_index": (
+        "Whether some paragraphs end open (a question, a trailing dash, or a last sentence "
+        "that starts with But or However) while others close. It is 0 when every paragraph "
+        "closes, and also 0 when every one is left open."
+    ),
+    "clausula_type_consistency": (
+        "How often sentences end on the same one of four beat patterns. Stress is worked out "
+        "from spelling rules. Not measured under 3 sentences."
+    ),
+    "clausula_shape_preference": (
+        "Share of stressed syllables among the last four of each sentence. Higher means "
+        "heavier endings. Stress is worked out from spelling rules."
+    ),
+    "error_topology_consistency": (
+        "Whether comma splices fall in the same part of a paragraph (start, middle or end). "
+        "Most papers have too few to measure."
+    ),
+    "comma_splice_rate": (
+        "Sentences where only a comma joins two full clauses, per 100 sentences, found from "
+        "the grammar of the sentence. Scaled so 30 or more reads as 1."
+    ),
+    "ibid_usage_rate": (
+        "Of the paper’s notes, the share that use ibid., op. cit. or loc. cit. Not measured "
+        "when there are too few notes."
+    ),
+}
+
+#: Habits whose v1 counter does not count what the habit's old name said (the
+#: 2026-12-22 counter check). Their name and their words in feature-data.js say
+#: what is really counted, and the evidence page shows those words.
+REWORDED_HABITS: frozenset[str] = frozenset(
+    {
+        "passive_voice_ratio",
+        "sentence_opener_variety",
+        "source_integration_style",
+        "appeal_to_authority_density",
+        "that_which_ratio",
+        "citation_style_consistency",
+        "perplexity_proxy",
+        "vocabulary_introduction_rate",
+        "filler_hedge_cluster_rate",
+        "clausulae_consistency",
+        "semantic_field_dispersion",
+        "catastrophe_index",
+        "clausula_type_consistency",
+        "clausula_shape_preference",
+        "error_topology_consistency",
+        "article_omission_rate",
+        "comma_splice_rate",
+        "semantic_field_concentration",
+        "ibid_usage_rate",
+    }
+)
 
 
 def plain_names() -> dict[str, str]:

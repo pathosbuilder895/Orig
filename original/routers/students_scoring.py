@@ -17,6 +17,7 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, Request
 
 from .. import measurement as _measurement
+from .. import on_file as _on_file
 from ..constants import ALL_FEATURE_CODES, FEATURE_DIM
 from ..features import block_quotes as _bq
 from ..features import feature_flags as _ff
@@ -30,6 +31,7 @@ from ..schemas import (
     BlendResultOut,
     Layer7OutputResponse,
     MeasurementOut,
+    OnFilePaperOut,
     PastPaperExamplesResponse,
     ScoreSubmissionRequest,
     WindowScoreOut,
@@ -43,6 +45,7 @@ from ._shared import (
     _send_notification_email,
     _to_response,
 )
+from .language_guard import require_language_model
 
 router = APIRouter()
 
@@ -107,33 +110,16 @@ def _opportunity_count(result, mask) -> int:
     return sum(1 for code in result.unmeasured_features or () if mask[_CODE_INDEX[code]])
 
 
-def _require_student_exam_scoring(request: Request | None, student_id: str) -> None:
-    """Students may score only their own work during an enabled exam sitting.
-
-    Staff batch scoring uses a staff token and is unaffected. In particular,
-    a student cannot bypass an exam's disabled writing-consistency setting by
-    calling the Original scoring API directly.
-    """
+def _refuse_student_session(request: Request | None) -> None:
+    """Comparing a paper is for staff. The reply holds numbers a student must
+    never see, and Collections no longer asks for it when an exam is sealed.
+    A student's own page (``POST /me/work``) scores inside the server, with no
+    request, and answers in words only."""
     principal = getattr(getattr(request, "state", None), "principal", None)
-    if principal is None or principal.role != "student":
-        return
-    if principal.user_id != student_id:
-        raise HTTPException(status_code=403, detail="Students may score only their own work.")
-    repo = _repo()
-    exams = repo.list_bluebook_exams(principal.tenant_id)
-    # Preserve the standalone scoring API for tenants that have not created an
-    # exam. Once exams exist, a student score must be tied to an enabled sitting.
-    if not exams:
-        return
-    for exam in exams:
-        if not (exam.get("conditions") or {}).get("aiDetect"):
-            continue
-        if repo.get_bluebook_session(exam["id"], student_id):
-            return
-    raise HTTPException(
-        status_code=403,
-        detail="Writing consistency scoring is unavailable for this exam.",
-    )
+    if principal is not None and principal.role == "student":
+        raise HTTPException(
+            status_code=403, detail="Only staff can compare a paper with past writing."
+        )
 
 
 # ── Score submission ──────────────────────────────────────────────────────────
@@ -141,6 +127,45 @@ def _require_student_exam_scoring(request: Request | None, student_id: str) -> N
 
 from ..approved_papers import count_approved, gate_sources  # noqa: E402
 from ._shared import min_baseline_samples  # noqa: E402
+
+
+def _state_to_compare(student_id: str, text: str) -> tuple[Any, _on_file.Others, int]:
+    """The stored student, the past papers ``text`` may be compared with (a
+    copy of ``text`` itself left out, ``original/on_file.py``) and how many of
+    those are approved. 404 for no student, 422 for too few papers.
+
+    How each past paper got in is read once here for the whole request (one
+    audit and one past-papers read, none when nothing is unverified): the
+    floor, the readiness report, the preliminary chip and the evidence all
+    use ``Others.sources``."""
+    state = _repo().get(student_id)
+    if state is None:
+        raise HTTPException(
+            status_code=404, detail=f"Student '{student_id}' not found. Add baseline samples first."
+        )
+    if state.authenticated_count == 0:
+        raise HTTPException(
+            status_code=422,
+            detail="No authenticated baseline samples found. "
+            "Add at least one 'proctored' or 'verified' sample first.",
+        )
+    sources = gate_sources(student_id, state.samples)
+    approved = _require_min_baseline(state, sources)
+    others = _on_file.leave_out_copies(state, sources, text)
+    if others.copies:
+        approved = count_approved(others.state.samples, others.sources)
+        need = min_baseline_samples()
+        if approved < need or others.state.authenticated_count == 0:
+            raise HTTPException(
+                status_code=422,
+                detail={
+                    "code": "already_on_file",
+                    "message": _on_file.too_few_others(approved, need),
+                    "required": need,
+                    "have": approved,
+                },
+            )
+    return state, others, approved
 
 
 def _require_min_baseline(state, sources: list[str] | None) -> int:
@@ -215,26 +240,15 @@ def _part_choice(req: ScoreSubmissionRequest, request: Request | None):
 
 
 def _score_submission(student_id: str, req: ScoreSubmissionRequest, force: bool, request):
+    require_language_model()
+    _refuse_student_session(request)
     _throttle_score(request)
     _choice = _part_choice(req, request)
-    _require_student_exam_scoring(request, student_id)
-    state = _repo().get(student_id)
-    if state is None:
-        raise HTTPException(
-            status_code=404, detail=f"Student '{student_id}' not found. Add baseline samples first."
-        )
-    if state.authenticated_count == 0:
-        raise HTTPException(
-            status_code=422,
-            detail="No authenticated baseline samples found. "
-            "Add at least one 'proctored' or 'verified' sample first.",
-        )
-    # How each past paper got in, read once for this request (one audit and
-    # one past-papers read, none when nothing is unverified): the floor, the
-    # readiness report, the preliminary chip and the evidence all use it.
-    sources = gate_sources(student_id, state.samples)
-    approved = _require_min_baseline(state, sources)
-    gate_state = state  # the stored state ``sources`` describe, one entry per sample
+    # ``stored`` is only for the student's own records (the default paper name,
+    # Rule D's rows). Everything compared below comes from ``others``.
+    stored, others, approved = _state_to_compare(student_id, req.text)
+    state, sources = others.state, others.sources
+    gate_state = state  # the state ``sources`` describe, one entry per sample
 
     # ── Versioned measurements (original/measurement.py) ──────────────────────
     # Default (both measurement switches off): plan.used == "v1", the state is
@@ -269,7 +283,7 @@ def _score_submission(student_id: str, req: ScoreSubmissionRequest, force: bool,
 
     # Results are recomputed on every request. Keep the legacy `force` query
     # parameter for client compatibility; there is no persisted result cache.
-    submission_id = req.submission_id or f"{student_id}_submission_{state.sample_count}"
+    submission_id = req.submission_id or f"{student_id}_submission_{stored.sample_count}"
 
     # ── Phase 5: adaptive-context orchestrator (env-flag gated) ───────────────
     # When both CONTEXT_MANIFEST_ENABLED and ADAPTIVE_WEIGHTS_ENABLED are
@@ -1027,7 +1041,12 @@ def _score_submission(student_id: str, req: ScoreSubmissionRequest, force: bool,
         try:
             from ..rule_d.service import observe_for
 
-            _rule_d_obs = observe_for(_repo(), state, _all_states(), req.text, vec, feature_vector)
+            _rule_d_repo = _repo()
+            if others.copies:
+                _rule_d_repo = _on_file.KeepProfiles(_rule_d_repo, student_id)
+            _rule_d_obs = observe_for(
+                _rule_d_repo, state, _all_states(), req.text, vec, feature_vector
+            )
             logging.getLogger(__name__).info(
                 "rule_d_observation mode=%s status=%s configuration=%s reads_less_like=%s classmates=%d",
                 _rd_mode,
@@ -1044,6 +1063,8 @@ def _score_submission(student_id: str, req: ScoreSubmissionRequest, force: bool,
     stamp = plan.stamp()
     if stamp is not None:
         response.measurement = MeasurementOut(**stamp)
+    if others.copies and request is not None:  # not on the student's own /me/work
+        response.already_on_file = [OnFilePaperOut(**c) for c in others.copies]
     _attach_staff_explainability(
         response,
         request,
@@ -1209,6 +1230,43 @@ def _confident_genre_change(manifest, state) -> dict | None:
     return {"paper": paper, "past": past}
 
 
+def _reading_checks(text: str, state, sources) -> tuple[dict[str, Any], list[dict[str, str]]]:
+    """``(Can't-tell inputs, notices)`` read from the papers' own text: past
+    papers that are copies of each other, missing capitals or end marks, and a
+    lone heading line that cut the paper short. Display only."""
+    from ..evidence import cut_off_note
+    from ..missing_marks import missing_marks
+    from ..quantum.length_match import _body
+
+    counted = [i for i, s in enumerate(state.samples) if s.auth_weight > 0 and s.text]
+    samples = [state.samples[i] for i in counted]
+    checks: dict[str, Any] = {
+        "missing_marks": missing_marks(_body(text)),
+        "past_marks": any(missing_marks(_body(s.text)) for s in samples),
+    }
+    notices = []
+    groups = _on_file.copy_groups(samples)
+    if groups:
+        extra_copies = {counted[i] for group in groups for i in group[1:]}
+        keep = [i for i in range(len(state.samples)) if i not in extra_copies]
+        different = count_approved(
+            [state.samples[i] for i in keep], [sources[i] for i in keep] if sources else None
+        )
+        sentence = _on_file.copies_sentence(groups)
+        checks["near_copies"] = {"sentence": sentence, "different": different}
+        if different >= min_baseline_samples():
+            notices.append(
+                {
+                    "code": "near_copy",
+                    "text": f"{sentence} That leaves {different} different papers.",
+                }
+            )
+    cut = cut_off_note(text)
+    if cut:
+        notices.append({"code": "cut_off", "text": cut})
+    return checks, notices
+
+
 def _attach_staff_explainability(
     response,
     request,
@@ -1294,12 +1352,24 @@ def _attach_staff_explainability(
             genre = _confident_genre_change(manifest, state)
         except Exception:
             logging.getLogger(__name__).exception("genre check for the reading failed; omitted")
+        extra: dict[str, Any] = {}
+        notices: list[dict[str, str]] = []
+        try:
+            extra, notices = _reading_checks(text, state, sources)
+        except Exception:
+            logging.getLogger(__name__).exception("copy and mark checks failed; omitted")
         pre = preliminary_score(
             result.authorship.deviation_score,
             result.recommendation.action,
             inconclusive=not ready,
             habits_outside=outside,
             habits_compared=compared,
+            habits_used=(
+                len(sizes)
+                if (sizes := getattr(getattr(result, "interference", None), "score_sizes", None))
+                is not None
+                else None
+            ),
             band_rates=load_band_rates(),
             range_info=detail,
             approved=approved,
@@ -1308,7 +1378,12 @@ def _attach_staff_explainability(
             length_matched=bool(getattr(result, "length_match_applied", False)),
             genre=genre,
             composition=composition,
+            **extra,
         )
+        if getattr(response, "already_on_file", None):
+            notices.insert(0, {"code": "already_on_file", "text": _on_file.ON_FILE_NOTE})
+        if notices:
+            pre["notices"] = notices
         if baseline_intervals_enabled() and len(counted_vectors) >= 2:
             # BASELINE_INTERVALS: the counts follow 90% prediction intervals;
             # report-only, absent when off (byte-identical).
@@ -1330,6 +1405,7 @@ def _attach_staff_explainability(
                 submission_vector=result.feature_vector,
                 baseline_vectors=[s.vector for s in used],
                 past_average=state.baseline_mean if complete else None,
+                score_sizes=getattr(result.interference, "score_sizes", None),
             )
             response.evidence["baseline_papers"] = _baseline_papers(
                 state, used, baselines, student_id, sources
@@ -1419,21 +1495,11 @@ def score_blend(student_id: str, req: BlendDetectionRequest, request: Request = 
 
 
 def _score_blend(student_id: str, req: BlendDetectionRequest, request):
-    _require_student_exam_scoring(request, student_id)
-    state = _repo().get(student_id)
-    if state is None:
-        raise HTTPException(
-            status_code=404,
-            detail=f"Student '{student_id}' not found. Add baseline samples first.",
-        )
-    if state.authenticated_count == 0:
-        raise HTTPException(
-            status_code=422,
-            detail="No authenticated baseline samples found. "
-            "Add at least one 'proctored' or 'verified' sample first.",
-        )
-
-    _require_min_baseline(state, gate_sources(student_id, state.samples))
+    require_language_model()
+    _refuse_student_session(request)
+    # A copy already on file is left out of the sections' comparison too.
+    stored, others, _ = _state_to_compare(student_id, req.text)
+    state = others.state
 
     # Same rule as /score: like with like, stamped when anything but the default
     # was asked for.
@@ -1444,7 +1510,7 @@ def _score_blend(student_id: str, req: BlendDetectionRequest, request):
 
     from ..context.blend import detect_blend
 
-    submission_id = req.submission_id or f"{student_id}_blend_{state.sample_count}"
+    submission_id = req.submission_id or f"{student_id}_blend_{stored.sample_count}"
     result = detect_blend(
         text=req.text,
         state=state,
@@ -1472,4 +1538,5 @@ def _score_blend(student_id: str, req: BlendDetectionRequest, request):
         ai_window_max=result.ai_window_max,
         ai_window_mean=result.ai_window_mean,
         measurement=MeasurementOut(**stamp) if stamp is not None else None,
+        already_on_file=[OnFilePaperOut(**c) for c in others.copies] or None,
     )

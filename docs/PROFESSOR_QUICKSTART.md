@@ -6,28 +6,27 @@
 
 ## What this is — and what it is not
 
-Original learns each student's **writing voice** — 103 measurable habits of
-vocabulary, sentence rhythm, punctuation and argument structure in the text
-itself — from work you trust, and then tells you how
-closely later submissions match that voice.
+Original looks at 90 habits in a student's writing: words, sentence rhythm,
+punctuation and how an argument is built. It learns them from papers you
+trust. Then it tells you how close a new paper sits to those papers.
 
 **What it is not:** a verdict machine. From the model card, verbatim:
-*"A recommendation is never equivalent to a finding of misconduct."* The
-system's calibration is honest about its limits — a flag means *look closer
-and talk to the student*, never *punish*. No score in this system should ever
-be the sole evidence in an integrity determination, and nothing is ever
-auto-penalized.
+*"A recommendation is never equivalent to a finding of misconduct."*
+Original is in a testing phase. It is not yet validated on real student
+writing. Treat any result as a reason for a conversation, never as evidence.
+Nothing is ever penalized automatically.
 
 ## Week 1 — collect the baseline (the most important week)
 
-A profile needs **at least 3 trusted writing samples** per student (5+ is
-better; escalation recommendations are suppressed below 5).
+Original needs **at least 3 papers you trust** for each student. Five or more
+is better.
 
 The strongest baseline is a **proctored Bluebook sitting**:
 
 1. Open **Bluebook → Examinations → + New Examination**. Give it a title
-   ("Week 1 Writing Sample"), 20–30 minutes, a low minimum word count
-   (150–250), and a reflective prompt students can answer cold.
+   ("Week 1 Writing Sample"), enough time to write 300 words or more, and a
+   prompt students can answer without preparing. A paper under 300 words
+   always reads "Can't tell".
 2. Leave the **Secure Lockdown** toggles ON (the defaults).
 3. Students enter through the Canvas link (no separate login). They write
    full-screen; copy/paste is disabled; leaving full-screen or switching
@@ -46,31 +45,33 @@ department received covers what's collected and why.
 
 ## Week 2 onward — scoring take-home work
 
-Paste (or import) a submission on the professor dashboard → **Analyze
-Writing**. You get a deviation score, a plain-English explanation of *which*
-habits moved, and one of four recommendations:
+Open **Writing State**, choose the student, and paste or upload the new paper.
+Original gives one of three readings:
 
-| Recommendation | What it means | What you do |
+| Reading | What it means | What you do |
 |---|---|---|
-| **No action** | matches their voice | nothing |
-| **Monitor** | mild drift | note it; drift often = growth |
-| **Schedule conversation** | meaningful divergence | a pastoral chat: "walk me through how you wrote this" |
-| **Escalate** | strong divergence on a well-established profile | follow your institution's integrity process — *with* other evidence |
+| **Consistent** | close to their past papers | nothing |
+| **Can't tell** | not enough to say either way; this is common | read the reason, and read the paper yourself |
+| **Different** | far from their past papers on several habits | ask the student to walk you through how they wrote it |
 
-In **Bluebook → Results** each sat examination shows:
-- **Authenticity** — how consistent the text is with the student's own baseline writing (higher = more consistent). Shows "—" until a baseline exists. Older rows may also show a **Writing Consistency** figure; new seals do not produce one.
+Under the reading you see the habits that moved it most, with sentences from
+this paper beside sentences from the past papers. Read those before you decide
+anything. A student's own paper can read Different.
 
-## Reading flags wisely
+**Exams.** Collections does not mark exams for you. Open a sealed exam in
+Writing State to compare it with the student's past writing.
+
+## Reading results wisely
 
 - **New students drift.** First-year voices change fast; that's formation, not fraud.
-- **Genre matters.** A poetry exercise scored against sermon baselines will wobble; the context system compensates, but read the explanation panel.
-- **Non-native English speakers** can show different stability patterns — the system is monitored for this, and it's one more reason a flag is a conversation, not a conclusion.
-- **Lockdown is deterrence, not a guarantee.** A determined student has other devices. The keystroke record and the conversation are your real instruments.
+- **Genre matters.** A poem compared with sermons can read far away for that reason alone. Compare a paper with past papers of the same kind.
+- **Students still learning English.** We have not tested Original on their writing, and nobody is checking for unfair results. It may be wrong more often for them. Do not act on a reading alone. Talk with the student and look at the work itself.
+- **Lockdown is deterrence, not a guarantee.** A determined student has other devices. The conversation with the student matters most. Collections does not record keystrokes.
 
 ## When something looks wrong
 
-1. Open the submission's explanation panel — which tiers moved, and which direction.
-2. Compare against their baseline samples (History → Baselines).
+1. Look at the habits listed under the reading, and which way each one moved.
+2. Read the past papers beside the new one (Voice baseline).
 3. Talk with the student. Most conversations end well, and the system is built on that assumption.
 4. If it proceeds further, export the audit trail through your admin contact — never screenshot a score as "proof."
 

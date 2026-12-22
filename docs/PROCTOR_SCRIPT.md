@@ -9,9 +9,8 @@ at. Keep this page open on your own laptop during the exam.*
 Say to the class:
 
 > "Phones face-down on the desk, please. Laptops open to the exam page only —
-> close everything else. This exam is monitored for authorship, not graded on
-> how you type; the monitoring is explained in the disclosure you already
-> received."
+> close everything else. Your teacher may compare this writing with your past
+> work. The notice you already received explains how."
 
 Then, walking the room:
 
@@ -42,9 +41,8 @@ Two rules, no exceptions:
    enough — you don't need to hover after that unless it flags again.
 2. **Never accuse from a tile alone.** A tile is a signal that something
    changed on the phone, nothing more. It is not evidence of cheating and it
-   is not what decides anything. The authorship analysis — the writing itself,
-   compared against that student's own history — is the evidence. A tile just
-   tells you where to look.
+   is not what decides anything. A tile only tells you where to look.
+   Original's reading is not evidence either.
 
 If something feels wrong beyond a tile (a student you can see is using a
 phone, a laptop with a second window open), handle it the way you'd handle

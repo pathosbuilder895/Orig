@@ -373,12 +373,15 @@ def test_fused_score_hit_enabled_shadow_and_persistence_failure(
             )
             assert resp.status_code == 200, resp.text
 
+    # A new paper: a copy of a past paper is left out of its own comparison.
+    new_text = SUBMISSION_TEXT * 10
+
     # ── [414,415]: FUSED_SCORE_ENABLED=1 → attached AND persisted ───────────
     monkeypatch.setenv("FUSED_SCORE_ENABLED", "1")
     monkeypatch.delenv("FUSED_SCORE_SHADOW", raising=False)
     r_enabled = live_client.post(
         f"/students/{claimed}/score",
-        json={"text": long_text, "submission_id": uuid.uuid4().hex},
+        json={"text": new_text, "submission_id": uuid.uuid4().hex},
     )
     assert r_enabled.status_code == 200, r_enabled.text
     assert r_enabled.json().get("fused_score") is not None
@@ -388,7 +391,7 @@ def test_fused_score_hit_enabled_shadow_and_persistence_failure(
     monkeypatch.setenv("FUSED_SCORE_SHADOW", "1")
     r_shadow = live_client.post(
         f"/students/{claimed}/score",
-        json={"text": long_text, "submission_id": uuid.uuid4().hex},
+        json={"text": new_text, "submission_id": uuid.uuid4().hex},
     )
     assert r_shadow.status_code == 200, r_shadow.text
     assert r_shadow.json().get("fused_score") is None
@@ -402,7 +405,7 @@ def test_fused_score_hit_enabled_shadow_and_persistence_failure(
     monkeypatch.setattr(SqliteRepository, "put_fused_score", _put_fused_score_boom)
     r_persist_fail = live_client.post(
         f"/students/{claimed}/score",
-        json={"text": long_text, "submission_id": uuid.uuid4().hex},
+        json={"text": new_text, "submission_id": uuid.uuid4().hex},
     )
     assert r_persist_fail.status_code == 200, r_persist_fail.text
 
@@ -700,47 +703,25 @@ def test_report_assembly_exception_is_swallowed_in_score_submission(
     assert r.status_code == 200, r.text
 
 
-# ── _require_student_exam_scoring: a student's own exam sitting ──────────────
+# ── _refuse_student_session: comparing a paper is for staff ─────────────────
 
 
-class _ExamRepo:
-    def __init__(self, exams, sessions):
-        self.exams, self.sessions = exams, sessions
-
-    def list_bluebook_exams(self, tenant_id):
-        return self.exams
-
-    def get_bluebook_session(self, exam_id, student_id):
-        return self.sessions.get((exam_id, student_id))
-
-
-def _student_request(user_id="t:s1"):
+def test_only_staff_may_ask_for_a_comparison():
+    """2026-12-22: a student session used to be let in during an exam sitting,
+    and the reply carried numbers a student must never see. Collections seals
+    without asking for a score now, so no student session is let in at all."""
     from types import SimpleNamespace
 
-    principal = SimpleNamespace(role="student", user_id=user_id, tenant_id="t")
-    return SimpleNamespace(state=SimpleNamespace(principal=principal))
-
-
-def test_a_student_may_score_only_inside_a_sitting_with_consistency_on(monkeypatch):
     import pytest
     from fastapi import HTTPException
 
     from original.routers import students_scoring as ss
 
-    off = {"id": "e-off", "conditions": {"aiDetect": False}}
-    on = {"id": "e-on", "conditions": {"aiDetect": True}}
-    sat = {("e-on", "t:s1"): {"id": "sitting"}}
-    request = _student_request()
+    def asked_by(role):
+        return SimpleNamespace(state=SimpleNamespace(principal=SimpleNamespace(role=role)))
 
-    monkeypatch.setattr(ss, "_repo", lambda: _ExamRepo([off, on], sat))
-    assert ss._require_student_exam_scoring(request, "t:s1") is None  # an enabled sitting
-    monkeypatch.setattr(ss, "_repo", lambda: _ExamRepo([], {}))
-    assert ss._require_student_exam_scoring(request, "t:s1") is None  # no exams: standalone
-    for exams, sessions in (([off, on], {}), ([off], {("e-off", "t:s1"): {"id": "x"}})):
-        monkeypatch.setattr(ss, "_repo", lambda e=exams, s=sessions: _ExamRepo(e, s))
-        with pytest.raises(HTTPException) as err:
-            ss._require_student_exam_scoring(request, "t:s1")
-        assert err.value.status_code == 403 and "unavailable for this exam" in err.value.detail
+    assert ss._refuse_student_session(None) is None  # /me/work, inside the server
+    assert ss._refuse_student_session(asked_by("professor")) is None
     with pytest.raises(HTTPException) as err:
-        ss._require_student_exam_scoring(request, "t:someone_else")
-    assert "only their own work" in err.value.detail
+        ss._refuse_student_session(asked_by("student"))
+    assert err.value.status_code == 403 and "Only staff" in err.value.detail

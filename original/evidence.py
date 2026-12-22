@@ -55,6 +55,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
+from . import missing_marks as _missing_marks
 from .constants import (
     ACTION_THRESHOLDS,
     ALL_FEATURE_CODES,
@@ -82,7 +83,9 @@ from .evidence_features import (
     feature_info,
     whole_paper_note,
 )
+from .explainer import FEATURE_DESCRIPTIONS_V3 as _FEATURE_DESCRIPTIONS_V3
 from .explainer import FEATURE_PLAIN_NAMES_V3 as _FEATURE_PLAIN_NAMES_V3
+from .explainer import REWORDED_HABITS as _REWORDED_HABITS
 from .explainer import plain_names
 from .features import block_quotes as _block_quotes
 from .features import docx_facts as _docx_facts
@@ -533,17 +536,23 @@ def range_detail(
 #   because the gates, the stored G9P records and the API schema use it.
 #
 # Can't tell, first (``cant_tell_triggers``): before the bands are read at
-# all, four settings that are known to mislead force "Can't tell", whatever
+# all, a few settings that are known to mislead force "Can't tell", whatever
 # the band says, and each one is listed with a plain reason and what would
 # help, in this order:
 #
 #   1. thin_baseline  fewer approved past papers than the score route's floor
+#      near_copy      fewer different past papers than that floor, once near
+#                     copies count as one (original/on_file.py)
 #   2. short_paper    the new paper's body is under CANT_TELL_MIN_WORDS words
 #   3. much_shorter   the new paper's body is at most CANT_TELL_LENGTH_RATIO of
 #                     the median past paper's body (skipped when the
 #                     LENGTH_MATCHED_BASELINE match was applied: the engine
 #                     then compares pieces of the same length)
-#   4. genre_change   a CONFIDENT genre mismatch only, which the caller
+#   4. few_capitals, few_end_marks   the new paper is missing many capitals or
+#                     end marks, so sentences could not be found
+#                     (original/missing_marks.py); past_marks says the same
+#                     of a counted past paper
+#   5. genre_change   a CONFIDENT genre mismatch only, which the caller
 #                     decides (GENRE_RESOLVER_V2=on and
 #                     context.baseline_match.genre_covered_by_baseline False);
 #                     under the default resolver no genre signal is reliable
@@ -605,6 +614,31 @@ STEADY_HINT = (
 #: to new words flag far more of the writer's own papers than equal lengths).
 CANT_TELL_LENGTH_RATIO = 0.5
 
+#: The two reasons a new paper's sentences could not be found
+#: (original/missing_marks.py), and what a teacher can do about it.
+MISSING_MARKS_WORDS = {
+    _missing_marks.FEW_CAPITALS: (
+        "Many sentences in this paper do not start with a capital letter. Original uses "
+        "capitals to find where sentences begin, so it misread this paper. It does not "
+        "call it either way."
+    ),
+    _missing_marks.FEW_END_MARKS: (
+        "Many sentences in this paper have no period, question mark or exclamation point "
+        "at the end. Original needs these to count sentences, so it does not call this "
+        "paper either way."
+    ),
+}
+MISSING_MARKS_HELP = (
+    "Read the paper yourself beside the past papers. Do not fix the student's text and "
+    "run it again: that would no longer be the student's writing."
+)
+
+#: A lone "Notes" or "References" line ends the part Original reads. Said to the
+#: teacher when at least this many words, and this share of the paper, follow it.
+#: Chosen so a usual list of sources stays quiet; not measured.
+CUT_NOTE_MIN_WORDS = 100
+CUT_NOTE_MIN_SHARE = 0.25
+
 #: Plain names for the genre resolver's labels (GENRE_RESOLVER_V2), for the
 #: genre_change reason. A label without one is never named to a teacher.
 GENRE_PLAIN = {
@@ -641,6 +675,26 @@ def _median(values: Sequence[int]) -> float:
     return float(v[m]) if len(v) % 2 else (v[m - 1] + v[m]) / 2.0
 
 
+def cut_off_note(text: str) -> str | None:
+    """What to tell the teacher when a lone heading line ("Notes", "References")
+    took a large part of the paper out of the reading, else None. The splitter
+    (MATTER_SPLITTER_ENABLED) checks what follows such a line, and lists the
+    parts it sets aside itself."""
+    if _ff.matter_splitter_enabled():
+        return None
+    m = _pp._BACKMATTER_HEADING.search(text)
+    if m is None:
+        return None
+    unread = len(text[m.end() :].split())
+    if unread < CUT_NOTE_MIN_WORDS or unread < CUT_NOTE_MIN_SHARE * len(text.split()):
+        return None
+    return (
+        f"Original stopped reading at the line “{m.group().strip()}”, so it did not read "
+        f"the {unread} words after it. If they are a list of sources or notes, nothing is "
+        "wrong. If they are the student's own writing, take that line out and compare again."
+    )
+
+
 def cant_tell_triggers(
     *,
     thin_baseline: bool,
@@ -651,6 +705,9 @@ def cant_tell_triggers(
     length_matched: bool = False,
     genre: Mapping[str, Any] | None = None,
     composition: Mapping[str, Any] | None = None,
+    near_copies: Mapping[str, Any] | None = None,
+    missing_marks: Sequence[str] = (),
+    past_marks: bool = False,
 ) -> list[dict[str, str]]:
     """The settings that force "Can't tell", in the order a teacher reads
     them, each as ``{"code", "reason", "help"}``. Empty when none applies.
@@ -662,7 +719,11 @@ def cant_tell_triggers(
     for a confident mismatch (the caller decides; see the block comment).
     ``composition`` is ``{"mode", "matches_past"}``, the teacher's answer to
     how the paper was made (``original/composition_mode.py``); absent or typed adds
-    nothing."""
+    nothing.
+    ``near_copies`` is ``{"sentence", "different"}``: which past papers are
+    copies of each other and how many different approved ones that leaves.
+    ``missing_marks`` is ``missing_marks.missing_marks`` of the new paper, and
+    ``past_marks`` whether that found anything in a counted past paper."""
     if floor is None:
         from .routers._shared import min_baseline_samples
 
@@ -680,6 +741,18 @@ def cant_tell_triggers(
             reason = INCONCLUSIVE_WORDS
             help_ = f"Approve at least {floor} of their earlier papers."
         out.append({"code": "thin_baseline", "reason": reason, "help": help_})
+    if near_copies and near_copies["different"] < floor:
+        n = near_copies["different"]
+        out.append(
+            {
+                "code": "near_copy",
+                "reason": (
+                    f"{near_copies['sentence']} That leaves {n} different "
+                    f"paper{'' if n == 1 else 's'}, and Original needs at least {floor}."
+                ),
+                "help": "Add another paper by this student on a different topic.",
+            }
+        )
     if paper_words is not None and 0 <= paper_words < CANT_TELL_MIN_WORDS:
         out.append(
             {
@@ -714,6 +787,21 @@ def cant_tell_triggers(
                     ),
                 }
             )
+    out += [
+        {"code": code, "reason": MISSING_MARKS_WORDS[code], "help": MISSING_MARKS_HELP}
+        for code in missing_marks
+    ]
+    if past_marks:
+        out.append(
+            {
+                "code": "past_marks",
+                "reason": (
+                    "One or more past papers are missing many capitals or end marks, so "
+                    "the comparison is not reliable."
+                ),
+                "help": "Add past papers that have them.",
+            }
+        )
     if genre:
         paper = GENRE_PLAIN.get(str(genre.get("paper")))
         past_names = sorted({GENRE_PLAIN[g] for g in genre.get("past") or [] if g in GENRE_PLAIN})
@@ -801,6 +889,9 @@ def reading(
     length_matched: bool = False,
     genre: Mapping[str, Any] | None = None,
     composition: Mapping[str, Any] | None = None,
+    near_copies: Mapping[str, Any] | None = None,
+    missing_marks: Sequence[str] = (),
+    past_marks: bool = False,
 ) -> dict[str, Any]:
     """The reading a teacher sees: ``{"verdict", "words", "reason",
     "cant_tell"}``. ``cant_tell`` lists every reason the paper reads "Can't
@@ -816,11 +907,18 @@ def reading(
         length_matched=length_matched,
         genre=genre,
         composition=composition,
+        near_copies=near_copies,
+        missing_marks=missing_marks,
+        past_marks=past_marks,
     )
     if triggers:
         return {
             "verdict": "inconclusive",
-            "words": CANT_TELL_THIN_WORDS if thin else CANT_TELL_WORDS,
+            "words": (
+                CANT_TELL_THIN_WORDS
+                if triggers[0]["code"] in ("thin_baseline", "near_copy")
+                else CANT_TELL_WORDS
+            ),
             "reason": " ".join(t["reason"] for t in triggers),
             "cant_tell": triggers,
         }
@@ -929,14 +1027,17 @@ def plain_name(code: str) -> str:
     with no plain name."""
     plain = plain_names().get(code)
     if plain:
-        return plain[0].upper() + plain[1:]
+        # The first letter, which may sit behind an opening quotation mark.
+        return re.sub(r"[a-z]", lambda m: m.group().upper(), plain, count=1)
     return FEATURE_NAMES.get(code, code)
 
 
 def describe(code: str) -> tuple[str, str]:
     if _ff.text_v3() and code in _FEATURE_PLAIN_NAMES_V3:
         # Renamed under FEATURE_SET=3: feature-data.js carries the v1 name and text.
-        return plain_name(code), feature_info()[code]["description"] or ""
+        return plain_name(code), (
+            _FEATURE_DESCRIPTIONS_V3.get(code) or feature_info()[code]["description"] or ""
+        )
     name, desc = _descriptions().get(code, (plain_name(code), ""))
     if _ff.text_v3() and code in _MEASURED_V3:
         # Same name, but FEATURE_SET=3 counts it differently (habit audit
@@ -1782,13 +1883,14 @@ LOCATABLE: dict[str, Locatable] = {
         ),
         Locatable(
             "comma_splice_rate",
-            "likely comma splice (a heuristic, not a grammar check)",
+            "comma followed by it, he, this or the (most are correct sentences)",
             "extractor score (per 100 sentences ÷ 30, capped at 1)",
             _v3_or(_sentences_where(prosodic._is_comma_splice), prosodic.comma_splice_spans),
             lambda n, doc: (
                 min(n / doc.sentence_count * 100 / 30.0, 1.0) if doc.sentence_count else 0.0
             ),
             prosodic._comma_splice_rate,
+            what_v3="likely comma splice",
         ),
         Locatable(
             "polysyndeton_ratio",
@@ -2351,7 +2453,7 @@ def _extremes_pick(places: Sequence[Place]) -> list[tuple[str | None, Place]]:
 def _name_and_description(code: str) -> tuple[str, str]:
     name, description = describe(code)
     info = feature_info().get(code)
-    if info is not None:
+    if info is not None and code not in _REWORDED_HABITS:
         # Written from the extractor code, so it says how the number is made.
         description = info["description"]
     return name, description
@@ -2428,11 +2530,13 @@ def build_evidence(
     submission_vector: Any = None,
     baseline_vectors: Sequence[Any] | None = None,
     past_average: Any = None,
+    score_sizes: Mapping[str, float] | None = None,
 ) -> dict[str, Any]:
     """Evidence for the engine's top differing habits, in the engine's order.
 
     With ``all_features`` the result also lists every measurement in the
-    vector (``build_all_features``); the vector arguments pass through.
+    vector (``build_all_features``); the vector arguments and ``score_sizes``
+    pass through.
     """
     features = [
         build_feature_evidence(f, submission_text, baselines, rank=i + 1, max_examples=max_examples)
@@ -2460,10 +2564,13 @@ def build_evidence(
             past_average=past_average,
             top_codes=[f["code"] for f in features],
             max_examples=max_examples,
+            score_sizes=score_sizes,
         )
         by_code = {f["code"]: f["engine_scale"] for f in full}
         out["feature_count"] = FEATURE_DIM
-        out["all_features_ordering"] = ALL_FEATURES_ORDERING
+        out["all_features_ordering"] = (
+            ALL_FEATURES_ORDERING if score_sizes is None else SCORE_ORDERING
+        )
         out["past_average_matches_top_list"] = all(
             f["engine_scale"]["past_papers_average"] is None
             or abs(
@@ -2533,14 +2640,19 @@ OWN_SCORE_NOTE = "Original measures this as a score of its own, with no everyday
 ALL_FEATURES_ORDERING = (
     "Sorted by how far this paper sits from the past-paper average on Original's internal "
     "scale, times the weight Original gives that measurement's group (constants."
-    "TIER_WEIGHTS). This is the same size measure the engine uses to pick its top "
-    "differences (quantum/scoring.py _decompose), applied to every measurement. Ties, "
+    "TIER_WEIGHTS). Ties, "
     "including every measurement that does not differ, keep the engine's feature order "
     "(constants.ALL_FEATURE_CODES). Original's own top list only takes measurements more "
     "than one standard deviation from the writer's usual range, so a measurement can sit "
     "high here and still be missing from that list, for example when the past papers "
     "themselves vary widely on it. Comparison measurements that the past papers have no "
     "value for come last, not compared and not sized."
+)
+#: The order when the caller passes the score's own sizes (the API does).
+SCORE_ORDERING = (
+    "Sorted by how much each habit moved the distance in this score. Habits the score did "
+    "not use come after them, and comparison habits last. A habit is left out of the score "
+    "when all of the student's past papers gave the same number for it."
 )
 #: Shown when the score's top list used a different past-paper average.
 AVERAGE_DIFFERS_NOTE = (
@@ -2929,6 +3041,7 @@ def build_all_features(
     past_average: Any = None,
     top_codes: Sequence[str] = (),
     max_examples: int = MAX_EXAMPLES,
+    score_sizes: Mapping[str, float] | None = None,
 ) -> list[dict[str, Any]]:
     """One entry for every code in the engine's vector, largest difference first.
 
@@ -2938,6 +3051,10 @@ def build_all_features(
     ``baseline_vectors`` and ``past_average`` so the page shows exactly the
     numbers the score used. Raw (plain-unit) values are always recomputed
     from the texts. Nothing here feeds back into a score.
+
+    ``score_sizes`` (``InterferenceDecomposition.score_sizes``) holds the
+    habits the score used and how much each moved it: the list then stands in
+    that order, unused habits after, and each entry says ``used_in_score``.
     """
     info = feature_info()
     if baseline_vectors is not None and len(baseline_vectors) != len(baselines):
@@ -2968,7 +3085,7 @@ def build_all_features(
     # BASELINE_INTERVALS: the usual range is a 90% prediction interval (needs
     # two past papers); off, nothing below differs from before the switch.
     intervals = baseline_intervals_enabled() and len(past_rows) >= 2
-    entries: list[tuple[tuple[float, int], dict[str, Any]]] = []
+    entries: list[tuple[tuple[int, float, int], dict[str, Any]]] = []
     for d, code in enumerate(ALL_FEATURE_CODES):
         tier = FEATURE_TIER[code]
         meta = info[code]
@@ -2984,7 +3101,7 @@ def build_all_features(
             "name": describe(code)[0],
             "group": tier,
             "in_top_list": code in top_codes,
-            "description": meta["description"],
+            "description": _name_and_description(code)[1],
             "display": display_info(code),
             "direction": direction,
             "engine_scale": {
@@ -3005,6 +3122,8 @@ def build_all_features(
             entry["engine_scale"]["usual_range"] = [_round(ulo), _round(uhi)]
         # Report only: too few cases to measure on a paper, or none of a counted
         # habit in any paper. The pages leave such habits out of their lists.
+        if score_sizes is not None:
+            entry["used_in_score"] = code in score_sizes
         entry["unmeasured"] = _cases(code, this_unmeasured, past_unmeasured)
         entry["none_anywhere"] = _none_anywhere(code, this, past, entry["unmeasured"])
         kind = meta["kind"]
@@ -3072,11 +3191,17 @@ def build_all_features(
             entry["note"] = NOT_COMPARED_WORDS[0].upper() + NOT_COMPARED_WORDS[1:] + "."
             entry["kind"] = kind
             entry["locatable"] = False
-            entries.append(((1, 0.0, d), entry))
+            entries.append(((2, 0.0, d), entry))
             continue
         entry["kind"] = kind
         entry["locatable"] = kind == "located"
-        entries.append(((0, -round(size, 12), d), entry))
+        if score_sizes is None:
+            key = (0, -round(size, 12), d)
+        elif code in score_sizes:
+            key = (0, -round(score_sizes[code], 12), d)
+        else:
+            key = (1, -round(size, 12), d)
+        entries.append((key, entry))
     entries.sort(key=lambda pair: pair[0])
     out = []
     for rank, (_, entry) in enumerate(entries, start=1):
@@ -3091,6 +3216,7 @@ def preliminary_score(
     inconclusive: bool,
     habits_outside: int | None = None,
     habits_compared: int | None = None,
+    habits_used: int | None = None,
     band_rates: dict[str, Any] | None = None,
     range_info: dict[str, Any] | None = None,
     approved: int | None = None,
@@ -3099,19 +3225,24 @@ def preliminary_score(
     length_matched: bool = False,
     genre: Mapping[str, Any] | None = None,
     composition: Mapping[str, Any] | None = None,
+    near_copies: Mapping[str, Any] | None = None,
+    missing_marks: Sequence[str] = (),
+    past_marks: bool = False,
 ) -> dict[str, Any]:
     """The optional preliminary score: Original's deviation and action band.
 
     Derived only from numbers the engine already returned; never shown to
     students (callers gate it). A thin baseline gives no number. The counts
-    (``range_counts``) and gate G9's measured rate for the band
+    (``range_counts``; ``habits_used``, how many habits went into the distance)
+    and gate G9's measured rate for the band
     (``band_rate_for``) ride along when the caller has them; the band's
     calibration status is always attached so a staff page can show it.
 
     The reading (``reading``) rides along too: ``verdict``, its words, one
     reason, and ``cant_tell``, every reason it reads "Can't tell" with what
     would help. ``approved``, ``paper_words``, ``past_words``,
-    ``length_matched``, ``genre`` and ``composition`` are its Can't-tell
+    ``length_matched``, ``genre``, ``composition``, ``near_copies``,
+    ``missing_marks`` and ``past_marks`` are its Can't-tell
     inputs (``cant_tell_triggers``); none of them changes the score or the
     band.
     """
@@ -3128,6 +3259,9 @@ def preliminary_score(
         length_matched=length_matched,
         genre=genre,
         composition=composition,
+        near_copies=near_copies,
+        missing_marks=missing_marks,
+        past_marks=past_marks,
     )
     reading = {
         "verdict": r["verdict"],
@@ -3145,6 +3279,7 @@ def preliminary_score(
             "note": PRELIMINARY_NOTE,
             "habits_outside": None,
             "habits_compared": None,
+            "habits_used": None,
             "band_rate": None,
             "band_rate_status": status,
             **reading,
@@ -3157,6 +3292,7 @@ def preliminary_score(
         "note": PRELIMINARY_NOTE,
         "habits_outside": habits_outside,
         "habits_compared": habits_compared,
+        "habits_used": habits_used,
         "band_rate": band_rate_for(action, band_rates),
         "band_rate_status": status,
         **reading,

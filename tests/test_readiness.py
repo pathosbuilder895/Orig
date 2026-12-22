@@ -111,6 +111,8 @@ def _score(sid: str, text: str):
 
 
 def test_short_submission_note_in_rationale_action_unchanged(monkeypatch):
+    # The new paper repeats a past paper's text; not what this test is about.
+    monkeypatch.setattr("original.on_file.SAME_PAPER", 1.01)
     # Phase 1 path keeps the comparison deterministic.
     monkeypatch.setenv("CONTEXT_MANIFEST_ENABLED", "0")
     monkeypatch.setenv("ADAPTIVE_WEIGHTS_ENABLED", "0")

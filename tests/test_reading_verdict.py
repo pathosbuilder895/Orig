@@ -402,7 +402,8 @@ def test_the_route_sends_word_counts_and_the_length_trigger(monkeypatch):
     from original.routers import students_scoring as ss
 
     past = _past(3)
-    long_text = " ".join(["Word"] * 1200) + "."
+    # Five words to a sentence: capitals and end marks are all there.
+    long_text = " ".join(["Word word word word word."] * 240)
     result = SimpleNamespace(
         baseline_confidence=SimpleNamespace(authenticated_count=3, effective_sample_count=3.0),
         authorship=SimpleNamespace(deviation_score=0.7),
@@ -419,7 +420,7 @@ def test_the_route_sends_word_counts_and_the_length_trigger(monkeypatch):
     teacher = SimpleNamespace(state=SimpleNamespace(principal=SimpleNamespace(role="professor")))
     monkeypatch.setenv("EVIDENCE_PASSAGES_ENABLED", "0")
     monkeypatch.setenv("PRELIMINARY_SCORE_ENABLED", "1")
-    paper = " ".join(["Word"] * 300) + "."
+    paper = " ".join(["Word word word word word."] * 60)
     ss._attach_staff_explainability(response, teacher, paper, state, result, approved=3)
     pre = response.preliminary
     assert pre.verdict == "inconclusive"

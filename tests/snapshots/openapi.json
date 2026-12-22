@@ -750,6 +750,20 @@
             "description": "Report-only: mean per-window AI-likelihood over the windows that received a value (failed windows are excluded). Inherits the per-window UNCALIBRATED caveat (see ai_probability and MODEL_CARD.md) — not comparable to the document-level thresholds.",
             "title": "Ai Window Mean"
           },
+          "already_on_file": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/OnFilePaperOut"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Already On File"
+          },
           "blend_detected": {
             "title": "Blend Detected",
             "type": "boolean"
@@ -1819,7 +1833,7 @@
         "type": "object"
       },
       "CantTellReasonOut": {
-        "description": "One reason a reading is \"Can't tell\": a stable code (thin_baseline,\nshort_paper, much_shorter, genre_change, middle_zone), one plain\nsentence, and what would help.",
+        "description": "One reason a reading is \"Can't tell\": a stable code (thin_baseline,\nnear_copy, short_paper, much_shorter, few_capitals, few_end_marks,\npast_marks, genre_change, middle_zone), one plain sentence, and what\nwould help.",
         "properties": {
           "code": {
             "title": "Code",
@@ -2919,6 +2933,20 @@
               }
             ]
           },
+          "already_on_file": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/OnFilePaperOut"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Already On File"
+          },
           "authorship": {
             "$ref": "#/components/schemas/AuthorshipSignalOut"
           },
@@ -3769,6 +3797,44 @@
         "title": "MilestoneOut",
         "type": "object"
       },
+      "OnFilePaperOut": {
+        "description": "A past paper that is the scored paper itself or a near copy of it, so it\nwas left out of the comparison (original/on_file.py).",
+        "properties": {
+          "share": {
+            "title": "Share",
+            "type": "number"
+          },
+          "submitted_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submitted At"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "required": [
+          "title",
+          "submitted_at",
+          "share"
+        ],
+        "title": "OnFilePaperOut",
+        "type": "object"
+      },
       "ParagraphArcOut": {
         "description": "One paragraph's tension arc (mirrors tension_arc.ParagraphArc).",
         "properties": {
@@ -4100,6 +4166,17 @@
             ],
             "title": "Habits Outside"
           },
+          "habits_used": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Habits Used"
+          },
           "label": {
             "title": "Label",
             "type": "string"
@@ -4107,6 +4184,14 @@
           "note": {
             "title": "Note",
             "type": "string"
+          },
+          "notices": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ReadingNoticeOut"
+            },
+            "title": "Notices",
+            "type": "array"
           },
           "range_rule": {
             "anyOf": [
@@ -4249,6 +4334,25 @@
           "recommendations"
         ],
         "title": "ReadinessResponse",
+        "type": "object"
+      },
+      "ReadingNoticeOut": {
+        "description": "Something the teacher should know beside the reading that does not\nchange it: a stable code (already_on_file, near_copy, cut_off) and plain\nsentences.",
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "text"
+        ],
+        "title": "ReadingNoticeOut",
         "type": "object"
       },
       "RecommendedActionOut": {
