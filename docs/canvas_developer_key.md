@@ -42,7 +42,7 @@ Original collects the following exclusively for authorship verification:
 1. **Submission text** — essays submitted for analysis.
 2. **LTI subject identifier and email** — hashed into an opaque, institution-scoped student id (`{tenant}:{sha256(...)[:16]}`); the email itself never appears in URLs or stored ids.
 3. **Assignment metadata** — assignment title, course label, timestamps.
-4. **Derived feature vectors** — 109 numbers that describe how the paper is written.
+4. **Derived feature vectors:** 109 numbers that describe how the paper is written.
 5. **During proctored Bluebook examinations only:** session-level counts (time taken, word count, paste attempts, window-focus/fullscreen losses) and session start/end times — no keystroke timing or other typing data. These are disclosed to students before each examination begins.
 
 ### Data Usage
