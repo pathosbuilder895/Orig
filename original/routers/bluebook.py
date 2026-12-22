@@ -568,7 +568,7 @@ def _drop_draft_after_seal(exam_id: str | None, student_id: str | None) -> None:
 
 @router.post("/bluebook/submissions", status_code=201)
 def bluebook_record_submission(body: BluebookRecordSubmissionRequest, request: Request):
-    """Record one sat examination (the integrity reading for the Results view).
+    """Record one sat examination.
 
     Callers: either the signed-in student sealing their own sitting (session
     student id must match ``body.student_id``), or staff. Previously this
@@ -662,7 +662,9 @@ def bluebook_record_submission(body: BluebookRecordSubmissionRequest, request: R
         )
     # A tenant without Original never stores Original's readings, whatever a
     # client sends: self-serve workspaces stay out of stylometric profiling.
-    has_original = "original" in principal_mod.tenant_products(tenant)
+    # Nor does any student's own seal: the browser it runs in could send whatever
+    # mark it liked, so a student's exam is stored as SUBMITTED with no reading.
+    keep_reading = not student_caller and "original" in principal_mod.tenant_products(tenant)
     # A client that omits the exam's title or course (a launch link with only
     # an id, an older client) still gets a readable row: take them from the
     # stored exam when it belongs to this workspace.
@@ -682,9 +684,9 @@ def bluebook_record_submission(body: BluebookRecordSubmissionRequest, request: R
         "course": (body.course or (stored_exam or {}).get("course") or "")[:80],
         "word_count": _int_or(body.word_count, 0),
         "time_min": _int_or(body.time_min, 0),
-        "stylometric": _clamp_pct(body.stylometric) if has_original else None,
-        "ai_score": _clamp_pct(body.ai_score) if has_original else None,
-        "status": (body.status or "SUBMITTED").upper()[:20],
+        "stylometric": _clamp_pct(body.stylometric) if keep_reading else None,
+        "ai_score": _clamp_pct(body.ai_score) if keep_reading else None,
+        "status": "SUBMITTED" if student_caller else (body.status or "SUBMITTED").upper()[:20],
     }
     rec["submission_uuid"] = body.submission_uuid[:64] if body.submission_uuid else None
     # Late tagging: against this sitting's server-pinned deadline. With no

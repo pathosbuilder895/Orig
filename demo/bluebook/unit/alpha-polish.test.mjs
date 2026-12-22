@@ -186,9 +186,9 @@ test('the sealed screen says nothing about comparison when writing consistency i
   assert.ok(t.includes(m.REFERENCE_WRITING_LINE), 'a workspace with Original tells the student about reference writing (NORTH_STAR rule 10)');
 });
 
-test('it says the writing will be compared only when the exam had writing consistency on', () => {
+test('it says the teacher may compare the writing only when the exam had writing consistency on', () => {
   window.BB_LAST_SUBMISSION = { ok: true, words: 120, title: 'T', withOriginal: true, compared: true };
-  assert.match(text(m.sealed()), /Your writing will be compared with your own past work, as a starting point for your teacher, never proof of anything\./);
+  assert.match(text(m.sealed()), /Your teacher may compare this writing with your past work\. The result is a reason to talk, never proof of anything\./);
   window.BB_LAST_SUBMISSION = { ok: true, words: 120, title: 'T', withOriginal: false, compared: false };
   const t = text(m.sealed());
   assert.doesNotMatch(t, /compar/i);

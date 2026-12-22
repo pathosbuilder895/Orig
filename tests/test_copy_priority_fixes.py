@@ -34,4 +34,5 @@ def test_writing_consistency_toggle_defaults_off():
     assert "Authorship comparison" not in src
     exam = (ROOT / "demo" / "bluebook" / "Exam.jsx").read_text(encoding="utf-8")
     assert re.search(r"aiDetect:\s+false,", exam)
-    assert "withOriginal && cfg.aiDetect && seal.aiScore === undefined" in exam
+    # The switch now decides what the student is told; the seal compares nothing.
+    assert "withOriginal && cfg.aiDetect && COMPARE_LINE," in exam

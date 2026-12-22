@@ -164,7 +164,7 @@ export function bbLockOriginalDecision(cfg, withOriginal) {
       d = { content: '', answers: questions.map(() => ''), seal: null, warnings: [], savedAt: Date.now() };
     }
     if (!d.seal || typeof d.seal !== 'object') {
-      d.seal = { uuid: null, aiScore: undefined, baselineData: null };
+      d.seal = { uuid: null };
     }
     if (typeof d.seal.withOriginal === 'boolean') return d.seal.withOriginal;
     d.seal.withOriginal = !!withOriginal;
@@ -178,6 +178,11 @@ export function bbLockOriginalDecision(cfg, withOriginal) {
 // without scoring words; whether this exam compares anything is a separate
 // line, shown only when the teacher switched writing consistency on.
 export const REFERENCE_WRITING_LINE = 'Your teacher may choose to keep this booklet as reference writing, a sample of your own writing, and can undo that.';
+
+// Said at the briefing when the teacher switched writing consistency on for
+// the exam (the sealed screen says it again). Nothing is compared by this page: the
+// teacher opens the sealed exam in Original's Writing State.
+const COMPARE_LINE = 'After you submit, your teacher may compare this writing with your past work. The result is a reason to talk, never proof of anything.';
 
 // Build the enforced-conditions list from a config object. Each line says
 // what this page actually does. A web page cannot block other applications
@@ -193,7 +198,7 @@ function buildConditions(cfg, withOriginal) {
     withOriginal  && 'Your teacher also sees a few facts about how you wrote, such as how long you took and your word count, as context.',
     cfg.phoneBlk  && 'Please silence your phone and other devices.',
     cfg.phonePark === true && 'Before you begin, you park your phone by scanning your own code on this page. The phone page reports only whether it is open.',
-    withOriginal && cfg.aiDetect && 'After you submit, your writing is compared with your own past work. This is a starting point for your teacher, never proof of anything.',
+    withOriginal && cfg.aiDetect && COMPARE_LINE,
     withOriginal  && REFERENCE_WRITING_LINE,
   ].filter(Boolean);
 }
@@ -327,11 +332,11 @@ function bbIsFullscreen() {
 // ─── Original integration ───────────────────────────────────────────────────
 // Bluebook is the proctored writing source for Original. On submit we derive
 // the same institution-scoped, FERPA-friendly student id Original uses
-// ({tenant}:{sha256(tenant:identity)[:16]}) and POST the prose + a macro
-// composition_summary (session timing, paste counts — no per-key data,
-// ADR-010) to /students/{id}/score for a report-only comparison with the
-// student's existing baseline. Sealing never adds to that baseline: a
-// professor approves which sealed exams become baseline samples.
+// ({tenant}:{sha256(tenant:identity)[:16]}) and store the exam under it. The
+// seal never calls Original and never marks an exam: a teacher opens it in
+// Writing State ("Compare with past writing") for a reading. Sealing never
+// adds to the student's baseline either: a professor approves which sealed
+// exams become baseline samples.
 const BB_API_BASE = window.BB_API_BASE || '';   // same origin by default
 
 function bbSlugify(s) {
@@ -402,8 +407,7 @@ function bbCandidateLabel(cfg) {
 
 // Auth header for whatever session is present (principal or student token),
 // plus the proctor attestation a magic-link/LTI launch stores in localStorage
-// (see original/api.py:bluebook_magic_launch). The seal's score call sends
-// both.
+// (see original/api.py:bluebook_magic_launch).
 function bbAuthHeaders() {
   const h = { 'Content-Type': 'application/json' };
   const token = localStorage.getItem('original_principal_token')
@@ -461,62 +465,6 @@ async function bbStartSession(cfg, studentId) {
     if (!deadlineMs) return null;
     return { deadlineMs, offsetMs: Date.parse(d.server_now) - Date.now() };
   } catch (e) { return null; }
-}
-
-// Returned by bbScoreWithOriginal when Original refused the call (403): the
-// workspace no longer holds it, so the seal proceeds as a Bluebook-only one.
-const BB_ORIGINAL_OFF = 'original-off';
-// Returned by bbScoreWithOriginal when the student has fewer than 3 approved
-// reference samples (baseline_integrity.readiness is not "ready"), or the
-// response does not say. NORTH_STAR rule 3: with a thin baseline Original
-// cannot tell, so the exam is recorded as INCONCLUSIVE, never marked.
-export const BB_NOT_ENOUGH_REFERENCE = 'not-enough-reference';
-
-// Score the submission against the student's EXISTING baseline → returns an
-// AI/authorship score (0–100, higher = more authentically theirs), or null when
-// there is no baseline yet to compare against (a first proctored sitting), or
-// BB_NOT_ENOUGH_REFERENCE when there is one but it is too thin to read, or
-// BB_ORIGINAL_OFF when the workspace no longer holds Original. The seal only
-// compares; it never writes a baseline (a professor approves those).
-export async function bbScoreWithOriginal(studentId, text, assignment, submissionId, compositionSummary) {
-  try {
-    const r = await fetch(`${BB_API_BASE}/students/${encodeURIComponent(studentId)}/score`, {
-      method: 'POST', headers: bbAuthHeaders(),
-      body: JSON.stringify({
-        text, assignment, submission_id: submissionId || undefined,
-        composition_summary: compositionSummary,
-      }),
-    });
-    if (r.status === 403) return BB_ORIGINAL_OFF;
-    if (r.status === 422) {
-      // Fewer than 3 approved baseline papers: Original returns no score.
-      const err = await r.json().catch(() => null);
-      if (err && err.detail && err.detail.code === 'insufficient_baseline') return BB_NOT_ENOUGH_REFERENCE;
-      return null;
-    }
-    if (!r.ok) return null;
-    const data = await r.json();
-    const a = data && data.authorship;
-    if (!a) return null;
-    const bi = data.baseline_integrity;
-    if (!bi || bi.readiness !== 'ready') return BB_NOT_ENOUGH_REFERENCE;
-    // Prefer Born-rule authorship probability; fall back to (1 − deviation).
-    const prob = a.authorship_probability != null
-      ? a.authorship_probability
-      : (a.deviation_score != null ? 1 - a.deviation_score : null);
-    if (prob == null) return null;
-    return Math.max(0, Math.min(100, Math.round(prob * 100)));
-  } catch (e) { return null; }
-}
-
-// The status a sealed exam is recorded with. Only an Original reading on a
-// ready baseline can mark an exam FLAGGED; a thin one is
-// INCONCLUSIVE; everything else, including every Bluebook-only exam, is
-// SUBMITTED.
-export function bbSealStatus(withOriginal, seal) {
-  if (!withOriginal) return 'SUBMITTED';
-  if (seal.inconclusive) return 'INCONCLUSIVE';
-  return seal.aiScore != null && seal.aiScore < 70 ? 'FLAGGED' : 'SUBMITTED';
 }
 
 // ─── Phone parking (2026-10) ─────────────────────────────────────────────────
@@ -824,9 +772,9 @@ export function ExamScreen({ onNavigate, writingSize = 17, parchmentColor = PARC
   const [hasDeadline, setHasDeadline] = useExState(false);
   const untimed = !cfg.duration && !hasDeadline;
   // Seal progress survives refreshes so a retried seal is idempotent end to
-  // end: the same uuid, and completed steps never re-run.
-  const sealRef     = useExRef((restored && restored.seal) || { uuid: null, aiScore: undefined, baselineData: null });
-  // Whether this sitting goes to Original is decided here, once, on first
+  // end: it carries the same uuid, and the server keeps the first copy.
+  const sealRef     = useExRef((restored && restored.seal) || { uuid: null });
+  // Whether this sitting holds Original is decided here, once, on first
   // entry, and kept in the draft (see bbOriginalForSitting). A restored
   // decision stands even if the workspace's products have changed since.
   const decidedNowRef = useExRef(false);
@@ -861,10 +809,6 @@ export function ExamScreen({ onNavigate, writingSize = 17, parchmentColor = PARC
   const [alreadySubmitted, setAlreadySubmitted] = useExState(false);
   const alreadySubmittedRef = useExRef(false);
   const announcedSaveRef = useExRef(false);
-  // Session facts carried across a refresh: when writing started, and how
-  // many pastes were attempted. No per-key data is kept (NORTH_STAR rule 6).
-  const startedAtRef = useExRef((restored && restored.startedAt) || null);
-  const pastesRef    = useExRef((restored && restored.pastes) || 0);
   // Every notice also goes to the teacher with the seal: its type and time
   // only, never the message text or anything about the page.
   const warnEventsRef = useExRef((restored && restored.warnings) || []);
@@ -876,8 +820,6 @@ export function ExamScreen({ onNavigate, writingSize = 17, parchmentColor = PARC
         answers: answersRef.current,
         seal: sealRef.current,
         warnings: warnEventsRef.current,
-        startedAt: startedAtRef.current,
-        pastes: pastesRef.current,
         savedAt: Date.now(),
       }));
       setStorageOk(true);
@@ -928,23 +870,6 @@ export function ExamScreen({ onNavigate, writingSize = 17, parchmentColor = PARC
     setLiveMsg(`Noted for your teacher. ${msg}`);
   }
 
-  function buildCompositionSummary() {
-    const started = startedAtRef.current;
-    return {
-      session_seconds: started ? Math.max(0, Math.round((Date.now() - started) / 1000)) : 0,
-      word_count:      wordCount(contentRef.current),
-      paste_attempts:  pastesRef.current,
-      focus_losses:    warnEventsRef.current.length,
-      started_at:      started ? new Date(started).toISOString() : '',
-      ended_at:        new Date().toISOString(),
-      exam_config: {
-        block_copy:   !!cfg.blockCopy,
-        min_words:    cfg.minWords,
-        duration_min: Math.round(cfg.duration / 60),
-      },
-    };
-  }
-
   async function handleSubmit(opts = {}) {
     // opts.force: time expiry (or finishing a seal already confirmed) seals
     // whatever exists, bypassing the word minimum. A student must never be
@@ -971,16 +896,15 @@ export function ExamScreen({ onNavigate, writingSize = 17, parchmentColor = PARC
     setLocked(true);
     setSubmitting(true);
     // Idempotent, retryable sealing (robustness spec §2): one uuid per seal,
-    // persisted in the draft with per-step results, so a refresh-and-reseal
-    // or network retry never repeats a completed step. Everything a retry
-    // sends is fixed at the moment the answers became final.
+    // persisted in the draft, so a refresh-and-reseal or network retry is the
+    // same submission. Everything a retry sends is fixed at the moment the
+    // answers became final.
     const seal = sealRef.current;
     if (!seal.uuid) seal.uuid = bbNewSealId();
     if (!seal.confirmedAt) {
       seal.confirmedAt = new Date().toISOString();
       seal.expired = !!opts.expired;
       seal.timeMin = Math.max(0, Math.round(((cfg.duration || 0) - timeLeft) / 60));
-      seal.summary = buildCompositionSummary();
     }
     writeDraftNow();   // the draft (answers + seal state) survives a failed seal
     const finalText = contentRef.current;
@@ -993,13 +917,9 @@ export function ExamScreen({ onNavigate, writingSize = 17, parchmentColor = PARC
     });
 
     const studentId = await bbResolveStudentId(cfg);
-    // A Bluebook-only workspace never calls Original: the server 403s those
-    // routes for it anyway, and its students are not profiled. The sitting's
-    // own decision, not the products stored now: switching Original on
-    // mid-exam must not compare a submission the student was told would not
-    // be. `let`: an operator can switch Original off while this sitting
-    // still holds it.
-    let withOriginal = typeof seal.withOriginal === 'boolean' ? seal.withOriginal : BB_API.hasOriginal();
+    // What the student was told at the start, not the products stored now.
+    // It decides only the wording of the sealed screen: no seal calls Original.
+    const withOriginal = typeof seal.withOriginal === 'boolean' ? seal.withOriginal : BB_API.hasOriginal();
     let result = null;
     let lastError = null;
     const attempts = BB_SEAL_BACKOFF.length + 1;
@@ -1010,32 +930,10 @@ export function ExamScreen({ onNavigate, writingSize = 17, parchmentColor = PARC
           await waitOnline();
         }
         setSealNote(attempt ? `Still submitting (try ${attempt + 1} of ${attempts}). Your answers are saved on this device.` : 'Submitting your answers…');
-        // 1) Score against the EXISTING baseline (skipped on retry once known).
-        // Only when the teacher switched writing consistency on for this exam
-        // (conditions.aiDetect, off by default).
-        if (withOriginal && cfg.aiDetect && seal.aiScore === undefined) {
-          const scored = await bbScoreWithOriginal(studentId, finalText, cfg.title, seal.uuid, seal.summary);
-          if (scored === BB_ORIGINAL_OFF) {
-            // The workspace no longer holds Original (switched off since this
-            // page loaded). A 403 will not change on retry, so seal exactly as
-            // a Bluebook-only workspace does instead of stranding the exam.
-            withOriginal = false;
-            seal.withOriginal = false;
-            seal.aiScore = null;
-            BB_API.dropOriginal();
-          } else if (scored === BB_NOT_ENOUGH_REFERENCE) {
-            seal.aiScore = null;
-            seal.inconclusive = true;
-          } else {
-            seal.aiScore = scored;
-          }
-          writeDraftNow();
-        }
-        // 2) Record the sealed submission (the server dedupes by
-        // submission_uuid). Compare-only (plan Phase 7): the seal never adds
-        // to the student's baseline; a professor approves which sealed exams
-        // become baseline samples.
-        const status = bbSealStatus(withOriginal, seal);
+        // Record the sealed submission (the server dedupes by
+        // submission_uuid). No reading of the writing is asked for or sent:
+        // Original never marks an exam, and the seal never adds to the
+        // student's baseline (a professor approves those).
         // Throws on failure, so a lost submission row retries like any other
         // step instead of reporting "sealed" and deleting the draft.
         await BB_API.recordSubmission({
@@ -1047,8 +945,8 @@ export function ExamScreen({ onNavigate, writingSize = 17, parchmentColor = PARC
           word_count:  wordCount(finalText),
           time_min:    seal.timeMin,
           stylometric: null,
-          ai_score:    withOriginal ? seal.aiScore : null,
-          status,
+          ai_score:    null,
+          status:      'SUBMITTED',
           submission_uuid: seal.uuid,
           text:        finalText,
           answers:     finalAnswers,
@@ -1081,10 +979,9 @@ export function ExamScreen({ onNavigate, writingSize = 17, parchmentColor = PARC
       studentId: (result && result.studentId) || studentId,
       ok: !!(result && result.ok),
       error: (result && result.ok) ? null : String((lastError && lastError.message) || lastError || 'seal failed'),
-      aiScore: seal.aiScore,
       withOriginal,
-      // Whether this sitting was compared at all: only when the teacher
-      // switched writing consistency on for the exam.
+      // Whether the student was told their teacher may compare this writing:
+      // only when the teacher switched writing consistency on for the exam.
       compared: !!(withOriginal && cfg.aiDetect),
       expired: !!seal.expired,
       alreadySubmitted: !(result && result.ok) && bbAlreadySubmitted(lastError && lastError.status, lastError && lastError.message),
@@ -1339,7 +1236,6 @@ export function ExamScreen({ onNavigate, writingSize = 17, parchmentColor = PARC
           // onPaste, so the student would press Ctrl/Cmd+V and see nothing
           // happen. Say why and note the attempt, exactly as onPaste does.
           if (k === 'v' && !e.repeat && !lockedRef.current) {
-            pastesRef.current += 1;
             recordWarning(BB_NOTICE.paste_blocked, 'paste_blocked');
           }
         }
@@ -1351,7 +1247,6 @@ export function ExamScreen({ onNavigate, writingSize = 17, parchmentColor = PARC
   function handleChange(e) {
     if (lockedRef.current) return;
     const val = e.target.value;
-    if (startedAtRef.current == null) startedAtRef.current = Date.now();
     const next = answersRef.current.map((a, i) => (i === qIndex ? val : a));
     answersRef.current = next;
     contentRef.current = bbJoinAnswers(next, multi);
@@ -1523,14 +1418,9 @@ export function ExamScreen({ onNavigate, writingSize = 17, parchmentColor = PARC
                   onChange={handleChange}
                   readOnly={locked}
                   onPaste={e => {
-                    if (locked) return;
-                    pastesRef.current += 1;   // the attempt is a session fact
-                    if (cfg.blockCopy) {
-                      e.preventDefault();
-                      recordWarning(BB_NOTICE.paste_blocked, 'paste_blocked');
-                    } else {
-                      writeDraftNow();
-                    }
+                    if (locked || !cfg.blockCopy) return;
+                    e.preventDefault();
+                    recordWarning(BB_NOTICE.paste_blocked, 'paste_blocked');
                   }}
                   onCopy={e => { if (cfg.blockCopy) e.preventDefault(); }}
                   onCut={e => { if (cfg.blockCopy) e.preventDefault(); }}
@@ -1617,9 +1507,9 @@ export function SubmittedScreen({ onNavigate, wordsFinal = 847 }) {
   const transmitFailed = sub.ok === false;
   const isStudent = bbIsStudent();
   const studentAccount = BB_API.isStudentAccount();
-  // A booklet is compared only when the teacher switched writing consistency
-  // on for the exam; in any workspace that holds Original it may become
-  // reference writing. Neither is said in a Bluebook-only workspace.
+  // The student is told a comparison may follow only when the teacher switched
+  // writing consistency on for the exam; in any workspace that holds Original
+  // the booklet may become reference writing. Neither is said in a Bluebook-only workspace.
   const withOriginal = sub.withOriginal !== undefined ? sub.withOriginal : BB_API.hasOriginal();
   const compared = withOriginal && sub.compared === true;
   // Focus the result, so a keyboard or screen-reader user arriving from the
@@ -1672,7 +1562,7 @@ export function SubmittedScreen({ onNavigate, wordsFinal = 847 }) {
                 <h1 ref={headRef} tabIndex={-1}>Collection Sealed</h1>
                 <p>
                   Your collection has been received, sealed, and submitted
-                  for your teacher to read.{compared && ' Your writing will be compared with your own past work, as a starting point for your teacher, never proof of anything.'}{withOriginal && ` ${REFERENCE_WRITING_LINE}`}
+                  for your teacher to read.{compared && ' Your teacher may compare this writing with your past work. The result is a reason to talk, never proof of anything.'}{withOriginal && ` ${REFERENCE_WRITING_LINE}`}
                 </p>
                 {sub.expired && (
                   <p>Time ran out, so your booklet was sealed with everything you had written.</p>

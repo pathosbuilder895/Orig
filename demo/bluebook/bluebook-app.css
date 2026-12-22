@@ -89,11 +89,17 @@ select.bb-input option{color:#111}
 .bb-filter{display:inline-flex;flex-wrap:wrap;gap:.3rem;margin-bottom:1rem}
 .bb-results{border:1px solid var(--line-soft);border-radius:18px;background:rgba(255,255,255,.035);overflow:hidden}
 .bb-rgrid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1.3fr) 76px 64px 130px;gap:1rem;align-items:center;padding:.85rem 1.3rem}
-.bb-rhead{padding-top:.8rem;padding-bottom:.8rem;border-bottom:1px solid var(--line-soft);font:.75rem var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim-2)}
+.bb-rhead>.bb-rgrid{padding-top:.8rem;padding-bottom:.8rem}
+.bb-rhead{border-bottom:1px solid var(--line-soft);font:.75rem var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim-2)}
 .bb-rrow{cursor:pointer;border-top:1px solid rgba(255,255,255,.05);border-left:2px solid transparent;transition:background .15s}
 .bb-rrow:hover{background:rgba(255,255,255,.03)}
 .bb-rrow[aria-expanded=true]{background:rgba(201,160,40,.05);border-left-color:var(--gold-deep)}
-.bb-rhead+div>.bb-rrow{border-top:0}
+.bb-rhead+div>div>.bb-rrow{border-top:0}
+/* The row and, beside it, its compare link. */
+.bb-rline{display:grid;grid-template-columns:minmax(0,1fr) 13rem;align-items:center;border-top:1px solid rgba(255,255,255,.05)}
+.bb-rline>.bb-rrow,.bb-rline.bb-rhead,.bb-rhead+div>.bb-rline{border-top:0}
+.bb-rcompare{padding-right:1.1rem;text-align:right}
+.bb-rcompare .bb-link{display:inline-block;font-size:.92rem;white-space:nowrap}
 .bb-rname{margin:0;font-size:1.02rem}
 .bb-rsub{display:block;margin-top:.15rem;font:.75rem var(--mono);letter-spacing:.06em;color:var(--dim-2)}
 .bb-rexam{margin:0;font-size:.95rem;color:var(--dim);line-height:1.35}
@@ -123,7 +129,9 @@ select.bb-input option{color:#111}
 }
 @media(max-width:600px){
   .bb-rgrid{display:flex;flex-wrap:wrap;gap:.3rem 1rem}
-  .bb-rgrid.bb-rhead{display:none}
+  .bb-rhead{display:none}
+  .bb-rline{grid-template-columns:minmax(0,1fr)}
+  .bb-rcompare{padding:0 1rem .7rem;text-align:left}
   .bb-rgrid>div:first-child,.bb-rgrid>.bb-rexam{flex:1 1 100%}
   .bb-rdetail{padding:1rem}
 }

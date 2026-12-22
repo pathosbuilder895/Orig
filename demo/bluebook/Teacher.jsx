@@ -185,6 +185,32 @@ function viewerIsStaff() {
   return !BB_API.isStudentLaunch() && !BB_API.isStudentAccount() && BB_API.identity().role !== 'student';
 }
 
+export function compareHref(sub) {
+  return analyseInOriginalHref(sub, { hasOriginal: BB_API.hasOriginal(), staff: viewerIsStaff() });
+}
+
+export function CompareLink({ sub }) {
+  const href = compareHref(sub);
+  return href ? <a className="bb-link" href={href} aria-label={`Compare with past writing: ${sub.student || 'this student'}`}>Compare with past writing</a> : null;
+}
+
+// Until 2026-12-22 the seal stored a mark from an Original number (a FLAGGED
+// or INCONCLUSIVE status, or the number itself). The stored row is left as it
+// is; no screen shows the mark.
+export function hadOldMark(sub) {
+  if (!sub) return false;
+  return ['FLAGGED', 'INCONCLUSIVE'].includes(String(sub.status || '').toUpperCase()) || sub.aiScore != null;
+}
+
+export function OldMarkNote({ sub }) {
+  if (!hadOldMark(sub)) return null;
+  return (
+    <p className="bb-hint" style={{ margin: '.8rem 0' }}>
+      An older version of Original may have marked this exam. We no longer use that mark.{compareHref(sub) ? ' Choose Compare with past writing for a new reading.' : ''}
+    </p>
+  );
+}
+
 function BaselineControl({ sub }) {
   const [inBaseline, setInBaseline] = useState(null);
   const [message, setMessage] = useState('');
@@ -323,7 +349,6 @@ export function SubmissionReader({ submissionId, onClose, onSaved }) {
 
   const answers = (sub && sub.answers && sub.answers.length) ? sub.answers : null;
   const questions = (sub && sub.questions) || [];
-  const analyseHref = analyseInOriginalHref(sub, { hasOriginal: BB_API.hasOriginal(), staff: viewerIsStaff() });
 
   return (
     <Panel className="bb-reader">
@@ -333,7 +358,7 @@ export function SubmissionReader({ submissionId, onClose, onSaved }) {
           {sub && <p className="bb-meta">{submittedLine(sub)}</p>}
         </div>
         <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'baseline' }}>
-          {analyseHref && <a className="bb-link" href={analyseHref}>Analyse in Original</a>}
+          <CompareLink sub={sub} />
           {sub && <LinkBtn onClick={print}>Print</LinkBtn>}
           {sub && <LinkBtn onClick={() => downloadText(submissionFilename(sub), submissionAsText(sub), 'text/plain')}>Download as text</LinkBtn>}
           <LinkBtn muted onClick={onClose}>Close</LinkBtn>
@@ -350,6 +375,7 @@ export function SubmissionReader({ submissionId, onClose, onSaved }) {
       {sub && (
         <>
           {printing && <PrintSheet sub={sub} />}
+          <OldMarkNote sub={sub} />
           <p style={{ margin: '1rem 0 .3rem' }}>
             <strong>Session notes ({(sub.warnings || []).length}):</strong>{' '}
             {(sub.warnings || []).length === 0 ? 'none.' : notesSummary(sub.warnings)}

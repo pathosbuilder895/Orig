@@ -7,7 +7,7 @@
  * with the answers joined by a blank line (never the "Question N." headings)
  * and the Assignment with the exam title, and waits for the teacher to press
  * Analyse. Reached from a row of Original's Submissions page ("Analyse against
- * baseline") and from the Collections reader ("Analyse in Original").
+ * baseline") and from the Collections reader ("Compare with past writing").
  *
  * The baseline is three public-domain passages of J. S. Mill's On Liberty
  * (1859), added the way a teacher adds verified writing on the Voice baseline.
@@ -136,7 +136,7 @@ test('a sealed exam opens in Writing State prefilled, from Submissions and from 
   await page.getByRole('button', { name: 'Collections' }).first().click()
   await page.getByRole('button', { name: examTitle }).click()
   await page.getByRole('button', { name: 'Read & mark' }).first().click()
-  const readerLink = page.getByRole('link', { name: 'Analyse in Original' })
+  const readerLink = page.getByRole('link', { name: /^Compare with past writing/ })
   await expect(readerLink).toHaveAttribute('href', target)
   await readerLink.click()
   await expect(page).toHaveURL(url => url.pathname + url.search === target)

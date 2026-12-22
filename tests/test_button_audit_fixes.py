@@ -377,7 +377,8 @@ def test_the_classic_page_has_a_visible_way_back_to_original_and_signs_out_to_th
 # ── The classic page's figures say what they are (NORTH_STAR rule 2) ──────────
 # Andrew, 2026-11-20: keep the percentages and make them accurate. Each figure
 # is named, its meaning sits beside it, and the page says its hit rate has not
-# been measured. The values, colours and cut points stay as they were.
+# been measured. The values, colours and cut points stay as they were, except the
+# authorship number, taken off the page on 2026-12-22.
 
 HELP_HINT = DEMO / "_components" / "help-hint.js"
 METRIC_JS = DEMO / "_components" / "metric.js"
@@ -425,7 +426,6 @@ def test_every_figure_on_the_classic_page_carries_its_meaning():
     page = _classic()
     for meaning in (
         "(1 − deviation) × 100: higher is closer to their past papers (not a probability)",
-        "how closely this paper lines up with the pattern their counted samples share (not a probability)",
         "whether this paper moves the way their past papers were moving (50 means unrelated)",
     ):
         assert f'<span class="metric-sub">{meaning}</span>' in page, meaning
@@ -440,9 +440,28 @@ def test_every_figure_on_the_classic_page_carries_its_meaning():
     assert '<div class="pd-label">Latest Submission · Voice Match<span class="help-hint"' in page
 
 
+def test_the_classic_page_neither_shows_nor_reads_the_authorship_number():
+    # Approved 2026-12-22: the Born-rule number stays off the screen, so its card, its
+    # trend line and the sentences and colours it drove are gone. The one place left that
+    # names the field is the history-of-authorship display, which is not student work.
+    page = _classic()
+    for gone in (
+        "mc2",
+        "mcVal2",
+        "mcGloss2",
+        "sparkline2",
+        "getProbGloss",
+        "r.prob",
+        "Consistency with Earlier Work",
+    ):
+        assert gone not in page, gone
+    assert "authorship.authorship_probability" not in page
+    assert "authorship?.authorship_probability" not in page
+
+
 def test_the_classic_page_starts_with_no_sample_figures():
     page = _classic()
-    for ident in ("mcVal1", "mcVal2", "mcVal3", "pdScore"):
+    for ident in ("mcVal1", "mcVal3", "pdScore"):
         found = re.search(rf'id="{ident}"[^>]*>([^<]*)<', page)
         assert found and found.group(1) == "–", (ident, found and found.group(1))
 
@@ -485,10 +504,8 @@ def test_the_classic_page_keeps_its_values_colours_and_cut_points():
     for line in (
         "const vmPct     = Math.max(0, Math.round((1 - r.deviation) * 100));",
         "const matchColor= vmPct >= 75 ? 'var(--green)' : vmPct >= 50 ? 'var(--amber)' : 'var(--red)';",
-        "const probColor = r.prob <= 0.3 ? 'var(--red)' : r.prob <= 0.55 ? 'var(--amber)' : 'var(--green)';",
         "const trajColor = r.traj <= 0.35 ? 'var(--red)' : r.traj <= 0.6 ? 'var(--blue)' : 'var(--green)';",
         "document.getElementById('mcVal1').textContent = vmPct + '%';",
-        "document.getElementById('mcVal2').textContent = Math.round(r.prob * 100) + '%';",
         "document.getElementById('mcVal3').textContent = Math.round(r.traj * 100) + '%';",
         "document.getElementById('pdScore').textContent = Math.max(0, Math.round((1 - r.deviation) * 100)) + '%';",
         "const pct = Math.round(arc.authenticity_signal * 100);",
