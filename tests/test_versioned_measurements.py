@@ -18,12 +18,20 @@ from original import store
 from original.constants import FEATURE_DIM
 from original.features import feature_flags as ff
 from original.quantum.state import BaselineSample, StudentState
+from tests.different_papers import copies_allowed
 
 FIXTURES = Path(__file__).parent / "fixtures" / "paper_matter"
 PAST = [
     (FIXTURES / f"{n}.txt").read_text(encoding="utf-8") for n in ("mla_docx", "apa", "chicago_pdf")
 ]
 NEW = (FIXTURES / "mla_variants.txt").read_text(encoding="utf-8")
+
+
+@pytest.fixture(autouse=True)
+def _copies_allowed():
+    """The fixture files are one essay in several layouts; one copy per paper is tested elsewhere."""
+    with copies_allowed():
+        yield
 
 
 def _sample(seed: int, extra: dict | None = None) -> BaselineSample:

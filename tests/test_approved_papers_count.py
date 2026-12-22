@@ -24,8 +24,16 @@ from original.evidence import INCONCLUSIVE_WORDS
 from original.repository import SqliteRepository, get_repository, reset_repository
 from tests.alpha.test_alpha_ready_e2e import TOPICS, _paper
 from tests.alpha.test_past_papers import _ok, _share, _workspace
+from tests.different_papers import before_the_check
 
 SUBMISSION = _paper(1, "public parks")
+
+
+@pytest.fixture
+def old_copies():
+    """The record may hold copies, as those made before near copies were refused (R1)."""
+    with before_the_check():
+        yield
 
 
 @pytest.fixture(autouse=True)
@@ -453,7 +461,7 @@ def _sources_for(client, sid, T):
 
 
 @pytest.mark.slow
-def test_a_reposted_approved_shared_paper_counts_once(live_client):
+def test_a_reposted_approved_shared_paper_counts_once(live_client, old_copies):
     """Review finding: a student re-posting the exact text of their one
     approved shared paper used to count as two more approved papers (1 -> 3),
     passing the floor, readiness, the chip and Voice Affirmed."""
@@ -470,7 +478,7 @@ def test_a_reposted_approved_shared_paper_counts_once(live_client):
 
 
 @pytest.mark.slow
-def test_a_reposted_approved_take_home_counts_once(live_client):
+def test_a_reposted_approved_take_home_counts_once(live_client, old_copies):
     """The same for a take-home: the student knows their own answer text."""
     T, [(sid, S), _] = _workspace(live_client, "apc9@example.test")
     _share_and_approve(live_client, T, S, range(3))
@@ -600,7 +608,7 @@ def test_a_take_home_pre_posted_by_the_student_does_not_count(live_client):
 
 
 @pytest.mark.slow
-def test_a_shared_paper_pre_posted_by_the_student_does_not_count(live_client):
+def test_a_shared_paper_pre_posted_by_the_student_does_not_count(live_client, old_copies):
     """The same for a shared paper: its approval skips a text already in the
     baseline, so it wrote nothing and counts for nothing."""
     T, [(sid, S), _] = _workspace(live_client, "apc11@example.test")
@@ -612,7 +620,7 @@ def test_a_shared_paper_pre_posted_by_the_student_does_not_count(live_client):
 
 
 @pytest.mark.slow
-def test_one_piece_of_writing_counts_once_however_many_approvals_cover_it(live_client):
+def test_one_piece_of_writing_counts_once_however_many_approvals_cover_it(live_client, old_copies):
     """Review B: the same text approved as a shared paper and as a take-home
     answer is one piece of writing; a student copy of it cannot spend the
     second approval."""
@@ -683,7 +691,7 @@ def _paper_id(client, T, title):
 
 @pytest.mark.slow
 def test_unapproving_a_shared_paper_that_took_a_take_homes_sample_undoes_the_take_home(
-    live_client,
+    live_client, old_copies,
 ):
     """Review D: unapprove picks samples by text, title and provenance, so a
     shared paper titled like the take-home's exam takes the take-home's sample

@@ -61,6 +61,7 @@ import pytest
 from docx import Document
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
+from tests.different_papers import paper
 
 # ── Budgets ───────────────────────────────────────────────────────────────────
 # The dispatch ceiling includes host scheduling delay as well as loop
@@ -116,9 +117,8 @@ _SENTENCES = (
 def _document(words: int, salt: str) -> str:
     """Roughly ``words`` words of deterministic prose, unique per ``salt``.
 
-    The salt varies the text between documents so the batch importer's
-    content-hash dedup admits all of them — ten identical files would be nine
-    skipped duplicates and nine extractions that never happen.
+    One document per request only: the batch importer refuses near copies (R1),
+    so its ten files come from ``paper(i)``, or nine would never be measured.
     """
     out: list[str] = []
     count = 0
@@ -202,7 +202,7 @@ def _batch_upload(client: httpx.AsyncClient):
     original/routers/students_baseline.py:342. Calls feature_vector() per
     file inline: ~1 s each with spaCy warm.
     """
-    files = [("files", _txt(f"baseline-{i}.txt", _document(400, f"b{i}-"))) for i in range(10)]
+    files = [("files", _txt(f"baseline-{i}.txt", paper(i))) for i in range(10)]
     return client.post(
         "/students/perf-s1/baseline/upload-batch",
         files=files,

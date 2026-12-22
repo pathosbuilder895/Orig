@@ -23,11 +23,10 @@ contains ``"keystrokes"`` or ``"pauses"`` is one "sample to purge". Dry-run
 (default) only counts and reports, per-student and total, and touches
 nothing. ``--apply`` strips those two keys from each affected sample's
 ``keystroke_data`` (every other key — ``revisions``, ``deletionRate``,
-``wordCount``, etc. — is a macro/summary field and is kept) and calls
-``repo.put(state)`` once per *student* who has at least one affected sample,
-not once per sample — put() rewrites the whole student document, so batching
-per student avoids redundant writes when several of their samples are
-affected.
+``wordCount``, etc. — is a macro/summary field and is kept) with one
+``repo.update_state`` per *student* who has at least one affected sample:
+the record is read again and changed under its lock, so a paper added while
+this runs is kept, and a student erased meanwhile stays erased.
 
 The stripping logic is a small, deliberate duplicate of
 ``original.routers.students_baseline._strip_raw_keystroke_arrays`` rather than
@@ -70,6 +69,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from original.repository import get_repository  # noqa: E402
+from original.store import StudentRemovedError  # noqa: E402
 
 _RAW_KEYS = ("keystrokes", "pauses")
 
@@ -90,6 +90,12 @@ def _needs_purge(keystroke_data: dict | None) -> bool:
     if not keystroke_data:
         return False
     return any(key in keystroke_data for key in _RAW_KEYS)
+
+
+def _strip_all(state) -> None:
+    for sample in state.samples:
+        if _needs_purge(sample.keystroke_data):
+            sample.keystroke_data = _strip_raw_keystroke_arrays(sample.keystroke_data)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -115,9 +121,10 @@ def main(argv: list[str] | None = None) -> int:
         total_samples += len(affected)
         print(f"  {state.student_id:40} {len(affected):4d} sample(s)")
         if args.apply:
-            for sample in affected:
-                sample.keystroke_data = _strip_raw_keystroke_arrays(sample.keystroke_data)
-            repo.put(state)
+            try:
+                repo.update_state(state.student_id, _strip_all)
+            except StudentRemovedError:
+                print("    removed meanwhile; nothing to do")
 
     if args.apply:
         print(f"Purged {total_samples} sample(s) across {total_students} student(s).")

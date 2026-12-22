@@ -36,6 +36,7 @@ from fastapi.testclient import TestClient
 import original.store as store
 import run
 from original.constants import FEATURE_DIM
+from tests.different_papers import copies_allowed
 
 client = TestClient(run.load_legacy_demo_app())
 
@@ -43,6 +44,13 @@ _LONG = (
     "However, a reader might ask why these claims have been made; therefore we reply "
     "that the argument is careful and that it is also sound. "
 ) * 40
+
+
+@pytest.fixture(autouse=True)
+def _copies_allowed():
+    """Every baseline here is one cached text; one copy per paper is tested elsewhere."""
+    with copies_allowed():
+        yield
 
 
 @pytest.fixture()

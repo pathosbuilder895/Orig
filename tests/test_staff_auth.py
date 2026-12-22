@@ -5,6 +5,7 @@ Covers register → login → /auth/me, failure modes, and that a real login tok
 mints a principal the tenant-isolation middleware enforces.
 """
 
+import uuid
 import pytest
 from fastapi.testclient import TestClient
 
@@ -164,7 +165,7 @@ def test_logged_in_professor_is_tenant_scoped_end_to_end():
     """The token from /auth/login is enforced by the isolation middleware."""
     token = client.post("/auth/login", json={"email": EMAIL, "password": PW}).json()["token"]
     # can create + read within own tenant
-    sid = f"{TENANT}:essay1"
+    sid = f"{TENANT}:essay{uuid.uuid4().hex[:8]}"  # new each run: one copy of a paper (R1)
     assert (
         client.post(
             f"/students/{sid}/baseline",

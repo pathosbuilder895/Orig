@@ -14,9 +14,15 @@ import secrets
 
 from fastapi import APIRouter, File, HTTPException, Request, UploadFile
 
+from .. import measurement_stamp, student_auth
 from .. import principal as principal_mod
-from .. import student_auth
-from ..approved_papers import approved_submission_ids, count_approved, gate_sources, sample_sources
+from ..approved_papers import (
+    approved_submission_ids,
+    count_approved,
+    gate_sources,
+    near_copy_groups,
+    sample_sources,
+)
 from ..features.matter import without_page_breaks
 from ..repository import get_repository
 from ..schemas import (
@@ -26,7 +32,7 @@ from ..schemas import (
     StudentStateResponse,
     WriterCreateRequest,
 )
-from ..upload_utils import ExtractorUnavailableError, NotPlainTextError, read_upload
+from ..upload_utils import ExtractorUnavailableError, NotPlainTextError, read_upload, text_digest
 from ._shared import (
     _bluebook_tenant,
     _repo,
@@ -152,7 +158,8 @@ def get_student(student_id: str, request: Request):
     # derived source is staff wording, so a student gets "unknown" throughout
     # and no lookup runs on their behalf.
     principal = getattr(request.state, "principal", None)
-    if principal is not None and principal.role == "student":
+    is_student = principal is not None and principal.role == "student"
+    if is_student:
         sources = ["unknown"] * len(state.samples)
     else:
         sources = _sample_sources(student_id, state.samples)
@@ -164,6 +171,7 @@ def get_student(student_id: str, request: Request):
             submitted_at=s.submitted_at,
             auth_weight=s.auth_weight,
             source=sources[i],
+            text_sha256=None if is_student else text_digest(s.text or ""),
         )
         for i, s in enumerate(state.samples)
     ]
@@ -179,6 +187,8 @@ def get_student(student_id: str, request: Request):
         trajectory_confidence=traj.confidence,
         baseline_vector=baseline_dict,
         samples=samples_out,
+        near_copy_groups=[] if is_student else near_copy_groups(state.samples),
+        measured_by=None if is_student else measurement_stamp.counts(state.samples),
     )
 
 

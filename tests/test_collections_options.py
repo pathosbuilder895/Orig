@@ -22,6 +22,7 @@ from original import bluebook_rules as rules
 from original import principal as principal_mod
 from original.onboarding import set_original
 from original.repository import get_repository
+from tests.different_papers import paper
 
 PW = "s3cret-passw0rd"
 BASE = (
@@ -242,7 +243,7 @@ def test_staff_session_route_follows_the_same_untimed_rule(live_client):
 def _proctored_baseline(client, prof, course, stu, n=3):
     for i in range(n):
         ex = _exam(client, prof, course, title=f"In class {i}").json()
-        sub = _seal(client, stu, ex["id"], text=f"{BASE} Sitting {i} adds one more plain sentence.")
+        sub = _seal(client, stu, ex["id"], text=paper(i))
         r = client.post(f"/bluebook/submissions/{sub['id']}/baseline", headers=_auth(prof["token"]))
         assert r.json()["status"] == "added", r.text
 
@@ -266,7 +267,7 @@ def test_take_home_extends_a_baseline_as_unverified_never_proctored(live_client)
     stu = _student(live_client, prof, course)
     _proctored_baseline(live_client, prof, course, stu)
     home = _exam(live_client, prof, course, title="Take-home", conditions={"setting": "take_home"}).json()
-    sub = _seal(live_client, stu, home["id"], text=f"{BASE} At home I added a closing thought.")
+    sub = _seal(live_client, stu, home["id"], text=paper(5))
 
     r = live_client.post(f"/bluebook/submissions/{sub['id']}/baseline", headers=_auth(prof["token"]))
 

@@ -14,7 +14,7 @@ blob (``revisions``, ``deletionRate``, ``wordCount``, ``sessionDurationSec``,
      survive.
   2. ``scripts/purge_keystroke_blobs.py`` — dry-run (default) counts affected
      samples without writing; ``--apply`` rewrites them in place, stripping
-     the same two keys, and persists via ``Repository.put()`` once per
+     the same two keys, and saves via ``Repository.update_state()`` once per
      affected student.
   3. A sample with no raw arrays (already clean, or using the new
      ``composition_summary`` field instead) is correctly reported as
@@ -206,8 +206,7 @@ class TestIngestEndpointStripsRawKeystrokeArrays:
         resp = client.post(
             f"/students/{sid}/baseline",
             json={
-                "text": "An uploaded paper with no live keystroke telemetry attached "
-                "at all. " * 3,
+                "text": "An uploaded paper with no live keystroke telemetry attached at all. " * 3,
                 "provenance": "verified",
                 "assignment": "essay1",
             },
@@ -302,9 +301,7 @@ class TestPurgeScriptDryRunVsApply:
             assert sample.keystroke_data["deletionRate"] == 0.02
             assert sample.keystroke_data["wordCount"] == 300
 
-    def test_apply_calls_put_once_per_affected_student_not_per_sample(
-        self, scratch_repo, monkeypatch
-    ):
+    def test_apply_saves_once_per_affected_student_not_per_sample(self, scratch_repo, monkeypatch):
         _seed_state(
             scratch_repo,
             "sem:purge-put-count",
@@ -315,14 +312,14 @@ class TestPurgeScriptDryRunVsApply:
             ],
         )
 
-        put_calls = []
-        original_put = scratch_repo.put
+        saves = []
+        original_update = scratch_repo.update_state
 
-        def _counting_put(state):
-            put_calls.append(state.student_id)
-            original_put(state)
+        def _counting_update(student_id, change):
+            saves.append(student_id)
+            return original_update(student_id, change)
 
-        monkeypatch.setattr(scratch_repo, "put", _counting_put)
+        monkeypatch.setattr(scratch_repo, "update_state", _counting_update)
 
         mod = _load_purge_script()
         # Script calls get_repository() itself, so patch that to return our
@@ -330,9 +327,9 @@ class TestPurgeScriptDryRunVsApply:
         monkeypatch.setattr(mod, "get_repository", lambda: scratch_repo)
         rc = mod.main(["--apply"])
         assert rc == 0
-        assert put_calls == [
-            "sem:purge-put-count"
-        ], "put() must be called exactly once per affected student, not once per sample"
+        assert saves == ["sem:purge-put-count"], (
+            "each affected student is saved exactly once, not once per sample"
+        )
 
     def test_covers_multiple_students_and_totals_across_them(self, scratch_repo, capsys):
         _seed_state(
@@ -455,3 +452,18 @@ class TestPurgeScriptDbIsolation:
         assert store._DB_PATH.name != "profiles.db" or str(tmp_path) in str(store._DB_PATH)
         real_db = _ROOT / "profiles.db"
         assert store._DB_PATH != real_db
+
+
+def test_a_student_removed_during_the_purge_is_not_brought_back(store_reset, monkeypatch, capsys):
+    from original.repository import get_repository
+
+    repo = get_repository()
+    state = StudentState("t:gone")
+    state.add_sample(_baseline_sample(keystroke_data=dict(_RAW_KEYSTROKE_BLOB)))
+    repo.put(state)
+    seen = repo.all_states()
+    repo.delete_student("t:gone")
+    monkeypatch.setattr(type(repo), "all_states", lambda self, *a: seen)
+    assert _load_purge_script().main(["--apply"]) == 0
+    assert "removed meanwhile" in capsys.readouterr().out
+    assert repo.get("t:gone") is None

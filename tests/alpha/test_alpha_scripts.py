@@ -21,6 +21,7 @@ from original import principal
 from original.repository import get_repository, reset_repository
 from scripts.alpha import batch_score_alpha as batch
 from scripts.alpha.delete_alpha_tenant import ALPHA_TENANT_NAME, delete_tenant
+from tests.different_papers import paper_about
 
 ROOT = Path(__file__).resolve().parents[2]
 PASSWORD = "alpha-local-Passw0rd!"
@@ -44,7 +45,8 @@ def _invite_token(path: str) -> str:
 
 
 def _text(seed: str) -> str:
-    return " ".join(f"{seed} detail number {index} follows a careful observation in the city." for index in range(18))
+    """About 200 words, different for each seed: near copies are refused (R1)."""
+    return paper_about(seed, [seed, "Then", "Later,"], 200)
 
 
 def _assert_ok(response, expected=200):

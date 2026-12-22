@@ -468,10 +468,10 @@ class TestAddBaselineBranches:
 
         from original.repository import SqliteRepository
 
-        def _boom(self, state):
+        def _boom(self, student_id, change):
             raise sqlite3.OperationalError("simulated disk-full write failure")
 
-        monkeypatch.setattr(SqliteRepository, "put", _boom)
+        monkeypatch.setattr(SqliteRepository, "update_state", _boom)
 
         r = _add_baseline(live_client, "s-addbase-persist-503", GOOD_TEXT)
 

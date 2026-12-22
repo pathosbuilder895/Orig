@@ -36,6 +36,7 @@ from original import principal as pr
 from original.constants import FEATURE_DIM
 from original.principal import tenant_of
 from original.repository import get_repository, reset_repository
+from tests.different_papers import copies_allowed
 
 app = run.load_legacy_demo_app()
 client = TestClient(app)
@@ -75,6 +76,13 @@ OTHER_TENANT_TEXT = (
     "that all obligations shall be fulfilled within thirty days. See also "
     "Exhibit A, paragraph 3, as cited supra in note 12 of the record."
 )
+
+
+@pytest.fixture(autouse=True)
+def _copies_allowed():
+    """Two versions of one text, on purpose; one copy per paper is tested elsewhere."""
+    with copies_allowed():
+        yield
 
 
 def _auth(token: str):

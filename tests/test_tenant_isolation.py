@@ -7,6 +7,7 @@ Proves two invariants simultaneously:
      cannot read tenant B, and the anonymous demo cannot read pilot data.
 """
 
+import uuid
 import pytest
 from fastapi.testclient import TestClient
 
@@ -20,6 +21,8 @@ app = run.load_legacy_demo_app()
 client = TestClient(app)
 
 # ~140 words — comfortably above any baseline minimum.
+# New students each run: the same paper again is refused as already on file (R1).
+RUN = uuid.uuid4().hex[:8]
 LONG_TEXT = (
     "The doctrine of justification by faith stands at the center of the gospel. "
     "When Paul writes to the Romans, he labors to show that righteousness comes "
@@ -49,7 +52,7 @@ def pilot_setup():
     )
     prof = pr.mint_principal_token("prof_acme", "professor", "isoacme")
     r = client.post(
-        "/students/isoacme:bob/baseline",
+        f"/students/isoacme:bob{RUN}/baseline",
         json={"text": LONG_TEXT, "assignment": "intro-essay"},
         headers=_auth(prof),
     )
@@ -63,11 +66,11 @@ def pilot_setup():
 def test_demo_flat_student_round_trip():
     """Anonymous demo can create and read a flat-id (sandbox) student."""
     r = client.post(
-        "/students/iso_demo_alice/baseline",
+        f"/students/iso_demo_alice{RUN}/baseline",
         json={"text": LONG_TEXT, "assignment": "a1"},
     )
     assert r.status_code == 200, r.text
-    r = client.get("/students/iso_demo_alice")
+    r = client.get(f"/students/iso_demo_alice{RUN}")
     assert r.status_code == 200
 
 
@@ -76,35 +79,35 @@ def test_demo_flat_student_round_trip():
 
 def test_demo_cannot_read_pilot_student():
     """Anonymous demo is denied access to pilot-tenant data."""
-    r = client.get("/students/isoacme:bob")
+    r = client.get(f"/students/isoacme:bob{RUN}")
     assert r.status_code == 403
 
 
 def test_cross_tenant_professor_denied():
     """A professor of another tenant cannot read isoacme's student."""
     other = pr.mint_principal_token("prof_other", "professor", "isoother")
-    r = client.get("/students/isoacme:bob", headers=_auth(other))
+    r = client.get(f"/students/isoacme:bob{RUN}", headers=_auth(other))
     assert r.status_code == 403
 
 
 def test_same_tenant_professor_allowed():
     """The owning tenant's professor can read the student."""
     prof = pr.mint_principal_token("prof_acme", "professor", "isoacme")
-    r = client.get("/students/isoacme:bob", headers=_auth(prof))
+    r = client.get(f"/students/isoacme:bob{RUN}", headers=_auth(prof))
     assert r.status_code == 200
 
 
 def test_operator_cross_tenant_allowed():
     """The operator / super-admin role is cross-tenant by design."""
     op = pr.mint_principal_token("op1", "operator", "platform")
-    r = client.get("/students/isoacme:bob", headers=_auth(op))
+    r = client.get(f"/students/isoacme:bob{RUN}", headers=_auth(op))
     assert r.status_code == 200
 
 
 def test_cross_tenant_denied_on_subpath():
     """Isolation covers subpaths (e.g. samples), not just the root resource."""
     other = pr.mint_principal_token("prof_other", "professor", "isoother")
-    r = client.get("/students/isoacme:bob/samples/0/text", headers=_auth(other))
+    r = client.get(f"/students/isoacme:bob{RUN}/samples/0/text", headers=_auth(other))
     assert r.status_code == 403
 
 
@@ -121,6 +124,6 @@ def test_list_students_scoped_for_professor():
 def test_tampered_principal_token_falls_back_to_demo():
     """A forged token must not grant tenant access (signature check)."""
     forged = pr.mint_principal_token("x", "professor", "isoacme")[:-3] + "xxx"
-    r = client.get("/students/isoacme:bob", headers=_auth(forged))
+    r = client.get(f"/students/isoacme:bob{RUN}", headers=_auth(forged))
     # forged token → demo principal → pilot data denied
     assert r.status_code == 403

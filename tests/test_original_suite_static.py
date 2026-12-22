@@ -2716,7 +2716,9 @@ def test_baseline_page_says_what_the_baseline_holds_without_overclaiming():
     # wording of the building verdict.
     assert "ready at 3 or more counted samples" in page
     assert "results are less reliable; false alarms are likely" in page
-    assert "cannot tell" not in page
+    # The one thing Original says it cannot tell is whose paper it is (2026-12, T5).
+    assert page.count("cannot tell") == 1
+    assert "Original cannot tell if a paper belongs to someone else." in page
     # Recency is by the order samples were added, not by the date written, and the
     # date field says it changes nothing.
     assert "by the order they were added, not the date written" in page
@@ -2733,14 +2735,14 @@ def test_baseline_page_says_what_the_baseline_holds_without_overclaiming():
 
 def test_baseline_page_has_one_write_in_flight_for_every_write():
     page = _baseline_page()
-    for kind in ("startSave('paste')", "startSave('files')", "startSave(kind,id)"):
+    for kind in ("startSave('paste')", "startSave('files')", "startSave(kind,id)", "startSave('remove',sha)"):
         assert kind in page, kind
     # Nothing writes without taking the flag first.
     assert page.count("Live.api('/students/'+enc(ID)+'/baseline'") == 1
     assert page.count("/baseline/upload-batch") == 1
     # ...and gives it back however it ends: each writer releases it in a finally
     # block, so a thrown error while drawing the result cannot leave the page locked.
-    assert page.count("}finally{ endSave(); }") == 3
+    assert page.count("}finally{ endSave(); }") == 4
     assert "endSave(); return;" not in page
     assert "Saving..." in page
 

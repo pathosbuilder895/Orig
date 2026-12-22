@@ -226,6 +226,7 @@
   .add-msg.ok{color:var(--ok);font-style:normal;}
   .add-msg.err{color:var(--flag);font-style:normal;}
   .add-msg div+div{margin-top:.25rem;}
+  .add-msg .tg{margin-left:.4rem;}
   .pick-card{padding:1.2rem 1.4rem;max-width:30rem;pointer-events:auto;}
   /* Reference papers by student (no student chosen) */
   .ref-card{padding:1.1rem 1.3rem;background:rgba(9,15,36,0.5);}
@@ -367,6 +368,9 @@
           <div style="margin-top:1.3rem;">
             <div class="sec-h"><b>Where the baseline came from</b><span id="from-sub"></span></div>
             <div class="card tl-card">
+              <div class="ex-msg" id="from-msg" role="status" aria-live="polite" hidden></div>
+              <div class="min-note" id="copy-note" role="status" hidden></div>
+              <div class="min-note" id="counter-note" hidden></div>
               <div class="timeline" id="timeline"><div class="live-empty">Loading</div></div>
               <div class="wt-note" id="wt-note" hidden>Each paper's verification weight is set by how it was verified. Papers added more recently count more (by the order they were added, not the date written); that part is applied inside the baseline and is not shown per paper. Original currently counts student uploads toward a baseline too, at the lowest weight; new student uploads will stop counting.</div>
               <div class="traj" id="traj" hidden>
@@ -476,7 +480,8 @@
     exams:[],
     preview:new Map(),   // sample index -> {state:'loading'|'ok', data}
     open:null,           // the sample whose paper is showing
-    saving:'',           // the one write in flight: '' | 'paste' | 'files' | 'approve' | 'undo' | 'parts'
+    saving:'',           // the one write in flight: '' | 'paste' | 'files' | 'approve' | 'undo' | 'parts' | 'remove'
+    ask:'',              // the text hash of the paper whose removal is being confirmed
     parts:new Map(),     // sample index -> GET .../parts answer, for the paper showing
     partsMsg:null,       // {i, text, err}: the last parts change, said under that paper
     savingId:'',         // the exam it is about, for approve and undo
@@ -590,7 +595,8 @@
     vv.className='val txt'+(v?' '+VERDICT[v].cls:'');
     vv.textContent=Live.verdictWord(v);
     $('s-verdict-sub').textContent=v?VERDICT[v].sub:'from the readiness check';
-    renderMinimum(n);
+    // Copies of one paper count once, as on the server.
+    renderMinimum(n===null?null:n-copyGroups(samples()).reduce((x,g)=>x+g.length-1,0));
   }
 
   // Where the student stands against the minimum for a reading (Live.referenceStatus):
@@ -800,11 +806,69 @@
       const when=fmtDate(s.submitted_at)||(String(s.submitted_at||'').trim()?String(s.submitted_at).trim().slice(0,24):'Date not recorded');
       return '<div class="ti" data-i="'+i+'"><div class="ti-dot" style="background:'+esc(p.color)+'">'+(pos+1)+'</div>'+
         '<div class="ti-body"><div class="ti-title">'+esc(String(s.assignment||'').trim()||'Untitled sample')+'</div><div class="ti-meta">'+esc(when)+'</div>'+
-        '<div class="ti-tags"><span class="tg">'+esc(p.word)+'</span><button type="button" class="tg" data-read="'+i+'" aria-expanded="false">Read this paper</button></div></div>'+
+        '<div class="ti-tags"><span class="tg">'+esc(p.word)+'</span><button type="button" class="tg" data-read="'+i+'" aria-expanded="false">Read this paper</button>'+(shaOf(s)?'<button type="button" class="tg" data-remove="'+esc(shaOf(s))+'"'+(S.saving?' disabled':'')+'>Remove</button>':'')+'</div>'+askHtml(s,sm)+'</div>'+
         '<div class="ti-w"><div class="l">Verification weight</div><div class="n">'+(w===null?'-':esc(w.toFixed(2)))+'</div><div class="l">set by how it was verified</div></div>'+
         '<div class="ti-prev" hidden></div></div>';
     }).join('');
+    renderCopies(sm);
+    renderCounters();
     if(S.open!==null) showPreview(S.open,true);
+  }
+  // Papers that are copies of one another count once toward the minimum (the server's list).
+  const copyGroups=sm=>(S.student&&Array.isArray(S.student.near_copy_groups)?S.student.near_copy_groups:[])
+    .map(g=>(Array.isArray(g)?g:[]).map(i=>sm.find((s,pos)=>(num(s.index)!==null?s.index:pos)===i)).filter(Boolean)).filter(g=>g.length>1);
+  function renderCopies(sm){
+    const el=$('copy-note'), groups=copyGroups(sm);
+    el.hidden=!groups.length;
+    el.textContent=groups.map(g=>(g.length===2?'Two':g.length)+' of these papers are almost the same, so they count as one: '+g.map(titleOf).join(', ')+'.').join(' ')+(groups.length?' Remove the ones you do not need.':'');
+  }
+  // Which papers the counters in use now measured (measurement_stamp.py). A paper kept
+  // before versions were recorded is said to be older: nothing shows that it is not.
+  function renderCounters(){
+    const m=S.student&&S.student.measured_by&&typeof S.student.measured_by==='object'?S.student.measured_by:{};
+    const old=(num(m.older)||0)+(num(m.unknown)||0), all=old+(num(m.current)||0), el=$('counter-note');
+    el.hidden=!old;
+    el.textContent=old?old+' of '+plural(all,'paper')+(old===1?' was':' were')+' measured by an older version of Original, so small differences from new papers can come from that.':'';
+  }
+
+  // ── taking one past paper out ──
+  // A paper is named by its own hash, never by its position: positions move when a paper
+  // is removed. The server refuses a position whose hash does not match.
+  const shaOf=s=>s&&typeof s.text_sha256==='string'?s.text_sha256:'';
+  const titleOf=s=>String(s.assignment||'').trim()||'Untitled sample';
+  function askHtml(s,all){
+    if(!S.ask||shaOf(s)!==S.ask) return '';
+    const left=all.filter(x=>shaOf(x)!==S.ask).length, dis=S.saving?' disabled':'';
+    return '<div class="ex-ask" role="group" aria-label="Remove this paper">Take “'+esc(titleOf(s))+'” out of this baseline? '+(left?plural(left,'paper')+' will be left':'No papers will be left')+'; Original needs 3.'+
+      '<div class="ex-btns" style="justify-content:flex-start;margin-top:.5rem;"><button type="button" class="btn btn-gold" data-remove-yes="1"'+dis+'>'+(S.saving==='remove'?'Saving...':'Remove it')+'</button><button type="button" class="btn ghost btn-ghost" data-remove-no="1"'+dis+'>Keep it</button></div></div>';
+  }
+  function fromMsg(text,kind){ const el=$('from-msg'); el.hidden=!text; el.className='ex-msg'+(kind?' '+kind:''); el.textContent=text||''; }
+  function askRemove(sha){
+    if(S.saving) return;
+    S.ask=sha; fromMsg(''); renderSamples();
+    const box=document.querySelector('[data-remove-yes]'); if(box&&box.focus) box.focus();
+  }
+  async function removePaper(){
+    const sha=S.ask, list=samples();
+    const pos=list.findIndex(s=>shaOf(s)===sha);
+    if(!sha||pos<0||!startSave('remove',sha)) return;
+    renderSamples();
+    let msg='', kind='err';
+    try{
+      const i=num(list[pos].index)!==null?list[pos].index:pos;
+      const res=await Live.api('/students/'+enc(ID)+'/samples/'+enc(String(i))+'?text_sha256='+enc(sha),{method:'DELETE'});
+      if(res.ok&&res.data&&typeof res.data==='object'){
+        S.ask=''; kind='ok'; msg=typeof res.data.message==='string'?res.data.message:'Removed.';
+        addMsg('','');
+        if(!(await refreshAfterWrite())) msg+=' '+NOT_REFRESHED;
+        // A shared paper waits for approval again, and a sealed booklet can be approved again.
+        await Promise.all([loadShared().catch(()=>{}),loadSealed().catch(()=>{ S.sealed='error'; })]);
+      }
+      else if(res.status===401) msg='Your sign-in has ended. Sign in again, then try once more.';
+      else if(writeFailed(res)) msg=pausedText(res)||MAYBE;
+      else msg=detailText(res.data)||'That did not go through, so nothing was removed.';
+    }finally{ endSave(); }
+    renderSamples(); fromMsg(msg,kind);
   }
 
   function renderReadiness(){
@@ -855,11 +919,13 @@
   // list of sources and the possible parts the rules were unsure of, each with a button that
   // stores the teacher's choice with the paper and measures that one paper again. Only when
   // the server lists them (MATTER_SPLITTER_ENABLED and PAPER_PROFILE_ENABLED); otherwise nothing.
+  // Which paper the page means, beside its position (positions move when a paper is removed).
+  const partsOf=i=>{ const s=samples().find((x,pos)=>(num(x.index)!==null?x.index:pos)===i); return shaOf(s)?'?text_sha256='+enc(shaOf(s)):''; };
   async function showParts(i){
     const PP=window.PaperProfile; if(!PP) return;
     let got=S.parts.get(i);
     if(!got){
-      const res=await Live.api('/students/'+enc(ID)+'/samples/'+enc(String(i))+'/parts');
+      const res=await Live.api('/students/'+enc(ID)+'/samples/'+enc(String(i))+'/parts'+partsOf(i));
       if(!res.ok||!res.data||typeof res.data!=='object'||res.data.enabled!==true||!Array.isArray(res.data.parts)) return;
       got=res.data; S.parts.set(i,got);
     }
@@ -889,7 +955,7 @@
     const label=typeof part.label==='string'&&part.label?part.label:'part';
     const name='the '+(part.possible===true?'possible ':'')+label.charAt(0).toLowerCase()+label.slice(1);
     S.partsMsg={i:i,text:'Measuring this paper again.'}; renderParts(i);
-    const res=await Live.api('/students/'+enc(ID)+'/samples/'+enc(String(i))+'/parts',{method:'PUT',body:choice});
+    const res=await Live.api('/students/'+enc(ID)+'/samples/'+enc(String(i))+'/parts'+partsOf(i),{method:'PUT',body:choice});
     endSave();
     if(res.ok&&res.data&&typeof res.data==='object'&&res.data.enabled===true){
       S.partsMsg={i:i,text:'Measured again with '+name+(act==='set_aside'?' set aside':' measured')+'. The baseline now uses this paper this way.'};
@@ -899,7 +965,7 @@
       return;
     }
     const detail=res.data&&typeof res.data.detail==='string'?res.data.detail:'';
-    S.partsMsg={i:i,err:true,text:res.status===422&&/60%/.test(detail)?'That would set aside more than 60% of this paper, so nothing was changed. Measure another part first.':(res.status===409?'Choosing the parts of a paper is turned off here.':'This paper could not be measured again just now, so nothing was changed. Try again.')};
+    S.partsMsg={i:i,err:true,text:res.status===422&&/60%/.test(detail)?'That would set aside more than 60% of this paper, so nothing was changed. Measure another part first.':(res.status===409?(detail||'Choosing the parts of a paper is turned off here.'):'This paper could not be measured again just now, so nothing was changed. Try again.')};
     renderParts(i);
   }
   function closePreview(){
@@ -909,7 +975,11 @@
   }
   $('timeline').addEventListener('click',e=>{
     const t=e.target.closest('button'); if(!t) return;
-    if(t.hasAttribute('data-read')) showPreview(parseInt(t.getAttribute('data-read'),10),false);
+    if(t.disabled) return;
+    if(t.hasAttribute('data-remove')) askRemove(t.getAttribute('data-remove'));
+    else if(t.hasAttribute('data-remove-no')){ S.ask=''; renderSamples(); }
+    else if(t.hasAttribute('data-remove-yes')) removePaper();
+    else if(t.hasAttribute('data-read')) showPreview(parseInt(t.getAttribute('data-read'),10),false);
     else if(t.hasAttribute('data-close')) closePreview();
     else if(t.classList.contains('pp-part-btn')&&!t.disabled){
       const item=t.closest('.ti'); if(item) choosePart(parseInt(item.dataset.i,10),parseInt(t.dataset.part,10),t.dataset.act);
@@ -937,7 +1007,7 @@
     fg.disabled=on||!queue.some(q=>q.status==='pending'); fg.textContent=S.saving==='files'?'Saving...':'Import';
     $('file-in').disabled=on;
     ['save-note-add','save-note-sealed'].forEach(id=>{ $(id).hidden=!on; });
-    document.querySelectorAll('.pp-part-btn').forEach(b=>{ b.disabled=on; });
+    document.querySelectorAll('.pp-part-btn,[data-remove],[data-remove-yes],[data-remove-no]').forEach(b=>{ b.disabled=on; });
     renderQueue();
     renderSealed();
   }
@@ -951,6 +1021,7 @@
     // No sealed exam to open: Original's own "Start a new collection" page, not the roster.
     return pick?'/bluebook/#exam/'+enc(pick.exam_id):'bluebook.html';
   }
+  const nearBtns=(n,attr,id,dis)=>'<div class="ex-btns" style="justify-content:flex-start;margin-top:.5rem;"><button type="button" class="btn btn-gold" '+attr+'="near-yes" data-id="'+esc(id)+'"'+dis+'>'+esc(nearYes(n))+'</button><button type="button" class="btn ghost btn-ghost" '+attr+'="near-no" data-id="'+esc(id)+'"'+dis+'>'+esc(nearNo(n))+'</button></div>';
   function renderSealed(){
     const el=$('sealed-list'), sub=$('sealed-sub');
     $('bb-cta').hidden=(S.sealed==='off')||!ID||!canAdd();
@@ -981,7 +1052,7 @@
           '<div class="ex-btns" style="justify-content:flex-start;margin-top:.5rem;"><button type="button" class="btn btn-gold" data-act="undo-yes" data-id="'+esc(m.id)+'"'+dis+'>'+lbl('undo',m,'Take it out')+'</button><button type="button" class="btn ghost btn-ghost" data-act="undo-no" data-id="'+esc(m.id)+'"'+dis+'>Keep it</button></div>';
       }
       return '<div class="ex" data-sub="'+esc(m.id)+'"><div class="ex-main"><div class="ex-t">'+esc(m.title||'Untitled collection')+'</div><div class="ex-m">'+esc(meta||'Date not recorded')+'</div>'+look+ask+
-        (m.msg?'<div class="ex-msg'+(m.kind?' '+m.kind:'')+'" role="status">'+esc(m.msg)+'</div>':'')+'</div>'+
+        (m.msg?'<div class="ex-msg'+(m.kind?' '+m.kind:'')+'" role="status">'+esc(m.msg)+'</div>':'')+(m.near?nearBtns(m.near,'data-act',m.id,dis):'')+'</div>'+
         '<div class="ex-side">'+st+(btns?'<div class="ex-btns">'+btns+'</div>':'')+'</div></div>';
     }).join('');
   }
@@ -989,18 +1060,21 @@
   const HELD='Not added: this booklet differs strongly from the student’s existing samples. Approval does not override this check.';
   const MAYBE='The server did not confirm the save, so it may not have been saved. Reload the page to check.';
   const writeFailed=res=>res.status===0||res.status>=500;
-  async function actOnExam(id,kind){
+  // Part of Original did not load: the server says so in plain words and nothing was saved.
+  const pausedText=res=>{ const d=detailText(res.data); return res.status===503&&/^Original is paused/.test(d)?d:''; };
+  async function actOnExam(id,kind,answer){
     const m=S.exams.find(x=>x.id===id);
     if(!m) return;
     if(!startSave(kind,id)) return;
     try{
-    m.confirm=false; m.msg='Saving...'; m.kind=''; renderSealed();
-    const res=await Live.api('/bluebook/submissions/'+enc(id)+'/baseline',{method:kind==='undo'?'DELETE':'POST'});
+    m.confirm=false; m.near=null; m.msg='Saving...'; m.kind=''; renderSealed();
+    const res=await Live.api('/bluebook/submissions/'+enc(id)+'/baseline'+(answer?nearQuery(answer):''),{method:kind==='undo'?'DELETE':'POST'});
     const d=res.data, word=d&&typeof d.status==='string'?d.status:'', detail=detailText(d);
     let changed=false;
     if(res.ok&&kind==='approve'){
-      if(word==='added'){ m.in_baseline=true; m.msg='Added to the baseline.'; m.kind='ok'; changed=true; }
+      if(word==='added'){ m.in_baseline=true; m.msg='Added to the baseline.'+(standsOut(d.drift)?' '+DRIFT_NOTE:''); m.kind='ok'; changed=true; }
       else if(word==='already_in_baseline'){ m.in_baseline=true; m.msg='It was already in the baseline.'; m.kind='ok'; }
+      else if(word==='near_copy'){ m.near=nearOf(d); m.msg=detail+(m.near?' '+nearShare(m.near):''); m.kind='err'; }
       else if(word==='held'){ m.held=true; m.msg=((typeof d.detail==='string'&&d.detail)?d.detail:HELD)+' Approve is not offered again for this booklet on this visit.'; m.kind='err'; }
       else { m.msg='Original answered in a way this page does not recognise. Reload the page to see the current state.'; m.kind='err'; }
     } else if(res.ok&&kind==='undo'){
@@ -1008,7 +1082,7 @@
       else if(word==='not_in_baseline'){ m.in_baseline=false; m.msg='It was not in the baseline.'; m.kind='ok'; }
       else { m.msg='Original answered in a way this page does not recognise. Reload the page to see the current state.'; m.kind='err'; }
     } else if(res.status===401){ m.msg='Your sign-in has ended. Sign in again, then try once more.'; m.kind='err'; }
-    else if(writeFailed(res)){ m.msg=MAYBE; m.kind='err'; }
+    else if(writeFailed(res)){ m.msg=pausedText(res)||MAYBE; m.kind='err'; }
     else if(res.status===403||res.status===404||res.status===422){
       if(res.status===422&&/nothing written/i.test(detail)) m.has_text=false;
       m.msg=detail||(res.status===403?'You do not have access to this booklet.':'This booklet could not be found.'); m.kind='err';
@@ -1022,6 +1096,8 @@
     const id=b.getAttribute('data-id'), act=b.getAttribute('data-act');
     const m=S.exams.find(x=>x.id===id); if(!m) return;
     if(act==='approve') actOnExam(id,'approve');
+    else if(act==='near-yes'&&m.near) actOnExam(id,'approve',nearChoice(m.near));
+    else if(act==='near-no'){ m.near=null; m.msg='Nothing was changed.'; m.kind=''; renderSealed(); }
     else if(act==='undo'){ m.confirm=true; m.msg=''; m.kind=''; renderSealed(); }
     else if(act==='undo-no'){ m.confirm=false; renderSealed(); }
     else if(act==='undo-yes') actOnExam(id,'undo');
@@ -1032,8 +1108,50 @@
     const el=$('add-msg');
     el.className='add-msg'+(kind?' '+kind:'');
     el.innerHTML='';
-    (Array.isArray(lines)?lines:[lines]).forEach(t=>{ if(!t) return; const d=document.createElement('div'); d.textContent=t; el.appendChild(d); });
+    (Array.isArray(lines)?lines:[lines]).forEach(t=>{
+      if(!t) return;
+      const d=document.createElement('div'); d.textContent=typeof t==='string'?t:t.text; el.appendChild(d);
+      if(t.sha){
+        const b=document.createElement('button'); b.type='button'; b.className='tg'; b.textContent='Remove it'; b.setAttribute('data-just-added',t.sha);
+        b.addEventListener('click',()=>{ askRemove(t.sha); $('timeline').scrollIntoView({block:'center'}); });
+        d.appendChild(b);
+      }
+      (t.acts||[]).forEach(a=>{
+        const b=document.createElement('button'); b.type='button'; b.className='tg'; b.textContent=a.label; b.setAttribute('data-near',a.act);
+        b.addEventListener('click',()=>{ if(!S.saving) a.run(); });
+        d.appendChild(b);
+      });
+    });
   }
+  // A paper almost the same as one on file is not added (409, near_copy_gate.py). Half or more
+  // alike: keep the one on file or replace it. Less: the teacher may add it anyway.
+  const nearOf=d=>{
+    const n=d&&typeof d==='object'?d.near_copy:null, papers=n&&Array.isArray(n.papers)?n.papers.filter(p=>p&&typeof p==='object'):[];
+    return papers.length?{band:n.band==='same'?'same':'ask',papers:papers}:null;
+  };
+  const nearShare=n=>'About '+Math.round((num(n.papers[0].share)||0)*100)+'% the same.';
+  const nearChoice=n=>n.band==='same'?{near_copy:'replace',replace_text_sha256:n.papers.map(p=>String(p.text_sha256||''))}:{near_copy:'add'};
+  const nearYes=n=>n.band==='same'?(n.papers.length>1?'Replace them with this one':'Replace it with this one'):'Add it anyway';
+  const nearNo=n=>n.band==='same'?'Keep the one on file':'Do not add it';
+  const nearQuery=c=>'?near_copy='+c.near_copy+(c.replace_text_sha256||[]).map(h=>'&replace_text_sha256='+enc(h)).join('');
+  function nearLine(text,n,yes,no){
+    return {text:text+' '+nearShare(n),acts:[{label:nearYes(n),act:'yes',run:()=>yes(nearChoice(n))},{label:nearNo(n),act:'no',run:no}]};
+  }
+  const nearKept=()=>addMsg('Nothing was changed.','');
+  // What was just added, so a wrong paper is seen at once, with a way to take it out.
+  // What was read of the file, only when something may be missing (upload_utils.read_report).
+  function readLines(r){
+    if(!r||typeof r!=='object') return [];
+    const read=num(r.words_read), all=num(r.words_in_file), out=[];
+    if(read!==null&&all!==null&&all>read) out.push('Original read '+read+' of the '+plural(all,'word')+' in this file.');
+    return out.concat((Array.isArray(r.notes)?r.notes:[]).filter(t=>typeof t==='string'&&t));
+  }
+  function addedLine(name,words,starts,sha){
+    const text='Added'+(name?' '+name:'')+': '+plural(words,'word')+(starts?', starting “'+starts+'...”':'')+'. Not the right paper? ';
+    return sha?{text:text,sha:sha}:text.replace(/ Not the right paper\? $/,'');
+  }
+  const DRIFT_NOTE='This paper looks quite different from the others on file. It was added. Please check that it is this student\u2019s work.';
+  const standsOut=d=>!!(d&&typeof d.recommendation==='string'&&d.recommendation!=='accept');
   function renderAdd(){
     const off=$('add-off'), body=$('add-body');
     if(!ID){ off.hidden=false; body.hidden=true; off.textContent='Choose a student above to add writing.'; return; }
@@ -1072,7 +1190,7 @@
   function failLines(res,what){
     const d=detailText(res.data);
     if(res.status===401) return ['Your sign-in has ended. Sign in again, then try once more.'];
-    if(writeFailed(res)) return [MAYBE];
+    if(writeFailed(res)) return [pausedText(res)||MAYBE];
     if(res.status===403) return [d||'You do not have access to this student.'];
     if(res.status===413) return ['That is too large to send. Try a shorter paper or fewer files at once.'];
     if(res.status===422){
@@ -1113,19 +1231,22 @@
     return mixKey(norm);
   }
 
-  async function addPasted(){
+  async function addPasted(answer){
     if(S.saving||!canAdd()) return;
     const text=$('paste-text').value.trim();
     if(countWords(text)<50){ addMsg('Paste at least 50 words. Shorter text gives an unreliable reading.','err'); return; }
     if(text.length>200000){ addMsg('That is too long to add (the limit is 200,000 characters).','err'); return; }
     const prov=$('prov').value;
     const body={ text:text, provenance:prov, assignment:$('paste-assign').value.trim(), submitted_at:$('paste-date').value||today() };
+    if(answer&&answer.near_copy) Object.assign(body,answer);
     if(!startSave('paste')) return;
     try{
       addMsg('Saving... This takes a few seconds.','');
       // The server leaves out a paper already in the baseline only when the request carries a submission_uuid.
       body.submission_uuid=await pasteKey(ID,text);
       const res=await Live.api('/students/'+enc(ID)+'/baseline',{method:'POST',body:body});
+      const near=res.status===409?nearOf(res.data):null;
+      if(near){ addMsg([nearLine(detailText(res.data),near,addPasted,nearKept)],'err'); return; }
       if(res.status===202||res.status===409){
         const again=S.heldPaste.has(text);
         S.heldPaste.add(text);
@@ -1138,7 +1259,10 @@
         const idx=num(d.sample_index)!==null?d.sample_index:0;
         $('paste-text').value=''; $('paste-assign').value=''; updatePasteWords();
         await refreshAfterWrite();
-        const lines=['Added as sample '+(idx+1)+'. '+nowHas()];
+        const me=samples().find((s,pos)=>(num(s.index)!==null?s.index:pos)===idx);
+        const lines=['Added as sample '+(idx+1)+'. '+nowHas(),addedLine('',num(d.words)!==null?d.words:countWords(text),text.split(/\s+/).slice(0,8).join(' ').slice(0,80),shaOf(me))];
+        lines.push(...readLines(d.read_report));
+        if(standsOut(d.drift)) lines.push(DRIFT_NOTE);
         const pn=provNote(d,prov); if(pn) lines.push(pn);
         addMsg(lines,'ok');
         return;
@@ -1151,7 +1275,7 @@
     $('paste-words').textContent=n?plural(n,'word')+(n<50?'. At least 50 words are needed.':(n<300?'. 300 or more give a steadier reading.':'.')):'At least 50 words. 300 or more words give a steadier reading.';
   }
   $('paste-text').addEventListener('input',updatePasteWords);
-  $('paste-go').addEventListener('click',addPasted);
+  $('paste-go').addEventListener('click',()=>addPasted());
 
   // upload queue
   function renderQueue(){
@@ -1189,9 +1313,10 @@
     d.addEventListener('drop',e=>{ if(e.dataTransfer) queueFiles(e.dataTransfer.files); });
   })();
 
-  async function addFiles(){
+  // one, answer: the teacher's answer about one file that is almost a paper on file.
+  async function addFiles(one,answer){
     if(S.saving||!canAdd()) return;
-    const pend=queue.filter(q=>q.status==='pending');
+    const pend=one?[one]:queue.filter(q=>q.status==='pending');
     if(!pend.length){ addMsg('Choose at least one file first.','err'); return; }
     const prov=$('prov').value, assign=$('files-assign').value.trim();
     const fd=new FormData();
@@ -1199,6 +1324,7 @@
     fd.append('provenance',prov);
     if(assign) fd.append('assignment',assign);
     fd.append('submitted_at',$('files-date').value||today());
+    if(answer){ fd.append('near_copy',answer.near_copy); (answer.replace_text_sha256||[]).forEach(h=>fd.append('replace_text_sha256',h)); }
     if(!startSave('files')) return;
     try{
     pend.forEach(q=>{ q.status='sending'; }); renderQueue();
@@ -1208,31 +1334,44 @@
       const d=res.data;
       const errors=Array.isArray(d.errors)?d.errors.filter(x=>typeof x==='string'):[];
       const holds=Array.isArray(d.drift_holds)?d.drift_holds:[];
+      const nears=(Array.isArray(d.near_copies)?d.near_copies:[]).filter(x=>x&&typeof x==='object');
       pend.forEach(q=>{
         const bad=errors.find(e=>e.indexOf(q.name+':')===0);
         const held=holds.find(h=>h&&h.filename===q.name);
         if(bad){ q.status='error'; q.error=bad.slice(q.name.length+1).trim().slice(0,60); }
         else if(held){ q.status='held'; }
+        else if(nears.some(x=>x.filename===q.name)){ q.status='near'; }
         else q.status='done';
       });
       const imported=num(d.imported)||0, skipped=num(d.skipped_duplicates)||0;
       let head='Added '+imported+', skipped '+plural(skipped,'duplicate');
       if(holds.length) head+=', held back '+holds.length+' that differ strongly from the baseline (nothing stored for those)';
+      if(nears.length) head+=', left out '+nears.length+' almost the same as a paper on file';
       if(errors.length) head+=', '+plural(errors.length,'file')+' could not be read';
-      queue=queue.filter(q=>q.status!=='done');
+      queue=queue.filter(q=>q.status!=='done'&&q.status!=='near');
       if(imported) await refreshAfterWrite();
       const lines=[head+'.'];
+      const notes=Array.isArray(d.drift_notes)?d.drift_notes:[];
+      (Array.isArray(d.added)?d.added:[]).forEach(a=>{
+        if(!a||typeof a!=='object') return;
+        lines.push(addedLine(String(a.filename||''),num(a.words)||0,String(a.starts||''),typeof a.text_sha256==='string'?a.text_sha256:''),...readLines(a.read_report));
+        if(notes.some(n=>n&&n.filename===a.filename&&standsOut(n.drift))) lines.push(DRIFT_NOTE);
+      });
       errors.slice(0,5).forEach(e=>lines.push(e));
+      nears.forEach(x=>{
+        const n=nearOf({near_copy:x}), q=pend.find(z=>z.name===x.filename), text=String(x.filename||'')+': '+String(x.message||'');
+        lines.push(n&&q?nearLine(text,n,c=>addFiles(q,c),nearKept):text);
+      });
       if(imported) lines.push(nowHas());
       const pn=provNote(d,prov); if(pn) lines.push(pn);
-      addMsg(lines,(errors.length||holds.length)&&!imported?'err':'ok');
+      addMsg(lines,(errors.length||holds.length||nears.length)&&!imported?'err':'ok');
       return;
     }
     pend.forEach(q=>{ q.status='pending'; });
     addMsg(failLines(res,'files'),'err');
     }finally{ endSave(); }
   }
-  $('files-go').addEventListener('click',addFiles);
+  $('files-go').addEventListener('click',()=>addFiles());
 
   // ── loading ──
   async function loadStudent(){
@@ -1369,7 +1508,7 @@
       const btns='<div class="ex-btns">'+read+acts+'</div>';
       const m=SH.msg[r.paper_id];
       return '<div class="ex sh" data-paper="'+esc(r.paper_id)+'"><div class="ex-main"><div class="ex-t">'+esc(r.title||'Untitled paper')+'</div><div class="ex-m">'+esc(meta)+'</div>'+
-        (m?'<div class="ex-msg '+(m.kind||'')+'" role="status">'+esc(m.text)+'</div>':'')+'</div><div class="ex-side">'+st+btns+'</div>'+(open?sharedReadPanel(r):'')+'</div>';
+        (m?'<div class="ex-msg '+(m.kind||'')+'" role="status">'+esc(m.text)+'</div>'+(m.near?nearBtns(m.near,'data-sact',r.paper_id,dis):''):'')+'</div><div class="ex-side">'+st+btns+'</div>'+(open?sharedReadPanel(r):'')+'</div>';
     }).join('');
     // The paper's words go in as text, never as markup.
     const rec=SH.open?SH.read.get(SH.open):null;
@@ -1410,19 +1549,23 @@
     if(act==='close'){ SH.open=''; renderShared(); return; }
     if(act==='copy') return copyShared(id);
     if(SH.busy) return;
+    const asked=SH.msg[id]&&SH.msg[id].near;
+    if(act==='near-no'){ SH.msg[id]={text:'Nothing was changed.',kind:''}; renderShared(); return; }
+    if(act==='near-yes'&&!asked) return;
     SH.busy=id; renderShared();
     try{
-      const res=await Live.api('/bluebook/past-papers/'+enc(id)+'/'+act,{method:'POST'});
+      const res=await Live.api('/bluebook/past-papers/'+enc(id)+'/'+(act==='near-yes'?'approve'+nearQuery(nearChoice(asked)):act),{method:'POST'});
       if(res.ok&&res.data&&typeof res.data.status==='string'){
         const was=r.status;
         r.status=res.data.status;
         SH.msg[id]=act==='unapprove'?{text:'Taken back out of the baseline. It is waiting for your approval again.',kind:'ok'}:
-          r.status==='approved'?{text:'Added to the baseline.',kind:'ok'}:
+          r.status==='approved'?{text:'Added to the baseline.'+(standsOut(res.data.drift)?' '+DRIFT_NOTE:''),kind:'ok'}:
           r.status==='held'?{text:'Not added: this paper differs strongly from the student’s existing samples. Approval does not override this check.',kind:'err'}:
           {text:'Declined. It is not used.',kind:'ok'};
         const changed=r.status==='approved'||(was==='approved'&&act==='unapprove');
         if(changed&&ID&&r.student_id===ID&&!(await refreshAfterWrite())) SH.msg[id].text+=' '+NOT_REFRESHED;
-      } else if(res.status===401){ SH.msg[id]={text:'Your sign-in has ended. Sign in again, then try once more.',kind:'err'}; }
+      } else if(res.status===409&&nearOf(res.data)){ const n=nearOf(res.data); SH.msg[id]={text:detailText(res.data)+' '+nearShare(n),kind:'err',near:n}; }
+      else if(res.status===401){ SH.msg[id]={text:'Your sign-in has ended. Sign in again, then try once more.',kind:'err'}; }
       else { SH.msg[id]={text:detailText(res.data)||'That did not go through, so nothing changed.',kind:'err'}; }
     }finally{ SH.busy=''; renderShared(); }
   });
@@ -1437,9 +1580,7 @@
     const mode=S.ready&&typeof S.ready.drift_gate==='string'?S.ready.drift_gate:'';
     if(mode!=='advisory') return;
     document.querySelectorAll('[data-drift]').forEach(el=>{
-      el.textContent=el.dataset.drift==='exam'
-        ?'If it differs strongly from the writing already in the baseline, Original says so, and it still joins the baseline.'
-        :'If a paper differs strongly from what is already there, Original says so, and the paper still joins the baseline.';
+      el.textContent='Original cannot tell if a paper belongs to someone else. Please check the name and the first lines before you add it. A wrong paper makes every later reading less useful.';
     });
   }
 

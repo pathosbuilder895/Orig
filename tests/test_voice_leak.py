@@ -27,6 +27,7 @@ import run
 from original import voice as voice_mod
 from original import principal as pr
 from original.constants import ALL_FEATURE_CODES
+from tests.different_papers import paper
 
 app = run.load_legacy_demo_app()
 client = TestClient(app)
@@ -368,7 +369,8 @@ def student_token():
     r = client.post(
         "/student-auth/login",
         json={
-            "email": "merton@gethsemani.edu",
+            # New each run: the same papers again would be refused (R1).
+            "email": f"merton-{uuid.uuid4().hex[:8]}@gethsemani.edu",
             "institution": "Gethsemani Demo",
             "name": "Thomas Merton",
         },
@@ -382,7 +384,7 @@ def student_token():
     for i in range(2):
         rr = client.post(
             f"/students/{sid}/baseline",
-            json={"text": LONG_TEXT, "assignment": f"a{i}", "provenance": "verified"},
+            json={"text": paper(i), "assignment": f"a{i}", "provenance": "verified"},
             headers=hdr,
         )
         assert rr.status_code == 200, rr.text
@@ -601,7 +603,7 @@ def test_me_voice_affirms_a_voice_once_a_teacher_approved_piece_is_on_file(fresh
     # sitting: off a real deploy it keeps the provenance it asks for.
     r = client.post(
         f"/students/{sid}/baseline",
-        json={"text": LONG_TEXT + " It ends here.", "assignment": "approved", "provenance": provenance},
+        json={"text": paper(0), "assignment": "approved", "provenance": provenance},
     )
     assert r.status_code == 200, r.text
     assert r.json()["provenance"] == provenance
@@ -633,7 +635,7 @@ def test_evidence_and_preliminary_are_staff_only_with_both_flags_on(monkeypatch)
     for i in range(3):
         rr = client.post(
             f"/students/{sid}/baseline",
-            json={"text": f"{LONG_TEXT} Paper {i} closes the thought.", "assignment": f"a{i}",
+            json={"text": f"{paper(i)} Paper {i} closes the thought.", "assignment": f"a{i}",
                   "provenance": "verified"},
         )
         assert rr.status_code == 200, rr.text
@@ -692,7 +694,7 @@ def test_paper_profile_never_reaches_a_student(monkeypatch):
     for i in range(3):
         rr = client.post(
             f"/students/{sid}/baseline",
-            json={"text": f"{LONG_TEXT} Paper {i} cites (Smith 4{i}).\n\nWorks Cited\n\nSmith, Ann. A Book. Press, 2001.",
+            json={"text": f"{paper(i)} Paper {i} cites (Smith 4{i}).\n\nWorks Cited\n\nSmith, Ann. A Book. Press, 2001.",
                   "assignment": f"a{i}", "provenance": "verified"},
         )
         assert rr.status_code == 200, rr.text

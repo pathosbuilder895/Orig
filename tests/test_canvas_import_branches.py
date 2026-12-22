@@ -387,3 +387,38 @@ def test_list_canvas_submissions_for_a_never_seen_student(live_client, store_res
     assert body["total"] == 1
     # No prior baseline for this student → nothing can be "already_imported".
     assert body["submissions"][0]["already_imported"] is False
+
+
+def test_import_skips_a_paper_that_arrived_while_canvas_was_read(
+    live_client, store_reset, monkeypatch
+):
+    """The same paper added by hand while Canvas was answering is kept once (R7)."""
+    from original.repository import get_repository
+    from original.routers import imports as imports_mod
+
+    sid = "canvas-meanwhile"
+    _stub_canvas(
+        monkeypatch,
+        submissions=[{"id": "808", "submission_type": "online_text_entry"}],
+        texts={"808": U1},
+    )
+    real = imports_mod._measure_default
+
+    def measure(text):
+        assert _add_baseline(live_client, sid, U1).status_code == 200
+        return real(text)
+
+    monkeypatch.setattr(imports_mod, "_measure_default", measure)
+    r = live_client.post(
+        IMPORT.format(sid=sid),
+        json={
+            **CONFIG,
+            "canvas_course_id": "c1",
+            "canvas_user_id": "u1",
+            "submission_ids": ["808"],
+        },
+        headers=STAFF_HEADERS,
+    )
+    assert r.status_code == 200, r.text
+    assert (r.json()["imported"], r.json()["skipped"]) == (0, 1)
+    assert len(get_repository().get(sid).samples) == 1
