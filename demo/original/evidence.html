@@ -45,6 +45,8 @@
   .p-meta{text-align:right;font-size:.88rem;color:var(--ink-2);line-height:1.6;}
   .p-meta b{color:var(--ink);font-weight:600;}
   .chip{display:inline-block;margin-top:.4rem;padding:.25rem .7rem;border-radius:999px;border:1px solid var(--rule);background:#f1ead7;color:var(--ink);font-size:.82rem;line-height:1.4;text-align:left;}
+  .notices{margin:0 0 1rem;padding:.6rem 1.1rem;border-left:4px solid #c9a028;font-size:1rem;line-height:1.55;}
+  .notices p{margin:.25rem 0;}
   .cant-tell{margin:0 0 1rem;padding:.8rem 1.1rem;border:1px solid var(--rule);border-left:4px solid #8ba8dd;border-radius:8px;background:#f1ead7;font-size:1rem;line-height:1.55;}
   .cant-tell ul{margin:.4rem 0 0;padding-left:1.1rem;}
   .cant-tell li{margin:.3rem 0;}
@@ -605,7 +607,7 @@
     $('back').href='writing-state.html?student='+encodeURIComponent(id);
 
     const sum=renderSummary(ev);
-    const ct=renderCantTell(d.result.preliminary);
+    const ct=EV.noticesHtml(d.result.preliminary)+renderCantTell(d.result.preliminary);
     if(ct) $('p-summary').insertAdjacentHTML('afterbegin',ct);
     if(!sum.pastCount){
       $('p-summary').insertAdjacentHTML('beforeend','<p class="none-line" id="insufficient">No past papers with stored text are on file for this analysis, so there is nothing to set beside it. Add past papers on the Reference papers by student page, then analyse again.</p>');

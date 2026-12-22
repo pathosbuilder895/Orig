@@ -920,7 +920,21 @@
     return src.filter(Boolean).join(SEP);
   }
 
+  // What the teacher should know beside the reading (preliminary.notices: the
+  // paper is already on file, two past papers are copies, the paper was cut
+  // short), as one block of escaped HTML; '' when there is nothing to say.
+  function noticesHtml(pre) {
+    var list = pre && typeof pre === 'object' && Array.isArray(pre.notices) ? pre.notices : [];
+    var esc = function (t) { return String(t).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };
+    var items = list.filter(function (n) { return n && typeof n === 'object' && clean(n.text, ''); });
+    if (!items.length) return '';
+    return '<div class="notices" id="notices">' + items.map(function (n) {
+      return '<p data-code="' + esc(n.code) + '">' + esc(n.text) + '</p>';
+    }).join('') + '</div>';
+  }
+
   var API = {
+    noticesHtml: noticesHtml,
     BANNED: BANNED, isClean: isClean, clean: clean, fmt: fmt, signed: signed, plural: plural,
     paperName: paperName, isActive: isActive, isNotCompared: isNotCompared, NOT_COMPARED_WORDS: NOT_COMPARED_WORDS, isConstant: isConstant, isListed: isListed, numbersOf: numbersOf, position: position,
     positionSentence: positionSentence, oneLine: oneLine, noteFor: noteFor, noticeFor: noticeFor,

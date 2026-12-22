@@ -446,6 +446,9 @@
   .plain-read .hab{background:none;border:none;padding:0;font:inherit;font-weight:600;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px;min-height:0;}
   .ct-list{margin:.55rem 0 0;padding-left:1.1rem;}
   .ct-list li{margin:.35rem 0;}
+  .notices{margin:0 0 .7rem;padding:.6rem .8rem;border-left:3px solid var(--gold,#c9a028);}
+  .notices p{margin:.25rem 0;}
+  .an-read{margin:.35rem 0 0;padding-left:1.1rem;font-size:.86rem;}
   .ct-list .ct-help{display:block;color:var(--cream);}
   .plain-read .hab:hover,.plain-read .hab:focus-visible{text-decoration-style:solid;outline:none;}
   .ess-sure{margin-top:.7rem;font-size:.9rem;color:var(--dim);}
@@ -643,6 +646,7 @@
             <label class="an-file">or open a .docx, .pdf or .txt file<input id="an-file" type="file" accept=".docx,.pdf,.txt,text/plain,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" /></label>
             <span class="an-words" id="an-words"></span>
           </div>
+          <ul class="an-read" id="an-read" hidden></ul>
           <label class="an-lbl" for="an-made">How was this paper made?</label>
           <select class="an-field" id="an-made">
             <option value="typed">Typed by the student</option>
@@ -2015,14 +2019,14 @@
       // A thin baseline: the answer is that there is no answer yet. The habits
       // still show, but no band words do.
       setAnswer(INCONCLUSIVE_ANSWER,'inc',who());
-      pr.innerHTML=furthestLine()+thinResultLine()+cantTellList(readingOf().cantTell);
+      pr.innerHTML=EV.noticesHtml(S.result.preliminary)+furthestLine()+thinResultLine()+cantTellList(readingOf().cantTell);
     } else {
       const lk=look(), rd=readingOf();
       setAnswer(lk.words,lk.cls,who());
       sub.textContent=(rd.verdict==='different'?Live.BAND_INNOCENT_CLAUSE+' ':'')+'A reading, not a conclusion.';
       sub.hidden=false;
       // Can't tell: each reason with what would help; otherwise the one reason.
-      pr.innerHTML=(rd.verdict==='inconclusive'&&rd.cantTell.length?'':(rd.reason?'<span class="ess-why">'+esc(rd.reason)+'</span> ':''))+furthestLine()+(rd.verdict==='inconclusive'?cantTellList(rd.cantTell):'');
+      pr.innerHTML=EV.noticesHtml(S.result.preliminary)+(rd.verdict==='inconclusive'&&rd.cantTell.length?'':(rd.reason?'<span class="ess-why">'+esc(rd.reason)+'</span> ':''))+furthestLine()+(rd.verdict==='inconclusive'?cantTellList(rd.cantTell):'');
     }
     bindHabitLinks(pr);
     // A baseline of the student's own uploads only can be "Ready" by count; say what it rests on.
@@ -2406,7 +2410,7 @@
   // until the teacher presses Analyse.
   function sealedPaperText(sub){ const raw=sub&&Array.isArray(sub.answers)?sub.answers:[]; if(raw.length) return raw.map(a=>String(a||'').trim()).filter(Boolean).join('\n\n'); return String((sub&&sub.text)||'').trim(); }
   function sealedFail(text){
-    $('an-text').value=''; $('an-assign').value=''; $('an-made').value='typed'; syncMade(); S.fromSub=''; S.fromText='';
+    $('an-text').value=''; $('an-assign').value=''; showReadReport(null); $('an-made').value='typed'; syncMade(); S.fromSub=''; S.fromText='';
     updateWords(); msg(text,true);
   }
   async function loadSealed(){
@@ -2588,6 +2592,9 @@
       return;
     }
     const detail=d&&typeof d.detail==='string'?d.detail:'';
+    // Too few papers to compare with (already_on_file, insufficient_baseline): the server says it in words.
+    const said=res.status===422&&d&&d.detail&&typeof d.detail==='object'?EV.clean(d.detail.message,''):'';
+    if(said){ msg(said,true); return; }
     if(res.status===404||(res.status===422&&/baseline/i.test(detail))){ notEnough(); return; }
     if(res.status===401) msg('Your sign-in has ended. Sign in again, then analyse the paper.',true);
     else if(res.status===403) msg('You do not have access to this student’s writing.',true);
@@ -2816,9 +2823,16 @@
     return true;
   }
 
-  // .docx and .pdf are read by the server (it extracts the text and stores
-  // nothing); .txt is read in the browser. Same 10 MB cap as the server's body limit.
-  const FILE_LIMIT=10*1024*1024, TXT_LIMIT=1048576;
+  // Every file is read by the server (it extracts the text and stores nothing),
+  // so an old .txt file's quotation marks and accents are read the same way
+  // everywhere. Same 10 MB cap as the server's body limit.
+  const FILE_LIMIT=10*1024*1024;
+  // What the server could not read in the opened file (read_report.notes), one
+  // plain sentence each, kept until another paper is in the box.
+  function showReadReport(report){
+    const notes=report&&Array.isArray(report.notes)?report.notes.filter(t=>typeof t==='string'&&t.trim()):[];
+    const box=$('an-read'); box.innerHTML=notes.map(t=>'<li>'+esc(t)+'</li>').join(''); box.hidden=!notes.length;
+  }
   // Bumped by every newer way the paper box can change, so a late server reply never overwrites it.
   let openSeq=0, reading=0;
   // The opened file's name becomes the assignment unless the teacher typed one:
@@ -2829,11 +2843,11 @@
     const base=String(f&&f.name||'').replace(/\.[^.]*$/,'').slice(0,200);
     if(base){ $('an-assign').value=base; S.autoAssign=base; }
   }
-  async function openDocument(f,ext){
+  async function openDocument(f){
     const my=++openSeq;
     if(!S.id){ msg('Choose a student first, then open the file.',true); return; }
-    msg('Reading '+f.name+'...');
-    const fd=new FormData(); fd.append('file',f);
+    msg('Reading '+f.name+'...'); showReadReport(null);
+    const fd=new FormData(); fd.append('file',f,/\.(txt|docx|pdf)$/i.test(f.name)?f.name:f.name+'.txt');
     reading++; $('an-go').disabled=true;
     let res;
     try{ res=await Live.api('/students/'+encodeURIComponent(S.id)+'/upload',{method:'POST',body:fd}); }
@@ -2841,6 +2855,7 @@
     if(my!==openSeq) return;
     if(res.status===0){ msg('Original could not be reached. Check your connection and try again.',true); return; }
     if(res.status===413){ msg('That file is too large to analyse here (the limit is 10 MB).',true); return; }
+    if(res.status===422&&res.data&&/not (?:plain )?text/i.test(String(res.data.detail||''))){ msg(EV.clean(res.data.detail,'That file could not be read. Try pasting the text instead.'),true); return; }
     if(res.status===422&&res.data&&/could not be read/i.test(String(res.data.detail||''))){ msg('That file could not be read. Try pasting the text instead.',true); return; }
     if(res.status===422){ msg('Original reads .docx, .pdf and .txt files. For anything else, copy the text and paste it in.',true); return; }
     if(!res.ok||!res.data||typeof res.data.text!=='string'){ msg('That file could not be read. Try pasting the text instead.',true); return; }
@@ -2848,7 +2863,9 @@
     if(!text.trim()){ msg('This file has no text Original can read. If it is a scan, paste the text instead.',true); return; }
     $('an-text').value=text; updateWords();
     nameFromFile(f);
-    msg('Read '+plural(res.data.word_count>=0?res.data.word_count:countWords(text),'word')+' from '+f.name+'.');
+    const rr=res.data.read_report, read=res.data.word_count>=0?res.data.word_count:countWords(text), all=rr?num(rr.words_in_file):null;
+    msg(all!=null&&all>read?'Original read '+read+' of about '+plural(all,'word')+' in '+f.name+'.':'Read '+plural(read,'word')+' from '+f.name+'.');
+    showReadReport(rr);
   }
 
   function start(){
@@ -2869,16 +2886,8 @@
       if(!f) return;
       const m=/\.([a-z0-9]+)$/i.exec(f.name), ext=m?m[1].toLowerCase():'';
       if(ext!=='txt'&&ext!=='docx'&&ext!=='pdf'&&f.type!=='text/plain'){ msg('Original reads .docx, .pdf and .txt files. For anything else, copy the text and paste it in.',true); return; }
-      if(ext==='docx'||ext==='pdf'){
-        if(f.size>FILE_LIMIT){ msg('That file is too large to analyse here (the limit is 10 MB).',true); return; }
-        openDocument(f,ext); return;
-      }
-      if(f.size>TXT_LIMIT){ msg('That file is too large to analyse here.',true); return; }
-      const my=++openSeq;
-      const rd=new FileReader();
-      rd.onload=()=>{ if(my!==openSeq) return; $('an-text').value=String(rd.result||''); updateWords(); nameFromFile(f); msg(''); };
-      rd.onerror=()=>msg('That file could not be read.',true);
-      rd.readAsText(f);
+      if(f.size>FILE_LIMIT){ msg('That file is too large to analyse here (the limit is 10 MB).',true); return; }
+      openDocument(f);
     });
     document.querySelectorAll('.triage button.tri-btn[data-act]').forEach(b=>b.addEventListener('click',()=>triage(b.dataset.act)));
     document.querySelectorAll('.triage button.tri-out').forEach(b=>b.addEventListener('click',()=>triageOutcome(b.dataset.out)));
