@@ -39,7 +39,7 @@ from .. import principal as principal_mod
 from ..features.matter import without_page_breaks
 from ..near_copies import SAME_PAPER, shared_share, word_runs
 from ..schemas import AddSampleRequest
-from ..upload_utils import extract_text_from_bytes, strip_upload, text_digest
+from ..upload_utils import read_upload, strip_upload, text_digest
 from ._shared import _bluebook_tenant, _repo, _require_staff
 from .baseline_records import Removed, take_out
 from .bluebook import _can_touch, only_waiting
@@ -132,7 +132,7 @@ def share_past_paper(
         )
 
     pasted = (text or "").strip()
-    filename = None
+    filename = report = None
     if file is not None and file.filename:
         if pasted:
             raise HTTPException(
@@ -141,7 +141,7 @@ def share_past_paper(
         filename = file.filename[:200]
         raw = file.file.read()
         try:
-            body = extract_text_from_bytes(raw, filename)
+            body, report = read_upload(raw, filename)
         except ValueError:
             raise HTTPException(
                 status_code=422,
@@ -209,7 +209,10 @@ def share_past_paper(
         actor=p.user_id,
         details={"paper_id": rec["paper_id"], "baseline_source": rec["baseline_source"]},
     )
-    return {"message": RECEIVED, "papers": _own_papers(p)}
+    out = {"message": RECEIVED, "papers": _own_papers(p)}
+    if report is not None:  # what was read of the file, and what was not
+        out["read_report"] = report.as_dict()
+    return out
 
 
 # ── Teacher ───────────────────────────────────────────────────────────────────

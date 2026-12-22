@@ -22,6 +22,7 @@ from pathlib import Path
 
 import numpy as np
 
+from original.features import norm_v3, text_rules
 from original.quantum.habit_weights import REFERENCE_PATHS, discrimination_factor, fit_reference
 
 HERE = Path(__file__).resolve().parent
@@ -58,6 +59,9 @@ def main() -> None:
         "study": f"validation/habit_weights/report_{measurement}.json",
         "note": "Published, crowd-sourced, theology and Claude-written text. Not student writing.",
     }
+    if measurement == "fs3":  # what the loader checks before it uses the file
+        ref["provenance"]["rules_version"] = text_rules.RULES_VERSION
+        ref["provenance"]["bounds_digest"] = norm_v3.bounds_digest()
     if unmeasured is not None:
         ref["unmeasured_left_out"] = True
     out = REFERENCE_PATHS[measurement]

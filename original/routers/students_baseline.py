@@ -32,8 +32,7 @@ from ..schemas import AddSampleRequest, DriftPendingResponse, DriftResultOut
 from ..tension_arc import analyze_tension_arc, update_student_baseline_kappa
 from ..upload_utils import (
     ReadReport,
-    extract_text_from_bytes,
-    read_report,
+    read_upload,
     text_digest,
     word_count,
 )
@@ -170,16 +169,6 @@ def drift_stands_out(result) -> bool:
 def paper_opening(text: str, words: int = 8) -> str:
     """The first words of a paper, for the teacher to recognise it by."""
     return " ".join(without_page_breaks(text).split()[:words])[:80]
-
-
-def _read_report(raw: bytes, ext: str, text: str) -> dict:
-    """What was read of one file (``upload_utils.read_report``). It is only
-    information, so a failure here never keeps a readable paper out."""
-    try:
-        return read_report(raw, f"upload.{ext}").as_dict()
-    except Exception as exc:
-        logging.getLogger(__name__).warning("read report failed: %s", type(exc).__name__)
-        return ReadReport(words_read=word_count(text)).as_dict()
 
 
 def _sync_rule_d(student_id: str) -> None:
@@ -717,7 +706,7 @@ def upload_baseline_batch(
         # ── Text extraction ───────────────────────────────────────────────────
         try:
             if ext in ("txt", "docx", "pdf"):
-                text = extract_text_from_bytes(raw, f"upload.{ext}")
+                text, report = read_upload(raw, f"upload.{ext}")
             else:
                 errors.append(f"{filename}: unsupported type '.{ext}' — use .txt, .docx, or .pdf")
                 continue
@@ -771,7 +760,7 @@ def upload_baseline_batch(
             vector_rules=measurement_stamp.current_stamp(),
         )
         seen_hashes.add(text_hash)
-        reports[text_hash] = _read_report(raw, ext, text)
+        reports[text_hash] = report.as_dict()
         ready.append((filename, text_hash, sample, _tension_kappa(text, provenance)))
 
     # T-69: a proctor attestation authorizes ONE document. It is spent once,

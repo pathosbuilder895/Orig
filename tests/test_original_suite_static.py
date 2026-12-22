@@ -2607,13 +2607,13 @@ def test_baseline_page_shows_purity_only_inside_a_details_block_with_the_t01_cav
 
 
 def test_worth_a_look_means_one_thing_in_the_suite():
-    # "Worth a look" is Original's mark on a sealed exam. The note a teacher reads about a
+    # "Worth a look" was Original's mark on a sealed exam. The note a teacher reads about a
     # sealed exam's session facts before approving it is not that mark, so it says something else.
     page = _baseline_page()
     assert "Before approving, note: " in page
     assert "Worth a look before approving" not in page
     used = {p.name for p in _code_files() if re.search(r"worth a look", p.read_text(encoding="utf-8"), re.IGNORECASE)}
-    assert used == {"submissions.html"}
+    assert used == set()  # the exam mark is gone (2026-12-22)
 
 
 def test_the_t01_caveat_is_the_same_sentence_on_both_pages_that_carry_it():

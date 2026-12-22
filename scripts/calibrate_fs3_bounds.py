@@ -470,6 +470,8 @@ def table_json(rows: list[dict], n_papers: int, date: str) -> dict:
         spacy_model = f"en_core_web_sm {en_core_web_sm.__version__}"
     except ImportError:
         spacy_model = "none"
+    from original.features import text_rules
+
     return {
         "schema": 1,
         "measurement": "fs3",
@@ -489,6 +491,7 @@ def table_json(rows: list[dict], n_papers: int, date: str) -> dict:
             "features_tree_dirty": dirty,
             "source_digest": os.environ["_FS3_SOURCE_DIGEST"],
             "spacy_model": spacy_model,
+            "rules_version": text_rules.RULES_VERSION,
         },
         "bounds": {
             r["code"]: {

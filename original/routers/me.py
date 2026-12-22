@@ -127,7 +127,7 @@ def my_work(request: Request, body: VoiceSubmitRequest):
     # the try below, because that block reports every HTTPException as "no
     # writing on file", which would hide a 429.
     # The language guard too: a paused Original is not "no writing on file".
-    require_language_model()
+    require_language_model(student=True)
     _throttle_score(request)
 
     try:

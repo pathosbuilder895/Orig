@@ -226,7 +226,7 @@ def check_spacy(cl: Checklist) -> None:
     cl.add(
         PASS if ok else FAIL,
         "spacy en_core_web_sm",
-        "installed" if ok else "missing — run: python -m spacy download en_core_web_sm",
+        "installed" if ok else "missing — run: pip install https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl",
     )
 
 

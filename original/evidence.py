@@ -2065,7 +2065,8 @@ def read_paper(text: str, code: str) -> PaperReading | None:
                 words=n,
                 crosses_set_aside=_crosses_set_aside(view, a, b),
             )
-            for (a, b), n in zip(sentences, lengths, strict=True)
+            for (a, b), n, whole in zip(sentences, lengths, view.doc.whole, strict=True)
+            if whole  # a line the counter leaves out is not a sentence to show
         )
         return PaperReading(value, places)
     level, spans = spec.locate(view)
@@ -2831,7 +2832,7 @@ def _arc_quarters(doc: TextDoc) -> list[float] | None:
     """Average words per sentence in each quarter of the paper, exactly as
     prosodic._arc_resolution_score splits it (the last quarter takes the
     remainder). None under ARC_MIN_SENTENCES, where the extractor returns 0.5."""
-    sents = doc.sentences
+    sents = doc.whole_sentences
     if len(sents) < ARC_MIN_SENTENCES:
         return None
     lengths = [len(_tokenize(x)) for x in sents]

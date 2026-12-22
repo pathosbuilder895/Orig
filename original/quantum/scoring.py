@@ -3003,7 +3003,6 @@ def _recommend(
 
     rationale_parts = [
         f"Deviation score {deviation:.3f} (primary verdict signal).",
-        f"Born authorship probability {born_prob:.3f} (secondary alignment check).",
         f"{n_destructive} destructive interference features detected.",
         f"Primary anomaly: {top_destructive}.",
     ]
@@ -3011,11 +3010,6 @@ def _recommend(
         rationale_parts.append(
             "AI ghostwriting signal detected: vocabulary-spike + error-vanish "
             "entanglement broken (T1–T11). Action escalated regardless of deviation score."
-        )
-    if signal_gap > 0.25:
-        rationale_parts.append(
-            f"Born and deviation signals diverge by {signal_gap:.2f} — "
-            "confidence reduced; manual review advised."
         )
     if top_entanglement and not ghostwriting_confirmed:
         rationale_parts.append(f"Broken entanglement: {top_entanglement}.")

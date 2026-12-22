@@ -158,6 +158,7 @@ export function baselineSummary(r) {
     `${r.held} not added (differ strongly from earlier samples)`,
   ];
   if (r.needs_review) parts.push(`${r.needs_review} set aside for your review (late or with lockdown warnings)`);
+  if (r.near_copy) parts.push(`${r.near_copy} almost the same as a paper on file`);
   if (r.nothing_written) parts.push(`${r.nothing_written} with nothing written`);
   if (r.errors) parts.push(`${r.errors} could not be added`);
   const rows = r.results || [];
@@ -251,6 +252,7 @@ function BaselineControl({ sub }) {
     try {
       const r = await BB_API.addToBaseline(sub.id);
       if (r.status === 'held') { setHeld(true); setMessage(`${r.detail} ${ORIGINAL_TESTING_NOTICE}`); }
+      else if (r.status === 'near_copy') setMessage(r.detail);
       else {
         if (r.status === 'added' || r.status === 'already_in_baseline') setInBaseline(true);
         setMessage(baselineMessage(r.status, name));

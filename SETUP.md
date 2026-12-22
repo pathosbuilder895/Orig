@@ -178,7 +178,7 @@ CLAUDE.md "Feature Dimensions" for the exact behavior.)
 
 **`./start.sh` fails with "spacy model not found"**
 ```bash
-python3 -m spacy download en_core_web_sm
+python3 -m pip install https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl
 ```
 
 **Port 8001 already in use**
