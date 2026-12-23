@@ -1368,6 +1368,8 @@ def _passive(view: EngineView):
 
 
 def _passive_share(n, doc):
+    if _ff.text_v3():  # every passive verb, so a sentence can hold two
+        return n / doc.sentence_count if doc.sentence_count else 0.0
     return min(n, doc.sentence_count) / doc.sentence_count if doc.sentence_count else 0.0
 
 
@@ -1633,7 +1635,8 @@ LOCATABLE: dict[str, Locatable] = {
             _passive,
             _passive_share,
             tier1.passive_voice_ratio,
-            what_v3="sentence with a parsed passive auxiliary and verb",
+            what_v3="passive verb (a form of be + the verb done to the subject)",
+            unit_v3="passive verbs per sentence",
         ),
         Locatable(
             "modal_verb_ratio",

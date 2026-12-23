@@ -68,6 +68,7 @@ _KEPT_MARKS = (
 # Per-text answers that may have been worked out without the model.
 _KEPT_ANSWERS = (
     ("original.features.tier3", "_opening_verb"),
+    ("original.features.tier3", "_fronted_command"),
     ("original.features.nothing_to_measure", "unmeasured_codes"),
     ("original.evidence", "_paper_values"),
     ("original.evidence", "_light_raw"),

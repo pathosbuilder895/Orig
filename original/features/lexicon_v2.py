@@ -220,6 +220,17 @@ def _month_like(text: str, a: int, b: int) -> bool:
 # ── Hedges ───────────────────────────────────────────────────────────────────
 
 
+_ABOUT_A_TOPIC = frozenset(
+    {"story", "stories", "book", "books", "novel", "mystery", "movie", "film", "poem", "song",
+     "article", "essay", "paper", "report", "chapter", "play", "show", "tale", "joke",
+     "question", "questions", "told", "tell", "talk", "talked", "read", "wrote", "learned"}
+)  # fmt: skip
+_MEASURES = (
+    "minute|hour|day|week|fortnight|month|year|decade|century|mile|yard|foot|inch|pound|ton|"
+    "dollar|dozen|hundred|thousand|million|third|quarter|half"
+)
+
+
 def hedge_spans(doc) -> list[Span]:
     text = doc.clean
     tags = _tags(doc)
@@ -249,6 +260,11 @@ def _is_hedge(text: str, a: int, b: int, word: str, tags) -> bool:
     if w in {"would", "wouldn't"}:
         return _next_word(text, b) in _WOULD_EPISTEMIC
     if w in {"about", "around"}:
+        if _ff.text_v3():
+            if _prev_word(text, a) in _ABOUT_A_TOPIC:
+                return False  # "a mystery about two cousins": its topic
+            if re.match(r"\s+(?:an?|half\s+an?)\s+(?:" + _MEASURES + r")\b", text[b:]):
+                return True  # "about a month": a rough amount
         return _next_is_number(text, b)
     if w == "rather":
         return _next_word(text, b) != "than" and _prev_word(text, a) not in {"would", "i'd", "we'd"}
@@ -288,6 +304,16 @@ def modal_spans(doc) -> list[Span]:
     token = _text_rules._TOKEN if v3 else _OLD_TOKEN
     for m in token.finditer(text):
         word = _text_rules.straight(m.group(0)) if v3 else m.group(0)
+        if v3 and word.lower().endswith(("'d", "'ll")) and tags is not None:
+            # "we'd be", "they'll see": would and will, joined to the pronoun
+            # ("we'd seen" is had, which the tagger does not call a modal)
+            mark = m.start() + word.index("'")
+            rest = re.match(r"\s+(?:(?:not|never|just|already|always)\s+)?(?=\w)", text[m.end() :])
+            verb = tags.get(m.end() + rest.end(), ("", ""))[0] if rest else ""
+            had = word.lower().endswith("'d") and verb in {"VBN", "VBD"}
+            if tags.get(mark, ("", ""))[0] == "MD" and not had:
+                out.append(m.span())
+            continue
         is_word = _text_rules.is_word(word) if v3 else word.isalpha()
         if not is_word or word.lower() not in MODAL_VERBS:
             continue
@@ -484,10 +510,24 @@ LINK_EXTRA_V3: dict[str, str] = {
     "meanwhile": "temporal",
     "in the end": "temporal",
     "to sum up": "temporal",
+    "too": "additive",
+    "still": "adversative",
+    # Opening a sentence only (Andrew's decision of 2026-12-22).
+    "later": "temporal",
+    "plus": "additive",
 }
 #: Marker list under FEATURE_SET=3: the old list (same order) plus the additions.
 DISCOURSE_MARKERS_V3: dict[str, str] = {**DISCOURSE_MARKERS, **LINK_EXTRA_V3}
-TRANSITION_PHRASES_V3 = frozenset(TRANSITION_PHRASES | set(LINK_EXTRA_V3))
+#: "In this way, the garden becomes ...": a conjunct of result or summary
+#: (Halliday & Hasan 1976, 5.6; Quirk et al. 1985, 8.137), opening a sentence.
+#: Transitions only: it belongs to none of the four families.
+_MANNER_CONJUNCTS = frozenset({"in this way", "in that way", "in this manner", "this way"})
+#: "Clearly, they have been through enough": how sure the writer is (Hyland
+#: 2005, boosters), not a link to the sentence before. Counted there only.
+_BOOSTERS_NOT_LINKS = frozenset({"clearly", "evidently"})
+TRANSITION_PHRASES_V3 = frozenset(
+    (TRANSITION_PHRASES | set(LINK_EXTRA_V3) | _MANNER_CONJUNCTS) - _BOOSTERS_NOT_LINKS
+)
 
 _SUBJECT_WORDS = frozenset(
     {"i", "we", "you", "he", "she", "it", "they", "there", "this", "these", "those", "let", "let's"}
@@ -1018,6 +1058,14 @@ def _link_v3(text: str, a: int, b: int, phrase: str, toks, purpose: str) -> bool
             if _so_that_provided(text, b):
                 return False  # "so that the lands be applied": provided that
             return prv not in _BE_DO
+        if re.match(
+            r"\s*(?:am|is|are|was|were|do|does|did|has|have|had|can|could|will|would|should|"
+            r"must|may|might)\s+(?:i|we|you|he|she|it|they|the|a|an|my|his|her|our|your|"
+            r"their|[A-Z][a-z]+)\b",
+            text[b:],
+            re.IGNORECASE,
+        ) and prv in {"and", "but"}:
+            return False  # "he cried, and so did I": "so" stands for the verb
         if nxt == "only" or re.match(r"\s*,\s*and\s+so\b", text[b:], re.IGNORECASE):
             return False  # "So, and so only, ...": manner
         if not _linked_pause(text, a) or nxt in _SO_NOT_LINKING:
@@ -1031,8 +1079,10 @@ def _link_v3(text: str, a: int, b: int, phrase: str, toks, purpose: str) -> bool
         if re.match(r"\s*[A-Za-z]+\s*,?\s+(?:that|as)\b", text[b:], re.IGNORECASE):
             return False  # "so wide, that ...": degree
         if nxt_tok is not None and nch != ",":
-            if nxt_tok.tag_ in {"JJ", "JJR", "JJS", "VBN", "VBG"}:
-                return False
+            # A comparative cannot follow a degree "so" ("so fewer drivers would
+            # mean", "so later start times help"): there "so" is the link.
+            if nxt_tok.tag_ in {"JJ", "VBN", "VBG"} and nxt_tok.dep_ not in _SUBJECT_DEPS:
+                return False  # but "so preaching may have mattered": its own subject
             if nxt_tok.tag_.startswith("RB") and nxt.endswith("ly"):
                 return False
         elif nxt.endswith("ly"):
@@ -1048,6 +1098,8 @@ def _link_v3(text: str, a: int, b: int, phrase: str, toks, purpose: str) -> bool
             # (round 2 answer key); a transition all the same.
             return purpose == "transition"
         if re.search(r"\bbut\s*,?\s*$", text[max(0, a - 8) : a], re.IGNORECASE):
+            if tok is not None and tok.head.tag_ == "VBD" and tok.head.head.tag_ == "VBD":
+                return True  # "Everybody cheered, but then it got awkward": what came next
             return purpose == "transition"  # "but then": concessive, not a sequence
         if re.match(r"\s*,?\s*again\b", text[b:], re.IGNORECASE):
             # "Then, again, if ...": "besides / on the other hand", adding a
@@ -1302,7 +1354,12 @@ def _link_v3(text: str, a: int, b: int, phrase: str, toks, purpose: str) -> bool
     if p == "hence" and prv in _SINCE_AGO:
         return False  # "an hundred years hence": from now
 
-    if p == "because" and nxt_tok is not None and not start:
+    if (
+        p == "because"
+        and nxt_tok is not None
+        and not start
+        and _what_follows(text, b, toks) != "clause"  # "because dirty fur lets water in" links
+    ):
         if nxt_tok.pos_ in {"ADJ", "ADV"} and nxt_tok.head.pos_ == "ADJ":
             return False  # "iniquitous because very illogical": joins two adjectives
         if nxt_tok.pos_ == "ADJ" and nxt_tok.dep_ == "amod":
@@ -1322,6 +1379,8 @@ def _link_v3(text: str, a: int, b: int, phrase: str, toks, purpose: str) -> bool
             if tok.dep_ != "mark":
                 return False  # "since the patristic period": time
             main = tok.head.head
+            if any(c.tag_ == "MD" for c in main.children):
+                return True  # "it could have come from the jar, since I rinsed them"
             # "has come ... since they found": a perfect main clause marks time
             return not any(
                 c.dep_ == "aux" and c.lower_ in {"has", "have", "had"} for c in main.children
@@ -1499,6 +1558,29 @@ def _link_v3(text: str, a: int, b: int, phrase: str, toks, purpose: str) -> bool
         if prv in {"not", "nor", "never"} or nch in {".", "!", "?", ";"}:
             return False
         return start or pause or prv in _AUX_WORDS | {"and", "but", "or", "it"}
+
+    if p == "later":
+        # "Later, we ate.", "Later that day we slept.": what came next. "Later
+        # botanists agreed" describes a noun.
+        if tok is not None:
+            noun = nxt_tok is not None and nxt_tok.tag_ in {"NN", "NNS"}
+            return start and tok.dep_ != "amod" and tok.tag_ != "JJ" and not noun
+        return start and (nch == "," or nxt in _SUBJECT_WORDS)
+
+    if p == "plus":
+        return start and (nch == "," or nxt in _SUBJECT_WORDS)  # not "Plus signs ..."
+
+    if p == "too":
+        # "The fish lost their homes too.": the additive "too" closes its
+        # clause or is set off (Halliday & Hasan 1976, 5.4); "too late" and
+        # "too much, too soon" are degree.
+        return not start and (nch in {".", "!", "?", ";", ","}) and prv not in {"not", "far", "all"}
+
+    if p == "still":
+        return start and nch == ","  # "Still, I go": Quirk et al. 1985, 8.137
+
+    if p in _MANNER_CONJUNCTS:
+        return (start or _prev_char(text, a) in ";:") and (nch == "," or nxt in _CLAUSE_START)
 
     if p == "after that":
         return (start or pause) and (nch == "," or nxt in _SUBJECT_WORDS)

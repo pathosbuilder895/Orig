@@ -1,0 +1,873 @@
+{
+  "written_by": "hand, from the teacher-facing definitions and the word lists, without running the tool",
+  "conventions": {
+    "occurrence": "Counts case-sensitive whole-word appearances of the exact text in the paper (the text is not directly preceded or followed by a letter, digit or underscore; an apostrophe or hyphen is a boundary, so \"we\" inside \"we've\" counts as an appearance of \"we\"). For a single punctuation character every appearance counts. For a sentence the whole sentence is matched.",
+    "word_count": "Words are whitespace-separated tokens excluding a free-standing dash; contractions, hyphenated words, \"4-7\", \"8:30\", \"o'clock\" and \"Dr.\" are one word each. grade5_narrative: 231 words, 22 sentences. grade10_argument: 349 words, 27 sentences (wc -w gives 350 because it counts the free-standing dash).",
+    "sentences": "\"Dr. Lena Ortiz ... cannot learn.\"\" is one sentence (the period in Dr. does not end it). A comma splice is one sentence.",
+    "content_words": "For paragraph_topic_position, content words were taken as words not in constants.STOP_WORDS; share = content words / words."
+  },
+  "papers": {
+    "grade5_narrative": {
+      "mean_sentence_length": {
+        "expected": [
+          {"text": "Last summer my family went camping at Pine Lake for the first time.", "occurrence": 1, "words": 13, "why": "sentence 1"},
+          {"text": "I was really excited because I had never slept in a tent before.", "occurrence": 1, "words": 13, "why": "sentence 2"},
+          {"text": "Mom packed hot dogs, marshmallows, and bug spray.", "occurrence": 1, "words": 8, "why": "sentence 3"},
+          {"text": "My brother wasn't excited at all.", "occurrence": 1, "words": 6, "why": "sentence 4"},
+          {"text": "He said, \"The bugs are going to eat me alive!\"", "occurrence": 1, "words": 10, "why": "sentence 5"},
+          {"text": "We got to the lake on Friday, and then Dad and Grandpa started to put up the tent.", "occurrence": 1, "words": 18, "why": "sentence 6"},
+          {"text": "Dad read the directions, but he couldn't find the poles.", "occurrence": 1, "words": 10, "why": "sentence 7"},
+          {"text": "Grandpa looked in the car, and then he checked under the seats.", "occurrence": 1, "words": 12, "why": "sentence 8"},
+          {"text": "Where did those poles go?", "occurrence": 1, "words": 5, "why": "sentence 9"},
+          {"text": "Finally we found them in my brother's backpack.", "occurrence": 1, "words": 8, "why": "sentence 10"},
+          {"text": "He'd hidden them there to be funny.", "occurrence": 1, "words": 7, "why": "sentence 11"},
+          {"text": "Ten minutes later the tent was up, it looked like a big green bubble.", "occurrence": 1, "words": 14, "why": "sentence 12 (comma splice, still one sentence)"},
+          {"text": "Dad gave everybody a high five.", "occurrence": 1, "words": 6, "why": "sentence 13"},
+          {"text": "That night it rained so much that our sleeping bags got wet.", "occurrence": 1, "words": 12, "why": "sentence 14"},
+          {"text": "Mom said it was probably the loudest storm of the summer.", "occurrence": 1, "words": 11, "why": "sentence 15"},
+          {"text": "I didn't sleep very well, so I read my book with a flashlight.", "occurrence": 1, "words": 13, "why": "sentence 16"},
+          {"text": "My brother snored the whole time.", "occurrence": 1, "words": 6, "why": "sentence 17"},
+          {"text": "In the morning, the sun came out and we dried everything on a rope.", "occurrence": 1, "words": 14, "why": "sentence 18"},
+          {"text": "We ate pancakes and then we hiked to a waterfall.", "occurrence": 1, "words": 10, "why": "sentence 19"},
+          {"text": "I can't wait to go back next year with my whole family.", "occurrence": 1, "words": 12, "why": "sentence 20"},
+          {"text": "Even my brother wants to go, because now he knows the bugs aren't that bad.", "occurrence": 1, "words": 15, "why": "sentence 21"},
+          {"text": "It was the best trip we've ever taken.", "occurrence": 1, "words": 8, "why": "sentence 22"}
+        ],
+        "not_expected": [],
+        "note": "22 sentences, 231 words, mean 10.50 words per sentence."
+      },
+      "sentence_length_variance": {
+        "expected": [
+          {"text": "Last summer my family went camping at Pine Lake for the first time.", "occurrence": 1, "words": 13, "why": "sentence 1"},
+          {"text": "I was really excited because I had never slept in a tent before.", "occurrence": 1, "words": 13, "why": "sentence 2"},
+          {"text": "Mom packed hot dogs, marshmallows, and bug spray.", "occurrence": 1, "words": 8, "why": "sentence 3"},
+          {"text": "My brother wasn't excited at all.", "occurrence": 1, "words": 6, "why": "sentence 4"},
+          {"text": "He said, \"The bugs are going to eat me alive!\"", "occurrence": 1, "words": 10, "why": "sentence 5"},
+          {"text": "We got to the lake on Friday, and then Dad and Grandpa started to put up the tent.", "occurrence": 1, "words": 18, "why": "sentence 6"},
+          {"text": "Dad read the directions, but he couldn't find the poles.", "occurrence": 1, "words": 10, "why": "sentence 7"},
+          {"text": "Grandpa looked in the car, and then he checked under the seats.", "occurrence": 1, "words": 12, "why": "sentence 8"},
+          {"text": "Where did those poles go?", "occurrence": 1, "words": 5, "why": "sentence 9"},
+          {"text": "Finally we found them in my brother's backpack.", "occurrence": 1, "words": 8, "why": "sentence 10"},
+          {"text": "He'd hidden them there to be funny.", "occurrence": 1, "words": 7, "why": "sentence 11"},
+          {"text": "Ten minutes later the tent was up, it looked like a big green bubble.", "occurrence": 1, "words": 14, "why": "sentence 12"},
+          {"text": "Dad gave everybody a high five.", "occurrence": 1, "words": 6, "why": "sentence 13"},
+          {"text": "That night it rained so much that our sleeping bags got wet.", "occurrence": 1, "words": 12, "why": "sentence 14"},
+          {"text": "Mom said it was probably the loudest storm of the summer.", "occurrence": 1, "words": 11, "why": "sentence 15"},
+          {"text": "I didn't sleep very well, so I read my book with a flashlight.", "occurrence": 1, "words": 13, "why": "sentence 16"},
+          {"text": "My brother snored the whole time.", "occurrence": 1, "words": 6, "why": "sentence 17"},
+          {"text": "In the morning, the sun came out and we dried everything on a rope.", "occurrence": 1, "words": 14, "why": "sentence 18"},
+          {"text": "We ate pancakes and then we hiked to a waterfall.", "occurrence": 1, "words": 10, "why": "sentence 19"},
+          {"text": "I can't wait to go back next year with my whole family.", "occurrence": 1, "words": 12, "why": "sentence 20"},
+          {"text": "Even my brother wants to go, because now he knows the bugs aren't that bad.", "occurrence": 1, "words": 15, "why": "sentence 21"},
+          {"text": "It was the best trip we've ever taken.", "occurrence": 1, "words": 8, "why": "sentence 22"}
+        ],
+        "not_expected": [],
+        "note": "Same 22 sentences as mean_sentence_length (lengths 5 to 18). The definition says this habit is not compared under this measurement."
+      },
+      "passive_voice_ratio": {
+        "expected": [],
+        "not_expected": [
+          {"text": "was really excited", "occurrence": 1, "why": "\"excited\" is an adjective describing how the writer felt, not a passive verb. The literal is/was + -ly + -ed word pattern does match it, so this is a trap for the pattern."}
+        ],
+        "note": "No passive sentences. \"wasn't excited\" is not a pattern match (wasn't is not was) and is also an adjective."
+      },
+      "modal_verb_ratio": {
+        "expected": [
+          {"text": "couldn't", "occurrence": 1, "why": "modal could (negated)"},
+          {"text": "can't", "occurrence": 1, "why": "modal can (negated)"}
+        ],
+        "not_expected": [],
+        "note": "\"are going to\" is not a modal verb."
+      },
+      "discourse_marker_density": {
+        "expected": [
+          {"text": "because", "occurrence": 1, "why": "causal link between two clauses (excited because I had never slept)"},
+          {"text": "then", "occurrence": 1, "why": "\"and then\" sequences two clauses"},
+          {"text": "but", "occurrence": 1, "why": "contrast between two clauses"},
+          {"text": "then", "occurrence": 2, "why": "\"and then he checked\" sequences two clauses"},
+          {"text": "Finally", "occurrence": 1, "why": "sentence-opening sequence link"},
+          {"text": "so", "occurrence": 2, "why": "\", so I read\" gives the result of the previous clause"},
+          {"text": "then", "occurrence": 3, "why": "\"and then we hiked\" sequences two clauses"},
+          {"text": "because", "occurrence": 2, "why": "causal link (wants to go, because now he knows)"}
+        ],
+        "not_expected": [
+          {"text": "so", "occurrence": 1, "why": "\"so much\" is a degree word, not a link"},
+          {"text": "first", "occurrence": 1, "why": "\"the first time\" is an ordinal adjective, not a sequence link"},
+          {"text": "next", "occurrence": 1, "why": "\"next year\" is a time phrase, not a link"}
+        ],
+        "note": "8 linking words: additive 0, adversative 1, causal 3, temporal 4."
+      },
+      "additive_ratio": {
+        "expected": [],
+        "not_expected": [],
+        "note": "No adding-on links in this paper; the share is 0 of 8 linking words."
+      },
+      "adversative_ratio": {
+        "expected": [
+          {"text": "but", "occurrence": 1, "why": "contrast: read the directions, but couldn't find the poles"}
+        ],
+        "not_expected": [],
+        "note": "1 of 8 linking words."
+      },
+      "causal_ratio": {
+        "expected": [
+          {"text": "because", "occurrence": 1, "why": "gives the reason"},
+          {"text": "so", "occurrence": 2, "why": "gives the result"},
+          {"text": "because", "occurrence": 2, "why": "gives the reason"}
+        ],
+        "not_expected": [
+          {"text": "so", "occurrence": 1, "why": "\"so much that\" is degree plus result clause, not the linking word so"}
+        ],
+        "note": "3 of 8 linking words."
+      },
+      "temporal_ratio": {
+        "expected": [
+          {"text": "then", "occurrence": 1, "why": "and then (sequence)"},
+          {"text": "then", "occurrence": 2, "why": "and then (sequence)"},
+          {"text": "Finally", "occurrence": 1, "why": "sequence"},
+          {"text": "then", "occurrence": 3, "why": "and then (sequence)"}
+        ],
+        "not_expected": [
+          {"text": "first", "occurrence": 1, "why": "\"the first time\" is an adjective"},
+          {"text": "next", "occurrence": 1, "why": "\"next year\" is not a link"}
+        ],
+        "note": "4 of 8 linking words."
+      },
+      "paragraph_topic_position": {
+        "expected": [],
+        "not_expected": [
+          {"text": "Last summer my family went camping at Pine Lake for the first time.", "occurrence": 1, "why": "9/13 content words (0.69); \"Mom packed hot dogs, marshmallows, and bug spray.\" is fuller (7/8, 0.88)"},
+          {"text": "We got to the lake on Friday, and then Dad and Grandpa started to put up the tent.", "occurrence": 1, "why": "8/18 (0.44); \"Dad gave everybody a high five.\" is 5/6 (0.83)"},
+          {"text": "That night it rained so much that our sleeping bags got wet.", "occurrence": 1, "why": "6/12 (0.50); \"My brother snored the whole time.\" is 4/6 (0.67)"},
+          {"text": "In the morning, the sun came out and we dried everything on a rope.", "occurrence": 1, "why": "6/14 (0.43); \"I can't wait to go back next year with my whole family.\" is at least 7/12 (0.58)"}
+        ],
+        "note": "0 of 4 paragraphs qualify. The margins are wide enough that another reasonable content-word list should not change this."
+      },
+      "transition_density": {
+        "expected": [
+          {"text": "because", "occurrence": 1, "why": "linking word"},
+          {"text": "then", "occurrence": 1, "why": "and then"},
+          {"text": "but", "occurrence": 1, "why": "linking word"},
+          {"text": "then", "occurrence": 2, "why": "and then"},
+          {"text": "Finally", "occurrence": 1, "why": "linking word"},
+          {"text": "so", "occurrence": 2, "why": "linking so after a comma"},
+          {"text": "then", "occurrence": 3, "why": "and then"},
+          {"text": "because", "occurrence": 2, "why": "linking word"}
+        ],
+        "not_expected": [
+          {"text": "so", "occurrence": 1, "why": "so much"},
+          {"text": "first", "occurrence": 1, "why": "the first time"},
+          {"text": "next", "occurrence": 1, "why": "next year"}
+        ],
+        "note": "Same 8 places as the linking words; no other transition phrases (for example, in fact) appear."
+      },
+      "epistemic_certainty_ratio": {
+        "expected": [],
+        "not_expected": [],
+        "note": "No confident-statement words. One softening word (probably). Share that assert = 0/1 = 0."
+      },
+      "hedging_density": {
+        "expected": [
+          {"text": "probably", "occurrence": 1, "why": "softens Mom's claim about the storm"}
+        ],
+        "not_expected": [
+          {"text": "couldn't", "occurrence": 1, "why": "says Dad was not able to find the poles (ability), not a softened claim"}
+        ],
+        "note": ""
+      },
+      "assertion_density": {
+        "expected": [],
+        "not_expected": [],
+        "note": "No confident-statement words (clearly, certainly, ...). \"really excited\" is an intensifier, not a certainty word."
+      },
+      "source_integration_style": {
+        "expected": [],
+        "not_expected": [
+          {"text": "He said, \"The bugs are going to eat me alive!\"", "occurrence": 1, "why": "a character in the story talking, not a source"},
+          {"text": "Mom said it was probably the loudest storm of the summer.", "occurrence": 1, "why": "a character in the story, not a source"}
+        ],
+        "note": "0 sentences quote or cite a source."
+      },
+      "counter_argument_ratio": {
+        "expected": [
+          {"text": "Dad read the directions, but he couldn't find the poles.", "occurrence": 1, "why": "\"but\" is the 5th word, inside the first six"}
+        ],
+        "not_expected": [],
+        "note": "Mechanical by the definition: it is a story contrast, not a concession in an argument, but the definition only asks for a contrast word in the first six words. 1 of 22 sentences."
+      },
+      "claim_density": {
+        "expected": [],
+        "not_expected": [],
+        "note": "No claim or conclusion markers."
+      },
+      "question_ratio": {
+        "expected": [
+          {"text": "Where did those poles go?", "occurrence": 1, "why": "ends with a question mark"}
+        ],
+        "not_expected": [],
+        "note": "1 of 22 sentences."
+      },
+      "imperative_density": {
+        "expected": [],
+        "not_expected": [],
+        "note": "No commands."
+      },
+      "first_person_ratio": {
+        "expected": [
+          {"text": "my", "occurrence": 1, "why": "my family"},
+          {"text": "I", "occurrence": 1, "why": "I was"},
+          {"text": "I", "occurrence": 2, "why": "I had"},
+          {"text": "My", "occurrence": 1, "why": "My brother wasn't"},
+          {"text": "me", "occurrence": 1, "why": "eat me alive (inside the brother's quoted words, still a first-person word)"},
+          {"text": "We", "occurrence": 1, "why": "We got"},
+          {"text": "we", "occurrence": 1, "why": "we found"},
+          {"text": "my", "occurrence": 2, "why": "my brother's backpack"},
+          {"text": "our", "occurrence": 1, "why": "our sleeping bags"},
+          {"text": "I", "occurrence": 3, "why": "I didn't"},
+          {"text": "I", "occurrence": 4, "why": "I read"},
+          {"text": "my", "occurrence": 3, "why": "my book"},
+          {"text": "My", "occurrence": 2, "why": "My brother snored"},
+          {"text": "we", "occurrence": 2, "why": "we dried"},
+          {"text": "We", "occurrence": 2, "why": "We ate"},
+          {"text": "we", "occurrence": 3, "why": "we hiked"},
+          {"text": "I", "occurrence": 5, "why": "I can't"},
+          {"text": "my", "occurrence": 4, "why": "my whole family"},
+          {"text": "my", "occurrence": 5, "why": "my brother wants"},
+          {"text": "we've", "occurrence": 1, "why": "we inside a contraction (this is also whole-word occurrence 4 of \"we\")"}
+        ],
+        "not_expected": [],
+        "note": "20 first-person words. Other personal pronouns: He, he x3, He'd, them x2, it x3, It (11 third person). Share about 20/31."
+      },
+      "appeal_to_authority_density": {
+        "expected": [],
+        "not_expected": [
+          {"text": "Mom said", "occurrence": 1, "why": "a family member in the story, not an authority"}
+        ],
+        "note": ""
+      },
+      "comma_rate": {
+        "expected": [
+          {"text": ",", "occurrence": 1, "why": "hot dogs,"},
+          {"text": ",", "occurrence": 2, "why": "marshmallows,"},
+          {"text": ",", "occurrence": 3, "why": "He said,"},
+          {"text": ",", "occurrence": 4, "why": "Friday,"},
+          {"text": ",", "occurrence": 5, "why": "directions,"},
+          {"text": ",", "occurrence": 6, "why": "car,"},
+          {"text": ",", "occurrence": 7, "why": "was up,"},
+          {"text": ",", "occurrence": 8, "why": "very well,"},
+          {"text": ",", "occurrence": 9, "why": "morning,"},
+          {"text": ",", "occurrence": 10, "why": "wants to go,"}
+        ],
+        "not_expected": [],
+        "note": "10 commas."
+      },
+      "semicolon_colon_rate": {"expected": [], "not_expected": [], "note": "None."},
+      "parenthetical_rate": {"expected": [], "not_expected": [], "note": "None."},
+      "dash_rate": {"expected": [], "not_expected": [], "note": "No dashes or hyphens."},
+      "quote_rate": {
+        "expected": [
+          {"text": "\"", "occurrence": 1, "why": "opening quotation mark before The bugs"}
+        ],
+        "not_expected": [
+          {"text": "\"", "occurrence": 2, "why": "closing mark, not an opening one"}
+        ],
+        "note": "1 opening quotation mark."
+      },
+      "contraction_rate": {
+        "expected": [
+          {"text": "wasn't", "occurrence": 1, "why": "was not"},
+          {"text": "couldn't", "occurrence": 1, "why": "could not"},
+          {"text": "He'd", "occurrence": 1, "why": "He had"},
+          {"text": "didn't", "occurrence": 1, "why": "did not"},
+          {"text": "can't", "occurrence": 1, "why": "cannot"},
+          {"text": "aren't", "occurrence": 1, "why": "are not"},
+          {"text": "we've", "occurrence": 1, "why": "we have"}
+        ],
+        "not_expected": [
+          {"text": "brother's", "occurrence": 1, "why": "possessive, not a contraction"}
+        ],
+        "note": "7 contractions."
+      },
+      "sentence_initial_conjunction_rate": {
+        "expected": [],
+        "not_expected": [],
+        "note": "No sentence starts with And, But, So, Or, Yet, For or Nor."
+      },
+      "that_which_ratio": {
+        "expected": [],
+        "not_expected": [
+          {"text": "That", "occurrence": 1, "why": "That night: demonstrative"},
+          {"text": "that", "occurrence": 1, "why": "so much that: result clause, not a relative clause"},
+          {"text": "that", "occurrence": 2, "why": "that bad: degree word"}
+        ],
+        "note": "No relative that or which; value 0.5 (neither appears)."
+      },
+      "list_marker_preference": {
+        "expected": [],
+        "not_expected": [
+          {"text": "first", "occurrence": 1, "why": "the first time: not a list item"},
+          {"text": "Finally", "occurrence": 1, "why": "only one running-text marker in the paper, so no list"}
+        ],
+        "note": "No list; nothing to measure."
+      },
+      "abbreviation_tendency": {
+        "expected": [],
+        "not_expected": [],
+        "note": "About theological short forms (NT, cf., Rom); none in a school paper. Expect 0 places and the 0.5 placeholder."
+      },
+      "pronoun_ambiguity_rate": {
+        "expected": [
+          {"text": "he", "occurrence": 1, "why": "Dad read the directions, but he...: earlier nouns Dad (same sentence) and Grandpa (sentence before), two different singular person nouns"},
+          {"text": "he", "occurrence": 2, "why": "and then he checked: Grandpa (same sentence) and Dad (sentence before)"}
+        ],
+        "not_expected": [
+          {"text": "He", "occurrence": 1, "why": "only brother before it"},
+          {"text": "them", "occurrence": 1, "why": "only poles before it"},
+          {"text": "He'd", "occurrence": 1, "why": "only brother before it"},
+          {"text": "them", "occurrence": 2, "why": "no plural noun in this or the previous sentence"},
+          {"text": "it", "occurrence": 1, "why": "only tent (minutes is plural)"},
+          {"text": "it", "occurrence": 2, "why": "weather it (it rained) is a dummy; a literal count would find night and five"},
+          {"text": "it", "occurrence": 3, "why": "only night before it"},
+          {"text": "he", "occurrence": 3, "why": "only brother (family is not a person noun)"},
+          {"text": "It", "occurrence": 1, "why": "no singular non-person noun before it in this or the previous sentence"}
+        ],
+        "note": "2 of 11 third-person pronouns (or 2 of 10 if weather it is left out as a dummy). The definition counts possible earlier nouns, not real confusion."
+      },
+      "comma_splice_rate": {
+        "expected": [
+          {"text": "Ten minutes later the tent was up, it looked like a big green bubble.", "occurrence": 1, "why": "two full clauses joined only by a comma before the subject it"}
+        ],
+        "not_expected": [
+          {"text": "Dad read the directions, but he couldn't find the poles.", "occurrence": 1, "why": "the comma is followed by the conjunction but"}
+        ],
+        "note": "1 of 22 sentences."
+      },
+      "polysyndeton_ratio": {
+        "expected": [
+          {"text": "hot dogs, marshmallows, and bug spray", "occurrence": 1, "why": "comma list (the counted-against side)"}
+        ],
+        "not_expected": [
+          {"text": "Dad and Grandpa", "occurrence": 1, "why": "two items, not a list of three"}
+        ],
+        "note": "0 and-chains, 1 comma list, so the share is 0. Unsure: the definition says bare comma lists (X, Y, Z); this one has a final and, which I read as a comma list, not an and-chain."
+      },
+      "latinate_ratio": {
+        "expected": [
+          {"text": "directions", "occurrence": 1, "why": "-tion"}
+        ],
+        "not_expected": [
+          {"text": "five", "occurrence": 1, "why": "ends in -ive but it is not a suffix"},
+          {"text": "ate", "occurrence": 1, "why": "the verb ate, not an -ate suffix"}
+        ],
+        "note": "1 Latinate word."
+      },
+      "nominalization_density": {
+        "expected": [
+          {"text": "directions", "occurrence": 1, "why": "noun from the verb direct"}
+        ],
+        "not_expected": [],
+        "note": "1 place."
+      }
+    },
+    "grade10_argument": {
+      "mean_sentence_length": {
+        "expected": [
+          {"text": "Most high school students in our town wake up before six o'clock, and many of them arrive at school half asleep.", "occurrence": 1, "words": 21, "why": "sentence 1"},
+          {"text": "Teen sleepiness is a well-known problem, yet school schedules have barely changed.", "occurrence": 1, "words": 12, "why": "sentence 2"},
+          {"text": "I believe that our district should move the first bell later, because the research is clearly on the side of students.", "occurrence": 1, "words": 21, "why": "sentence 3"},
+          {"text": "Consider the typical teenager, who needs about nine hours of sleep each night.", "occurrence": 1, "words": 13, "why": "sentence 4"},
+          {"text": "First, later start times would protect student health.", "occurrence": 1, "words": 8, "why": "sentence 5"},
+          {"text": "Many teens lose 4-7 hours of sleep every week.", "occurrence": 1, "words": 9, "why": "sentence 6"},
+          {"text": "According to the American Academy of Pediatrics, teenagers should not begin classes before 8:30 in the morning.", "occurrence": 1, "words": 17, "why": "sentence 7"},
+          {"text": "Dr. Lena Ortiz, a sleep researcher at a state university, explains the problem simply: \"Tired brains cannot learn.\"", "occurrence": 1, "words": 18, "why": "sentence 8 (Dr. does not end a sentence)"},
+          {"text": "When students sleep enough, attention and memory and mood all improve.", "occurrence": 1, "words": 11, "why": "sentence 9"},
+          {"text": "In several districts, later start times have been tested, and the results were encouraging.", "occurrence": 1, "words": 14, "why": "sentence 10"},
+          {"text": "Moreover, rested students feel less anxious and more hopeful.", "occurrence": 1, "words": 9, "why": "sentence 11"},
+          {"text": "Second, later start times would make roads safer.", "occurrence": 1, "words": 8, "why": "sentence 12"},
+          {"text": "Many accidents are caused by drowsy teens, so fewer early drivers would mean fewer crashes.", "occurrence": 1, "words": 15, "why": "sentence 13"},
+          {"text": "For example, students in one Minnesota district were given an extra hour of sleep, which raised attendance; the number of students that skipped first period also fell.", "occurrence": 1, "words": 27, "why": "sentence 14 (the semicolon does not end it)"},
+          {"text": "This shows that a small adjustment can bring a real improvement.", "occurrence": 1, "words": 11, "why": "sentence 15"},
+          {"text": "Finally, students who sleep more tend to earn higher grades (sometimes by a full letter grade).", "occurrence": 1, "words": 16, "why": "sentence 16"},
+          {"text": "Although some parents worry about sports practices, bus routes, and after-school jobs, these problems can be solved.", "occurrence": 1, "words": 17, "why": "sentence 17"},
+          {"text": "However, coaches can move practices to the evening, and districts can share buses.", "occurrence": 1, "words": 13, "why": "sentence 18"},
+          {"text": "Parents and coaches may complain at first, but they usually adjust within a year.", "occurrence": 1, "words": 14, "why": "sentence 19"},
+          {"text": "It is certainly true that change is hard.", "occurrence": 1, "words": 8, "why": "sentence 20"},
+          {"text": "But the cost of doing nothing is much higher.", "occurrence": 1, "words": 9, "why": "sentence 21"},
+          {"text": "Teens need a schedule that respects their sleep.", "occurrence": 1, "words": 8, "why": "sentence 22"},
+          {"text": "Better sleep means better focus, better health, better grades.", "occurrence": 1, "words": 9, "why": "sentence 23"},
+          {"text": "Early bells hurt everyone, we cannot keep ignoring the problem.", "occurrence": 1, "words": 10, "why": "sentence 24 (comma splice, one sentence)"},
+          {"text": "The choice is simple - we can protect our students or keep an old habit.", "occurrence": 1, "words": 14, "why": "sentence 25 (the free-standing dash is not a word)"},
+          {"text": "That decision belongs to the board.", "occurrence": 1, "words": 6, "why": "sentence 26"},
+          {"text": "Therefore, the board should approve the new schedule by next fall.", "occurrence": 1, "words": 11, "why": "sentence 27"}
+        ],
+        "not_expected": [
+          {"text": "Dr.", "occurrence": 1, "why": "the period after Dr does not end a sentence"}
+        ],
+        "note": "27 sentences, 349 words, mean 12.93."
+      },
+      "sentence_length_variance": {
+        "expected": [
+          {"text": "Most high school students in our town wake up before six o'clock, and many of them arrive at school half asleep.", "occurrence": 1, "words": 21, "why": "sentence 1"},
+          {"text": "Teen sleepiness is a well-known problem, yet school schedules have barely changed.", "occurrence": 1, "words": 12, "why": "sentence 2"},
+          {"text": "I believe that our district should move the first bell later, because the research is clearly on the side of students.", "occurrence": 1, "words": 21, "why": "sentence 3"},
+          {"text": "Consider the typical teenager, who needs about nine hours of sleep each night.", "occurrence": 1, "words": 13, "why": "sentence 4"},
+          {"text": "First, later start times would protect student health.", "occurrence": 1, "words": 8, "why": "sentence 5"},
+          {"text": "Many teens lose 4-7 hours of sleep every week.", "occurrence": 1, "words": 9, "why": "sentence 6"},
+          {"text": "According to the American Academy of Pediatrics, teenagers should not begin classes before 8:30 in the morning.", "occurrence": 1, "words": 17, "why": "sentence 7"},
+          {"text": "Dr. Lena Ortiz, a sleep researcher at a state university, explains the problem simply: \"Tired brains cannot learn.\"", "occurrence": 1, "words": 18, "why": "sentence 8"},
+          {"text": "When students sleep enough, attention and memory and mood all improve.", "occurrence": 1, "words": 11, "why": "sentence 9"},
+          {"text": "In several districts, later start times have been tested, and the results were encouraging.", "occurrence": 1, "words": 14, "why": "sentence 10"},
+          {"text": "Moreover, rested students feel less anxious and more hopeful.", "occurrence": 1, "words": 9, "why": "sentence 11"},
+          {"text": "Second, later start times would make roads safer.", "occurrence": 1, "words": 8, "why": "sentence 12"},
+          {"text": "Many accidents are caused by drowsy teens, so fewer early drivers would mean fewer crashes.", "occurrence": 1, "words": 15, "why": "sentence 13"},
+          {"text": "For example, students in one Minnesota district were given an extra hour of sleep, which raised attendance; the number of students that skipped first period also fell.", "occurrence": 1, "words": 27, "why": "sentence 14"},
+          {"text": "This shows that a small adjustment can bring a real improvement.", "occurrence": 1, "words": 11, "why": "sentence 15"},
+          {"text": "Finally, students who sleep more tend to earn higher grades (sometimes by a full letter grade).", "occurrence": 1, "words": 16, "why": "sentence 16"},
+          {"text": "Although some parents worry about sports practices, bus routes, and after-school jobs, these problems can be solved.", "occurrence": 1, "words": 17, "why": "sentence 17"},
+          {"text": "However, coaches can move practices to the evening, and districts can share buses.", "occurrence": 1, "words": 13, "why": "sentence 18"},
+          {"text": "Parents and coaches may complain at first, but they usually adjust within a year.", "occurrence": 1, "words": 14, "why": "sentence 19"},
+          {"text": "It is certainly true that change is hard.", "occurrence": 1, "words": 8, "why": "sentence 20"},
+          {"text": "But the cost of doing nothing is much higher.", "occurrence": 1, "words": 9, "why": "sentence 21"},
+          {"text": "Teens need a schedule that respects their sleep.", "occurrence": 1, "words": 8, "why": "sentence 22"},
+          {"text": "Better sleep means better focus, better health, better grades.", "occurrence": 1, "words": 9, "why": "sentence 23"},
+          {"text": "Early bells hurt everyone, we cannot keep ignoring the problem.", "occurrence": 1, "words": 10, "why": "sentence 24"},
+          {"text": "The choice is simple - we can protect our students or keep an old habit.", "occurrence": 1, "words": 14, "why": "sentence 25"},
+          {"text": "That decision belongs to the board.", "occurrence": 1, "words": 6, "why": "sentence 26"},
+          {"text": "Therefore, the board should approve the new schedule by next fall.", "occurrence": 1, "words": 11, "why": "sentence 27"}
+        ],
+        "not_expected": [],
+        "note": "Same 27 sentences (lengths 6 to 27). The definition says this habit is not compared under this measurement."
+      },
+      "passive_voice_ratio": {
+        "expected": [
+          {"text": "been tested", "occurrence": 1, "why": "have been tested: passive"},
+          {"text": "are caused", "occurrence": 1, "why": "are caused by drowsy teens: passive"},
+          {"text": "were given", "occurrence": 1, "why": "were given an extra hour: passive (-en)"},
+          {"text": "be solved", "occurrence": 1, "why": "can be solved: passive"}
+        ],
+        "not_expected": [
+          {"text": "were encouraging", "occurrence": 1, "why": "be + -ing, not a passive"},
+          {"text": "have barely changed", "occurrence": 1, "why": "active present perfect; no be verb"}
+        ],
+        "note": "4 passive sentences of 27, one match each. \"rested students\" has no be verb."
+      },
+      "modal_verb_ratio": {
+        "expected": [
+          {"text": "should", "occurrence": 1, "why": "should move"},
+          {"text": "would", "occurrence": 1, "why": "would protect"},
+          {"text": "should", "occurrence": 2, "why": "should not begin"},
+          {"text": "cannot", "occurrence": 1, "why": "cannot learn (inside the quotation)"},
+          {"text": "would", "occurrence": 2, "why": "would make"},
+          {"text": "would", "occurrence": 3, "why": "would mean"},
+          {"text": "can", "occurrence": 1, "why": "can bring"},
+          {"text": "can", "occurrence": 2, "why": "can be solved"},
+          {"text": "can", "occurrence": 3, "why": "can move"},
+          {"text": "can", "occurrence": 4, "why": "can share"},
+          {"text": "may", "occurrence": 1, "why": "may complain"},
+          {"text": "cannot", "occurrence": 2, "why": "cannot keep"},
+          {"text": "can", "occurrence": 5, "why": "can protect"},
+          {"text": "should", "occurrence": 3, "why": "should approve"}
+        ],
+        "not_expected": [
+          {"text": "American", "occurrence": 1, "why": "contains the letters can; not a modal"}
+        ],
+        "note": "14 modal verbs. Unsure: cannot inside Dr. Ortiz's quoted words is not the writer's own; I count it because the definition counts words."
+      },
+      "discourse_marker_density": {
+        "expected": [
+          {"text": "yet", "occurrence": 1, "why": "contrast between two clauses"},
+          {"text": "because", "occurrence": 1, "why": "gives the reason"},
+          {"text": "First", "occurrence": 1, "why": "opens the first point of a list"},
+          {"text": "Moreover", "occurrence": 1, "why": "adds a point"},
+          {"text": "Second", "occurrence": 1, "why": "opens the second point"},
+          {"text": "so", "occurrence": 1, "why": ", so fewer early drivers: result"},
+          {"text": "also", "occurrence": 1, "why": "the number ... also fell: adds a second result"},
+          {"text": "Finally", "occurrence": 1, "why": "opens the last point"},
+          {"text": "Although", "occurrence": 1, "why": "concession"},
+          {"text": "However", "occurrence": 1, "why": "contrast with the previous sentence"},
+          {"text": "but", "occurrence": 1, "why": "contrast between two clauses"},
+          {"text": "But", "occurrence": 1, "why": "contrast with the previous sentence"},
+          {"text": "Therefore", "occurrence": 1, "why": "conclusion"}
+        ],
+        "not_expected": [
+          {"text": "first", "occurrence": 1, "why": "the first bell: adjective"},
+          {"text": "first", "occurrence": 2, "why": "first period: adjective"},
+          {"text": "at first", "occurrence": 1, "why": "may complain at first: a time adverb inside one clause, not a link between ideas"},
+          {"text": "next", "occurrence": 1, "why": "next fall: time phrase"},
+          {"text": "For example", "occurrence": 1, "why": "a transition phrase but not in the linking-word list (counted under transition_density)"}
+        ],
+        "note": "13 linking words: additive 2, adversative 5, causal 3, temporal 3. Unsure: also mid-clause (also fell) could be read as focusing rather than linking; I count it."
+      },
+      "additive_ratio": {
+        "expected": [
+          {"text": "Moreover", "occurrence": 1, "why": "adds a point"},
+          {"text": "also", "occurrence": 1, "why": "adds a second result"}
+        ],
+        "not_expected": [],
+        "note": "2 of 13."
+      },
+      "adversative_ratio": {
+        "expected": [
+          {"text": "yet", "occurrence": 1, "why": "contrast"},
+          {"text": "Although", "occurrence": 1, "why": "concession"},
+          {"text": "However", "occurrence": 1, "why": "contrast"},
+          {"text": "but", "occurrence": 1, "why": "contrast"},
+          {"text": "But", "occurrence": 1, "why": "contrast"}
+        ],
+        "not_expected": [],
+        "note": "5 of 13."
+      },
+      "causal_ratio": {
+        "expected": [
+          {"text": "because", "occurrence": 1, "why": "reason"},
+          {"text": "so", "occurrence": 1, "why": "result"},
+          {"text": "Therefore", "occurrence": 1, "why": "conclusion"}
+        ],
+        "not_expected": [],
+        "note": "3 of 13."
+      },
+      "temporal_ratio": {
+        "expected": [
+          {"text": "First", "occurrence": 1, "why": "order"},
+          {"text": "Second", "occurrence": 1, "why": "order"},
+          {"text": "Finally", "occurrence": 1, "why": "order"}
+        ],
+        "not_expected": [
+          {"text": "first", "occurrence": 1, "why": "the first bell"},
+          {"text": "first", "occurrence": 2, "why": "first period"},
+          {"text": "at first", "occurrence": 1, "why": "time adverb inside a clause"},
+          {"text": "next", "occurrence": 1, "why": "next fall"}
+        ],
+        "note": "3 of 13."
+      },
+      "paragraph_topic_position": {
+        "expected": [
+          {"text": "First, later start times would protect student health.", "occurrence": 1, "why": "7/8 content words (0.88); next highest in the paragraph 0.78 or less"},
+          {"text": "Second, later start times would make roads safer.", "occurrence": 1, "why": "7/8 (0.88); next highest 0.69"},
+          {"text": "Although some parents worry about sports practices, bus routes, and after-school jobs, these problems can be solved.", "occurrence": 1, "why": "10/17 (0.59); next highest 0.54 (However, coaches ...)"}
+        ],
+        "not_expected": [
+          {"text": "Most high school students in our town wake up before six o'clock, and many of them arrive at school half asleep.", "occurrence": 1, "why": "11/21 (0.52); Teen sleepiness ... is 8/12 (0.67)"},
+          {"text": "Teens need a schedule that respects their sleep.", "occurrence": 1, "why": "at most 5/8; Better sleep means better focus, better health, better grades. is 9/9"}
+        ],
+        "note": "3 of 5 paragraphs. Unsure: paragraph 4 is the narrowest margin (0.59 vs 0.54); a content-word list that drops worry or counts some and about as content would still keep it first."
+      },
+      "transition_density": {
+        "expected": [
+          {"text": "yet", "occurrence": 1, "why": "linking word"},
+          {"text": "because", "occurrence": 1, "why": "linking word"},
+          {"text": "First", "occurrence": 1, "why": "linking word"},
+          {"text": "Moreover", "occurrence": 1, "why": "linking word"},
+          {"text": "Second", "occurrence": 1, "why": "linking word"},
+          {"text": "so", "occurrence": 1, "why": "linking word"},
+          {"text": "For example", "occurrence": 1, "why": "transition phrase introducing an example"},
+          {"text": "also", "occurrence": 1, "why": "linking word"},
+          {"text": "Finally", "occurrence": 1, "why": "linking word"},
+          {"text": "Although", "occurrence": 1, "why": "linking word"},
+          {"text": "However", "occurrence": 1, "why": "linking word"},
+          {"text": "but", "occurrence": 1, "why": "linking word"},
+          {"text": "But", "occurrence": 1, "why": "linking word"},
+          {"text": "Therefore", "occurrence": 1, "why": "linking word"}
+        ],
+        "not_expected": [
+          {"text": "clearly", "occurrence": 1, "why": "is clearly on the side: a certainty word inside the clause, not a transition between sentences (it is in the old transition list)"},
+          {"text": "first", "occurrence": 1, "why": "the first bell"},
+          {"text": "first", "occurrence": 2, "why": "first period"},
+          {"text": "at first", "occurrence": 1, "why": "time adverb inside a clause"},
+          {"text": "next", "occurrence": 1, "why": "next fall"}
+        ],
+        "note": "14 transitions. Unsure: clearly is on the old transition list; I leave it out because here it does not connect ideas."
+      },
+      "epistemic_certainty_ratio": {
+        "expected": [
+          {"text": "clearly", "occurrence": 1, "why": "the research is clearly on the side: confident"},
+          {"text": "certainly", "occurrence": 1, "why": "It is certainly true: confident"}
+        ],
+        "not_expected": [],
+        "note": "2 confident words against 6 softening words (believe, about, tend, sometimes, may, usually): 2/8 = 0.25."
+      },
+      "hedging_density": {
+        "expected": [
+          {"text": "believe", "occurrence": 1, "why": "I believe that: the writer softens the claim"},
+          {"text": "about", "occurrence": 1, "why": "about nine hours: approximation before a number"},
+          {"text": "tend", "occurrence": 1, "why": "tend to earn"},
+          {"text": "sometimes", "occurrence": 1, "why": "sometimes by a full letter grade"},
+          {"text": "may", "occurrence": 1, "why": "may complain: possibility"},
+          {"text": "usually", "occurrence": 1, "why": "usually adjust"}
+        ],
+        "not_expected": [
+          {"text": "typical", "occurrence": 1, "why": "the typical teenager describes a kind of person; it does not soften a claim"},
+          {"text": "about", "occurrence": 2, "why": "worry about: preposition, not before a number"},
+          {"text": "would", "occurrence": 3, "why": "would mean: a prediction, not would seem/appear"}
+        ],
+        "note": "6 softening words. Unsure: I believe is a hedge in Hyland's list but some readers treat it as a statement of position."
+      },
+      "assertion_density": {
+        "expected": [
+          {"text": "clearly", "occurrence": 1, "why": "is clearly: certainty"},
+          {"text": "certainly", "occurrence": 1, "why": "is certainly true: certainty"}
+        ],
+        "not_expected": [],
+        "note": "2 places. No must in the paper."
+      },
+      "source_integration_style": {
+        "expected": [
+          {"text": "According to the American Academy of Pediatrics, teenagers should not begin classes before 8:30 in the morning.", "occurrence": 1, "why": "names a source (according to + organisation)"},
+          {"text": "Dr. Lena Ortiz, a sleep researcher at a state university, explains the problem simply: \"Tired brains cannot learn.\"", "occurrence": 1, "why": "quotation with its speaker named"}
+        ],
+        "not_expected": [
+          {"text": "I believe that our district should move the first bell later, because the research is clearly on the side of students.", "occurrence": 1, "why": "unnamed research, no person or work named"},
+          {"text": "For example, students in one Minnesota district were given an extra hour of sleep, which raised attendance; the number of students that skipped first period also fell.", "occurrence": 1, "why": "an example with no source named"}
+        ],
+        "note": "2 of 27 sentences."
+      },
+      "counter_argument_ratio": {
+        "expected": [
+          {"text": "Although some parents worry about sports practices, bus routes, and after-school jobs, these problems can be solved.", "occurrence": 1, "why": "opens with Although"},
+          {"text": "However, coaches can move practices to the evening, and districts can share buses.", "occurrence": 1, "why": "opens with However"},
+          {"text": "But the cost of doing nothing is much higher.", "occurrence": 1, "why": "opens with But"}
+        ],
+        "not_expected": [
+          {"text": "Teen sleepiness is a well-known problem, yet school schedules have barely changed.", "occurrence": 1, "why": "yet is the 7th word (8th if well-known is split), outside the first six"},
+          {"text": "Parents and coaches may complain at first, but they usually adjust within a year.", "occurrence": 1, "why": "but is the 8th word, outside the first six"}
+        ],
+        "note": "3 of 27 sentences."
+      },
+      "claim_density": {
+        "expected": [
+          {"text": "This shows", "occurrence": 1, "why": "conclusion drawn from the example"},
+          {"text": "Therefore", "occurrence": 1, "why": "conclusion"}
+        ],
+        "not_expected": [
+          {"text": "I believe", "occurrence": 1, "why": "states a position but is not on the claim list (I argue, I contend)"}
+        ],
+        "note": "2 places."
+      },
+      "question_ratio": {
+        "expected": [],
+        "not_expected": [],
+        "note": "No questions."
+      },
+      "imperative_density": {
+        "expected": [
+          {"text": "Consider the typical teenager, who needs about nine hours of sleep each night.", "occurrence": 1, "why": "opens with the plain verb Consider and has no subject"}
+        ],
+        "not_expected": [
+          {"text": "The choice is simple - we can protect our students or keep an old habit.", "occurrence": 1, "why": "keep is not at the start and the clause has a subject (we)"}
+        ],
+        "note": "1 command."
+      },
+      "first_person_ratio": {
+        "expected": [
+          {"text": "our", "occurrence": 1, "why": "our town"},
+          {"text": "I", "occurrence": 1, "why": "I believe"},
+          {"text": "our", "occurrence": 2, "why": "our district"},
+          {"text": "we", "occurrence": 1, "why": "we cannot keep"},
+          {"text": "we", "occurrence": 2, "why": "we can protect"},
+          {"text": "our", "occurrence": 3, "why": "our students"}
+        ],
+        "not_expected": [
+          {"text": "hours", "occurrence": 1, "why": "contains our but is not a pronoun"}
+        ],
+        "note": "6 first-person words. Third person: them, they, their, and It (dummy). Share 6/10 counting It, 6/9 without."
+      },
+      "appeal_to_authority_density": {
+        "expected": [
+          {"text": "According to", "occurrence": 1, "why": "according to the American Academy of Pediatrics"},
+          {"text": "explains", "occurrence": 1, "why": "Dr. Lena Ortiz ... explains: reporting verb with a named person"}
+        ],
+        "not_expected": [
+          {"text": "the research", "occurrence": 1, "why": "unnamed research with no reporting verb"},
+          {"text": "This shows", "occurrence": 1, "why": "the writer's own conclusion; subject is not a source"}
+        ],
+        "note": "2 places. Unsure: \"the research is clearly on the side of students\" leans on research in general; a generous reader could count it."
+      },
+      "comma_rate": {
+        "expected": [
+          {"text": ",", "occurrence": 1, "why": "o'clock,"},
+          {"text": ",", "occurrence": 2, "why": "problem,"},
+          {"text": ",", "occurrence": 3, "why": "later,"},
+          {"text": ",", "occurrence": 4, "why": "teenager,"},
+          {"text": ",", "occurrence": 5, "why": "First,"},
+          {"text": ",", "occurrence": 6, "why": "Pediatrics,"},
+          {"text": ",", "occurrence": 7, "why": "Ortiz,"},
+          {"text": ",", "occurrence": 8, "why": "university,"},
+          {"text": ",", "occurrence": 9, "why": "enough,"},
+          {"text": ",", "occurrence": 10, "why": "districts,"},
+          {"text": ",", "occurrence": 11, "why": "tested,"},
+          {"text": ",", "occurrence": 12, "why": "Moreover,"},
+          {"text": ",", "occurrence": 13, "why": "Second,"},
+          {"text": ",", "occurrence": 14, "why": "teens,"},
+          {"text": ",", "occurrence": 15, "why": "For example,"},
+          {"text": ",", "occurrence": 16, "why": "sleep, which"},
+          {"text": ",", "occurrence": 17, "why": "Finally,"},
+          {"text": ",", "occurrence": 18, "why": "practices,"},
+          {"text": ",", "occurrence": 19, "why": "routes,"},
+          {"text": ",", "occurrence": 20, "why": "jobs,"},
+          {"text": ",", "occurrence": 21, "why": "However,"},
+          {"text": ",", "occurrence": 22, "why": "evening,"},
+          {"text": ",", "occurrence": 23, "why": "at first,"},
+          {"text": ",", "occurrence": 24, "why": "focus,"},
+          {"text": ",", "occurrence": 25, "why": "health,"},
+          {"text": ",", "occurrence": 26, "why": "everyone,"},
+          {"text": ",", "occurrence": 27, "why": "Therefore,"}
+        ],
+        "not_expected": [],
+        "note": "27 commas."
+      },
+      "semicolon_colon_rate": {
+        "expected": [
+          {"text": ":", "occurrence": 2, "why": "simply: introduces the quotation"},
+          {"text": ";", "occurrence": 1, "why": "attendance; joins two clauses"}
+        ],
+        "not_expected": [
+          {"text": ":", "occurrence": 1, "why": "the colon inside the time 8:30 is not punctuation"}
+        ],
+        "note": "2 places. Unsure: a strictly character-based count would include the 8:30 colon."
+      },
+      "parenthetical_rate": {
+        "expected": [
+          {"text": "(", "occurrence": 1, "why": "(sometimes by a full letter grade)"}
+        ],
+        "not_expected": [],
+        "note": "1 opening parenthesis."
+      },
+      "dash_rate": {
+        "expected": [
+          {"text": "-", "occurrence": 4, "why": "simple - we: a hyphen with a space on each side used as a dash"}
+        ],
+        "not_expected": [
+          {"text": "-", "occurrence": 1, "why": "well-known: hyphen inside a word"},
+          {"text": "-", "occurrence": 2, "why": "4-7: number range"},
+          {"text": "-", "occurrence": 3, "why": "after-school: hyphen inside a word"}
+        ],
+        "note": "1 dash. The paper was first written with an em dash; a writing hook in this environment replaced it, so the dash is the spaced-hyphen form the definition also counts."
+      },
+      "quote_rate": {
+        "expected": [
+          {"text": "\"", "occurrence": 1, "why": "opening quotation mark before Tired"}
+        ],
+        "not_expected": [
+          {"text": "\"", "occurrence": 2, "why": "closing mark"}
+        ],
+        "note": "1 opening quotation mark."
+      },
+      "contraction_rate": {
+        "expected": [],
+        "not_expected": [
+          {"text": "o'clock", "occurrence": 1, "why": "has an apostrophe but is not a contraction of two words in the usual sense (of the clock is archaic); not on the n't/'re/'ve/'ll/'m/'s/'d list"}
+        ],
+        "note": "No contractions (formal register)."
+      },
+      "sentence_initial_conjunction_rate": {
+        "expected": [
+          {"text": "But the cost of doing nothing is much higher.", "occurrence": 1, "why": "starts with But"}
+        ],
+        "not_expected": [
+          {"text": "For example, students in one Minnesota district were given an extra hour of sleep, which raised attendance; the number of students that skipped first period also fell.", "occurrence": 1, "why": "For here is a preposition in For example, not the conjunction for"}
+        ],
+        "note": "1 of 27 sentences."
+      },
+      "that_which_ratio": {
+        "expected": [
+          {"text": "which", "occurrence": 1, "why": "which raised attendance: relative clause (counted against that)"},
+          {"text": "that", "occurrence": 2, "why": "students that skipped first period: relative clause"},
+          {"text": "that", "occurrence": 5, "why": "a schedule that respects their sleep: relative clause"}
+        ],
+        "not_expected": [
+          {"text": "that", "occurrence": 1, "why": "believe that: complement clause, not relative"},
+          {"text": "that", "occurrence": 3, "why": "shows that: complement clause"},
+          {"text": "that", "occurrence": 4, "why": "true that: complement clause after It is"},
+          {"text": "That", "occurrence": 1, "why": "That decision: demonstrative"}
+        ],
+        "note": "2 relative that, 1 which: 2/3."
+      },
+      "list_marker_preference": {
+        "expected": [
+          {"text": "First", "occurrence": 1, "sentence": "First, later start times would protect student health.", "why": "running-text list item 1"},
+          {"text": "Second", "occurrence": 1, "sentence": "Second, later start times would make roads safer.", "why": "running-text list item 2"},
+          {"text": "Finally", "occurrence": 1, "sentence": "Finally, students who sleep more tend to earn higher grades (sometimes by a full letter grade).", "why": "running-text list item 3"}
+        ],
+        "not_expected": [
+          {"text": "first", "occurrence": 1, "why": "the first bell"},
+          {"text": "first", "occurrence": 2, "why": "first period"},
+          {"text": "first", "occurrence": 3, "why": "at first"}
+        ],
+        "note": "3 running-text items, 0 set-out items: share 1.0."
+      },
+      "abbreviation_tendency": {
+        "expected": [],
+        "not_expected": [
+          {"text": "Dr.", "occurrence": 1, "why": "a short form, but not of a theological term"}
+        ],
+        "note": "About theological short forms (NT, cf., Rom); none in a school paper. Expect 0 places and the 0.5 placeholder."
+      },
+      "pronoun_ambiguity_rate": {
+        "expected": [
+          {"text": "they", "occurrence": 1, "why": "Parents and coaches may complain ..., but they: two plural nouns (parents, coaches) in the same sentence"}
+        ],
+        "not_expected": [
+          {"text": "them", "occurrence": 1, "why": "only students before it (o'clock is not a plural noun)"},
+          {"text": "their", "occurrence": 1, "why": "only Teens before it; the sentence before has no plural noun"},
+          {"text": "It", "occurrence": 1, "why": "dummy it (It is certainly true that)"}
+        ],
+        "note": "1 of 3 third-person pronouns (dummy It left out)."
+      },
+      "comma_splice_rate": {
+        "expected": [
+          {"text": "Early bells hurt everyone, we cannot keep ignoring the problem.", "occurrence": 1, "why": "two full clauses joined only by a comma before the subject we"}
+        ],
+        "not_expected": [
+          {"text": "Consider the typical teenager, who needs about nine hours of sleep each night.", "occurrence": 1, "why": "who starts a relative clause, not a new sentence"},
+          {"text": "Parents and coaches may complain at first, but they usually adjust within a year.", "occurrence": 1, "why": "comma followed by the conjunction but"}
+        ],
+        "note": "1 of 27 sentences."
+      },
+      "polysyndeton_ratio": {
+        "expected": [
+          {"text": "attention and memory and mood", "occurrence": 1, "why": "and-chain (X and Y and Z)"},
+          {"text": "sports practices, bus routes, and after-school jobs", "occurrence": 1, "why": "comma list X, Y, and Z (counted against)"},
+          {"text": "better focus, better health, better grades", "occurrence": 1, "why": "bare comma list X, Y, Z (counted against)"}
+        ],
+        "not_expected": [
+          {"text": "Parents and coaches", "occurrence": 1, "why": "two items"},
+          {"text": "less anxious and more hopeful", "occurrence": 1, "why": "two items"}
+        ],
+        "note": "1 and-chain, 2 comma lists: 1/3. Unsure: if X, Y, and Z is not a bare comma list, the share is 1/2."
+      },
+      "latinate_ratio": {
+        "expected": [
+          {"text": "typical", "occurrence": 1, "why": "-ical"},
+          {"text": "university", "occurrence": 1, "why": "-ity"},
+          {"text": "attention", "occurrence": 1, "why": "-tion"},
+          {"text": "memory", "occurrence": 1, "why": "-ory"},
+          {"text": "anxious", "occurrence": 1, "why": "-ous"},
+          {"text": "attendance", "occurrence": 1, "why": "-ance"},
+          {"text": "adjustment", "occurrence": 1, "why": "-ment"},
+          {"text": "improvement", "occurrence": 1, "why": "-ment"},
+          {"text": "decision", "occurrence": 1, "why": "-sion"}
+        ],
+        "not_expected": [
+          {"text": "arrive", "occurrence": 1, "why": "ends in -ive but that is the verb's stem, not the suffix"},
+          {"text": "state", "occurrence": 1, "why": "ends in -ate but the stem is too short to be a suffix"},
+          {"text": "sleepiness", "occurrence": 1, "why": "-ness is an English ending, not on the Latinate list"}
+        ],
+        "note": "9 Latinate words. Unsure: memory (-ory) and typical (-ical) are on the suffix list but a reader might not think of them first."
+      },
+      "nominalization_density": {
+        "expected": [
+          {"text": "sleepiness", "occurrence": 1, "why": "noun from the adjective sleepy (-ness)"},
+          {"text": "attention", "occurrence": 1, "why": "from attend (-tion)"},
+          {"text": "attendance", "occurrence": 1, "why": "from attend (-ance)"},
+          {"text": "adjustment", "occurrence": 1, "why": "from adjust (-ment)"},
+          {"text": "improvement", "occurrence": 1, "why": "from improve (-ment)"},
+          {"text": "decision", "occurrence": 1, "why": "from decide (-sion)"}
+        ],
+        "not_expected": [
+          {"text": "university", "occurrence": 1, "why": "-ity but not made from a verb or adjective"}
+        ],
+        "note": "6 places. Unsure: decision ends in -sion, which the teacher-facing list (-tion, -ment, -ness, -ity, -ance, -ence) does not name; I count it as the same suffix."
+      }
+    }
+  }
+}

@@ -28,6 +28,7 @@ import numpy as np
 
 from ..constants import DISCOURSE_MARKERS
 from . import feature_flags as _ff
+from .text_rules import GAP
 from .tier1 import TextDoc
 
 # ── Rhetorical move labels ────────────────────────────────────────────────────
@@ -170,7 +171,8 @@ def extract_tier9_standalone(doc: TextDoc) -> dict[str, float]:
 #                in conclusion / to sum up / as a result / for this reason ...
 #   E evidence   for example / for instance / according to / such as / a
 #                quotation / a scripture reference / "it is written" ...
-#   C claim      I think / I believe / in my opinion / I argue / the main point /
+#   C claim      I think / I believe / in my opinion / I argue / this paper argues /
+#                the main point /
 #                this is why / this shows / it is clear that / the main verb
 #                carries should, must or ought
 #   N none of these
@@ -200,14 +202,16 @@ _CONCLUDE_PHRASES = re.compile(
     re.IGNORECASE,
 )
 _EVIDENCE = re.compile(
-    r"\b(?:for example|for instance|according to|such as|e\.g\.|studies show|research shows|"
+    r"\b(?i:for example|for instance|according to|such as|e\.g\.|studies show|research shows|"
     r"data (?:suggest|show)s?|evidence (?:suggests|shows)|it is written|as (?:it is )?written|"
     r"as recorded|the text states|scripture (?:states|says)|ibid|et al)\b"
     r"|\b(?:[1-3]\s?)?[A-Z][a-z]+\.?\s+\d+:\d+"
-    r"|[\"“][^\"“”]{12,}[\"”]",
+    r"|[\"“][^\"“”]{12,}[\"”]"
+    r"|" + GAP,  # where a long quotation was taken out before measuring
 )
 _CLAIM = re.compile(
     r"\b(?:i (?:think|believe|argue|contend|maintain|would argue|am convinced)|"
+    r"(?:this|my|our) (?:paper|essay) (?:will )?(?:argues?|contends?|maintains?|claims?)|"
     r"in my (?:opinion|view)|the main point|my point|this is why|that is why|"
     r"this (?:shows|demonstrates|proves|means|implies)|it is (?:clear|evident|obvious) that)\b",
     re.IGNORECASE,
@@ -225,6 +229,8 @@ def _contrast_token(t) -> bool:
     prv = t.nbor(-1) if t.i > 0 else None
     if (
         w == "but"
+        and prv is not None  # "But ten minutes helps" opens on a contrast
+        and t.i != t.sent.start
         and nxt is not None
         and (nxt.pos_ == "NUM" or nxt.lower_ in {"one", "few", "little"})
     ):

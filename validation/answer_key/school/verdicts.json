@@ -1,0 +1,85 @@
+{
+  "written_by": "Claude, after the comparison, by reading each disputed sentence and the rule's code; the answer key itself was not changed",
+  "date": "2026-12-23",
+  "feature_set": "3",
+  "kinds": {
+    "original_missed": "Original should have caught this and did not",
+    "original_overcounted": "Original counted something a careful reader would not",
+    "wording_out_of_date": "Original's rule is sensible, but the teacher-facing description says something else",
+    "key_was_wrong": "the hand key was wrong or read an unclear definition another way",
+    "counting_convention": "a harmless difference in how words are counted",
+    "unclear": "reasonable people could read it either way"
+  },
+  "items": [
+    {
+      "paper": "grade5_narrative",
+      "habit": "counter_argument_ratio",
+      "text": "Dad read the directions, but he couldn't find the poles.",
+      "verdict": "key_was_wrong",
+      "explain": "The key followed the old description (any contrast word in the first six words). The description was corrected on 2026-12-23 to say what the rule does: a plain \"X, but Y\" is not counted."
+    },
+    {
+      "paper": "grade5_narrative",
+      "habit": "polysyndeton_ratio",
+      "text": "hot dogs, marshmallows, and bug spray",
+      "verdict": "key_was_wrong",
+      "explain": "\"X, Y, and Z\" is the ordinary list. It is neither an and-chain nor a bare comma list, so Original rightly leaves it out. The key-writer flagged this doubt."
+    },
+    {
+      "paper": "grade10_argument",
+      "habit": "mean_sentence_length",
+      "text": "*",
+      "verdict": "counting_convention",
+      "explain": "Original counts \"well-known\" and \"4-7\" as two words each; the key counted one. Every sentence was found and split in the right place."
+    },
+    {
+      "paper": "grade10_argument",
+      "habit": "sentence_length_variance",
+      "text": "*",
+      "verdict": "counting_convention",
+      "explain": "Same word-count convention as above."
+    },
+    {
+      "paper": "grade10_argument",
+      "habit": "counter_argument_ratio",
+      "text": "Parents and coaches may complain at first, but they usually adjust within a year.",
+      "verdict": "key_was_wrong",
+      "explain": "The key followed the old description (any contrast word in the first six words). The description was corrected on 2026-12-23 to say what the rule does: giving ground before answering (\"may complain ..., but\") is counted."
+    },
+    {
+      "paper": "grade10_argument",
+      "habit": "that_which_ratio",
+      "text": "which",
+      "verdict": "wording_out_of_date",
+      "explain": "\", which raised attendance\" comes after a comma, and the rule counts only \"which\" without a comma, where a writer could have chosen \"that\". That is a sensible rule, but the description does not say it."
+    },
+    {
+      "paper": "grade10_argument",
+      "habit": "polysyndeton_ratio",
+      "text": "better focus, better health, better grades",
+      "verdict": "counting_convention",
+      "explain": "Original does count this bare comma list; it is the \"compared with\" side of the habit, and only and-chains are shown as places, so the checker cannot see it."
+    },
+    {
+      "paper": "grade10_argument",
+      "habit": "polysyndeton_ratio",
+      "text": "sports practices, bus routes, and after-school jobs",
+      "verdict": "key_was_wrong",
+      "explain": "\"X, Y, and Z\" again: the ordinary list, rightly left out."
+    },
+    {
+      "paper": "grade5_narrative",
+      "habit": "quote_rate",
+      "text": "\"",
+      "verdict": "counting_convention",
+      "explain": "The quotation is found and counted once. Its marked place now runs to the closing mark, which the key lists as a mark not to count on its own."
+    },
+    {
+      "paper": "grade10_argument",
+      "habit": "quote_rate",
+      "text": "\"",
+      "verdict": "counting_convention",
+      "explain": "The quotation is found and counted once. Its marked place now runs to the closing mark, which the key lists as a mark not to count on its own."
+    }
+  ]
+}

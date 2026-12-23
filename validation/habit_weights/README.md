@@ -193,6 +193,27 @@ Read with care:
   fed_hamilton, seminary dev writers) are also writers here.
 * Not student writing. Same caveats as the v1 study.
 
+## fs3 re-run on counting rules 5 (2026-12-23)
+
+Rules 3 to 5 and new fs3 bounds made the reference stale, so every document was
+measured again and the same study run again, criteria and writers unchanged
+(`report_fs3.json` now holds this run; the 2026-12-17 one is in git). `fs3`:
+**PASS**. `fs3+quote` with the fs3 reference: **PASS**, still no reason for a
+reference of its own.
+
+| fs3 | off | on |
+|---|---|---|
+| Other writer, same source: AUC | 0.862 | 0.877 (gain +0.002 to +0.028) |
+| Other source: AUC | 0.933 | 0.949 (+0.008 to +0.028) |
+| AI paper: AUC | 0.938 | 0.952 (+0.006 to +0.023) |
+| Honest papers at "have a conversation" or higher | 9.3% | 7.1% (change -5.0 to 0.0 points) |
+| Honest papers at "monitor" or higher | 87.4% | 80.2% |
+| Other writers (same source) caught at "have a conversation" or higher | 58.9% | 58.9% |
+
+With the weights off, these figures are no better than on rules 2 (0.867, 0.942,
+0.941): the counting repairs make the explanations true, not the detection better.
+All the cautions above still apply.
+
 ## Re-running
 
 ```bash

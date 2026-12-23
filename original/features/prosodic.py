@@ -955,11 +955,62 @@ def _has_mark(tok) -> bool:
     return any(c.dep_ == "mark" for c in tok.children)
 
 
+#: Subordinators outside ``_SUBORDINATORS`` that may open an adverbial clause.
+_OLD_SUBORDINATORS = frozenset(
+    {"ere", "till", "albeit", "provided", "providing", "supposing", "given", "granted"}
+    | {"assuming", "considering", "directly", "immediately"}
+)
+
+
+def _may_carry_contact_clause(verb, subj) -> bool:
+    """A noun with its own article or determiner right before the clause's
+    subject ("The last time he viewed her art, ...", "Every moment they spend
+    here, ...", "On the night I have in mind, ...") can take the clause as a
+    relative clause without "that", so what stands before the comma may be one
+    long adverbial. With nothing saying otherwise (``advcl``) that is assumed;
+    where the parser already reads a main clause ("In the morning the lake was
+    calm") only a pronoun subject leaves the doubt. "Last night it rained" and
+    "After lunch the sky ..." have no such noun."""
+    start = subj.left_edge.i
+    if start == 0 or start <= verb.left_edge.i:
+        return False
+    before = verb.doc[start - 1]
+    if before.lower_ in ("case", "event"):
+        return True  # "In case the point is not clear, ..."
+    if before.pos_ != "NOUN" or not any(c.dep_ == "det" for c in before.children):
+        return False
+    return verb.dep_ == "advcl" or subj.lower_ in _SPLICE_PRONOUNS
+
+
+def _is_unmarked_clause(tok) -> bool:
+    """A finite clause before the main one that the parser calls adverbial
+    though nothing makes it so: no subordinator, no wh-word, and its subject
+    ahead of its verb ("Ten minutes later the tent was up, it looked ...").
+    An English finite adverbial clause is marked by a subordinator or by
+    putting the verb first ("Had he known, ...": Quirk et al. 1985
+    on the formal marks of subordination, §14.10 ff., §15.36), so an unmarked
+    one is a statement of its own."""
+    if tok.dep_ != "advcl" or tok.i > tok.head.i or not _is_finite(tok):
+        return False
+    subj = _subject(tok)
+    if subj is None or subj.i > tok.i:
+        return False
+    if any(c.dep_ in ("aux", "auxpass") and c.i < subj.i for c in tok.children):
+        return False
+    doc = tok.doc
+    if any(
+        t.lower_ in _SUBORDINATORS | _OLD_SUBORDINATORS or t.tag_ in _WH_TAGS or t.pos_ == "SCONJ"
+        for t in doc[tok.left_edge.i : tok.i]
+    ):
+        return False
+    return not _may_carry_contact_clause(tok, subj)
+
+
 def _is_subordinate(tok) -> bool:
     """A clause opened by a subordinator, or coordinated with one that is
     ("if they will contemplate it ..., and trace it ...")."""
     while True:
-        if _has_mark(tok) or tok.dep_ in _SUBORDINATE_DEPS:
+        if _has_mark(tok) or (tok.dep_ in _SUBORDINATE_DEPS and not _is_unmarked_clause(tok)):
             return True
         if any(c.tag_ == "WRB" and c.i < tok.i for c in tok.children):
             return True  # "When the debts are done away, ..."
@@ -972,6 +1023,54 @@ def _subtree_ids(tok) -> set[int]:
     return {t.i for t in tok.subtree}
 
 
+def _own_complement(verb, comma):
+    """The complement clause a verb of saying or thinking already has before
+    the comma ("Some people say [the garden costs too much], they want ..."),
+    or None. With its object in place, what follows the comma is a further
+    statement, whoever makes it, joined by the comma alone."""
+    for c in verb.children:
+        if c.dep_ == "ccomp" and verb.i < c.i < comma.i and _is_finite(c) and _subject(c):
+            return c
+    return None
+
+
+#: The longest quoted title or term that is read past ("Tuck Everlasting").
+_MAX_TITLE_TOKENS = 6
+
+
+def _holds_speech(toks) -> bool:
+    """The sentence quotes words said or written by someone. The apostrophe of
+    a possessive ("the kids' lunches") is no quotation mark, and a short title
+    or term in marks (balanced, no finite verb or punctuation inside) is a
+    noun phrase of the writer's own clause."""
+    marks = [k for k, t in enumerate(toks) if t.text in _QUOTES and t.tag_ != "POS"]
+    if len(marks) % 2:
+        return True
+    for a, b in zip(marks[::2], marks[1::2], strict=True):
+        inside = list(toks)[a + 1 : b]
+        if not 0 < len(inside) <= _MAX_TITLE_TOKENS or any(
+            t.is_punct or t.tag_ in _FINITE_TAGS for t in inside
+        ):
+            return True
+    return False
+
+
+def _degree_waits_for_result(words) -> bool:
+    """ "So" before an adjective or adverb, whose result clause has lost its
+    "that" ("so tired, I fell asleep": Quirk et al. 1985 §15.74): what follows
+    the comma is a subordinate clause of result. When the result already
+    stands before the comma ("so tired that I fell asleep, ...") the word
+    waits for nothing. "Such a" is left alone: both labellers read "They did
+    such a great couple, I would have never thought ..." as a splice."""
+    words = list(words)
+    for k, t in enumerate(words[:-1]):
+        nxt = words[k + 1]
+        degree = t.lower_ == "so" and nxt.pos_ in ("ADJ", "ADV") and nxt.lower_ != "far"
+        if degree and not any(w.lower_ in ("that", "as") for w in words[k + 1 :]):
+            return True
+    return False
+
+
 def _splice_at(left, right, comma, lo: int, hi: int) -> bool:
     """True when the clauses headed by ``left`` and ``right`` meet at ``comma``
     and nothing but that comma joins them (token indices within [lo, hi))."""
@@ -979,7 +1078,7 @@ def _splice_at(left, right, comma, lo: int, hi: int) -> bool:
     for v in (left, right):
         if not _is_finite(v) or _is_subordinate(v) or _subject(v) is None:
             return False
-    if right.head.i == left.i and right.dep_ == "ccomp":
+    if right.head.i == left.i and right.dep_ == "ccomp" and _own_complement(left, comma) is None:
         return False  # a reported thought or speech ("He said, he knew ...")
     if left.head.i == right.i:
         left_all = _subtree_ids(left)
@@ -1021,7 +1120,7 @@ def _splice_at(left, right, comma, lo: int, hi: int) -> bool:
     allowed = {t.i for t in left_subj.subtree} | {
         t.i
         for c in left.children
-        if c.dep_ in ("prep", "advmod", "neg") and c.i < left_subj.i
+        if c.dep_ in ("prep", "advmod", "neg", "npadvmod") and c.i < left_subj.i
         for t in c.subtree
     }
     if any(i < left_subj.i and i not in allowed for i in left_ids):
@@ -1063,6 +1162,8 @@ def _splice_at(left, right, comma, lo: int, hi: int) -> bool:
     # "Mankind being originally equals ...": an absolute phrase, not a clause.
     if any(doc[i].lower_ in ("being", "having") for i in left_ids if left_subj.i < i < left.i):
         return False
+    if _degree_waits_for_result(doc[first : comma.i]):
+        return False
     n_left = sum(1 for i in left_ids if doc[i].is_alpha)
     n_right = sum(1 for i in right_ids if doc[i].is_alpha)
     # A short finite predicate with its own personal subject ("we left")
@@ -1082,7 +1183,7 @@ def _splice_at(left, right, comma, lo: int, hi: int) -> bool:
             return False  # a stronger mark than the comma joins them
         if t.dep_ in ("cc", "preconj") and t.head.i in (left.i, right.i):
             return False  # and / but / or joins them
-    if any(t.text in _QUOTES for t in doc[lo:hi]):
+    if _holds_speech(doc[lo:hi]):
         return False  # dialogue
     # "..., neither are changes ...", "..., yet he ...": a coordinator joins
     # the clauses, as "nor" or "but" would.
@@ -1247,7 +1348,9 @@ _COMMENT_VERBS = _REPORTING_VERBS | frozenset(
      "grant", "trust", "presume", "presumed", "conceive", "believe", "suspect",
      "understand", "remember", "acknowledge", "acknowledged", "doubt", "assure", "think"}
 )  # fmt: skip
-_COMMENT_COPULAS = frozenset({"is", "was", "seems", "seemed", "be"})
+_COMMENT_COPULAS = frozenset({"is", "was", "seems", "seemed", "be", "am", "'m", "\u2019m"})
+#: "That is it, I am afraid."
+_SURE_ADJECTIVES = frozenset({"afraid", "sure", "certain", "glad", "sorry"})
 _COMPLEMENT_DEPS = frozenset({"dobj", "ccomp", "xcomp", "attr", "oprd", "dative", "prep", "agent"})
 
 
@@ -1269,10 +1372,16 @@ def _is_comment_clause(right, comma) -> bool:
     if right.lower_ not in _COMMENT_COPULAS:
         return False
     subj = _subject(right)
-    if subj is None or subj.lower_ != "it":
+    if subj is None or subj.lower_ not in ("it", "i"):
         return False
     comps = [c for c in inside if c.dep_ not in ("nsubj", "neg", "advmod", "aux")]
-    return len(comps) == 1 and comps[0].dep_ == "acomp"
+    # Only an adjective of truth or likelihood comments on what was said; "My
+    # dog is old, it is slow" says something more about the dog.
+    return (
+        len(comps) == 1
+        and comps[0].dep_ == "acomp"
+        and comps[0].lower_ in (_TRUTH_ADJECTIVES if subj.lower_ == "it" else _SURE_ADJECTIVES)
+    )
 
 
 # Proportional clauses (Quirk et al. 1985 §15.68; Biber et al. 1999
@@ -1376,6 +1485,9 @@ _REPORTING_ASIDE_VERBS = frozenset(
 def _is_reporting_aside(right, comma) -> bool:
     if right.lower_ not in _REPORTING_ASIDE_VERBS or right.i - comma.i > 4:
         return False
+    subj = _subject(right)
+    if subj is not None and subj.lower_ in _NEGATORS:
+        return False  # "I was lost, nobody told me": no one reported anything
     doc = right.doc
     end = right.i
     while end < len(doc) and doc[end].text not in (";", ":", ".", "!", "?"):
@@ -1506,7 +1618,10 @@ _POSSESSIVE_OF = {
 _THIRD_SINGULAR_POSSESSIVES = frozenset({"his", "her", "its"})
 
 
-def _is_absolute_phrase(left, left_subj, right, subj, hi: int) -> bool:
+def _is_absolute_phrase(left, left_subj, right, subj, hi: int, wide: bool = False) -> bool:
+    """``wide``: a possessive after the left verb is the subject's own ("Robert
+    argued in his cold way, his blue eyes fixed ..."); only one inside the
+    subject ("The blood in her veins") is taken for someone else's."""
     if right.lower_ in _NOT_PARTICIPLES:
         return False
     if right.tag_ in ("VBP", "VBZ"):
@@ -1534,8 +1649,10 @@ def _is_absolute_phrase(left, left_subj, right, subj, hi: int) -> bool:
         wanted = {"their"}
     else:
         wanted = set(_THIRD_SINGULAR_POSSESSIVES)
+        if any(c.dep_ == "conj" for c in left_subj.children):
+            wanted = {"their"}  # "Tom and Selina sat ..., their books spread"
     before = doc[left.left_edge.i : subj.left_edge.i]  # the left clause, up to the comma
-    used_left = {t.lower_ for t in before if t.tag_ == "PRP$"}
+    used_left = {t.lower_ for t in (left_subj.subtree if wide else before) if t.tag_ == "PRP$"}
     if left_subj.pos_ != "PRON":
         wanted -= used_left
     end = right.right_edge.i + 1
@@ -1597,13 +1714,19 @@ def _has_stranded_preposition(verb) -> bool:
     )
 
 
-def _round8_not_two_clauses(left, left_subj, left_all, right, subj, comma, hi: int) -> bool:
+def _round8_not_two_clauses(
+    left, left_subj, left_all, right, subj, comma, hi: int, mental: bool = True
+) -> bool:
+    """``mental=False``: the caller has already asked whether the left verb
+    waits for its object (``_left_leads_into_right``)."""
     doc = comma.doc
     # "Rose knew very well, she was not ...", "I think, he is wrong": a verb
     # of knowing or saying with no object of its own before the comma takes
     # the clause after it as its object.
-    if left.lower_ in _MENTAL_VERBS and not any(
-        c.dep_ in _VERB_OBJECT_DEPS and c.i in left_all for c in left.children
+    if (
+        mental
+        and left.lower_ in _MENTAL_VERBS
+        and not any(c.dep_ in _VERB_OBJECT_DEPS and c.i in left_all for c in left.children)
     ):
         return True
     # "..., a very bad old woman Anna said.", "It was true, he decided; ...":
@@ -1722,7 +1845,12 @@ def _finite_right_after(subj, verb) -> bool:
     doc = subj.doc
     k = subj.right_edge.i + 1
     n_adverbs = 0
-    while k < verb.i and doc[k].pos_ == "ADV" and n_adverbs < _MAX_ADVERBS_BEFORE_VERB:
+    while (
+        k < verb.i
+        # an adverb, or a noun of time used as one ("scientists today are ...")
+        and (doc[k].pos_ == "ADV" or (doc[k].dep_ == "npadvmod" and doc[k].head.i == verb.i))
+        and n_adverbs < _MAX_ADVERBS_BEFORE_VERB
+    ):
         k += 1
         n_adverbs += 1
     if k >= len(doc):
@@ -1745,6 +1873,62 @@ def _opens_a_clause(doc, lo: int, start: int) -> bool:
     while k >= lo and doc[k].text in ("(", "["):
         k -= 1
     return k < lo or doc[k].text in (";", ":")
+
+
+#: A fronted phrase longer than this is not the plain adverbial meant below.
+_MAX_FRONTED_WORDS = 5
+
+
+def _clause_start(verb, subj) -> int:
+    """Where the clause starts: its subject, or the short adverbial of time or
+    place in front of it ("Ten minutes later the tent was up", "Last night it
+    rained": Quirk et al. 1985, ch. 8), which leaves the clause
+    independent. The adverbial holds no verb, comma, wh-word or subordinator."""
+    doc = verb.doc
+    start = subj.left_edge.i
+    fronted = [
+        c
+        for c in verb.children
+        if c.i < subj.i and c.dep_ in ("advmod", "npadvmod", "prep") and c.right_edge.i < start
+    ]
+    for c in sorted(fronted, key=lambda t: -t.i):
+        phrase = doc[c.left_edge.i : c.right_edge.i + 1]
+        if c.right_edge.i != start - 1 or len(phrase) > _MAX_FRONTED_WORDS:
+            break
+        if any(
+            t.pos_ in ("VERB", "AUX", "SCONJ")
+            or t.is_punct
+            or t.tag_ in _WH_TAGS
+            or t.lower_ in _SUBORDINATORS
+            for t in phrase
+        ):
+            break
+        start = c.left_edge.i
+    return start
+
+
+def _third_clause_closes_series(right, hi: int) -> bool:
+    """A third clause joined to the right one by a comma, followed by ", and"
+    / ", or" ("A was ready, B were playing, C were gathering, and D ..."): the
+    commas list a series of clauses, whatever the parser makes of D."""
+    doc = right.doc
+    for c in right.children:
+        if c.dep_ != "conj" or c.i < right.i or not _is_finite(c):
+            continue
+        subj = _subject(c)
+        if subj is None or doc[subj.left_edge.i - 1].text != ",":
+            continue
+        if any(t.text in (";", ":") or _is_dash(t.text) for t in doc[right.i : c.i]):
+            continue  # a stronger mark ended the series before it
+        if any(
+            t.dep_ == "cc"
+            and c.i < t.i < hi
+            and t.lower_ in _LATER_JOINERS
+            and doc[t.i - 1].text == ","
+            for t in c.children
+        ):
+            return True
+    return False
 
 
 def _series_goes_on(left, right, hi: int) -> bool:
@@ -1776,8 +1960,12 @@ def _unmistakable_splice(left, right, comma, lo: int, hi: int) -> bool:
     for v in (left, right):
         if sum(1 for c in v.children if c.dep_ in _SUBJ_DEPS) > 1:
             return False  # two subjects on one verb: the parse is not to be trusted
-    if not _opens_a_clause(doc, lo, left_subj.left_edge.i):
+    if not _opens_a_clause(doc, lo, _clause_start(left, left_subj)):
         return False
+    if _may_carry_contact_clause(left, left_subj):
+        return False
+    if doc[left.left_edge.i].lower_ in _OLD_SUBORDINATORS:
+        return False  # "Ere she could hear the news, ..."
     if not (_plain_subject(left_subj, True) and _plain_subject(subj, False)):
         return False
     if not (_finite_right_after(left_subj, left) and _finite_right_after(subj, right)):
@@ -1815,7 +2003,7 @@ def _unmistakable_splice(left, right, comma, lo: int, hi: int) -> bool:
         return False
     if _passive_past_form(right, subj):
         return False
-    if _series_goes_on(left, right, hi):
+    if _series_goes_on(left, right, hi) or _third_clause_closes_series(right, hi):
         return False
     if (
         left.lower_ == right.lower_ and _series_closed_without_comma(right, hi)
@@ -2015,6 +2203,440 @@ def _in_noun_list(cc) -> bool:
     return head.dep_ == "conj" or len(conj_children) > 1
 
 
+# The core test, read from the words on either side of one comma (2026-12-23,
+# after school papers showed most real splices refused). The rules above start
+# from a link between two verbs in the parse and refuse any left clause that
+# holds a subordinate word; a pupil's splice often has a relative clause in its
+# subject ("The boy who sat behind me laughed, I ..."), an "as" or "before"
+# that marks no clause ("as much", "before lunch"), or an earlier clause joined
+# by "but". None of that makes the clause next to the comma dependent. So here:
+#  - the right side opens, straight after the comma or after a conjunct
+#    ("however", "therefore", "then": Quirk et al. 1985 §8.134 ff.; a
+#    conjunct is an adverb and joins nothing, Hacker G6), on its own subject
+#    followed by its finite verb;
+#  - the left side is a clause with its own subject and finite verb that runs up
+#    to the comma, is not subordinate, and starts the sentence, or follows a
+#    semicolon or colon, an opening phrase or clause and its comma, or a
+#    coordinator joining it to such a clause;
+#  - none of the look-alikes named above (a series, a comment or reporting
+#    clause, an absolute phrase, "so tired, I ...") fits.
+_CONJUNCTS_WITH_COMMA = frozenset({"however"})  # "however he tried" is a subordinate clause
+_CONJUNCTS = _CONJUNCTS_WITH_COMMA | frozenset(
+    {"therefore", "then", "thus", "hence", "consequently", "accordingly", "moreover",
+     "furthermore", "besides", "nevertheless", "nonetheless", "instead", "otherwise",
+     "meanwhile", "afterwards", "afterward", "additionally", "also", "similarly",
+     "likewise", "finally", "eventually"}
+)  # fmt: skip
+#: Linking phrases that do a conjunct's work before the second clause.
+_CONJUNCT_PHRASES = (
+    ("for", "example"), ("for", "instance"), ("in", "fact"), ("in", "addition"),
+    ("as", "a", "result"), ("after", "all"), ("of", "course"), ("on", "the", "other", "hand"),
+)  # fmt: skip
+#: Adverbs of time or likelihood that open a clause as those in -ly do.
+_OPENING_ADVERBS = frozenset(
+    {"now", "maybe", "perhaps", "sometimes", "today", "soon", "still", "here", "there"}
+)
+#: After "that", what can only make it a pronoun ("that is why ...").
+_AFTER_DEMONSTRATIVE = frozenset({"why", "how", "what", "where", "when", "because"})
+
+
+def _is_demonstrative_that(tok, comma) -> bool:
+    """ "That" right after a comma as the subject of "is" / "was", standing
+    for the clause before it ("..., that is three hours"), not a relative
+    pronoun: a relative needs a noun to refer to right before the comma, is
+    not contracted in print ("that's"), agrees with that noun ("works
+    nights, that means ..."), and does not take "why" or "because" as its
+    complement. "That is," and "that is to say" explain a word."""
+    doc = tok.doc
+    if tok.lower_ != "that" or tok.i + 2 >= len(doc):
+        return False
+    be, nxt = doc[tok.i + 1], doc[tok.i + 2]
+    if be.lower_ not in ("is", "was", "'s", "\u2019s", "means", "meant") or nxt.is_punct:
+        return False
+    if nxt.lower_ == "all" and doc[min(tok.i + 3, len(doc) - 1)].is_punct:
+        return False  # "..., that was all."
+    if nxt.lower_ == "to" and doc[min(tok.i + 3, len(doc) - 1)].lower_ == "say":
+        return False
+    if be.lower_ in ("'s", "\u2019s") or nxt.lower_ in _AFTER_DEMONSTRATIVE:
+        return True
+    noun = doc[comma.i - 1]
+    if be.lower_ in ("is", "was", "means") and noun.tag_ in ("NNS", "NNPS"):
+        return True
+    return noun.pos_ not in ("NOUN", "PROPN", "PRON", "DET")
+
+
+def _is_bare_form(verb, subj) -> bool:
+    """A plain form after a singular noun ("she watched John bring the
+    stones") does not agree with it, so it is no finite present tense."""
+    return (
+        verb.tag_ == "VBP"
+        and subj.tag_ in ("NN", "NNP")
+        and not any(c.dep_ == "conj" for c in subj.children)
+        and not any(c.dep_ in ("aux", "auxpass") for c in verb.children)
+    )
+
+
+def _right_clause_at(comma, hi: int):
+    """(verb, subject) of the finite clause opening after ``comma``, or None."""
+    doc = comma.doc
+    k = comma.i + 1
+    for phrase in _CONJUNCT_PHRASES:
+        n = len(phrase)
+        if k + n < hi and tuple(t.lower_ for t in doc[k : k + n]) == phrase:
+            k += n + (doc[k + n].text == ",")
+            break
+    if (
+        k + 1 < hi
+        and doc[k].dep_ == "advmod"
+        and doc[k].head.i > k + 1
+        and doc[k].head.pos_ in ("VERB", "AUX")
+        and (doc[k].lower_ in _OPENING_ADVERBS or doc[k].lower_.endswith("ly"))
+        and doc[k].lower_ != "only"
+    ):
+        k += 1  # "..., luckily it still worked"
+    if k < hi and doc[k].lower_ in _CONJUNCTS:
+        followed = k + 1 < hi and doc[k + 1].text == ","
+        if doc[k].lower_ in _CONJUNCTS_WITH_COMMA and not followed:
+            return None
+        k += 2 if followed else 1
+    if k >= hi:
+        return None
+    if _is_demonstrative_that(doc[k], comma):
+        that, verb = doc[k], doc[k + 1]
+        if verb.dep_ in ("aux", "auxpass"):
+            verb = verb.head
+        return (verb, that) if _is_finite(verb) and _subject(verb) == that else None
+    if _restarts_after_comma(doc[k]) or doc[k].dep_ == "mark" or doc[k].pos_ == "SCONJ":
+        return None
+    for subj in doc[k:hi]:
+        if subj.is_punct:
+            break
+        if subj.dep_ not in _SUBJ_DEPS or subj.left_edge.i != k or subj.head.i < subj.i:
+            continue
+        verb = subj.head
+        if (
+            verb.i < hi
+            and _is_finite(verb)
+            and not _has_mark(verb)
+            and verb.dep_ not in ("relcl", "acl")
+            and _plain_subject(subj, False)
+            and _finite_right_after(subj, verb)
+            and not _is_bare_form(verb, subj)
+            and not any(t.text in ("_", "*") for t in doc[k : verb.i + 1])  # "new _facts_"
+            and not any(
+                t.tag_ in _WH_TAGS or t.lower_ in _RELATIVE_WORDS | _RELATIVE_ADVERBS
+                for t in subj.subtree
+            )
+        ):
+            return verb, subj
+    return None
+
+
+def _left_subject_ok(subj) -> bool:
+    """A plain subject, or one whose noun carries a relative clause of its own
+    ("A man who was mowing his lawn")."""
+    if _plain_subject(subj, True):
+        return True
+    if subj.pos_ not in ("NOUN", "PROPN") and subj.lower_ not in _SPLICE_NOMINALS:
+        return False
+    inside = {t.i for c in subj.children if c.dep_ == "relcl" and c.i > subj.i for t in c.subtree}
+    return bool(inside) and not any(
+        t.i not in inside and (t.tag_ in _FINITE_TAGS or t.tag_ in _WH_TAGS) or t.text == ","
+        for t in subj.subtree
+    )
+
+
+def _is_independent_from(verb, lo: int, start: int, depth: int = 0) -> bool:
+    """The clause of ``verb``, starting at ``start``, stands on its own: it
+    opens the sentence or follows a semicolon or colon (past one adverb or
+    coordinator), follows an opening phrase or subordinate clause set off by a
+    comma, or is coordinated with a clause that does."""
+    doc = verb.doc
+    if _is_subordinate(verb):
+        return False
+    if _opens_a_clause(doc, lo, start):
+        # "So that whatsoever there is ...": a wh-word or "that" is no opener.
+        return start == lo or not (
+            doc[start - 1].tag_ in _WH_TAGS
+            or doc[start - 1].lower_ in _RELATIVE_WORDS
+            or (doc[start - 1].lower_ in _SUBORDINATORS and doc[start - 1].lower_ != "so")
+        )
+    prev = doc[start - 1]
+    if prev.pos_ == "CCONJ" and prev.lower_ in ("and", "but", "or", "so", "yet"):
+        # The parser may hang the clause on the one after the comma instead;
+        # the coordinator itself still hangs on the clause before it.
+        head = verb.head if verb.dep_ == "conj" and verb.head.i < verb.i else prev.head
+        if head.i >= prev.i or depth > 3:
+            return False
+        subj = _subject(head)
+        return (
+            subj is not None
+            and subj.i < head.i
+            and _is_finite(head)
+            and _left_subject_ok(subj)
+            and _is_independent_from(head, lo, _clause_start(head, subj), depth + 1)
+        )
+    if prev.text != ",":
+        return False
+    # An opening phrase or subordinate clause, hanging on this verb and
+    # reaching from the start of the sentence to this comma.
+    opening = [c for c in verb.children if c.i < start and c.dep_ in ("prep", "advcl", "npadvmod")]
+    if len(opening) != 1 or opening[0].right_edge.i != start - 2:
+        return False
+    if opening[0].dep_ == "advcl" and not _is_subordinate(opening[0]):
+        return False
+    if opening[0].dep_ != "advcl" and any(t.dep_ == "mark" for t in doc[lo:start]):
+        return False  # "If, then, in such a school, nothing is taught, it ..."
+    return _opens_a_clause(doc, lo, opening[0].left_edge.i)
+
+
+def _left_clause_at(comma, lo: int, right):
+    """(verb, subject, start) of the independent clause that runs up to
+    ``comma``, or None. The clause may hold a relative or subordinate clause
+    after its verb or inside its subject."""
+    doc = comma.doc
+    right_ids = {t.i for t in doc[comma.i :]}
+    for subj in reversed(doc[lo : comma.i]):  # the clause nearest the comma
+        if subj.dep_ not in _SUBJ_DEPS:
+            continue
+        verb = subj.head
+        if not (subj.i < verb.i < comma.i) or not _is_finite(verb):
+            continue
+        if not (_left_subject_ok(subj) and _finite_right_after(subj, verb)):
+            continue
+        start = _clause_start(verb, subj)
+        own = _subtree_ids(verb) - right_ids
+        if any(t.i not in own for t in doc[start : comma.i] if not t.is_punct):
+            continue
+        if doc[start].tag_ in _WH_TAGS or not _is_independent_from(verb, lo, start):
+            continue
+        return verb, subj, start
+    return None
+
+
+#: Verbs that, with "it" as subject and no complement, wait for the clause that
+#: "it" stands for ("It would seem, there is ..."; "it was discovered, ...").
+_SEEM_VERBS = frozenset({"seem", "seems", "seemed", "appear", "appears", "appeared"})
+_FOUND_VERBS = frozenset(
+    {"found", "discovered", "shown", "proved", "proven", "stated", "noted", "argued", "claimed",
+     "reported", "announced", "determined", "estimated", "assumed", "rumored", "rumoured"}
+)  # fmt: skip
+
+
+def _is_gapped_passive(left, right, subj) -> bool:
+    """A second item of a passive clause with its "be" left out ("a point
+    must be passed, a corner turned within one"): after a passive left clause,
+    "a" + noun + a past form that may be a participle, with no auxiliary and
+    no object of its own (Quirk et al. 1985 §13.92 on gapping)."""
+    return (
+        any(c.dep_ == "auxpass" for c in left.children)
+        and right.tag_ in ("VBD", "VBN")
+        and any(c.lower_ in ("a", "an") for c in subj.children)
+        and not any(c.dep_ in _ACTIVE_COMPLEMENTS and c.i > subj.i for c in right.children)
+    )
+
+
+def _comma_belongs_to_right(left, start: int, right, comma) -> bool:
+    """Words before the comma open the clause after it, so the comma closes an
+    opening phrase and something else joins the clauses: "..., but, on her
+    leaving, Jennie wrote", "... and, pressing them tightly, he bound them",
+    "... realized that without help, he could not". Read two ways: a word of
+    the stretch hangs on the right clause, or a coordinator in it has no
+    second item of its own before the comma."""
+    doc = comma.doc
+    right_ids = _subtree_ids(right)
+    if left.i not in right_ids and any(
+        i in right_ids and not doc[i].is_punct for i in range(start, comma.i)
+    ):
+        return True
+    for cc in doc[left.i : comma.i]:
+        if cc.pos_ != "CCONJ" or cc.dep_ == "preconj":
+            continue
+        items = [t for t in doc[cc.i + 1 : comma.i] if t.dep_ == "conj" and t.head.i < cc.i]
+        if not items or items[0].pos_ in ("SCONJ", "ADP"):
+            return True
+        item = items[0]
+        if item.tag_ in ("VBG", "VBN") and item.head.tag_ != item.tag_:
+            if not any(c.dep_ in ("aux", "auxpass") for c in item.children) and (
+                item.head.pos_ in ("VERB", "AUX")
+            ):
+                return True  # "He came home and, seeing the mess, he ..."
+        if doc[cc.i - 1].text == "," and not any(
+            t.pos_ in ("VERB", "AUX") for t in doc[cc.i + 1 : comma.i]
+        ):
+            nouns = {"NOUN", "PROPN", "PRON", "NUM"}
+            if not (item.pos_ in nouns and item.head.pos_ in nouns and item.dep_ == "conj"):
+                return True  # "I was tired, but today, he ..."
+            if any(t.ent_type_ in ("DATE", "TIME") for t in item.subtree):
+                return True
+    return False
+
+
+def _left_leads_into_right(left, left_subj, start: int, comma) -> bool:
+    """The left clause is not complete without what follows the comma: a verb
+    of saying or knowing waiting for its object, a degree word waiting for its
+    result ("so tired, I ..."), or a last clause that opens the right one ("I
+    laughed and when he came, he ...")."""
+    doc = comma.doc
+    if (
+        doc[start].lower_ == "in"
+        and doc[start + 1].lower_ == "that"
+        and doc[start + 1].dep_ == "pobj"
+    ):
+        return True  # "In that the plan is fair, it ...": a complex subordinator
+    if doc[start].lower_ == "now" or (start > 0 and doc[start - 1].lower_ == "now"):
+        return True  # "Now I am older, I know better": "now (that)"
+    if left.lower_ in ("own", "confess", "admit", "grant") and not any(
+        c.dep_ in ("dobj", "ccomp") and left.i < c.i < comma.i for c in left.children
+    ):
+        return True  # "I own to you, I do not understand ..."
+    if left_subj.lower_ == "it" and not any(
+        c.dep_ in _VERB_OBJECT_DEPS - {"prep"} and left.i < c.i < comma.i for c in left.children
+    ):
+        if left.lower_ in _SEEM_VERBS | _FOUND_VERBS | _COMMENT_VERBS:
+            return True
+    if sum(t.text in "([" for t in doc[start : comma.i]) != sum(
+        t.text in ")]" for t in doc[start : comma.i]
+    ):
+        return True  # the comma stands inside a bracket
+    negated = any(t.dep_ == "neg" or t.lower_ in _NEGATORS for t in doc[start : left.i])
+    verbs = [left] + [c for c in left.subtree if left.i < c.i < comma.i and c.dep_ == "conj"]
+    for v in verbs:
+        if (v.lower_ in _MENTAL_VERBS or v.lower_ in _REPORTING_ASIDE_VERBS) and not any(
+            c.dep_ in _VERB_OBJECT_DEPS and v.i < c.i < comma.i for c in v.children
+        ):
+            # "Nobody would even notice, lunch is boring": what nobody notices
+            # is not asserted after a comma; only a plain statement of
+            # knowing or saying leads into its object.
+            if not (v.i == left.i and negated and v.tag_ == "VB"):
+                return True
+        # "I would say to them, I wished ...": the hearer is no object
+        if v.lower_ in _REPORTING_ASIDE_VERBS and not any(
+            c.dep_ in ("dobj", "ccomp", "xcomp") and v.i < c.i < comma.i for c in v.children
+        ):
+            return True
+    if doc[comma.i - 1].lower_ in _REPORTING_VERBS and not negated:
+        return True
+    inside = list(doc[start : comma.i])
+    if any(
+        t.tag_ in ("WDT", "WP") and t.dep_ == "pobj" and t.head.head.pos_ in ("NOUN", "PROPN")
+        for t in inside
+    ):
+        return True  # "a corner from which, ..., they could see": its clause comes later
+    if _degree_waits_for_result(inside) or inside[-1].lower_ == "so":
+        return True
+    if left.lower_ in _BE_FORMS and left.i == comma.i - 1:
+        return True  # "The reason is, we need more time": the complement follows
+    for a, b in zip(inside, inside[1:], strict=False):
+        if a.pos_ == "CCONJ" and (b.tag_ in _WH_TAGS or b.lower_ in _SUBORDINATORS):
+            return True
+        # "is that, not being ready, we ...", "believe that if he tried, he ...":
+        # the "that" clause goes on after the comma
+        if a.lower_ == "that" and a.dep_ == "mark":
+            if b.text == "," or b.pos_ == "SCONJ" or b.tag_ == "WRB":
+                return True
+        if a.i == left.i and a.lower_ in _BE_FORMS and b.tag_ == "WRB":
+            return True  # "it is when laying aside his pride, he ..."
+    if left_subj.lower_ in ("it", "this", "that") and any(
+        c.lower_ in _TRUTH_ADJECTIVES for c in left.children if left.i < c.i < comma.i
+    ):
+        return True
+    # Commas of its own are fine in a list of things, not around a clause.
+    commas = [t.i for t in inside if t.text == ","]
+    return bool(commas) and any(
+        t.tag_ in _FINITE_TAGS or t.tag_ in _WH_TAGS or t.dep_ == "mark"
+        for t in doc[commas[0] : comma.i]
+    )
+
+
+def _spliced_at_comma(comma, lo: int, hi: int) -> bool:
+    """Two independent clauses meet at ``comma`` and only it joins them."""
+    doc = comma.doc
+    if comma.i == lo or doc[comma.i - 1].text == ",":
+        return False  # a doubled comma is a typing slip, counted as one
+    if comma.i + 1 < hi and doc[comma.i + 1].lower_ in _COORDINATORS:
+        return False  # ", so fewer drivers would ...": a coordinator joins them
+    found = _right_clause_at(comma, hi)
+    if found is None:
+        return False
+    right, subj = found
+    met = _left_clause_at(comma, lo, right)
+    if met is None:
+        return False
+    left, left_subj, start = met
+    if right.dep_ == "advcl" and start > lo and doc[start - 1].text == ",":
+        return False  # "If the food is good, the staff kind, the rooms clean, ...": a series
+    left_all = set(range(start, comma.i))
+    first = doc[comma.i + 1]
+    if first.text[:1].isupper() and first.lower_ not in _SPLICE_PRONOUNS:
+        if first.tag_ not in ("PRP$", "NNP", "NNPS"):
+            return False
+    if any(
+        t.text in (";", ":") or _is_dash(t.text) or t.text in _ELLIPSIS
+        for t in doc[start : right.i + 1]
+    ):
+        return False
+    if sum(1 for i in left_all if not doc[i].is_punct) < _MIN_CLAUSE_WORDS:
+        return False
+    n_right = 0
+    for t in doc[comma.i + 1 : hi]:
+        if t.is_punct and t.i > subj.i:
+            break
+        n_right += not t.is_punct
+    if n_right < _MIN_CLAUSE_WORDS:
+        return False
+    after = next((t for t in doc[right.i : hi] if t.is_punct), None)
+    if after is not None and after.text == "," and after.i + 1 < hi:
+        nxt = doc[after.i + 1]
+        if n_right <= _PARENTHETICAL_MAX_WORDS:
+            return False  # an aside ("..., it must be said, ...") or an item of a series
+        if nxt.lower_ in _RELATIVE_WORDS:
+            return False  # "..., the pencil held in his hand, that moved her": an aside
+        if left_subj.lower_ == subj.lower_ == nxt.lower_:
+            return False  # "He was ..., he was ..., he was ...": a series of three
+    if subj.lower_ == "all" and any(doc[i].text == "," for i in left_all):
+        return False  # "Things great, small, new, old, all are ...": "all" sums up a list
+    if _left_leads_into_right(left, left_subj, start, comma) or _comma_belongs_to_right(
+        left, start, right, comma
+    ):
+        return False
+    if (right.lower_ in _MENTAL_VERBS or right.lower_ in _REPORTING_ASIDE_VERBS) and not any(
+        c.dep_ in _VERB_OBJECT_DEPS and c.i > right.i for c in right.children
+    ):
+        return False
+    if right.pos_ == "AUX" and not any(c.i > right.i and not c.is_punct for c in right.children):
+        return False
+    for v in (left, right):
+        if sum(1 for c in v.children if c.dep_ in _SUBJ_DEPS) > 1 or not _finite_by_form(v):
+            return False
+    return not (
+        _may_carry_contact_clause(left, left_subj)
+        or doc[start].lower_ in _OLD_SUBORDINATORS
+        or _is_appositive_with_contact_clause(subj)
+        or _is_proportional_pair(doc, start, comma.i + 1)
+        or _is_reporting_aside(right, comma)
+        or _is_comment_clause(right, comma)
+        or _round8_not_two_clauses(left, left_subj, left_all, right, subj, comma, hi, False)
+        or _opens_with_time_subordinator(left, left_subj)
+        or _coordinated_after_fronted_adverbial(doc, start, comma.i)
+        or _only_as_conjunction(first, left_all)
+        or _not_a_word(left_subj)
+        or _not_a_word(subj)
+        or _is_participle_form(left)
+        or _is_participle_form(right)
+        or _is_postposed_participle(right, subj, left)
+        or _is_absolute_phrase(left, left_subj, right, subj, hi, wide=True)
+        or _passive_past_form(right, subj)
+        or _is_gapped_passive(left, right, subj)
+        or _noun_read_as_verb(left, right, subj)
+        or _ends_in_coordinated_series(left, right, hi)
+        or _series_goes_on(left, right, hi)
+        or _third_clause_closes_series(right, hi)
+        or (left.lower_ == right.lower_ and _series_closed_without_comma(right, hi))
+        or _later_clause_joined(right, hi)
+    )
+
+
 def _sentence_has_splice(toks) -> bool:
     """True when some comma in the sentence ``toks`` joins two clauses alone.
 
@@ -2032,12 +2654,12 @@ def _sentence_has_splice(toks) -> bool:
         return False  # empty, or too long to read (not measured, never guessed)
     lo, hi = toks[0].i, toks[-1].i + 1
     doc = toks[0].doc
-    if any(t.text in _QUOTES for t in toks):
+    if _holds_speech(toks):
         return False  # dialogue (``_splice_at`` refuses every comma here too)
     if _run_together(toks):
         return False
     for dep in toks:
-        if dep.dep_ not in _CLAUSE_LINKS or dep.head.i == dep.i:
+        if dep.head.i == dep.i or not (dep.dep_ in _CLAUSE_LINKS or _is_unmarked_clause(dep)):
             continue
         left, right = sorted((dep, dep.head), key=lambda t: t.i)
         if not (lo <= left.i and right.i < hi):
@@ -2052,7 +2674,7 @@ def _sentence_has_splice(toks) -> bool:
             left, right, doc[c], lo, hi
         ):
             return True
-    return False
+    return any(t.text == "," and _spliced_at_comma(t, lo, hi) for t in toks)
 
 
 _MAX_SPLICE_TOKENS = 150
@@ -2104,7 +2726,39 @@ def _word_family(tok) -> str:
         return "nominal"
     if tok.pos_ in ("VERB", "AUX"):
         return "verbal"
+    if tok.tag_ in ("JJR", "RBR"):
+        return "ADJ"  # "louder and messier and lazier": one form, two tags
     return tok.pos_
+
+
+def _list_item_read_as_apposition(items):
+    """The last noun of a bare comma list, which the parser often reads as
+    renaming the one before ("sharper minds, calmer moods, happier homes",
+    "homes" as an apposition), or None. After two nouns already coordinated by
+    a comma, a third of the same number, built the same way (all with an
+    article or none), right after the last comma and closing the clause is one
+    more item, not a new name for the second (Quirk et al. 1985 on asyndetic
+    coordination and apposition)."""
+    if len(items) < 2 or any(t.tag_ not in ("NN", "NNS") for t in items):
+        return None
+    doc = items[-1].doc
+
+    def has_det(t) -> bool:
+        return any(c.dep_ in ("det", "poss") for c in t.children)
+
+    for t in items:
+        for c in t.children:
+            if c.dep_ != "appos" or c.i < items[-1].i:
+                continue
+            end = c.right_edge.i + 1
+            if (
+                c.tag_ == items[-1].tag_
+                and has_det(c) == has_det(items[-1]) == has_det(items[0])
+                and doc[c.left_edge.i - 1].text == ","
+                and (end >= len(doc) or doc[end].text in _CLAUSE_END)
+            ):
+                return c
+    return None
 
 
 def _coordination_groups(toks):
@@ -2122,6 +2776,9 @@ def _coordination_groups(toks):
                     items.append(c)
                     stack.append(c)
         items.sort(key=lambda t: t.i)
+        last = _list_item_read_as_apposition(items)
+        if last is not None:
+            items.append(last)
         # A misparse can hang a series off a word of another kind ("sold
         # chops and steaks and pork": the verb is not an item of the list).
         if len(items) >= 3 and _word_family(items[0]) != _word_family(items[1]):
@@ -2139,6 +2796,16 @@ def _coordination_groups(toks):
     return out
 
 
+def _is_floating_quantifier(tok) -> bool:
+    """The words "all", "both" or "each" standing between a subject and its
+    verb ("attention and memory and mood all improve") belong to the predicate,
+    not to the list (Quirk et al. 1985 on all, both, each after the subject)."""
+    doc = tok.doc
+    if tok.lower_ not in ("all", "both", "each") or tok.i + 1 >= len(doc):
+        return False
+    return doc[tok.i + 1].pos_ in ("VERB", "AUX", "ADV")
+
+
 def _own_ids(item, items) -> set[int]:
     """The item's own words: its subtree without the later items hanging off
     it, the conjunctions that join them, and punctuation."""
@@ -2146,8 +2813,20 @@ def _own_ids(item, items) -> set[int]:
     for other in items:
         if other.i != item.i and other.i in ids:
             ids -= {t.i for t in other.subtree}
+    # "We played cards and burned boards and told stories, and Ben lost": a
+    # clause with its own subject after the list belongs to the sentence.
+    for later in item.children:
+        if (
+            later.i > items[-1].i
+            and later.dep_ == "conj"
+            and later.pos_ in ("VERB", "AUX")
+            and _subject(later) is not None
+        ):
+            ids -= {t.i for t in later.subtree}
+            ids -= {c.i for c in item.children if items[-1].i < c.i < later.i and c.dep_ == "cc"}
     doc = item.doc
     joiners = {c.i for c in item.children if c.dep_ in ("cc", "preconj")}
+    joiners |= {c.i for c in item.children if c.i > items[-1].i and _is_floating_quantifier(c)}
     return {i for i in ids if not doc[i].is_punct and i not in joiners}
 
 
@@ -2155,9 +2834,22 @@ def _series_kind(items, ccs) -> tuple[str, Span] | None:
     """("poly" | "asyndetic", span) or None (an ordinary list, or not a list)."""
     if any(t.pos_ == "NUM" for t in items):
         return None
-    family = _word_family(items[0])
-    if any(_word_family(t) != family for t in items):
+    # A word in small letters tagged as a name ("happier and nicer and calmer",
+    # the last read as a proper noun) is a tagging slip: the other items say
+    # what kind of list it is. So is a bare "-er" word read as a noun among
+    # comparatives ("colder and wetter and hungrier").
+    comparatives = any(t.tag_ == "JJR" for t in items)
+    sure = [
+        t
+        for t in items
+        if not (t.tag_ in ("NNP", "NNPS") and t.text.islower())
+        and not (comparatives and t.tag_ == "NN" and t.lower_.endswith("er") and not list(t.lefts))
+    ]
+    if len({_word_family(t) for t in items}) == 1:
+        sure = items
+    if len(sure) < 2 or len({_word_family(t) for t in sure}) > 1:
         return None
+    family = _word_family(sure[0])
     if any(_has_mark(t) for t in items):
         return None  # "... and that the Nabob may be ...": not an item of a list
     if items[0].dep_ == "pobj" and items[0].head.lower_ == "between":
@@ -2360,6 +3052,8 @@ def _one_level_series(items, owns, kind: str, family: str) -> bool:
     doc = items[0].doc
     end = max(owns[-1])
     after = doc[end + 1] if end + 1 < len(doc) else None
+    if after is not None and _is_floating_quantifier(after):
+        after = doc[after.i + 1]
     for own in owns:
         first = doc[min(own)]
         if (
@@ -2422,6 +3116,198 @@ def _one_level_series(items, owns, kind: str, family: str) -> bool:
     )
 
 
+# Bare comma lists the parse does not show as coordination (2026-12-23). With no
+# conjunction to go by, the parser reads the later items as new names for the
+# first ("a book, a blanket, a hat" as three nested appositions), as separate
+# phrases of the verb ("past the church, past the store, past the field"), or
+# as nothing in particular ("everything: clutch, brake, neutral"). Three
+# shapes are lists whatever the links say (Quirk et al. 1985 §13.92 on
+# asyndetic series; an apposition changes its determiner, "my uncle, the mayor,
+# a kind man", and renames one thing, so it does not repeat one frame three
+# times):
+#  - three or more common nouns, each with the same article or none, one comma
+#    between each, closing the clause;
+#  - three or more phrases opening with the same preposition, a comma between;
+#  - after a colon, three or more items of one to three words up to the end.
+def _article_of(noun) -> str:
+    return next((c.lower_ for c in noun.children if c.dep_ in ("det", "poss")), "")
+
+
+def _bare_noun_list(first, toks) -> tuple[int, int] | None:
+    doc = first.doc
+    if first.tag_ not in ("NN", "NNS"):
+        return None
+    head = first.head
+    if (
+        first.dep_ in ("appos", "conj")
+        and head.tag_ in ("NN", "NNS")
+        and (doc[first.left_edge.i - 1].text == "," and _article_of(head) == _article_of(first))
+    ):
+        return None  # not the first of its list
+    items = [first]
+    while True:
+        nxt = next(
+            (
+                c
+                for c in items[-1].children
+                if c.dep_ in ("appos", "conj")
+                and c.i > items[-1].i
+                and c.tag_ in ("NN", "NNS")
+                and _article_of(c) == _article_of(first)
+                and doc[c.left_edge.i - 1].text == ","
+                and doc[c.left_edge.i - 2].i == items[-1].i
+            ),
+            None,
+        )
+        if nxt is None:
+            break
+        items.append(nxt)
+    end = items[-1].i + 1
+    if len(items) < 3 or any(t.lower_ in _TIME_WORDS for t in items):
+        return None
+    if end <= toks[-1].i and doc[end].text not in _CLAUSE_END:
+        return None
+    if any(c.dep_ in ("cc", "preconj") for t in items for c in t.children):
+        return None
+    return first.left_edge.i, items[-1].i
+
+
+def _bare_phrase_list(first, toks) -> tuple[int, int] | None:
+    doc, hi = first.doc, toks[-1].i + 1
+    if first.pos_ != "ADP" or first.dep_ != "prep":
+        return None
+    starts, k = [first.i], first.i + 1
+    end = first.i
+    while k < hi:
+        t = doc[k]
+        if t.text == "," and k + 1 < hi and doc[k + 1].lower_ == first.lower_:
+            starts.append(k + 1)
+            k += 2
+            continue
+        if t.is_punct or t.pos_ in ("CCONJ", "VERB", "AUX", "SCONJ") or t.tag_ in _WH_TAGS:
+            if t.text == "," and k + 1 < hi and doc[k + 1].pos_ == "CCONJ":
+                return None  # "in May, in June, and in July": an ordinary list
+            break
+        end = k
+        k += 1
+        if k - starts[-1] > _MAX_ITEM_WORDS:
+            break
+    if len(starts) < 3 or end <= starts[-1] or (k < hi and doc[k].pos_ == "CCONJ"):
+        return None
+    return first.i, end
+
+
+def _bare_colon_list(first, toks) -> tuple[int, int] | None:
+    doc, hi = first.doc, toks[-1].i + 1
+    if first.i == toks[0].i or doc[first.i - 1].text != ":":
+        return None
+    n_items, n_words, k = 0, 0, first.i
+    while k < hi and doc[k].text not in (".", "!", "?"):
+        t = doc[k]
+        if t.text == ",":
+            if not n_words:
+                return None
+            n_items, n_words = n_items + 1, 0
+        elif t.is_alpha and t.pos_ not in ("CCONJ", "AUX", "PRON") and t.tag_ not in _FINITE_TAGS:
+            n_words += 1
+            if n_words > 3:
+                return None
+        else:
+            return None
+        k += 1
+    return (first.i, k - 1) if n_words and n_items >= 2 else None
+
+
+_CHAIN_WORDS = frozenset({"DT", "PRP$", "JJ", "JJR", "NN", "NNS", "NNP", "NNPS", "RB"})
+_CHAIN_ENDS = frozenset({"NN", "NNS", "NNP", "JJ", "JJR", "PRP"})
+
+
+def _chain_word(tok) -> bool:
+    """A word that can stand inside a short list item. A word tagged as a verb
+    that no list of verbs knows is a slip ("spooky places")."""
+    if tok.tag_ in _CHAIN_WORDS:
+        return tok.tag_ != "RB" or tok.lower_ not in ("not", "then", "so")
+    lists = _base_words()
+    slip = tok.pos_ == "VERB" and tok.tag_ in ("VB", "VBP")
+    return slip and lists is not None and tok.lower_ not in lists[0]
+
+
+def _chain_item(doc, k: int, lo: int, hi: int, step: int) -> tuple[int, int] | None:
+    """The item of at most four words that starts (step 1) or ends (step -1) at ``k``."""
+    a = k
+    while lo <= k < hi and abs(k - a) < 4 and _chain_word(doc[k]):
+        k += step
+    if k == a and lo <= k < hi and doc[k].tag_ == "PRP":
+        k += step
+    if k == a:
+        return None
+    first, last = (a, k - step) if step > 0 else (k - step, a)
+    inner = [t.tag_ for t in doc[first : last + 1]]
+    if any(
+        x.startswith("NN") and not y.startswith("NN")
+        for x, y in zip(inner, inner[1:], strict=False)
+    ):
+        return None  # "sadness something special": two phrases, not one item
+    return (first, last) if doc[last].tag_ in _CHAIN_ENDS else None
+
+
+def _word_chain(cc, toks) -> tuple[int, int] | None:
+    """ "black and white and a little messy", "puzzles or food or spooky
+    places": the same conjunction between three short items and nothing else,
+    from the word that governs the list to the end of the clause. Used only
+    where the parse does not show the series."""
+    doc, lo, hi = cc.doc, toks[0].i, toks[-1].i + 1
+    if cc.lower_ not in ("and", "or") or cc.i <= lo:
+        return None
+    before = _chain_item(doc, cc.i - 1, lo, hi, -1)
+    middle = _chain_item(doc, cc.i + 1, lo, hi, 1)
+    if before is None or middle is None or middle[1] + 2 >= hi:
+        return None
+    if doc[middle[1] + 1].lower_ != cc.lower_:
+        return None
+    after = _chain_item(doc, middle[1] + 2, lo, hi, 1)
+    if after is None or before[0] <= lo:
+        return None
+    end = after[1] + 1
+    if end < hi and doc[end].text == "," and end + 1 < hi:
+        end += 1  # "..., but they match": the next clause
+        if doc[end].lower_ not in ("but", "so", "because", "which", "who"):
+            return None
+    elif end < hi and doc[end].text not in _CLAUSE_END:
+        return None
+    governor = doc[before[0] - 1]
+    if governor.pos_ not in ("ADP", "VERB", "AUX") or governor.lower_ == "between":
+        return None  # "between" takes a pair, and one member is itself a pair
+    if doc[after[1] - 1].tag_.startswith("NN") and after[1] - 1 >= after[0]:
+        return None  # "exposure and response prevention": the pair may share its last word
+    items = (before, middle, after)
+    kinds = {"ADJ" if doc[b].tag_ in ("JJ", "JJR") else "nominal" for _, b in items}
+    # One frame three times: "his hair and eyes and a natural warmth" pairs off.
+    articles = [doc[a].tag_ in ("DT", "PRP$") for a, _ in items]
+    paired = articles[0] and not articles[1] and articles[2]
+    described = doc[before[1]].tag_ in ("JJ", "JJR") and doc[before[0] - 1].pos_ == "AUX"
+    if paired or (len(kinds) > 1 and not described):
+        return None
+    return before[0], after[1]
+
+
+def _bare_lists(toks) -> list[Span]:
+    doc = toks[0].doc
+    out: list[Span] = []
+    done = -1
+    for t in toks:
+        if t.i <= done:
+            continue  # inside the list just read
+        for read in (_bare_noun_list, _bare_phrase_list, _bare_colon_list):
+            found = read(t, toks)
+            if found is not None:
+                a, b = found
+                done = b
+                out.append((doc[a].idx, doc[b].idx + len(doc[b].text)))
+                break
+    return out
+
+
 def _series_spans(doc: TextDoc) -> tuple[list[Span], list[Span]]:
     parsed = _parsed_sentences(doc)
     if parsed is None:
@@ -2440,10 +3326,31 @@ def _series_spans(doc: TextDoc) -> tuple[list[Span], list[Span]]:
                 found = _series_kind(items[k:], ccs)
                 if found is not None:
                     break
+            if (
+                found is None
+                and len(items) > 3
+                and _word_family(items[-1]) == "verbal"
+                and _subject(items[-1]) is not None
+                and all(_subject(t) is None for t in items[1:-1])
+            ):
+                # "We played cards and burned boards and told stories, and
+                # Ben lost ...": the last clause has its own subject, so it
+                # is a new clause of the sentence, not an item.
+                found = _series_kind(items[:-1], ccs)
             if found is None:
                 continue
             kind, span = found
             (poly if kind == "poly" else asyn).append(span)
+        for cc in toks:
+            chain = _word_chain(cc, toks) if cc.tag_ == "CC" else None
+            if chain is not None:
+                last = cc.doc[chain[1]]
+                a, b = cc.doc[chain[0]].idx, last.idx + len(last.text)
+                if not any(a < y and x < b for x, y in poly + asyn):
+                    poly.append((a, b))
+        for a, b in _bare_lists(toks):
+            if not any(a < y and x < b for x, y in poly + asyn):
+                asyn.append((a, b))
     return sorted(poly), sorted(asyn)
 
 
@@ -2527,6 +3434,26 @@ _NOT_NOMINALIZATIONS = frozenset(
         "whence",
         "thence",
         "fiction",
+        # found by listing every pair of noun and base on the dev papers:
+        # borrowed whole, the English "base" is another word (charity / char,
+        # comment / come, penance / pen, caution / cave, diction / dice)
+        "charity",
+        "comment",
+        "perchance",
+        "penance",
+        "caution",
+        "diction",
+        "polity",
+        "version",
+        "pittance",
+        "partition",
+        "coalition",
+        "fission",
+        "traction",
+        "probity",
+        "quantity",
+        "vicinity",
+        "annuity",
     }
 )
 _PRONOUN_SUBJECTS = frozenset({"i", "we", "you", "they", "he", "she", "it", "who"})
@@ -2536,6 +3463,7 @@ _MODALS = frozenset(
 )
 
 _word_lists: tuple[frozenset[str], frozenset[str]] | bool | None = None  # False: unavailable
+_noun_list: frozenset[str] | None = None
 
 
 def _base_words() -> tuple[frozenset[str], frozenset[str]] | None:
@@ -2567,6 +3495,19 @@ def _base_words() -> tuple[frozenset[str], frozenset[str]] | None:
             log.warning("nominalization word lists unavailable this call", exc_info=True)
             return None
     return _word_lists or None
+
+
+def _noun_words() -> frozenset[str]:
+    """The nouns of the same WordNet lists; empty without the model."""
+    global _noun_list
+    if _noun_list is None:
+        if _base_words() is None:
+            return frozenset()
+        from .spacy_model import shared_nlp
+
+        table = shared_nlp().get_pipe("lemmatizer").lookups.get_table("lemma_index")
+        _noun_list = frozenset(table["noun"])
+    return _noun_list
 
 
 def _singular(word: str) -> str:
@@ -2637,7 +3578,7 @@ def _nominal_bases(word: str) -> list[str]:
             out += [t + "de", t + "d", t + "se", t + "t"]  # decision -> decide
         if w.endswith("ption"):
             t = w[:-5]
-            out += [t + "be"]  # description -> describe
+            out += [t + "be", t + "b"]  # description -> describe, absorption -> absorb
             if t.endswith("ce"):
                 out += [t + "ive"]  # reception -> receive
             if t.endswith("m"):
@@ -2678,6 +3619,30 @@ _CONCRETE_NOUNS = frozenset(
         "pavements",
         "congregation",
         "congregations",
+        # An institution or body of people is a thing in the world, not the
+        # quality or action its spelling suggests: a "university" is not the
+        # quality of being universal, a "fraternity" not that of being
+        # fraternal. So are places and objects.
+        "university",
+        "universities",
+        "municipality",
+        "municipalities",
+        "principality",
+        "principalities",
+        "sorority",
+        "sororities",
+        "corporation",
+        "corporations",
+        "fraternity",
+        "fraternities",
+        "plantation",
+        "plantations",
+        "basement",
+        "basements",
+        "parchment",
+        "parchments",
+        "vestment",
+        "vestments",
     }
 )
 # Little words inside a name or title ("the Doctrine of Justification").
@@ -2760,7 +3725,18 @@ _LATINATE_V3 = re.compile(
     r"(tion|sion|ment|ence|ance|ity|ous|ical|ive|ate|ory|ary|ism|ist|ize|ify)$"
 )
 _NOT_LATINATE = frozenset(
-    {"christ", "antichrist", "arrive", "strive", "thrive", "forgive", "prism", "chrism"}
+    {
+        "christ",
+        "antichrist",
+        "arrive",
+        "strive",
+        "survive",
+        "revive",
+        "thrive",
+        "forgive",
+        "prism",
+        "chrism",
+    }  # fmt: skip
 )
 
 
@@ -2775,8 +3751,45 @@ def _uninflected(low: str) -> list[str]:
     if low.endswith("s"):
         out.append(low[:-1])
     if low.endswith("ed"):
-        out += [low[:-1], low[:-2]]
+        # "treated" is treat + -ed, not "treate" + -d: the form with "e" is
+        # left out when only the one without it is a verb.
+        lists = _base_words()
+        if lists is None or low[:-2] not in lists[0] or low[:-1] in lists[0]:
+            out.append(low[:-1])
+        out.append(low[:-2])
     return out
+
+
+# The last part of a compound or a prefixed verb is a word of its own, not a
+# suffix: class-mate, check-list, flood-gate, six-pence, bee-hive, up-date,
+# out-live, under-size, en-list (Quirk et al. 1985, App. I on compounding
+# and prefixation). The front must be an English noun of four letters
+# or more, or one of the native prefixes. "duel-list" is duellist, so a front
+# ending in "l" does not make "-list" a word; "auto-mate" is automate.
+_WORD_NOT_SUFFIX = re.compile(r"(mate|list|plate|gate|pence|hive)$")
+_PREFIXED_WORD = re.compile(
+    r"(?:out|over|under|up|un|re|en|in|mis|down|back|ante|post|cap)"
+    r"(?:mate|date|list|live|size|rate)$"
+)
+
+
+def _is_compound(form: str) -> bool:
+    if _PREFIXED_WORD.fullmatch(form):
+        return True
+    m = _WORD_NOT_SUFFIX.search(form)
+    if m is None:
+        return False
+    front = form[: m.start()]
+    if m.group(1) == "list" and (front.endswith("l") or form[:-3] in _adjectives()):
+        return False  # duellist; ideal-ist, personal-ist
+    if front in ("six", "ten", "two", "bee"):
+        return True
+    return len(front) >= 4 and front not in ("auto", "inti") and front in _noun_words()
+
+
+def _adjectives() -> frozenset[str]:
+    lists = _base_words()
+    return lists[1] if lists else frozenset()
 
 
 def _is_latinate_v3(low: str) -> bool:
@@ -2784,7 +3797,7 @@ def _is_latinate_v3(low: str) -> bool:
         m = _LATINATE_V3.search(form)
         if m is None:
             continue
-        if form in _NOT_LATINATE:
+        if form in _NOT_LATINATE or _is_compound(form):
             return False
         suffix, stem = m.group(1), form[: m.start()]
         if suffix == "ist" and stem.endswith(("s", "x")):
@@ -2808,6 +3821,16 @@ def _is_latinate_v3(low: str) -> bool:
 # Capitals that open a sentence, line or quotation carry no information and
 # are read as lower case; a word in all capitals (emphasis, a heading) is
 # judged by its letters alone.
+# Months and common given and place names that end like a suffixed word. A
+# month is a name (Quirk et al. 1985, 5.60 ff.), wherever it stands.
+_NAMES_WITH_ENDING = frozenset(
+    """
+    january february
+    florence clarence laurence lawrence terrence terence constance gregory mallory
+    hillary hilary zachary felicity verity ignace horace
+    hungary calvary tuscany euphrates pilate socrates hippocrates isocrates
+    """.split()
+)
 _OPENERS = " \t\"'\u201c\u2018([_*"
 _NAME_SUFFIXES = ("ist", "ism")
 
@@ -2857,6 +3880,7 @@ def latinate_spans(doc: TextDoc) -> list[Span]:
 
     text = doc.clean
     tokens = list(_text_rules._TOKEN.finditer(text))
+    names = {t.idx for t in doc.spacy_doc or () if t.tag_ == "NNP"}
     out: list[Span] = []
     for k, m in enumerate(tokens):
         word = _text_rules.straight(m.group(0))
@@ -2868,12 +3892,16 @@ def latinate_spans(doc: TextDoc) -> list[Span]:
             and _is_latinate_v3(low)
         ):
             continue
+        if word[:1].isupper() and low.removesuffix("'s") in _NAMES_WITH_ENDING:
+            continue
         if (
             _capitalised(word)
             and not _opens_sentence(text, m.start())
             and _name_or_from_name(text, tokens, k, FUNCTION_WORDS)
         ):
             continue
+        if _capitalised(word) and m.start() in names and low not in _noun_words():
+            continue  # "Lindqvist and Barr found": a surname opening the sentence
         out.append(m.span())
     return out
 
@@ -2890,17 +3918,20 @@ def latinate_spans(doc: TextDoc) -> list[Span]:
 # the sentence before. Agreement:
 #   they/them/their/theirs  a plural noun (tag NNS or NNPS)
 #   it/its                  a singular common noun that is not a person noun
-#   he/him/his              a singular person noun (``_PERSON_NOUNS``) or name
-#                           that is not known to be female (``_FEMALE_NOUNS``)
+#   he/him/his              a singular person noun (``_PERSON_NOUNS``), a noun
+#                           for an animal or imagined being (``_BEING_NOUNS``,
+#                           which agree with "it" too) or a name that is not
+#                           known to be female (``_FEMALE_NOUNS``)
 #   she/her/hers            the same, not known to be male (``_MALE_NOUNS``)
 # A name is a proper noun, except one after in/at/from/to/into (a place). A
 # noun counts once however often it is repeated (two mentions of "the king"
 # are one candidate), and a noun inside a compound counts as its head ("ice
 # cream" is one noun, "Ned Roberts" one name). Left out as not referring to an
 # earlier noun: reflexives, a dummy "it" ("it is clear that ...", "it seems
-# to ...") and the reverent capitalised He/His/Him inside a sentence. It is a
-# count of possible antecedents, not a judgment that a reader would be
-# confused. Without spaCy nothing is counted (the "nothing to measure" 0.5).
+# to ...", "it was time", "it was raining") and the reverent capitalised
+# He/His/Him inside a sentence. It is a count of possible antecedents, not a
+# judgment that a reader would be confused. Without spaCy nothing is counted
+# (the "nothing to measure" 0.5).
 _PRONOUN_AGREEMENT = {
     "he": "m", "him": "m", "his": "m",
     "she": "f", "her": "f", "hers": "f",
@@ -2912,6 +3943,9 @@ _MALE_NOUNS = frozenset(
     man boy king father brother son husband lord prince uncle nephew gentleman
     sir monk emperor duke earl baron grandfather bridegroom groom widower
     patriarch fellow lad master mister
+    dad daddy papa grandpa grandad granddad guy boyfriend grandson godfather
+    stepfather stepdad stepbrother stepson businessman policeman fireman
+    fisherman salesman chairman cowboy waiter actor wizard bachelor
     """.split()
 )
 _FEMALE_NOUNS = frozenset(
@@ -2919,6 +3953,9 @@ _FEMALE_NOUNS = frozenset(
     woman girl queen mother sister daughter wife lady princess aunt niece madam
     nun empress duchess countess grandmother bride widow mistress maid maiden
     actress heroine
+    mom mommy mum mama grandma granny girlfriend granddaughter godmother
+    stepmother stepmom stepsister stepdaughter businesswoman policewoman
+    waitress witch hostess
     """.split()
 )
 _PERSON_NOUNS = (
@@ -2936,11 +3973,48 @@ _PERSON_NOUNS = (
         companion colleague opponent rival critic historian theologian
         philosopher scientist artist author editor publisher clerk secretary
         chief commander statesman politician candidate voter official
+        kid toddler teen teenager grownup classmate roommate teammate coach
+        principal counselor tutor librarian nurse dentist surgeon patient
+        engineer pilot driver passenger rider player runner swimmer dancer
+        singer musician painter designer inventor explorer hunter hiker
+        baker cook chef maker creator founder builder boss manager employee
+        employer customer shopper buyer seller babysitter caretaker janitor
+        guard detective thief robber criminal murderer killer victim prisoner
+        attorney juror mayor grandparent grandchild sibling twin orphan
+        survivor immigrant settler warrior knight peasant lover
         """.split()
     )
     | _MALE_NOUNS
     | _FEMALE_NOUNS
 )
+# Animals and imagined beings take he, she or it alike (Quirk et al. 1985
+# §5.104 ff. on gender: "higher animals", and creatures treated as persons), so
+# they agree with all three.
+_BEING_NOUNS = frozenset(
+    """
+    creature monster fiend beast animal pet ghost spirit demon devil angel god
+    giant dragon ogre troll goblin elf dwarf fairy vampire werewolf zombie
+    alien robot dog puppy hound cat kitten horse pony foal donkey mule cow bull
+    calf pig goat sheep lamb wolf fox bear lion tiger leopard elephant monkey
+    ape gorilla rabbit hare squirrel mouse rat hamster deer moose whale dolphin
+    shark seal otter turtle tortoise snake lizard frog toad bird parrot owl
+    eagle hawk crow raven duck goose hen rooster chicken
+    """.split()
+)
+#: Words for a point in time, which "it" + "be" states of no thing.
+_TIME_WORDS = frozenset(
+    """
+    time noon midnight dawn dusk morning afternoon evening night day daytime
+    nighttime spring summer autumn fall winter weekend january february march
+    april may june july august september october november december monday
+    tuesday wednesday thursday friday saturday sunday christmas halloween
+    thanksgiving easter o'clock
+    """.split()
+)
+_WEATHER_VERBS = frozenset(
+    {"raining", "rained", "rains", "rain", "snowing", "snowed", "snows", "snow", "hailing",
+     "hailed", "drizzling", "drizzled", "thundering", "thundered", "sleeting"}
+)  # fmt: skip
 _PLACE_PREPOSITIONS = frozenset({"in", "at", "from", "to", "into"})
 _BE_FORMS = frozenset({"is", "was", "be", "been", "being", "'s", "\u2019s"})
 _DUMMY_IT_HEADS = frozenset({"be", "seem", "appear", "follow", "happen", "remain", "matter"})
@@ -2952,6 +4026,8 @@ def _noun_kind(tok) -> tuple[str, str] | None:
     antecedent, else None. A compound part is its head's, so it is skipped."""
     if tok.pos_ not in ("NOUN", "PROPN") or not tok.is_alpha or tok.dep_ == "compound":
         return None
+    if tok.lower_ in ("one", "ones"):
+        return None  # "the right one" stands for a noun; it names nothing itself
     if tok.tag_ in ("NNS", "NNPS"):
         return "pl", tok.lower_
     if tok.tag_ in ("NN", "NNP"):
@@ -2960,23 +4036,53 @@ def _noun_kind(tok) -> tuple[str, str] | None:
 
 
 def _is_name(tok) -> bool:
-    """A proper noun that may be a person (not a place after in/at/from ...)."""
-    if tok.pos_ != "PROPN":
-        return False
+    """A proper noun that may be a person (not a month or day, nor a place
+    after in/at/from ...)."""
+    if tok.pos_ != "PROPN" or tok.lower_ in _TIME_WORDS:
+        return False  # "it was July"
+    if any(c.lower_ in ("the", "a", "an") and c.dep_ == "det" for c in tok.children):
+        return False  # "the Reformation", "the Church": a person's name takes no article
     return not (tok.dep_ == "pobj" and tok.head.lower_ in _PLACE_PREPOSITIONS)
 
 
-def _agrees(tok, number: str, low: str, kind: str) -> bool:
+def _names_in(parsed) -> frozenset[str]:
+    """Capitalised words the parser reads as a name inside some sentence of the
+    paper. At the start of a sentence it can take the same name for a common
+    noun ("Victor's first failure ...")."""
+    return frozenset(
+        t.text
+        for _i, _span, toks in parsed or []
+        for t in toks[1:]
+        if t.tag_ == "NNP" and t.is_title and t.ent_type_ in ("PERSON", "") and len(t.text) > 1
+    )
+
+
+def _agrees(tok, number: str, low: str, kind: str, names: frozenset[str] = frozenset()) -> bool:
     if kind == "pl":
         return number == "pl"
     if number != "sg":
         return False
+    name = tok.is_sent_start and tok.pos_ == "NOUN" and tok.text in names
     if kind == "n":
-        return tok.pos_ == "NOUN" and low not in _PERSON_NOUNS
-    person = low in _PERSON_NOUNS or _is_name(tok)
+        return tok.pos_ == "NOUN" and low not in _PERSON_NOUNS and not name
+    person = low in _PERSON_NOUNS or low in _BEING_NOUNS or name or _is_name(tok)
     if kind == "m":
         return person and low not in _FEMALE_NOUNS
     return person and low not in _MALE_NOUNS
+
+
+def _states_a_time(tok, be) -> bool:
+    """ "It was time", "it was almost noon", "it is Monday", "it was ten
+    o'clock": the "it" of time (Quirk et al. 1985 §10.26, prop it). A noun
+    phrase with "a", "the" or a possessive names a thing ("it was a good day",
+    "it was the best time") and may point back."""
+    for c in be.children:
+        if c.i > be.i and c.dep_ in ("attr", "acomp", "npadvmod", "advmod"):
+            if c.lower_ in _TIME_WORDS and not any(
+                g.dep_ in ("det", "poss") or g.lower_ in ("a", "the") for g in c.children
+            ):
+                return True
+    return False
 
 
 def _is_dummy_it(tok) -> bool:
@@ -2988,6 +4094,13 @@ def _is_dummy_it(tok) -> bool:
     head = tok.head
     if head.pos_ not in ("AUX", "VERB"):
         return False
+    if head.lower_ in _WEATHER_VERBS or (
+        head.lower_ in _BE_FORMS
+        and any(c.lower_ in _WEATHER_VERBS for c in (head.head, *head.children))
+    ):
+        return True  # "it was raining"
+    if head.lower_ in _BE_FORMS and _states_a_time(tok, head):
+        return True
     if head.lower_ not in _BE_FORMS and _lemma(head) not in _DUMMY_IT_HEADS:
         return False
     return any(
@@ -3007,6 +4120,7 @@ def _pronoun_sites_v3(doc: TextDoc) -> tuple[list[Span], int]:
     flagged: list[Span] = []
     total = 0
     previous: list = []
+    names = _names_in(parsed)
     for _i, _span, toks in parsed or []:
         for k, tok in enumerate(toks):
             kind = _PRONOUN_AGREEMENT.get(tok.lower_)
@@ -3020,7 +4134,7 @@ def _pronoun_sites_v3(doc: TextDoc) -> tuple[list[Span], int]:
             nouns = set()
             for cand in previous + toks[:k]:
                 nk = _noun_kind(cand)
-                if nk is not None and _agrees(cand, nk[0], nk[1], kind):
+                if nk is not None and _agrees(cand, nk[0], nk[1], kind, names):
                     nouns.add(nk[1])
             if len(nouns) >= _MIN_AMBIGUOUS_NOUNS:
                 flagged.append((tok.idx, tok.idx + len(tok.text)))
@@ -3905,6 +5019,155 @@ _MASS_NOUNS = frozenset(
     interest benefit advantage influence character spirit
     """.split()
 )
+# Nouns of dual class (Quirk et al. 1985 §5.4): count in "a beauty", "two
+# pains", mass in "beauty", "in pain". Bare, they are correct English, so they
+# are no evidence of a missing article. Drawn up by class of meaning and
+# checked on the dev papers (mostly published prose, where next to no article
+# is really missing): most stand bare there more often than with "a".
+_DUAL_NOUNS = frozenset(
+    """
+    thought belief doubt care trust taste want need will desire delight pride envy
+    jealousy anger rage hatred hate contempt disdain disgust horror terror dread panic
+    despair grief sorrow distress anguish agony remorse regret guilt relief comfort
+    solace sympathy empathy enthusiasm zeal awe wonder surprise suspense melancholy
+    laughter applause gossip talk speech discourse dialogue debate dispute rhetoric
+    praise blame reproach ridicule sarcasm irony satire humor humour wit nonsense
+    spite malice revenge vengeance greed lust folly mischief hypocrisy honesty modesty
+    courtesy etiquette decorum grandeur majesty esteem fame success failure triumph
+    defeat conquest victory luck fortune fate destiny chaos havoc order disorder
+    harmony discord strife conflict combat battle warfare rebellion revolt anarchy
+    tyranny monarchy dominion control command discipline restraint coercion
+    crime theft murder treason fraud abuse assault rape misconduct punishment
+    suicide death pain hunger thirst fatigue sleep rest repose stress trauma
+    illness disease cancer diabetes flu fever asthma obesity puberty exercise
+    health fitness diet medicine healthcare survival decay ruin waste loss gain
+    profit debt credit cash rent pay income cost expense value merit worth
+    capital stock supply demand trade business travel transport transit
+    technology software hardware internet television radio electricity
+    energy power force speed motion heat cold warmth weight height depth size
+    matter material content evidence proof error fault emphasis detail
+    analysis comparison contact feedback input output research insight intellect
+    logic genius talent skill expertise effort initiative potential instinct
+    intuition memory habit custom fashion style status rank prestige
+    reform change progress growth harvest use reuse aid relief support shelter
+    refuge protection consent assent dissent approval intent haste
+    ease leisure recreation play sport competition teamwork cooperation
+    evil good wrong harm danger peril risk trouble compromise
+    bias prejudice gender sex identity self dogma orthodoxy
+    metaphysics psychology sociology biology chemistry physics math mathematics
+    algebra geometry geography geology astronomy anthropology economics grammar
+    vocabulary spelling prose verse poetry drama comedy fiction nonfiction
+    biography mythology lore theater theatre dance ballet jazz
+    tennis soccer football baseball basketball volleyball hockey golf chess
+    favor favour color colour defense defence sovereignty communion testimony origin
+    descent suspicion flight escape print base seed controversy toil delay neglect discontent
+    distrust welfare childcare calculus therapy philanthropy surrender disbelief unbelief
+    intercourse scrutiny blasphemy sale excess vigor vigour fervor fervour dishonesty
+    certainty loyalty poverty liberty beauty duty novelty cruelty royalty magic music
+    homelessness parking housing lighting clothing
+    recess practice detention kindergarten preschool
+    """.split()
+    # stuff: food, drink, substances, materials, crops, weather, light
+    + """
+    meat beef pork chicken turkey bacon ham fish rice pasta cheese butter milk
+    cream yogurt sugar salt pepper honey syrup candy chocolate cake pie pizza toast
+    cereal soup stew salad sauce ketchup mustard mayonnaise garlic lettuce spinach
+    chalk calico linen luncheon poison glucose insulin caffeine nicotine
+    broccoli cabbage celery corn wheat barley grain flour fruit fat protein fiber
+    fibre calcium iron coffee tea juice soda beer wine liquor alcohol whiskey rum
+    champagne tobacco opium oil gas gasoline petrol fuel coal steel tin copper brass
+    metal plastic rubber leather cotton wool silk linen velvet cloth canvas clay
+    marble chalk paint ink glue wax soap shampoo powder mud dirt soil trash garbage
+    litter rubbish debris straw hay hair skin sweat bone flesh plaster cement
+    concrete lumber timber cardboard rope tape wire
+    sunshine sunlight daylight moonlight twilight shade steam smoke fog mist hail
+    lightning thunder pollution oxygen carbon nitrogen hydrogen helium
+    laundry luggage baggage mail email jewelry clothing footwear money
+    """.split()
+)
+# Pronouns and quantity words the tagger may read as nouns ("nobody could
+# finish", "half asleep"), archaic pronouns and verb forms, and family words
+# used as a name ("Mom packed", "Grandpa looked"; Quirk et al. 1985 §5.60 ff.).
+_NEVER_ARTICLE = frozenset(
+    """
+    none nobody somebody everybody anybody someone everyone anyone nothing something
+    everything anything one mine thine theirs ours yours hers half plenty aught naught
+    nought thou thee ye hast hath shalt wilt canst didst dost mayest whither thither
+    hither yonder today tomorrow yesterday tonight noon midnight
+    mom mum mommy mummy mama momma ma dad daddy papa pa grandma granny nana grandpa
+    gramps granddad auntie sir madam folk
+    """.split()
+)
+_SEASONS = frozenset("spring summer autumn fall winter dawn dusk nightfall sunset sunrise".split())
+# "by next fall", "last year"; an ordinal used as a label ("first period",
+# "second grade", "third base").
+_LABEL_WORDS = frozenset(
+    "next last first second third fourth fifth sixth seventh eighth ninth tenth".split()
+)
+# Verb + bare noun and preposition + bare noun set phrases (Quirk et al. 1985
+# §5.44-5.51 on the zero article in idioms, §9.10-9.13 on complex
+# prepositions, §16.58 on verbal idioms).
+_VERB_IDIOMS = {
+    noun: frozenset(verbs.split())
+    for noun, verbs in {
+        "sense": "make", "way": "make give", "hold": "take get catch lay keep grab",
+        "face": "lose save", "shape": "take", "note": "take make", "account": "take",
+        "part": "take", "sight": "lose catch", "track": "keep lose", "root": "take",
+        "fire": "catch open", "foot": "set", "heed": "take pay give", "notice": "take give",
+        "stock": "take", "aim": "take", "charge": "take", "cover": "take", "course": "take",
+        "issue": "take", "offense": "take", "offence": "take", "office": "take",
+        "turn": "take", "flight": "take", "effect": "take", "action": "take",
+        "breath": "catch", "hand": "lend shake", "voice": "give", "birth": "give",
+        "rise": "give", "chase": "give", "company": "keep", "score": "keep", "guard": "stand",
+        "pace": "keep", "watch": "keep", "word": "send keep get", "war": "wage make declare",
+        "cause": "show", "sail": "set", "attention": "pay", "tribute": "pay", "ground": "gain lose",
+        "touch": "lose keep", "hope": "lose", "head": "make", "love": "make", "peace": "make",
+        "contact": "make", "eye": "make", "front": "make",
+    }.items()
+}  # fmt: skip
+_VERB_FORMS = {
+    "made": "make", "took": "take", "taken": "take", "lost": "lose", "gave": "give",
+    "given": "give", "kept": "keep", "got": "get", "caught": "catch", "laid": "lay",
+    "paid": "pay", "sent": "send", "stood": "stand", "shook": "shake", "shaken": "shake",
+    "shown": "show", "lent": "lend", "set": "set", "setting": "set", "getting": "get",
+}  # fmt: skip
+_PHRASE_WORDS = frozenset(
+    tuple(phrase.split())
+    for phrase in """
+    in front, on top, in search, on behalf, for sake, in sight, out sight, at sight, on sight,
+    in step, on foot, in full, in vain, in line, on line, in hand, by hand, in place, out place,
+    on record, on file, on earth, on fire, under fire, on guard, off guard, on duty, off duty,
+    on call, on watch, on trial, on display, on show, on sale, for sale, on loan, on hold,
+    on track, off track, on course, off course, on edge, on end, at end, by accident, by mistake,
+    by chance, by nature, by law, by birth, by mouth, by sight, by degree, by definition,
+    by return, by land, by sea, by air, by plane, by boat, by ship, by bike, by bicycle, by taxi,
+    by subway, by truck, by horse, by phone, by telephone, by letter, by mail, by email,
+    in reply, in answer, in return, in exchange, in support, in favor, in favour, in defense,
+    in defence, in honor, in honour, in spite, in lieu, in view, in need, in want, in case,
+    in company, in touch, in tune, in style, in season, out season, in session, in office,
+    in uniform, in costume, in disguise, in bulk, in detail, in depth, in length, in width,
+    in height, in weight, in size, in shape, out shape, in color, in colour, in number,
+    in origin, in nature, in kind, in form, in name, in word, in deed, in body, in soul,
+    in theory, in print, in public, in private, in secret, in practice, in principle, in reality,
+    in truth, in point, in sum, in turn, in time, in advance, in crisis, in flight, in motion,
+    in conflict, in contact, in control, in debt, in danger, in doubt, in love, in pain,
+    in tow, in jail, in jeopardy, in vogue, in fashion, in captivity, in exile, in cash,
+    at risk, at stake, at issue, at fault, at ease, at rest, at play, at table, at bay, at hand,
+    at bottom, at present, at random, at length, at times, at university, to university,
+    from memory, from scratch, from birth, from childhood, for example, for instance, for fun,
+    for lack, for want, for fear, for money, for lunch, for dinner, for breakfast, for supper,
+    of age, of course, under way, under oath, under water, under stress, under attack,
+    under review, without question, without doubt, without fail, without end, without delay,
+    without warning, with regard, with respect, with reference, over time, over night,
+    per cent, per day, per week, per month, per year, per hour, per person, per student,
+    per annum, per capita, per mile, per gallon, per minute, per second, on average, on average,
+    on horseback, on paper, on camera, on television, on stage, on campus, on site, on deck,
+    on tour, on vacation, on holiday, on leave, on strike, on parole, on probation, on bail,
+    out date, to date, up date, out breath, out reach, out control, out hand, out order,
+    out print, out stock, in effect, in conjunction, in keeping, in accord, in lack, in light
+    """.split(",")
+)
+_DEGREE_WORDS = frozenset({"more", "most", "less", "much", "enough", "little", "some", "any"})
 _BARE_PHRASES = frozenset(
     tuple(phrase.split())
     for phrase in """
@@ -3934,6 +5197,45 @@ def _has_determiner(tok) -> bool:
     return any(c.dep_ in _ARTICLE_DEPS or c.tag_ in _ARTICLE_TAGS for c in tok.children)
 
 
+def _set_phrase(t) -> bool:
+    """A fixed phrase: "make sense", "take part", "on top (of)", "out of date"."""
+    low, head = t.lower_, t.head
+    if t.dep_ in ("dobj", "obj") and low in _VERB_IDIOMS:
+        v = head.lower_
+        stems = {v, _VERB_FORMS.get(v, v), v.removesuffix("s"), v.removesuffix("es")}
+        stems |= {v.removesuffix("ing"), v.removesuffix("ing") + "e", v.removesuffix("ed")}
+        return bool(stems & _VERB_IDIOMS[low])
+    if t.dep_ != "pobj" or head.i != t.i - 1:
+        return False
+    if head.lower_ == "of" and head.i > 0 and t.doc[head.i - 1].lower_ == "out":
+        return ("out", low) in _PHRASE_WORDS
+    return (head.lower_, low) in _PHRASE_WORDS
+
+
+def _needs_no_article(t) -> bool:
+    """Singular nouns that English leaves bare whatever the noun (Quirk et al.
+    1985 §5.39-5.52 on the zero article)."""
+    doc = t.doc
+    if t.pos_ not in ("NOUN", "PROPN") or t.lower_ in _NEVER_ARTICLE | _SEASONS:
+        return True
+    nxt = doc[t.i + 1] if t.i + 1 < len(doc) else None
+    if nxt is not None and (nxt.tag_ == "CD" or nxt.like_num):
+        return True  # "page 4", "chapter two", "grade five": a label
+    for c in t.children:
+        if c.i < t.i and c.lower_ in _LABEL_WORDS | _DEGREE_WORDS:
+            return True  # "by next fall", "last year", "more space"
+    if _set_phrase(t):
+        return True
+    # "day by day", "from house to house", "pencil and paper", "husband and
+    # wife": two bare nouns in a pair take no article.
+    if t.dep_ == "conj" and t.head.tag_ == "NN" and not _has_determiner(t):
+        return not _has_determiner(t.head)
+    return any(
+        c.dep_ == "conj" and c.tag_ == "NN" and not _has_determiner(c) and not _has_determiner(t)
+        for c in t.children
+    )
+
+
 def article_noun_sites(doc: TextDoc) -> tuple[list[Span], int]:
     """fs3: (spans in ``doc.clean`` of bare singular count nouns, how many
     singular count nouns could have carried an article)."""
@@ -3946,7 +5248,9 @@ def article_noun_sites(doc: TextDoc) -> tuple[list[Span], int]:
         if t.tag_ != "NN" or not t.is_alpha or t.dep_ in ("compound", "npadvmod", "nmod", "ROOT"):
             continue  # (a noun as the root is a heading or a misparsed verb)
         low = t.lower_
-        if low in _MASS_NOUNS or low.endswith(_ABSTRACT_SUFFIXES):
+        if low in _MASS_NOUNS or low in _DUAL_NOUNS or low.endswith(_ABSTRACT_SUFFIXES):
+            continue
+        if _needs_no_article(t):
             continue
         if t.i > 0 and t.text[:1].isupper() and not t.is_sent_start:
             continue  # a capitalised name the tagger read as a noun

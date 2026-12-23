@@ -1142,6 +1142,25 @@ def opener_opportunities(doc: TextDoc) -> int:
     return 0 if doc.spacy_doc is None else len(_opener_kinds(doc))
 
 
+def _opens_time_phrase(t) -> bool:
+    """``t`` starts a noun phrase used as an adverb: "Last May ...", "This
+    morning ...", "One day ..." work as "Yesterday ..." does (Quirk et al.
+    1985, 8.52)."""
+    while t.dep_ in {"det", "amod", "nummod", "compound", "predet"} and t.head.i > t.i:
+        t = t.head
+    return t.dep_ == "npadvmod"
+
+
+def _negative_command(t) -> bool:
+    """ "Don't pave it!", "Do not run.": "do" opening a base verb with no subject."""
+    return (
+        t.lower_ == "do"
+        and t.dep_ == "aux"
+        and t.head.tag_ == "VB"
+        and not any(c.dep_ in {"nsubj", "nsubjpass"} for c in t.head.children)
+    )
+
+
 def opener_kind(sent) -> str | None:
     """The kind of opening of one sentence span (``OPENER_KINDS``)."""
     toks = [t for t in sent if not (t.is_punct or t.is_space)]
@@ -1166,6 +1185,8 @@ def opener_kind(sent) -> str | None:
         return "there_it"
     if t.pos_ == "ADP" or (t.tag_ == "IN" and t.dep_ == "prep"):
         return "prepositional"
+    if t.dep_ == "prep":
+        return "prepositional"  # "According to Lee ...", "Regarding cost ..."
     if t.tag_ in {"VBG", "VBN"} or (t.tag_ == "TO" and len(toks) > 1 and toks[1].tag_ == "VB"):
         return "verbal"
     if (
@@ -1175,14 +1196,14 @@ def opener_kind(sent) -> str | None:
         and any(x.text == "," for x in toks[1:4])
     ):
         return "verbal"  # "Excited, we cheered."
-    if t.pos_ == "ADV" or t.dep_ in {"npadvmod", "advmod"}:
+    if t.pos_ == "ADV" or t.dep_ in {"npadvmod", "advmod"} or _opens_time_phrase(t):
         return "adverb"
-    if t.tag_ == "VB" and t.dep_ == "ROOT":
+    if (t.tag_ == "VB" and t.dep_ == "ROOT") or _negative_command(t):
         return "verb"
     if t.pos_ == "PRON" and t.tag_ != "PRP$":
         return "pronoun"
-    if t.pos_ == "PROPN":
-        return "name"
+    if t.pos_ == "PROPN" and not (t.dep_ == "compound" and t.head.pos_ == "NOUN"):
+        return "name"  # not "School gardens ...", which opens on a common noun
     return "article_noun"
 
 

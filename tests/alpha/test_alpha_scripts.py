@@ -546,7 +546,9 @@ def test_local_runbook_rehearsal_twenty_concurrent_students_full_delete(live_app
         students.append({"id": row["student_id"], "token": redeemed["token"], "email": row["email"]})
         for index in range(3):
             baseline = _assert_ok(live_client.post(f"/students/{row['student_id']}/baseline", json={
-                "text": _text(f"volunteer{row['student_id'][-2:]} baseline{index}"),
+                # The roster number, not the random id: 1 id in 256 gave two
+                # papers alike enough to be held as near copies.
+                "text": _text(f"volunteer{row['email'][5:7]} baseline{index}"),
                 "provenance": "verified", "assignment": f"prior {index + 1}",
             }, headers=_auth(teacher_token)))
             assert baseline["authenticated_count"] >= index + 1
@@ -560,7 +562,7 @@ def test_local_runbook_rehearsal_twenty_concurrent_students_full_delete(live_app
         with TestClient(live_app) as client:
             response = client.post("/bluebook/submissions", json={
                 "exam_id": exam["id"], "student_id": student["id"], "word_count": 110,
-                "text": _text(f"{label} paper from {student['id'][-2:]}"),
+                "text": _text(f"{label} paper from {student['email'][5:7]}"),
             }, headers=_auth(student["token"]))
         return student, exam, response
 

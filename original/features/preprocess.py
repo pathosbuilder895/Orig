@@ -351,6 +351,8 @@ class CitationData:
     # Double-quoted quotations the student wrote, counted before any is
     # removed (``quotation_spans``). None: not counted, not FEATURE_SET=3.
     quotation_count: int | None = None
+    # Where a citation in brackets ("(Rivera, 2019)") was taken out of the prose.
+    citation_cuts: tuple[int, ...] = ()
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -564,10 +566,11 @@ def prose_edits_v3(
     names: frozenset[str] = frozenset(),
     frames: list[int] | None = None,
     cuts: list[int] | None = None,
+    cites: list[int] | None = None,
 ):
     """Yield successive edit batches shared by extraction and located evidence.
 
-    ``names``: the paper's ``cited_names``. ``frames`` and ``cuts`` receive
+    ``names``: the paper's ``cited_names``. ``frames``, ``cuts`` and ``cites`` receive
     the offsets described on ``CitationData``, in the text a batch edits.
     Offsets in each batch refer to the result of the preceding one. Keep
     citations in CitationData, which is built before these edits.
@@ -603,6 +606,9 @@ def prose_edits_v3(
             (a, b, _separated(body, a, b, "")) for a, b in (m.span() for m in pat.finditer(body))
         ]
         if ops:
+            if cites is not None and pat is not skippers[2]:
+                cites += [a for a, _, _ in ops]
+                cites.sort()
             yield ops
             body = _reflow.apply_ops(body, ops)
 
@@ -667,14 +673,17 @@ def _clean_prose(
         prose = body
         frames: list[int] = []
         cuts: list[int] = []
+        cites: list[int] = []
 
         def track(edits) -> None:
             if frames:
                 frames[:] = _shift_frames(frames, edits)
             if cuts:
                 cuts[:] = _shift_cuts(cuts, edits)
+            if cites:
+                cites[:] = _shift_cuts(cites, edits)
 
-        for edits in prose_edits_v3(body, names or frozenset(), frames, cuts):
+        for edits in prose_edits_v3(body, names or frozenset(), frames, cuts, cites):
             track(edits)
             prose = _reflow.apply_ops(prose, edits)
         # Track only these places through the same whitespace edits as the
@@ -682,7 +691,7 @@ def _clean_prose(
         for pattern, repl in ((r" {2,}", " "), (r"\s+(?=[.,;:!?])", "")):
             track([(m.start(), m.end(), repl) for m in re.finditer(pattern, prose)])
             prose = re.sub(pattern, repl, prose)
-        if (frames or cuts) and citation_data is not None:
+        if (frames or cuts or cites) and citation_data is not None:
             lead = len(prose) - len(prose.lstrip())
             track(
                 [(m.start(), m.end(), " ") for m in re.finditer(r"\s+", prose) if m.start() >= lead]
@@ -690,6 +699,9 @@ def _clean_prose(
             citation_data.quoted_frames = tuple(p - lead for p in frames)
             citation_data.quote_cuts = tuple(
                 min(max(0, p - lead), len(prose.strip())) for p in cuts
+            )
+            citation_data.citation_cuts = tuple(
+                min(max(0, p - lead), len(prose.strip())) for p in cites
             )
         return prose.strip()
 

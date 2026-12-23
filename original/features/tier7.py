@@ -102,7 +102,17 @@ V3_EXTRA_STOP = frozenset(
 )
 
 
+#: The short half of a contraction ("it's", "we'll", "they've").
+_V3_CLITIC = re.compile(r"(?:n't|'(?:s|re|ve|ll|d|m))$")
+_V3_NEGATED = {"won't": "will", "can't": "can", "shan't": "shall", "ain't": "am"}
+
+
 def _v3_content(word: str, min_len: int) -> bool:
+    if "'" in word:
+        # "didn't" and "it's" are "did" and "it" with a tail, not topic words.
+        base = _V3_NEGATED.get(word) or _V3_CLITIC.sub("", word)
+        if base in FUNCTION_WORDS or base in V3_EXTRA_STOP or word.endswith("n't"):
+            return False
     return len(word) >= min_len and word not in FUNCTION_WORDS and word not in V3_EXTRA_STOP
 
 
@@ -318,10 +328,16 @@ def _repetition_cv(words: list[str], lemmas: dict[str, str]) -> float | None:
     return sd / mean
 
 
-def _repetition_windows(doc: TextDoc):
-    for run in doc.clean.split(_text_rules.GAP):
-        words = [_text_rules.straight(t).lower() for t in _tokenize(run) if _text_rules.is_word(t)]
-        yield from _v3_windows(words)
+def _repetition_windows(doc: TextDoc) -> list[list[str]]:
+    """Pieces of the writer's own words. A removed quotation does not end a
+    piece: its words are left out and the writer's words run on, so distances
+    are counted in the words the writer wrote. (Ending the piece there threw
+    away every stretch of 100 words or fewer between two quotations, and all
+    of a paper that quotes often.)"""
+    text = doc.clean.replace(_text_rules.GAP, " ")
+    return _v3_windows(
+        [_text_rules.straight(t).lower() for t in _tokenize(text) if _text_rules.is_word(t)]
+    )
 
 
 def _repetition_spacing_v3(doc: TextDoc) -> float:

@@ -44,7 +44,10 @@ import re
 #: also has roman-numeral items (the two patterns never matched the same line).
 #: 4 invalidates older FS3 vectors after changing exclusions, event roles
 #: and availability. Earlier feature sets keep their original measurements.
-RULES_VERSION = 4
+#: 5 since the answer-key repairs of 2026-12-23 (validation/answer_key):
+#: every passive verb, contractions of I and we, citations in brackets,
+#: comma splices, lists, commands after an opener, and the rest of that round.
+RULES_VERSION = 5
 
 # Internal non-word separator. Do not manufacture a word, a grammatical
 # relation or punctuation across a removed passage. Never stored as user text.
@@ -205,7 +208,8 @@ ABBREVIATIONS = (
 _ABBREV = re.compile(r"\b(" + "|".join(ABBREVIATIONS) + r")\.", re.IGNORECASE)
 #: Dotted short forms: e.g., i.e., a.m., p.m., U.S., N.T.
 _DOTTED = re.compile(r"\b(?:[A-Za-z]\.){2,}")
-_INITIAL = re.compile(r"\b([A-Z])\.")
+#: Not a temperature: "10 °C." can end a sentence.
+_INITIAL = re.compile(r"(?<!\u00b0)(?<!\u00b0 )\b([A-Z])\.")
 _DOT = "\x00"
 
 #: A sentence ends at . ! or ?, optionally followed by closing quotes or

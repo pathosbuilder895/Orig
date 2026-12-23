@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Habit answer key</title>
+<meta name="claude:search" content="Four short example school papers checked by hand against up to 90 writing habits. Pick a habit to see, highlighted in the papers, what the program found, missed and wrongly caught, with today's counting or the repaired counting. A table lists every result. An answer key or test sheet for a writing checker.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Literata:opsz,wght@7..72,400;7..72,700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#16181b);--ink:light-dark(#17191c,#f1efe8);--soft:light-dark(#5a5f66,#b3b6ba);--line:light-dark(#d5d8db,#3b3f45);--band:light-dark(#ffe04a,#4a3f00);--hit:light-dark(#ffe04a,#6b5b00);--pen:light-dark(#c4161c,#ff8a86);--blue:light-dark(#0b57c2,#8dbcff);--panel:light-dark(#f4f4f1,#202327)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Atkinson Hyperlegible",Verdana,sans-serif;overflow-x:clip}
+header h3{margin:16px 0 0}header,main,footer{padding:clamp(22px,3.5vw,44px) max(16px,calc((100vw - 1180px)/2))}
+header{background:var(--band)}
+h1{font-size:clamp(30px,4.6vw,46px);line-height:1.08;margin:0 0 12px;max-width:21ch}
+h2{font-size:26px;line-height:1.2;margin:0 0 8px}h3{font-size:18px;margin:22px 0 4px}
+p{margin:0 0 10px;max-width:68ch}
+.bar{display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px;align-items:center;margin-top:10px;font-weight:700}
+.bar div{display:flex;gap:3px}.bar i{font-style:normal;padding:8px 6px;min-height:42px;white-space:nowrap;overflow:hidden}
+.right{background:var(--ink);color:var(--bg)}.wrong{background:var(--pen);color:var(--bg)}.other{background:var(--bg);color:var(--ink)}
+.pick{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:16px 0}
+label{flex:1 1 280px;font-weight:700}
+select,button{font:inherit;min-height:46px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:6px;padding:8px 14px}
+select{display:block;width:100%;margin-top:4px}button{cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.pair{display:flex}.pair button:first-child{border-radius:6px 0 0 6px}.pair button+button{border-radius:0 6px 6px 0;border-left:0}
+#say{background:var(--panel);border-radius:8px;padding:14px 18px;margin-bottom:18px}#say p:last-child{margin:0}#say strong{font-size:19px}
+.key{display:flex;flex-wrap:wrap;gap:6px 20px;margin:0 0 14px;padding:0;list-style:none}
+mark{color:inherit;background:none;border-radius:3px;padding:1px 2px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.found{background:var(--hit)}.missed{outline:2px solid var(--pen);outline-offset:0}
+.false{color:var(--blue);text-decoration:line-through 2px}.maybe{border-bottom:2px dotted var(--soft)}
+.papers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:24px}
+article{border:1px solid var(--line);border-radius:4px;padding:20px 22px;font:17px/1.75 Literata,Georgia,serif}
+article h3{font:700 21px/1.25 Literata,Georgia,serif;margin:2px 0 10px}article small{font:14px "Atkinson Hyperlegible",Verdana,sans-serif;color:var(--soft)}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:4px 10px 4px 0;border-bottom:1px solid var(--line);vertical-align:middle}
+td button{border:0;background:none;padding:6px 0;min-height:44px;text-align:left;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--soft)}
+td:nth-child(n+2){width:25%}.bad{color:var(--pen);font-weight:700}.na{color:var(--soft)}
+footer{background:var(--panel)}
+@media(max-width:600px){.bar i{white-space:normal;font-size:14px}.bar{grid-template-columns:1fr;gap:2px}td{font-size:14px}td button{font-size:15px}}
+</style></head><body>
+<header>
+<h1 id="title"></h1>
+<p>We wrote short papers, marked by hand what each habit should catch, and then ran the program on them.</p>
+<div id="bars"></div>
+<p style="margin-top:12px">A number with no word beside it counts habits not scored: there was no fair answer, or too little to measure.</p>
+</header>
+<main>
+<h2>The fair test: papers it had never seen</h2>
+<p>The repaired version was fixed using the papers further down, so it should do well there. These twelve other papers were each scored once before anyone looked at them.</p>
+<table style="margin-bottom:8px"><thead><tr><th>Out of 1,516 places a reader marked</th><th>Today</th><th>Repaired</th></tr></thead><tbody>
+<tr><td>Found</td><td>1,175</td><td>1,410</td></tr>
+<tr><td>Missed</td><td>341</td><td>106</td></tr>
+<tr><td>Marked, but wrong</td><td>315</td><td>34</td></tr></tbody></table>
+<p style="margin-bottom:40px">In the third and last set, the repaired version still missed about 6 places in 100.</p>
+<h2>See it in the papers</h2>
+<div class="pick">
+<label for="set">Papers<select id="set"><option value="garden">Two school garden papers, all 90 habits</option><option value="school">Grade 5 story and grade 10 essay, 36 habits</option></select></label>
+<label for="habit">Habit<select id="habit"></select></label>
+<div class="pair" role="group" aria-label="Which counting"><button id="today">Today</button><button id="repaired">Repaired</button></div>
+<div class="pair"><button id="back">Previous</button><button id="next">Next</button></div>
+</div>
+<div id="say" aria-live="polite"></div>
+<ul class="key" id="legend"><li><mark class="found">Found</mark> correctly</li><li><mark class="missed">Missed</mark> by the program</li><li><mark class="false">Wrongly caught</mark></li><li><mark class="maybe">Could go either way</mark>, not scored</li></ul>
+<div class="papers"><article id="a"></article><article id="b"></article></div>
+<h2 style="margin-top:44px" id="count"></h2>
+<p>Choose a habit to see it in the papers above.</p>
+<div id="all"></div>
+</main>
+<footer>
+<h2>What this can and cannot tell you</h2>
+<p>A wrong mark here is a real fault you can point at. A right mark only means the habit worked on these papers, not on all student writing.</p>
+<p>The grade 5 and grade 10 papers cover only the 36 habits that can be pointed to in the text. Their answer key was written for the repaired counting and never changed. Where the key turned out to be wrong or arguable, the spot is dotted and a note says why.</p>
+<p>The checks are not equally strong. Marked places are the strongest. "Which paper should be higher" is the weakest, because a coin toss would pass half of them.</p>
+<p>Another Claude wrote the twelve unseen papers and marked them before the program ran. They are made-up school papers, not real student writing.</p>
+<p>The garden answer key was written before the program was run. After seeing the first results we loosened it in a few places where the first answer was too strict, and those changes are listed in the project notes. A second marker, another Claude that saw neither the key nor the results, agreed on nearly every place.</p>
+<p>"Repaired" counting is built but switched off. "Set aside" means the repaired counting found too little in the paper to judge the habit, so it left it out.</p>
+</footer>
+<script>
+{
+const ALL=/*DATA*/null;
+let set='garden',D=ALL.garden;
+const titles={garden:null,school:['Camping story, grade 5','Later start times, grade 10']};
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const word={right:'Right',wrong:'Wrong','sat out':'Set aside','not judged':'No fair answer'};
+const kinds={places:'Marked places in the papers',number:'Numbers worked out by hand',higher:'Which paper should be higher','no answer':'No right answer to check against'};
+const tally=rows=>{const t={right:0,wrong:0};rows.forEach(r=>t[r.verdict]=(t[r.verdict]||0)+1);return t};
+const G=ALL.garden,T=tally(G.today),R=tally(G.repaired);
+$('title').textContent=`Today the program gets ${T.right} of 90 habits right. The repaired version gets ${R.right}.`;
+$('bars').innerHTML=[['School garden papers, 90 habits','garden'],['Grade 5 and grade 10 papers, 36 habits','school']].map(([h,k])=>`<h3>${h}</h3>`+[['Today','today'],['Repaired','repaired']].map(([n,m])=>{const rows=ALL[k][m],t=tally(rows),o=rows.length-t.right-t.wrong;return `<div class="bar"><span>${n}</span><div>${[['right',t.right,'right'],['wrong',t.wrong,'wrong'],['other',o,'not scored']].map(([c,v,w])=>v?`<i class="${c}" style="flex:${v} 1 0">${c==='other'?v:v+' '+w}</i>`:'').join('')}</div></div>`}).join('')).join('');
+let mode='today',at=0,order=[];
+const num=x=>Array.isArray(x)?`${num(x[0])} to ${num(x[1])}`:x==null?'not checked':String(+x.toFixed(2));
+function paper(p,row){
+  const text=D.papers[p],q=row.papers[p]||{},c=Array(text.length).fill('');
+  for(const [k,n] of [['arguable','maybe'],['found','found'],['missed','missed'],['wrong','false'],['expected','missed']])for(const x of q[k]||[])for(let i=x.at[0];i<x.at[1];i++)c[i]=n;
+  const starts=new Set(['arguable','found','missed','wrong','expected'].flatMap(k=>(q[k]||[]).map(x=>x.at[0])));
+  const run=(a,b)=>{let h='';while(a<b){let e=a+1;while(e<b&&c[e]===c[a]&&!starts.has(e))e++;const s=esc(text.slice(a,e));h+=c[a]?`<mark class="${c[a]}">${s}</mark>`:s;a=e}return h};
+  const name=titles[set];let pos=0;$(p).innerHTML=`<small>Paper ${p.toUpperCase()}</small>`+(name?`<h3>${name[p==='a'?0:1]}</h3>`:'')+text.trimEnd().split('\n\n').map((s,i)=>{const a=pos,b=pos+s.length;pos=b+2;return i||name?`<p>${run(a,b)}</p>`:`<h3>${run(a,b)}</h3>`}).join('');
+}
+function show(){
+  const r=D[mode][at],n=(k,l)=>['a','b'].reduce((s,p)=>s+((r.papers[p]||{})[k]||[]).length,0);
+  let t='';
+  if(r.kind==='places'){const f=n('found'),m=n('missed')+n('expected'),w=n('wrong');t=r.verdict==='not judged'?'':f+m+w?`<p>It found ${f} of ${f+m} places and wrongly caught ${w}.</p>`:'<p>There is nothing to find in either paper, and it caught nothing.</p>';t+=(r.notes||[]).map(x=>`<p>${esc(x)}</p>`).join('')}
+  else{
+    const got=['a','b'].map(p=>`${num(r.engine[p])} for Paper ${p.toUpperCase()}${r.set_aside.includes(p)?' (set aside)':''}`).join(' and ');
+    if(r.kind==='number')t=`<p>By hand: ${num(r.want.a)} for Paper A and ${num(r.want.b)} for Paper B. The program: ${got}.</p>`;
+    else t=(r.want?`<p>Paper ${r.want.toUpperCase()} should be higher.</p>`:'')+`<p>The program: ${got}.</p>`;
+    t+=`<p>${esc(r.why)}</p>`;
+  }
+  $('say').innerHTML=`<p><strong>${esc(r.name)}: <span class="${r.verdict==='wrong'?'bad':''}">${word[r.verdict].toLowerCase()}</span></strong></p>${t}`;
+  $('legend').hidden=r.kind!=='places';$('legend').style.display=r.kind==='places'?'':'none';
+  $('habit').value=at;for(const m of['today','repaired'])$(m).setAttribute('aria-pressed',m===mode);
+  paper('a',r);paper('b',r);
+}
+const have=()=>Object.entries(kinds).filter(([k])=>D.today.some(r=>r.kind===k));
+function pick(k){
+set=k;D=ALL[k];$('set').value=k;$('count').textContent=`All ${D.today.length} habits`;
+$('habit').innerHTML=have().map(([k,n])=>`<optgroup label="${n}">${D.today.map((r,i)=>r.kind===k?`<option value="${i}">${esc(r.name)}</option>`:'').join('')}</optgroup>`).join('');
+order=[...$('habit').options].map(o=>+o.value);
+at=D.today.findIndex(r=>r.code===(k==='garden'?'contraction_rate':'first_person_ratio'));
+$('all').innerHTML=have().map(([k,n])=>`<h3>${n}</h3><table><thead><tr><th>Habit</th><th>Today</th><th>Repaired</th></tr></thead><tbody>${D.today.map((r,i)=>r.kind!==k?'':`<tr><td><button data-i="${i}">${esc(r.name)}</button></td>${[r,D.repaired[i]].map(x=>`<td class="${x.verdict==='wrong'?'bad':x.verdict==='right'?'':'na'}">${word[x.verdict]}</td>`).join('')}</tr>`).join('')}</tbody></table>`).join('');
+show();
+}
+$('set').addEventListener('change',e=>pick(e.target.value));
+$('all').addEventListener('click',e=>{const b=e.target.closest('button');if(b){at=+b.dataset.i;show();$('habit').scrollIntoView({block:'center'});$('habit').focus({preventScroll:true})}});
+$('habit').addEventListener('change',e=>{at=+e.target.value;show()});
+for(const m of['today','repaired'])$(m).addEventListener('click',()=>{mode=m;show()});
+const step=d=>{at=order[(order.indexOf(at)+d+order.length)%order.length];show()};
+$('back').addEventListener('click',()=>step(-1));$('next').addEventListener('click',()=>step(1));
+pick('garden');
+}
+</script></body></html>

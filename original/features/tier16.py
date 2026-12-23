@@ -365,11 +365,31 @@ def _may_attribute(sentence: str) -> bool:
     return bool(_REPORTING_FORMS.search(sentence) or _ATTRIBUTION_CUE.search(sentence))
 
 
+#: Nouns a writer uses for the paper in hand: always ("this essay argues"),
+#: or only when no source was just cited ("this study found" may point back).
+_OWN_PAPER = frozenset({"paper", "essay"})
+_OWN_OR_CITED = frozenset({"study", "research", "report", "article", "survey"})
+
+
+def _writers_own(noun, after_source: bool) -> bool:
+    """The noun is the writer's own paper, not a source: "this paper argues",
+    "my essay", "the present study" (Hyland 2005 self-mention). "This study"
+    right after a cited source is that source."""
+    low = noun.lower_
+    if low not in _OWN_PAPER | _OWN_OR_CITED:
+        return False
+    before = {c.lower_ for c in noun.children if c.i < noun.i}
+    if before & {"my", "our", "present"}:
+        return True
+    return "this" in before and (low in _OWN_PAPER or not after_source)
+
+
 def _narratives(
-    sentence: str, sources: set[str], parsed=None
+    sentence: str, sources: set[str], parsed=None, after_source: bool = False
 ) -> list[tuple[int, int, str | None, str | None]]:
     """Signal phrases in one sentence as (start, end, author, verb lemma).
-    ``parsed`` is the sentence's spaCy parse when the caller made it already."""
+    ``parsed`` is the sentence's spaCy parse when the caller made it already;
+    ``after_source`` says the sentence before cited a source."""
     if not _may_attribute(sentence):
         return []
     if parsed is None:
@@ -386,7 +406,7 @@ def _narratives(
             if name in _NOT_AUTHORS or (sources and name not in sources):
                 return False, None
             return True, name
-        if tok.lemma_.lower() in SOURCE_NOUNS:
+        if tok.lemma_.lower() in SOURCE_NOUNS and not _writers_own(tok, after_source):
             if tok.lemma_.lower() in {"bible", "scripture", "scriptures"}:
                 return True, "bible"
             # "Smith's study", "a study by Nolan"
@@ -591,7 +611,8 @@ def citations_v3(body: str, full_text: str | None = None) -> CitationsV3:
                 a < a0 + len(sent) and a0 < b for a, b in quote_spans
             )
             events: list[Citation] = []
-            narr = _narratives(sent, sources, parses.get(sent))
+            after_source = bool(res.citations) and res.citations[-1].sentence == sentence_no - 1
+            narr = _narratives(sent, sources, parses.get(sent), after_source)
             for a, b, author, verb in narr:
                 events.append(
                     Citation(

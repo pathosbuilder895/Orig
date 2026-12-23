@@ -219,8 +219,14 @@ def test_attribution_survives_without_quoted_words(mode):
         assert [view.doc.clean[p : p + 4] for p in view.doc.quoted_frames] == ["writ", "says"]
         code = "source_integration_style"
         reading = evidence.read_paper(text, code)
-        assert [text[p.start : p.end].split()[0] for p in reading.places] == ["Smith", "Johnson"]
-        assert reading.value == pytest.approx(2 / 3)
+        # "The rain fell (Jones, 2021)." names its source in brackets, so it counts
+        # too (owner decision 2026-12-22, counting rules 5).
+        assert [text[p.start : p.end].split()[0] for p in reading.places] == [
+            "The",
+            "Smith",
+            "Johnson",
+        ]
+        assert reading.value == pytest.approx(1.0)
         assert pipeline.extract_raw_features(text)[code] == reading.value
         # The identical cleaned sentence without the quote is a missing lead-in.
         assert evidence.read_paper("Smith writes.", code).value == 0
