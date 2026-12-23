@@ -30,7 +30,7 @@
   "abbreviation_tendency": {"expected": [], "arguable": []},
   "pronoun_ambiguity_rate": {"expected": [["It", 1, "line, bell, turn, week"], ["It", 2, "playground, summer"], ["it", 1, "line, slide, turn"], ["they", 3, "teachers, kids"]], "arguable": [["he", 1, "boy and Owen are two nouns for one person"], ["he", 2, "boy and Owen are two nouns for one person"], ["she", 1, "friend and Lily are two nouns for one person"]]},
   "comma_splice_rate": {"expected": [["We sit in our chairs from 8:15 to 11:40, that is more than three hours!", 1, "two full clauses, comma only"], ["Nobody would even notice, lunch is boring anyway.", 1, "two full clauses, comma only"], ["My friend Lily gets cold, she likes to read inside.", 1, "two full clauses, comma only"]], "arguable": []},
-  "polysyndeton_ratio": {"expected": [["tag and soccer and four square", 1, "and-chain"], ["happier and nicer and calmer", 1, "and-chain"], ["a book, a blanket, a hat", 1, "bare comma list"]], "arguable": []},
+  "polysyndeton_ratio": {"expected": [["tag and soccer and four square", 1, "and-chain"], ["happier and nicer and calmer", 1, "and-chain"]], "arguable": [["a book, a blanket, a hat", 1, "comma list, the other side of the ratio"]]},
   "latinate_ratio": {"expected": [], "arguable": [["probably", 1, "-able under -ly"], ["Finally", 1, "-al under -ly"]]},
   "nominalization_density": {"expected": [], "arguable": []}
 },
@@ -65,7 +65,7 @@
   "abbreviation_tendency": {"expected": [], "arguable": []},
   "pronoun_ambiguity_rate": {"expected": [["they", 1, "otters, animals"], ["They", 1, "otters, animals"], ["they", 2, "hunters, otters, animals"], ["they", 3, "otters, hunters"], ["they", 4, "otters, hunters"], ["They", 2, "otters, coasts"], ["their", 1, "otters, coasts"], ["their", 2, "otters, coasts"], ["they", 5, "whales, otters"], ["its", 1, "otter, quarter, fur, time"], ["it", 1, "otter, quarter, weight, day"], ["them", 1, "otters and the animals just listed"], ["their", 3, "thousands, otters"], ["them", 2, "otters, things"], ["their", 4, "fish, forests, places"], ["They", 3, "otters, problems"], ["their", 5, "spills, otters, problems"], ["them", 3, "sharks, spills"], ["they", 6, "otters, sharks"], ["them", 4, "otters, forests"]], "arguable": [["they", 8, "otters, and feet as a measure"]]},
   "comma_splice_rate": {"expected": [["Today the population is growing again, however, otters still face problems.", 1, "however cannot join two full clauses with commas"]], "arguable": []},
-  "polysyndeton_ratio": {"expected": [["eating and sleeping and even having their babies", 1, "and-chain"], ["crabs, clams, urchins, snails", 1, "bare comma list"]], "arguable": []},
+  "polysyndeton_ratio": {"expected": [["eating and sleeping and even having their babies", 1, "and-chain"]], "arguable": [["crabs, clams, urchins, snails", 1, "comma list, the other side of the ratio"]]},
   "latinate_ratio": {"expected": [["population", 1, "-tion"], ["conclusion", 1, "-ion"]], "arguable": [["animals", 1, "-al"], ["actually", 1, "-al under -ly"], ["important", 1, "-ant"], ["animals", 2, "-al"], ["probably", 1, "-able under -ly"], ["finally", 1, "-al under -ly"], ["animal", 1, "-al"], ["important", 2, "-ant"]]},
   "nominalization_density": {"expected": [["population", 1, "noun in -tion"]], "arguable": [["conclusion", 1, "from conclude, but -sion is not in the ending list"]]}
 },
@@ -100,7 +100,7 @@
   "abbreviation_tendency": {"expected": [], "arguable": []},
   "pronoun_ambiguity_rate": {"expected": [["it", 4, "engine, key"], ["it", 5, "gear, truck, engine"], ["it", 8, "barn, highway"]], "arguable": []},
   "comma_splice_rate": {"expected": [["A man who was mowing his lawn stopped to watch, I wanted to disappear.", 1, "two full clauses, comma only"], ["But somehow I didn't care as much, I had already driven two miles.", 1, "two full clauses, comma only"]], "arguable": [["I was thirteen, it was July, and my grandpa had decided that it was time.", 1, "series of three clauses ending in and; accepted by most teachers"]]},
-  "polysyndeton_ratio": {"expected": [["coffee and sawdust and old dog", 1, "and-chain"], ["let the clutch out slowly, and gave it a little gas, and felt the truck roll", 1, "and-chain of verbs"], ["past the church, past the feed store, past the field", 1, "bare comma list"], ["clutch, brake, neutral", 1, "bare comma list"]], "arguable": [["You are going to stall, and you might look stupid, and you have to start it again", 1, "and-chain of whole clauses rather than items"]]},
+  "polysyndeton_ratio": {"expected": [["coffee and sawdust and old dog", 1, "and-chain"], ["let the clutch out slowly, and gave it a little gas, and felt the truck roll", 1, "and-chain of verbs"]], "arguable": [["You are going to stall, and you might look stupid, and you have to start it again", 1, "and-chain of whole clauses rather than items"], ["past the church, past the feed store, past the field", 1, "comma list, the other side of the ratio"], ["clutch, brake, neutral", 1, "comma list, the other side of the ratio"]]},
   "latinate_ratio": {"expected": [["nervous", 1, "-ous"]], "arguable": [["neutral", 1, "-al"]]},
   "nominalization_density": {"expected": [], "arguable": []}
 },

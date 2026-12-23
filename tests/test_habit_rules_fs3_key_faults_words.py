@@ -249,6 +249,7 @@ def test_brackets_without_a_source_do_not():
 
 # ── Second set of unread papers, 2026-12-23 ──────────────────────────────────
 
+CHAIN = "polysyndeton_ratio"
 HEDGE, LINK, SHIFT = "hedging_density", "discourse_marker_density", "transition_density"
 COMMAND, THAT = "imperative_density", "that_which_ratio"
 
@@ -313,6 +314,18 @@ COMMAND, THAT = "imperative_density", "that_which_ratio"
             "hat.",
             "polysyndeton_ratio", "told stories", True,
         ),
+        ("They are red and black and a little rusty, but they fit.", CHAIN, "red and black", True),
+        ("Kids here like games or snacks or spooky places.", CHAIN, "games or snacks", True),
+        ("The gap between right and wrong and a reward is wide.", CHAIN, "right and wrong", False),
+        ("They had cars and trucks and the old man went home.", CHAIN, "cars and trucks", False),
+        # approved definitions of 2026-12-22
+        ("We went in. Later, we ate.", "temporal_ratio", "later", True),
+        ("We went in. Later that day we slept.", "temporal_ratio", "later", True),
+        ("He was sure. Later botanists agreed.", LINK, "later", False),
+        ("He came later, and we ate.", LINK, "later", False),
+        ("We went in. Plus, it was free.", "additive_ratio", "plus", True),
+        ("Plus signs are green. Six plus six is twelve.", LINK, "plus", False),
+        ("Gardens help children learn (Jones, 2021).", "source_integration_style", "gardens", True),
         ("The absorption of water was slow.", "nominalization_density", "absorption", True),
         (
             "Beans grew at 10 °C. However, hot water hurt "

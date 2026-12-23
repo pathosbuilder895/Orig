@@ -1781,8 +1781,9 @@ def _citing_sentences_v3(doc) -> list[int]:
         frames = doc.quoted_frames
         position = bisect.bisect_left(frames, where[0]) if where else len(frames)
         attributed = bool(where and position < len(frames) and frames[position] < where[1])
+        cited = bool(where and any(where[0] <= c < where[1] for c in doc.citation_cuts))
         if (
-            (not attributed and len(_WORD_RE.findall(sent)) < 5)
+            (not attributed and not cited and len(_WORD_RE.findall(sent)) < 5)
             or _JOINED_SENTENCES.search(sent)
             or _src3.broken_sentence(sent)
         ):
@@ -1792,7 +1793,7 @@ def _citing_sentences_v3(doc) -> list[int]:
             # a quotation that opens here and closes in a later sentence
             spans, still_open = _src3.quotation_spans(sent)
             quoted = still_open and len(sent[spans[-1][0] :].split()) >= 3
-        if where and any(where[0] <= c < where[1] for c in doc.citation_cuts):
+        if cited:
             citing.append(i)  # "(Rivera, 2019)" stood here
             continue
         if quoted and _PAGE_IN_BRACKETS.search(sent):

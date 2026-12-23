@@ -3218,14 +3218,91 @@ def _bare_colon_list(first, toks) -> tuple[int, int] | None:
     return (first.i, k - 1) if n_words and n_items >= 2 else None
 
 
+_CHAIN_WORDS = frozenset({"DT", "PRP$", "JJ", "JJR", "NN", "NNS", "NNP", "NNPS", "RB"})
+_CHAIN_ENDS = frozenset({"NN", "NNS", "NNP", "JJ", "JJR", "PRP"})
+
+
+def _chain_word(tok) -> bool:
+    """A word that can stand inside a short list item. A word tagged as a verb
+    that no list of verbs knows is a slip ("spooky places")."""
+    if tok.tag_ in _CHAIN_WORDS:
+        return tok.tag_ != "RB" or tok.lower_ not in ("not", "then", "so")
+    lists = _base_words()
+    slip = tok.pos_ == "VERB" and tok.tag_ in ("VB", "VBP")
+    return slip and lists is not None and tok.lower_ not in lists[0]
+
+
+def _chain_item(doc, k: int, lo: int, hi: int, step: int) -> tuple[int, int] | None:
+    """The item of at most four words that starts (step 1) or ends (step -1) at ``k``."""
+    a = k
+    while lo <= k < hi and abs(k - a) < 4 and _chain_word(doc[k]):
+        k += step
+    if k == a and lo <= k < hi and doc[k].tag_ == "PRP":
+        k += step
+    if k == a:
+        return None
+    first, last = (a, k - step) if step > 0 else (k - step, a)
+    inner = [t.tag_ for t in doc[first : last + 1]]
+    if any(
+        x.startswith("NN") and not y.startswith("NN")
+        for x, y in zip(inner, inner[1:], strict=False)
+    ):
+        return None  # "sadness something special": two phrases, not one item
+    return (first, last) if doc[last].tag_ in _CHAIN_ENDS else None
+
+
+def _word_chain(cc, toks) -> tuple[int, int] | None:
+    """ "black and white and a little messy", "puzzles or food or spooky
+    places": the same conjunction between three short items and nothing else,
+    from the word that governs the list to the end of the clause. Used only
+    where the parse does not show the series."""
+    doc, lo, hi = cc.doc, toks[0].i, toks[-1].i + 1
+    if cc.lower_ not in ("and", "or") or cc.i <= lo:
+        return None
+    before = _chain_item(doc, cc.i - 1, lo, hi, -1)
+    middle = _chain_item(doc, cc.i + 1, lo, hi, 1)
+    if before is None or middle is None or middle[1] + 2 >= hi:
+        return None
+    if doc[middle[1] + 1].lower_ != cc.lower_:
+        return None
+    after = _chain_item(doc, middle[1] + 2, lo, hi, 1)
+    if after is None or before[0] <= lo:
+        return None
+    end = after[1] + 1
+    if end < hi and doc[end].text == "," and end + 1 < hi:
+        end += 1  # "..., but they match": the next clause
+        if doc[end].lower_ not in ("but", "so", "because", "which", "who"):
+            return None
+    elif end < hi and doc[end].text not in _CLAUSE_END:
+        return None
+    governor = doc[before[0] - 1]
+    if governor.pos_ not in ("ADP", "VERB", "AUX") or governor.lower_ == "between":
+        return None  # "between" takes a pair, and one member is itself a pair
+    if doc[after[1] - 1].tag_.startswith("NN") and after[1] - 1 >= after[0]:
+        return None  # "exposure and response prevention": the pair may share its last word
+    items = (before, middle, after)
+    kinds = {"ADJ" if doc[b].tag_ in ("JJ", "JJR") else "nominal" for _, b in items}
+    # One frame three times: "his hair and eyes and a natural warmth" pairs off.
+    articles = [doc[a].tag_ in ("DT", "PRP$") for a, _ in items]
+    paired = articles[0] and not articles[1] and articles[2]
+    described = doc[before[1]].tag_ in ("JJ", "JJR") and doc[before[0] - 1].pos_ == "AUX"
+    if paired or (len(kinds) > 1 and not described):
+        return None
+    return before[0], after[1]
+
+
 def _bare_lists(toks) -> list[Span]:
     doc = toks[0].doc
     out: list[Span] = []
+    done = -1
     for t in toks:
+        if t.i <= done:
+            continue  # inside the list just read
         for read in (_bare_noun_list, _bare_phrase_list, _bare_colon_list):
             found = read(t, toks)
             if found is not None:
                 a, b = found
+                done = b
                 out.append((doc[a].idx, doc[b].idx + len(doc[b].text)))
                 break
     return out
@@ -3264,6 +3341,13 @@ def _series_spans(doc: TextDoc) -> tuple[list[Span], list[Span]]:
                 continue
             kind, span = found
             (poly if kind == "poly" else asyn).append(span)
+        for cc in toks:
+            chain = _word_chain(cc, toks) if cc.tag_ == "CC" else None
+            if chain is not None:
+                last = cc.doc[chain[1]]
+                a, b = cc.doc[chain[0]].idx, last.idx + len(last.text)
+                if not any(a < y and x < b for x, y in poly + asyn):
+                    poly.append((a, b))
         for a, b in _bare_lists(toks):
             if not any(a < y and x < b for x, y in poly + asyn):
                 asyn.append((a, b))

@@ -512,6 +512,9 @@ LINK_EXTRA_V3: dict[str, str] = {
     "to sum up": "temporal",
     "too": "additive",
     "still": "adversative",
+    # Opening a sentence only (Andrew's decision of 2026-12-22).
+    "later": "temporal",
+    "plus": "additive",
 }
 #: Marker list under FEATURE_SET=3: the old list (same order) plus the additions.
 DISCOURSE_MARKERS_V3: dict[str, str] = {**DISCOURSE_MARKERS, **LINK_EXTRA_V3}
@@ -1555,6 +1558,17 @@ def _link_v3(text: str, a: int, b: int, phrase: str, toks, purpose: str) -> bool
         if prv in {"not", "nor", "never"} or nch in {".", "!", "?", ";"}:
             return False
         return start or pause or prv in _AUX_WORDS | {"and", "but", "or", "it"}
+
+    if p == "later":
+        # "Later, we ate.", "Later that day we slept.": what came next. "Later
+        # botanists agreed" describes a noun.
+        if tok is not None:
+            noun = nxt_tok is not None and nxt_tok.tag_ in {"NN", "NNS"}
+            return start and tok.dep_ != "amod" and tok.tag_ != "JJ" and not noun
+        return start and (nch == "," or nxt in _SUBJECT_WORDS)
+
+    if p == "plus":
+        return start and (nch == "," or nxt in _SUBJECT_WORDS)  # not "Plus signs ..."
 
     if p == "too":
         # "The fish lost their homes too.": the additive "too" closes its
