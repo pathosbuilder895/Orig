@@ -727,6 +727,56 @@ def _fills_no_gap(t) -> bool:
     )
 
 
+def _gap_at_the_end(t) -> bool:
+    """ "a slide that nobody has time to use": the parser takes "that" for a
+    clause marker, but the clause's last verb, an infinitive, has no object,
+    so the noun before "that" is its object and "that" is a relative."""
+    clause = t.head
+    if t.tag_ != "IN" or t.dep_ != "mark" or clause.dep_ != "acl":
+        return False
+    noun = clause.head
+    if (
+        noun.i + 1 != t.i
+        or noun.pos_ != "NOUN"
+        or noun.lower_ in _CONTENT_CLAUSE_NOUNS | _ADVERBIAL_RELATIVE_NOUNS
+    ):
+        return False
+    last = max((x for x in clause.subtree if not x.is_punct), key=lambda x: x.i)
+    return (
+        last.tag_ == "VB"
+        and any(c.tag_ == "TO" for c in last.children)
+        and not any(c.dep_ in _OBJECT_DEPS for c in last.children)
+    )
+
+
+def _object_that(t) -> bool:
+    """ "a clue in it that the cousins missed": the parser sees the relative
+    clause but calls "that" its marker. The clause has a subject and no
+    object, and the noun is not one that takes a content clause ("the idea
+    that ...")."""
+    clause = t.head
+    if t.dep_ != "mark" or clause.dep_ != "relcl" or clause.tag_ not in {"VBD", "VBZ", "VBP"}:
+        return False
+    if clause.head.lower_ in _CONTENT_CLAUSE_NOUNS | _ADVERBIAL_RELATIVE_NOUNS:
+        return False
+    after = [c for c in clause.children if c.i > clause.i and not c.is_punct]
+    return _other_subject(t) and not after
+
+
+def _that_when(t) -> bool:
+    """ "the only day that many families can go": "that" stands for "on
+    which" (Quirk et al. 1985, 17.18), and the parser calls it an adverb. The
+    noun must be a time, place or way, right before it, in a relative clause."""
+    return (
+        t.i > 0
+        and t.dep_ in {"advmod", "npadvmod"}
+        and t.head.dep_ == "relcl"
+        and t.head.head.i == t.i - 1
+        and t.head.head.lower_ in _ADVERBIAL_RELATIVE_NOUNS
+        and _other_subject(t)
+    )
+
+
 def _relative_spans(doc: TextDoc) -> tuple[list[Span], list[Span]]:
     sp = doc.spacy_doc
     if sp is None:
@@ -737,6 +787,8 @@ def _relative_spans(doc: TextDoc) -> tuple[list[Span], list[Span]]:
     for t in sp:
         low = t.lower_
         if low not in {"that", "which"} or t.tag_ != "WDT":
+            if low == "that" and (_gap_at_the_end(t) or _that_when(t) or _object_that(t)):
+                that_spans.append((t.idx, t.idx + len(t.text)))
             continue
         if t.i == 0 or t.is_sent_start:
             continue
@@ -883,7 +935,7 @@ _LIST_STYLES = {
     "bullet": re.compile("^[ \\t]*[-*\u2022\u25aa\u25e6\u2023][ \\t]+\\S", re.MULTILINE),
 }  # fmt: skip
 _ORDINALS = (
-    "first", "firstly", "second", "secondly", "third", "thirdly", "fourth",
+    "first", "first of all", "firstly", "second", "secondly", "third", "thirdly", "fourth",
     "fourthly", "fifth", "fifthly", "finally", "lastly", "in the first place",
     "in the second place", "in the third place", "in the last place",
 )  # fmt: skip
@@ -894,8 +946,9 @@ _ORDINAL_RE = re.compile(
     re.IGNORECASE,
 )
 _ORDINAL_RANK = {
-    "first": 1, "firstly": 1, "in the first place": 1, "second": 2, "secondly": 2,
-    "in the second place": 2, "third": 3, "thirdly": 3, "in the third place": 3,
+    "first": 1, "first of all": 1, "firstly": 1, "in the first place": 1,
+    "second": 2, "secondly": 2, "in the second place": 2,
+    "third": 3, "thirdly": 3, "in the third place": 3,
     "fourth": 4, "fourthly": 4, "fifth": 5, "fifthly": 5, "finally": 9, "lastly": 9,
     "in the last place": 9,
 }  # fmt: skip

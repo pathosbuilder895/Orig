@@ -154,7 +154,9 @@ def test_fallback_without_spacy_is_conservative(text, category, expected):
 TRANSITIONS = [
     ("It would be clearly desirable.", []),
     ("The war has significantly shaped policy.", []),
-    ("Clearly, it failed.", ["Clearly"]),
+    # rules 5: says how sure the writer is, links nothing (Hyland 2005 booster)
+    ("Clearly, it failed.", []),
+    ("However, it failed.", ["However"]),
     ("That is the only story.", []),
     # "that is" set off by commas means "in other words" (decision of 2026-12-10)
     ("Sin, that is, the absence of fear of God, remains.", ["that is"]),
@@ -177,7 +179,7 @@ def test_transition_places(text, expected):
 @pytest.mark.usefixtures("fs3")
 @needs_spacy
 def test_transition_density_counts_its_spans():
-    text = "Clearly, it failed. It would be clearly desirable. But we went on."
+    text = "However, it failed. It would be clearly desirable. But we went on."
     doc = TextDoc(text)
     assert tier2.transition_density(doc) == pytest.approx(2 / doc.word_count * 100)
 

@@ -60,6 +60,11 @@ SPLICES = [
     # the left clause may follow a semicolon and "but"
     "Wisdom was admired by the Greeks; but Christ is the true light, it is through him "
     "that wisdom comes.",
+    # a short phrase of place opens the left clause, which stays independent.
+    # Round 9 left these out for safety; both labellers read the originals as
+    # splices (items_fs3 fresh samples, three places), so they count since the
+    # 2026-12-23 answer-key repair.
+    "In the House of Commons the old groups are strongest, the change is slowest.",
     # "but" closes a series, so a later ", and" adds no item to it
     "Things are more or less divine, states of mind are more or less religious, reactions "
     "are more or less total, but the boundaries are always misty, and it is everywhere a "
@@ -80,9 +85,9 @@ NOT_SPLICES = [
     # these were counted before round 9
     "It is true, I went off secretly; but that was more your fault than mine.",
     "It is evident, it could not be done without waging war against the State.",
-    # a preposition opens the left clause
+    # a noun with an article right before a pronoun ("a prince they have ...")
+    # could carry the clause as its own: not unmistakable
     "Under a cruel prince they have compassion, they have the plaudits of the people.",
-    "In the House of Commons the old groups are strongest, the change is slowest.",
     # a third item closed by ", and", even without its verb: a series (counted
     # before round 9)
     "A thousand motives will excite them thereto, the strength of one man is so unequal to "

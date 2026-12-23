@@ -221,7 +221,8 @@ def _mentioned(text: str, a: int, b: int) -> bool:
 #: superlative sets out the range of what is possible (Coates 1983, dynamic
 #: "could"), not the writer's doubt.
 _SUPERLATIVE_RELATIVE = re.compile(
-    r"\b(?:least|most|best|worst|utmost|uttermost|\w+est)\s+(?:that|which)\s+(?:[\w'’]+\s+){0,2}$",
+    r"\b(?:least|most|best|worst|utmost|uttermost|(?:the|my|our|your|his|her|its|their)\s+\w+est)"
+    r"\s+(?:that|which)\s+(?:[\w'’]+\s+){0,2}$",  # not the verb "suggest that it may"
     re.IGNORECASE,
 )
 #: "might seek the strangest lands and still find": the modal sets up a
@@ -521,6 +522,73 @@ _PROPOSITION_VERBS = frozenset(
         "make", "ensure", "result", "turn", "chance", "occur", "contemplate", "fancy",
     }
 )  # fmt: skip
+
+
+def reported_claim(tok) -> bool:
+    """The modal ``tok`` stands in a "that" clause a verb of finding or
+    thinking reports ("These results suggest that time outdoors may help"):
+    the clause is a claim, not a purpose, so its "may" softens it."""
+    if tok is None:
+        return False
+    head = tok.head
+    if head.dep_ != "ccomp" or not any(c.lower_ == "that" for c in head.children):
+        return False
+    return head.head.pos_ == "VERB" and _in_forms(head.head, _PROPOSITION_VERBS - _WISH_VERBS)
+
+
+#: "sort of dull", "kind of liked it": Quirk et al. (1985, 8.111) call them
+#: compromisers, Biber et al. (1999, 7.14) hedges of conversation.
+_SORT_KIND = re.compile(r"(?<![\w'\u2019-])(sort|kind)\s+of(?![\w'\u2019-])", re.IGNORECASE)
+#: "a kind of", "what sort of", "the same kind of": the noun, a type of thing.
+_BEFORE_NOUN_SORT = frozenset({"DET", "ADJ", "NUM", "ADP"})
+_TYPE_WORDS = frozenset(
+    {"what", "which", "whatever", "whichever", "some", "any", "this", "that", "his", "her",
+     "their", "our", "my", "your", "its", "own", "of", "one", "every", "each", "no",
+     "either", "neither"}
+)  # fmt: skip
+
+
+_NOT_SURE = re.compile(
+    r"\b(?:i|we)\s*(?:am|are|['\u2019]m|['\u2019]re)\s+(not\s+(?:so\s+|entirely\s+|really\s+|"
+    r"quite\s+)?(?:sure|certain))\b(?!\s+(?:of|about|how|why|what|where|when|who)\b)(?=\s+\w)",
+    re.IGNORECASE,
+)
+
+
+def not_sure_spans(text: str) -> list[tuple[int, int]]:
+    """ "I'm not sure that is true": the writer's own doubt about a claim
+    (Hyland 2005, epistemic hedges). Not "I'm not sure how to begin"."""
+    return [m.span(1) for m in _NOT_SURE.finditer(text)]
+
+
+def compromiser_spans(text: str, toks) -> list[tuple[int, int]]:
+    """Adverbial "sort of" / "kind of"; not the noun, nor "It was kind of him"."""
+    out = []
+    for m in _SORT_KIND.finditer(text):
+        a, b = m.span()
+        if re.search(r"(?:^|[.!?;:(\n])\s*$", text[max(0, a - 3) : a]):
+            continue
+        prev = (_before(text, a, 1) or [""])[0]
+        nxt = (_after(text, b, 1) or [""])[0]
+        if prev in _TYPE_WORDS or not nxt:
+            continue
+        if m.group(1).lower() == "kind" and nxt in {"him", "her", "you", "them", "me", "us"}:
+            continue  # "It was kind of him to wait"
+        tok = toks.get(a) if toks is not None else None
+        if tok is None or tok.i == 0:
+            if prev in {"is", "was", "are", "were", "am", "be", "i", "we", "it", "just"}:
+                out.append((a, b))
+            continue
+        before = tok.doc[tok.i - 1]
+        if before.pos_ in _BEFORE_NOUN_SORT:
+            continue
+        after = tok.doc[tok.i + 2] if tok.i + 2 < len(tok.doc) else None
+        if before.pos_ in {"NOUN", "PROPN"} and (
+            after is None or after.pos_ not in {"VERB", "AUX", "ADJ", "ADV"}
+        ):
+            continue
+        out.append((a, b))
+    return out
 
 
 def _wish_or_bare_be(gov) -> bool:
@@ -992,7 +1060,9 @@ _NO_DOUBT_THAT = re.compile(
 )
 _SURE_THAT = re.compile(
     r"(?<![\w'’])(?:i\s+am|i['’]m|we\s+are|we['’]re)\s+(?:(?:quite|very|absolutely)\s+)?"
-    r"(sure|certain)\s+that\b",
+    r"(sure|certain|confident|convinced|positive)\s+"
+    r"(?:that\b|(?=(?:i|you|he|she|it|we|they|the|my|our|your|his|her|their|this|these|"
+    r"those|there|everyone|everybody|nobody|people)\b))",
     re.IGNORECASE,
 )
 _MUST_RE = re.compile(r"(?<![\w'’])must(?![\w'’])", re.IGNORECASE)
@@ -1226,12 +1296,21 @@ def _copula_or_operator(t, w: str) -> bool:
 _BE_WORDS = frozenset({"is", "are", "was", "were", "am", "'s", "’s", "'re", "’re", "'m", "’m"})
 
 
+#: "it certainly gave Luther a power": these two say how sure the writer is
+#: even before a plain verb (Biber et al. 1999, 10.2); "clearly saw" may not.
+_NEVER_MANNER = frozenset({"certainly", "undoubtedly"})
+
+
 def _before_aux(tok, b: int, w: str) -> bool:
     """ "He certainly was", "This, of course, is wrong": between the subject
     and a finite copula or auxiliary."""
     doc = tok.doc
     nt = _token_after(tok, b)
-    if nt is None or not (_finite_aux(nt) or _copula_or_operator(nt, w)):
+    if nt is None or not (
+        _finite_aux(nt)
+        or _copula_or_operator(nt, w)
+        or (w in _NEVER_MANNER and nt.tag_ in {"VBD", "VBZ", "VBP"} and nt.pos_ == "VERB")
+    ):
         return False
     # Never first in the sentence here (that case is decided above), so a
     # word precedes it; set off by commas ("This, of course, is") it was

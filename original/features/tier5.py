@@ -193,6 +193,14 @@ def _beside_thou(t) -> bool:
 DETERMINER_LIKE_ADJECTIVES = frozenset(
     {"other", "such", "same", "own", "many", "few", "more", "most", "much", "several"}
 )
+#: The rest of that class, which only work that way before a noun: Biber et
+#: al.'s semi-determiners ("last May", "the former case", "certain people"),
+#: ordinals ("a second reason") and compared quantifiers ("fewer cars").
+#: "I am certain" and "she came last" are left alone.
+SEMI_DETERMINERS = frozenset(
+    "last next former latter certain first second third fourth fifth sixth seventh eighth "
+    "ninth tenth fewer fewest less least".split()
+)
 
 #: Linking adverbs (Biber et al. 1999, sec. 10.2 "linking adverbials"): they
 #: join one idea to the next rather than describe how, how much or how often,
@@ -208,10 +216,11 @@ LINKING_ADVERBS = frozenset(
 
 #: Universal Dependencies clausal relations (de Marneffe et al. 2014): a
 #: word attached by one of these heads a clause inside another clause.
-CLAUSE_DEPS = frozenset({"advcl", "ccomp", "csubj", "csubjpass", "acl", "relcl", "xcomp"})
+#: ``pcomp`` is a clause after a preposition ("on whether it works").
+CLAUSE_DEPS = frozenset({"advcl", "ccomp", "csubj", "csubjpass", "acl", "relcl", "xcomp", "pcomp"})
 #: The subordinate clauses Hunt (1965) counts: finite dependent clauses
 #: (adverbial, noun and relative). xcomp is never finite.
-DEPENDENT_CLAUSE_DEPS = frozenset({"advcl", "ccomp", "csubj", "csubjpass", "acl", "relcl"})
+DEPENDENT_CLAUSE_DEPS = CLAUSE_DEPS - {"xcomp"}
 _FINITE_TAGS = frozenset({"VBD", "VBP", "VBZ", "MD"})
 _SUBJECT_DEPS = frozenset({"nsubj", "nsubjpass", "expl", "csubj", "csubjpass"})
 
@@ -220,16 +229,98 @@ def _has_subject(token) -> bool:
     return any(child.dep_ in _SUBJECT_DEPS for child in token.children)
 
 
+#: Verbs that take an object and a bare infinitive ("made us run", "let him
+#: stay", "saw it fall": Quirk et al. 1985, 16.52): that infinitive has a
+#: subject but no tense.
+BARE_INFINITIVE_VERBS = frozenset(
+    "make makes made making let lets letting have has had having help helps helped helping "
+    "see sees saw seen seeing watch watches watched watching hear hears heard hearing "
+    "feel feels felt feeling notice notices noticed noticing bid bids bade".split()
+)
+_NOMINATIVE = frozenset({"i", "he", "she", "we", "they"})
+#: Verbs a clause can stand in front of as what is said or thought ("It
+#: rained all day, I think"; "He was tired, she said").
+_COMMENT_VERBS = frozenset(
+    "say says said think thinks thought believe believes believed know knows knew guess "
+    "guessed suppose supposed hope hopes hoped feel feels felt wonder wondered ask asks asked "
+    "tell tells told reply replied answer answered add added argue argues argued claim claims "
+    "claimed note notes noted write writes wrote explain explains explained seem seems seemed "
+    "suspect suspected fear feared admit admitted insist insisted cry cried shout shouted "
+    "whisper whispered call called repeat repeated remark remarked observe observed".split()
+)
+
+
 def _is_finite_clause(token) -> bool:
     """A clause head that is finite: it has a subject of its own ("which he
     so warmly urged"), or its verb or one of its auxiliaries carries tense or
-    a modal ("as can be furnished"). Participles and infinitives with no
-    subject ("having finished", "to leave") are not."""
-    if _has_subject(token) or token.tag_ in _FINITE_TAGS:
+    a modal ("as can be furnished"). Participles and infinitives are not,
+    with no subject ("having finished", "to leave") or with one ("wants him
+    TO LEAVE", "saw him RUNNING", "made you DO that")."""
+    aux_tags = {c.tag_ for c in token.children if c.dep_ in ("aux", "auxpass")}
+    if token.tag_ in _FINITE_TAGS or aux_tags & _FINITE_TAGS:
         return True
-    return any(
-        child.dep_ in ("aux", "auxpass") and child.tag_ in _FINITE_TAGS for child in token.children
+    if not _has_subject(token):
+        return False
+    if "TO" in aux_tags or token.tag_ == "VBG":
+        return False
+    return not (
+        token.tag_ == "VB"
+        and token.dep_ == "ccomp"
+        and token.head.text.lower() in BARE_INFINITIVE_VERBS
+        and not any(
+            c.dep_ == "mark" or (c.dep_ in _SUBJECT_DEPS and c.text.lower() in _NOMINATIVE)
+            for c in token.children
+        )
     )
+
+
+def _is_parallel_main(token) -> bool:
+    """A main clause the parser hung on the next or previous one as if it
+    were its object. English subordinates an object clause to a verb that
+    takes one; two clauses side by side, each with its own subject and no
+    "that" or question word, are coordinate or run together (Quirk et al.
+    1985, ch. 13): "it stopped; it started", "he grew them, so he wanted
+    them", "it was late, we left". Kept as an object: what is said or thought
+    in front of its verb ("he was tired, she said")."""
+    if token.dep_ != "ccomp" or not _has_subject(token):
+        return False
+    if any(c.dep_ == "mark" for c in token.children):
+        return False
+    head = token.head
+    if token.i < head.i:
+        if not any(c.dep_ in _SUBJECT_DEPS and c.i > token.i for c in head.children):
+            return False
+        between = [c for c in head.children if token.i < c.i < head.i]
+        marks = {c.text for c in between if c.dep_ == "punct"}
+        if marks & {";", ":"}:
+            return True
+        if "," not in marks:
+            return False
+        linked = any(c.text.lower() in ("so", "yet") for c in between)
+        return linked or head.text.lower() not in _COMMENT_VERBS
+    # "Some people say it costs too much, they want more": one object already.
+    if not any(c.dep_ == "ccomp" and head.i < c.i < token.i for c in head.children):
+        return False
+    first = min(t.i for t in token.subtree)
+    return token.doc[first].text in (",", ";") or token.doc[first - 1].text in (",", ";")
+
+
+def _opens_clause(token) -> bool:
+    """A word that heads a clause inside another one. Not a verbless
+    complement ("makes us CURIOUS"), not a main clause hung on its neighbour
+    (``_is_parallel_main``), and not a tensed "object clause" with no subject
+    at all, which English does not have: that is a noun misread as a verb
+    ("knelt by the bean ROWS")."""
+    if token.dep_ not in CLAUSE_DEPS or token.pos_ not in ("VERB", "AUX"):
+        return False
+    if (
+        token.dep_ == "ccomp"
+        and token.i > token.head.i
+        and token.tag_ in _FINITE_TAGS
+        and not _has_subject(token)
+    ):
+        return False
+    return not _is_parallel_main(token)
 
 
 def _is_dependent_clause(token) -> bool:
@@ -249,8 +340,8 @@ def _is_dependent_clause(token) -> bool:
         head = token.head
         while head.dep_ == "conj" and head.head.i != head.i:
             head = head.head
-        return head.dep_ in DEPENDENT_CLAUSE_DEPS
-    return dep in DEPENDENT_CLAUSE_DEPS and _is_finite_clause(token)
+        return head.dep_ in DEPENDENT_CLAUSE_DEPS and _opens_clause(head)
+    return dep in DEPENDENT_CLAUSE_DEPS and _opens_clause(token) and _is_finite_clause(token)
 
 
 # ── Tier 5 feature extractors ───────────────────────────────────────────────
@@ -388,13 +479,21 @@ def _words_and(doc: TextDoc, keep) -> float | None:
     return sum(1 for t in words if keep(t)) / len(words) * 100
 
 
+def _is_descriptive(t) -> bool:
+    low = t.text.lower()
+    if t.pos_ != "ADJ" or low in DETERMINER_LIKE_ADJECTIVES:
+        return False
+    if t.dep_ != "amod":
+        return True
+    return low not in SEMI_DETERMINERS and not (low == "little" and t.head.text.lower() == "bit")
+
+
 def _adjective_rate_v3(doc: TextDoc) -> float:
     """Descriptive adjectives per 100 words (not per 100 tokens: commas and
     full stops were 8-12% of the tokens, so a writer who used more commas
-    read as less descriptive). Quantifier-like adjectives are left out."""
-    rate = _words_and(
-        doc, lambda t: t.pos_ == "ADJ" and t.text.lower() not in DETERMINER_LIKE_ADJECTIVES
-    )
+    read as less descriptive). Adjectives that work as determiners or
+    quantifiers are left out, and so is "a little bit"."""
+    rate = _words_and(doc, _is_descriptive)
     return 0.0 if rate is None else rate
 
 
@@ -445,7 +544,7 @@ def clause_depths_v3(spacy_doc) -> list[int]:
         for tok in sent:
             d, t = 0, tok
             while t.head.i != t.i:
-                if t.dep_ in CLAUSE_DEPS:
+                if _opens_clause(t):
                     d += 1
                 t = t.head
             deepest = max(deepest, d)

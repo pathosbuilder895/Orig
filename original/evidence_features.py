@@ -562,8 +562,28 @@ _MEASURED_V3: dict[str, tuple[str, str | None]] = {
     "imperative_density": (
         "Sentences that give a command, per 100 words: any sentence that opens with a verb "
         "in its plain form and has no subject (Consider the cost. Start from liberty. Do "
-        "not forget.), found from the grammar of the sentence, not from a word list. "
-        "Questions, headings and pointers to a source (See p. 12) are not counted.",
+        "not forget.), found from the grammar of the sentence, not from a word list. A "
+        "command may follow an opener (So come and see. Finally, bring a friend. If you are "
+        "late, wait here.). Questions, headings, pointers to a source (See p. 12) and what "
+        "someone says inside quotation marks are not counted.",
+        "per 100 words",
+    ),
+    # ── Answer key 2026-12-23: the words now say what the fs3 rules count ──
+    "counter_argument_ratio": (
+        "Share of sentences that open with a contrast or concession: a contrast word at the "
+        "start (however, but, although), one set off by commas in the first six words (The "
+        "plan, however, failed), or giving ground before answering (Some may complain at "
+        "first, but …). A plain “X, but Y” in the middle of a sentence is not counted.",
+        None,
+    ),
+    "claim_density": (
+        "Claim and conclusion phrases (therefore, thus, I argue, this shows, in conclusion, "
+        "…) per 100 words.",
+        "claim phrases per 100 words",
+    ),
+    "parenthetical_rate": (
+        "Side remarks in parentheses, per 100 words. A bracket that only holds a citation, a "
+        "page or a date reference is not counted.",
         "per 100 words",
     ),
     "dash_rate": (

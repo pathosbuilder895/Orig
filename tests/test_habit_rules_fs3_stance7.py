@@ -40,6 +40,9 @@ def _marked(spans_fn, text: str, measurement: str = "fs3") -> list[str]:
         ("This is clearly wrong.", "clearly"),
         ("He was certainly aware of the danger.", "certainly"),
         ("It will undoubtedly fail in the end.", "undoubtedly"),
+        # rules 5: "undoubtedly" never says how a thing is done, so a plain verb
+        # after it changes nothing (Biber et al. 1999, 10.2)
+        ("They undoubtedly merit the attention of countries.", "undoubtedly"),
         ("The result is obviously a disaster.", "obviously"),
         ("He certainly was.", "certainly"),
         ("This, of course, is wrong.", "of course"),
@@ -83,7 +86,6 @@ def test_fs3_whitelist_counted(text, word):
         "He clearly decided to go home.",
         "Thus doth it plainly appear how seldom we weigh our neighbour.",
         "This obviously limits the pool of owners.",
-        "They undoubtedly merit the attention of countries.",
         "We can certainly know nothing of it.",
         "He was evidently tired.",
         "Mrs. Auld evidently felt the force of his remarks.",

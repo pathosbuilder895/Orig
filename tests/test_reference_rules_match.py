@@ -22,14 +22,15 @@ from original.quantum import habit_weights as hw
 DATA = Path(__file__).resolve().parents[1] / "original" / "data"
 
 #: KNOWN DEBT, to be paid in session 2 of the 2026-12-22 fix plan: PR 412
-#: raised the rules to 4 and rebuilt none of the three. All three were built
-#: on rules 2 (2026-12-10; the habit reference 2026-12-17, on a branch that
-#: did not yet have rules 3). Harmless while FEATURE_SET=3 is off. Do NOT
+#: raised the rules to 4 and the answer-key repairs of 2026-12-23 to 5; neither
+#: rebuilt the three. All three were built on rules 2 (2026-12-10; the habit
+#: reference 2026-12-17, on a branch that did not yet have rules 3).
+#: Harmless while FEATURE_SET=3 is off. Do NOT
 #: edit this to go green after another rules change: rebuild, then empty it.
 KNOWN_DEBT = {
-    "fs3 bounds": {"built on rules": 2, "rules today": 4},
-    "fs3 cut points": {"built on rules": 2, "rules today": 4},
-    "fs3 habit reference": {"built on rules": 2, "rules today": 4},
+    "fs3 bounds": {"built on rules": 2, "rules today": 5},
+    "fs3 cut points": {"built on rules": 2, "rules today": 5},
+    "fs3 habit reference": {"built on rules": 2, "rules today": 5},
 }
 
 

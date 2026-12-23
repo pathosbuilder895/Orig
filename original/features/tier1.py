@@ -27,6 +27,7 @@ class TextDoc:
         quoted_frames: tuple[int, ...] = (),
         quote_cuts: tuple[int, ...] = (),
         quotation_count: int | None = None,
+        citation_cuts: tuple[int, ...] = (),
     ):
         # Reporting verbs in clean whose quotations were removed before parsing.
         self.quoted_frames = quoted_frames
@@ -34,6 +35,8 @@ class TextDoc:
         self.quote_cuts = quote_cuts
         # Quotations counted before any was removed; None: count the text itself.
         self.quotation_count = quotation_count
+        # Places in clean where a citation in brackets was removed.
+        self.citation_cuts = citation_cuts
         self.raw = text
         self.text = text  # alias — used by tension_arc via pipeline
         self.clean = _clean(text)
@@ -65,6 +68,7 @@ class TextDoc:
             quoted_frames=citation_data.quoted_frames,
             quote_cuts=citation_data.quote_cuts,
             quotation_count=citation_data.quotation_count,
+            citation_cuts=citation_data.citation_cuts,
         )
 
     @cached_property
@@ -297,8 +301,28 @@ def function_word_ratio(doc: TextDoc) -> float:
     return fn / doc.word_count
 
 
+#: "were gone", "is come", "was born": participles of verbs nobody can do to
+#: the subject, or a fixed way of stating a fact; no hidden doer is implied.
+_STATE_PARTICIPLES = frozenset({"gone", "come", "become", "risen", "arrived", "fallen", "born"})
+
+
+def _finished_or_begun(aux) -> bool:
+    """ "you are done" (finished) and "let's get started" (begin): the subject
+    is the one who finishes or begins, so no one else acts on it."""
+    verb = aux.head
+    if any(c.dep_ in {"agent", "prep"} and c.lower_ == "by" for c in verb.children):
+        return False
+    if verb.lower_ == "started":
+        return aux.lower_ in {"get", "gets", "got", "getting"}
+    return verb.lower_ in {"done", "finished"} and any(
+        c.dep_ == "nsubjpass" and c.lower_ in {"i", "you", "we", "he", "she", "they"}
+        for c in verb.children
+    )
+
+
 def passive_spans(doc: TextDoc) -> list[tuple[int, int]]:
-    """One passive predicate per author sentence. Do not infer voice from spelling."""
+    """Every passive verb ("were written"), by the parse. Do not infer voice
+    from spelling."""
     parsed = doc.spacy_doc
     if parsed is None:
         return []
@@ -313,10 +337,13 @@ def passive_spans(doc: TextDoc) -> list[tuple[int, int]]:
             continue
         span = parsed.char_span(start, cursor, alignment_mode="contract")
         for t in span or ():
+            if t.head.lower_ in _STATE_PARTICIPLES:
+                continue
             if t.dep_ in {"auxpass", "aux:pass"} and t.head.pos_ == "VERB":
+                if _finished_or_begun(t):
+                    continue
                 if start <= t.idx < t.head.idx < cursor:
                     hits.append((t.idx, t.head.idx + len(t.head.text)))
-                    break
     return hits
 
 
