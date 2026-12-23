@@ -202,6 +202,7 @@ from tests.config._flag_corpus import (
     SUBMISSION_TEXT,
     peer_texts,
 )
+from tests.different_papers import copies_allowed
 
 # Fires once per process, the first time the live app's response models are
 # built — a pre-existing naming nit on an unrelated response model, not
@@ -603,7 +604,15 @@ def api_harness() -> Iterator[Callable[[dict[str, str]], dict]]:
     import run
     from original import store
 
-    with tempfile.TemporaryDirectory() as tmp_dir, clean_flag_env(), force_tfidf_tier10():
+    # copies_allowed: the corpus is overlapping windows of one text on purpose, so
+    # the rule that keeps one copy of each paper (R1) would refuse most of it. It
+    # is off here: the same stored papers must still score the same.
+    with (
+        tempfile.TemporaryDirectory() as tmp_dir,
+        clean_flag_env(),
+        force_tfidf_tier10(),
+        copies_allowed(),
+    ):
         db_path = Path(tmp_dir) / "flag_byte_identity.db"
         saved_db_env = os.environ.get("ORIGINAL_DB")
         saved_db_path = store._DB_PATH

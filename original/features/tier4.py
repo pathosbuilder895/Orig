@@ -14,6 +14,8 @@ import re
 from collections import Counter
 
 from . import feature_flags as _ff
+from .quotes import quote_spans
+from .text_rules import GAP
 from .tier1 import TextDoc
 
 # ── Helpers ──────────────────────────────────────────────────────────────────
@@ -24,7 +26,9 @@ def _char_trigrams(text: str) -> Counter:
     lower = text.lower()
     trigrams: Counter = Counter()
     for i in range(len(lower) - 2):
-        trigrams[lower[i : i + 3]] += 1
+        gram = lower[i : i + 3]
+        if GAP not in gram:
+            trigrams[gram] += 1
     return trigrams
 
 
@@ -111,7 +115,7 @@ def comma_rate(doc: TextDoc) -> float:
     """Commas per 100 words. One of the most author-specific habits in English."""
     if not doc.word_count:
         return 0.0
-    commas = doc.raw.count(",")
+    commas = len(prose_mark_spans(doc.raw, ",")) if _ff.text_v3() else doc.raw.count(",")
     return commas / doc.word_count * 100
 
 
@@ -119,7 +123,11 @@ def semicolon_colon_rate(doc: TextDoc) -> float:
     """Semicolons + colons per 100 words. Rare enough to be highly discriminating."""
     if not doc.word_count:
         return 0.0
-    count = doc.raw.count(";") + doc.raw.count(":")
+    count = (
+        len(prose_mark_spans(doc.raw, ";:"))
+        if _ff.text_v3()
+        else doc.raw.count(";") + doc.raw.count(":")
+    )
     return count / doc.word_count * 100
 
 
@@ -268,10 +276,8 @@ def dash_spans(doc: TextDoc) -> list[tuple[int, int]]:
     spans = []
     for mt in _DASH_V3.finditer(text):
         a, b = mt.span()
-        before = text[max(0, a - 2) : a].rstrip()[-1:]  # clean has single spaces
-        after = text[b : b + 2].lstrip()[:1]
-        if before.isdigit() and after.isdigit():
-            continue  # a number range
+        if _nonprose_dash(text, a, b):
+            continue
         spans.append((a, b))
     return spans
 
@@ -280,6 +286,11 @@ def quote_rate(doc: TextDoc) -> float:
     """Quotation mark pairs per 100 words. Measures direct-quote integration habit."""
     if not doc.word_count:
         return 0.0
+    if _ff.text_v3():
+        # Counted before source quotations were removed (preprocess), over the
+        # writer's own words. A bare text is counted as it stands.
+        n = doc.quotation_count
+        return (len(quote_spans(doc.raw)) if n is None else n) / doc.word_count * 100
     # Count opening quotes (straight + smart)
     count = (
         _count_pattern(doc.raw, r'(?<!\w)"(?=\w)')  # straight opening "
@@ -309,6 +320,8 @@ _DASH = r"\u2014|--|(?<=\s)[-\u2013](?=\s)|\u2013"
 _V3_MARKS = re.compile(
     "|".join(
         [
+            # Consume the address before scanning marks. Leave trailing prose punctuation.
+            r"(?P<address>(?:https?://|www\.)[^\s<>\"“”]+[\w/#=])",
             rf"(?P<ellipsis>{_ELLIPSIS})",
             r"(?P<footnote>\[\d+\])",  # a footnote number in brackets: not a mark
             r"(?P<in_number>(?<=\d)[.,:\-\u2013/](?=\d))",  # 3:16, 20,000, 1.5, 10-12
@@ -329,7 +342,34 @@ _V3_MARKS = re.compile(
         ]
     )
 )
-_NOT_MARKS = frozenset({"footnote", "in_number", "in_word"})
+_NOT_MARKS = frozenset({"footnote", "in_number", "in_word", "address"})
+_COMPOUND_START = re.compile(r"\b(?:well|self|non|pre|post|co|re|ex|long|short)$", re.I)
+
+
+def _nonprose_dash(text: str, a: int, b: int) -> bool:
+    before = text[max(0, a - 2) : a].rstrip()[-1:]
+    after = text[b : b + 2].lstrip()[:1]
+    if before.isdigit() and after.isdigit():
+        return True
+    return bool(
+        text[a:b] == "–"
+        and text[b : b + 1].isalpha()
+        and _COMPOUND_START.search(text[max(0, a - 12) : a])
+    )
+
+
+def prose_marks(text: str):
+    """The same typed events feed punctuation counts, pause groups and evidence."""
+    for m in _V3_MARKS.finditer(text):
+        if m.lastgroup in _NOT_MARKS:
+            continue
+        if m.lastgroup == "dash" and _nonprose_dash(text, *m.span()):
+            continue
+        yield m
+
+
+def prose_mark_spans(text: str, marks: str) -> list[tuple[int, int]]:
+    return [m.span() for m in prose_marks(text) if m.group() in marks]
 
 
 def punctuation_marks_v3(text: str) -> Counter:
@@ -338,11 +378,7 @@ def punctuation_marks_v3(text: str) -> Counter:
     one dash, three full stops are one ellipsis; an apostrophe or hyphen
     inside a word is spelling, and marks inside a number ("3:16", "20,000")
     or a bracketed footnote number are not punctuation choices."""
-    counts: Counter = Counter()
-    for m in _V3_MARKS.finditer(text):
-        if m.lastgroup not in _NOT_MARKS:
-            counts[m.lastgroup] += 1
-    return counts
+    return Counter(m.lastgroup for m in prose_marks(text))
 
 
 def _punctuation_diversity_v3(doc: TextDoc) -> float:

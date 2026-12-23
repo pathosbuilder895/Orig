@@ -76,7 +76,7 @@ test('the bulk summary lists sittings set aside for review', () => {
 });
 
 test('the reader links a sealed exam to Writing State for staff with Original only', () => {
-  const sub = { id: 'sub/1', student_id: 't1:stu 1' };
+  const sub = { id: 'sub/1', student_id: 't1:stu 1', can_compare: true };
   assert.equal(
     analyseInOriginalHref(sub, { hasOriginal: true, staff: true }),
     '/original/writing-state.html?student=t1%3Astu%201&submission=sub%2F1',
@@ -85,4 +85,6 @@ test('the reader links a sealed exam to Writing State for staff with Original on
   assert.equal(analyseInOriginalHref(sub, { hasOriginal: true, staff: false }), null);
   assert.equal(analyseInOriginalHref({ id: 'x', student_id: '' }, { hasOriginal: true, staff: true }), null);
   assert.equal(analyseInOriginalHref(null, { hasOriginal: true, staff: true }), null);
+  // Its writing check was off: the students were not told.
+  assert.equal(analyseInOriginalHref({ ...sub, can_compare: false }, { hasOriginal: true, staff: true }), null);
 });

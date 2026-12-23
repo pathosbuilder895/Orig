@@ -35,13 +35,20 @@ from ..features import feature_flags as _ff
 from ..features import part_overrides as _po
 from ..features.pipeline import feature_vector
 from ..schemas import PartChoiceRequest
+from ..upload_utils import text_digest
 from ._shared import _persist_or_503, _repo, _require_staff
+from .language_guard import require_language_model
 
 router = APIRouter()
 log = logging.getLogger(__name__)
 
 #: The splitter measurement a choice is stored under (ADR-014 ids).
 SPLITTER_MEASUREMENT = "matter"
+
+PAPERS_CHANGED = (
+    "This student's papers changed since the page was opened, so nothing was changed. "
+    "Reload the page and try again."
+)
 
 
 def _sample_or_404(student_id: str, index: int):
@@ -98,10 +105,11 @@ def _parts_body(state, index: int, sample) -> dict[str, Any]:
 
 
 @router.get("/students/{student_id}/samples/{index}/parts")
-def get_sample_parts(student_id: str, index: int, request: Request):
+def get_sample_parts(student_id: str, index: int, request: Request, text_sha256: str = ""):
     """The parts of one past paper and what happens to each (staff only)."""
     _require_staff(request)
     state, sample = _sample_or_404(student_id, index)
+    _require_same_paper(sample, text_sha256)
     if not _po.switches_on():
         return {"enabled": False, "index": index, "parts": []}
     return _parts_body(state, index, sample)
@@ -116,6 +124,13 @@ def _splitter_keys(sample) -> list[str]:
         for k in (sample.extra_vectors or {})
         if _po.is_splitter(k) and _measurement.stored_vector(sample, k) is not None
     )
+
+
+def _require_same_paper(sample, text_sha256: str) -> None:
+    """A position alone could name another paper once one was removed: when the
+    page says which text it means, anything else at that position is refused."""
+    if text_sha256 and text_digest(sample.text or "") != text_sha256:
+        raise HTTPException(status_code=409, detail=PAPERS_CHANGED)
 
 
 def _store(student_id: str, index: int, choice) -> dict[str, Any]:
@@ -149,8 +164,16 @@ def _store(student_id: str, index: int, choice) -> dict[str, Any]:
         stored = _po.to_stored(
             choice, text, vectors, {k: v for k, v in unmeasured.items() if v is not None}
         )
-    state.samples[index] = dataclasses.replace(sample, part_overrides=stored)
-    _persist_or_503(state)
+
+    def keep_choice(current):
+        # The paper may have moved or gone while it was being measured: the
+        # choice belongs to this text, never to whatever sits at the position.
+        here = current.samples[index] if index < len(current.samples) else None
+        if here is None or here.text != sample.text:
+            raise HTTPException(status_code=409, detail=PAPERS_CHANGED)
+        current.samples[index] = dataclasses.replace(here, part_overrides=stored)
+
+    state = _persist_or_503(student_id, keep_choice)
     try:
         _repo().log_audit(
             action="baseline_parts",
@@ -169,11 +192,14 @@ def _store(student_id: str, index: int, choice) -> dict[str, Any]:
 
 
 @router.put("/students/{student_id}/samples/{index}/parts")
-def put_sample_parts(student_id: str, index: int, body: PartChoiceRequest, request: Request):
+def put_sample_parts(
+    student_id: str, index: int, body: PartChoiceRequest, request: Request, text_sha256: str = ""
+):
     """Store the teacher's choice of parts for one past paper and measure its
     splitter measurement again (staff only). Empty lists go back to the rules."""
     _require_staff(request)
     state, sample = _sample_or_404(student_id, index)
+    _require_same_paper(sample, text_sha256)
     if not body.exclude_ranges and not body.include_ranges:
         return _store(student_id, index, None)
     if not _po.switches_on():
@@ -185,12 +211,14 @@ def put_sample_parts(student_id: str, index: int, body: PartChoiceRequest, reque
         choice = _po.validate(sample.text or "", body.exclude_ranges, body.include_ranges)
     except _po.OverrideError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+    require_language_model()  # the choice is measured before it is stored
     return _store(student_id, index, choice)
 
 
 @router.delete("/students/{student_id}/samples/{index}/parts")
-def delete_sample_parts(student_id: str, index: int, request: Request):
+def delete_sample_parts(student_id: str, index: int, request: Request, text_sha256: str = ""):
     """Go back to the rules for one past paper (staff only), whatever the switches say."""
     _require_staff(request)
-    _sample_or_404(student_id, index)
+    _, sample = _sample_or_404(student_id, index)
+    _require_same_paper(sample, text_sha256)
     return _store(student_id, index, None)

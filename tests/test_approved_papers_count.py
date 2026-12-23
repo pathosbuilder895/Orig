@@ -8,9 +8,9 @@ out (``original/approved_papers.py``).
 
 #271 counted trusted provenances only in ``baseline_integrity``, so an alpha
 volunteer whose three baseline papers are approved shared papers (they enter
-as ``unverified``) read ``thin`` and Bluebook sealed their sitting
-INCONCLUSIVE. These tests hold every surface that decides "enough past
-papers" to the one count, for staff and student callers.
+as ``unverified``) read ``thin``. These tests hold every surface that decides
+"enough past papers" to the one count. (Until 2026-12-22 the exam seal was one
+of those surfaces; it no longer reads Original at all.)
 """
 
 from __future__ import annotations
@@ -24,8 +24,16 @@ from original.evidence import INCONCLUSIVE_WORDS
 from original.repository import SqliteRepository, get_repository, reset_repository
 from tests.alpha.test_alpha_ready_e2e import TOPICS, _paper
 from tests.alpha.test_past_papers import _ok, _share, _workspace
+from tests.different_papers import before_the_check
 
 SUBMISSION = _paper(1, "public parks")
+
+
+@pytest.fixture
+def old_copies():
+    """The record may hold copies, as those made before near copies were refused (R1)."""
+    with before_the_check():
+        yield
 
 
 @pytest.fixture(autouse=True)
@@ -67,23 +75,6 @@ def _self_upload(client, sid, S, k):
     assert r.json()["provenance"] == "unverified"
 
 
-def _open_sitting(sid):
-    """An exam with writing consistency on and this student's sitting, so a
-    student principal may score (``_require_student_exam_scoring``), exactly
-    as Bluebook's seal does."""
-    repo = get_repository()
-    tenant = principal.tenant_of(sid)
-    repo.put_bluebook_exam(
-        {
-            "id": f"exam-seal-{sid[-6:]}",
-            "tenant_id": tenant,
-            "title": "Sitting",
-            "conditions": {"aiDetect": True},
-        }
-    )
-    repo.get_or_create_bluebook_session(f"exam-seal-{sid[-6:]}", sid, tenant, 3600)
-
-
 def _score(client, sid, headers, sub="s1"):
     return client.post(
         f"/students/{sid}/score", json={"text": SUBMISSION, "submission_id": sub}, headers=headers
@@ -92,21 +83,6 @@ def _score(client, sid, headers, sub="s1"):
 
 def _readiness(client, sid, T):
     return _ok(client.get(f"/students/{sid}/readiness", headers=T))
-
-
-def _seal_status(response) -> str:
-    """Bluebook's seal decision (demo/bluebook/Exam.jsx: bbScoreWithOriginal
-    then bbSealStatus) for a sitting with Original on: a 422
-    insufficient_baseline, or a 200 whose baseline_integrity is not ready,
-    is INCONCLUSIVE; any other reading is SUBMITTED or FLAGGED."""
-    if response.status_code == 422:
-        assert response.json()["detail"]["code"] == "insufficient_baseline"
-        return "INCONCLUSIVE"
-    assert response.status_code == 200, response.text
-    bi = response.json().get("baseline_integrity")
-    if not bi or bi["readiness"] != "ready":
-        return "INCONCLUSIVE"
-    return "READ"
 
 
 # ── the pure count ───────────────────────────────────────────────────────────
@@ -206,13 +182,6 @@ def test_three_approved_shared_papers_are_ready_for_staff_and_student(live_clien
     assert ready["approved_count"] == 3 and ready["authenticated_count"] == 3
     assert not any("approved baseline papers" in r for r in ready["recommendations"])
 
-    # The student's own sealed sitting (Bluebook) reads the same baseline as ready.
-    _open_sitting(sid)
-    mine = _score(live_client, sid, S, sub="s2")
-    assert _seal_status(mine) == "READ"
-    body = mine.json()
-    assert body["baseline_integrity"]["n_baselines"] == 3
-    assert body.get("preliminary") is None and body.get("evidence") is None
 
 
 # ── 2 approved + 1 self-upload: thin, refused, inconclusive ──────────────────
@@ -245,15 +214,13 @@ def test_two_approved_and_a_self_upload_is_thin_for_staff_and_student(live_clien
     blend = live_client.post(f"/students/{sid}/score/blend", json={"text": SUBMISSION}, headers=T)
     assert blend.status_code == 422 and blend.json()["detail"]["have"] == 2
 
-    _open_sitting(sid)
-    assert _seal_status(_score(live_client, sid, S, sub="s2")) == "INCONCLUSIVE"
 
 
 @pytest.mark.slow
 def test_below_a_lowered_floor_the_report_still_reads_thin(live_client, monkeypatch):
     """With the floor lowered (research harnesses, conftest's legacy 1) the
     route scores, but the readiness report still counts approved papers only
-    against its own 3, so Bluebook seals the sitting INCONCLUSIVE."""
+    against its own 3."""
     T, [(sid, S), _] = _workspace(live_client, "apc3@example.test")
     _share_and_approve(live_client, T, S, range(2))
     _self_upload(live_client, sid, S, 2)
@@ -261,8 +228,6 @@ def test_below_a_lowered_floor_the_report_still_reads_thin(live_client, monkeypa
     staff = _ok(_score(live_client, sid, T))
     assert staff["baseline_integrity"]["readiness"] == "thin"
     assert staff["baseline_integrity"]["n_baselines"] == 2
-    _open_sitting(sid)
-    assert _seal_status(_score(live_client, sid, S, sub="s2")) == "INCONCLUSIVE"
 
 
 def test_preliminary_chip_is_inconclusive_below_the_approved_floor(monkeypatch):
@@ -404,8 +369,6 @@ def test_trusted_provenances_count_with_no_lookup(live_client, monkeypatch, prov
     assert staff["baseline_integrity"]["readiness"] == "ready"
     assert staff["preliminary"]["score"] is not None
     assert calls == []  # nothing unverified: no record is read
-    _open_sitting(sid)
-    assert _seal_status(_score(live_client, sid, S, sub="s2")) == "READ"
 
 
 # ── cost: one read of each record per score request ──────────────────────────
@@ -498,10 +461,10 @@ def _sources_for(client, sid, T):
 
 
 @pytest.mark.slow
-def test_a_reposted_approved_shared_paper_counts_once(live_client):
+def test_a_reposted_approved_shared_paper_counts_once(live_client, old_copies):
     """Review finding: a student re-posting the exact text of their one
     approved shared paper used to count as two more approved papers (1 -> 3),
-    passing the floor, readiness, the seal, the chip and Voice Affirmed."""
+    passing the floor, readiness, the chip and Voice Affirmed."""
     T, [(sid, S), _] = _workspace(live_client, "apc8@example.test")
     _share_and_approve(live_client, T, S, [0])
     for _ in range(2):
@@ -512,12 +475,10 @@ def test_a_reposted_approved_shared_paper_counts_once(live_client):
     assert (ready["verdict"], ready["approved_count"]) == ("developing", 1)
     refused = _score(live_client, sid, T)
     assert refused.status_code == 422 and refused.json()["detail"]["have"] == 1
-    _open_sitting(sid)
-    assert _seal_status(_score(live_client, sid, S, sub="s2")) == "INCONCLUSIVE"
 
 
 @pytest.mark.slow
-def test_a_reposted_approved_take_home_counts_once(live_client):
+def test_a_reposted_approved_take_home_counts_once(live_client, old_copies):
     """The same for a take-home: the student knows their own answer text."""
     T, [(sid, S), _] = _workspace(live_client, "apc9@example.test")
     _share_and_approve(live_client, T, S, range(3))
@@ -647,7 +608,7 @@ def test_a_take_home_pre_posted_by_the_student_does_not_count(live_client):
 
 
 @pytest.mark.slow
-def test_a_shared_paper_pre_posted_by_the_student_does_not_count(live_client):
+def test_a_shared_paper_pre_posted_by_the_student_does_not_count(live_client, old_copies):
     """The same for a shared paper: its approval skips a text already in the
     baseline, so it wrote nothing and counts for nothing."""
     T, [(sid, S), _] = _workspace(live_client, "apc11@example.test")
@@ -659,7 +620,7 @@ def test_a_shared_paper_pre_posted_by_the_student_does_not_count(live_client):
 
 
 @pytest.mark.slow
-def test_one_piece_of_writing_counts_once_however_many_approvals_cover_it(live_client):
+def test_one_piece_of_writing_counts_once_however_many_approvals_cover_it(live_client, old_copies):
     """Review B: the same text approved as a shared paper and as a take-home
     answer is one piece of writing; a student copy of it cannot spend the
     second approval."""
@@ -730,7 +691,7 @@ def _paper_id(client, T, title):
 
 @pytest.mark.slow
 def test_unapproving_a_shared_paper_that_took_a_take_homes_sample_undoes_the_take_home(
-    live_client,
+    live_client, old_copies,
 ):
     """Review D: unapprove picks samples by text, title and provenance, so a
     shared paper titled like the take-home's exam takes the take-home's sample

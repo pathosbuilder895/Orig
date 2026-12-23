@@ -41,7 +41,7 @@ const FEATURE_ROWS = Object.freeze([
   [
     "passive_voice_ratio",
     "Passive Voice Ratio",
-    "use of passive voice",
+    "\"was\" or \"is\" + -ed/-en words",
     1,
     "sentence"
   ],
@@ -139,7 +139,7 @@ const FEATURE_ROWS = Object.freeze([
   [
     "sentence_opener_variety",
     "Sentence Opener Variety",
-    "variety in sentence starters",
+    "mix of six sentence openings",
     2,
     "sentence"
   ],
@@ -181,7 +181,7 @@ const FEATURE_ROWS = Object.freeze([
   [
     "source_integration_style",
     "Source Integration Style",
-    "quotes and cites sources",
+    "own sentence after a source",
     3,
     "sentence"
   ],
@@ -223,7 +223,7 @@ const FEATURE_ROWS = Object.freeze([
   [
     "appeal_to_authority_density",
     "Authority Appeal Density",
-    "appeals to authority",
+    "source phrases",
     3,
     "sentence"
   ],
@@ -356,14 +356,14 @@ const FEATURE_ROWS = Object.freeze([
   [
     "that_which_ratio",
     "That/Which Ratio",
-    "that vs. which usage",
+    "\"that\" and \"which\" in some sentences",
     6,
     "token"
   ],
   [
     "citation_style_consistency",
     "Citation Consistency",
-    "mix of citation formats",
+    "citation wording in sentences",
     6,
     "document"
   ],
@@ -391,7 +391,7 @@ const FEATURE_ROWS = Object.freeze([
   [
     "perplexity_proxy",
     "Perplexity Proxy",
-    "rarity of word choices",
+    "words outside the 200 most common",
     7,
     "document"
   ],
@@ -412,14 +412,14 @@ const FEATURE_ROWS = Object.freeze([
   [
     "vocabulary_introduction_rate",
     "Vocab Introduction Rate",
-    "how early new words appear",
+    "reuse of the same words",
     7,
     "paragraph"
   ],
   [
     "filler_hedge_cluster_rate",
     "Hedge Clustering",
-    "bunching of hedge words",
+    "uneven gaps between hedge words",
     7,
     "token"
   ],
@@ -440,7 +440,7 @@ const FEATURE_ROWS = Object.freeze([
   [
     "clausulae_consistency",
     "Clausulae Consistency",
-    "ending sentences on a short word",
+    "sentence endings that match",
     8,
     "sentence"
   ],
@@ -468,7 +468,7 @@ const FEATURE_ROWS = Object.freeze([
   [
     "semantic_field_dispersion",
     "Semantic Field Dispersion",
-    "spread of ideas across sentences",
+    "uneven word sharing between sentences",
     10,
     "document"
   ],
@@ -503,14 +503,14 @@ const FEATURE_ROWS = Object.freeze([
   [
     "catastrophe_index",
     "Catastrophe Index (κ)",
-    "loose ends across paragraphs",
+    "loose ends (not working)",
     12,
     "paragraph"
   ],
   [
     "clausula_type_consistency",
     "Clausula Type Consistency",
-    "same rhythm at sentence ends",
+    "repeated sentence-ending pattern (rough)",
     13,
     "sentence"
   ],
@@ -545,21 +545,21 @@ const FEATURE_ROWS = Object.freeze([
   [
     "clausula_shape_preference",
     "Clausula Shape Preference",
-    "light or heavy sentence endings",
+    "sentence-ending weight (rough)",
     13,
     "sentence"
   ],
   [
     "error_topology_consistency",
     "Error Topology Consistency",
-    "where comma splices fall",
+    "where \"comma + it/he/this\" falls",
     14,
     "sentence"
   ],
   [
     "article_omission_rate",
     "Article Omission Rate",
-    "likely missing a, an, the",
+    "nouns without a, an, the",
     14,
     "sentence"
   ],
@@ -573,14 +573,14 @@ const FEATURE_ROWS = Object.freeze([
   [
     "comma_splice_rate",
     "Comma Splice Rate",
-    "comma splice frequency",
+    "comma followed by it, he, this or the",
     14,
     "sentence"
   ],
   [
     "semantic_field_concentration",
     "Semantic Field Concentration",
-    "how related the main nouns are",
+    "main words that start alike",
     15,
     "document"
   ],
@@ -650,7 +650,7 @@ const FEATURE_ROWS = Object.freeze([
   [
     "ibid_usage_rate",
     "Ibid. Usage Rate",
-    "use of ibid. and op. cit.",
+    "ibid. in the main text",
     16,
     "token"
   ],

@@ -26,7 +26,7 @@ See [`docs/NORTH_STAR.md`](docs/NORTH_STAR.md) for mission, phase goals, and non
 python3.11 -m venv .venv  # Use 3.11+ explicitly (macOS ships with 3.9.6)
 source .venv/bin/activate  # Windows: .venv\Scripts\activate
 pip install -r requirements-pilot.lock.txt
-python -m spacy download en_core_web_sm
+python -m pip install https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl
 python run.py --demo
 ```
 
@@ -85,7 +85,7 @@ From [`original/constants.py:AUTH_WEIGHTS`](original/constants.py):
 
 ```bash
 pip install -r requirements.txt -r requirements-dev.txt
-python -m spacy download en_core_web_sm
+python -m pip install https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl
 ```
 
 **Core tests** (after installing test dependencies above):

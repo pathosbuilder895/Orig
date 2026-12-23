@@ -55,7 +55,8 @@
       if (fam) lead[fam] = row;
     }
     (top || []).forEach(function (f) { if (ok(f)) take(f, false); });
-    (pool || []).forEach(function (f) { if (ok(f) && far(f)) take(f, true); });
+    // A habit the score did not use never fills a place.
+    (pool || []).forEach(function (f) { if (ok(f) && far(f) && f.used_in_score !== false) take(f, true); });
     return out;
   }
 

@@ -129,7 +129,7 @@ test.describe('Professor journey — sealed evidence review @smoke', () => {
     await expect(staffPage.getByRole('switch', { name: 'Allow spell check' })).toHaveAttribute('aria-checked', 'true')
     await staffPage.getByRole('switch', { name: 'Phone blocker' }).click()
     await expect(staffPage.getByRole('switch', { name: 'Phone blocker' })).toHaveAttribute('aria-checked', 'false')
-    // Writing consistency starts OFF; switch it on so the later steps score.
+    // Writing consistency starts OFF; switch it on, as a teacher who means to compare would.
     await staffPage.getByRole('switch', { name: 'Writing consistency (in testing)' }).click()
     await expect(staffPage.getByRole('switch', { name: 'Writing consistency (in testing)' })).toHaveAttribute('aria-checked', 'true')
 
@@ -207,22 +207,15 @@ test.describe('Professor journey — sealed evidence review @smoke', () => {
   })
 
   // ── 5 ────────────────────────────────────────────────────────────────
-  test('the student sits the exam and seals a submission that Original scores live', async ({
+  test('the student sits the exam and seals a submission with no mark from Original', async ({
     studentPage, workerTenant, request,
   }) => {
-    // A seal does real quantum scoring against a live baseline — comfortably
-    // over the 30s default on a cold run.
     test.setTimeout(90_000)
     const { candidateName } = names(workerTenant)
 
-    // Seed three verified baseline samples first. POST /students/{id}/score
-    // 422s with zero authenticated samples, so without any the exam-seal
-    // flow's scoring call would silently no-op (aiScore=null) and never
-    // write the audit entry the correction step below needs. With one or two
-    // the seal records INCONCLUSIVE and no score (NORTH_STAR rule 3; see
-    // thin-baseline.spec.mjs); three is the fewest that is read normally.
-    // The teacher seeds them: readiness counts approved samples only, and a
-    // student's own upload is downgraded to 'unverified'.
+    // Three verified baseline samples: enough for Original to read this
+    // student, so an exam with no mark below is the seal's doing and not a
+    // missing baseline's.
     for (const text of [
       'An earlier verified writing sample establishing this student’s baseline voice profile for comparison.',
       'A second approved piece in which the student reflects on duty, consequence and the shape of a good argument.',
@@ -294,7 +287,7 @@ test.describe('Professor journey — sealed evidence review @smoke', () => {
       .toBeVisible({ timeout: 5_000 })
 
     // API-side: the submission is recorded against the published exam with
-    // a live authorship score, not a null cold-start placeholder.
+    // the sealed text's own facts and no reading from Original.
     // (Exam.jsx awaits recordSubmission before rendering the sealed screen,
     // so there is no race here.)
     const subsRes = await request.get('/bluebook/submissions', { headers: staffAuth(workerTenant) })
@@ -303,11 +296,9 @@ test.describe('Professor journey — sealed evidence review @smoke', () => {
     const mine = submissions.find(s => s.student === candidateName)
     expect(mine).toBeTruthy()
     expect(mine.exam_id).toBe(journey.exam.id)
-    expect(typeof mine.aiScore).toBe('number')
-    expect(mine.aiScore).toBeGreaterThanOrEqual(0)
-    expect(mine.aiScore).toBeLessThanOrEqual(100)
+    expect(mine.aiScore ?? null).toBeNull()
     expect(mine.words).toBeGreaterThan(0)
-    expect(['SUBMITTED', 'FLAGGED']).toContain(mine.status)
+    expect(mine.status).toBe('SUBMITTED')
     journey.submission = mine
   })
 
@@ -332,20 +323,21 @@ test.describe('Professor journey — sealed evidence review @smoke', () => {
     await openScreen(staffPage, 'Results')
     await expect(staffPage.getByText(/1 submission\b/)).toBeVisible({ timeout: 10_000 })
     await expect(staffPage.getByText(candidateName)).toBeVisible()
-    // The teacher's Results screen no longer shows Original's score: the
-    // percentage the API reported at seal time must not be rendered anywhere.
-    await expect(staffPage.getByText(`${journey.submission.aiScore}%`)).toHaveCount(0)
     await expect(staffPage.getByText('Authenticity')).toHaveCount(0)
     // The compare-only seal no longer produces a stylometric score (that came
     // from the baseline write's drift): the record carries none and the
     // table shows a dash for it, never a literal "null%".
     expect(journey.submission.stylometric ?? null).toBeNull()
     await expect(staffPage.getByText('null%')).toHaveCount(0)
-    // The "worth a look" count and filter are Original's mark, so the screen says
-    // what the mark is and that Original is in testing (NORTH_STAR rule 10), once.
-    await expect(staffPage.getByText(
-      "Worth a look: marked by Original's comparison with the writing in each student's baseline.",
-    )).toHaveCount(1)
+    // Original marks nothing here. The row links to a reading in Writing State,
+    // and one line under the list says so and that Original is in testing
+    // (NORTH_STAR rule 10).
+    await expect(staffPage.getByText(/worth a look/i)).toHaveCount(0)
+    await expect(staffPage.getByRole('link', { name: `Compare with past writing: ${candidateName}` })).toHaveAttribute(
+      'href',
+      `/original/writing-state.html?student=${encodeURIComponent(journey.submission.student_id)}&submission=${encodeURIComponent(journey.submission.id)}`,
+    )
+    await expect(staffPage.getByText('Original does not mark exams for you.')).toHaveCount(1)
     await expect(staffPage.getByText(
       'Testing phase: Original is not yet validated on real student writing. '
       + 'Treat any result as a reason for a conversation, never as evidence.',
@@ -384,11 +376,11 @@ test.describe('Professor journey — sealed evidence review @smoke', () => {
   test('grading a sealed exam counts it as reviewed, by graded_at and not by a stored status', async ({
     staffPage, workerTenant, request,
   }) => {
-    // The server stores SUBMITTED, FLAGGED or INCONCLUSIVE; "reviewed" is a teacher
+    // The server stores SUBMITTED; "reviewed" is a teacher
     // having graded the exam (graded_at), the rule the Original suite uses too.
     const { candidateName } = names(workerTenant)
     await openScreen(staffPage, 'Results')
-    await expect(staffPage.getByText(/1 submission · \d+ worth a look · 0 reviewed/)).toBeVisible({ timeout: 10_000 })
+    await expect(staffPage.getByText(/1 submission · 0 reviewed/)).toBeVisible({ timeout: 10_000 })
 
     const graded = await request.patch(`/bluebook/submissions/${encodeURIComponent(journey.submission.id)}/feedback`, {
       headers: staffAuth(workerTenant),
@@ -397,11 +389,11 @@ test.describe('Professor journey — sealed evidence review @smoke', () => {
     expect(graded.ok()).toBe(true)
 
     await openScreen(staffPage, 'Results')
-    await expect(staffPage.getByText(/1 submission · \d+ worth a look · 1 reviewed/)).toBeVisible({ timeout: 10_000 })
+    await expect(staffPage.getByText(/1 submission · 1 reviewed/)).toBeVisible({ timeout: 10_000 })
     await staffPage.getByRole('button', { name: 'Reviewed', exact: true }).click()
     await expect(staffPage.getByText(candidateName)).toBeVisible()
     await staffPage.getByRole('button', { name: 'Submitted', exact: true }).click()
-    // Graded, so no longer "Submitted" (waiting for review), whatever Original marked.
+    // Graded, so no longer "Submitted" (waiting for review).
     await expect(staffPage.getByText(candidateName)).toHaveCount(0)
   })
 
@@ -500,6 +492,12 @@ test.describe('Professor journey — sealed evidence review @smoke', () => {
     expect(listRes.ok()).toBe(true)
     const sealed = (await listRes.json()).submissions.find(x => x.candidate === candidateName)
     expect(sealed && sealed.submission_uuid).toBeTruthy()
+    // A correction is about a reading, and only a teacher's own analysis makes
+    // one: the seal no longer scores.
+    const analysed = await request.post(`/students/${encodeURIComponent(sealed.student_id)}/score`, {
+      headers, data: { text: 'A short answer the teacher analyses before filing a correction about it.', submission_id: sealed.submission_uuid },
+    })
+    expect(analysed.ok(), await analysed.text()).toBe(true)
     const fileRes = await request.post(`/submissions/${encodeURIComponent(sealed.submission_uuid)}/correct`, {
       headers,
       data: {
@@ -532,15 +530,11 @@ test.describe('Professor journey — sealed evidence review @smoke', () => {
   })
 
   // ── 11 ───────────────────────────────────────────────────────────────
-  test('a cold-start sitting with no AI score shows no correction form either', async ({
+  test('a sitting of a student with no baseline shows no correction form either', async ({
     staffPage, request, workerTenant,
   }) => {
     // Record a Bluebook submission the way a real cold-start sitting looks:
-    // the seal always generates a submission_uuid (it's threaded into both
-    // the submission record and the score call), but scoring 422'd because
-    // there was no baseline yet to compare against, so ai_score is null.
-    // This is the actual reachable cold-start shape -- not a submission with
-    // no uuid at all, which the real Exam.jsx flow never produces.
+    // the seal always generates a submission_uuid and sends no reading.
     //
     // The uuid MUST be unique per run, not a fixed literal: submission_uuid
     // carries a global UNIQUE index (it is the seal idempotency key and is

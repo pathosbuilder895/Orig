@@ -24,6 +24,10 @@ const TIERS = Array.from({ length: 17 }, (_, i) => ({
   name: TIER_META[String(i + 1)] || `Tier ${i + 1}`,
 }));
 
+// The score's reason text names a Born-rule number that stays off every screen.
+const withoutBornNumber = (text) =>
+  String(text || '').replace(/Born authorship probability [\d.]+ \(secondary alignment check\)\.\s*/, '');
+
 const ARC_FLAG_LABEL = {
   authentic: 'Authentic human arc', ai_typical: 'AI-typical arc',
   review: 'Review — inconclusive', insufficient_length: 'Too short to analyze',
@@ -518,12 +522,11 @@ export function Submissions() {
                       <div className="rec-banner-label">Recommended action</div>
                       <div className="rec-banner-action">{am.label}</div>
                     </div>
-                    <div className="rec-banner-rationale">{rec.rationale}</div>
+                    <div className="rec-banner-rationale">{withoutBornNumber(rec.rationale)}</div>
                   </div>
 
-                  <div className="stats-row" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
+                  <div className="stats-row" style={{ gridTemplateColumns: 'repeat(2, 1fr)' }}>
                     <StatMini label="Deviation" value={fmtScore(auth.deviation_score)} />
-                    <StatMini label="Authorship probability" value={fmtScore(auth.authorship_probability)} />
                     <StatMini label="Peer-relative (LLR)" value={auth.llr_deviation_score == null ? 'n/a' : fmtScore(auth.llr_deviation_score)} />
                   </div>
 

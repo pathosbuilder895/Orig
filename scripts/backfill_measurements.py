@@ -35,9 +35,10 @@ Safety
   more (``original/measurement.py`` ``unmeasured_of``). An fs3 measurement
   stored without that list counts as missing and is measured again.
 * Never changes ``vector``, any score, any setting, or any paper's text.
-* Before each write the student is read again; if their past papers changed
-  meanwhile (a paper added or removed) that student is skipped and reported,
-  never overwritten. Run it in a quiet window anyway.
+* Each write reads the student again under the record's lock
+  (``Repository.update_state``); if their past papers changed meanwhile (a
+  paper added or removed) or the student was erased, that student is skipped
+  and reported, never overwritten or brought back.
 * One student at a time (``list_ids`` + ``get``), so memory stays at one
   student's papers plus one extraction.
 * Nothing runs it automatically: it is not in render.yaml, any start script or
@@ -65,6 +66,7 @@ import logging
 import sys
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
+from functools import partial
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -75,6 +77,7 @@ from original import measurement as _measurement  # noqa: E402
 from original.constants import FEATURE_DIM  # noqa: E402
 from original.features import feature_flags as ff  # noqa: E402
 from original.features import part_overrides, rules_stamp  # noqa: E402
+from original.store import StudentRemovedError  # noqa: E402
 
 log = logging.getLogger("backfill_measurements")
 
@@ -176,6 +179,62 @@ def _measure(text: str, measurement: str, extract: Callable) -> np.ndarray:
         return _checked(extract(text))
 
 
+def _fill(
+    fresh, *, read, measurement, versioned, new, new_unmeasured, chosen, stamp, report
+) -> bool:
+    """Write one student's new measurements and stamps into the record as it is
+    under the lock (``fresh``). False, nothing written, when their past papers
+    are no longer the ones that were measured (``read``)."""
+    if _fingerprint(fresh) != _fingerprint(read):
+        return False
+    student_id = read.student_id
+    for i, vector in new.items():
+        sample = fresh.samples[i]
+        sample.extra_vectors = {**(sample.extra_vectors or {}), measurement: vector}
+        if versioned:
+            _stamp_rules(sample, measurement)
+        if i in new_unmeasured:
+            sample.extra_unmeasured = {
+                **(sample.extra_unmeasured or {}),
+                measurement: new_unmeasured[i],
+            }
+    for i, (doc, vector, unmeasured) in chosen.items():
+        sample = fresh.samples[i]
+        if sample.part_overrides != doc:  # the teacher changed the choice meanwhile
+            report.changed.append(f"{student_id}#{i}")
+            continue
+        sample.part_overrides = part_overrides.with_choice_vectors(
+            doc,
+            {measurement: vector},
+            {measurement: unmeasured} if unmeasured is not None else None,
+        )
+    for i, (rules_only, choice_only) in stamp.items():
+        # Only a stamp: written only over exactly what was read (another
+        # writer's change meanwhile is reported and left alone).
+        sample, before = fresh.samples[i], read.samples[i]
+        done = moved = False
+        if rules_only and i not in new:
+            if _same(sample, before, measurement):
+                _stamp_rules(sample, measurement)
+                done = True
+            else:
+                moved = True
+        if choice_only and i not in chosen:
+            if sample.part_overrides == before.part_overrides:
+                sample.part_overrides = part_overrides.with_choice_rules(
+                    sample.part_overrides, measurement
+                )
+                done = True
+            else:
+                moved = True
+        if moved:
+            report.changed.append(f"{student_id}#{i}")
+        report.stamped += done
+    report.measured += len(set(new) | set(chosen))
+    report.written_students += 1
+    return True
+
+
 def backfill(
     repo,
     measurement: str,
@@ -260,55 +319,26 @@ def backfill(
                 new_unmeasured.pop(i, None)
         if not apply or not (new or chosen or stamp):
             continue
-        fresh = repo.get(student_id)
-        if fresh is None or _fingerprint(fresh) != _fingerprint(state):
-            report.changed.append(student_id)
-            continue
-        for i, vector in new.items():
-            sample = fresh.samples[i]
-            sample.extra_vectors = {**(sample.extra_vectors or {}), measurement: vector}
-            if versioned:
-                _stamp_rules(sample, measurement)
-            if i in new_unmeasured:
-                sample.extra_unmeasured = {
-                    **(sample.extra_unmeasured or {}),
-                    measurement: new_unmeasured[i],
-                }
-        for i, (doc, vector, unmeasured) in chosen.items():
-            sample = fresh.samples[i]
-            if sample.part_overrides != doc:  # the teacher changed the choice meanwhile
-                report.changed.append(f"{student_id}#{i}")
-                continue
-            sample.part_overrides = part_overrides.with_choice_vectors(
-                doc,
-                {measurement: vector},
-                {measurement: unmeasured} if unmeasured is not None else None,
+        written = report.written_students
+        try:
+            repo.update_state(
+                student_id,
+                partial(
+                    _fill,
+                    read=state,
+                    measurement=measurement,
+                    versioned=versioned,
+                    new=new,
+                    new_unmeasured=new_unmeasured,
+                    chosen=chosen,
+                    stamp=stamp,
+                    report=report,
+                ),
             )
-        for i, (rules_only, choice_only) in stamp.items():
-            # Only a stamp: written only over exactly what was read (another
-            # writer's change meanwhile is reported and left alone).
-            sample, before = fresh.samples[i], state.samples[i]
-            done = moved = False
-            if rules_only and i not in new:
-                if _same(sample, before, measurement):
-                    _stamp_rules(sample, measurement)
-                    done = True
-                else:
-                    moved = True
-            if choice_only and i not in chosen:
-                if sample.part_overrides == before.part_overrides:
-                    sample.part_overrides = part_overrides.with_choice_rules(
-                        sample.part_overrides, measurement
-                    )
-                    done = True
-                else:
-                    moved = True
-            if moved:
-                report.changed.append(f"{student_id}#{i}")
-            report.stamped += done
-        repo.put(fresh)
-        report.measured += len(set(new) | set(chosen))
-        report.written_students += 1
+        except StudentRemovedError:  # erased meanwhile: never written back
+            pass
+        if report.written_students == written:
+            report.changed.append(student_id)
     return report
 
 

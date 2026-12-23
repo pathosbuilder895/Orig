@@ -329,13 +329,15 @@ def test_baseline_seal_replay_adds_exactly_one_sample(live_client, store_reset):
     assert r2.json()["sample_index"] == idx1  # profile did NOT grow
 
 
-def test_baseline_without_uuid_keeps_todays_behavior(live_client, store_reset):
+def test_the_same_text_again_without_a_uuid_is_refused(live_client, store_reset):
+    """It used to be stored twice and counted as two papers (R1)."""
     body = {
         "text": "A different reflective essay, long enough for extraction. " * 30,
         "provenance": "unverified",
     }
     r1 = live_client.post("/students/demo:replay2/baseline", json=body)
     r2 = live_client.post("/students/demo:replay2/baseline", json=body)
-    assert r2.status_code == 200, r2.text
-    assert r2.json().get("skipped") is None
-    assert r2.json()["sample_index"] == r1.json()["sample_index"] + 1
+    assert r1.status_code == 200, r1.text
+    assert r2.status_code == 409, r2.text
+    assert r2.json()["near_copy"]["band"] == "same"
+    assert live_client.get("/students/demo:replay2").json()["sample_count"] == 1

@@ -219,8 +219,8 @@ def test_one_list_of_modal_verbs_on_the_page_and_in_the_name():
 
 
 def test_renamed_habits_read_what_they_measure():
-    assert FEATURE_PLAIN_NAMES["source_integration_style"] == "quotes and cites sources"
-    assert FEATURE_PLAIN_NAMES["clausulae_consistency"] == "ending sentences on a short word"
+    assert FEATURE_PLAIN_NAMES["source_integration_style"] == "own sentence after a source"
+    assert FEATURE_PLAIN_NAMES["clausulae_consistency"] == "sentence endings that match"
     assert FEATURE_PLAIN_NAMES["pronoun_ambiguity_rate"] == "pronouns after noun-heavy sentences"
     from original.evidence_features import display_info
 

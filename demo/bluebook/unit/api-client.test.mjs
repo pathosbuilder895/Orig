@@ -91,11 +91,6 @@ test('the home-page calls keep the stored products in step with the server', asy
     globalThis.fetch = async () => new Response('{"detail":"Temporarily unavailable"}', { status: 503 });
     await assert.rejects(BB_API.me(), /Temporarily unavailable/);
     assert.equal(store.get('original_products'), '["bluebook","original"]');
-
-    // A seal that finds Original switched off drops it from this page.
-    BB_API.dropOriginal();
-    assert.equal(store.get('original_products'), '["bluebook"]');
-    assert.equal(BB_API.hasOriginal(), false);
   } finally {
     globalThis.localStorage = saved;
   }

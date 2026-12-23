@@ -141,6 +141,21 @@ export async function addBaselineFor(request, studentId, studentToken, {
   return okJson(res, `addBaselineFor(${studentId})`)
 }
 
+const PAPER_WORDS = ('river garden window teacher morning letter silence bridge winter market harbor candle question answer ' +
+  'father mother village music summer paper number story shadow kitchen engine station forest stranger promise memory ' +
+  'hunger captain island mirror thunder patient quiet narrow heavy sudden gentle bitter ordinary').split(' ')
+
+/** A paper on `topic`, the same every time and unlike a paper on any other
+ *  topic: Original keeps one copy of each paper, so three papers that differ
+ *  by a few words are one paper (near_copy_gate.py). */
+export function studentPaper(topic, words = 130) {
+  let seed = [...topic].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7)
+  const pick = () => { seed = (seed * 1103515245 + 12345) >>> 0; return PAPER_WORDS[(seed >>> 16) % PAPER_WORDS.length] }
+  const out = [`I have been thinking about ${topic} for a long time.`]
+  for (let n = 0; n < words; n += 11) out.push(`The ${Array.from({ length: 9 }, pick).join(' ')} again.`)
+  return out.join(' ')
+}
+
 export async function createCourse(request, staffToken, { name, code, term = 'E2E' } = {}) {
   const courseName = name || unique('Course')
   const res = await request.post('/bluebook/courses', {

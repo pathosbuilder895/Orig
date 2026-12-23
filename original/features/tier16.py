@@ -52,7 +52,8 @@ from collections import Counter
 from dataclasses import dataclass, field
 
 from . import feature_flags as _ff
-from .preprocess import _BACKMATTER_HEADING, _DOUBLE_QUOTE_BLOCK, CitationData, _indent_blocks
+from .preprocess import _BACKMATTER_HEADING, CitationData, _indent_blocks
+from .quotes import quote_spans
 from .text_rules import is_heading_block, split_sentences
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -242,6 +243,7 @@ class CitationsV3:
 
     citations: list[Citation] = field(default_factory=list)
     paraphrase_sentences: int = 0
+    standalone_citations: int = 0
     paragraphs_counted: int = 0
     notes: int = 0
     ibid_notes: int = 0
@@ -509,16 +511,14 @@ def _block_quote_spans(body: str) -> list[tuple[int, int]]:
     quotation of a source (APA 7 and MLA: 40+ words / four lines, set off
     and cited)."""
     spans = [m.span() for m in _indent_blocks(body)]
-    for m in _DOUBLE_QUOTE_BLOCK.finditer(body):
-        if len(m.group(0).split()) <= 40:
-            continue
-        before = body[max(0, m.start() - 3) : m.start()]
-        after = body[m.end() : m.end() + 60]
+    for a, b in quote_spans(body, 41):
+        before = body[max(0, a - 3) : a]
+        after = body[b : b + 60]
         cited = bool(_PAREN.search(after) and _paren_parts(after, set())) or bool(
             re.match(r"[.,;:!?]?\s*(?:\d{1,3}|[¹²³⁰⁴-⁹]+)(?=\s|$)", after)
         )
         if _SPEECH_BEFORE_QUOTE.search(before) or cited:
-            spans.append(m.span())
+            spans.append((a, b))
     return spans
 
 
@@ -633,7 +633,11 @@ def citations_v3(body: str, full_text: str | None = None) -> CitationsV3:
                 if e.author:
                     last_author = e.author
             res.citations.extend(events)
-            if events and not quoting:
+            # A citation on a line of its own is metadata, not a restatement.
+            # Keep the citation event for the sources panel.
+            if events and not _WORDS.search(re.sub(r"\([^()]*\)", "", sent)):
+                res.standalone_citations += len(events)
+            elif events and not quoting:
                 res.paraphrase_sentences += 1
     res.paragraphs_counted = counted + 1
     for c in res.citations:
@@ -687,7 +691,7 @@ def citation_opportunities(cd: CitationData) -> dict[str, int]:
             if v3.paragraphs_counted >= V3_MIN_DENSITY_PARAGRAPHS
             else 0
         ),
-        "paraphrase_density": n,
+        "paraphrase_density": n - v3.standalone_citations,
         "ibid_usage_rate": v3.notes,
     }
 

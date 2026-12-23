@@ -21,6 +21,7 @@ from original import principal
 from original.repository import get_repository, reset_repository
 from scripts.alpha import batch_score_alpha as batch
 from scripts.alpha.delete_alpha_tenant import ALPHA_TENANT_NAME, delete_tenant
+from tests.different_papers import paper_about
 
 ROOT = Path(__file__).resolve().parents[2]
 PASSWORD = "alpha-local-Passw0rd!"
@@ -44,7 +45,8 @@ def _invite_token(path: str) -> str:
 
 
 def _text(seed: str) -> str:
-    return " ".join(f"{seed} detail number {index} follows a careful observation in the city." for index in range(18))
+    """About 200 words, different for each seed: near copies are refused (R1)."""
+    return paper_about(seed, [seed, "Then", "Later,"], 200)
 
 
 def _assert_ok(response, expected=200):
@@ -491,7 +493,8 @@ def test_student_token_cannot_call_scoring_when_exam_consistency_is_off(live_cli
     score = live_client.post(f"/students/{student_id}/score", json={"text": _text("private writing")}, headers=headers)
     blend = live_client.post(f"/students/{student_id}/score/blend", json={"text": _text("private writing")}, headers=headers)
     assert score.status_code == blend.status_code == 403
-    assert "unavailable" in score.json()["detail"].lower()
+    # Whatever the exam says: since 2026-12-22 no student session may compare.
+    assert "only staff" in score.json()["detail"].lower()
 
 
 def test_local_runbook_rehearsal_twenty_concurrent_students_full_delete(live_app, live_client, tmp_path, monkeypatch):

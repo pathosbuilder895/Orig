@@ -2,7 +2,7 @@
 """Single source of truth for the CI pytest shard membership (T-46).
 
 `.github/workflows/test.yml` splits the old single serial `pytest` job into
-four path-based shards (`core`, `api`, `rest2`, `rest`) plus a
+five path-based shards (`core`, `api`, `rest2`, `rest3`, `rest`) plus a
 `coverage-combine` job that enforces the ≥98 floor on the *combined* number.
 Shard membership is defined ONCE, here, in `SHARDS`; the workflow and the
 Makefile both ask this script for a shard's pytest arguments rather than
@@ -25,8 +25,8 @@ selections must partition the full blocking collection exactly.
 
 Any `tests/` file containing `@pytest.mark.postgres` is routed into `api` —
 the only shard with a Postgres service — even if its directory/glob entry
-would otherwise place it in `core`, `rest2` or `rest` (see
-`postgres_marked_files()`). `core`/`rest2`/`rest` get an `--ignore` for each
+would otherwise place it in `core`, `rest2`, `rest3` or `rest` (see
+`postgres_marked_files()`). `core`/`rest2`/`rest3`/`rest` get an `--ignore` for each
 such file so it still runs exactly once;
 `tests/test_shard_partition.py::test_every_postgres_marked_file_is_in_the_api_shard`
 pins this by collection, not by reading the grep.
@@ -102,16 +102,28 @@ SHARDS: dict[str, list[str] | str] = {
     # 2026-12-09: `rest` reached the 20-minute job cap (19.5 min on main
     # c13c1fd, about 7 of them installing dependencies), so the fs3
     # habit-rule tests and the block-quote tests (about 180 s of rest's
-    # 740 s of test time) move here by glob too.
+    # 740 s of test time) moved here by glob too.
+    # 2026-12-22: this shard took 19.6 of its 20 minutes on PR #412 (1,048 s
+    # of tests), so tests/adversarial and the block-quote and .docx tests,
+    # a little over half of that by local CPU time, are `rest3` now.
     "rest2": [
         "tests/alpha",
-        "tests/adversarial",
         "tests/test_habit_*.py",
         "tests/test_fs3_*.py",
-        "tests/test_block_quote*.py",
-        "tests/test_docx_*.py",
         # 2026-12-10: the fs3 habit-audit tests (tests/features/) join them.
         "tests/features",
+    ],
+    "rest3": [
+        "tests/adversarial",
+        "tests/test_block_quote*.py",
+        "tests/test_docx_*.py",
+        # 2026-12-22, later the same day: `rest` was cancelled at its own
+        # 20-minute cap on PR #413, so the evidence, text-rule and uploaded
+        # file tests are here too.
+        "tests/test_evidence*.py",
+        "tests/test_text_rules*.py",
+        "tests/test_upload_*.py",
+        "tests/test_teacher_reading_checks.py",
     ],
     # Everything else under tests/. Expressed as the root with --ignore for
     # every path the other shards own (see module docstring).
@@ -242,7 +254,7 @@ def pytest_args(shard: str) -> list[str]:
         return api_selections() + duplicate_ignores
 
     if shard != "rest":
-        # core, rest2: explicit path lists, minus any postgres-marked file
+        # core, rest2, rest3: explicit path lists, minus any postgres-marked file
         # under them (those are api's). A file a glob names directly is
         # dropped here, because pytest does not apply --ignore to a path
         # given on the command line.

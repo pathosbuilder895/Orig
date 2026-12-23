@@ -74,6 +74,7 @@ Not validated on student writing; see ``validation/quote_strip/README.md``.
 from __future__ import annotations
 
 import re
+from dataclasses import dataclass
 
 #: The version of this rule a stored measurement with the quote bit was made
 #: under (``extra_vectors["quote"]``, ``"fs2+quote"``, ... and a teacher's
@@ -171,6 +172,11 @@ def quote_spans(body: str, min_words: int = 1) -> list[tuple[int, int]]:
     return [(a, b) for a, b, _ in _spans(body) if _words(body[a:b]) >= min_words]
 
 
+def has_marks(text: str) -> bool:
+    """Cheap check: does the text hold a double quotation mark at all?"""
+    return any(c in text for c in _QUOTE_CHARS)
+
+
 def _skip_after(body: str, pos: int, skippers: tuple[re.Pattern, ...]) -> int:
     """Past spaces and any citation the cleaner removes after this step."""
     while True:
@@ -186,12 +192,209 @@ def _skip_after(body: str, pos: int, skippers: tuple[re.Pattern, ...]) -> int:
             return pos
 
 
-def quote_ops(body: str, skippers: tuple[re.Pattern, ...] = ()) -> list[tuple[int, int, str]]:
+# ── FEATURE_SET=3: which quotations are a source's words ─────────────────────
+#
+# A story's dialogue is the student's own writing, and 'Mom said, "We are out
+# of milk."' has the same shape as 'Smith said, "Hope grows slowly."'. So a
+# reporting verb alone proves nothing. A quotation of up to 40 words is taken
+# out only when the paper itself says where it came from: a citation follows
+# the closing mark, or the speaker is a source the paper cites elsewhere
+# (``preprocess.cited_names``). Anything else stays, the safe side.
+
+_VERB = (
+    r"(?:say|said|write|wrote|state|argue|read|declare|note|report|observe|explain|claim|ask|"
+    r"add|insist|maintain|contend|believe|conclude|suggest|remark|assert|admit|admitted|warn|reply|"
+    r"replied|replies|tell|told|think|thought|mention|describe|comment|acknowledge|propose|"
+    r"emphasi[sz]e|point(?:s|ed)?\s+out|put(?:s)?\s+it)(?:s|d|ed)?"
+)
+_ADVERB = r"(?:\w+ly|also|then|has|had|have|once|further|later|again|both|even|often)"
+_NAME = r"(?:(?:Dr|Mr|Mrs|Ms|Prof|Rev|St|[A-Z])\.|[A-Z][\w'\u2019-]*)"
+_NAMES = _NAME + r"(?:\s+(?:(?:and|&)\s+)?" + _NAME + r"){0,4}(?:\s+et\s+al\.?)?"
+_YEAR = r"(?:\s*\([^()\n]{1,40}\))?"
+#: A reporting verb that introduces the quotation right after it.
+_REPORTING = re.compile(r"\b" + _VERB + r"(?:\s+that)?\s*[:,]?\s*$", re.I)
+_NAMED_BEFORE = re.compile(
+    r"(?P<names>" + _NAMES + r")" + _YEAR + r"(?:\s+" + _ADVERB + r"){0,2}\s+"
+    r"(?i:" + _VERB + r")(?:\s+that)?\s*[:,]?\s*$"
+    r"|(?i:according\s+to|in\s+the\s+(?:words|view)\s+of)\s+(?P<names2>" + _NAMES + r"),?\s*$"
+)
+_NAMED_AFTER = re.compile(
+    r"[ \t]*,?\s*(?:(?i:" + _VERB + r")(?:\s+" + _ADVERB + r")?\s+(?P<names>" + _NAMES + r")"
+    r"|(?P<names2>"
+    + _NAMES
+    + r")"
+    + _YEAR
+    + r"(?:\s+"
+    + _ADVERB
+    + r"){0,2}\s+(?i:"
+    + _VERB
+    + r"))\b"
+)
+#: Any speech tag after a quotation, whoever speaks: '"..." she said'.
+_TAG_AFTER = re.compile(r"[ \t]*,?\s*(?:[\w'\u2019.-]+\s+){0,3}?(?P<verb>" + _VERB + r")\b", re.I)
+_LEFT = 160  # characters read before a quotation: room for a long name
+_BLANK_LINE = re.compile(r"\n[ \t]*\n")
+#: A page on its own, "(44)" or "(p. 44)": a citation when it follows a quotation.
+_PAGE_REF = re.compile(r"\((?:pp?\.\s*)?\d{1,4}(?:[\u2013-]\d{1,4})?\)")
+
+
+@dataclass(frozen=True)
+class Removal:
+    """One quotation the FEATURE_SET=3 cleaner takes out of ``body``."""
+
+    start: int
+    end: int
+    replacement: str
+    #: Where the student's own sentence was cut, or None when the quotation
+    #: stood on its own and no sentence of the student's lost words.
+    cut: int | None
+    #: The reporting verb left behind, for the habit of crediting sources.
+    verb: int | None
+
+
+def _is_named(m: re.Match | None, before: str, names: frozenset[str]) -> bool:
+    """Is a speaker matched by ``m`` one of the paper's cited ``names``?"""
+    if m is None or _BLANK_LINE.search(m.group()):
+        return False
+    group = "names" if m.group("names") else "names2"
+    said = [w.strip(".").lower() for w in m.group(group).split()]
+    # "the King said": a title in a story, not the author King.
+    if said[0] == "the" or re.search(r"\bthe\s+$", before[: m.start(group)], re.I):
+        return False
+    return not names.isdisjoint(said)
+
+
+def _source_use(
+    body: str, a: int, b: int, skippers: tuple[re.Pattern, ...], names: frozenset[str]
+) -> bool:
+    """Does the paper say this quotation is a source's: a citation right after
+    it, or a cited source as its speaker?"""
+    right = re.match(r"[ \t]*[,.;:]?[ \t]*", body[b : b + 64])
+    if right and any(p.match(body, b + right.end()) for p in (*skippers, _PAGE_REF)):
+        return True
+    if not names:
+        return False
+    left = body[max(0, a - _LEFT) : a]
+    if _is_named(_NAMED_BEFORE.search(left), left, names):
+        return True
+    if _new_sentence_after(body, a, b):
+        return False
+    return _is_named(_NAMED_AFTER.match(body, b), "", names)
+
+
+def _new_sentence_after(body: str, a: int, b: int) -> bool:
+    """'"Hope grows." The text says more.': a full stop before the closing mark
+    and a capital after it, so what follows is no tag of this quotation."""
+    full_stop = body[a + 1 : b - 1].rstrip().endswith(".")
+    return full_stop and not body[b : b + 64].lstrip(" \t,")[:1].islower()
+
+
+def _tag_after(body: str, a: int, b: int) -> int | None:
+    """Offset of the reporting verb of a speech tag right after the quotation."""
+    m = _TAG_AFTER.match(body, b)
+    if m is None or _BLANK_LINE.search(m.group()) or _new_sentence_after(body, a, b):
+        return None
+    return m.start("verb")
+
+
+def _verb_of(body: str, a: int, b: int, after: int | None) -> int | None:
+    """The reporting verb of a removed quotation of three words or more (the
+    source habit's own minimum), before it or else after it (``after``)."""
+    if _words(body[a + 1 : b - 1]) < 3:
+        return None
+    left = max(0, a - 64)
+    m = _REPORTING.search(body[left:a])
+    if m and not _BLANK_LINE.search(m.group()):
+        return left + m.start()
+    return after
+
+
+def _removal(body: str, a: int, b: int, skippers: tuple[re.Pattern, ...]) -> Removal:
+    """How the quotation body[a:b] leaves the prose."""
+    skippers = (*skippers, _PAGE_REF)
+    line_start, prev = a, a
+    while line_start and body[line_start - 1] in " \t":
+        line_start -= 1
+    while prev and body[prev - 1].isspace():
+        prev -= 1
+    lead = body[prev - 1] if prev else ""
+    new_paragraph = not prev or _BLANK_LINE.search(body[prev:a]) is not None
+    complete = lead in ("", *_TERMINAL, *_QUOTE_CHARS)  # nothing before is left hanging
+    after = _skip_after(body, b, skippers)
+    end = after + (body[after : after + 1] in tuple(_PUNCT))
+    while end < len(body) and body[end] in " \t":
+        end += 1
+
+    # The quotation and its citation fill their own lines: the lines go, and
+    # with them one line break when they sat inside a paragraph, so that no
+    # blank line (a paragraph break) appears where they were.
+    if (not line_start or body[line_start - 1] == "\n") and body[end : end + 1] in ("", "\n"):
+        hanging = lead in tuple(_INTRO) or not (new_paragraph or complete)
+        inside = not new_paragraph and end < len(body)
+        return Removal(
+            a, end + inside, "", prev - 1 if hanging else None, _verb_of(body, a, b, None)
+        )
+
+    tag = _tag_after(body, a, b)
+    verb = _verb_of(body, a, b, tag)
+    quoted_end = body[a + 1 : b - 1].rstrip()[-1:] in tuple(_TERMINAL)
+    nxt = body[after : after + 1]
+    new_sentence = nxt.isupper() or nxt in ("", "\n", *_QUOTE_CHARS)
+    stopped = body[after : after + 1] in tuple(_TERMINAL)
+    following = body[end : end + 1]
+    if (
+        (new_paragraph or complete)
+        and tag is None
+        and (
+            (quoted_end and new_sentence)
+            or (stopped and (following.isupper() or following in ("", "\n", *_QUOTE_CHARS)))
+        )
+    ):
+        # A sentence of its own: nothing of the student's is left behind.
+        return Removal(a, end if stopped else after, "", None, verb)
+    keep = "." if quoted_end and new_sentence and tag is None else ""
+    start = a
+    # A comma or colon that only introduced the quotation goes when
+    # punctuation follows the gap.
+    if lead in tuple(_INTRO) and (keep or nxt in tuple(_PUNCT)) and "\n" not in body[prev:a]:
+        start = prev - 1
+    # The cut belongs to the sentence whose words it touches: the one it opened,
+    # else the one before it.
+    cut = a if new_paragraph or complete else min(start, prev)
+    return Removal(start, b, keep or " ", cut, verb)
+
+
+def removals(
+    body: str,
+    skippers: tuple[re.Pattern, ...] = (),
+    *,
+    names: frozenset[str] = frozenset(),
+    strip: bool = False,
+) -> list[Removal]:
+    """The quotations FEATURE_SET=3 leaves out, in order: over 40 words (as
+    ever), a source's words (``_source_use``), and with QUOTE_STRIP_ENABLED
+    (``strip``) every one of ``MIN_QUOTE_WORDS`` words or more."""
+    out = []
+    for a, b in quote_spans(body):
+        n = _words(body[a:b])
+        if not (
+            n > 40 or (strip and n >= MIN_QUOTE_WORDS) or _source_use(body, a, b, skippers, names)
+        ):
+            continue
+        out.append(_removal(body, a, b, skippers))
+    return out
+
+
+def quote_ops(
+    body: str, skippers: tuple[re.Pattern, ...] = (), *, fs3: bool = False, strip: bool = True
+) -> list[tuple[int, int, str]]:
     """Edits (start, end, replacement) that leave each quotation of at least
     ``MIN_QUOTE_WORDS`` words out of ``body``, in order and not overlapping
     (the shape of ``pdf_reflow.reflow_ops``). ``skippers``: the citation
     patterns the cleaner removes after this step, looked past when reading
-    what follows a quotation."""
+    what follows a quotation. ``fs3``: the edits of ``removals`` instead."""
+    if fs3:
+        return [(r.start, r.end, r.replacement) for r in removals(body, skippers, strip=strip)]
     ops: list[tuple[int, int, str]] = []
     for a, b, over_paragraphs in _spans(body):
         if _words(body[a:b]) < MIN_QUOTE_WORDS:

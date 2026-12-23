@@ -17,6 +17,7 @@ from original.baseline_integrity import BaselineIntegrity, build_baseline_integr
 from original.constants import FEATURE_DIM
 from original.quantum.state import BaselineSample, StudentState
 from original.style_authorship import MIN_BASELINES
+from tests.different_papers import paper
 
 
 def _sample(
@@ -329,7 +330,7 @@ def _seed_student(client, sid: str, n_baselines: int = 3):
     for i in range(n_baselines):
         r = client.post(
             f"/students/{sid}/baseline",
-            json={"text": LONG_TEXT, "provenance": "verified", "assignment": f"bl-{i}"},
+            json={"text": paper(i), "provenance": "verified", "assignment": f"bl-{i}"},
         )
         assert r.status_code == 200, r.text
 

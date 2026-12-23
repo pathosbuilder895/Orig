@@ -255,7 +255,9 @@ def paper_parts(text: str, parts: _matter.Parts | None = None) -> list[dict[str,
     out: list[dict[str, Any]] = []
     grouped: dict[str, list[tuple[int, int]]] = {}
     for r in found.set_aside:
-        if r.kind in _GROUPED:
+        if r.review:
+            out.append(_part(text, r.kind, [(r.start, r.end)], "set_aside", True))
+        elif r.kind in _GROUPED:
             grouped.setdefault(r.kind, []).append((r.start, r.end))
         else:
             out.append(_part(text, r.kind, [(r.start, r.end)], "set_aside", False))

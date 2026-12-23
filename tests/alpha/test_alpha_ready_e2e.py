@@ -19,6 +19,7 @@ import pytest
 from original import principal
 from original.repository import reset_repository
 from scripts.alpha import batch_score_alpha as batch
+from tests.different_papers import paper_about
 
 ROOT = Path(__file__).resolve().parents[2]
 PASSWORD = "alpha-local-Passw0rd!"
@@ -30,21 +31,13 @@ TOPICS = [
 
 
 def _paper(voice: int, topic: str, words: int = 360) -> str:
-    """Deterministic, voice-consistent prose so a real scorer has something to read."""
+    """Deterministic prose in one of two voices. Papers on two topics share
+    next to nothing: Original keeps one copy of each paper (R1)."""
     openers = [
         ["I think", "Honestly,", "To be fair,", "In my experience,"],
         ["It is evident that", "Consequently,", "Moreover,", "It follows that"],
     ][voice % 2]
-    out, i = [], 0
-    while len(" ".join(out).split()) < words:
-        o = openers[i % len(openers)]
-        out.append(
-            f"{o} {topic} matter because people rely on them every day, and when "
-            f"they work well nobody notices, but when they fail the whole street feels it. "
-            f"Point {i} is that small budgets and patient staff do more than grand plans."
-        )
-        i += 1
-    return " ".join(out)
+    return paper_about(topic, openers, words)
 
 
 @pytest.fixture(autouse=True)

@@ -8,15 +8,12 @@
  * goes to Original once, when the student enters the exam, and keeps that
  * decision in its draft:
  *
- *  - Switched OFF mid-exam: the sitting still holds Original, so the seal
- *    calls Original's score route (the seal only compares; it never writes a
- *    baseline), which now answers 403. The seal must treat that as "this
- *    workspace no longer holds Original" and record the submission like a
- *    Bluebook-only workspace does, instead of retrying three times and
- *    leaving the exam unsealed.
- *  - Switched ON mid-exam: the student was told their writing would not be
- *    compared, so the seal must not call Original at all, even after another
- *    tab has stored the new products.
+ *  - Switched OFF mid-exam: the seal must land all the same. It calls no
+ *    Original route (since 2026-12-22 no seal does), so there is nothing to
+ *    be refused.
+ *  - Switched ON mid-exam: the student was not told about any comparison, so
+ *    the sealed screen must not mention one, even after another tab has
+ *    stored the new products.
  *
  * Needs MAINTENANCE_TOKEN set to the server's value (staff registration and
  * the guarded tenant PATCH send it as X-Guard-Token).
@@ -28,7 +25,7 @@ import { confirmSeal } from './fixtures/seal.mjs'
 
 const uid = () => `${process.pid}-${Date.now()}-${Math.floor(Math.random() * 1e6)}`
 
-const COMPARED_LINE = 'After you submit, your writing is compared with your own past work. This is a starting point for your teacher, never proof of anything.'
+const COMPARED_LINE = 'After you submit, your teacher may compare this writing with your past work. The result is a reason to talk, never proof of anything.'
 const CONTEXT_LINE = 'Your teacher also sees a few facts about how you wrote, such as how long you took and your word count, as context.'
 
 // A workspace (the fixture creates it with both products), its operator, and
@@ -149,11 +146,8 @@ test('a seal still lands when Original is switched off mid-exam', async ({ brows
   expect(sealBody.status).toBe('SUBMITTED')
   await expect(student.getByText('Collection Sealed')).toBeVisible({ timeout: 30_000 })
   await expect(student.getByText('✓ Delivered to your teacher')).toBeVisible()
-  // The seal did try Original (the page believed it was on) and was refused.
-  expect(originalCalls.some(c => c.path.endsWith('/score') && c.status === 403)).toBe(true)
-  expect(originalCalls.every(c => c.status === 403)).toBe(true)
-  // ...and this page has stopped believing it.
-  expect(await storedProducts()).toEqual(['bluebook'])
+  // The page believed Original was on, and still asked it nothing.
+  expect(originalCalls).toEqual([])
 
   // ── The teacher has the submission ───────────────────────────────────────
   const subs = await request.get('/bluebook/submissions', { headers: ws.teacher })
@@ -221,7 +215,7 @@ test('a sitting begun without Original is not compared when Original is switched
   expect(sealBody.ai_score).toBeNull()
   expect(sealBody.status).toBe('SUBMITTED')
   await expect(student.getByText('Collection Sealed')).toBeVisible({ timeout: 30_000 })
-  await expect(student.getByText(/compared with your own past work/)).toHaveCount(0)
+  await expect(student.getByText(/compare this writing with your past work/)).toHaveCount(0)
   // Nothing from the exam page reached Original after the switch.
   expect(callsAfterSwitch).toEqual([])
 

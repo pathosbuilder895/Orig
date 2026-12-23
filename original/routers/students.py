@@ -14,9 +14,15 @@ import secrets
 
 from fastapi import APIRouter, File, HTTPException, Request, UploadFile
 
+from .. import measurement_stamp, student_auth
 from .. import principal as principal_mod
-from .. import student_auth
-from ..approved_papers import approved_submission_ids, count_approved, gate_sources, sample_sources
+from ..approved_papers import (
+    approved_submission_ids,
+    count_approved,
+    gate_sources,
+    near_copy_groups,
+    sample_sources,
+)
 from ..features.matter import without_page_breaks
 from ..repository import get_repository
 from ..schemas import (
@@ -26,7 +32,7 @@ from ..schemas import (
     StudentStateResponse,
     WriterCreateRequest,
 )
-from ..upload_utils import ExtractorUnavailableError, extract_text_from_bytes
+from ..upload_utils import ExtractorUnavailableError, NotPlainTextError, read_upload, text_digest
 from ._shared import (
     _bluebook_tenant,
     _repo,
@@ -152,7 +158,8 @@ def get_student(student_id: str, request: Request):
     # derived source is staff wording, so a student gets "unknown" throughout
     # and no lookup runs on their behalf.
     principal = getattr(request.state, "principal", None)
-    if principal is not None and principal.role == "student":
+    is_student = principal is not None and principal.role == "student"
+    if is_student:
         sources = ["unknown"] * len(state.samples)
     else:
         sources = _sample_sources(student_id, state.samples)
@@ -164,6 +171,7 @@ def get_student(student_id: str, request: Request):
             submitted_at=s.submitted_at,
             auth_weight=s.auth_weight,
             source=sources[i],
+            text_sha256=None if is_student else text_digest(s.text or ""),
         )
         for i, s in enumerate(state.samples)
     ]
@@ -179,6 +187,8 @@ def get_student(student_id: str, request: Request):
         trajectory_confidence=traj.confidence,
         baseline_vector=baseline_dict,
         samples=samples_out,
+        near_copy_groups=[] if is_student else near_copy_groups(state.samples),
+        measured_by=None if is_student else measurement_stamp.counts(state.samples),
     )
 
 
@@ -498,6 +508,9 @@ def upload_file(student_id: str, file: UploadFile = File(...)):
     also keeps its fact lines and its tag (``features.docx_facts``), made of
     the same mark and U+2007, which the box's word count skips too: a .docx
     analysed from the box is read like the stored one.
+
+    ``read_report`` says how many words were read, how many the file holds,
+    and in plain sentences what was not read (``upload_utils.ReadReport``).
     """
     filename = file.filename or "unknown"
     ext = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
@@ -510,13 +523,20 @@ def upload_file(student_id: str, file: UploadFile = File(...)):
             detail=f"Unsupported file type '.{ext}'. Use .txt, .docx, or .pdf.",
         )
     try:
-        text = extract_text_from_bytes(raw, f"upload.{ext}")
+        text, report = read_upload(raw, f"upload.{ext}")
     except ExtractorUnavailableError as exc:
         raise HTTPException(status_code=500, detail=f"{exc.package} not installed") from exc
+    except NotPlainTextError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     except ValueError as exc:  # corrupt file: the caller's input
         raise HTTPException(status_code=422, detail="This file could not be read.") from exc
 
     if ext == "pdf":
         text = without_page_breaks(text)
     word_count = len(text.split())
-    return {"text": text, "filename": filename, "word_count": word_count}
+    return {
+        "text": text,
+        "filename": filename,
+        "word_count": word_count,
+        "read_report": report.as_dict(),
+    }

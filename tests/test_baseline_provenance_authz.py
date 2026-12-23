@@ -166,9 +166,7 @@ def test_anonymous_proctored_downgraded_on_real_deploy(real_deploy):
     )
 
 
-def test_anonymous_baseline_post_refused_on_real_deploy_even_for_a_demo_tenant(
-    client, real_deploy
-):
+def test_anonymous_baseline_post_refused_on_real_deploy_even_for_a_demo_tenant(client, real_deploy):
     """The tenant is registered with environment="demo", which used to be what
     let the anonymous principal past the isolation middleware. The middleware
     now answers 401 for it, and nothing is stored. (The tenant is registered
@@ -305,17 +303,17 @@ def test_attestation_held_for_drift_review_is_not_consumed(client, store_reset, 
         recommendation="flag_for_review",
         consecutive_drift_count=1,
     )
-    monkeypatch.setattr(StudentState, "check_drift", lambda self, sample: held)
-
-    first = _post_baseline(client, sid, "proctored", headers=headers)
+    # The retry goes through the real (accepting) drift gate, in the same store.
+    with monkeypatch.context() as gate:
+        gate.setattr(StudentState, "check_drift", lambda self, sample: held)
+        first = _post_baseline(client, sid, "proctored", headers=headers)
     assert first.status_code == 202, first.text
 
-    monkeypatch.undo()  # let the retry through the real (accepting) drift gate
     retry = _post_baseline(client, sid, "proctored", headers=headers)
     assert retry.status_code == 200, retry.text
-    assert (
-        retry.json()["provenance"] == "proctored"
-    ), "the held attempt must not have consumed the attestation"
+    assert retry.json()["provenance"] == "proctored", (
+        "the held attempt must not have consumed the attestation"
+    )
 
 
 def test_attestation_reused_in_a_batch_upload_downgrades_remaining_files(client, store_reset):
@@ -394,9 +392,7 @@ def test_reissued_attestation_for_the_same_sitting_is_single_use(client, store_r
     sid = "acme:examtaker-reissue"
     stu = pr.mint_principal_token(sid, "student", "acme")
     first = student_auth.mint_proctor_attestation(sid, "Exam", sitting="link-1")
-    second = student_auth.mint_proctor_attestation(
-        sid, "Exam", ttl_seconds=3600, sitting="link-1"
-    )
+    second = student_auth.mint_proctor_attestation(sid, "Exam", ttl_seconds=3600, sitting="link-1")
     assert first != second
     r1 = _post_baseline(
         client, sid, "proctored", headers={**_auth(stu), "X-Proctor-Attestation": first}
@@ -458,7 +454,7 @@ def test_failed_persist_releases_the_attestation(client, store_reset, monkeypatc
     attest = student_auth.mint_proctor_attestation(sid, "Exam", sitting="s-503")
     headers = {**_auth(stu), "X-Proctor-Attestation": attest}
 
-    def _fail(state):
+    def _fail(student_id, change):
         raise HTTPException(status_code=503, detail="Not persisted; retry.")
 
     # A scoped patch: monkeypatch.undo() would also revert store_reset's
@@ -526,3 +522,52 @@ def test_magic_link_reredemption_keeps_one_sitting(client, monkeypatch):
     other = student_auth.mint_launch_token(sid, "acme", exam="Week 3")
     a3 = _attestation(client.get("/bluebook/launch", params={"t": other}))
     assert student_auth.attestation_jti(a3) != student_auth.attestation_jti(a1)
+
+
+@pytest.mark.parametrize("why", ["held", "database"])
+def test_a_batch_that_adds_nothing_gives_the_attestation_back(
+    client, store_reset, monkeypatch, why
+):
+    """The batch spends the attestation before its one save, so a save that
+    adds no file must leave it usable for the student's retry (R7)."""
+    import io
+    import sqlite3
+
+    from original.quantum.state import DriftResult, StudentState
+    from original.repository import SqliteRepository
+
+    sid = f"acme:examtaker-back-{why}"
+    stu = pr.mint_principal_token(sid, "student", "acme")
+    attest = student_auth.mint_proctor_attestation(sid, "Week 1 Writing Sample")
+    headers = {**_auth(stu), "X-Proctor-Attestation": attest}
+
+    def send():
+        return client.post(
+            f"/students/{sid}/baseline/upload-batch",
+            files=[("files", ("a.txt", io.BytesIO(LONG_TEXT.encode()), "text/plain"))],
+            data={"provenance": "proctored", "assignment": ""},
+            headers=headers,
+        )
+
+    def locked(self, student_id, change):
+        raise sqlite3.OperationalError("database is locked")
+
+    held = DriftResult(
+        drift_detected=True,
+        drift_magnitude=0.9,
+        anchor_tier_deviations={4: 0.9},
+        recommendation="flag_for_review",
+        consecutive_drift_count=1,
+    )
+    with monkeypatch.context() as first:
+        if why == "held":
+            first.setenv("DRIFT_GATE", "hold")
+            first.setattr(StudentState, "check_drift", lambda self, sample: held)
+        else:
+            first.setattr(SqliteRepository, "update_state", locked)
+        r = send()
+    if why == "held":
+        assert r.status_code == 200 and r.json()["imported"] == 0, r.text
+    else:
+        assert r.status_code == 503, r.text
+    assert send().json()["provenance_counts"] == {"proctored": 1}

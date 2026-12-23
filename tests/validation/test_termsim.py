@@ -9,6 +9,7 @@ from validation.termsim.personas import CorpusTextResolver, build_manifest
 from validation.termsim.runner import install_vector_cache, run_events
 from validation.termsim.scorecard import HONESTY, build, markdown
 from validation.termsim.script import dumps, generate, script_hash
+from tests.different_papers import paper
 
 
 def test_term_metrics_count_students_not_submissions():
@@ -175,13 +176,14 @@ def test_runner_extracts_nested_fields_and_records_drift_holds():
     assert [r["drift_gate_held"] for r in accrete_rows] == [False]
 
 
-def test_runner_uses_live_api(live_client, store_reset):
+def test_runner_uses_live_api(live_client, store_reset, monkeypatch):
+    # The new paper repeats a past paper's text; not what this test is about.
+    monkeypatch.setattr("original.on_file.SAME_PAPER", 1.01)
     events = generate(7, cohort_sizes=(4,), weeks=3, scenarios=("HONEST",))
-    # The real feature pipeline needs submission-sized prose; repeated words
-    # keep this smoke deterministic and cheap while still crossing its floors.
+    # The real feature pipeline needs submission-sized prose, and a different
+    # paper each time: a near copy of one on file is refused (R1).
     def text_for(event):
-        return (("Careful writers revise claims with evidence and context. " * 70)
-                + str(event["doc_number"]))
+        return paper(event["doc_number"], 500)
 
     rows = run_events(live_client, events, text_for)
     scored = [row for row in rows if row["kind"] == "score"]
@@ -367,8 +369,8 @@ def test_runner_postgres_smoke(monkeypatch, store_reset, termsim_smoke_db):
 
         client = TestClient(run_module.load_legacy_demo_app())
         events = generate(7, cohort_sizes=(4,), weeks=3, scenarios=("HONEST",))
-        text = "Careful writers revise claims with evidence and context. " * 70
-        rows = run_events(client, events, lambda event: text + str(event["doc_number"]))
+        # Different papers: a near copy of one on file is refused (R1).
+        rows = run_events(client, events, lambda event: paper(event["doc_number"], 500))
         scored = [row for row in rows if row["kind"] == "score"]
         assert len(scored) == 2
         assert all(row["action"] in {"no_action", "monitor", "schedule_conversation",

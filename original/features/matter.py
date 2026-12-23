@@ -373,6 +373,7 @@ class MatterRange:
     start: int  # stored-text offset of the line's first character
     end: int  # offset just past the line's newline (or the end of the text)
     kind: str
+    review: bool = False
 
 
 @dataclass(frozen=True)
@@ -531,6 +532,25 @@ def _doc(text: str) -> _Doc:
         spans = [(a, min(b, end), raw) for a, b, raw in spans if a < end]
     lines_raw = [s for _, _, s in spans]
     lines = [s.replace(PAGE_MARK, "") for _, _, s in spans]  # only uploads carry marks
+    # An isolated source before an identifying header or after Works Cited
+    # cannot move the start of the paper or dilute the reference list. Only
+    # ignore whole quoted lines the FS3 cleaner will remove. Keep the actual
+    # text and every stored offset intact for review and citation features.
+    from . import feature_flags as ff
+    from . import quotes
+
+    if ff.text_v3():
+        for direction in (range(len(lines)), reversed(range(len(lines)))):
+            for i in direction:
+                line = lines[i].strip()
+                if not line:
+                    continue
+                if line[0] not in '"“' or PAGE_MARK in lines_raw[i]:
+                    break
+                edits = quotes.quote_ops(line, fs3=True, strip=ff.quote_strip_enabled())
+                if edits != [(0, len(line), "")]:
+                    break
+                lines[i] = ""
     brk, pending = [], False
     for _, _, raw in spans:
         if _is_mark_line(raw):
@@ -934,6 +954,77 @@ def _block(spans: list[tuple[int, int, str]], lo: int, hi: int, kind: str) -> Ma
     return MatterRange(spans[lo][0], spans[hi - 1][1], kind)
 
 
+def _paste_parts_v3(d: _Doc, kinds: dict[int, str], review: set[int]) -> None:
+    """Additional layout signals for plain essays, under the FS3 rules stamp.
+
+    Narrow date and reference signatures avoid deleting an ordinary short
+    opening, a conclusion containing a year or a numbered argument.
+    """
+    if d.has_breaks or d.total < 100:
+        return
+    lines, filled = d.lines, d.filled
+    # A short initial title/subtitle block ending in a date on its own line.
+    for j, i in enumerate(filled[:5]):
+        if j and i == filled[0] + j and i + 1 < len(lines) and not lines[i + 1].strip():
+            if (
+                re.fullmatch(_MONTHS + r"\s+(?:19|20)\d\d", lines[i].strip(), re.I)
+                and all(
+                    0 < _words(lines[k]) <= 12 and not lines[k].rstrip().endswith(_SENTENCE_END)
+                    for k in filled[:j]
+                )
+                and _heading_like(lines[filled[0]])
+            ):
+                kinds.update(dict.fromkeys(filled[: j + 1], "front_matter"))
+                break
+
+    # An isolated short, unterminated opening followed by a full prose
+    # paragraph is different from a wrapped continuation or a list item.
+    for j, i in enumerate(filled[:6]):
+        if i in kinds or any(k not in kinds for k in filled[:j]) or j + 1 >= len(filled):
+            continue
+        s = lines[i].strip()
+        after = filled[j + 1]
+        if (
+            after > i + 1
+            and 1 <= _words(s) <= 9
+            and re.fullmatch(r"[A-Z][\w ’'–-]+", s)
+            and _words(lines[after]) >= 15
+            and lines[after].lstrip()[:1].isupper()
+            and lines[after].rstrip().endswith(_SENTENCE_END)
+        ):
+            kinds[i] = "heading"
+            review.add(i)
+
+    last = filled[-1]
+    ref = lines[last].strip()
+    if (
+        _strict_entry([ref])
+        and re.match(r"^[A-Z][\w'’-]+,\s+(?:[A-Z]\.\s*){1,3}\(?(?:19|20)\d\d\)?[.,]", ref)
+        and last > 0
+        and not lines[last - 1].strip()
+    ):
+        kinds[last] = "back_matter"
+        if len(filled) > 1:
+            last = filled[-2]
+    if (
+        last
+        and not lines[last - 1].strip()
+        and NOTE_START.match(lines[last])
+        and _words(lines[last]) <= 35
+    ):
+        # Only an isolated note-like first item, never a list continuation.
+        # Hold it outside the body pending review. The original line is
+        # visible and the usual teacher include action can restore it.
+        if (
+            last not in kinds
+            and re.match(r"^\s*1\.\s", lines[last])
+            and not any(_NOTE_NUMBER.match(lines[k]) for k in filled if k < last)
+            and lines[last].strip().endswith(_SENTENCE_END)
+        ):
+            kinds[last] = "footnote"
+            review.add(last)
+
+
 def find_parts(text: str) -> Parts:
     """Set-aside and possible parts of ``text`` (see module notes)."""
     d = _doc(text)
@@ -991,6 +1082,12 @@ def find_parts(text: str) -> Parts:
         elif _is_heading(lines, i, after_part=(i - 1) in hard or kinds.get(i - 1) == "page_header"):
             kinds[i] = "heading"
 
+    from . import feature_flags as ff
+
+    review: set[int] = set()
+    if ff.text_v3() and not hard and not back:
+        _paste_parts_v3(d, kinds, review)
+
     body_lines = [i for i in [*range(stop), *tail] if i not in hard]
     body_words = sum(_words(lines[i]) for i in body_lines) or 1
     soft_words = sum(_words(lines[i]) for i in kinds)
@@ -1044,6 +1141,9 @@ def find_parts(text: str) -> Parts:
             )
         end = len(text) if back[1] >= n else spans[back[1]][0]
         out.append(MatterRange(spans[back[0]][0], end, "back_matter"))
+    if review:
+        starts = {spans[i][0] for i in review}
+        out = [MatterRange(r.start, r.end, r.kind, True) if r.start in starts else r for r in out]
     out.sort(key=lambda r: r.start)
     # A possible part is listed unless it is already set aside: it touches a
     # verified part, or every line of it is set aside as a soft part.

@@ -92,6 +92,11 @@ def create_postgres_schema() -> None:
     LiveBase.metadata.create_all(bind=postgres_session.get_engine())
 
 
+def _is_near_copy(response) -> bool:
+    """A 409 that refuses a near copy of a paper on file, not a drift hold."""
+    return response.status_code == 409 and "near_copy" in response.json()
+
+
 def run_events(
     client, events: list[dict], text_for: Callable[[dict], str], accrete=False
 ) -> list[dict]:
@@ -129,11 +134,15 @@ def run_events(
             # deployment outcome this harness exists to measure, not an error.
             if response.status_code not in (200, 202, 409):
                 raise RuntimeError(f"baseline HTTP {response.status_code}: {response.text}")
-            held = response.status_code != 200
-            if not held:
+            near_copy = _is_near_copy(response)
+            # None: the drift gate never read it.
+            held = None if near_copy else response.status_code != 200
+            if held is False:
                 baseline_counts[student] = baseline_counts.get(student, 0) + 1
             row = dict(event)
             row["drift_gate_held"] = held
+            if near_copy:
+                row["near_copy_refused"] = True
             output.append(row)
             continue
 
@@ -177,10 +186,14 @@ def run_events(
                 raise RuntimeError(
                     f"accrete HTTP {upload.status_code}: {upload.text}"
                 )
-            held = upload.status_code != 200
-            if not held:
+            near_copy = _is_near_copy(upload)
+            # None: the drift gate never read it.
+            held = None if near_copy else upload.status_code != 200
+            if held is False:
                 baseline_counts[student] = baseline_counts.get(student, 0) + 1
             accrete_row = dict(event)
             accrete_row.update({"kind": "accrete", "drift_gate_held": held})
+            if near_copy:
+                accrete_row["near_copy_refused"] = True
             output.append(accrete_row)
     return output

@@ -98,18 +98,21 @@ ROUTE_ROUTER: dict[str, str] = {
     "GET /baseline-requests/pending": "students_baseline",
     "POST /students/{A_student}/score": "students_scoring",
     "GET /students/{A_student}/samples/0/parts": "students_parts",
+    # No text hash with the position, so an allowed caller gets 409, never a removal.
+    "DELETE /students/{A_student}/samples/0": "students_baseline",
     "GET /students/{A_student}/verdicts/none": "teacher_verdicts",
     "GET /tenants/{A}/stats": "tenants",
 }
 
 # Derived from the filesystem, not a literal: a 13th router module added
 # under original/routers/ fails the completeness test until the table
-# carries a representative route for it.
+# carries a representative route for it. A helper module that defines no
+# router (language_guard, baseline_records) has no route to represent.
 _ROUTERS_DIR = Path(__file__).resolve().parents[2] / "original" / "routers"
 _ALL_ROUTER_MODULES = frozenset(
     path.stem
     for path in _ROUTERS_DIR.glob("*.py")
-    if path.stem not in {"__init__", "_shared"}
+    if path.stem not in {"__init__", "_shared"} and "APIRouter(" in path.read_text()
 )
 
 # Routes that take a body other than "none" when the request is expected to
@@ -182,6 +185,8 @@ def _send(live_client, method: str, path: str, headers: dict):
         if path.endswith("/score"):
             return live_client.post(path, headers=headers, json=_SCORE_BODY)
         raise AssertionError(f"no POST body rule for {path}")
+    if method == "DELETE":
+        return live_client.delete(path, headers=headers)
     raise AssertionError(f"unhandled method {method}")
 
 

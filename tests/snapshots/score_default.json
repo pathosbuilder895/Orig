@@ -335,34 +335,34 @@
         "tier": 18
       },
       {
-        "baseline_value": 0.4501640899,
-        "code": "contraction_rate",
-        "contribution": 0.009966886948,
-        "delta": 0.2175050412,
+        "baseline_value": 0.5464886872,
+        "code": "ibid_usage_rate",
+        "contribution": 0.007235928369,
+        "delta": -0.1484118293,
         "direction": "destructive",
-        "name": "Contraction Rate",
-        "submission_value": 0.6676691311,
-        "tier": 6
+        "name": "Ibid. Usage Rate",
+        "submission_value": 0.3980768578,
+        "tier": 16
       },
       {
-        "baseline_value": 0.4672851619,
-        "code": "function_word_burstiness_ratio",
-        "contribution": 0.01022188305,
-        "delta": 0.1911880167,
+        "baseline_value": 0.5037350436,
+        "code": "sentence_length_variance",
+        "contribution": 0.01159674559,
+        "delta": 0.1884028337,
         "direction": "destructive",
-        "name": "Function-Word Burstiness",
-        "submission_value": 0.6584731786,
-        "tier": 18
+        "name": "Sentence Length Variance",
+        "submission_value": 0.6921378773,
+        "tier": 1
       },
       {
-        "baseline_value": 0.4735964672,
-        "code": "revision_depth",
-        "contribution": 0.009964429255,
-        "delta": 0.1610772585,
+        "baseline_value": 0.4514471151,
+        "code": "block_quote_rate",
+        "contribution": 0.009002033319,
+        "delta": 0.1489590173,
         "direction": "destructive",
-        "name": "Revision Depth",
-        "submission_value": 0.6346737257,
-        "tier": 17
+        "name": "Block-Quote Rate",
+        "submission_value": 0.6004061324,
+        "tier": 16
       }
     ],
     "tier_breakdown": {
@@ -408,7 +408,7 @@
   "recommendation": {
     "action": "monitor",
     "confidence": 0.833921387,
-    "rationale": "Deviation score 0.559 (primary verdict signal). Born authorship probability 0.931 (secondary alignment check). 5 destructive interference features detected. Primary anomaly: Sentence-Length Dispersion. Born and deviation signals diverge by 0.49 \u2014 confidence reduced; manual review advised."
+    "rationale": "Deviation score 0.559 (primary verdict signal). 5 destructive interference features detected. Primary anomaly: Sentence-Length Dispersion."
   },
   "student_id": "flagbi:alice",
   "style_authorship": null,

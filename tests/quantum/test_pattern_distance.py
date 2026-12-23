@@ -219,10 +219,8 @@ def test_route_shadow_logs_and_keeps_diagnostics_from_students(
         json={"text": papers[3], "submission_id": "p2"},
         headers={"x-demo-role": "student"},
     )
-    assert stu.status_code == 200, stu.text[:300]
-    sb = stu.json()
-    for key in ("pattern_distance", "pattern_deviation_preview", "pattern_action_preview"):
-        assert key not in sb
+    # Since 2026-12-22 a student session gets no comparison at all.
+    assert stu.status_code == 403 and set(stu.json()) == {"detail"}
 
 
 def test_staff_only_keys_cover_the_diagnostics():

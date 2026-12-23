@@ -41,7 +41,7 @@ jobs:
         run: ruff format --check original/
 
   # ---------------------------------------------------------------------
-  # THE BLOCKING PYTEST LANE: four path-based shards + coverage-combine.
+  # THE BLOCKING PYTEST LANE: five path-based shards + coverage-combine.
   #
   # Until 2026-09-08 this was ONE serial `pytest` job. Its cap had already
   # been raised 20 -> 30 because of RUNNER VARIANCE, not suite growth; every
@@ -95,6 +95,12 @@ jobs:
   # directories are now `rest2`; `rest` keeps everything else. Each shard
   # also pays ~2 min of checkout/pip/spaCy setup, so expect ~9-10 min a
   # shard, ~12-13 min on a slow runner, under the usual 20-minute cap.
+  #
+  # 2026-12-22: `rest2` had since taken in the habit, block-quote and .docx
+  # tests and reached 19.6 of its 20 minutes on PR #412's own run (1,048 s of
+  # it in tests). tests/adversarial and the block-quote and .docx tests, a
+  # little over half of that by local CPU time, are now `rest3`. Expect about
+  # 10-12 min for each of the two.
   #
   # Coverage: each shard runs --cov=original --cov-branch with
   # --cov-report= (no report) and a distinct COVERAGE_FILE, then uploads its
@@ -322,7 +328,7 @@ jobs:
   pytest-rest2:
     runs-on: ubuntu-latest
     needs: lint
-    # tests/alpha + tests/adversarial, split out of `rest` (block comment
+    # tests/alpha and the habit tests, split out of `rest` (block comment
     # above). One ~296 s test sets this shard's floor.
     timeout-minutes: 20
     steps:
@@ -365,6 +371,53 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
+  pytest-rest3:
+    runs-on: ubuntu-latest
+    needs: lint
+    # tests/adversarial and the block-quote and .docx tests, split out of
+    # `rest2` (block comment above), and the evidence, text-rule and uploaded
+    # file tests, split out of `rest`.
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt -r requirements-dev.txt
+
+      - name: Install spaCy model
+        # Pinned to the exact model wheel the byte-exact snapshot in
+        # tests/snapshots/score_default_api.json was generated against.
+        # `python -m spacy download en_core_web_sm` resolves whatever is
+        # latest and would silently produce different tier5/tier11/prosodic
+        # floats -- see tests/config/test_flag_byte_identity.py's
+        # "Deterministic feature backends" section and
+        # EN_CORE_WEB_SM_VERSION there.
+        run: pip install https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl
+
+      - name: Run pytest (rest3 shard) with coverage
+        env:
+          COVERAGE_FILE: .coverage.rest3
+        run: >
+          python scripts/shard_paths.py --run rest3
+          -m "not blocker and not certification"
+          --cov=original --cov-branch --cov-report= --durations=25
+          -p no:cacheprovider
+
+      - name: Upload coverage data
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-data-rest3
+          path: .coverage.rest3
+          include-hidden-files: true
+          retention-days: 1
+          if-no-files-found: error
+
   # The ONE place the coverage floor is enforced. Ratcheted 70 (WS-2) -> 72
   # (WS-5) -> 78 (#104, additional API coverage tests) -> 98 (2026-08-20,
   # branch-coverage effort, docs/superpowers/plans/2026-08-17-branch-coverage-*.md).
@@ -378,12 +431,12 @@ jobs:
   # `coverage report -m` actually shows passing locally.
   #
   # Splitting the run does not change the combined number: `coverage combine`
-  # unions the four shards' arc data, and all four shards run from the repo
+  # unions the five shards' arc data, and all five shards run from the repo
   # root on the same runner image, so the recorded file paths already match
   # and no [paths] remapping is needed.
   coverage-combine:
     runs-on: ubuntu-latest
-    needs: [pytest-core, pytest-api, pytest-rest, pytest-rest2]
+    needs: [pytest-core, pytest-api, pytest-rest, pytest-rest2, pytest-rest3]
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -395,7 +448,7 @@ jobs:
           cache: pip
 
       # requirements-dev.txt rather than a bare `pip install coverage`: it
-      # pins pytest-cov==7.1.0, whose coverage is the exact version the four
+      # pins pytest-cov==7.1.0, whose coverage is the exact version the five
       # shards wrote these data files with. requirements.txt is not needed —
       # `coverage report` parses original/*.py, it does not import it.
       - name: Install coverage (same version the shards measured with)
@@ -403,7 +456,7 @@ jobs:
 
       # upload-artifact above is at v7.0.1 and the v4+ artifact backend is
       # shared, so this v4 download reads a v7 upload.
-      - name: Download the four shards' coverage data
+      - name: Download the five shards' coverage data
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: coverage-data-*
@@ -413,12 +466,12 @@ jobs:
       # empty artifact; it cannot catch one that never uploaded at all (a
       # cancelled or otherwise-skipped shard job). Without this check
       # `coverage combine` would silently combine whatever subset of the
-      # four data files actually downloaded and the floor below would be
+      # five data files actually downloaded and the floor below would be
       # enforced against a partial number.
-      - name: Verify all four shards' coverage data downloaded
+      - name: Verify all five shards' coverage data downloaded
         run: |
           missing=0
-          for f in .coverage.core .coverage.api .coverage.rest .coverage.rest2; do
+          for f in .coverage.core .coverage.api .coverage.rest .coverage.rest2 .coverage.rest3; do
             if [ ! -f "$f" ]; then
               echo "::error::missing $f -- coverage-combine cannot run on partial data"
               missing=1

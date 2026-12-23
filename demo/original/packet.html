@@ -7,9 +7,9 @@
 <link rel="stylesheet" href="../assets/type.css" />
 <script src="../assets/display-prefs.js"></script>
 <link rel="stylesheet" href="../bluebook/fonts.css" />
-<link rel="stylesheet" href="fonts.css?v=2026-12-17.1" />
-<link rel="stylesheet" href="../assets/tokens.css?v=2026-12-17.1" />
-<link rel="stylesheet" href="suite.css?v=2026-12-17.1" />
+<link rel="stylesheet" href="fonts.css?v=2026-12-22.1" />
+<link rel="stylesheet" href="../assets/tokens.css?v=2026-12-22.1" />
+<link rel="stylesheet" href="suite.css?v=2026-12-22.1" />
 <style>
   *,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
   /* This page's own colours, on top of ../assets/tokens.css. */
@@ -212,7 +212,7 @@
 <body>
 <div class="frame">
   <nav class="shell" data-audience="teacher" data-current="packet" aria-label="Original"></nav>
-  <script src="shell.js?v=2026-12-17.1"></script>
+  <script src="shell.js?v=2026-12-22.1"></script>
   <main class="body" id="live-main">
     <div class="wrap">
       <div class="chrome">
@@ -275,10 +275,10 @@
     </div>
   </main>
 </div>
-<script src="live.js?v=2026-12-17.1"></script>
-<script src="js/feature-data.js?v=2026-12-17.1"></script>
-<script src="js/evidence-view.js?v=2026-12-17.1"></script>
-<script src="js/evidence-cards.js?v=2026-12-17.1"></script>
+<script src="live.js?v=2026-12-22.1"></script>
+<script src="js/feature-data.js?v=2026-12-22.1"></script>
+<script src="js/evidence-view.js?v=2026-12-22.1"></script>
+<script src="js/evidence-cards.js?v=2026-12-22.1"></script>
 <script>
 (function(){
   'use strict';
@@ -401,7 +401,7 @@
     if(!cards.length){
       // The server named habits but their figures were not kept: say so rather than claim there are none.
       if(list.length) return '<p class="none-line">The figures for these habits were not kept with this analysis, so there is nothing to put side by side. Run it again on the Writing State page.</p>';
-      return '<p class="none-line">'+esc('None of the habits measured in this paper sits outside '+poss+' usual range by Original’s measure, so there is nothing to put side by side.')+'</p>';
+      return '<p class="none-line">'+esc('No single habit stands out in this paper, so there is nothing to put side by side.')+'</p>';
     }
     let html='<p class="sec-lede">Some habits sit this far from the usual range in a student’s own writing too; this is where to start looking, not a finding.</p>'+cards.join('');
     if(list.length>=SHOW_HABITS) html+='<p class="more-note">(Original lists up to five.)</p>';
@@ -493,7 +493,7 @@
     const sec=document.createElement('section');
     sec.id='p-side';
     sec.innerHTML='<div class="sec-t">Furthest from their usual range <span>this paper and past papers, in their own words</span></div>'+
-      '<p class="sec-lede">'+esc('The habits Original lists as furthest from '+poss+' usual range, as on the side-by-side page. The marked words are the ones Original counted. Some habits sit this far from the usual range in a student\u2019s own writing too; a difference is a reason to look, not a finding.')+'</p>'+html;
+      '<p class="sec-lede">'+esc('These habits moved the reading most, as on the side-by-side page. A habit is left out when all of the student\u2019s past papers gave the same number for it. The marked words are the ones Original counted. Some habits sit this far from the usual range in a student\u2019s own writing too; a difference is a reason to look, not a finding.')+'</p>'+html;
     anchor.parentNode.insertBefore(sec,anchor.nextSibling);
     anchor.hidden=true;
   }

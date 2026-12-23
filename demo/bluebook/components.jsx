@@ -210,7 +210,6 @@ const STATUS_MAP = {
   DRAFT:       { color: 'var(--dim)',   border: 'rgba(245,239,224,0.2)' },
   COMPLETED:   { color: 'var(--dim)',   border: 'rgba(245,239,224,0.2)' },
   SCHEDULED:   { color: 'var(--gold-2)',   border: 'rgba(201,160,40,0.28)' },
-  FLAGGED:     { color: '#C47A6B', border: 'rgba(196,122,107,0.28)' },
   ARCHIVED:    { color: '#4A4A4A', border: 'rgba(74,74,74,0.28)' },
   IN_PROGRESS: { color: 'var(--gold-2)',   border: 'rgba(201,160,40,0.28)' },
   OPEN:        { color: '#5EB87C', border: 'rgba(94,184,124,0.28)' },
@@ -220,28 +219,19 @@ const STATUS_MAP = {
   LINK:        { color: 'var(--dim)',   border: 'rgba(245,239,224,0.2)' },
 };
 
-// ─── The "worth a look" mark and Original's testing-phase label ─────────────
-// "Worth a look" is an Original result (a sealed exam compared with the writing
-// in the student's baseline), so wherever a teacher can see it the screen must
-// say plainly that Original is in its testing phase (NORTH_STAR rule 10). The
-// sentence is the one the Original suite shows (demo/original/live.js, NOTICE);
-// a test pins the two together. A tooltip is not enough: a screen that shows the
-// mark (this badge, a count, a filter, a row) renders <WorthALookNote /> once.
+// ─── Original's testing-phase label ──────────────────────────────────────────
+// Wherever a teacher is sent to an Original result, the screen says plainly
+// that Original is in its testing phase (NORTH_STAR rule 10). The sentence is
+// the one the Original suite shows (demo/original/live.js, NOTICE); a test pins
+// the two together.
 export const ORIGINAL_TESTING_NOTICE = 'Testing phase: Original is not yet validated on real student writing. Treat any result as a reason for a conversation, never as evidence.';
-export const WORTH_A_LOOK_SOURCE = "Worth a look: marked by Original's comparison with the writing in each student's baseline.";
-// Styled by `.bb-hint` (inside a .bb-page screen); a screen laid out in inline
-// styles passes `style`.
-export function WorthALookNote({ style }) {
-  return (
-    <p className="bb-hint" style={{ margin: '0 0 .8rem', ...style }}>{WORTH_A_LOOK_SOURCE} {ORIGINAL_TESTING_NOTICE}</p>
-  );
-}
+// Said once under a list of submissions that offers the compare link.
+export const COMPARE_NOTE = "Original does not mark exams for you. Open an exam and choose Compare with past writing. You will see one of three readings: consistent, can't tell, or different.";
 
 export function StatusBadge({ status, pulse = false }) {
   const s = STATUS_MAP[(status || '').toUpperCase()] || STATUS_MAP.DRAFT;
-  const flagged = (status || '').toUpperCase() === 'FLAGGED';
   return (
-    <span title={flagged ? `${WORTH_A_LOOK_SOURCE} ${ORIGINAL_TESTING_NOTICE}` : undefined} style={{
+    <span style={{
       fontFamily: fontMono,
       fontSize: '.75rem',
       letterSpacing: '0.18em',
@@ -262,7 +252,7 @@ export function StatusBadge({ status, pulse = false }) {
           flexShrink: 0,
         }} />
       )}
-      {flagged ? 'worth a look' : (status || '').toLowerCase().replace(/_/g, ' ')}
+      {(status || '').toLowerCase().replace(/_/g, ' ')}
     </span>
   );
 }
@@ -656,11 +646,6 @@ export const BB_API = {
       try { localStorage.setItem('original_products', JSON.stringify(data.products)); } catch (e) {}
     }
     return data;
-  },
-  // An Original route answered 403: this workspace no longer holds Original.
-  // Stop calling it from this page until the next home-page load says otherwise.
-  dropOriginal() {
-    this._rememberProducts({ products: this.products().filter(p => p !== 'original') });
   },
   async _auth(path, body, fallback) {
     const r = await fetch(this.base + path, {

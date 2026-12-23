@@ -293,6 +293,7 @@ def test_preliminary_score_is_the_engines_numbers_with_its_label():
                  "band": "schedule_conversation",
                  "band_words": "Reads differently in several habits; worth a conversation",
                  "note": ev.PRELIMINARY_NOTE, "habits_outside": None, "habits_compared": None,
+                 "habits_used": None,
                  "band_rate": None, "band_rate_status": NOT_RUN,
                  "verdict": "inconclusive",
                  "verdict_words": "Can't tell from this paper",

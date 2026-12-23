@@ -65,7 +65,9 @@ jobs:
         run: pip install -r requirements-pilot.txt
 
       - name: Install spaCy model
-        run: python -m spacy download en_core_web_sm
+        # Pinned like test.yml: `spacy download` takes whatever is current,
+        # which changes measured habits with no code change.
+        run: pip install https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl
 
       - name: Install Playwright browsers
         run: cd demo/bluebook && npx playwright install --with-deps chromium

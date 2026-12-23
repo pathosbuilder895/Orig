@@ -232,3 +232,16 @@ def test_nothing_runs_the_backfill_automatically():
     )
     for path in ROOT.glob("original/**/*.py"):
         assert not spawn.search(path.read_text(encoding="utf-8")), path
+
+
+def test_a_student_erased_during_the_run_is_reported_and_stays_erased(repo):
+    repo.put(_state("t:gone", ["x"]))
+
+    class Erasing(Extract):
+        def __call__(self, text):
+            repo.delete_student("t:gone")
+            return super().__call__(text)
+
+    report = bf.backfill(repo, "fs2", apply=True, students=["t:gone"], extract=Erasing())
+    assert report.changed == ["t:gone"] and report.written_students == 0
+    assert repo.get("t:gone") is None

@@ -354,9 +354,16 @@ def _noun_verb_ratio_v3(doc: TextDoc) -> float:
     verbs here, so a passive or progressive ("was being considered") does not
     add three verbs; proper names are not counted as nouns, since a paper
     about Paul and Augustine is not thereby nominal in style."""
+    if doc.spacy_doc is None:
+        return 1.0  # legacy direct-call default, masked in comparisons
+    nouns, verbs = noun_verb_counts_v3(doc)
+    return min(nouns / verbs, 5.0) if verbs else 3.0
+
+
+def noun_verb_counts_v3(doc: TextDoc) -> tuple[int, int]:
     spacy_doc = doc.spacy_doc
     if spacy_doc is None:
-        return 1.0  # neutral default, as without spaCy before
+        return 0, 0
     nouns = verbs = 0
     for t in spacy_doc:
         low = t.text.lower()
@@ -366,9 +373,7 @@ def _noun_verb_ratio_v3(doc: TextDoc) -> float:
             verbs += 1
         elif t.pos_ == "NOUN":
             nouns += 1
-    if verbs == 0:
-        return 3.0  # cap for heavily nominal text, as before
-    return min(nouns / verbs, 5.0)
+    return nouns, verbs
 
 
 def _words_and(doc: TextDoc, keep) -> float | None:

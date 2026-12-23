@@ -3,7 +3,13 @@ invisible in the vectors it returns and impossible to serve stale."""
 
 from __future__ import annotations
 
+import importlib.util
+import subprocess
+import sys
+import types
+
 import numpy as np
+import pytest
 
 from validation import vector_cache
 
@@ -34,6 +40,101 @@ class TestKey:
             DISABLED_FEATURE_GROUPS.clear()
             DISABLED_FEATURE_GROUPS.update(saved)
         assert k_disabled != k_enabled
+
+    @pytest.mark.parametrize("measurement", ["v1", "fs3"])
+    def test_key_changes_with_the_code_digest(self, monkeypatch, measurement):
+        """v1 has no version stamp, so without this a vector measured before a
+        counting change was served after it (weekly run of 2026-12-21)."""
+        from original.features import feature_flags as ff
+
+        with ff.measuring(measurement):
+            monkeypatch.setattr(vector_cache, "running_digest", lambda: "one")
+            before = vector_cache.vector_cache_key("a", "tfidf")
+            assert vector_cache.vector_cache_key("a", "tfidf") == before
+            monkeypatch.setattr(vector_cache, "running_digest", lambda: "two")
+            assert vector_cache.vector_cache_key("a", "tfidf") != before
+
+
+class TestSourceDigest:
+    @pytest.fixture
+    def tree(self, tmp_path):
+        for name in (
+            "original/features/tier1.py",
+            "original/features/norm_v3.py",
+            "original/constants.py",
+            "original/tension_arc.py",
+            "original/data/word_frequencies.json",
+        ):
+            path = tmp_path / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(name)
+        return tmp_path
+
+    @pytest.mark.parametrize(
+        "name",
+        [
+            "original/features/tier1.py",
+            "original/features/norm_v3.py",
+            "original/constants.py",
+            "original/tension_arc.py",
+            "original/data/word_frequencies.json",
+        ],
+    )
+    def test_any_changed_input_changes_it(self, tree, name):
+        before = vector_cache.source_digest(root=tree)
+        assert vector_cache.source_digest(root=tree) == before
+        (tree / name).write_text("changed")
+        assert vector_cache.source_digest(root=tree) != before
+
+    def test_a_new_feature_file_changes_it(self, tree):
+        before = vector_cache.source_digest(root=tree)
+        (tree / "original/features/tier99.py").write_text("")
+        assert vector_cache.source_digest(root=tree) != before
+
+    def test_an_excluded_file_does_not_count(self, tree):
+        before = vector_cache.source_digest(exclude=("norm_v3.py",), root=tree)
+        (tree / "original/features/norm_v3.py").write_text("changed")
+        assert vector_cache.source_digest(exclude=("norm_v3.py",), root=tree) == before
+
+    def test_it_holds_the_spacy_and_model_versions(self, tree, monkeypatch):
+        seen = {vector_cache.source_digest(root=tree)}
+        monkeypatch.setattr("spacy.__version__", "0.0.0")
+        seen.add(vector_cache.source_digest(root=tree))
+        monkeypatch.setitem(
+            sys.modules, "en_core_web_sm", types.SimpleNamespace(__version__="9.9.9")
+        )
+        seen.add(vector_cache.source_digest(root=tree))
+        monkeypatch.setitem(sys.modules, "en_core_web_sm", None)  # import fails
+        seen.add(vector_cache.source_digest(root=tree))
+        assert len(seen) == 4
+
+    def test_the_bounds_script_shares_it_and_leaves_the_bounds_reader_out(self):
+        path = vector_cache.ROOT / "scripts" / "calibrate_fs3_bounds.py"
+        spec = importlib.util.spec_from_file_location("calibrate_fs3_bounds_digest", path)
+        script = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(script)
+        assert script.source_digest() == vector_cache.source_digest(exclude=("norm_v3.py",))
+        assert script.source_digest() != vector_cache.running_digest()
+
+    def test_it_lists_every_repo_module_that_extraction_loads(self):
+        """A new helper outside original/features/ must join SOURCE_FILES, or a
+        change to it would serve stale vectors."""
+        code = (
+            "import sys\n"
+            "from original.features.pipeline import extract_features\n"
+            "extract_features('However, the cat (Smith 2001) sat on the mat. ' * 30)\n"
+            "print(*[m for m in sys.modules if m.startswith('original.')"
+            " and not m.startswith('original.features')])\n"
+        )
+        out = subprocess.run(
+            [sys.executable, "-c", code],
+            cwd=vector_cache.ROOT,
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.split()
+        paths = {m.replace(".", "/") + ".py" for m in out}
+        assert paths <= set(vector_cache.SOURCE_FILES)
 
 
 class TestCachedFunction:
@@ -137,6 +238,7 @@ class TestInstall:
         try:
             assert description["dir"] == str(tmp_path.resolve())
             assert description["semantic_backend"] == "tfidf"
+            assert description["source_digest"] == vector_cache.running_digest()
             assert students_baseline.feature_vector is not before
         finally:
             restore()
