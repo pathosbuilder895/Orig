@@ -21,19 +21,19 @@ from __future__ import annotations
 
 from ..features.feature_flags import is_text_v3
 
-#: monitor from 0.470, schedule_conversation from 0.678, escalate from 0.832
-#: (re-derived 2026-12-23 on calibration only, after counting rules 3 to 5 and
-#: the bounds rebuilt on them; the hold-out was NOT run for these, its last
+#: monitor from 0.467, schedule_conversation from 0.679, escalate from 0.834
+#: (re-derived 2026-12-23 on calibration only, after six more habits stopped
+#: being compared and counting rules 6; the hold-out was NOT run for these, its last
 #: test was of 0.484, 0.682 and 0.835 on 2026-12-10. Earlier sets are in
 #: validation/fs3_thresholds/README.md).
-FS3_ACTION_THRESHOLDS = {"no_action": 0.470, "monitor": 0.678, "escalate": 0.832}
+FS3_ACTION_THRESHOLDS = {"no_action": 0.467, "monitor": 0.679, "escalate": 0.834}
 
 #: What the cut points were derived on (2026-12-23): the counting rules
 #: (``text_rules.RULES_VERSION``) and the bounds (``norm_v3.bounds_digest()``).
 #: Change these only together with the cut points, after a new derivation.
 #: ``tests/test_reference_rules_match.py`` fails when they differ from today's.
-BUILT_ON_RULES_VERSION = 5
-BUILT_ON_BOUNDS_DIGEST = "43e393a62e1f29886cf27ef95daef7975c6921d385aff23c2261d134d0647c0b"
+BUILT_ON_RULES_VERSION = 6
+BUILT_ON_BOUNDS_DIGEST = "2358149c5840e5aa350f26234037e53a767e730fda6a5bcc5faf80736315306c"
 
 
 def action_thresholds_for(

@@ -214,6 +214,22 @@ With the weights off, these figures are no better than on rules 2 (0.867, 0.942,
 0.941): the counting repairs make the explanations true, not the detection better.
 All the cautions above still apply.
 
+### Re-run 2026-12-23, six habits dropped (counting rules 6)
+
+Six more habits stopped being compared under fs3, so the vectors were measured
+again, the reference rebuilt and the same study run again. `fs3`: **PASS**.
+`fs3+quote` with the fs3 reference: **PASS** (0.863 to 0.877, gain +0.002 to
++0.026), still no reason for a reference of its own.
+
+| fs3 | off | on |
+|---|---|---|
+| Other writer, same source: AUC | 0.867 | 0.884 (gain +0.004 to +0.030) |
+| Other source: AUC | 0.935 | 0.950 (+0.006 to +0.025) |
+| AI paper: AUC | 0.936 | 0.951 (+0.007 to +0.024) |
+| Honest papers at "have a conversation" or higher | 10.4% | 8.2% (change -5.0 to 0.0 points) |
+| Honest papers at "monitor" or higher | 85.2% | 81.3% |
+| Other writers (same source) caught at "have a conversation" or higher | 59.4% | 59.9% |
+
 ## Re-running
 
 ```bash

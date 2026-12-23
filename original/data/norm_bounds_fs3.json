@@ -30,13 +30,6 @@
       "p05": 0.541633,
       "p95": 0.647348
     },
-    "breath_group_variance": {
-      "hi": 0.495,
-      "lo": 0.2143,
-      "n": 618,
-      "p05": 0.225588,
-      "p95": 0.471382
-    },
     "burstiness": {
       "hi": 0.9718,
       "lo": 0.4358,
@@ -165,13 +158,6 @@
       "p05": 0.0,
       "p95": 0.409702
     },
-    "metric_flatness_score": {
-      "hi": 0.9834,
-      "lo": 0.6071,
-      "n": 557,
-      "p05": 0.639081,
-      "p95": 0.936543
-    },
     "nominalization_density": {
       "hi": 0.3853,
       "lo": 0.0426,
@@ -227,13 +213,6 @@
       "n": 618,
       "p05": 0.003166,
       "p95": 0.028093
-    },
-    "semantic_field_dispersion": {
-      "hi": 0.6977,
-      "lo": 0.5688,
-      "n": 618,
-      "p05": 0.598732,
-      "p95": 0.664475
     },
     "sentence_opener_variety": {
       "hi": 0.9288,
@@ -326,13 +305,13 @@
   "provenance": {
     "corpus": "validation/corpus/ dev authors (validation/habit_accuracy/sample.py papers('dev'))",
     "date": "2026-12-23",
-    "features_tree_dirty": false,
-    "git_sha": "f1b62bc43487137aebbfc0bd3ea9aaaefd37580c",
+    "features_tree_dirty": true,
+    "git_sha": "a4f857cd206b333860680694059eabec4b5a34ee",
     "method": "lo = P05 x (1 - 0.05), floored at 0; hi = P95 x (1 + 0.05); papers below a habit's opportunity floor left out; a habit that reads 0 on most papers takes its P95 over its non-zero papers (ZERO_HEAVY); only habits whose fs3 value changed from v1 and whose old bounds misfit (scripts/calibrate_fs3_bounds.py)",
     "papers": 619,
-    "rules_version": 5,
+    "rules_version": 6,
     "script": "scripts/calibrate_fs3_bounds.py",
-    "source_digest": "d4c32fd2ef786c0dde0e534bd10e219180da98f26d3b7ca1592858ac3d79656f",
+    "source_digest": "a03a2a2836963c5fdc64dd1cd8d525ab7228e2fbcad7b04878641d66dc70713a",
     "spacy_model": "en_core_web_sm 3.8.0"
   },
   "schema": 1
