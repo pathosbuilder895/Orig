@@ -1,7 +1,10 @@
 """The two answer-key papers (validation/answer_key): the key fits the papers."""
 
+import pytest
+
 from original.constants import ALL_FEATURE_CODES
 from original.evidence_features import TIER17_CODES, TIER18_CODES
+from original.features import feature_flags as ff
 from original.features.baseline_scope import NOT_COMPUTED_FOR_BASELINES
 from validation.answer_key import key, run
 
@@ -60,10 +63,12 @@ def test_school_disagreements_and_verdicts_match():
 def test_school_faults_are_shown_and_the_rest_is_arguable():
     from validation.answer_key.school import run as school
 
+    live = {r["code"]: r for r in school.grade("v1")}
     rows = {r["code"]: r for r in school.grade("fs3")}
-    assert rows["first_person_ratio"]["papers"]["a"]["missed"][0]["text"] == "we've"
-    ambiguous = rows["pronoun_ambiguity_rate"]
-    assert ambiguous["verdict"] == "right" and ambiguous["papers"]["a"]["arguable"]
+    assert live["first_person_ratio"]["papers"]["a"]["missed"][0]["text"] == "we've"
+    assert rows["first_person_ratio"]["verdict"] == "right"
+    lists = rows["polysyndeton_ratio"]
+    assert lists["verdict"] == "right" and lists["papers"]["a"]["arguable"]
 
 
 def test_the_command_writes_the_page(tmp_path, monkeypatch, capsys):
@@ -72,3 +77,26 @@ def test_the_command_writes_the_page(tmp_path, monkeypatch, capsys):
     run.main()
     assert "school papers, repaired counting" in capsys.readouterr().out
     assert "/*DATA*/null" not in page.read_text()
+
+
+@pytest.mark.parametrize(
+    "name, missed, wrong",
+    [("set1", 13, 1), ("set2", 15, 11), ("set3", 8, 3)],
+)
+def test_the_unread_sets_get_no_worse(name, missed, wrong):
+    """Ceilings, not targets: a repair may lower them (README, "still wrong")."""
+    from validation.answer_key.unread import run as unread
+
+    with ff.measuring("fs3"):
+        got = unread.totals(unread.score(name))
+    assert got["missed"] <= missed and got["wrong"] <= wrong, got
+    assert got["habits"] == 33
+
+
+def test_the_unread_command_prints_every_set(monkeypatch, capsys):
+    from validation.answer_key.unread import run as unread
+
+    monkeypatch.setattr(unread, "SETS", ("set3",))
+    unread.main(["--details"])
+    out = capsys.readouterr().out
+    assert "set3 v1:" in out and "set3 fs3:" in out and "missed" in out

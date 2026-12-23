@@ -1,0 +1,21 @@
+Does Water Temperature Affect How Fast Beans Sprout?
+
+Introduction
+
+Seeds need water before they can grow. When a dry bean takes in water, its cells swell and the seed coat splits, which is the first step of germination. According to Okoro (2018), warm water moves through the seed coat faster than cold water does. Lindqvist and Barr (2020) found that beans soaked at 30 °C sprouted "nearly a full day sooner" than beans soaked at 10 °C. However, water that is too hot can damage the enzymes that the seed depends on (Okoro, 2018). The purpose of this experiment was to test how soaking temperature affects sprouting time. My hypothesis was that beans soaked in warm water would sprout first.
+
+Materials and Methods
+
+Ninety pinto beans were divided into three groups of thirty. Each group was placed in a glass jar with 200 mL of water: one at 5 °C, one at 22 °C, and one at 40 °C. After eight hours the water was drained, and the beans were wrapped in damp paper towels. The towels were kept in a dark cabinet at room temperature. I checked them twice a day for six days. A bean was counted as sprouted if the root was at least 2 mm long.
+
+Results
+
+The warm group sprouted fastest. By hour 48, 21 of the 30 warm beans had roots, compared with 12 in the room temperature group and only 4 in the cold group. By day six the difference was much smaller; the totals were 27, 26, and 23. Three of the warm beans turned soft and grew mold, they were not counted.
+
+Discussion
+
+The results support my hypothesis, but only partly. Warm water clearly sped up the beginning of sprouting. On the other hand, it did not change the final number very much. This suggests that temperature affects the speed of water absorption more than the health of the seed. Lindqvist and Barr reported a similar pattern, although their beans were soaked for twelve hours instead of eight.
+
+The mold might have been caused by the heat, or it could have come from the jar itself, since I rinsed the jars but did not sterilize them. The cold jar also warmed up a few degrees overnight (my refrigerator door was left open). These errors probably made the groups look more alike than they really were.
+
+In conclusion, warm soaking water appears to help beans sprout sooner, but it does not necessarily produce more plants. Therefore, a gardener who is in a hurry may want to use warm water, while a patient gardener can skip it. Future experiments should test more temperatures and use clean jars.

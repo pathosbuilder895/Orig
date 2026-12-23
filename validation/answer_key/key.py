@@ -158,8 +158,8 @@ NUMBERS = {
     "block_quote_rate": {"a": 0.0, "b": 0.0, "why": "No long quotations."},
     "ibid_usage_rate": {"a": 0.0, "b": 0.0, "why": "No ibid."},
     "source_loyalty_index": {
-        "a": 0.5, "b": 1 / 3,
-        "why": "B: Rivera, Chen, Rivera, so 1 of 3 goes back to an author. A cites nobody.",
+        "a": 0.5, "b": 0.5,
+        "why": "B: Rivera, Chen, Rivera, Chen, so 2 of 4 go back to an author. A cites nobody.",
     },
     "signal_verb_entropy": {
         "a": 0.0, "b": 0.0, "why": "B has one citing verb (argued), so no variety. Weak check.",
@@ -167,8 +167,11 @@ NUMBERS = {
     "citation_density_cv": {
         "a": 0.0, "b": 0.935, "why": "B's five paragraphs hold 0, 2, 1, 1, 0 citations.",
     },
+    "catastrophe_index": {
+        "a": 0.0, "b": 0.0, "why": "By hand: every paragraph closes its point in both papers.",
+    },
     "paraphrase_density": {
-        "a": 0.0, "b": (100 / 290, 300 / 290),
+        "a": 0.0, "b": (100 / 290, 300 / 288),
         "why": "B: 'According to Rivera', or 3 with the two bracketed citations.",
     },
     "citation_style_consistency": {
@@ -176,8 +179,9 @@ NUMBERS = {
         "why": "B mixes (Name, year) with a bare page number, so anything above 0. A cites nobody.",
     },
     "citation_position_pref": {
-        "a": 0.5, "b": (0.6, 1.0),
-        "why": "Three of B's four citations end their sentence, so near the end. A has none (0.5).",
+        "a": 0.5, "b": (0.5, 1.0),
+        "why": "B's brackets end their sentences, its names open them: middle or later. "
+               "A has none (0.5).",
     },
     "signal_verb_assertiveness": {
         "a": 0.5, "b": (0.55, 1.0),
@@ -200,11 +204,14 @@ HIGHER = {
         "A packs four hedges into one sentence; B spreads its four.",
     ),
     "arc_resolution_score": ("a", "A's last sentences get short; B's get long."),
-    "clausulae_consistency": ("a", "A mostly ends on a short word; B mostly does not."),
+    "clausulae_consistency": (
+        "b",
+        "Ends on an unstressed beat: 18 of B's 24 sentences, 22 of A's 34.",
+    ),
     "pronoun_reference_density": ("a", "A leans on it, she, he, they, them; B repeats its nouns."),
     "adjective_rate": ("ref", ""),
     "adverb_rate": ("ref", ""),
-    "sentence_opener_variety": ("ref", ""),
+    "sentence_opener_variety": ("a", "By hand: 7 kinds of opening word in A, 6 in B."),
     "function_word_ratio": ("ref", ""),
     "stop_word_ratio": ("ref", ""),
     "thematic_progression_score": ("ref", ""),
@@ -221,10 +228,12 @@ HIGHER = {
     "stress_entropy_unigram": ("ref", ""),
     "stress_entropy_bigram": ("ref", ""),
     "breath_group_variance": ("ref", ""),
-    "structural_centrist_penalty": ("ref", ""),
+    "structural_centrist_penalty": (
+        "b",
+        "By hand: 12 of B's 24 sentences signal a step, 8 of A's 34.",
+    ),
     "semantic_field_dispersion": ("ref", ""),
     "semantic_field_concentration": ("ref", ""),
-    "catastrophe_index": ("ref", ""),
     "clausula_type_consistency": ("ref", ""),
     "clausula_shape_preference": ("ref", ""),
     "breath_group_regularity": ("ref", ""),
