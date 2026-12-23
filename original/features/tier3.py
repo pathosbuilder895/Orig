@@ -495,9 +495,76 @@ _THEOLOGY_PHRASE_RE = re.compile(
 _THEOLOGY_WORD_RE = re.compile(r"\b[A-Za-z]+(?:['’][A-Za-z]*)?")
 
 
+#: "Grace" and "Christian" are also first names. A paper means a person when,
+#: anywhere in it, the capitalised word is given a title or a kinship word, or
+#: does what only a person does. Doctrine words take verbs too ("Grace teaches
+#: us", "Grace says: yes", "Grace came through Christ"), and "Christian thought" is
+#: a noun, so those are not in the list. One such place settles the word for the whole paper.
+_PERSON_DOES = (
+    "mailed|sent|wrote|said|asked|walked|signed|arrived|arrives|smiled|smiles|laughed|"
+    "laughs|likes|liked|hates|hated|enjoys|enjoyed|ate|eats|drove|drives|ran|sat|sits|"
+    "slept|nodded|shouted|whispered|replied|grabbed|played|forgot|studied|studies|"
+    "joined|visited|bought"
+)
+_PERSON_BEFORE = (
+    r"(?:Ms|Mrs|Mr|Miss|Dr|Prof)\.?|[Aa]unt|[Uu]ncle|[Ss]ister|[Bb]rother|[Cc]ousin|"
+    r"[Ff]riend|[Dd]aughter|[Ss]on|[Cc]lassmate|[Tt]eammate|[Rr]oommate|named"
+)
+_PERSON_RES = tuple(
+    re.compile(p)
+    for p in (
+        # "Grace likes art", "Then Christian ran", not "the Christian ran" or
+        # "every Christian says" (one believer, not a name).
+        r"(?P<before>[A-Za-z]+[ ])?\b(?P<name>Grace|Christian)\s+"
+        r"(?:(?:never|always|often|also|then|really|just|quickly|slowly)\s+)?"
+        r"(?:" + _PERSON_DOES + r")\b",
+        # "Grace met Faith at school", "Grace called her mother"; "Grace met me"
+        # and "Grace called Paul" may be doctrine.
+        r"(?P<before>[A-Za-z]+[ ])?\b(?P<name>Grace|Christian)\s+(?:met|called)\s+"
+        r"(?:[A-Z][a-z]+\s+(?:at|after|for)|(?:his|her)\s+(?:mother|mom|father|dad|friends?|sister|brother|"
+        r"teacher|boss|parents?|cousin|aunt|uncle|coach))\b",
+        r"\b(?:" + _PERSON_BEFORE + r")\s+(?P<name>Grace|Christian)\b"
+        r"(?!\s+(?:in|from|of|to|and\s+(?:peace|mercy|truth))\b)",
+    )
+)
+_ONE_BELIEVER = frozenset(
+    "a an the each every any no one another this that some many most fellow early young "
+    "good true faithful devout modern first new old which what your my our his her their".split()
+)
+
+
+def _name_part(word: str) -> str:
+    return re.sub(r"['\u2019]s?$", "", word)
+
+
+def _people_named(text: str) -> frozenset[str]:
+    """Which of "Grace" and "Christian" this paper uses as a person's name."""
+    if "Grace" not in text and "Christian" not in text:
+        return frozenset()
+    return frozenset(
+        m.group("name")
+        for rx in _PERSON_RES
+        for m in rx.finditer(text)
+        if (m.groupdict().get("before") or "").strip().lower() not in _ONE_BELIEVER
+    )
+
+
+def _used_as_a_thing(text: str, a: int, b: int) -> bool:
+    """Doctrine even in a paper with a person so named: "God's Grace", "the
+    Christian faith", "a Christian", "Grace of God"."""
+    before = re.search(r"([A-Za-z]+(?:['\u2019]s)?)\s+$", text[max(0, a - 30) : a])
+    word = before.group(1).lower().replace("\u2019", "'") if before else ""
+    if word in _ONE_BELIEVER - {"young", "old", "that"} or word in {"god's", "christ's", "divine"}:
+        return True
+    return bool(
+        re.match(r"\s+(?:of\s+(?:God|Christ)|faith|church|life|doctrine|teaching)\b", text[b:])
+    )
+
+
 def theology_spans(doc) -> list[tuple[int, int]]:
     """Theology words and phrases in ``doc.clean`` (see the note above)."""
     text = doc.clean
+    people = _people_named(text)
     spans = [m.span() for m in _THEOLOGY_PHRASE_RE.finditer(text)]
     taken = bytearray(len(text))
     for a, b in spans:
@@ -511,15 +578,12 @@ def theology_spans(doc) -> list[tuple[int, int]]:
             following = text[b : b + 60]
             if re.match(r"\s+(?:periods?|notes?|marks?)\b", following, re.I):
                 continue
-            if text[a:b] == "Grace" and (
-                re.match(
-                    r"\s+(?:mailed|sent|wrote|said|asked|walked|called|signed|"
-                    r"visited|arrived|[A-Z][a-z]+)\b",
-                    following,
-                )
-                or re.search(r"\b(?:Ms|Mrs|Dr|Prof)\.?\s+$", text[max(0, a - 12) : a])
+            if text[a:b] == "Grace" and re.match(
+                r"\s+(?!God\b|Christ\b|Jesus\b)[A-Z][a-z]+\b", following
             ):
-                continue
+                continue  # "Grace Kelly"
+        if people and _name_part(text[a:b]) in people and not _used_as_a_thing(text, a, b):
+            continue
         if w in _THEOLOGY_WORDS or (w.endswith("'s") and w[:-2] in _THEOLOGY_WORDS):
             spans.append((a, b))
     return sorted(spans)

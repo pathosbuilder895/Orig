@@ -47,7 +47,8 @@ import re
 #: 5 since the answer-key repairs of 2026-12-23 (validation/answer_key):
 #: every passive verb, contractions of I and we, citations in brackets,
 #: comma splices, lists, commands after an opener, and the rest of that round.
-RULES_VERSION = 5
+#: 6 since 2026-12-23: people named Grace or Christian are not theology words.
+RULES_VERSION = 6
 
 # Internal non-word separator. Do not manufacture a word, a grammatical
 # relation or punctuation across a removed passage. Never stored as user text.

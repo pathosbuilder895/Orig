@@ -508,3 +508,27 @@ def test_fs3_differs_from_v1_on_the_same_paper():
         raw = extract_raw_features(PAPER)
     changed = [c for c in CODES if raw[c] != pytest.approx(V1_PAPER[c], rel=1e-9, abs=1e-12)]
     assert len(changed) >= 8
+
+
+@pytest.mark.parametrize(
+    "text, found",
+    [
+        # People named Grace or Christian are not doctrine, anywhere in the paper.
+        ("Grace met Faith at school. Grace likes art.", []),
+        ("Hope and Joy came too. Christian ran.", []),
+        ("Grace smiled. We all thanked Grace.", []),
+        ("Grace Kelly was an actress.", []),
+        # The doctrine word still counts in a paper that also has such a person.
+        ("Aunt Grace sings. God's Grace is free.", ["God's", "Grace"]),
+        ("My friend Christian was late. The Christian faith is old.", ["Christian"]),
+        # Doctrine words take verbs too, and one believer is not a name.
+        ("Grace teaches us. Grace says: yes, the record matters.", ["Grace", "Grace"]),
+        ("Grace met me on the road.", ["Grace"]),
+        ("Every Christian ran the race.", ["Christian"]),
+        ("This is the freedom of Christian thought.", ["Christian"]),
+    ],
+)
+def test_people_named_grace_or_christian_are_not_theology_words(text, found):
+    with ff.measuring("fs3"):
+        doc = TextDoc(text)
+        assert [doc.clean[a:b] for a, b in tier3.theology_spans(doc)] == found
