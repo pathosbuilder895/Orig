@@ -16,25 +16,27 @@ from __future__ import annotations
 
 import hashlib
 import logging
-import sys
+from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import ValidationError
 
 from .. import bluebook_rules as rules
 from .. import principal as principal_mod
 from ..approved_papers import approved_paper_count
 from ..schemas import AddSampleRequest
-from ..tension_arc import analyze_tension_arc, update_student_baseline_kappa
 from ._shared import (
     _exam_submissions,
-    _persist_or_503,
     _repo,
     _require_staff,
     min_baseline_samples,
 )
+from .baseline_records import take_out
 from .bluebook import _can_touch, _owned_exam
-from .students_baseline import _hashes_from_samples, add_baseline
+from .language_guard import require_language_model
+from .near_copy_gate import Choice, NearCopyRefused
+from .students_baseline import _hashes_from_samples
+from .students_baseline import add_paper as add_baseline
 
 log = logging.getLogger(__name__)
 router = APIRouter()
@@ -160,7 +162,13 @@ def _review_reason(rec: dict) -> str:
     return ", ".join(reasons)
 
 
-def _add(rec: dict, request: Request, set_aside_flagged: bool = False) -> dict:
+def _add(
+    rec: dict,
+    request: Request,
+    set_aside_flagged: bool = False,
+    near_copy: Choice | None = None,
+    replace_text_sha256: list[str] | None = None,
+) -> dict:
     # Per row, not only per exam: an exam with no workspace (a legacy row)
     # lists submissions from every workspace, and a row from one without
     # Original must never reach a profile.
@@ -204,6 +212,8 @@ def _add(rec: dict, request: Request, set_aside_flagged: bool = False) -> dict:
             assignment=rec.get("exam") or "",
             submitted_at=_submitted_at(rec),
             submission_uuid=rec.get("submission_uuid") or rec["id"],
+            near_copy=near_copy,
+            replace_text_sha256=replace_text_sha256 or [],
         )
     except ValidationError:
         # The seal caps the answers' total length; the blank lines joining
@@ -211,11 +221,17 @@ def _add(rec: dict, request: Request, set_aside_flagged: bool = False) -> dict:
         raise HTTPException(status_code=422, detail=TOO_LONG) from None
     try:
         out = add_baseline(rec["student_id"], req, request)
+    except NearCopyRefused as exc:
+        return {**_row(rec, "near_copy", exc.detail), "near_copy": exc.near_copy}
     except HTTPException as exc:
         if exc.status_code in (202, 409):  # drift gate: flag for review / rebaseline
             return _row(rec, "held", HELD_DETAIL)
         raise
-    return _row(rec, "already_in_baseline" if out.get("skipped") else "added")
+    row = _row(rec, "already_in_baseline" if out.get("skipped") else "added")
+    # DRIFT_GATE=advisory: added, but the check found it unlike the others.
+    if (out.get("drift") or {}).get("recommendation", "accept") != "accept":
+        row["drift"] = out["drift"]
+    return row
 
 
 def _is_take_home(rec: dict) -> bool:
@@ -233,25 +249,19 @@ def _matching_indices(state, fingerprints: set[str]) -> list[int]:
     ]
 
 
-def _rebuild_kappa(state) -> None:
-    """Recompute the tension-arc κ baseline from the remaining samples with
-    the admission rule (authenticated provenance, κ > 0)."""
-    log: list[float] = []
-    mean = None
-    for sample in state.samples:
-        if sample.provenance in ("proctored", "verified") and sample.text:
-            kappa = analyze_tension_arc(sample.text).catastrophe_index
-            if kappa > 0:
-                mean = update_student_baseline_kappa(log, kappa)
-    state.kappa_log = log
-    state.baseline_kappa = mean
-
-
 @router.post("/bluebook/submissions/{submission_id}/baseline")
-def approve_submission_baseline(submission_id: str, request: Request):
-    """Add one sealed exam to the student's writing baseline."""
+def approve_submission_baseline(
+    submission_id: str,
+    request: Request,
+    near_copy: Choice | None = None,
+    replace_text_sha256: Annotated[list[str] | None, Query()] = None,
+):
+    """Add one sealed exam to the student's writing baseline. Status
+    ``near_copy``: not added, it is almost a paper already on file; the row
+    says which and what the teacher may choose (``near_copy_gate``)."""
     rec = _owned_submission(submission_id, request)
-    result = _add(rec, request)
+    require_language_model()  # the sealed exam itself is untouched
+    result = _add(rec, request, near_copy=near_copy, replace_text_sha256=replace_text_sha256)
     if result["status"] == "nothing_written":
         raise HTTPException(status_code=422, detail=NOTHING_WRITTEN)
     _repo().log_audit(
@@ -277,39 +287,17 @@ def remove_submission_baseline(submission_id: str, request: Request):
     indices = _matching_indices(state, fingerprints) if state is not None else []
     if not indices:
         return _row(rec, "not_in_baseline")
-    # Every text this removal takes out, so approved_papers can undo any other
-    # approval (a shared paper, another take-home) whose sample went with it.
-    removed_hashes = sorted(_hashes_from_samples([state.samples[i] for i in indices]))
-    for index in indices:
-        state.remove_sample(index)
-    _rebuild_kappa(state)
-    _persist_or_503(state)
-    # The fused score keeps a per-student profile of raw baseline text in
-    # process (FUSED_SCORE_* flags); drop it, as delete_student does.
-    fusion_peers = sys.modules.get("original.fusion.peers")
-    if fusion_peers is not None:
-        fusion_peers.clear_student(rec["student_id"])
-    # Rule D keeps derived statistics per approved paper (RULE_D_OBSERVATION);
-    # a withdrawn paper's row goes with the approval, whatever the flag says.
-    try:
-        from ..rule_d.service import prune_profiles
-
-        prune_profiles(_repo(), state)
-    except Exception:  # pragma: no cover - logged; the next rule D run drops stale rows too
-        log.exception("rule_d profile prune failed after baseline removal")
-    _repo().log_audit(
+    _, removed = take_out(
+        rec["student_id"],
+        lambda current: _matching_indices(current, fingerprints),
         action="baseline_remove",
-        student_id=rec["student_id"],
-        tenant_id=rec.get("tenant_id"),
         actor=_actor(request),
+        tenant_id=rec.get("tenant_id"),
         result="removed",
-        details={
-            "submission_id": rec["id"],
-            "samples_removed": len(indices),
-            "sample_count_after": state.sample_count,
-            "text_hashes": removed_hashes,
-        },
+        details={"submission_id": rec["id"]},
     )
+    if not removed.count:  # taken out by someone else meanwhile
+        return _row(rec, "not_in_baseline")
     return _row(rec, "removed")
 
 
@@ -317,6 +305,7 @@ def remove_submission_baseline(submission_id: str, request: Request):
 def approve_exam_baselines(exam_id: str, request: Request):
     """Add every sealed submission of an examination to its student's baseline, except late, warned or take-home sittings, which are set aside for the professor's review."""
     exam = _owned_original_exam(exam_id, request)
+    require_language_model()
     ids: dict[str, list[str]] = {
         status: []
         for status in (
@@ -324,6 +313,7 @@ def approve_exam_baselines(exam_id: str, request: Request):
             "already_in_baseline",
             "held",
             "needs_review",
+            "near_copy",
             "nothing_written",
             "error",
         )
@@ -346,6 +336,7 @@ def approve_exam_baselines(exam_id: str, request: Request):
         "already_in_baseline": len(ids["already_in_baseline"]),
         "held": len(ids["held"]),
         "needs_review": len(ids["needs_review"]),
+        "near_copy": len(ids["near_copy"]),
         "nothing_written": len(ids["nothing_written"]),
         "errors": len(ids["error"]),
     }

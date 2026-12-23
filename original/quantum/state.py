@@ -107,6 +107,10 @@ class BaselineSample:
     # PUT /students/{id}/samples/{index}/parts.
     part_overrides: dict | None = None
 
+    # Which counters measured ``vector`` (additive: None for every sample stored
+    # before this existed, which reads as "unknown"). measurement_stamp.py.
+    vector_rules: dict | None = None
+
 
 @dataclass
 class TrajectoryResult:

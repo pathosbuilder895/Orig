@@ -42,7 +42,7 @@ Original collects the following exclusively for authorship verification:
 1. **Submission text** — essays submitted for analysis.
 2. **LTI subject identifier and email** — hashed into an opaque, institution-scoped student id (`{tenant}:{sha256(...)[:16]}`); the email itself never appears in URLs or stored ids.
 3. **Assignment metadata** — assignment title, course label, timestamps.
-4. **Derived feature vectors** — 103 numerical stylometric features.
+4. **Derived feature vectors:** 109 numbers that describe how the paper is written.
 5. **During proctored Bluebook examinations only:** session-level counts (time taken, word count, paste attempts, window-focus/fullscreen losses) and session start/end times — no keystroke timing or other typing data. These are disclosed to students before each examination begins.
 
 ### Data Usage
@@ -73,15 +73,16 @@ Original collects the following exclusively for authorship verification:
 
 Original is an **advisory tool** to support academic-integrity conversations.
 Results must be interpreted by qualified instructors and must **never be used
-as sole evidence** for academic-dishonesty determinations. The four-tier
-recommendation system (no action → monitor → schedule conversation → escalate)
-is designed for pastoral, conversation-first handling.
+as sole evidence** for academic-dishonesty determinations. Teachers
+see one of three readings (consistent, can't tell, different). Each one is a
+reason to talk with the student, never proof of anything.
 
 ### Accuracy & Limitations
 
 - Minimum 3 baseline samples per student before scoring (5+ recommended).
 - Calibration is per-cohort and currently rated **Limited** (see MODEL_CARD.md) — scores open a conversation, never decide one.
-- Legitimate writing development can elevate deviation scores; non-native English speakers' scores are monitored for demographic bias.
+- A student's writing can change as they learn, and that can raise the distance.
+- Original has not been tested for fairness to students who are learning English, or by grade, dialect or disability. No one monitors its results for bias. A reading can open a conversation. It can never decide one.
 - Bluebook's browser lockdown (fullscreen, clipboard, focus monitoring) is deterrence and signal capture, not a hard technical guarantee.
 
 ---

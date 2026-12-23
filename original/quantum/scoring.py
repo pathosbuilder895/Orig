@@ -39,7 +39,7 @@ from __future__ import annotations
 import logging
 import os
 from dataclasses import dataclass, field, replace
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, ClassVar
 
 if TYPE_CHECKING:
     from original.ai_likelihood import AiLikelihoodResult
@@ -456,6 +456,11 @@ class InterferenceDecomposition:
     destructive_features: list[FeatureContribution]  # top 5
     broken_entanglements: list[EntanglementAnomaly]  # top 3
     tier_breakdown: dict[str, float]  # fraction of prob by tier
+    # Report-only: habit code -> how much it moved the distance, for every
+    # habit the score used and no other. A ClassVar, set per instance by
+    # _decompose, so it is not a dataclass field: nothing that serialises a
+    # score (snapshots, reports) changes because it exists.
+    score_sizes: ClassVar[dict[str, float] | None] = None
 
 
 @dataclass
@@ -2238,6 +2243,8 @@ def score(
         mu,
         z_for_decompose,
         excluded=_excluded,
+        active=active,
+        weight_vec=weight_vec,
     )
 
     # ── Baseline confidence ───────────────────────────────────────────────────
@@ -2506,6 +2513,8 @@ def _decompose(
     baseline_mean: np.ndarray,
     z_scores: np.ndarray | None = None,
     excluded: np.ndarray | None = None,
+    active: np.ndarray | None = None,
+    weight_vec: np.ndarray | None = None,
 ) -> InterferenceDecomposition:
     # Per-feature contribution: use z-score magnitude as the contribution signal.
     # Born contributions are preserved but z-score drives constructive/destructive.
@@ -2556,25 +2565,30 @@ def _decompose(
             )
         )
 
+    # The two shown lists hold only habits the score used, and the differing
+    # ones stand in the score's own order: the capped z times the weight, the
+    # term _rms_z_from_z squares and adds up. A habit whose past papers all
+    # gave one number is not in the score, so naming it as a top difference
+    # misled teachers. Only the lists are filtered: feature_contribs feeds the
+    # entanglement pairs and tier_breakdown below and stays whole. Without
+    # ``active`` and ``weight_vec`` (direct callers) every compared habit
+    # counts as used, at its static tier weight.
+    if weight_vec is None:
+        weight_vec = _TIER_WEIGHT_VECTOR
+    if active is None:
+        active = ~NOT_COMPUTED_FOR_BASELINES_MASK
+    used = active.astype(bool) & (weight_vec != 0.0)
+    sizes = np.abs(np.clip(z_scores, -4.0, 4.0) * weight_vec)
+    score_sizes = {c: float(sizes[i]) for i, c in enumerate(ALL_FEATURE_CODES) if used[i]}
+
     constructive = sorted(
-        [f for f in feature_contribs if f.direction == "constructive"],
+        [f for f in feature_contribs if f.direction == "constructive" and f.code in score_sizes],
         key=lambda f: f.contribution,
         reverse=True,
     )[:5]
-
-    # Sort destructive by weighted absolute delta — tier weights amplify
-    # features that are more edit-resistant or person-specific.
-    #
-    # NOTE (Phase 5): the static TIER_WEIGHTS are intentionally retained here
-    # rather than swapping in `adaptive_weights`. This ranking is about
-    # *persistent identity* importance (which tiers are most diagnostic of
-    # who the author is in general), not about contextual reliability for
-    # this particular submission. Don't "fix" this to use adaptive weights —
-    # it would surface contextually-attenuated features as top destructive
-    # contributions, which is the opposite of what reviewers want to see.
     destructive = sorted(
-        [f for f in feature_contribs if f.direction == "destructive"],
-        key=lambda f: abs(f.delta) * TIER_WEIGHTS.get(f.tier, 1.0),
+        [f for f in feature_contribs if f.direction == "destructive" and f.code in score_sizes],
+        key=lambda f: score_sizes[f.code],
         reverse=True,
     )[:5]
 
@@ -2588,13 +2602,15 @@ def _decompose(
     total_positive = sum(tier_totals.values()) + 1e-9
     tier_breakdown = {f"T{t}": v / total_positive for t, v in sorted(tier_totals.items())}
 
-    return InterferenceDecomposition(
+    out = InterferenceDecomposition(
         total_probability=P,
         constructive_features=constructive,
         destructive_features=destructive,
         broken_entanglements=entanglements,
         tier_breakdown=tier_breakdown,
     )
+    out.score_sizes = score_sizes
+    return out
 
 
 def _find_entanglement_anomalies(
@@ -2987,7 +3003,6 @@ def _recommend(
 
     rationale_parts = [
         f"Deviation score {deviation:.3f} (primary verdict signal).",
-        f"Born authorship probability {born_prob:.3f} (secondary alignment check).",
         f"{n_destructive} destructive interference features detected.",
         f"Primary anomaly: {top_destructive}.",
     ]
@@ -2995,11 +3010,6 @@ def _recommend(
         rationale_parts.append(
             "AI ghostwriting signal detected: vocabulary-spike + error-vanish "
             "entanglement broken (T1–T11). Action escalated regardless of deviation score."
-        )
-    if signal_gap > 0.25:
-        rationale_parts.append(
-            f"Born and deviation signals diverge by {signal_gap:.2f} — "
-            "confidence reduced; manual review advised."
         )
     if top_entanglement and not ghostwriting_confirmed:
         rationale_parts.append(f"Broken entanglement: {top_entanglement}.")

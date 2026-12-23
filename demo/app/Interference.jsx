@@ -101,10 +101,6 @@ export function Interference() {
                   <div className={'sm-value sm-action ' + am.cls}>{am.label}</div>
                 </div>
                 <div className="score-metric">
-                  <div className="sm-label">Authorship prob.</div>
-                  <div className="sm-value">{fmtScore(result.authorship.authorship_probability)}</div>
-                </div>
-                <div className="score-metric">
                   <div className="sm-label">Destructive features</div>
                   <div className="sm-value" style={{ color: 'var(--flag-red)' }}>{nDestr}</div>
                 </div>

@@ -11,9 +11,9 @@
  */
 
 import { isolatedTest as test, expect } from './fixtures/tenancy.mjs'
-import { staffStorageState } from './fixtures/api-setup.mjs'
+import { staffStorageState, studentPaper } from './fixtures/api-setup.mjs'
 
-const paper = (n, topic) => `Paper ${n}. ` + `I have been thinking about ${topic} for a long time, and the more I look the less simple it seems. `.repeat(6)
+const paper = (n, topic) => `Paper ${n}. ` + studentPaper(topic)
 const TOPICS = ['the river behind our house', 'learning to cook', 'my first job', 'why I keep a notebook']
 const shot = async (page, name) => {
   if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/${name}.png`, fullPage: false })

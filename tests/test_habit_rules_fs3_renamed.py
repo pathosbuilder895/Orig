@@ -26,7 +26,12 @@ import pytest
 from original import evidence as ev
 from original import explainer
 from original.evidence_features import _COMPARISON_TEXT, _MEASURED, display_info, feature_info
-from original.explainer import FEATURE_PLAIN_NAMES, FEATURE_PLAIN_NAMES_V3, plain_names
+from original.explainer import (
+    FEATURE_PLAIN_NAMES,
+    FEATURE_PLAIN_NAMES_V3,
+    REWORDED_HABITS,
+    plain_names,
+)
 from original.features import comparison_v3 as cv3
 from original.features import feature_flags as ff
 from original.features import opportunity, prosodic, tier3, tier7, tier9
@@ -64,8 +69,10 @@ def _flagged(text: str) -> tuple[list[str], int]:
 # ── Names ────────────────────────────────────────────────────────────────────
 
 
-def test_renamed_set_is_exactly_the_eight():
-    assert set(FEATURE_PLAIN_NAMES_V3) == set(RENAMED)
+def test_renamed_set_is_the_eight_and_the_habits_reworded_for_v1():
+    # 2026-12-22: 19 live names now say what the v1 counter counts, so each of
+    # those habits keeps a name of its own under fs3 as well.
+    assert set(FEATURE_PLAIN_NAMES_V3) == set(RENAMED) | set(REWORDED_HABITS)
 
 
 @pytest.mark.parametrize("measurement", ["v1", "fs2"])
@@ -99,8 +106,8 @@ def test_new_names_under_fs3():
             assert description == feature_info()[code]["description"]
             assert description != ev._descriptions()[code][1]
         # Every other habit keeps its name.
-        assert {c: n for c, n in names.items() if c not in RENAMED} == {
-            c: n for c, n in FEATURE_PLAIN_NAMES.items() if c not in RENAMED
+        assert {c: n for c, n in names.items() if c not in FEATURE_PLAIN_NAMES_V3} == {
+            c: n for c, n in FEATURE_PLAIN_NAMES.items() if c not in FEATURE_PLAIN_NAMES_V3
         }
         assert len(set(names.values())) == len(names)
     assert FEATURE_PLAIN_NAMES_V3["pronoun_ambiguity_rate"] == (
@@ -127,7 +134,7 @@ def test_explainer_reasons_use_the_measurement_names():
         v1 = explainer.explain(result)["top_reasons"]
     with ff.measuring("fs3"):
         v3 = explainer.explain(result)["top_reasons"]
-    assert any("rarity of word choices" in r for r in v1)
+    assert any("words outside the 200 most common" in r for r in v1)
     assert any("word rarity against the 200 most common words" in r for r in v3)
 
 
@@ -447,7 +454,8 @@ def test_recounted_habits_keep_their_name_and_get_fs3_words(code):
         assert (v1_name, v1_text) == ev._descriptions()[code]
     with ff.measuring("fs3"):
         name, text = ev.describe(code)
-        assert name == v1_name
+        # Reworded for v1 on 2026-12-22, so its fs3 name is a different one.
+        assert (name == v1_name) is (code not in REWORDED_HABITS)
         assert text == feature_info()[code]["description"] != v1_text
 
 
@@ -465,6 +473,7 @@ def test_fs3_words_describe_the_audit_rules():
         assert ev.LOCATABLE["temporal_ratio"].what.endswith("every use)")
         assert "Mix of short and long" in ev.describe("sentence_length_variance")[1]
     with ff.measuring("v1"):
-        # #399 renamed the label for every measurement (owner decision 2026-12-10).
-        assert ev.plain_name("source_integration_style") == "Quotes and cites sources"
+        # 2026-12-22: the live counter does not count quotations or bracket
+        # references, so its name says what it does count.
+        assert ev.plain_name("source_integration_style") == "Own sentence after a source"
         assert ev.LOCATABLE["temporal_ratio"].what.endswith("first use of each)")

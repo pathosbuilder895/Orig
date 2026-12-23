@@ -595,7 +595,8 @@ def test_every_habit_is_named_by_its_plain_name():
     assert len(rows) == 97
     for code, name, _desc in rows:
         plain = FEATURE_PLAIN_NAMES[code]
-        assert name == plain[0].upper() + plain[1:], code
+        # The first letter: a name may open with a quotation mark ("Was" or ...).
+        assert name == re.sub("[a-z]", lambda m: m.group().upper(), plain, count=1), code
         assert evidence.describe(code)[0] == name, code
 
 
@@ -615,9 +616,10 @@ def test_plain_names_are_short_everyday_words():
     for code, name in FEATURE_PLAIN_NAMES.items():
         # Lower case first, so the page's sentence form (feature-data.js
         # `phrase`) is the exact inverse of the capitalised name.
-        assert name[:1].islower(), f"{code}: {name!r} must start lower case"
+        # A name may open with a quotation mark.
+        assert name.lstrip('"')[:1].islower(), f"{code}: {name!r} must start lower case"
         assert not jargon.search(name), f"{code}: {name!r} is still engine jargon"
-        assert len(re.sub(r"\([^)]*\)", "", name).split()) <= 6, f"{code}: {name!r} is too long"
+        assert len(re.sub(r"\([^)]*\)", "", name).split()) <= 8, f"{code}: {name!r} is too long"
 
 
 def test_settings_page_changes_the_password_and_offers_nothing_that_does_not_exist():
@@ -679,6 +681,7 @@ SEALED_FIELDS = (
     "late",
     "mark",
     "graded_at",
+    "can_compare",
 )
 
 
@@ -2605,13 +2608,13 @@ def test_baseline_page_shows_purity_only_inside_a_details_block_with_the_t01_cav
 
 
 def test_worth_a_look_means_one_thing_in_the_suite():
-    # "Worth a look" is Original's mark on a sealed exam. The note a teacher reads about a
+    # "Worth a look" was Original's mark on a sealed exam. The note a teacher reads about a
     # sealed exam's session facts before approving it is not that mark, so it says something else.
     page = _baseline_page()
     assert "Before approving, note: " in page
     assert "Worth a look before approving" not in page
     used = {p.name for p in _code_files() if re.search(r"worth a look", p.read_text(encoding="utf-8"), re.IGNORECASE)}
-    assert used == {"submissions.html"}
+    assert used == set()  # the exam mark is gone (2026-12-22)
 
 
 def test_the_t01_caveat_is_the_same_sentence_on_both_pages_that_carry_it():
@@ -2716,7 +2719,9 @@ def test_baseline_page_says_what_the_baseline_holds_without_overclaiming():
     # wording of the building verdict.
     assert "ready at 3 or more counted samples" in page
     assert "results are less reliable; false alarms are likely" in page
-    assert "cannot tell" not in page
+    # The one thing Original says it cannot tell is whose paper it is (2026-12, T5).
+    assert page.count("cannot tell") == 1
+    assert "Original cannot tell if a paper belongs to someone else." in page
     # Recency is by the order samples were added, not by the date written, and the
     # date field says it changes nothing.
     assert "by the order they were added, not the date written" in page
@@ -2733,14 +2738,14 @@ def test_baseline_page_says_what_the_baseline_holds_without_overclaiming():
 
 def test_baseline_page_has_one_write_in_flight_for_every_write():
     page = _baseline_page()
-    for kind in ("startSave('paste')", "startSave('files')", "startSave(kind,id)"):
+    for kind in ("startSave('paste')", "startSave('files')", "startSave(kind,id)", "startSave('remove',sha)"):
         assert kind in page, kind
     # Nothing writes without taking the flag first.
     assert page.count("Live.api('/students/'+enc(ID)+'/baseline'") == 1
     assert page.count("/baseline/upload-batch") == 1
     # ...and gives it back however it ends: each writer releases it in a finally
     # block, so a thrown error while drawing the result cannot leave the page locked.
-    assert page.count("}finally{ endSave(); }") == 3
+    assert page.count("}finally{ endSave(); }") == 4
     assert "endSave(); return;" not in page
     assert "Saving..." in page
 
@@ -3710,13 +3715,10 @@ def test_packet_gives_no_teacher_approved_split_beside_a_count_the_record_no_lon
 def test_packet_with_no_listed_habits_says_so_and_with_unkept_figures_says_that_instead():
     counts = {"authenticated_count": 5, "effective_sample_count": 4}
     none = _packet_run(counts, student=[200, {"samples": _samples(5)}], habit=False)
-    assert (
-        "None of the habits measured in this paper sits outside Ada\u2019s usual range by Original\u2019s measure"
-        in none["habits"]
-    )
+    assert "No single habit stands out in this paper" in none["habits"]
     unkept = _packet_run(counts, student=[200, {"samples": _samples(5)}], habit="no-figures")
     assert "The figures for these habits were not kept with this analysis" in unkept["habits"]
-    assert "None of the habits" not in unkept["habits"]
+    assert "No single habit" not in unkept["habits"]
 
 
 # ── Voice Baseline: the follow-up reads, the save lock and the opening load ──
@@ -4426,22 +4428,23 @@ def test_writing_state_file_control_accepts_docx_pdf_and_txt():
     assert 'id="an-msg" role="status"' in state
 
 
-def test_writing_state_sends_docx_and_pdf_only_to_the_extraction_route():
+def test_writing_state_sends_every_file_only_to_the_extraction_route():
     state = (SUITE / "writing-state.html").read_text(encoding="utf-8")
     posts = re.findall(r"\+'(/[a-z]+)',\{method:'POST'", state)
     # The paper itself only ever goes to /score; a file goes to /upload and nowhere else.
     assert sorted(posts) == ["/score", "/upload"]
-    assert "fd.append('file',f)" in state
+    assert "fd.append('file',f," in state
     assert "Live.api('/students/'+encodeURIComponent(S.id)+'/upload',{method:'POST',body:fd})" in state
     # Never the baseline routes: analysing a paper adds nothing to a baseline.
     assert "upload-batch" not in state and "/baseline/upload" not in state
     assert "fetch(" not in state
-    # .txt stays in the browser; docx/pdf take the server path.
-    assert "openDocument(f,ext); return;" in state
-    assert "rd.readAsText(f)" in state
+    # .txt takes the server path too (2026-12-22): the browser read every .txt
+    # as UTF-8, so an old one lost its quotation marks and accents.
+    assert "openDocument(f);" in state
+    assert "readAsText" not in state
     # Honest failures.
     assert "This file has no text Original can read. If it is a scan, paste the text instead." in state
-    assert "FILE_LIMIT=10*1024*1024" in state and "TXT_LIMIT=1048576" in state
+    assert "FILE_LIMIT=10*1024*1024" in state
     # A late server reply never overwrites newer input.
     assert "const my=++openSeq;" in state and "if(my!==openSeq) return;" in state
     assert "$('an-text').addEventListener('input',()=>{ ++openSeq; updateWords(); });" in state

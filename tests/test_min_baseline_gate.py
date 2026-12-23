@@ -12,8 +12,9 @@ import pytest
 
 from original import invites as invites_mod
 from original import mailer
+from tests.different_papers import paper
 from tests.test_bluebook_self_serve import PW, _add_students, _auth, _course, _signup, _token_of
-from tests.test_scoring_router_branches import BLEND, LONG_TEXT, SUBMISSION_TEXT, _add_baseline, _score
+from tests.test_scoring_router_branches import BLEND, SUBMISSION_TEXT, _add_baseline, _score
 
 
 @pytest.fixture
@@ -22,7 +23,7 @@ def production_minimum(monkeypatch):
 
 
 def _texts(n):
-    return [f"Essay number {i}. " + LONG_TEXT for i in range(n)]
+    return [paper(i) for i in range(n)]  # different papers: near copies are refused (R1)
 
 
 def test_default_minimum_is_three(production_minimum):
@@ -68,7 +69,7 @@ def test_readiness_floor_follows_the_minimum(live_client, store_reset, productio
     r = live_client.get(f"/students/{sid}/readiness").json()
     assert r["verdict"] == "developing"  # building: some papers, below the floor
     assert any("at least 3 approved baseline papers" in x for x in r["recommendations"])
-    _add_baseline(live_client, sid, text="A third. " + LONG_TEXT)
+    _add_baseline(live_client, sid, text=paper(2))
     # Ready at the floor the score route enforces (the alpha's three papers).
     assert live_client.get(f"/students/{sid}/readiness").json()["verdict"] == "ready"
 

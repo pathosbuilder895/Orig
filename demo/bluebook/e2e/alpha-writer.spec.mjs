@@ -17,7 +17,7 @@
 
 import { readFileSync } from 'node:fs'
 import { isolatedTest as test, expect } from './fixtures/tenancy.mjs'
-import { addBaselineFor, createCourse, staffStorageState, studentStorageState } from './fixtures/api-setup.mjs'
+import { addBaselineFor, createCourse, staffStorageState, studentPaper, studentStorageState } from './fixtures/api-setup.mjs'
 
 const FIXTURES = new URL('./fixtures/evidence/', import.meta.url)
 const read = name => readFileSync(new URL(name, FIXTURES), 'utf8')
@@ -106,7 +106,7 @@ async function takeHomeBaseline(request, { staff, student }) {
   const approved = await request.post(`/bluebook/submissions/${encodeURIComponent(submissionId)}/baseline`, { headers: teacher })
   expect(approved.status(), await approved.text()).toBe(200)
   expect((await approved.json()).status).toBe('added')
-  await addBaselineFor(request, student.student_id, student.token, { text: read('mill-1.txt').split(/\n\s*\n/).reverse().join('\n\n'), provenance: 'unverified', assignment: 'Own upload' })
+  await addBaselineFor(request, student.student_id, student.token, { text: studentPaper('my own street', 400), provenance: 'unverified', assignment: 'Own upload' })
   const got = await (await request.get(`/students/${encodeURIComponent(student.student_id)}`, { headers: teacher })).json()
   expect(got.samples.map(s => s.source).sort()).toEqual(['staff_or_supervised', 'staff_or_supervised', 'staff_or_supervised', 'student_upload', 'take_home'])
   return { examTitle }

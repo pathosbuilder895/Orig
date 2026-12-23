@@ -27,6 +27,7 @@ import run
 from original import voice as voice_mod
 from original import principal as pr
 from original.constants import ALL_FEATURE_CODES
+from tests.different_papers import paper
 
 app = run.load_legacy_demo_app()
 client = TestClient(app)
@@ -40,6 +41,19 @@ LONG_TEXT = (
     "sentence, that the system learns to know and to defend with care and patience. "
     "The argument unfolds in stages, each one resting on the last, until the "
     "conclusion arrives less as a surprise than as something already half-known."
+)
+
+# A different piece by the same hand. A paper that copies a past paper is no
+# longer compared with it (2026-12-22), so a piece sent for comparison is new.
+NEW_PIECE = (
+    "Hospitality in the early church began at the table, where strangers became "
+    "guests before anyone asked for their opinions. Luke keeps returning to bread, "
+    "to doors left open, to meals that run long into the evening. What looks like "
+    "ordinary kindness turns out, on a second reading, to carry the whole weight of "
+    "his gospel. A host gives up the best seat; a guest is trusted with the family "
+    "news. None of this is dramatic, and that is the point he wants his readers to "
+    "notice, slowly, as they learn to set one more place than they expect to need. "
+    "The practice shaped the people long before they could explain it to a visitor."
 )
 
 # ── Positive contract: the keys VoiceView and VoiceSubmitResult are allowed
@@ -368,7 +382,8 @@ def student_token():
     r = client.post(
         "/student-auth/login",
         json={
-            "email": "merton@gethsemani.edu",
+            # New each run: the same papers again would be refused (R1).
+            "email": f"merton-{uuid.uuid4().hex[:8]}@gethsemani.edu",
             "institution": "Gethsemani Demo",
             "name": "Thomas Merton",
         },
@@ -382,7 +397,7 @@ def student_token():
     for i in range(2):
         rr = client.post(
             f"/students/{sid}/baseline",
-            json={"text": LONG_TEXT, "assignment": f"a{i}", "provenance": "verified"},
+            json={"text": paper(i), "assignment": f"a{i}", "provenance": "verified"},
             headers=hdr,
         )
         assert rr.status_code == 200, rr.text
@@ -406,7 +421,7 @@ def test_me_work_is_clean(student_token):
     r = client.post(
         "/me/work",
         headers={"Authorization": f"Bearer {tok}"},
-        json={"text": LONG_TEXT, "title": "Conscience & Formation"},
+        json={"text": NEW_PIECE, "title": "Conscience & Formation"},
     )
     assert r.status_code == 200, r.text
     _assert_submit_result_clean(r.json())
@@ -423,7 +438,7 @@ def test_me_work_leaves_the_students_sample_count_unchanged(student_token):
         r = client.post(
             "/me/work",
             headers=hdr,
-            json={"text": LONG_TEXT, "title": "A piece to compare"},
+            json={"text": NEW_PIECE, "title": "A piece to compare"},
         )
         assert r.status_code == 200, r.text
         _assert_submit_result_clean(r.json())
@@ -601,7 +616,7 @@ def test_me_voice_affirms_a_voice_once_a_teacher_approved_piece_is_on_file(fresh
     # sitting: off a real deploy it keeps the provenance it asks for.
     r = client.post(
         f"/students/{sid}/baseline",
-        json={"text": LONG_TEXT + " It ends here.", "assignment": "approved", "provenance": provenance},
+        json={"text": paper(0), "assignment": "approved", "provenance": provenance},
     )
     assert r.status_code == 200, r.text
     assert r.json()["provenance"] == provenance
@@ -633,25 +648,22 @@ def test_evidence_and_preliminary_are_staff_only_with_both_flags_on(monkeypatch)
     for i in range(3):
         rr = client.post(
             f"/students/{sid}/baseline",
-            json={"text": f"{LONG_TEXT} Paper {i} closes the thought.", "assignment": f"a{i}",
+            json={"text": f"{paper(i)} Paper {i} closes the thought.", "assignment": f"a{i}",
                   "provenance": "verified"},
         )
         assert rr.status_code == 200, rr.text
-    piece = {"text": LONG_TEXT + " A new paragraph; it ends here.", "submission_id": f"ev-{sid}"}
+    piece = {"text": NEW_PIECE + " A new paragraph; it ends here.", "submission_id": f"ev-{sid}"}
 
     as_student = client.post(f"/students/{sid}/score", headers=hdr, json=piece)
-    assert as_student.status_code == 200, as_student.text
-    assert as_student.json()["evidence"] is None
-    assert as_student.json()["preliminary"] is None
+    # Since 2026-12-22 a student session gets no comparison at all.
+    assert as_student.status_code == 403, as_student.text
+    assert set(as_student.json()) == {"detail"}
 
     # The demo's anonymous principal stands in for the teacher here (not a student session).
     as_staff = client.post(f"/students/{sid}/score", json={**piece, "submission_id": f"ev2-{sid}"})
     assert as_staff.status_code == 200, as_staff.text
     assert as_staff.json()["evidence"] is not None
     assert as_staff.json()["preliminary"] is not None
-    # Report-only: the same piece scores the same either way.
-    assert as_staff.json()["authorship"]["deviation_score"] == as_student.json()["authorship"]["deviation_score"]
-    assert as_staff.json()["recommendation"] == as_student.json()["recommendation"]
 
     # The past-paper examples route: refused to the student, open to staff.
     assert client.get(f"/students/{sid}/past-paper-examples", headers=hdr).status_code == 403
@@ -692,19 +704,19 @@ def test_paper_profile_never_reaches_a_student(monkeypatch):
     for i in range(3):
         rr = client.post(
             f"/students/{sid}/baseline",
-            json={"text": f"{LONG_TEXT} Paper {i} cites (Smith 4{i}).\n\nWorks Cited\n\nSmith, Ann. A Book. Press, 2001.",
+            json={"text": f"{paper(i)} Paper {i} cites (Smith 4{i}).\n\nWorks Cited\n\nSmith, Ann. A Book. Press, 2001.",
                   "assignment": f"a{i}", "provenance": "verified"},
         )
         assert rr.status_code == 200, rr.text
-    piece = {"text": LONG_TEXT + " A new paragraph (Smith 12); it ends here.", "submission_id": f"pp-{sid}"}
+    piece = {"text": NEW_PIECE + " A new paragraph (Smith 12); it ends here.", "submission_id": f"pp-{sid}"}
 
     as_staff = client.post(f"/students/{sid}/score", json={**piece, "submission_id": f"pp2-{sid}"})
     assert as_staff.status_code == 200, as_staff.text
     assert "paper_profile" in as_staff.json()["evidence"]
 
     as_student = client.post(f"/students/{sid}/score", headers=hdr, json=piece)
-    assert as_student.status_code == 200, as_student.text
-    assert "paper_profile" not in as_student.text and as_student.json()["evidence"] is None
+    assert as_student.status_code == 403, as_student.text
+    assert "paper_profile" not in as_student.text
 
     work = client.post("/me/work", headers=hdr, json={"text": piece["text"], "title": "A piece"})
     assert work.status_code == 200, work.text

@@ -74,7 +74,7 @@ def test_back_to_the_rules_with_no_choice_and_a_switch_off_writes_nothing(
     sid = "parts_edge_a"
     _seed(sid)
     writes = []
-    monkeypatch.setattr(students_parts, "_persist_or_503", writes.append)
+    monkeypatch.setattr(students_parts, "_persist_or_503", lambda *a: writes.append(a))
     r = live_client.delete(f"/students/{sid}/samples/0/parts")
     assert r.status_code == 200 and r.json() == {"enabled": False, "index": 0, "parts": []}
     assert writes == [] and store.get(sid).samples[0].part_overrides is None
@@ -139,3 +139,28 @@ def test_a_choice_the_checks_refuse_is_422_and_stores_nothing(live_client, store
         r = live_client.put(url, json=body)
         assert r.status_code == 422 and words in r.json()["detail"], r.text[:300]
     assert store.get(sid).samples[0].part_overrides is None
+
+
+def test_a_choice_for_a_paper_that_moved_meanwhile_is_refused(
+    live_client, store_reset, switches, monkeypatch
+):
+    """The paper was removed while the choice was measured: the choice is not
+    stored on whatever sits at that position now (R7)."""
+    sid = "parts_edge_moved"
+    _seed(sid)
+    real = students_parts.feature_vector
+
+    def then_removed(text, **kw):
+        vec = real(text, **kw)
+        state = store.get(sid)
+        while state.samples:
+            state.remove_sample(0)
+        store.put(state)
+        return vec
+
+    monkeypatch.setattr(students_parts, "feature_vector", then_removed)
+    r = live_client.put(
+        f"/students/{sid}/samples/0/parts", json={"exclude_ranges": [[FIRST, SECOND]]}
+    )
+    assert r.status_code == 409 and r.json()["detail"] == students_parts.PAPERS_CHANGED
+    assert store.get(sid).samples == []

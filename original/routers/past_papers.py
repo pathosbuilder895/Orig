@@ -28,25 +28,33 @@ Nothing else in the baseline, and no exam or submission, is touched.
 
 from __future__ import annotations
 
-import sys
 import uuid
 from datetime import UTC, datetime, timedelta
+from typing import Annotated
 
-from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
+from fastapi import APIRouter, File, Form, HTTPException, Query, Request, UploadFile
 from pydantic import ValidationError
 
 from .. import principal as principal_mod
 from ..features.matter import without_page_breaks
+from ..near_copies import SAME_PAPER, shared_share, word_runs
 from ..schemas import AddSampleRequest
-from ..upload_utils import extract_text_from_bytes, strip_upload, text_digest
-from ._shared import _bluebook_tenant, _persist_or_503, _repo, _require_staff
+from ..upload_utils import read_upload, strip_upload, text_digest
+from ._shared import _bluebook_tenant, _repo, _require_staff
+from .baseline_records import Removed, take_out
 from .bluebook import _can_touch, only_waiting
 from .bluebook_accounts import _require_student
-from .students_baseline import _hashes_from_samples, add_baseline
+from .language_guard import require_language_model
+from .near_copy_gate import Choice, NearCopyRefused
+from .students_baseline import _hashes_from_samples
+from .students_baseline import add_paper as add_baseline
 
 router = APIRouter()
 
 RECEIVED = "Received — your teacher will review it."
+ALMOST_THE_SAME = (
+    "This looks like a paper you or your teacher already gave. Please share a different paper."
+)
 NOT_AVAILABLE = "Sharing past papers isn't available in this workspace."
 MAX_TEXT_CHARS = 200_000  # AddSampleRequest.text's own cap
 MIN_WORDS = 20
@@ -124,7 +132,7 @@ def share_past_paper(
         )
 
     pasted = (text or "").strip()
-    filename = None
+    filename = report = None
     if file is not None and file.filename:
         if pasted:
             raise HTTPException(
@@ -133,7 +141,7 @@ def share_past_paper(
         filename = file.filename[:200]
         raw = file.file.read()
         try:
-            body = extract_text_from_bytes(raw, filename)
+            body, report = read_upload(raw, filename)
         except ValueError:
             raise HTTPException(
                 status_code=422,
@@ -169,8 +177,17 @@ def share_past_paper(
             detail="You have shared a lot of papers today. Please try again tomorrow.",
         )
     digest = _sha(body)
-    if any(_sha(r["text"]) == digest for r in _repo().list_past_papers(p.tenant_id, p.user_id)):
+    own = _repo().list_past_papers(p.tenant_id, p.user_id)
+    if any(_sha(r["text"]) == digest for r in own):
         raise HTTPException(status_code=409, detail="You have already shared this paper.")
+    # Almost a paper they shared before (a declined one may be sent again,
+    # corrected) or one already on file. 30% to 65% alike is for the teacher.
+    runs = word_runs(body)
+    on_file = _repo().get(p.user_id)
+    earlier = [r["text"] for r in own if r["status"] != "declined"]
+    earlier += [s.text or "" for s in on_file.samples] if on_file is not None else []
+    if any(shared_share(runs, word_runs(t)) >= SAME_PAPER for t in earlier):
+        raise HTTPException(status_code=409, detail=ALMOST_THE_SAME)
 
     rec = {
         "paper_id": uuid.uuid4().hex[:16],
@@ -192,7 +209,10 @@ def share_past_paper(
         actor=p.user_id,
         details={"paper_id": rec["paper_id"], "baseline_source": rec["baseline_source"]},
     )
-    return {"message": RECEIVED, "papers": _own_papers(p)}
+    out = {"message": RECEIVED, "papers": _own_papers(p)}
+    if report is not None:  # what was read of the file, and what was not
+        out["read_report"] = report.as_dict()
+    return out
 
 
 # ── Teacher ───────────────────────────────────────────────────────────────────
@@ -263,13 +283,21 @@ def read_shared_paper(paper_id: str, request: Request):
 
 
 @router.post("/bluebook/past-papers/{paper_id}/approve")
-def approve_shared_paper(paper_id: str, request: Request):
-    """Add the paper to the student's baseline (as a self-upload)."""
+def approve_shared_paper(
+    paper_id: str,
+    request: Request,
+    near_copy: Choice | None = None,
+    replace_text_sha256: Annotated[list[str] | None, Query()] = None,
+):
+    """Add the paper to the student's baseline (as a self-upload). A near copy
+    of a paper on file is a 409 with ``near_copy`` and the paper keeps waiting
+    (``near_copy_gate``)."""
     rec = _owned_paper(paper_id, request)
     if rec["status"] == "approved":
         return {"paper_id": paper_id, "status": "approved"}
     if rec["status"] == "declined":
         raise HTTPException(status_code=409, detail="This paper was declined.")
+    require_language_model()  # the paper keeps waiting
     created = str(rec.get("created_at") or "")[:10]
     try:
         req = AddSampleRequest(
@@ -278,17 +306,23 @@ def approve_shared_paper(paper_id: str, request: Request):
             assignment=rec["title"],
             submitted_at=created,
             submission_uuid=f"past_paper_{rec['paper_id']}",
+            near_copy=near_copy,
+            replace_text_sha256=replace_text_sha256 or [],
         )
     except ValidationError:
         raise HTTPException(status_code=422, detail="This paper is too long to add.") from None
     status = "approved"
     added = False
+    drift = None
     try:
         out = add_baseline(rec["student_id"], req, request)
         # Skipped when the text is already in the baseline (the replay guard):
         # this approval wrote nothing, so it stands behind no sample
         # (approved_papers.py counts only approvals that wrote one).
         added = not (isinstance(out, dict) and out.get("skipped"))
+        drift = out.get("drift") if isinstance(out, dict) else None
+    except NearCopyRefused as exc:
+        return exc.response()
     except HTTPException as exc:
         if exc.status_code not in (202, 409):  # drift gate: hold for review
             raise
@@ -306,7 +340,11 @@ def approve_shared_paper(paper_id: str, request: Request):
             "added": added,
         },
     )
-    return {"paper_id": paper_id, "status": status}
+    body = {"paper_id": paper_id, "status": status}
+    # DRIFT_GATE=advisory: added, but the check found it unlike the others.
+    if (drift or {}).get("recommendation", "accept") != "accept":
+        body["drift"] = drift
+    return body
 
 
 @router.post("/bluebook/past-papers/{paper_id}/decline")
@@ -361,35 +399,30 @@ def unapprove_shared_paper(paper_id: str, request: Request):
         )
     state = _repo().get(rec["student_id"])
     indices = _approval_indices(state, rec) if state is not None else []
-    # Every text this undo takes out. _approval_indices matches by text, title
-    # and provenance, all of which another approval's sample can share (a
-    # take-home whose exam title equals this paper's title, another shared
-    # paper with the same title and text), so approved_papers undoes any
-    # approval whose sample went with it, as for DELETE .../baseline.
-    removed_hashes = (
-        sorted(_hashes_from_samples([state.samples[i] for i in indices])) if indices else []
-    )
+    audit = {
+        "action": "past_paper_unapprove",
+        "tenant_id": rec["tenant_id"],
+        "actor": _actor(request),
+        "result": "pending",
+    }
+    removed = Removed()
     if indices:
-        for index in indices:
-            state.remove_sample(index)
-        _persist_or_503(state)
-        # The fused score keeps a per-student profile of raw baseline text in
-        # process (FUSED_SCORE_* flags); drop it, as baseline removal does.
-        fusion_peers = sys.modules.get("original.fusion.peers")
-        if fusion_peers is not None:
-            fusion_peers.clear_student(rec["student_id"])
+        # _approval_indices matches by text, title and provenance, all of which
+        # another approval's sample can share (a take-home whose exam title
+        # equals this paper's title, another shared paper with the same title
+        # and text), so approved_papers undoes any approval whose sample went
+        # with it, as for DELETE .../baseline.
+        _, removed = take_out(
+            rec["student_id"],
+            lambda current: _approval_indices(current, rec),
+            details={"paper_id": paper_id},
+            **audit,
+        )
+    if not removed.count:
+        _repo().log_audit(
+            student_id=rec["student_id"],
+            details={"paper_id": paper_id, "samples_removed": 0, "text_hashes": []},
+            **audit,
+        )
     _repo().set_past_paper_status(paper_id, "pending", _actor(request))
-    _repo().log_audit(
-        action="past_paper_unapprove",
-        student_id=rec["student_id"],
-        tenant_id=rec["tenant_id"],
-        actor=_actor(request),
-        result="pending",
-        details={
-            "paper_id": paper_id,
-            "samples_removed": len(indices),
-            **({"sample_count_after": state.sample_count} if indices else {}),
-            "text_hashes": removed_hashes,
-        },
-    )
-    return {"paper_id": paper_id, "status": "pending", "removed": len(indices)}
+    return {"paper_id": paper_id, "status": "pending", "removed": removed.count}

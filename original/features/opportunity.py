@@ -30,9 +30,15 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from ..constants import ALL_FEATURE_CODES, FEATURE_DIM
+from ..constants import (
+    ALL_FEATURE_CODES,
+    BASE_FEATURE_CODES,
+    FEATURE_DIM,
+    TIER17_CODES,
+    TIER18_CODES,
+)
 from . import feature_flags as _ff
-from . import prosodic, tier3, tier6, tier7, tier9, tier10, tier16
+from . import prosodic, tier3, tier5, tier6, tier7, tier9, tier10, tier16
 from . import tier2 as tier2_mod
 from .preprocess import CitationData, preprocess
 from .prosodic import _polysyndeton_counts, _pronoun_ambiguity_counts
@@ -109,6 +115,41 @@ def _v3_citations(code: str) -> Callable[[TextDoc, CitationData], int]:
 def _paragraphs_of_two(doc: TextDoc, _cd: CitationData) -> int:
     """Paragraphs ``pipeline._catastrophe_index_v3`` reads (2+ sentences)."""
     return sum(1 for p in doc.paragraphs if len(p) >= 2)
+
+
+def _words(doc: TextDoc, _cd: CitationData) -> int:
+    return doc.word_count
+
+
+def _whole_sentences(doc: TextDoc, _cd: CitationData) -> int:
+    """Sentences the length habits read: none that a removed quotation cut."""
+    return sum(doc.whole)
+
+
+def _parsed_words(doc: TextDoc, _cd: CitationData) -> int:
+    sp = doc.spacy_doc
+    if sp is None or not any(tier5._is_word(t) for t in sp):
+        return 0
+    return doc.word_count
+
+
+def _parsed_sentences(doc: TextDoc, _cd: CitationData) -> int:
+    sp = doc.spacy_doc
+    return len(tier5._sentences_v3(sp)) if sp is not None else 0
+
+
+def _tag_grams(doc: TextDoc, n: int) -> int:
+    if doc.spacy_doc is None:
+        return 0
+    return sum(max(0, sum(tier5._is_word(t) for t in s) - n + 1) for s in doc.spacy_doc.sents)
+
+
+def _rhythm_counts(doc: TextDoc) -> list[int]:
+    if not hasattr(doc, "_stress_lengths"):
+        doc._stress_lengths = [
+            len(prosodic.sentence_stress_v3(s)) for s in prosodic.rhythm_sentences(doc) if s
+        ]
+    return doc._stress_lengths
 
 
 #: Shares that only have a "nothing to measure" case under FEATURE_SET=3.
@@ -203,6 +244,75 @@ _V3_FEATURES: dict[str, OpportunityFeature] = {
 }
 
 
+# Missing input and missing tools must be distinguishable from a measured
+# zero in the report, the current vector and a stored baseline. Register the
+# actual units where a helper has its own minimum, and use eligible words
+# as the last-resort exposure for the remaining word-based measurements.
+_V3_FEATURES.update(
+    {
+        "passive_voice_ratio": OpportunityFeature(_parsed_sentences, 0.0),
+        "function_word_ratio": OpportunityFeature(_parsed_words, 0.0),
+        "noun_verb_ratio": OpportunityFeature(lambda d, _c: tier5.noun_verb_counts_v3(d)[1], 3.0),
+        "pos_bigram_entropy": OpportunityFeature(lambda d, _c: _tag_grams(d, 2), 0.0),
+        "pos_trigram_entropy": OpportunityFeature(lambda d, _c: _tag_grams(d, 3), 0.0),
+        "clause_depth_mean": OpportunityFeature(_parsed_sentences, 3.0),
+        "subordination_ratio": OpportunityFeature(_parsed_sentences, 0.0),
+        "chiasmus_rate": OpportunityFeature(_parsed_sentences, 0.0, 4),
+        "vocabulary_introduction_rate": OpportunityFeature(
+            _words, 0.5, tier7.V3_MIN_WHOLE_WORDS + 1
+        ),
+        "breath_group_regularity": OpportunityFeature(
+            lambda d, _c: len(prosodic.breath_groups_v3(d)), 0.5, prosodic._BREATH_MIN_GROUPS
+        ),
+        "mean_sentence_length": OpportunityFeature(_whole_sentences, 0.0),
+        "arc_resolution_score": OpportunityFeature(_whole_sentences, 0.5, 8),
+        "metric_flatness_score": OpportunityFeature(
+            lambda d, _c: len(prosodic.paragraph_stress_densities(d)),
+            0.5,
+            prosodic._FLATNESS_MIN_PARAGRAPHS,
+        ),
+        "clausula_type_consistency": OpportunityFeature(
+            lambda d, _c: len(_rhythm_counts(d)), 0.5, 3
+        ),
+        "clausula_shape_preference": OpportunityFeature(
+            lambda d, _c: sum(n >= 4 for n in _rhythm_counts(d)), 0.5, 2
+        ),
+        "clausulae_consistency": OpportunityFeature(lambda d, _c: len(_rhythm_counts(d)), 0.5, 2),
+        "breath_group_variance": OpportunityFeature(
+            lambda d, _c: sum(
+                bool(s) for s, ok in zip(prosodic.rhythm_sentences(d), d.whole, strict=True) if ok
+            ),
+            0.5,
+            2,
+        ),
+        "stress_entropy_unigram": OpportunityFeature(lambda d, _c: sum(_rhythm_counts(d)), 0.5),
+        "stress_entropy_bigram": OpportunityFeature(
+            lambda d, _c: sum(max(0, n - 1) for n in _rhythm_counts(d)), 0.5
+        ),
+        "vowel_sonority_ratio": OpportunityFeature(_words, 0.5),
+        "latinate_ratio": OpportunityFeature(_words, 0.5),
+        "perplexity_proxy": OpportunityFeature(lambda d, _c: tier7.frequency_exposure(d), 0.0),
+    }
+)
+for _code in (
+    "pronoun_reference_density",
+    "lexical_chain_density",
+    "cohesion_device_ratio",
+    "adjective_rate",
+    "adverb_rate",
+    "comma_splice_rate",
+    "nominalization_density",
+):
+    _V3_FEATURES[_code] = OpportunityFeature(_parsed_words, 0.0)
+for _code in BASE_FEATURE_CODES:
+    if (
+        _code not in _BASE_FEATURES
+        and _code not in TIER17_CODES + TIER18_CODES
+        and _code != "sentence_length_variance"
+    ):
+        _V3_FEATURES.setdefault(_code, OpportunityFeature(_words, 0.0))
+
+
 #: Habits never compared under FEATURE_SET=3, whatever the paper. Not in the
 #: registry above (there is no count and no extractor placeholder), but
 #: ``below_floor`` and ``mask_from_counts`` report them unmeasured, so the
@@ -256,7 +366,7 @@ def counts_for(doc: TextDoc, citation_data: CitationData) -> dict[str, int]:
 def opportunity_counts(text: str) -> dict[str, int]:
     """{feature code: opportunities in this text} for every registered feature."""
     prose, citation_data = preprocess(text)
-    return counts_for(TextDoc(prose), citation_data)
+    return counts_for(TextDoc.for_paper(prose, citation_data), citation_data)
 
 
 def below_floor(counts: Mapping[str, int]) -> frozenset[str]:

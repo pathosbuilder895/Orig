@@ -30,6 +30,7 @@ import pytest
 
 import original.student_auth as student_auth
 from original.features.matter import DOCX_TAG
+from tests.different_papers import paper
 
 GOOD_TEXT = (
     "The doctrine of vocation, as articulated in the letters, situates daily labor "
@@ -167,7 +168,7 @@ class TestGetStudentReadinessMissingArms:
         monkeypatch.setattr(ev, "load_band_rates", lambda *a, **k: {"verdict": "pass"})
         _, sid, _ = _login(live_client, "Readiness Academy Three", "ready@ready.edu")
         for i in range(5):
-            _add_sample(live_client, sid, text=GOOD_TEXT, assignment=f"assignment-{i}")
+            _add_sample(live_client, sid, text=paper(i), assignment=f"assignment-{i}")
 
         r = live_client.get(f"/students/{sid}/readiness")
 
@@ -182,8 +183,8 @@ class TestGetStudentReadinessMissingArms:
         students.py:[157,158] True (the "collect across different
         assignments" rec)."""
         _, sid, _ = _login(live_client, "Readiness Academy Four", "single@ready.edu")
-        for _ in range(3):
-            _add_sample(live_client, sid, text=GOOD_TEXT, assignment="Midterm Essay")
+        for i in range(3):
+            _add_sample(live_client, sid, text=paper(i), assignment="Midterm Essay")
 
         r = live_client.get(f"/students/{sid}/readiness")
 
@@ -550,7 +551,7 @@ class TestMyWorkCompareOnly:
         the baseline, whatever the reading. (Five approved samples: the line
         below which the answer is "not enough to compare yet".)"""
         token, sid, _ = _login(live_client, "MyWork Academy", "mw1@mywork.edu")
-        for text in (U1, U2, U3, U1 + " Faith seeks understanding.", U2 + " Grace precedes work."):
+        for text in (U1, U2, U3, paper(0), paper(1)):
             _add_sample(live_client, sid, text=text)
         before = live_client.get(f"/students/{sid}").json()
 
@@ -575,7 +576,7 @@ class TestMyWorkCompareOnly:
         piece (no "reads like you", no warning), the same answer whatever the piece is,
         and still nothing added to the profile."""
         token, sid, _ = _login(live_client, f"MyWork Thin {on_file}", f"thin{on_file}@mywork.edu")
-        for text in (U1, U2, U3, U1 + " Again.")[:on_file]:
+        for text in (U1, U2, U3, paper(0))[:on_file]:
             _add_sample(live_client, sid, text=text)
 
         for piece in (U1, OUTLIER_TEXT):

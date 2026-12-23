@@ -18,6 +18,9 @@ import json
 import logging
 import os
 import sqlite3
+import sys
+from collections.abc import Callable
+from typing import TYPE_CHECKING
 
 from fastapi import HTTPException, Request
 from fastapi.responses import HTMLResponse
@@ -47,6 +50,10 @@ from ..schemas import (
     TrajectoryConformanceOut,
     TrendAwareTypicalityOut,
 )
+from ..store import StudentRemovedError
+
+if TYPE_CHECKING:
+    from ..quantum.state import StudentState
 
 
 def _api():
@@ -160,26 +167,44 @@ def _require_guard(request: Request, *, force: bool = False) -> None:
         )
 
 
-def _persist_or_503(state: StudentState) -> None:  # noqa: F821 -- StudentState is lazily imported (see quantum/state.py) to avoid a heavy import at module load
-    """store.put(), mapping a raised sqlite3.Error to 503 for the caller.
+STUDENT_REMOVED = "This student was removed, so nothing was saved."
 
-    The in-memory cache already holds `state` by the time store.put() raises
-    (put() writes _STORE before _persist()) — the mutation is not rolled
-    back, only the disk write is reported as failed. Not persisted; retry.
+
+def _is_storage_error(exc: BaseException) -> bool:
+    """A failure of the database itself, on either backend. sqlalchemy is only
+    looked up when something has already imported it: the SQLite deployments do
+    not install it."""
+    if isinstance(exc, sqlite3.Error):
+        return True
+    sa = sys.modules.get("sqlalchemy.exc")
+    return sa is not None and isinstance(exc, sa.SQLAlchemyError)
+
+
+def _persist_or_503(student_id: str, change: Callable[[StudentState], object]) -> StudentState:
+    """Change one stored student under the repository's lock (``update_state``).
+
+    404 when the student was erased meanwhile (never re-created), 503 when the
+    database failed; nothing was written in either case. ``change`` must be
+    quick and must not call the repository; whatever it raises passes through.
     """
     try:
-        _repo().put(state)
-        # A baseline write changes the peer distribution used by the
-        # CHARACTERISTIC_WEIGHTS=shadow cache. Invalidate the whole tenant so
-        # both the writer and every peer get fresh report-only statistics.
-        from ..quantum import impostor_cache
-
-        impostor_cache.invalidate(state.student_id)
-    except sqlite3.Error as exc:
+        state = _repo().update_state(student_id, change)
+    except StudentRemovedError as exc:
+        raise HTTPException(status_code=404, detail=STUDENT_REMOVED) from exc
+    except Exception as exc:
+        if not _is_storage_error(exc):
+            raise
         raise HTTPException(
             status_code=503,
             detail="storage temporarily unavailable — change was not persisted, please retry",
         ) from exc
+    # A baseline write changes the peer distribution used by the
+    # CHARACTERISTIC_WEIGHTS=shadow cache. Invalidate the whole tenant so
+    # both the writer and every peer get fresh report-only statistics.
+    from ..quantum import impostor_cache
+
+    impostor_cache.invalidate(student_id)
+    return state
 
 
 # ── Email notification: a documented no-op ────────────────────────────────────

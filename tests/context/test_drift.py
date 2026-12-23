@@ -13,6 +13,7 @@ Covers:
 
 from __future__ import annotations
 
+import uuid
 import os
 import tempfile
 
@@ -384,9 +385,10 @@ class TestApiIntegration:
 
     def test_first_authenticated_sample_accepts(self, client_and_db):
         client, _db, _ = client_and_db
-        # Bootstrap: no prior baseline → accept.
+        # Bootstrap: no prior baseline → accept. A new student each run: the
+        # same paper again would be refused as already on file (R1).
         resp = client.post(
-            "/students/test_drift_api/baseline",
+            f"/students/test_drift_api_{uuid.uuid4().hex[:8]}/baseline",
             json={
                 "text": "A first baseline sample. " * 80,
                 "provenance": "verified", "assignment": "intro",

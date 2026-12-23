@@ -928,7 +928,16 @@ def formatted_item_spans(doc: TextDoc) -> list[tuple[int, int]]:
     item is counted once."""
     spans: list[tuple[int, int]] = []
     for rx in _LIST_STYLES.values():
-        found = list(rx.finditer(doc.raw))
+        found = [
+            m
+            for m in rx.finditer(doc.raw)
+            if not re.match(
+                r"(?:introduction|conclusion|references|bibliography|abstract|appendix|"
+                r"methods|results|discussion|chapter\s+\w+)[ \t]*(?:\n|$)",
+                doc.raw[m.end() - 1 : m.end() + 80],
+                re.I,
+            )
+        ]
         if len(found) < 2:
             continue
         for m in found:

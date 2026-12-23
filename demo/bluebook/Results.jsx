@@ -1,7 +1,7 @@
 import React from 'react';
-import { BB_API, ORIGINAL_TESTING_NOTICE, WorthALookNote, rowKeyDown } from './components.jsx';
+import { BB_API, COMPARE_NOTE, ORIGINAL_TESTING_NOTICE, rowKeyDown } from './components.jsx';
 import { Badge, Btn, Page, Stat } from './forms.jsx';
-import { AllSubmissionsScreen, ExportByExam, openManageExam } from './Teacher.jsx';
+import { AllSubmissionsScreen, CompareLink, ExportByExam, OldMarkNote, compareHref, openManageExam } from './Teacher.jsx';
 
 // ════════════════════════════════════════════════════════════════
 //  BLUEBOOK: Results screen (a workspace that holds Original)
@@ -12,40 +12,30 @@ import { AllSubmissionsScreen, ExportByExam, openManageExam } from './Teacher.js
 const { useState: useResState } = React;
 
 const MOCK_RESULTS = [
-  { id:'r1', student:'James Thornton',   candidateId:'00042', exam:'Ethics in the Modern World',           course:'PHIL 301A', words:847,  timeMin:72,  stylometric:94, aiScore:97, status:'SUBMITTED'  },
-  { id:'r2', student:'Amelia Osei',      candidateId:'00043', exam:'Ethics in the Modern World',           course:'PHIL 301A', words:612,  timeMin:81,  stylometric:61, aiScore:43, status:'FLAGGED'    },
-  { id:'r3', student:'Oliver Mackenzie', candidateId:'00044', exam:'Foundations of Political Thought',     course:'POLS 204',  words:1034, timeMin:58,  stylometric:88, aiScore:91, status:'SUBMITTED', graded_at:'2026-01-12T10:00:00Z' },
-  { id:'r4', student:'Priya Nair',       candidateId:'00045', exam:'Foundations of Political Thought',     course:'POLS 204',  words:923,  timeMin:55,  stylometric:91, aiScore:89, status:'SUBMITTED', graded_at:'2026-01-12T11:30:00Z' },
-  { id:'r5', student:'Samuel Adeyemi',   candidateId:'00046', exam:'Constitutional Principles',            course:'LAW 101',   words:788,  timeMin:88,  stylometric:69, aiScore:41, status:'FLAGGED'    },
-  { id:'r6', student:'Catherine Wolff',  candidateId:'00047', exam:'Metaphysics and Epistemology',         course:'PHIL 590',  words:1156, timeMin:114, stylometric:96, aiScore:98, status:'SUBMITTED'  },
-  { id:'r7', student:'Hiroshi Tanaka',   candidateId:'00048', exam:'History of Economic Thought',          course:'ECON 203',  words:702,  timeMin:71,  stylometric:85, aiScore:82, status:'SUBMITTED'  },
-  { id:'r8', student:'Sofia Lindqvist',  candidateId:'00049', exam:'Ethics in the Modern World',           course:'PHIL 301A', words:941,  timeMin:68,  stylometric:92, aiScore:95, status:'SUBMITTED'  },
+  { id:'r1', student:'James Thornton',   candidateId:'00042', exam:'Ethics in the Modern World',           course:'PHIL 301A', words:847,  timeMin:72,  status:'SUBMITTED' },
+  { id:'r2', student:'Amelia Osei',      candidateId:'00043', exam:'Ethics in the Modern World',           course:'PHIL 301A', words:612,  timeMin:81,  status:'SUBMITTED' },
+  { id:'r3', student:'Oliver Mackenzie', candidateId:'00044', exam:'Foundations of Political Thought',     course:'POLS 204',  words:1034, timeMin:58,  status:'SUBMITTED', graded_at:'2026-01-12T10:00:00Z' },
+  { id:'r4', student:'Priya Nair',       candidateId:'00045', exam:'Foundations of Political Thought',     course:'POLS 204',  words:923,  timeMin:55,  status:'SUBMITTED', graded_at:'2026-01-12T11:30:00Z' },
+  { id:'r5', student:'Samuel Adeyemi',   candidateId:'00046', exam:'Constitutional Principles',            course:'LAW 101',   words:788,  timeMin:88,  status:'SUBMITTED' },
+  { id:'r6', student:'Catherine Wolff',  candidateId:'00047', exam:'Metaphysics and Epistemology',         course:'PHIL 590',  words:1156, timeMin:114, status:'SUBMITTED' },
+  { id:'r7', student:'Hiroshi Tanaka',   candidateId:'00048', exam:'History of Economic Thought',          course:'ECON 203',  words:702,  timeMin:71,  status:'SUBMITTED' },
+  { id:'r8', student:'Sofia Lindqvist',  candidateId:'00049', exam:'Ethics in the Modern World',           course:'PHIL 301A', words:941,  timeMin:68,  status:'SUBMITTED' },
 ];
 
-// The stored status words, said the way the Bluebook Sessions page says them.
-const STATUS_LABEL = { SUBMITTED: 'submitted', FLAGGED: 'worth a look', INCONCLUSIVE: 'inconclusive', REVIEWED: 'reviewed' };
-const STATUS_TONE  = { SUBMITTED: 'ok', FLAGGED: 'warn', INCONCLUSIVE: '', REVIEWED: 'ok' };
-
-// "Reviewed" means the teacher has graded the exam (graded_at is set), the same
-// rule the Original suite uses for "awaiting review". The stored status never
-// becomes REVIEWED (the server stores SUBMITTED, FLAGGED or INCONCLUSIVE), so it is
-// not what the count, the filter or the pill reads. Stored values are unchanged.
+// An exam is submitted, or reviewed once the teacher has graded it (graded_at
+// is set), the same rule the Original suite uses for "awaiting review". The
+// stored status is not read: exams sealed before 2026-12-22 can hold FLAGGED or
+// INCONCLUSIVE, a mark Original no longer makes (see OldMarkNote in Teacher.jsx).
 const isReviewed = r => !!r.graded_at;
-const stored = r => String(r.status || '').toUpperCase();
-// Original's mark stays visible on a graded exam; anything else graded reads "reviewed".
-const shownStatus = r => (stored(r) !== 'FLAGGED' && isReviewed(r) ? 'REVIEWED' : stored(r));
 
 function StatusPill({ result }) {
-  const status = shownStatus(result);
-  return <Badge tone={STATUS_TONE[status] || ''}>{STATUS_LABEL[status] || status.toLowerCase()}</Badge>;
+  return <Badge tone="ok">{isReviewed(result) ? 'reviewed' : 'submitted'}</Badge>;
 }
 
 // The rows each filter shows, and the counts above it, by one rule.
 const FILTERS = {
   all:       () => true,
-  // An INCONCLUSIVE exam is a submitted one Original could not read.
-  SUBMITTED: r => (stored(r) === 'SUBMITTED' || stored(r) === 'INCONCLUSIVE') && !isReviewed(r),
-  FLAGGED:   r => stored(r) === 'FLAGGED',
+  SUBMITTED: r => !isReviewed(r),
   REVIEWED:  isReviewed,
 };
 
@@ -68,12 +58,7 @@ function ExpandedRow({ result, onClose, onNavigate }) {
         {/* Left: the session's own facts */}
         <div>
           <span className="bb-label">Session details</span>
-          {result.status === 'FLAGGED' && (
-            <p className="bb-hint" style={{ margin: '0 0 .8rem' }}>Marked by Original's comparison with the writing in this student's baseline. {ORIGINAL_TESTING_NOTICE}</p>
-          )}
-          {result.status === 'INCONCLUSIVE' && (
-            <p className="bb-hint" style={{ margin: '0 0 .8rem' }}>Not enough reference writing yet: Original needs at least 3 approved samples from this student before it can compare a new piece, so it makes no observation about this exam. {ORIGINAL_TESTING_NOTICE}</p>
-          )}
+          <OldMarkNote sub={result} />
           <div className="bb-facts">
             {[
               { label:'Word count',  value:`${result.words.toLocaleString()} words` },
@@ -106,6 +91,38 @@ function ExpandedRow({ result, onClose, onNavigate }) {
   );
 }
 
+// ─── One submission ───────────────────────────────────────────────────────────
+// The compare link sits beside the row, not in it: the row is itself a button.
+export function ResultRow({ result, open, onToggle, canCompare, onNavigate }) {
+  return (
+    <div>
+      <div className={canCompare ? 'bb-rline' : undefined}>
+        <div
+          className="bb-rgrid bb-rrow"
+          role="button" tabIndex={0}
+          aria-expanded={open}
+          aria-label={`${result.student}, ${open ? 'hide' : 'show'} session details`}
+          onClick={onToggle}
+          onKeyDown={rowKeyDown(onToggle)}
+        >
+          <div>
+            <p className="bb-rname">{result.student}</p>
+            <span className="bb-rsub">No. {result.candidateId} · {result.course}</span>
+          </div>
+          <p className="bb-rexam">
+            {result.exam.length > 28 ? result.exam.slice(0,26)+'…' : result.exam}
+          </p>
+          <span className="bb-rnum">{result.words.toLocaleString()}</span>
+          <span className="bb-rnum">{result.timeMin}m</span>
+          <span><StatusPill result={result} /></span>
+        </div>
+        {canCompare && <div className="bb-rcompare"><CompareLink sub={result} /></div>}
+      </div>
+      {open && <ExpandedRow result={result} onClose={onToggle} onNavigate={onNavigate} />}
+    </div>
+  );
+}
+
 // ─── Results Screen ───────────────────────────────────────────────────────────
 export function ResultsScreen({ onNavigate }) {
   // A workspace without Original has no scores: show its submissions and
@@ -131,15 +148,13 @@ function ScoredResultsScreen({ onNavigate }) {
 
   const filtered = results.filter(FILTERS[statusFilter] || FILTERS.all);
 
-  // Original's mark (Worth a look / inconclusive) only exists on exams where
-  // the teacher switched writing consistency on; hide its count, filter and
-  // note when nothing here carries one.
-  const showMark = results.some(r => stored(r) === 'FLAGGED' || stored(r) === 'INCONCLUSIVE');
+  // The compare link needs a signed-in teacher, Original and a known student;
+  // with no row to offer it on, its column and its note are left out.
+  const canCompare = results.some(r => compareHref(r));
 
   const counts = {
     total:     results.length,
     submitted: results.filter(FILTERS.SUBMITTED).length,
-    flagged:   results.filter(FILTERS.FLAGGED).length,
     reviewed:  results.filter(FILTERS.REVIEWED).length,
   };
 
@@ -149,33 +164,28 @@ function ScoredResultsScreen({ onNavigate }) {
     <Page
       eyebrow="Your workspace"
       title="Submissions"
-      meta={serverResults === null && BB_API.isAuthed() ? 'Loading…' : showMark
-        ? `${nSubs} · ${counts.flagged} worth a look · ${counts.reviewed} reviewed`
-        : `${nSubs} · ${counts.reviewed} reviewed`}
+      meta={serverResults === null && BB_API.isAuthed() ? 'Loading…' : `${nSubs} · ${counts.reviewed} reviewed`}
     >
-      <div className={showMark ? 'bb-grid cols-3' : 'bb-grid cols-2'} style={{ marginBottom: '1.5rem' }}>
+      <div className="bb-grid cols-2" style={{ marginBottom: '1.5rem' }}>
         <Stat value={counts.submitted} label="Submitted" />
-        {showMark && <Stat value={counts.flagged} label="Worth a look" />}
         <Stat value={counts.reviewed} label="Reviewed" />
       </div>
 
       {BB_API.isAuthed() && <ExportByExam />}
 
-      {/* This screen shows Original's mark (a count, a filter, a status), so it
-          always says what the mark is and that Original is in testing. */}
-      {showMark && <WorthALookNote />}
-
       <div className="bb-filter" role="group" aria-label="Show submissions">
-        {[['all','All'],['SUBMITTED','Submitted'],...(showMark ? [['FLAGGED','Worth a look']] : []),['REVIEWED','Reviewed']].map(([val,label]) => (
+        {[['all','All'],['SUBMITTED','Submitted'],['REVIEWED','Reviewed']].map(([val,label]) => (
           <button key={val} type="button" className="btn-chip" aria-pressed={statusFilter === val} onClick={() => setFilter(val)}>{label}</button>
         ))}
       </div>
 
       <div className="bb-results">
-        <div className="bb-rgrid bb-rhead">
-          {['Student', 'Collection', 'Words', 'Time', 'Status'].map(h => (
-            <span key={h}>{h}</span>
-          ))}
+        <div className={canCompare ? 'bb-rline bb-rhead' : 'bb-rhead'}>
+          <div className="bb-rgrid">
+            {['Student', 'Collection', 'Words', 'Time', 'Status'].map(h => (
+              <span key={h}>{h}</span>
+            ))}
+          </div>
         </div>
 
         {filtered.length === 0 && (
@@ -185,32 +195,14 @@ function ScoredResultsScreen({ onNavigate }) {
           </p>
         )}
         {filtered.map(result => (
-          <div key={result.id}>
-            <div
-              className="bb-rgrid bb-rrow"
-              role="button" tabIndex={0}
-              aria-expanded={expanded === result.id}
-              aria-label={`${result.student}, ${expanded === result.id ? 'hide' : 'show'} session details`}
-              onClick={() => setExpanded(expanded === result.id ? null : result.id)}
-              onKeyDown={rowKeyDown(() => setExpanded(expanded === result.id ? null : result.id))}
-            >
-              <div>
-                <p className="bb-rname">{result.student}</p>
-                <span className="bb-rsub">No. {result.candidateId} · {result.course}</span>
-              </div>
-              <p className="bb-rexam">
-                {result.exam.length > 28 ? result.exam.slice(0,26)+'…' : result.exam}
-              </p>
-              <span className="bb-rnum">{result.words.toLocaleString()}</span>
-              <span className="bb-rnum">{result.timeMin}m</span>
-              <span><StatusPill result={result} /></span>
-            </div>
-            {expanded === result.id && (
-              <ExpandedRow result={result} onClose={() => setExpanded(null)} onNavigate={onNavigate} />
-            )}
-          </div>
+          <ResultRow
+            key={result.id} result={result} canCompare={canCompare} onNavigate={onNavigate}
+            open={expanded === result.id}
+            onToggle={() => setExpanded(expanded === result.id ? null : result.id)}
+          />
         ))}
       </div>
+      {canCompare && <p className="bb-hint" style={{ margin: '.9rem 0 0' }}>{COMPARE_NOTE} {ORIGINAL_TESTING_NOTICE}</p>}
     </Page>
   );
 }

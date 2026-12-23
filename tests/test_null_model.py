@@ -29,6 +29,7 @@ from original.quantum.null_pool import (
     fit_impostor_gaussian,
 )
 from original.quantum.state import BaselineSample, StudentState
+from tests.different_papers import copies_allowed
 
 app = run.load_legacy_demo_app()
 client = TestClient(app)
@@ -56,6 +57,13 @@ VARIANTS = [
     " Consequently, pastors must teach with clarity, humility, and courage.",
     " Indeed, the history of doctrine bears witness to this same pattern.",
 ]
+
+
+@pytest.fixture(autouse=True, scope="module")
+def _copies_allowed():
+    """One base text plus a line, on purpose; one copy per paper is tested elsewhere."""
+    with copies_allowed():
+        yield
 
 
 def _auth(token: str):
@@ -145,6 +153,15 @@ def test_unverified_samples_never_pooled():
 
 
 # ── API: flag-gated attach behaviour ──────────────────────────────────────────
+
+
+@pytest.fixture(autouse=True)
+def _papers_share_their_text(monkeypatch):
+    """The papers here are made from the same sentences. A past paper that is a
+    copy of the new one is left out since 2026-12-22 (tested in
+    test_teacher_reading_checks.py); these tests are about something else, so
+    no paper counts as a copy."""
+    monkeypatch.setattr("original.on_file.SAME_PAPER", 1.01)
 
 
 @pytest.fixture(scope="module")

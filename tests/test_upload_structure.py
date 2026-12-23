@@ -606,7 +606,8 @@ def test_a_scored_paper_with_page_breaks_scores_exactly_as_without(live_client, 
 def test_the_upload_routes_have_no_extractor_of_their_own():
     for name in ("students.py", "students_baseline.py"):
         src = (ROOT / "original" / "routers" / name).read_text(encoding="utf-8")
-        assert "extract_text_from_bytes" in src
+        # read_upload is the same extractor, giving its report as well.
+        assert "extract_text_from_bytes(raw" in src or "read_upload(raw" in src, name
         assert "PdfReader" not in src and "Document(" not in src, name
 
 

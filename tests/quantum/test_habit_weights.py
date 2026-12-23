@@ -155,8 +155,8 @@ def test_route_shadow_logs_and_keeps_reference_from_students(live_client, store_
     assert any("habit_weights mode=shadow" in m for m in caplog.messages)
     stu = live_client.post("/students/demo/score", json={"text": papers[3], "submission_id": "h2"},
                            headers={"x-demo-role": "student"})
-    assert stu.status_code == 200, stu.text[:300]
-    assert "habit_reference" not in stu.json()
+    # Since 2026-12-22 a student session gets no comparison at all.
+    assert stu.status_code == 403 and set(stu.json()) == {"detail"}
 
 
 @pytest.mark.parametrize("breakage", ["negative", "text", "list", "group"])
@@ -184,7 +184,13 @@ def test_other_measurement_abstains():
     assert hw.habit_weight_factor("v1") is not None
 
 
-def test_committed_fs3_reference_loads_and_differs_from_v1():
+def test_committed_fs3_reference_loads_and_differs_from_v1(monkeypatch):
+    # Read under the counting rules it was built on: under later rules the
+    # loader refuses it (tests/test_reference_rules_match.py).
+    from original.features import text_rules
+
+    built = json.loads(hw.REFERENCE_PATHS["fs3"].read_text())["provenance"]["rules_version"]
+    monkeypatch.setattr(text_rules, "RULES_VERSION", built)
     ref = hw.load_reference("fs3")
     assert ref is not None and ref["measurement"] == "fs3"
     assert hw.REFERENCE_PATHS["fs3"].name == "habit_reference_fs3_v1.json"

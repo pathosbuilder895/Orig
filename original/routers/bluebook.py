@@ -137,6 +137,8 @@ def _with_names(recs: list[dict]) -> list[dict]:
     An account student's seal carries no ``candidate`` and an exam linked to a
     course by id carries no ``course`` text, so rows showed "Candidate" and no
     course. Nothing is written: existing rows display correctly as they are.
+    Each row also says whether its exam may be compared with past writing
+    (``can_compare``, bluebook_rules.can_compare).
     """
     need_user = {
         r["student_id"] for r in recs if r.get("student_id") and not (r.get("candidate") or "")
@@ -151,22 +153,24 @@ def _with_names(recs: list[dict]) -> list[dict]:
         if u:
             r["student"] = u.get("name") or u.get("email") or r.get("student")
             r["candidate"] = r["student"]
-        if not r.get("course") and r.get("exam_id"):
-            eid = r["exam_id"]
-            if eid not in exams:
-                exams[eid] = _repo().get_bluebook_exam(eid)
-            exam = exams[eid]
-            if exam and exam.get("tenant_id") == r.get("tenant_id"):
-                course = exam.get("course") or ""
-                cid = exam.get("course_id")
-                if not course and cid:
-                    if cid not in courses:
-                        courses[cid] = _repo().get_bluebook_course(cid)
-                    c = courses[cid] or {}
-                    course = c.get("code") or c.get("name") or ""
-                r["course"] = course
-                if not r.get("exam"):
-                    r["exam"] = exam.get("title") or ""
+        eid = r.get("exam_id")
+        if eid and eid not in exams:
+            exams[eid] = _repo().get_bluebook_exam(eid)
+        exam = exams.get(eid)
+        if exam and exam.get("tenant_id") != r.get("tenant_id"):
+            exam = None
+        r["can_compare"] = rules.can_compare(exam)
+        if exam and not r.get("course"):
+            course = exam.get("course") or ""
+            cid = exam.get("course_id")
+            if not course and cid:
+                if cid not in courses:
+                    courses[cid] = _repo().get_bluebook_course(cid)
+                c = courses[cid] or {}
+                course = c.get("code") or c.get("name") or ""
+            r["course"] = course
+            if not r.get("exam"):
+                r["exam"] = exam.get("title") or ""
     return recs
 
 
@@ -568,7 +572,7 @@ def _drop_draft_after_seal(exam_id: str | None, student_id: str | None) -> None:
 
 @router.post("/bluebook/submissions", status_code=201)
 def bluebook_record_submission(body: BluebookRecordSubmissionRequest, request: Request):
-    """Record one sat examination (the integrity reading for the Results view).
+    """Record one sat examination.
 
     Callers: either the signed-in student sealing their own sitting (session
     student id must match ``body.student_id``), or staff. Previously this
@@ -662,7 +666,9 @@ def bluebook_record_submission(body: BluebookRecordSubmissionRequest, request: R
         )
     # A tenant without Original never stores Original's readings, whatever a
     # client sends: self-serve workspaces stay out of stylometric profiling.
-    has_original = "original" in principal_mod.tenant_products(tenant)
+    # Nor does any student's own seal: the browser it runs in could send whatever
+    # mark it liked, so a student's exam is stored as SUBMITTED with no reading.
+    keep_reading = not student_caller and "original" in principal_mod.tenant_products(tenant)
     # A client that omits the exam's title or course (a launch link with only
     # an id, an older client) still gets a readable row: take them from the
     # stored exam when it belongs to this workspace.
@@ -682,9 +688,9 @@ def bluebook_record_submission(body: BluebookRecordSubmissionRequest, request: R
         "course": (body.course or (stored_exam or {}).get("course") or "")[:80],
         "word_count": _int_or(body.word_count, 0),
         "time_min": _int_or(body.time_min, 0),
-        "stylometric": _clamp_pct(body.stylometric) if has_original else None,
-        "ai_score": _clamp_pct(body.ai_score) if has_original else None,
-        "status": (body.status or "SUBMITTED").upper()[:20],
+        "stylometric": _clamp_pct(body.stylometric) if keep_reading else None,
+        "ai_score": _clamp_pct(body.ai_score) if keep_reading else None,
+        "status": "SUBMITTED" if student_caller else (body.status or "SUBMITTED").upper()[:20],
     }
     rec["submission_uuid"] = body.submission_uuid[:64] if body.submission_uuid else None
     # Late tagging: against this sitting's server-pinned deadline. With no

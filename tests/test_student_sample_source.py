@@ -15,6 +15,7 @@ import pytest
 from original.repository import SqliteRepository, get_repository, reset_repository
 from original.routers import students as students_router
 from tests.alpha.test_alpha_ready_e2e import TOPICS, _paper
+from tests.different_papers import before_the_check
 
 SID = "demo:src-alice"
 OTHER = "demo:src-bob"
@@ -142,8 +143,9 @@ def test_each_source_value(live_client):
     _approve("bbsub-bob", OTHER)
     # This student's approval row naming a submission that is not theirs.
     _approve("bbsub-bob", SID)
-    for text, provenance, _ in cases:
-        _add(live_client, text, provenance)
+    with before_the_check():  # one case is a second copy of another's text
+        for text, provenance, _ in cases:
+            _add(live_client, text, provenance)
     assert _sources(live_client) == [want for _, _, want in cases]
 
 
@@ -159,6 +161,7 @@ def test_source_does_not_change_the_rest_of_the_response(live_client):
             "submitted_at",
             "auth_weight",
             "source",
+            "text_sha256",  # names the paper for its Remove button (R5)
         }
     assert [s["provenance"] for s in body["samples"]] == ["verified", "unverified"]
     assert [s["auth_weight"] for s in body["samples"]] == [1.0, 0.5]

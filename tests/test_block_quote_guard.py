@@ -40,6 +40,7 @@ from tests.test_docx_block_quotes import (
     _quoted,
 )
 from tests.test_students_router_branches import _login
+from tests.different_papers import copies_allowed
 
 _IDX = {code: i for i, code in enumerate(ALL_FEATURE_CODES)}
 _BQ = _IDX["block_quote_rate"]
@@ -47,6 +48,13 @@ _THAT = _IDX["that_which_ratio"]
 _PLACEHOLDER_IDX = [
     i for i, c in enumerate(ALL_FEATURE_CODES) if c in set(TIER17_CODES) | set(TIER18_CODES)
 ]
+
+
+@pytest.fixture(autouse=True)
+def _copies_allowed():
+    """The past papers share paragraphs on purpose; one copy per paper is tested elsewhere."""
+    with copies_allowed():
+        yield
 
 
 @pytest.fixture
@@ -386,6 +394,15 @@ def route_env(monkeypatch, splitter):
         "OPPORTUNITY_MASK",
     ):
         monkeypatch.delenv(name, raising=False)
+
+
+@pytest.fixture(autouse=True)
+def _papers_share_their_text(monkeypatch):
+    """The papers here are made from the same sentences. A past paper that is a
+    copy of the new one is left out since 2026-12-22 (tested in
+    test_teacher_reading_checks.py); these tests are about something else, so
+    no paper counts as a copy."""
+    monkeypatch.setattr("original.on_file.SAME_PAPER", 1.01)
 
 
 @pytest.fixture

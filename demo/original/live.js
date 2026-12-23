@@ -390,7 +390,7 @@
   var ROSTER_IN_FLIGHT = 6;   // requests in flight at once, across the whole load
 
   // The only fields that ever leave a /bluebook/submissions response.
-  var SEALED_FIELDS = ['id', 'exam_id', 'student_id', 'candidate', 'exam', 'course', 'created_at', 'late', 'mark', 'graded_at'];
+  var SEALED_FIELDS = ['id', 'exam_id', 'student_id', 'candidate', 'exam', 'course', 'created_at', 'late', 'mark', 'graded_at', 'can_compare'];
 
   // Runs the calls it is given at most `max` at a time, in the order given.
   function limiter(max) {

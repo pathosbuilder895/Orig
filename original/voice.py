@@ -363,6 +363,7 @@ STAFF_ONLY_KEYS = frozenset(
         "pattern_distance",
         "pattern_deviation_preview",
         "pattern_action_preview",
+        "already_on_file",
     }
 )
 

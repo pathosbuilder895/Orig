@@ -182,6 +182,16 @@ async def lifespan(app: FastAPI):
             _ai_mode,
             "ready" if _ai_warm() else "unavailable (see warning above)",
         )
+    # Try the language model once, so a deploy without it is loud in the logs
+    # and in /health from the start. Never stops the app: Collections runs in
+    # the same process and a restart mid-exam must not lock students out. The
+    # measuring routes refuse instead (routers/language_guard.py). A failure
+    # is logged by language_model_ready() itself.
+    if _IS_REAL_DEPLOY:
+        from .features.spacy_model import language_model_ready
+
+        if language_model_ready():
+            _log.info("Language model loaded. Original is on.")
     # In-app backup scheduler — production has no crontab (Render web service),
     # so the periodic consistent .backup runs inside this process. Demo stays
     # off unless BACKUP_DIR is set explicitly. See original/backup.py.

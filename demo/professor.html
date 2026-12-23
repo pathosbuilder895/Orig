@@ -256,7 +256,7 @@ html,body{height:100%;font-family:'Inter',sans-serif;background:var(--cream);col
 .load-step .ls-icon{font-size:0.8rem;flex-shrink:0}
 
 /* Metric cards (iHealth style) */
-.metrics-row{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.metrics-row{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
 .metric-card{
   background:var(--surface);border:1px solid var(--cream-border);
   border-radius:var(--radius);padding:18px 20px;
@@ -1214,18 +1214,6 @@ html,body{height:100%;font-family:'Inter',sans-serif;background:var(--cream);col
               </div>
               <div class="metric-gloss" id="mcGloss1"></div>
             </div>
-            <div class="metric-card" id="mc2">
-              <div class="metric-header">
-                <span class="metric-icon"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></span>
-                <span class="metric-title">Consistency with Earlier Work</span>
-                <span class="metric-sub">how closely this paper lines up with the pattern their counted samples share (not a probability)</span>
-              </div>
-              <div class="metric-body">
-                <div class="sparkline-wrap" id="sparkline2"></div>
-                <div class="metric-value" id="mcVal2" style="color:var(--red)">–</div>
-              </div>
-              <div class="metric-gloss" id="mcGloss2"></div>
-            </div>
             <div class="metric-card" id="mc3">
               <div class="metric-header">
                 <span class="metric-icon"><svg viewBox="0 0 24 24"><polyline points="3 17 9 11 13 15 21 7"/><polyline points="14 7 21 7 21 14"/></svg></span>
@@ -1970,7 +1958,6 @@ const TIER_META = [
 ];
 function apiResponseToResult(resp) {
   const deviation = resp.authorship.deviation_score;
-  const prob      = resp.authorship.authorship_probability;
   const traj      = Math.max(0, Math.min(1, (resp.trajectory.alignment + 1) / 2));
   const action    = resp.recommendation.action;
 
@@ -1999,7 +1986,7 @@ function apiResponseToResult(resp) {
   const llr = (resp.authorship.llr_deviation_score === undefined)
     ? null : resp.authorship.llr_deviation_score;
 
-  return { deviation, prob, traj, action, tiers, feats, llr, _raw: resp };
+  return { deviation, traj, action, tiers, feats, llr, _raw: resp };
 }
 
 /* ── Tension Arc rendering ── */
@@ -2206,7 +2193,7 @@ async function selectStudent(s) {
   document.getElementById('panelDeviation').classList.remove('show');
   const ic = document.getElementById('interpCard');
   ic.classList.remove('show'); ic.style.display='none';
-  ['mcGloss1','mcGloss2','mcGloss3'].forEach(id=>{
+  ['mcGloss1','mcGloss3'].forEach(id=>{
     const g=document.getElementById(id); if(g){g.textContent='';g.classList.remove('show');}
   });
 
@@ -2773,7 +2760,7 @@ async function importSelectedCanvas() {
       return;
     }
     const result = await r.json();
-    if (status) status.textContent = `✓ Imported ${result.imported}, skipped ${result.skipped}${result.errors.length ? ', ' + result.errors.length + ' errors' : ''}.`;
+    if (status) status.textContent = `✓ Imported ${result.imported}, skipped ${result.skipped}${result.errors.length ? ', ' + result.errors.length + ' errors' : ''}.${notAddedNote(result)}`;
 
     // Refresh student data and baseline panel
     activeApiData = await API.getStudent(active.id);
@@ -2900,11 +2887,6 @@ function getVoiceMatchGloss(v) {
   if (v >= 50) return 'voice partially confirmed — some variation present';
   return 'significant variation from established voice';
 }
-function getProbGloss(v) {
-  if (v < 0.4) return 'low match to authenticated baseline voice';
-  if (v < 0.65) return 'partial match to authenticated baseline voice';
-  return 'strong match to authenticated baseline voice';
-}
 function getTrajGloss(v) {
   if (v < 0.4) return 'does not follow their expected growth arc';
   if (v < 0.6) return 'partially follows their usual growth pattern';
@@ -2932,15 +2914,15 @@ function buildInterpretation(r, student) {
 
   // Severity
   let severity = 'green';
-  if (r.deviation >= 0.45 || r.prob < 0.65) severity = 'amber';
-  if (r.deviation >= 0.65 || r.prob < 0.4)  severity = 'red';
+  if (r.deviation >= 0.45) severity = 'amber';
+  if (r.deviation >= 0.65) severity = 'red';
 
   // Headline — lead with the CONFIRMED percentage (Sutherland polarity reframe)
   const voiceMatchPct = Math.max(0, Math.round((1 - r.deviation) * 100));
   let headline;
-  if (r.deviation >= 0.65 && r.prob < 0.4) {
+  if (r.deviation >= 0.65) {
     headline = `${name}'s writing is ${voiceMatchPct}% consistent with their established voice — notable differences are present.`;
-  } else if (r.deviation >= 0.45 || r.prob < 0.65) {
+  } else if (r.deviation >= 0.45) {
     headline = `${name}'s writing is ${voiceMatchPct}% consistent with their established voice, with some areas worth exploring.`;
   } else {
     headline = `${name}'s writing is ${voiceMatchPct}% consistent with their established voice — confirmed authentic.`;
@@ -2977,9 +2959,6 @@ function buildInterpretation(r, student) {
   }
   if (second && Math.abs(second.s - worst.s) > 0.05) {
     bullets.push(`${tierPlain[second.name] || second.name} also differs notably from their prior work.`);
-  }
-  if (r.prob < 0.4) {
-    bullets.push(`The writing style does not closely match ${name}'s authenticated baseline submissions.`);
   }
   if (r.traj < 0.5) {
     bullets.push(`The submission does not follow ${name}'s typical writing development arc.`);
@@ -3022,9 +3001,6 @@ function renderResults(r) {
     ? Math.max(0, 1 - resp.authorship.deviation_score) : undefined), voiceMatch);
   document.getElementById('sparkline1').innerHTML = sp1 ? sparkSVG(sp1,
     voiceMatch < 0.45 ? '#6B2737' : voiceMatch < 0.6 ? '#D97706' : '#4A6B5C') : '';
-  const sp2 = spark(priorSeries(resp => resp?.authorship?.authorship_probability), r.prob);
-  document.getElementById('sparkline2').innerHTML = sp2 ? sparkSVG(sp2,
-    r.prob < 0.4 ? '#6B2737' : r.prob < 0.65 ? '#D97706' : '#4A6B5C') : '';
   const sp3 = spark(priorSeries(resp => resp?.trajectory?.alignment !== undefined
     ? Math.max(0, Math.min(1, (resp.trajectory.alignment + 1) / 2)) : undefined), r.traj);
   document.getElementById('sparkline3').innerHTML = sp3 ? sparkSVG(sp3,
@@ -3034,12 +3010,9 @@ function renderResults(r) {
   // mc1 = voice match % — higher is better (green); colors mirror match quality
   const vmPct     = Math.max(0, Math.round((1 - r.deviation) * 100));
   const matchColor= vmPct >= 75 ? 'var(--green)' : vmPct >= 50 ? 'var(--amber)' : 'var(--red)';
-  const probColor = r.prob <= 0.3 ? 'var(--red)' : r.prob <= 0.55 ? 'var(--amber)' : 'var(--green)';
   const trajColor = r.traj <= 0.35 ? 'var(--red)' : r.traj <= 0.6 ? 'var(--blue)' : 'var(--green)';
   document.getElementById('mcVal1').textContent = vmPct + '%';
   document.getElementById('mcVal1').style.color = matchColor;
-  document.getElementById('mcVal2').textContent = Math.round(r.prob * 100) + '%';
-  document.getElementById('mcVal2').style.color = probColor;
   document.getElementById('mcVal3').textContent = Math.round(r.traj * 100) + '%';
   document.getElementById('mcVal3').style.color = trajColor;
 
@@ -3086,7 +3059,7 @@ function renderResults(r) {
   badge.className = `rec-badge ${r.action}`;
 
   // Animate metric cards
-  ['mc1','mc2','mc3'].forEach(id=>{
+  ['mc1','mc3'].forEach(id=>{
     setTimeout(()=>document.getElementById(id).classList.add('show'),50);
   });
 
@@ -3143,7 +3116,6 @@ function renderResults(r) {
     }
     const glosses = [
       { id:'mcGloss1', text: vmGloss },
-      { id:'mcGloss2', text: getProbGloss(r.prob) },
       { id:'mcGloss3', text: getTrajGloss(r.traj) },
     ];
     glosses.forEach(({id,text})=>{
@@ -3553,14 +3525,16 @@ async function runBatchUpload() {
     }
     // Mark done / error from server response
     pending.forEach((f, i) => {
-      const serverErr = (result.errors || []).find(e => e.startsWith(f.name));
+      const near = (result.near_copies || []).find(n => n.filename === f.name);
+      const hold = (result.drift_holds || []).find(h => h.filename === f.name);
+      const serverErr = (result.errors || []).find(e => e.startsWith(f.name)) || (near && near.message) || (hold && (hold.message || 'Held: reads unlike the papers on file. It was not added.'));
       f.status = serverErr ? 'error' : 'done';
       if (serverErr) f.error = serverErr.replace(f.name + ': ', '');
     });
     if (fillEl) fillEl.style.width = '100%';
     _renderImportQueue();
     const msg = `✓ Imported ${result.imported}, skipped ${result.skipped_duplicates} duplicate${result.skipped_duplicates!==1?'s':''}` +
-                (result.errors?.length ? `, ${result.errors.length} error${result.errors.length!==1?'s':''}` : '') + '.';
+                (result.errors?.length ? `, ${result.errors.length} error${result.errors.length!==1?'s':''}` : '') + '.' + notAddedNote(result);
     if (statusEl) statusEl.textContent = msg;
     // Refresh student panel
     activeApiData = await API.getStudent(active.id);
@@ -3796,6 +3770,13 @@ async function listCanvasFromDrawer() {
   } catch(e) { if (statusEl) statusEl.textContent = 'Network error: '+e.message; }
 }
 
+// Papers the server did not add, said plainly so no one believes they are on file.
+function notAddedNote(result) {
+  const near = (result.near_copies || []).length, held = (result.drift_holds || []).length;
+  return (near ? ` ${near} not added: almost the same as a paper on file. Use Voice baseline to choose.` : '') +
+         (held ? ` ${held} not added: read unlike the papers on file.` : '');
+}
+
 async function importCanvasFromDrawer() {
   const courseId = (document.getElementById('imCiCourseId')?.value||'').trim();
   const userId   = (document.getElementById('imCiUserId')?.value||'').trim();
@@ -3815,7 +3796,7 @@ async function importCanvasFromDrawer() {
     });
     const result = await r.json().catch(()=>({}));
     if (!r.ok) { if (statusEl) statusEl.textContent='Error: '+(result.detail||r.statusText); return; }
-    if (statusEl) statusEl.textContent = `✓ Imported ${result.imported}, skipped ${result.skipped}${result.errors?.length?', '+result.errors.length+' errors':''}.`;
+    if (statusEl) statusEl.textContent = `✓ Imported ${result.imported}, skipped ${result.skipped}${result.errors?.length?', '+result.errors.length+' errors':''}.${notAddedNote(result)}`;
     activeApiData = await API.getStudent(active.id);
     if (activeApiData) {
       document.getElementById('panelMeta').textContent = baselineSummary(activeApiData);

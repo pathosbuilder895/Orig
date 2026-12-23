@@ -125,7 +125,12 @@ def test_undo_posts_once_shows_the_paper_waiting_again_and_rereads_the_student()
 def test_the_page_reads_and_undoes_only_through_the_past_paper_routes():
     page = _baseline_page()
     assert "Live.api('/bluebook/past-papers/'+enc(id))" in page
-    assert "'/bluebook/past-papers/'+enc(id)+'/'+act,{method:'POST'}" in page
+    # Approve, decline and undo, plus an approval that carries the teacher's
+    # answer about a near copy (R1).
+    assert (
+        "'/bluebook/past-papers/'+enc(id)+'/'+(act==='near-yes'?"
+        "'approve'+nearQuery(nearChoice(asked)):act),{method:'POST'}" in page
+    )
     assert "box.textContent=" in page
     # The Text setting applies here as on every other page, from the account
     # menu (shell.js) rather than a floating button over the page.

@@ -15,7 +15,7 @@ split, plus the fixture and marker changes the other documents assume.
 
 ### 1.1 Shard the pytest job
 
-**Shipped 2026-09-08 (T-46).** Three shards by *path*, not by `pytest-xdist`
+**Shipped 2026-09-08 (T-46).** Shards by *path*, not by `pytest-xdist`
 hashing — path shards are reproducible and let a failure be re-run locally
 with the same command. Membership is defined ONCE, in
 `scripts/shard_paths.py`'s `SHARDS` dict; the shard workflow jobs and the
@@ -25,7 +25,8 @@ Makefile targets both ask that script for a shard's pytest arguments.
 |---|---|---|---|---|
 | `core` | `pytest-core` | `tests/quantum tests/context tests/fusion tests/validation validation/test_tier10_optional.py`, minus `--ignore` for any file below routed out by the postgres-marker rule | see script¹ | no |
 | `api` | `pytest-api` | `tests/` root files matching `test_*api*.py`, `test_*router*.py`, `test_bluebook*.py`, `test_pilot*.py`, `test_cutover*.py`, `test_repository_contract*.py`, `test_shadow*.py`, `test_migration*.py`, `test_persistence*.py`, `test_alembic*.py` (no matches yet), plus `tests/security tests/config tests/perf`, **plus every `tests/` file anywhere that uses `@pytest.mark.postgres`** regardless of which directory it lives in (`scripts/shard_paths.py:postgres_marked_files()`, grepped at run time — not a maintained list) | see script¹ | **yes** |
-| `rest2` | `pytest-rest2` | `tests/alpha tests/adversarial` (split out of `rest` on 2026-11-20, when `rest` took 19-21 min), minus `--ignore` for any postgres-routed file | see script¹ | no |
+| `rest2` | `pytest-rest2` | `tests/alpha`, the habit and fs3 tests and `tests/features` (split out of `rest` on 2026-11-20, when `rest` took 19-21 min), minus `--ignore` for any postgres-routed file | see script¹ | no |
+| `rest3` | `pytest-rest3` | `tests/adversarial tests/test_block_quote*.py tests/test_docx_*.py` (split out of `rest2` on 2026-12-22, when it took 19.6 of its 20 minutes) | see script¹ | no |
 | `rest` | `pytest-rest` | `tests/` **minus** `--ignore` for every path the other shards own (including `api`'s postgres-routed files) | see script¹ | no |
 
 ¹ Collected counts (`-m "not blocker and not certification"`) grow with the

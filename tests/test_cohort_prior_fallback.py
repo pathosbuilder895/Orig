@@ -36,6 +36,7 @@ from original import principal as pr
 from original.constants import FEATURE_DIM
 from original.principal import tenant_of
 from original.repository import get_repository, reset_repository
+from tests.different_papers import copies_allowed
 
 app = run.load_legacy_demo_app()
 client = TestClient(app)
@@ -77,8 +78,24 @@ OTHER_TENANT_TEXT = (
 )
 
 
+@pytest.fixture(autouse=True)
+def _copies_allowed():
+    """Two versions of one text, on purpose; one copy per paper is tested elsewhere."""
+    with copies_allowed():
+        yield
+
+
 def _auth(token: str):
     return {"Authorization": f"Bearer {token}"}
+
+
+@pytest.fixture(autouse=True)
+def _papers_share_their_text(monkeypatch):
+    """The papers here are made from the same sentences. A past paper that is a
+    copy of the new one is left out since 2026-12-22 (tested in
+    test_teacher_reading_checks.py); these tests are about something else, so
+    no paper counts as a copy."""
+    monkeypatch.setattr("original.on_file.SAME_PAPER", 1.01)
 
 
 @pytest.fixture

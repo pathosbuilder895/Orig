@@ -168,14 +168,14 @@ def _extract_tier8_v3(doc: TextDoc) -> dict[str, float]:
     pairs: list[int] = []
     finals: list[int] = []
     lengths: list[int] = []
-    for words in rhythm_sentences(doc):
+    for words, whole in zip(rhythm_sentences(doc), doc.whole, strict=True):
         st = sentence_stress_v3(words)
         all_stress.extend(st)
         pairs.extend(2 * a + b for a, b in zip(st, st[1:], strict=False))
         if st:
             finals.append(st[-1])
         n = sentence_syllables_v3(words)
-        if n > 0:
+        if n > 0 and whole:  # what a removed quotation left is no short sentence
             lengths.append(n)
 
     unigram = _stress_entropy(all_stress, k=1)

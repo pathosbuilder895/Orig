@@ -22,6 +22,7 @@ from original.repository import get_repository, reset_repository
 from scripts.alpha import batch_score_alpha as batch
 
 from tests.alpha.test_alpha_ready_e2e import TOPICS, _paper
+from tests.different_papers import before_the_check
 
 ROOT = Path(__file__).resolve().parents[2]
 PASSWORD = "alpha-local-Passw0rd!"
@@ -30,6 +31,13 @@ FORBIDDEN = re.compile(
     r"score|deviation|divergence|drift|feature|voice|action|threshold|sample_count|authenticated|purity|kappa",
     re.I,
 )
+
+
+@pytest.fixture
+def old_copies():
+    """The record may hold copies, as those made before near copies were refused (R1)."""
+    with before_the_check():
+        yield
 
 
 @pytest.fixture(autouse=True)
@@ -269,7 +277,7 @@ def test_undo_takes_only_that_paper_out_and_can_be_repeated(live_client):
 
 
 @pytest.mark.slow
-def test_undo_never_removes_writing_the_paper_did_not_add(live_client):
+def test_undo_never_removes_writing_the_paper_did_not_add(live_client, old_copies):
     T, [(sid, S), _] = _workspace(live_client, "t7@example.test")
     text = _paper(0, TOPICS[0])
     # The teacher already added the same words as a verified paper.

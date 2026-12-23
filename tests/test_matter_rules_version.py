@@ -34,6 +34,7 @@ from original.features import feature_flags as ff
 from original.features import matter
 from original.features import part_overrides as po
 from original.quantum.state import BaselineSample, StudentState
+from tests.different_papers import copies_allowed
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "tests" / "fixtures" / "paper_matter"
@@ -41,6 +42,13 @@ MLA = (FIXTURES / "mla_docx.txt").read_text(encoding="utf-8")
 FIRST = MLA.index("Wendell Berry writes")
 SECOND = MLA.index("Critics have often")
 PAST = [(FIXTURES / f"{n}.txt").read_text(encoding="utf-8") for n in ("mla_docx", "apa")]
+
+
+@pytest.fixture(autouse=True)
+def _copies_allowed():
+    """The fixture files are one essay in several layouts; one copy per paper is tested elsewhere."""
+    with copies_allowed():
+        yield
 
 
 def _bf():
@@ -370,21 +378,19 @@ def test_a_stamp_is_never_written_over_a_measurement_changed_meanwhile(store_res
     del paper.part_overrides["choice_rules"]
     repo.put(StudentState("t:a", samples=[paper, _sample("two", extra={"matter": _vec(0.1)})]))
     bf = _bf()
-    real_get = repo.get
-    calls = {"n": 0}
+    real_update = repo.update_state
 
-    def get(sid):  # the second read (before writing) sees another writer's changes
-        calls["n"] += 1
-        state = real_get(sid)
-        if calls["n"] == 2:
+    def update_state(sid, change):  # the locked record holds another writer's changes
+        def on_theirs(state):
             state.samples[0].part_overrides = {**state.samples[0].part_overrides, "x": 1}
             state.samples[1].extra_vectors = {"matter": _vec(0.3)}
-        return state
+            return change(state)
 
-    repo.get = get
+        return real_update(sid, on_theirs)
+
+    repo.update_state = update_state
     report = bf.backfill(repo, "matter", apply=True, extract=Extract())
     assert report.changed == ["t:a#0", "t:a#1"] and report.stamped == 1
-    repo.get = real_get
     first, second = repo.get("t:a").samples
     assert first.extra_vector_rules == {"matter": 1}  # its vector was as read
     assert "choice_rules" not in first.part_overrides  # its choice was not

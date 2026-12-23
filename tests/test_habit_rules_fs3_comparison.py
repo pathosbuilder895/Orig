@@ -137,7 +137,14 @@ def test_short_paper_has_no_function_word_reading():
 
 
 @needs_spacy
-def test_topic_closeness_reads_the_right_way_round():
+def test_topic_closeness_reads_the_right_way_round(monkeypatch):
+    # The pilot has no sentence-transformers, so v1 reads word lists there. The
+    # test asks for that reading: whether it got it used to depend on which
+    # test had run before it on a machine that does have the library.
+    from original.features import tier10
+
+    monkeypatch.setattr(tier10, "_st_model", None)
+    monkeypatch.setattr(tier10, "_st_failed", True)
     # v1 compared column i of one paper's own 300-word TF-IDF vocabulary with
     # column i of another's: the identical paper read 0.30, a paper on
     # quantum physics 0.5.

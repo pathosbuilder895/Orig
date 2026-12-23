@@ -1025,7 +1025,9 @@
   "built_by": "validation/habit_weights/build.py",
   "writers": "validation/habit_weights/pools.py",
   "study": "validation/habit_weights/report_fs3.json",
-  "note": "Published, crowd-sourced, theology and Claude-written text. Not student writing."
+  "note": "Published, crowd-sourced, theology and Claude-written text. Not student writing.",
+  "rules_version": 2,
+  "bounds_digest": "3e1db4059ebbf2360a7a0d678264c9312ff0016ae556fa4a882833b61fbf67f9"
  },
  "unmeasured_left_out": true
 }
