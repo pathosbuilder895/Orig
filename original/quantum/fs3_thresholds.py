@@ -21,21 +21,19 @@ from __future__ import annotations
 
 from ..features.feature_flags import is_text_v3
 
-#: monitor from 0.484, schedule_conversation from 0.680, escalate from 0.835
-#: (re-derived 2026-12-10 on calibration only, after the fs3 bounds were
-#: re-run for "quotes and cites sources" and the zero-heavy rule; the
-#: hold-out was NOT run for these, its last test was of 0.484, 0.682 and
-#: 0.835, set once fs3 counted the sentence-length family once,
-#: quantum/families_fs3.py; 0.488, 0.681 and 0.835 after the habit-audit
-#: counting fixes earlier that day; 0.479, 0.672 and 0.820 before them).
-FS3_ACTION_THRESHOLDS = {"no_action": 0.484, "monitor": 0.680, "escalate": 0.835}
+#: monitor from 0.470, schedule_conversation from 0.678, escalate from 0.832
+#: (re-derived 2026-12-23 on calibration only, after counting rules 3 to 5 and
+#: the bounds rebuilt on them; the hold-out was NOT run for these, its last
+#: test was of 0.484, 0.682 and 0.835 on 2026-12-10. Earlier sets are in
+#: validation/fs3_thresholds/README.md).
+FS3_ACTION_THRESHOLDS = {"no_action": 0.470, "monitor": 0.678, "escalate": 0.832}
 
-#: What the cut points were derived on (2026-12-10): the counting rules
+#: What the cut points were derived on (2026-12-23): the counting rules
 #: (``text_rules.RULES_VERSION``) and the bounds (``norm_v3.bounds_digest()``).
 #: Change these only together with the cut points, after a new derivation.
 #: ``tests/test_reference_rules_match.py`` fails when they differ from today's.
-BUILT_ON_RULES_VERSION = 2
-BUILT_ON_BOUNDS_DIGEST = "3e1db4059ebbf2360a7a0d678264c9312ff0016ae556fa4a882833b61fbf67f9"
+BUILT_ON_RULES_VERSION = 5
+BUILT_ON_BOUNDS_DIGEST = "43e393a62e1f29886cf27ef95daef7975c6921d385aff23c2261d134d0647c0b"
 
 
 def action_thresholds_for(

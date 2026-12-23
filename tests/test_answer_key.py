@@ -81,7 +81,7 @@ def test_the_command_writes_the_page(tmp_path, monkeypatch, capsys):
 
 @pytest.mark.parametrize(
     "name, missed, wrong",
-    [("set1", 13, 1), ("set2", 15, 11), ("set3", 8, 3)],
+    [("set1", 9, 1), ("set2", 14, 11), ("set3", 6, 3)],
 )
 def test_the_unread_sets_get_no_worse(name, missed, wrong):
     """Ceilings, not targets: a repair may lower them (README, "still wrong")."""

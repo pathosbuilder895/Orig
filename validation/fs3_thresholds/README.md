@@ -355,3 +355,24 @@ citations or appeals to authority; the bounds change matters for papers that
 do have them. All caveats above apply unchanged, and the last hold-out
 verdict (UNINFORMATIVE) belongs to the third study's cut points, not these.
 
+
+## Re-derived 2026-12-23, counting rules 3 to 5 (calibration only, hold-out not run)
+
+The list-style fix (rules 3), the dialogue and quotation fixes (rules 4) and the
+answer-key repairs (rules 5, `validation/answer_key/`) changed what many habits
+count, so the fs3 bounds were rebuilt (`scripts/calibrate_fs3_bounds.py`, 619 dev
+papers) and the cut points derived a fifth time,
+`fs3-thresholds-2026-12-23-rules5`, design and rules unchanged. **Only the
+`derive` phase was run**: the hold-out has been opened three times already, so no
+hold-out number above describes these cut points.
+
+**Cut points** (same 12 calibration authors, 178 honest and 932 other-writer
+same-length trials): monitor **0.470** (was 0.484), worth a conversation **0.678**
+(was 0.680), very differently **0.832** (was 0.835). At these points fs3 flags
+94.4% and 14.6% of honest papers, the same as `v1` by design, and 64.6% of other
+writers at worth a conversation or higher against `v1`'s 60.7%. Same-length AUC
+0.838 (`v1` 0.823). Mismatched cell (1200/300): honest 58.0% against 77.8% (`v1`),
+other writers 93.6% against 95.8%.
+
+The calibration authors are published and synthetic seminary writers, not
+students, and the cut points were chosen on the same trials these rates come from.

@@ -21,17 +21,11 @@ from original.quantum import habit_weights as hw
 
 DATA = Path(__file__).resolve().parents[1] / "original" / "data"
 
-#: KNOWN DEBT, to be paid in session 2 of the 2026-12-22 fix plan: PR 412
-#: raised the rules to 4 and the answer-key repairs of 2026-12-23 to 5; neither
-#: rebuilt the three. All three were built on rules 2 (2026-12-10; the habit
-#: reference 2026-12-17, on a branch that did not yet have rules 3).
-#: Harmless while FEATURE_SET=3 is off. Do NOT
-#: edit this to go green after another rules change: rebuild, then empty it.
-KNOWN_DEBT = {
-    "fs3 bounds": {"built on rules": 2, "rules today": 5},
-    "fs3 cut points": {"built on rules": 2, "rules today": 5},
-    "fs3 habit reference": {"built on rules": 2, "rules today": 5},
-}
+#: References still built on older rules, each as {"built on rules": n, "rules
+#: today": m}. Empty since 2026-12-23, when all three were rebuilt on rules 5.
+#: Do NOT add to it to go green after another rules change unless the rebuild
+#: is really planned: rebuild instead.
+KNOWN_DEBT: dict[str, dict[str, int]] = {}
 
 
 def _provenance(name: str) -> dict:
@@ -80,8 +74,8 @@ def no_override(monkeypatch):
     hw._warn_stale.cache_clear()
 
 
-def test_a_reference_built_on_other_rules_is_not_used(no_override, caplog):
-    assert "fs3 habit reference" in KNOWN_DEBT  # drop this test's premise with the debt
+def test_a_reference_built_on_other_rules_is_not_used(no_override, monkeypatch, caplog):
+    monkeypatch.setattr(text_rules, "RULES_VERSION", text_rules.RULES_VERSION + 1)
     with caplog.at_level(logging.WARNING, logger=hw.__name__):
         assert hw.load_reference("fs3") is None
         assert hw.habit_weight_factor("fs3+matter+para+quote") is None

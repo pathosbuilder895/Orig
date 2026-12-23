@@ -75,7 +75,10 @@ OPENINGS = HERE / "OPENINGS.tsv"
 #: bounds"). Calibration only: the hold-out was NOT run for this study (it had
 #: been opened three times already). The third study's id was
 #: "fs3-thresholds-2026-12-10-families" (report_2026-12-10-families.json).
-STUDY_ID = "fs3-thresholds-2026-12-10-bounds"
+#: 2026-12-23: a fifth derivation, after counting rules 3 to 5 and new bounds
+#: (README.md, "Re-derived 2026-12-23"). Calibration only again. The fourth
+#: study's id was "fs3-thresholds-2026-12-10-bounds".
+STUDY_ID = "fs3-thresholds-2026-12-23-rules5"
 MEASUREMENT = "fs3"
 
 # Authors, keyed by the file-name prefix in validation/corpus/ (sample.py's
@@ -641,7 +644,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("phase", choices=("derive", "holdout"))
     ap.add_argument("--jobs", type=int, default=max(1, (mp.cpu_count() or 2) - 2))
-    ap.add_argument("--out", type=Path, default=HERE / "report_2026-12-10-bounds.json")
+    ap.add_argument("--out", type=Path, default=HERE / "report_2026-12-23-rules5.json")
     args = ap.parse_args(argv)
     if args.phase == "derive":
         return derive(args.jobs)

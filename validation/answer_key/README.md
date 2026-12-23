@@ -56,8 +56,8 @@ First score, before anyone saw the details:
 
 | Set | Counting | Places found | Missed | Wrongly caught | Habits with no mistake |
 |---|---|---|---|---|---|
-| 1 | today's (`v1`) | 424 | 135 | 104 | 4 of 33 |
-| 1 | repaired (`fs3`) | 509 | 50 | 7 | 12 of 33 |
+| 1 | today's (`v1`) | 424 | 131 | 104 | 4 of 33 |
+| 1 | repaired (`fs3`) | 509 | 46 | 7 | 12 of 33 |
 | 2 | today's (`v1`) | 411 | 136 | 109 | 5 of 33 |
 | 2 | repaired (`fs3`) | 514 | 33 | 21 | 16 of 33 |
 | 3 | today's (`v1`) | 340 | 74 | 102 | 6 of 33 |
@@ -65,13 +65,17 @@ First score, before anyone saw the details:
 
 So on new writing expect the repaired counting to miss about 6 places in 100 and
 to make a few wrong marks per paper set. "None wrong or missed" holds only on the
-papers it was repaired on. After the repairs the sets read 13 / 15 / 8 missed and
+papers it was repaired on. After the repairs the sets read 9 / 14 / 6 missed and
 1 / 11 / 3 wrong. `tests/test_answer_key.py` stops that from getting worse.
 
 Limits: Claude wrote the papers and the keys, with this project's instructions
 loaded, so the sets are not perfectly blind. Before set 3 was scored, its key was given seven
 clarifications of the definitions, taken from what set 1 and 2 had argued about
-(its `decisions.md`, last section). None of this is student writing.
+(its `decisions.md`, last section). Four comma lists in set 1
+("clutch, brake, neutral") were first keyed as places to find; that habit marks
+only lists joined with repeated and/or, and counts comma lists on the other side,
+so they are arguable now and the set 1 rows above leave them out. None of this is
+student writing.
 
 Against the older hand-labelled places (1,529 in published and study writing), the
 repairs lost one right place ("survive" as a Latin-based word, dropped on purpose), gained 14 passives and 2 confident
@@ -92,24 +96,15 @@ judged" means no fair answer exists, mostly because the two papers are too alike
 
 ## What is still wrong or missed
 
-Of the 51 places left in the three sets, about a dozen are faults:
+Of the 44 places left in the three sets, a handful are faults:
 
-- Lists without "and" or with several ("clutch, brake, neutral", "black and white
-  and a little messy", "puzzles or food or spooky places"), the weakest habit
-  (`polysyndeton_ratio`). The sentence reader misjudges how the words group.
 - A pronoun whose earlier nouns are misjudged (`pronoun_ambiguity_rate`), 3 places.
-- "Perhaps that is why ..." read as a linking phrase (`transition_density`).
 - "She argues that ..." with no quotation or page after it (`source_integration_style`).
 
 The rest are choices of definition, where the program follows its stated rule and
 the key reads the word another way: "before" and "until" as linking words, "library"
 as a Latin-based word, commas and brackets that belong to a citation or to a
 source's own words, and hedges or commands inside someone else's speech.
-
-Also known: "in a box, " repeated 1,600 times takes about 100 seconds under `fs3`
-(it did before these repairs too). Fix it before `fs3` is switched on. The `fs3`
-0 to 1 scales, cut points and habit reference were built on rules version 2 and
-must be rebuilt first as well (`tests/test_reference_rules_match.py`).
 
 ## Changes to the garden key after the first run
 
