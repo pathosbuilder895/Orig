@@ -81,3 +81,34 @@ big beside the app on a 512 MB machine.
 * Run once. Whatever it says is reported.
 
 ---
+
+# Final check (2026-12-23, once)
+
+**Goal reached in 1 of 4 cases with two papers together, 2 of 4 with three, none with one paper.** Main set-up, 1,000 words, 5
+past papers, named version `no_letters`; all in `ninety_final.json`. Catch (own flagged):
+
+| case | 1 paper | 2 papers | 3 papers |
+|---|---|---|---|
+| same theme (67 writers) | 74.8% (5.5%) | **90.4%** (5.5%) | **93.7%** (6.0%) |
+| mixed (15) | 57.6% (5.6%) | 82.8% (6.7%) | **91.7%** (6.7%) |
+| different theme (15) | 62.8% (5.8%) | 79.3% (8.3%) | 85.6% (7.1%) |
+| impostor (own 15, others 67) | 27.0% (5.8%) | 40.9% (8.3%) | 47.6% (7.1%) |
+
+* One 2,000-word paper with 5 past papers reaches 91.7% (5.2%) on the same theme and 84.4% (8.9%) mixed.
+  Different theme stays at 57 to 63% for one paper from 1,000 words up.
+* With letters: same theme 84.8 / 94.8 / 98.3, impostor 18.6 / 29.7 / 38.6. So the named version was
+  weaker on same and mixed themes, level on different themes and better on impostors, as on building writers.
+* Building writers read better than these (500 words, 3 past, mixed: 67% there, 31% here). Edited books by authors of
+  one period and kind are harder to tell apart than crowd writers.
+
+## Independent re-check (2026-12-23, a second reader with its own scoring code)
+
+* All 12 cells above reproduced exactly. No paper sits in its own past set, no real author in a comparison class, no person
+  under two names, no shared passages beyond stock phrases.
+* **Fragile.** Resampling the writers who set the cut as well: two papers, same theme, catch 81 to 95%, own 2 to
+  11%; both goals met in 39% of draws. Three papers: 90.5 to 98%, own 1.5 to 15%, 71% of draws.
+* **Same theme is same book.** At that cut, own pairs from another book are flagged 26 of 84 (31%).
+* **One cut hides two kinds of writing.** Two papers: novelists' own flagged 10.9%, essayists' 0.5%. With a cut per
+  kind, catch is 82.4% and 96.3%.
+* Impostor compares own papers of 15 writers with others against 67; on those 15 alone catch is 33 / 48 / 54%.
+* The final authors are now used. A later version needs other writers.
