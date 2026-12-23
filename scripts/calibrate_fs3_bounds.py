@@ -50,7 +50,7 @@ citation_style_consistency in on 25 papers with hi = 1.05, above that
 share's natural maximum of 1. paraphrase_density (115 papers) still passes.
 
 A fourth rule was added on 2026-12-10, after the habit-audit run: SET_ASIDE.
-A habit fs3 never compares (``opportunity.SET_ASIDE_V3``, today
+A habit fs3 never compares (``opportunity.SET_ASIDE_V3``, then only
 sentence_length_variance) carries its bounds midpoint on every paper, so its
 "percentiles" are that one constant; it gets no fs3 bounds and keeps
 NORM_BOUNDS. The habit-audit run had given it (644.3, 712.1) around its old

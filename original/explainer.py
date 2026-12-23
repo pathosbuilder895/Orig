@@ -29,8 +29,8 @@ FEATURE_PLAIN_NAMES: dict[str, str] = {
     "temporal_ratio": "sequence words (first, then)",
     "thematic_progression_score": "building on the previous sentence",
     "pronoun_reference_density": "pronouns like it and this",
-    "lexical_chain_density": "word overlap between sentences",
-    "paragraph_topic_position": "content-heavy paragraph openings",
+    "lexical_chain_density": "word overlap between neighbouring sentences",
+    "paragraph_topic_position": "paragraphs that open with their densest sentence",
     "avg_paragraph_length": "average paragraph length",
     "sentence_opener_variety": "mix of six sentence openings",
     "cohesion_device_ratio": "words tying the text together",
@@ -75,7 +75,7 @@ FEATURE_PLAIN_NAMES: dict[str, str] = {
     "burstiness": "mix of short and long sentences",
     "perplexity_proxy": "words outside the 200 most common",
     "repetition_gap_entropy": "spacing of repeated words",
-    "transition_predictability": "word overlap between paragraphs",
+    "transition_predictability": "word overlap between neighbouring paragraphs",
     "vocabulary_introduction_rate": "reuse of the same words",
     "filler_hedge_cluster_rate": "uneven gaps between hedge words",
     # Tier 8 — Prosodic Rhythm
@@ -91,7 +91,7 @@ FEATURE_PLAIN_NAMES: dict[str, str] = {
     "semantic_centroid_proximity": "closeness to usual topics",
     # Tier 11 — Error Ecology
     "error_kl_divergence": "mix of mistake types",
-    "stumble_rate_consistency": "overall mistake rate",
+    "stumble_rate_consistency": "mistake rate compared with past papers",
     "punctuation_error_ratio": "doubled punctuation marks",
     # Tier 12 — Tension Arc
     "catastrophe_index": "loose ends (not working)",
@@ -162,7 +162,7 @@ FEATURE_PLAIN_NAMES_V3: dict[str, str] = {
     "that_which_ratio": '"that" or "which" to describe a noun',
     "citation_style_consistency": "share of citations in one format",
     "vocabulary_introduction_rate": "how early new words appear",
-    "filler_hedge_cluster_rate": "bunching of hedge words",
+    "filler_hedge_cluster_rate": "softening words piled together",
     "clausulae_consistency": "ending on the same kind of syllable",
     "semantic_field_dispersion": "spread of words across sentences",
     "catastrophe_index": "mix of open and closed paragraph endings",
@@ -171,6 +171,9 @@ FEATURE_PLAIN_NAMES_V3: dict[str, str] = {
     "error_topology_consistency": "where comma splices fall",
     "comma_splice_rate": "comma splice frequency",
     "ibid_usage_rate": "use of ibid. and op. cit.",
+    # 2026-12-23: true of the repaired counters only, so v1 keeps its own names.
+    "repetition_gap_entropy": "how bunched-up repeated words are",
+    "paraphrase_density": "credited ideas not in quotation marks",
 }
 
 #: What each of those habits counts under FEATURE_SET=3, for the ones whose
@@ -198,16 +201,17 @@ FEATURE_DESCRIPTIONS_V3: dict[str, str] = {
         "can miss a mix when the formats look alike."
     ),
     "filler_hedge_cluster_rate": (
-        "Whether hedge words such as perhaps and may bunch together. The paper is cut into "
-        "equal pieces and the hedge words in each are compared. Higher means more bunched."
+        "Whether softening words such as perhaps and may pile up in one place. The paper is cut "
+        "into equal pieces and the softening words in each are compared. Higher means more "
+        "piled up."
     ),
     "clausulae_consistency": (
         "How alike the last syllables of sentences are: all stressed or all unstressed both "
         "score high. Stress is worked out from spelling rules."
     ),
     "semantic_field_dispersion": (
-        "How far sentences sit from the paper’s own mix of main words. Higher means sentences"
-        " share fewer words. It does not measure ideas."
+        "Not compared under this measurement: it is meant to show how far sentences spread "
+        "over different words, but it did not agree well enough with a separate count of that."
     ),
     "catastrophe_index": (
         "Whether some paragraphs end open (a question, a trailing dash, or a last sentence "

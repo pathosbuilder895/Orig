@@ -322,8 +322,28 @@ for _code in BASE_FEATURE_CODES:
 #: sentence length grows with the mean length, and the part that does not is
 #: "Mix of short and long" (``burstiness``, under fs3 a coefficient of
 #: variation of the same lengths), so comparing both counts one habit twice.
-#: It stays in ALL_FEATURE_CODES (the order of the vector never changes).
-SET_ASIDE_V3: frozenset[str] = frozenset({"sentence_length_variance"})
+#: The other six (2026-12-23) still failed a check on counting rules 5, and
+#: the owner had approved dropping each one
+#: (docs/research/2026-12-23-habits-no-longer-compared.md):
+#: ``breath_group_variance`` repeats the mix of
+#: sentence lengths, ``metric_flatness_score`` and ``semantic_field_dispersion``
+#: disagree with the reference count of what they are named for,
+#: ``chiasmus_rate`` fires on ordinary sentence pairs and misses real mirrored
+#: ones, ``list_marker_preference`` and ``citation_density_cv`` miss common
+#: forms and almost no paper has enough lists or citations to measure.
+#: They all stay in ALL_FEATURE_CODES (the order of the vector never changes),
+#: and v1 and FEATURE_SET=2 compare them as before.
+SET_ASIDE_V3: frozenset[str] = frozenset(
+    {
+        "sentence_length_variance",
+        "breath_group_variance",
+        "chiasmus_rate",
+        "citation_density_cv",
+        "list_marker_preference",
+        "metric_flatness_score",
+        "semantic_field_dispersion",
+    }
+)
 
 
 def _set_aside() -> frozenset[str]:
