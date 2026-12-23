@@ -244,7 +244,8 @@ def main() -> None:
         for k, v in r.items():
             if k.endswith("funnel"):
                 print(
-                    f"{c:14s} {k:20s} own {v['own_rate']:.1%} {v['own_ci']} n={v['own'][1]}/{v['own_writers']}w"
+                    f"{c:14s} {k:20s} own {v['own_rate']:.1%} {v['own_ci']}"
+                    f" n={v['own'][1]}/{v['own_writers']}w"
                     f"  catch {v['catch']:.1%} {v['catch_ci']}  auc {v['auc']}"
                     f"  | no letters {r[k.replace('funnel', 'no_letters')]['catch']:.1%}"
                 )
