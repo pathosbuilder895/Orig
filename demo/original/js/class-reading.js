@@ -39,6 +39,12 @@
         return '<li data-view="' + esc(v.key) + '"><b>' + esc(v.name) + ':</b> ' + esc(closerLine(v.closer, of)) + '</li>';
       }).join('') + '</ul>';
     }
+    var c = b.assignment_check;
+    if (isObj(c) && n(c.classmates) && n(c.unlike_themselves) != null) {
+      out += '<p class="rd-sum" id="cr-assignment">Same check on the class: ' + c.unlike_themselves + ' of ' + c.classmates +
+        ' classmates’ own papers on this assignment read unlike their past papers' +
+        (c.moved_class === true ? '. That many means the assignment itself changed how people write.' : ', so the assignment did not change how the class writes.') + '</p>';
+    }
     out += '<p class="prov-note" id="cr-class">' + (same
       ? 'What the class shares was taken from ' + same + ' classmates’ papers on this same assignment.'
       : 'What the class shares was taken from their past papers. When five or more classmates have a paper on this same assignment on file, those are used instead.') + '</p>';

@@ -58,6 +58,43 @@ def _read(world, author, topic=False, k=4):
     return cr.read(world.paper(author, topic=topic), past, mates)
 
 
+def _reading(own, classmates=24):
+    return cr.Reading({}, {}, classmates, len(own), tuple(own))
+
+
+def test_an_assignment_that_moved_the_class_is_noticed():
+    low, _ = cr.lines_for(24)
+    under, over = low - 0.1, low + 0.1
+    assert cr.assignment_moved_class(_reading([under] * 3 + [over] * 7)) == (True, 3)
+    assert cr.assignment_moved_class(_reading([under] * 2 + [over] * 8)) == (False, 2)
+    assert cr.assignment_moved_class(_reading([under] * 4)) == (False, 4)  # too few to say
+    assert cr.assignment_moved_class(_reading([])) == (False, 0)
+
+
+def test_the_class_is_read_against_its_own_past_papers_on_a_shared_assignment():
+    steady = _read(World(), 1, topic=True)
+    assert len(steady.own_totals) == 14 and not cr.assignment_moved_class(steady)[0]
+    assert _read(World(), 1).own_totals == ()
+
+
+def test_a_less_like_answer_is_held_back_when_the_assignment_moved_the_class(monkeypatch):
+    def fake(total, own):
+        return lambda *a: cr.Reading(
+            {"char": total, "masked": 0.0, "habits": 0.0},
+            dict.fromkeys(cr.VIEWS, 0), cr.MIN_CLASSMATES, len(own), tuple(own),
+        )
+
+    for total, own, want, words in (
+        (-9, [-9] * 6, "cant_tell", "held"),
+        (-9, [99] * 6, "less_like", "less_like"),
+        (99, [-9] * 6, "like", "like"),
+    ):
+        monkeypatch.setattr(cr, "read", fake(total, own))
+        block, _ = _observe()
+        assert (block["reading"], block["summary"]) == (want, cr.SUMMARIES[words])
+        assert block["assignment_check"]["classmates"] == 6
+
+
 def test_flag_is_off_unless_named_exactly(monkeypatch):
     monkeypatch.delenv(cr.FLAG, raising=False)
     assert cr.mode() == "off"
@@ -178,7 +215,7 @@ def test_ready_block_names_no_one_and_shows_no_percentage():
     assert block["status"] == "ready" and block["classmates"] == cr.MIN_CLASSMATES
     assert block["reading"] == cr.verdict(total, block["classmates"])
     assert block["summary"] == cr.SUMMARIES[block["reading"]]
-    assert block["same_assignment_used"] == 0
+    assert block["same_assignment_used"] == 0 and block["assignment_check"] is None
     blob = json.dumps(block)
     assert "ws:" not in blob and "%" not in blob and str(round(total, 3)) not in blob
 

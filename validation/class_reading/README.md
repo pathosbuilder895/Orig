@@ -43,7 +43,28 @@ One line, average of own cleared and others caught, by class size:
 - **Short papers.** College essays of about 230 words: 76%. That is why it says "can't tell yet"
   below 300 words.
 - **A new topic the whole class shares, unlike their past papers:** about 63%, close to a coin
-  toss, on only 21 writers. Nothing in the code detects this case.
+  toss, on only 21 writers. Other mixes of the three views did no better than noise.
+
+### The check on the class
+
+When 5 or more classmates have an approved paper on the same assignment, each of those is read
+against its own writer's past papers. On ordinary papers about 6 in 100 read "less like" their own
+writer; in the two weak groups above 32 and 38 in 100 did. So when more than 20 in 100 do,
+"reads less like" is held back and the page says the assignment changed how the class writes.
+
+| | Told "less like" without the check | With it |
+|---|---|---|
+| Own papers, college students (165) | 32% | 5% |
+| Own papers, one shared new topic (21) | 43% | 0% |
+| Someone else's, college students (70) | 83% | 20% |
+| Someone else's, one shared new topic (113) | 82% | 0% |
+
+It stops false alarms; it does not find the other writers, who are then told "can't tell".
+Designed and measured on the same build writers, so it still needs new ones. Without 5
+classmates on the assignment the case goes unnoticed.
+
+### Not tested
+
 - **No school papers were tested.** Blogs are typed quickly, unedited and about the writer's own
   life. Copied, translated or AI-written papers were not tested here either.
 - Past papers and new papers were about the same length. Mixed lengths were not tested.

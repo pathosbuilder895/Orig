@@ -27,7 +27,11 @@ steadiness weights). In each view:
    ways: against the same paper read with each classmate's past papers, and
    against classmates' papers read with this student's (S-norm).
 
-The reading is the plain sum of the three views. Everything runs on the papers'
+The reading is the plain sum of the three views. When enough classmates wrote the
+same assignment, each of their papers on it is read the same way against their own
+past papers; if many read unlike their own writer, the assignment changed how
+everyone writes, and "reads less like" becomes "can't tell".
+ Everything runs on the papers'
 inner products, and profiles are held packed, so a full class stays small in memory.
 
 Classmates are counted, never named. Below the floors it says it cannot tell.
@@ -62,6 +66,9 @@ MAX_CLASSMATES = 24
 MAX_PAPERS = 8  # newest per writer, to bound the work
 MIN_SAME_ASSIGNMENT = 5
 MIN_NEW_WORDS = 300
+# More of the class's own papers on an assignment reading unlike their writers than
+# this, and a "less like" answer is held back (on ordinary papers it is about 6 in 100).
+MOVED_SHARE = 0.2
 DAMPING = 1.0
 SPREAD_FLOOR = 0.03
 STEP_CAP = 4.0
@@ -77,6 +84,7 @@ SUMMARIES = {
     "cant_tell": "Set against the class, this paper sits in between, so Original can’t tell.",
     "less_like": "Set against the class, this paper reads less like this student’s past papers "
     "than their own work usually does.",
+    "held": "This assignment changed how much of the class writes, so Original can’t tell.",
 }
 
 TESTING_NOTE = (
@@ -158,10 +166,10 @@ def _unit(a: np.ndarray) -> np.ndarray:
 
 
 def read_view(
-    rows: np.ndarray, past: list[int], mates: list[list[int]], same: list[int]
+    rows: np.ndarray, new: int, past: list[int], mates: list[list[int]], same: list[int]
 ) -> tuple[float, int]:
     """One view: (its value, how many classmates' past papers read closer to the new
-    paper than the student's own). ``rows[0]`` is the new paper; the lists index the rest.
+    paper than the student's own). Every argument after ``rows`` is a row number.
     ``same``: classmates' papers on this assignment, empty when too few have one."""
     everyone = [i for m in mates for i in m]
     centre = rows[everyone].mean(0)
@@ -177,10 +185,10 @@ def read_view(
     def like(a: np.ndarray, b: np.ndarray) -> np.ndarray:
         return _unit(a @ chol) @ _unit(b @ chol)
 
-    new = rows[0] - task_centre
+    paper = rows[new] - task_centre
     student = _unit(rows[past] - centre).mean(0)
-    likeness = float(like(student[None], new)[0])
-    by_mate = like(np.vstack([m.mean(0) for m in own]), new)
+    likeness = float(like(student[None], paper)[0])
+    by_mate = like(np.vstack([m.mean(0) for m in own]), paper)
     other_papers = like(rows[on_task] - task_centre, student)
     a = (likeness - by_mate.mean()) / (by_mate.std() + SPREAD_FLOOR)
     b = (likeness - other_papers.mean()) / (other_papers.std() + SPREAD_FLOOR)
@@ -201,6 +209,7 @@ class Reading:
     closer: dict[str, int]  # per view, classmates whose past papers read closer
     classmates: int
     same_assignment: int  # classmates whose paper on this assignment was used, else 0
+    own_totals: tuple[float, ...] = ()  # those classmates' own papers, read the same way
 
     @property
     def total(self) -> float:
@@ -218,14 +227,27 @@ def read(new: Paper, past: Sequence[Paper], mates: Sequence[Sequence[Paper]]) ->
     if on_task < MIN_SAME_ASSIGNMENT:
         on_task = 0
     same = [i for m in ix for i in m if on_task and papers[i].same_assignment]
+    # The same reading of each classmate's own paper on this assignment, against that
+    # classmate's other papers: does the assignment make honest papers read unlike?
+    own = []
+    for j, (m, i) in enumerate(zip(mates, ix, strict=True)):
+        task = [n for n, p in zip(i, m, strict=True) if p.same_assignment]
+        rest = [n for n, p in zip(i, m, strict=True) if not p.same_assignment]
+        if on_task and task and len(rest) >= MIN_CLASSMATE_PAPERS:
+            others = ix[:j] + ix[j + 1 :]
+            left = {n for o in others for n in o}
+            own.append((task[-1], rest, others, [n for n in same if n in left]))
+    own_totals = [0.0] * len(own)
     values, closer = {}, {}
     for view in VIEWS:
         if view == "habits":
             rows = np.vstack([habit_row(p.vector) for p in papers])
         else:
             rows = _rows_from_gram(_sparse_gram([getattr(p, view) for p in papers]))
-        values[view], closer[view] = read_view(rows, past_ix, ix, same)
-    return Reading(values, closer, len(mates), on_task)
+        values[view], closer[view] = read_view(rows, 0, past_ix, ix, same)
+        for k, args in enumerate(own):
+            own_totals[k] += read_view(rows, *args)[0]
+    return Reading(values, closer, len(mates), on_task, tuple(own_totals))
 
 
 def lines_for(classmates: int) -> tuple[float, float]:
@@ -239,6 +261,15 @@ def lines_for(classmates: int) -> tuple[float, float]:
 def verdict(total: float, classmates: int) -> str:
     low, high = lines_for(classmates)
     return "like" if total >= high else "less_like" if total < low else "cant_tell"
+
+
+def assignment_moved_class(r: Reading) -> tuple[bool, int]:
+    """(did it, how many classmates' own papers on it read less like their writer).
+    When more than ``MOVED_SHARE`` of them do, "less like" says nothing about a student."""
+    low, _ = lines_for(r.classmates)
+    unlike = sum(t < low for t in r.own_totals)
+    enough = len(r.own_totals) >= MIN_SAME_ASSIGNMENT
+    return enough and unlike > MOVED_SHARE * len(r.own_totals), unlike
 
 
 # ── the live-stack glue ──────────────────────────────────────────────────────
@@ -381,10 +412,21 @@ def observe_for(
     new = Paper(pack(vecs["char"].profile(text)), pack(vecs["masked"].profile(text)), vector)
     r = read(new, past, mates)
     reading = verdict(r.total, r.classmates)
+    moved, unlike = assignment_moved_class(r)
+    held = moved and reading == "less_like"
+    if held:
+        reading = "cant_tell"
     return {
         "status": "ready",
         "reading": reading,
-        "summary": SUMMARIES[reading],
+        "summary": SUMMARIES["held" if held else reading],
+        "assignment_check": {
+            "classmates": len(r.own_totals),
+            "unlike_themselves": unlike,
+            "moved_class": moved,
+        }
+        if r.own_totals
+        else None,
         "classmates": r.classmates,
         "min_classmates": MIN_CLASSMATES,
         "past_papers": len(past),
