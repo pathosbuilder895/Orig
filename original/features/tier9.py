@@ -195,15 +195,22 @@ _CONTRAST_WORDS = frozenset(
 )  # fmt: skip
 _CONTRAST_PHRASES = re.compile(
     r"\b(?:on the other hand|in contrast|by contrast|on the contrary|even so|"
-    r"at the same time|despite|in spite of|albeit)\b",
+    r"at the same time|despite|in spite of|albeit)\b"
+    # "Unlike in Utopia, idleness here ...", not "It was unlike him to be late"
+    r"|^\W*unlike\b[^;:.]*,",
     re.IGNORECASE,
 )
-_CONCLUDE_WORDS = frozenset({"therefore", "thus", "hence", "consequently", "accordingly"})
+_CONCLUDE_WORDS = frozenset({"therefore", "thus", "thusly", "hence", "consequently", "accordingly"})
 _CONCLUDE_PHRASES = re.compile(
     r"\b(?:in conclusion|in summary|in sum|in short|"
     r"as a result|for this reason|it follows that|all in all)\b"
     # opening a sentence or after a pause, not "wrote notes to summarize the talk"
-    r"|(?:^|[,;:]\s)\W*(?:to conclude|to sum up|to summ?ari[sz]e)\b",
+    r"|(?:^|[,;:]\s)\W*(?:to conclude|to sum up|to summ?ari[sz]e)\b"
+    # "Because of this, ...", not "because of this storm"
+    r"|\b(?:because of|due to) (?:this|that|these)(?=,| (?:i|we|you|he|she|it|they|the|many|some|"
+    r"most|people)\b)"
+    # "As such, ...", "and as such he ...", not "politics as such", "as such a tale"
+    r"|(?:^|[,;:]\s)\W*(?:and )?as such(?=,| (?:i|we|you|he|she|it|they|the|this|these)\b)",
     re.IGNORECASE,
 )
 _EVIDENCE = re.compile(
@@ -216,7 +223,11 @@ _EVIDENCE = re.compile(
     # "An example of this is ...", "Another example would be ...", not "set an example"
     r"(?<!set )(?:an|another|one|a (?:good|clear|great)) example "
     r"(?:of|is|was|would|can|comes|from)|"
-    r"to (?:give|name|take) (?:an?|another|one) (?:\w+ )?example)\b"
+    r"to (?:give|name|take) (?:an?|another|one) (?:\w+ )?example|"
+    # "X is evidence of Y", "Evidence of this can be seen in ...", not "There
+    # was no evidence of a fire" or "the police took evidence"
+    r"(?<!there )(?:is|are|was|were) (?:\w+ )?(?:evidence|proof) (?:of|that|for)|"
+    r"(?:evidence|proof) (?:of|for|that) [^.;:]*?\b(?:can|may|could) be (?:seen|found))\b"
     r"|\b(?:[1-3]\s?)?[A-Z][a-z]+\.?\s+\d+:\d+"
 )
 #: Where a long quotation was taken out before measuring.
@@ -265,7 +276,10 @@ _MARKS = '"\u201c\u201d'
 #: may set off a phrase, a title or a doubtful word.
 _QUOTED_SOURCE = re.compile(
     r"\b" + _SPEAKS + r"\b(?:\s+[\w'\u2019/]+){0,4}\s*[,:]?\s*[\"\u201c]\w[^" + _MARKS + r"]{10,}"
-    r"|[^" + _MARKS + r"]{10,}[\"\u201d],?\s+(?:[\w.'\u2019]+\s+){0,3}" + _SPEAKS + r"\b"
+    # not 'The "rotten apple" theory describes': the marks set off a phrase
+    r"|[^" + _MARKS + r"]{10,}(?:[,.!][\"\u201d]|[\"\u201d],|[\"\u201d](?!\s+[a-z]+\s+[a-z])"
+    r"|[\"\u201d](?=\s+(?:he|she|they|the|an?|one|" + _SPEAKS + r")\b))"
+    r"\s+(?:[\w.'\u2019]+\s+){0,3}" + _SPEAKS + r"\b"
     r"|[^" + _MARKS + r"]{10,}[\"\u201d]\s*\((?:[A-Z][^()]*|p{0,2}\.?\s*\d[^()]*)\)"
 )
 _CLAIM = re.compile(
@@ -273,8 +287,11 @@ _CLAIM = re.compile(
     r"(?:this|my|our) (?:paper|essay) (?:will )?(?:argues?|contends?|maintains?|claims?)|"
     r"in my (?:opinion|view)|it is my (?:belief|opinion|view)|the main point|my point|"
     r"this is why|that is why|this (?:shows|demonstrates|proves|means|implies)|"
-    r"(?:it is|it['\u2019]s) (?:clear|evident|obvious) that|"
-    r"(?:it is|it['\u2019]s) (?:important|necessary|essential|crucial|vital|imperative) "
+    r"the (?:\w+ )?(?:problem|issue|trouble|flaw|weakness) with (?:this|that|these|such)\b"
+    r"[^.,;:]* is that|"
+    r"(?:it is|it['\u2019]s) (?:\w+ly |very )?(?:clear|evident|obvious) that|"
+    r"(?:it is|it['\u2019]s) (?:\w+ly |very )?(?:important|necessary|essential|"
+    r"crucial|vital|imperative) "
     r"(?:to|that)|"
     r"(?:one|we|you) (?:can|must|may|could) (?:\w+ )?conclude)\b",
     re.IGNORECASE,
@@ -356,7 +373,26 @@ def _contrast_token(t) -> bool:
     return True
 
 
+def _then_concludes(t, sent) -> bool:
+    """ "It is likely, then, that ...", "The answer, then, is ...": "then" set
+    off by commas beside a present "is" or "are" (Quirk et al. 1985, 8.144).
+    Not the next event ("He sat, then, after a pause, spoke") or "if ...,
+    then"."""
+    if t.i == sent.start or t.i + 2 >= sent.end:
+        return False
+    if t.nbor(-1).text != "," or t.nbor(1).text != ",":
+        return False
+    after = t.nbor(2)
+    return (
+        t.head.lower_ in {"is", "are"}
+        and (after.lower_ in {"that", "to"} or after.i == t.head.i)
+        and not any(u.lower_ in {"if", "when"} for u in sent.doc[sent.start : t.i])
+    )
+
+
 def _conclude_token(t, sent) -> bool:
+    if t.lower_ == "then":
+        return _then_concludes(t, sent)
     if t.lower_ not in _CONCLUDE_WORDS:
         return False
     if t.lower_ == "thus" and t.i + 1 < sent.end and t.nbor(1).lower_ == "far":
@@ -407,7 +443,12 @@ def _so_concludes(t, sent) -> bool:
     prv = t.nbor(-1)
     if prv.lower_ in _SO_AFTER or not (prv.is_alpha or prv.text in {",", ";", ":", ")"}):
         return False
-    for u in sent.doc[t.i + 1 : min(sent.end, t.i + 16)]:
+    start = t.i + 1
+    if nxt.lower_ in {"instead", "rather", "after", "because", "by", "for", "in", "without"}:
+        # "and so instead of fixing it, doctors ...": the clause starts after
+        # the phrase
+        start = next((u.i + 1 for u in sent.doc[start : sent.end] if u.text == ","), start)
+    for u in sent.doc[start : min(sent.end, start + 15)]:
         if u.dep_ in _SUBJECTS and u.head.i > u.i:
             verb = u.head
             break
@@ -471,13 +512,46 @@ def _names_a_source(sent) -> bool:
     return False
 
 
+#: Moving or turning before speaking: "She walked over and said, ...".
+_MOVES = frozenset(
+    {"walked", "sauntered", "ran", "came", "went", "turned", "stepped", "stood", "sat",
+     "leaned", "nodded", "smiled", "laughed", "sighed", "looked", "shrugged", "stopped",
+     "jumped", "rushed", "grinned", "frowned"}
+)  # fmt: skip
+
+
+def _someone_talking(sent) -> bool:
+    """The quotation is people talking in a story, not a source: he or she
+    speaks in a manner ('..., he says with a grin'), or someone moves and then
+    speaks ('She walked over and said, "..."')."""
+    for t in sent:
+        if t.lower_ not in {"says", "said", "asks", "asked", "replies", "replied", "told"}:
+            continue
+        if any(c.dep_ == "nsubj" and c.lower_ in {"he", "she", "i"} for c in t.children):
+            nxt = sent.doc[t.i + 1 : min(sent.end, t.i + 3)]
+            if len(nxt) == 2 and nxt[0].lower_ == "with" and nxt[1].lower_ in {"a", "an"}:
+                return True
+        if t.dep_ == "conj" and t.head.tag_ == "VBD" and t.head.lower_ in _MOVES:
+            return True
+    return False
+
+
 def _states_a_duty(sent) -> bool:
     """The main verb carries should, must or ought, and "must" is not a guess
-    ("He must be tired by now", ``stance_v3``'s rule for a conclusion)."""
+    ("He must be tired by now", ``stance_v3``'s rule for a conclusion) or one
+    of two facts told about someone ("The driver must cross a desert and is
+    often alone")."""
     from .stance_v3 import _must_concludes
 
-    for c in sent.root.children:
+    kids = list(sent.root.children)
+    told_as_fact = any(
+        c.dep_ == "conj" and c.tag_ == "VBZ" and not any(g.dep_ in _SUBJECTS for g in c.children)
+        for c in kids
+    )
+    for c in kids:
         if c.dep_ == "aux" and c.lower_ in _DEONTIC:
+            if c.lower_ == "must" and told_as_fact:
+                continue
             toks = {t.idx: t for t in sent.doc}
             if c.lower_ != "must" or not _must_concludes(
                 sent.doc.text, c.idx, c.idx + len(c.text), toks
@@ -500,10 +574,10 @@ def tag_move_v3(sent, story: bool = False) -> str:
         return "R"
     if _EVIDENCE.search(text):
         return "E"
-    if not story and (
-        _LONG_QUOTATION.search(text) or _QUOTED_SOURCE.search(text) or _names_a_source(sent)
-    ):
-        return "E"
+    if not story:
+        quoted = _LONG_QUOTATION.search(text) or _QUOTED_SOURCE.search(text)
+        if (quoted and not _someone_talking(sent)) or _names_a_source(sent):
+            return "E"
     if _CLAIM.search(text) or _this_shows(sent) or _states_a_duty(sent):
         return "C"
     return "N"
