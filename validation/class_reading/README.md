@@ -47,6 +47,22 @@ check, and the shipped lines are unchanged.
 
 These are adults whose papers were mostly edited by others. Paper text is not in this repository.
 
+### Authors who all wrote on one topic
+
+12 narrow topics (such as "Education during COVID-19 pandemic") on which at least 9 of these
+authors have a paper. New papers on the topic, past papers (3 to 5) off it, the other topic authors in the
+class with their own paper on it, the class filled to 24 from the same field. Rules written
+first, run once, 1,000 words, line 2.70, 114 authors.
+
+| | Own cleared | Others caught |
+|---|---|---|
+| One paper on the topic (132 own, 660 other) | 90.9% (85.2 to 95.4) | 90.5% (88.3 to 92.4) |
+| Two averaged, where both people have two (42 own, 204 other) | 95.2% (88.1 to 100) | 89.7% (85.4 to 93.8) |
+
+Three answers: own told "less like" 3.8%, others told "reads like" 3.6%. The check on the class
+never fired. A shared topic is milder than one school assignment: each author chose their own
+question, and their other papers are in the same field.
+
 ## Several short essays read together (2026-12-24)
 
 The last 398 unopened bloggers with 8 papers, essays cut to 230 words, 5 past essays, run once,
