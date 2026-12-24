@@ -1,0 +1,172 @@
+{
+ "01.txt": {
+  "yes": [
+   "The book calls it \"the Secret\" with a capital S.",
+   "On page 82 it says that he cried for a long time and when he was done nothing had changed.",
+   "My teacher Mrs. Alvarez said that is the theme.",
+   "The World Book Encyclopedia says a person can only live about three days without water.",
+   "I also found a website for kids called Wild Explorers and it said you should stay in one place if you are lost so people can find you."
+  ],
+  "carried_on": [
+   "The author wrote in the back of the book that he tried a lot of the things Brian did, like he even ate turtle eggs and could not keep them down."
+  ],
+  "arguable": []
+ },
+ "02.txt": {
+  "yes": [
+   "According to the U.S. Department of Agriculture, about one third of the food we eat depends on pollinators.",
+   "An article in Science News for Students reported that some beekeepers lost up to 90 percent of their bees that winter.",
+   "\"Imagine having a tick on you that is the size of a dinner plate,\" said Dr. Karen Holloway, who studies insects at the state university (Holloway)."
+  ],
+  "carried_on": [
+   "He told me he lost four out of his nine hives last winter.",
+   "He thinks the weather is part of it, since it got warm in January and then froze again.",
+   "He said the hardest part is opening the box in spring and not hearing any buzzing."
+  ],
+  "arguable": [
+   {
+    "sentence": "A study from 2012 found that bees who ate a small amount of one pesticide had trouble finding their way home.",
+    "why": "finding reported, but the study is not named"
+   },
+   {
+    "sentence": "I also interviewed my neighbor, Mr. Dale Pruitt, who has kept bees for eleven years.",
+    "why": "names a real person as a source but gives none of his information or views yet"
+   }
+  ]
+ },
+ "03.txt": {
+  "yes": [],
+  "carried_on": [],
+  "arguable": []
+ },
+ "04.txt": {
+  "yes": [
+   "Historian Leonard Marsh writes that a typical worker \"sat elbow to elbow with her neighbor for nine hours, and longer in the busy season\" (Marsh 41).",
+   "The fire department came fast, but their ladders only reached to the sixth floor (Marsh 88).",
+   "A reporter named William Shepherd was on the street that day and he described hearing \"a more horrible sound than description can picture.\"",
+   "According to the website American Labor Stories, the insurance company had paid the owners a lot more than that.",
+   "Perkins once called the day of the fire the day the New Deal was born.",
+   "My textbook points out that sweatshops still exist in other countries, and in 2013 a building in Bangladesh fell down and killed over a thousand garment workers (Our Nation's Story 512)."
+  ],
+  "carried_on": [],
+  "arguable": [
+   {
+    "sentence": "The owners said they locked it to keep workers from stealing.",
+    "why": "words of real people given, but they are named only later and no source is cited"
+   }
+  ]
+ },
+ "05.txt": {
+  "yes": [
+   "The American Academy of Pediatrics recommends that middle and high schools start no earlier than 8:30.",
+   "Teens need eight to ten hours, and the CDC has found that about 7 out of 10 high schoolers don't get it on school nights.",
+   "One Kentucky county pushed its high school start time back an hour, and car crashes involving teen drivers went down about 16 percent (Danner and Phillips, 2008).",
+   "When Seattle changed its schedule in 2016, researchers at the University of Washington put activity monitors on students and discovered that they slept 34 more minutes a night.",
+   "\"This study shows a significant improvement in the sleep duration of students, all by delaying school start times so that they're more in line with the natural wake-up times of adolescents,\" said Horacio de la Iglesia, one of the scientists.",
+   "In last month's Ridgeview Record, athletic director Tom Brandt argued that practices would run into the dark and that athletes would miss more class for away games."
+  ],
+  "carried_on": [
+   "Their statement explains that during puberty the body begins releasing melatonin, the hormone that makes you sleepy, up to two hours later at night.",
+   "The Seattle study doesn't support that, since the students went to bed at about the same time as before."
+  ],
+  "arguable": [
+   {
+    "sentence": "Their grades in biology went up as well.",
+    "why": "reads as a further finding of the study just cited, but nothing in the sentence attributes it"
+   }
+  ]
+ },
+ "06.txt": {
+  "yes": [
+   "Jesus asks him what is written in the law, and the man answers that you should love God with all your heart and \"your neighbor as yourself\" (Lk 10:27).",
+   "But the lawyer, \"wishing to justify himself,\" asks, \"And who is my neighbor?\" (10:29).",
+   "The prophet Micah tells Israel that what the Lord requires is \"to do justice, and to love kindness, and to walk humbly with your God\" (Micah 6:8).",
+   "In Matthew 25 Jesus says that whatever we do for the least of his brothers, we do for him.",
+   "James is even more direct when he writes that faith without works is dead.",
+   "Pope Francis has said that ignoring the suffering of man means ignoring God, and that the Samaritan did not worry about who deserved help.",
+   "Jesus ends the parable by saying, \"Go and do likewise.\""
+  ],
+  "carried_on": [],
+  "arguable": [
+   {
+    "sentence": "Our textbook notes that Jews and Samaritans had hated each other for centuries and disagreed about where God should be worshipped.",
+    "why": "the source is a specific book but is not named"
+   },
+   {
+    "sentence": "He asks which of the three was a neighbor to the man.",
+    "why": "retells the words of Jesus from the passage without quotation or reference"
+   }
+  ]
+ },
+ "07.txt": {
+  "yes": [
+   "Nick watches him stretch out his arms toward the water, and when he looks to see what is there, he finds nothing \"except a single green light, minute and far away\" (Fitzgerald 21).",
+   "\"His count of enchanted objects had diminished by one\" (93).",
+   "Marianne Teller argues that Gatsby \"mistakes the symbol for the thing itself\" and that this is a very American mistake to make (Teller 112).",
+   "When Nick warns him that you can't repeat the past, Gatsby cries, \"Why of course you can!\" (110).",
+   "Teller claims that Fitzgerald has \"little patience\" for dreamers (115), but this ignores how Nick feels.",
+   "Nick thinks about the Dutch sailors who first saw Long Island, and then he says that Gatsby believed in the green light, \"the orgastic future that year by year recedes before us\" (180)."
+  ],
+  "carried_on": [],
+  "arguable": [
+   {
+    "sentence": "In The Great Gatsby, F. Scott Fitzgerald uses the green light at the end of Daisy's dock to show how a dream can keep someone going and also destroy them.",
+    "why": "author and work credited with a message, nothing quoted or cited"
+   },
+   {
+    "sentence": "The word \"minute\" is important.",
+    "why": "repeats one word from the quotation just given, no source named"
+   },
+   {
+    "sentence": "Nick even admits that there must have been moments that afternoon when Daisy fell short of his dreams.",
+    "why": "a character's words paraphrased, not quoted or cited"
+   },
+   {
+    "sentence": "Nick is disgusted by almost everybody in the book, yet he shouts across the lawn that Gatsby is worth the whole bunch put together.",
+    "why": "a character's words closely paraphrased, not quoted or cited"
+   },
+   {
+    "sentence": "By switching to \"us,\" Fitzgerald pulls the reader into it.",
+    "why": "comments on one quoted word, names the author"
+   }
+  ]
+ },
+ "08.txt": {
+  "yes": [
+   "A Pew Research Center survey reported that 46% of teens say they are online \"almost constantly\" (Vogels et al., 2022).",
+   "Twenge and Campbell (2018) looked at survey data from over 40,000 children and found that those who spent seven or more hours a day on screens were more than twice as likely to have been diagnosed with anxiety as those who spent one hour.",
+   "Hunt and colleagues (2018) randomly assigned 143 college students to either limit Facebook, Instagram, and Snapchat to ten minutes each per day or keep using them normally.",
+   "Orben and Przybylski (2019) analyzed three very large data sets and concluded that technology use explains at most 0.4% of the variation in adolescent well-being.",
+   "It has also been argued that the direction could be reversed, with anxious teens turning to social media because face-to-face interaction is harder for them (Coyne et al., 2020)."
+  ],
+  "carried_on": [
+   "After three weeks, the limited group showed decreases in loneliness and depression.",
+   "Interestingly, both groups had lower anxiety, which the authors suggested could be due to increased self-monitoring.",
+   "They famously compared the effect to that of eating potatoes."
+  ],
+  "arguable": []
+ },
+ "09.txt": {
+  "yes": [],
+  "carried_on": [],
+  "arguable": []
+ },
+ "10.txt": {
+  "yes": [
+   "Between 1916 and 1970 roughly six million African Americans left the South, a movement that Isabel Wilkerson calls \"the first big step the nation's servant class ever took without asking.\"[1]",
+   "\"I am in the darkness of the south and I am trying my best to get out,\" one man from Alabama wrote to the paper in 1917.[2]",
+   "James Grossman has shown that the Defender did more than advertise jobs; it made leaving seem like a form of protest.[3]",
+   "The commission that investigated it afterward blamed housing, jobs, and police who treated the two sides unequally.[4]",
+   "Some economists have even suggested that those who moved died younger, perhaps because of pollution and stress.[5]"
+  ],
+  "carried_on": [
+   "She told me that her grandmother complained about the snow every winter for fifty years and never bought a ticket home."
+  ],
+  "arguable": [
+   {
+    "sentence": "My grandmother still tells this story every Thanksgiving, and she always says that Odessa \"never once looked back at that platform.\"",
+    "why": "quotes a real relative who is not named"
+   }
+  ]
+ }
+}
