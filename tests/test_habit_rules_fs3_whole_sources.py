@@ -621,8 +621,9 @@ def _sentences(lengths: list[int]) -> str:
 def test_fs3_burstiness_is_scale_free():
     """Coefficient of variation: doubling every sentence leaves it unchanged
     (variance / mean doubled)."""
-    short, long = _sentences([4, 8, 12]), _sentences([8, 16, 24])
-    cv = math.sqrt(32 / 3) / 8  # lengths 4, 8, 12: sd 3.266, mean 8
+    # Five sentences: no reading under five since 2026-12-24 (approved rule).
+    short, long = _sentences([4, 8, 12, 8, 8]), _sentences([8, 16, 24, 16, 16])
+    cv = math.sqrt(32 / 5) / 8  # mean 8, squared gaps 16 + 0 + 16 + 0 + 0
     with ff.measuring("fs3"):
         assert tier7.burstiness(TextDoc(short)) == pytest.approx(cv)
         assert tier7.burstiness(TextDoc(long)) == pytest.approx(cv)
@@ -686,16 +687,24 @@ def test_fs3_repetition_spacing_neutral_below_five_repeated_words():
 
 
 def test_fs3_repetition_spacing_does_not_grow_with_length():
-    """The same spacing pattern stretched over a paper four times as long
-    reads the same: gaps are measured against each word's average spacing.
-    (The v1 unbinned entropy counted distinct gap sizes, which grow with
-    length in real prose: rho 0.92 with word count on the dev papers.)"""
-    unit = {w: [10 + k + 75 * j for j in range(5)] for k, w in enumerate(_REPEATED)}
-    short = _place(400, unit)
-    long = _place(1600, {w: [p * 4 for p in ps] for w, ps in unit.items()})
+    """A pattern that comes round every 250 words reads the same over 500
+    words and over 2,000. (Until 2026-12-24 this stretched the gaps instead,
+    which only read the same because each paper was cut into back-to-back
+    pieces that happened to hold the same few gaps; every stretch of 250 words
+    is read now. The v1 unbinned entropy counted distinct gap sizes, which
+    grow with length in real prose: rho 0.92 with word count.)"""
+
+    def paper(rounds: int) -> str:
+        gaps = (0, 3, 6, 90)
+        return _place(
+            250 * rounds,
+            {w: [250 * r + 12 * k + g for r in range(rounds) for g in gaps]
+             for k, w in enumerate(_REPEATED)},
+        )  # fmt: skip
+
     with ff.measuring("fs3"):
-        assert tier7.repetition_gap_entropy(TextDoc(short)) == pytest.approx(
-            tier7.repetition_gap_entropy(TextDoc(long))
+        assert tier7.repetition_gap_entropy(TextDoc(paper(2))) == pytest.approx(
+            tier7.repetition_gap_entropy(TextDoc(paper(8))), rel=0.01
         )
 
 
@@ -739,16 +748,17 @@ def _hedge_paper(hedged_sentences: set[int], n_sentences: int = 50) -> str:
 
 
 @needs_spacy
-def test_fs3_hedges_bunched_vs_spread():
-    # 500 words = 5 windows of 100. Bunched: 6 hedges in the first window
-    # -> counts 6,0,0,0,0, D = 5.76 / 1.2 = 4.8, reported 4.8 / 5.8.
-    # Spread: counts 1,1,1,1,2 -> D = 0.16 / 1.2, reported D / (1 + D).
+def test_fs3_hedges_piled_in_one_sentence():
+    """The habit is softening words piled into one sentence (approved
+    2026-12-18). Until 2026-12-24 it compared counts in 100-word pieces, so six
+    softened sentences in a row read as piled up though no sentence held two."""
     bunched = _hedge_paper({0, 1, 2, 3, 4, 5})
     spread = _hedge_paper({0, 10, 20, 30, 40, 45})
+    piled = bunched + " Perhaps the farmer might sell corn. It may perhaps rain."
     with ff.measuring("fs3"):
-        assert tier7.filler_hedge_cluster_rate(TextDoc(bunched)) == pytest.approx(4.8 / 5.8)
-        d = 0.16 / 1.2
-        assert tier7.filler_hedge_cluster_rate(TextDoc(spread)) == pytest.approx(d / (1 + d))
+        assert tier7.filler_hedge_cluster_rate(TextDoc(bunched)) == 0.0
+        assert tier7.filler_hedge_cluster_rate(TextDoc(spread)) == 0.0
+        assert tier7.filler_hedge_cluster_rate(TextDoc(piled)) == pytest.approx(2 / 8)
 
 
 @needs_spacy

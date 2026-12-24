@@ -192,7 +192,9 @@ _V3_FEATURES: dict[str, OpportunityFeature] = {
         floor=tier6.MIN_CITATIONS,
     ),
     # Distribution habits (tier7).
-    "burstiness": OpportunityFeature(lambda d, _c: tier7.burstiness_opportunities(d), 1.0, 3),
+    "burstiness": OpportunityFeature(
+        lambda d, _c: tier7.burstiness_opportunities(d), 1.0, tier7.V3_MIN_SENTENCES
+    ),
     "repetition_gap_entropy": OpportunityFeature(
         lambda d, _c: tier7.repetition_opportunities(d), 0.0, tier7.V3_MIN_REPEATED_WORDS
     ),
@@ -200,7 +202,7 @@ _V3_FEATURES: dict[str, OpportunityFeature] = {
         lambda d, _c: tier7.transition_opportunities(d), 0.5
     ),
     "filler_hedge_cluster_rate": OpportunityFeature(
-        lambda d, _c: tier7.hedge_opportunities(d), 0.0, tier7.V3_MIN_HEDGES
+        lambda d, _c: tier7.hedge_opportunities(d), 0.0, tier7.V3_MIN_HEDGED_SENTENCES
     ),
     # Structure.
     "list_marker_preference": OpportunityFeature(lambda d, _c: sum(tier6.list_item_counts(d)), 0.0),
