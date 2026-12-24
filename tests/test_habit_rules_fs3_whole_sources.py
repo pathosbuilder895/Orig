@@ -235,9 +235,14 @@ def _tier7(text: str, measurement: str = "fs3") -> dict[str, float]:
 # 2026-12-18 (definition registry), so their hand values were worked out again:
 # verb strength on the published three levels (fact 1, statement 0.5, guess 0)
 # instead of an invented table; same source as Simpson's index instead of the
-# share of repeats; position as named in the sentence (0) or not (1) instead of
+# share of repeats; position as named in the sentence or not instead of
 # start, middle and end; paraphrase as a share of the crediting sentences
 # instead of a rate per 100 words.
+#
+# Three more changed the same day, second round: verb variety is the expected
+# number of different verbs in 5 drawn at random, / 5, instead of entropy in
+# bits; position is turned round (named in the sentence 1, not 0); a block
+# quotation is counted without its own citation.
 #
 # Neutral values mean "nothing to measure" (needs the opportunity mask):
 # entropy 0.0 and assertiveness 0.5 below 5 signal verbs, loyalty 0.5 below 3
@@ -251,13 +256,13 @@ HAND = {
     # "(45)" is the same citation as its signal phrase. 6 citations, all at
     # the start of their sentence, 2 per paragraph.
     "MLA": {
-        "signal_verb_entropy": math.log2(5),  # note argue find suggest observe, once each
+        "signal_verb_entropy": 1.0,  # note argue find suggest observe: 5 different in 5
         "signal_verb_assertiveness": (0.5 + 0.5 + 1 + 0 + 0.5) / 5,
         "source_loyalty_index": (3 * 2 + 2 * 1) / (6 * 5),  # walker x3, carskadon x2, owens
         "block_quote_rate": 0.0,
         "citation_density_cv": 0.0,  # 2, 2, 2
         "ibid_usage_rate": 0.0,  # no notes: neutral
-        "citation_position_pref": 0.0,
+        "citation_position_pref": 1.0,
         "paraphrase_density": 6 / 6,  # 6 crediting sentences, no quotation
     },
     # APA. (Lee & Park, 2019) end; (Garcia, 2020, p. 14) end; Garcia (2020)
@@ -270,7 +275,7 @@ HAND = {
         "block_quote_rate": 0.0,
         "citation_density_cv": math.sqrt(((2 - 8 / 3) ** 2 + 2 * (3 - 8 / 3) ** 2) / 3) / (8 / 3),
         "ibid_usage_rate": 0.0,
-        "citation_position_pref": 5 / 8,  # five in brackets only, three named
+        "citation_position_pref": 3 / 8,  # three named, five in brackets only
         "paraphrase_density": 7 / 7,
     },
     # Chicago notes 1-6: Eisenstein; Ibid.; Pettegree; Eisenstein (short
@@ -282,16 +287,16 @@ HAND = {
         "block_quote_rate": 0.0,
         "citation_density_cv": math.sqrt(((3 - 2) ** 2 + 0 + (1 - 2) ** 2) / 3) / 2,  # 3, 2, 1
         "ibid_usage_rate": 3 / 6,
-        "citation_position_pref": 5 / 6,  # "Eisenstein called it ...4" names its source
+        "citation_position_pref": 1 / 6,  # "Eisenstein called it ...4" names its source
         "paraphrase_density": 6 / 6,
     },
-    # An indented 4-line quotation of 54 words (with its "(Lincoln 2)"),
+    # An indented 4-line quotation of 52 words (its "(Lincoln 2)" left out),
     # introduced by a colon; then "White argues that ... (White 104)".
     "BLOCK": {
         "signal_verb_entropy": 0.0,
         "signal_verb_assertiveness": 0.5,
         "source_loyalty_index": 0.5,  # 2 named citations: neutral
-        "block_quote_rate": 54 / (53 + 54) * 1000,
+        "block_quote_rate": 52 / (53 + 52) * 1000,
         "citation_density_cv": 0.0,  # 2 citations: neutral
         "ibid_usage_rate": 0.0,
         "citation_position_pref": 0.5,  # 2 citations: neutral
@@ -323,14 +328,14 @@ HAND = {
     # Seminary: three scripture references (end) and five past-tense signal
     # phrases (start): argued, insisted, maintained, wrote, concluded.
     "SEMINARY": {
-        "signal_verb_entropy": math.log2(5),
+        "signal_verb_entropy": 1.0,  # 5 different in 5
         "signal_verb_assertiveness": 0.5,  # five statements of the source's own
         "source_loyalty_index": (3 * 2 + 2 + 2)
         / (8 * 7),  # bible x3, augustine x2, calvin x2, barth
         "block_quote_rate": 0.0,
         "citation_density_cv": 0.0,  # 2 paragraphs: neutral
         "ibid_usage_rate": 0.0,
-        "citation_position_pref": 3 / 8,
+        "citation_position_pref": 5 / 8,
         "paraphrase_density": 7 / 7,
     },
     # MLA, one author returned to: Aristotle x4, Aquinas, Miller. Two sentences
@@ -342,7 +347,7 @@ HAND = {
         "block_quote_rate": 0.0,
         "citation_density_cv": 0.0,  # 2 paragraphs: neutral
         "ibid_usage_rate": 0.0,
-        "citation_position_pref": 4 / 6,
+        "citation_position_pref": 2 / 6,
         "paraphrase_density": 6 / 6,
     },
     # All three citations in the first of three paragraphs.
@@ -353,7 +358,7 @@ HAND = {
         "block_quote_rate": 0.0,
         "citation_density_cv": math.sqrt(2),  # 3, 0, 0
         "ibid_usage_rate": 0.0,
-        "citation_position_pref": 1.0,
+        "citation_position_pref": 0.0,
         "paraphrase_density": 3 / 3,
     },
 }
@@ -424,6 +429,10 @@ def test_reference_on_fixture_papers(name, code):
     None (its abstention) counts as agreeing with a neutral hand value."""
     got = ref.REFERENCES[code]["fn"](FIXTURES[name])
     want = HAND[name][code]
+    if code == "signal_verb_entropy":
+        # The reference still reads entropy in bits, the engine's unit until
+        # 2026-12-24: 5 different verbs in 5 are log2(5) there and 1.0 here.
+        want = {0.0: 0.0, 1.0: math.log2(5)}[want]
     neutral = {"signal_verb_entropy": 0.0, "source_loyalty_index": 0.5, "ibid_usage_rate": 0.0}
     agrees = want == neutral[code] if got is None else got == pytest.approx(want, abs=1e-9)
     if (name, code) in _REFERENCE_FAULTS:
@@ -526,10 +535,11 @@ def test_fs3_ibid_read_from_notes_section():
     assert _tier16(CHICAGO)["ibid_usage_rate"] == pytest.approx(0.5)
 
 
-def test_fs3_bracketed_citations_read_one():
+def test_fs3_bracketed_citations_read_zero():
     """v1 measured characters, so '... (Smith, 2010).' read about 0.8, never 1.
-    BUNCHED has every source in brackets only (LOYAL names two of its own)."""
-    assert _tier16(BUNCHED)["citation_position_pref"] == 1.0
+    BUNCHED has every source in brackets only (LOYAL names two of its own): 0
+    since 2026-12-24, when the habit became the share named in the sentence."""
+    assert _tier16(BUNCHED)["citation_position_pref"] == 0.0
     assert _tier16(BUNCHED, "v1")["citation_position_pref"] < 0.95
 
 

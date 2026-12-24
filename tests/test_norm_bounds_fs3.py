@@ -101,8 +101,11 @@ def test_not_fs3_reads_norm_bounds_exactly(measurement):
 def test_fs3_reads_v3_where_present(measurement):
     with ff.measuring(measurement):
         for code in NORM_BOUNDS:
-            want = norm_v3.NORM_BOUNDS_V3.get(code, NORM_BOUNDS[code])
+            # 2026-12-24: a share by definition without an entry is read on 0 to 1.
+            old = (0.0, 1.0) if code in norm_v3.SHARES_BY_DEFINITION else NORM_BOUNDS[code]
+            want = norm_v3.NORM_BOUNDS_V3.get(code, old)
             assert norm_v3.bounds(code) == want
+            assert norm_v3.bounds_for(code, True) == want
 
 
 def test_normalise_uses_v3_bounds_only_under_fs3():
@@ -329,6 +332,74 @@ def test_committed_table_rests_on_enough_papers():
     for code, entry in doc["bounds"].items():
         assert entry["n"] >= _script().MIN_PAPERS, code
     assert "citation_style_consistency" not in doc["bounds"]
+
+
+# ── Shares by definition ───────────────────────────────────────────────────
+
+
+def test_a_share_without_an_entry_is_read_on_0_to_1(monkeypatch):
+    monkeypatch.setattr(norm_v3, "NORM_BOUNDS_V3", {"ibid_usage_rate": (0.0, 0.5)})
+    with ff.measuring("fs3"):
+        for code in norm_v3.SHARES_BY_DEFINITION - {"ibid_usage_rate"}:
+            assert norm_v3.bounds(code) == norm_v3.bounds_for(code, True) == (0.0, 1.0), code
+            assert pipeline._normalise(0.25, code) == 0.25, code
+        assert norm_v3.bounds("ibid_usage_rate") == (0.0, 0.5)  # a calibrated entry wins
+    with ff.measuring("v1"):
+        for code in norm_v3.SHARES_BY_DEFINITION:
+            assert norm_v3.bounds(code) == NORM_BOUNDS[code], code
+
+
+def test_the_shares_are_the_nine_agreed_ones():
+    assert norm_v3.SHARES_BY_DEFINITION == {
+        "paraphrase_density", "ibid_usage_rate", "source_loyalty_index",
+        "citation_style_consistency", "citation_position_pref", "signal_verb_assertiveness",
+        "signal_verb_entropy", "catastrophe_index", "clausulae_consistency",
+    }  # fmt: skip
+    assert norm_v3.SHARES_BY_DEFINITION <= norm_v3.CALIBRATABLE
+
+
+def test_the_digest_follows_the_shares(monkeypatch):
+    # A stored fs3 vector read on NORM_BOUNDS is stale once 0 to 1 is in force.
+    digest = norm_v3.bounds_digest()
+    monkeypatch.setattr(norm_v3, "SHARES_BY_DEFINITION", frozenset())
+    assert norm_v3.bounds_digest() != digest
+
+
+def _share_rows(cal, monkeypatch, values, unmeasured_after):
+    code = "paraphrase_density"
+    monkeypatch.setattr(cal, "CODES", [code])
+    v1 = [{"raw": {code: 0.02 * i}, "unmeasured": []} for i in range(len(values))]
+    v3 = [
+        {"raw": {code: float(x)}, "unmeasured": [code] if i >= unmeasured_after else []}
+        for i, x in enumerate(values)
+    ]
+    rows = cal.analyse(v1, v3)
+    monkeypatch.setenv("_FS3_SOURCE_DIGEST", "x")
+    assert code in cal.report(rows, len(v3))
+    return rows[0], cal.table_json(rows, len(v3), "2026-12-24")["bounds"]
+
+
+def test_analyse_leaves_a_share_few_papers_measure_on_0_to_1(monkeypatch):
+    # 30 of 200 papers credit a source three times or more: too few.
+    cal = _script()
+    row, table = _share_rows(cal, monkeypatch, [0.1] * 200, 30)
+    assert row["decision"] == "too_few_papers" and row["n"] == 30
+    assert row["old"] == [0.0, 1.0]  # not NORM_BOUNDS, a rate per 100 words
+    assert table == {}
+
+
+def test_analyse_leaves_a_share_that_is_nearly_always_0_on_0_to_1(monkeypatch):
+    cal = _script()
+    row, table = _share_rows(cal, monkeypatch, [0.0] * 190 + [0.5] * 10, 200)
+    assert row["decision"] == "too_few_nonzero"
+    assert row["new"] == [0.0, 1.0] and table == {}
+
+
+def test_analyse_calibrates_a_share_enough_papers_measure(monkeypatch):
+    cal = _script()
+    row, table = _share_rows(cal, monkeypatch, np.linspace(0.0, 0.2, 200), 200)
+    assert row["decision"] == "fs3_bounds"
+    assert table["paraphrase_density"]["hi"] == pytest.approx(0.19 * 1.05, abs=1e-4)
 
 
 # ── The zero-heavy rule ────────────────────────────────────────────────────

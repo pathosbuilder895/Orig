@@ -192,7 +192,11 @@ def test_clausulae_consistency_reads_the_final_stress():
     stressed = "We went home. Then I understand. We met in the afternoon. It is what I decide. " * 2
     assert _t8(stressed)["clausulae_consistency"] == pytest.approx(1.0)
     mixed = "We went home. I like my teacher. It was cold. The answer is simple. " * 2
-    assert _t8(mixed)["clausulae_consistency"] == pytest.approx(0.0)
+    # home and cold end on a beat, teacher and simple do not: 4 of 8. (Until
+    # 2026-12-24 the habit was how alike the endings are, and an even split read 0.)
+    assert _t8(mixed)["clausulae_consistency"] == pytest.approx(0.5)
+    never = "I like my teacher. The answer is simple. " * 4
+    assert _t8(never)["clausulae_consistency"] == pytest.approx(0.0)
 
 
 # ── Stress entropy ───────────────────────────────────────────────────────────

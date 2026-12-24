@@ -42,6 +42,11 @@ paraphrase_density          Paraphrase-attribution phrases per 100 prose words.
                             than direct quote.
 
 All outputs are in [0, 1] (normalisation via NORM_BOUNDS in constants.py).
+
+The list above is the default measurement. Under FEATURE_SET=3 the same eight
+codes read other things, each explained at its function: for example
+signal_verb_entropy is the share of different verbs in five drawn at random,
+and citation_position_pref is 1 when the source is named in the sentence.
 """
 
 from __future__ import annotations
@@ -55,6 +60,7 @@ from dataclasses import dataclass, field
 from . import feature_flags as _ff
 from .preprocess import _BACKMATTER_HEADING, CitationData, _indent_blocks
 from .quotes import quote_spans
+from .rarefaction import expected_different_share
 from .text_rules import is_heading_block, split_sentences
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -285,8 +291,8 @@ class Citation:
 
     @property
     def position(self) -> float:
-        """0.0 named in the sentence, 1.0 only in a bracket or note."""
-        return 0.0 if self.named else 1.0
+        """1.0 named in the sentence, 0.0 only in a bracket or note."""
+        return 1.0 if self.named else 0.0
 
     @property
     def strength(self) -> float:
@@ -305,7 +311,10 @@ class CitationsV3:
     paragraphs_counted: int = 0
     notes: int = 0
     ibid_notes: int = 0
-    block_quote_words: int = 0
+    block_quote_words: int = 0  # the quotations' own citations left out
+    #: Words of those citations inside ``preprocess``'s count of block-quote
+    #: words (indented blocks), which block_quote_rate leaves out as well.
+    block_citation_words: int = 0
     #: {family: brackets, notes and verses}, every marker, also a second one in
     #: a sentence; a signal phrase alone has none (citation_style_consistency).
     formats: Counter = field(default_factory=Counter)
@@ -848,6 +857,18 @@ def _block_quote_spans(body: str) -> list[tuple[int, int]]:
     return spans
 
 
+#: The bracket a block quotation ends on, before or after its full stop.
+_CLOSING_BRACKET = re.compile('\\s\\(([^()]{1,150})\\)[.,;!?"\u201d\u2019\\s]*$')
+
+
+def _own_citation_start(block: str) -> int:
+    """Where the citation that closes a block quotation starts, its length when
+    it has none. "(Lincoln 2)" says where the words are from: the source did
+    not write it, so it is no word of the quotation."""
+    m = _CLOSING_BRACKET.search(block)
+    return m.start() if m and _paren_parts(m.group(0), set()) else len(block)
+
+
 def _line_blocks(text: str) -> list[tuple[int, str]]:
     """Runs of consecutive non-blank lines, as (start offset, text). A linear
     scan: a regex over a long whitespace-only line was quadratic."""
@@ -992,8 +1013,15 @@ def citations_v3(body: str, full_text: str | None = None) -> CitationsV3:
     if in_list:
         masked_body = masked_body[: in_list[0]]
 
+    indented = {m.span() for m in _indent_blocks(body)}
     spans = _block_quote_spans(body)
-    res.block_quote_words = sum(len(body[a:b].replace(">", " ").split()) for a, b in spans)
+    for a, b in spans:
+        block = body[a:b].replace(">", " ")
+        own = _own_citation_start(block)
+        cited = len(block[own:].split())
+        res.block_quote_words += len(block.split()) - cited
+        if (a, b) in indented:
+            res.block_citation_words += cited
 
     # Names cited in brackets, or with a year when the paper cites by year.
     parts = _paren_parts(masked_body, words)
@@ -1245,14 +1273,17 @@ def signal_verb_entropy(cd: CitationData) -> float:
     """
     v3 = _v3(cd)
     if v3 is not None:
-        # FEATURE_SET=3: entropy over the dictionary forms of the verbs that
-        # introduce a source (Hyland 2002 reporting verbs), read only from
-        # V3_MIN_SIGNAL_VERBS on; fewer leaves the neutral 0.0.
+        # FEATURE_SET=3: the expected number of different verbs among
+        # V3_MIN_SIGNAL_VERBS (5) of the verbs that introduce a source, drawn
+        # at random, as a share of 5 (``rarefaction``, the way
+        # sentence_opener_variety reads openings; dictionary forms, Hyland 2002
+        # reporting verbs). 1.0: five different ones; 0.2: always the same.
+        # Entropy, used until 2026-12-24, rose with the number of citations
+        # alone. Fewer verbs leave the neutral 0.0.
         verbs = v3.signal_verbs
         if len(verbs) < V3_MIN_SIGNAL_VERBS:
             return 0.0
-        counts = Counter(verbs).values()
-        return -sum(c / len(verbs) * math.log2(c / len(verbs)) for c in counts) + 0.0
+        return expected_different_share(verbs, V3_MIN_SIGNAL_VERBS)
     counts = cd.signal_verb_counts
     total = sum(counts.values())
     if total == 0:
@@ -1328,8 +1359,9 @@ def block_quote_rate(cd: CitationData) -> float:
         # FEATURE_SET=3: only set-off quotations of a source (indented, or
         # 40+ words introduced by a colon or followed by a citation), not
         # dialogue; per 1000 words of the whole body (the writer's prose plus
-        # the quotations), so it can never pass 1000.
-        total = cd.prose_word_count + cd.block_quote_word_count
+        # the quotations), so it can never pass 1000. A quotation's own
+        # citation is in neither count, as no citation is.
+        total = cd.prose_word_count + cd.block_quote_word_count - v3.block_citation_words
         if total < 1:
             return 0.0
         return min(v3.block_quote_words, total) / total * 1000
@@ -1406,10 +1438,11 @@ def citation_position_pref(cd: CitationData) -> float:
     """
     v3 = _v3(cd)
     if v3 is not None:
-        # FEATURE_SET=3: Swales' (1990) integral / non-integral split: 0 for a
-        # source named in the sentence ("Smith argues ... (45)"), 1 for one
+        # FEATURE_SET=3: Swales' (1990) integral / non-integral split: 1 for a
+        # source named in the sentence ("Smith argues ... (45)"), 0 for one
         # found only in the bracket or note that closes it ("... (Smith 45).");
-        # the mean, so the share of citations tucked into brackets or notes.
+        # the mean, so the share of citations whose source is named in the
+        # sentence (approved 2026-12-24; it was the other way round before).
         # Fewer than V3_MIN_CITATIONS citations leaves the neutral 0.5.
         if len(v3.citations) < V3_MIN_CITATIONS:
             return 0.5

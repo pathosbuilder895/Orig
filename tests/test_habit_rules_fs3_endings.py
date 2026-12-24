@@ -31,8 +31,9 @@ needs_spacy = pytest.mark.skipif(not _HAS_SPACY, reason="needs the English model
 
 
 # ── Shorter sentences toward the end ─────────────────────────────────────────
-# Value = 1 - min(tail mean / head mean, 2) / 2. The tail is the last
-# n - 3 * floor(n / 4) sentences.
+# Value = 1 - min(tail mean / head mean, 2) / 2. The tail is the last n / 4
+# sentences rounded to the nearest whole number, a half up (changed 2026-12-24:
+# it was n - 3 * floor(n / 4), so 13 sentences had an ending of 4 and 15 one of 5).
 
 
 def _of_lengths(lengths: list[int]) -> str:
@@ -51,7 +52,10 @@ def _of_lengths(lengths: list[int]) -> str:
         ([5] * 3 + [10] * 3 + [15] * 3 + [5] * 3, 0.75),  # head mean 10, not the longest part
         ([12] * 12 + [6] * 4, 0.75),  # 16 sentences: the last 4
         ([8] * 9 + [4, 8, 12], 0.5),  # tail mean 8
-        ([10] * 9 + [5] * 4, 0.75),  # 13 sentences: tail is 13 - 9 = 4
+        ([10] * 10 + [5] * 3, 0.75),  # 13 sentences: 3.25, the last 3
+        ([10] * 9 + [5] * 4, 1 - 5 / 9.5 / 2),  # the same 13: head 95 words in 10
+        ([10] * 10 + [5] * 4, 0.75),  # 14 sentences: 3.5, the last 4
+        ([10] * 11 + [5] * 4, 0.75),  # 15 sentences: 3.75, the last 4
         ([20] * 15 + [15] * 5, 0.625),  # 20 sentences: r = 0.75
     ],
 )

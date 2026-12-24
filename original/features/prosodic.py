@@ -4851,22 +4851,36 @@ def _breath_group_regularity_v3(doc: TextDoc) -> float:
 _ARC_MIN_SENTENCES = 12
 
 
+def last_quarter_size(n: int) -> int:
+    """fs3: how many of ``n`` sentences are the last quarter: n / 4 rounded to
+    the nearest whole number, a half up (12 and 13 give 3, 14 to 17 give 4, 18
+    gives 5). Rounding down and handing the last quarter the remainder made 5 of
+    15 sentences the ending, a third of the paper."""
+    return (n + 2) // 4
+
+
+def sentence_words_v3(sentence: str) -> int:
+    """fs3: the words of one sentence, numbers left out."""
+    return sum(1 for t in _tokenize(sentence) if re.search(r"[A-Za-z]", t))
+
+
 def _arc_resolution_score_v3(doc: TextDoc) -> float:
     """fs3: whether sentences get shorter at the end: r = the last quarter's
-    mean words per sentence ÷ the MEAN of the first three quarters (v1 divided
-    by the longest quarter, so one long middle made any ending look short),
-    and the value is 1 − clip(r, 0, 2) / 2: 0.5 when the ending is as long as
-    the rest, above 0.5 when it is shorter (0.75 at half as long), 0 at twice
-    as long. (With the mean, v1's cap at 1.5× put 12% of dev papers on 0.) 0.5 under
+    mean words per sentence (``last_quarter_size``) ÷ the MEAN of all the
+    sentences before it (v1 divided by the longest quarter, so one long middle
+    made any ending look short), and the value is 1 − clip(r, 0, 2) / 2: 0.5
+    when the ending is as long as the rest, above 0.5 when it is shorter (0.75
+    at half as long), 0 at twice as long. (With the mean, v1's cap at 1.5× put
+    12% of dev papers on 0.) 0.5 under
     ``_ARC_MIN_SENTENCES`` (12, the approved floor of 2026-12-18: at 8 the
     ending was two sentences, so one long sentence decided it)."""
     sents = doc.whole_sentences
     if len(sents) < _ARC_MIN_SENTENCES:
         return 0.5
-    lengths = [sum(1 for t in _tokenize(s) if re.search(r"[A-Za-z]", t)) for s in sents]
-    q = len(lengths) // 4
-    head = float(np.mean(lengths[: 3 * q]))
-    tail = float(np.mean(lengths[3 * q :]))
+    lengths = [sentence_words_v3(s) for s in sents]
+    q = last_quarter_size(len(lengths))
+    head = float(np.mean(lengths[:-q]))
+    tail = float(np.mean(lengths[-q:]))
     ratio = tail / max(head, 1.0)
     return float(np.clip(1.0 - float(np.clip(ratio, 0.0, 2.0)) / 2.0, 0.0, 1.0))
 
