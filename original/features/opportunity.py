@@ -274,12 +274,18 @@ _V3_FEATURES.update(
             prosodic._FLATNESS_MIN_PARAGRAPHS,
         ),
         "clausula_type_consistency": OpportunityFeature(
-            lambda d, _c: len(_rhythm_counts(d)), 0.5, 3
+            lambda d, _c: len(prosodic.closing_words_v3(d)), 0.5, prosodic.MIN_ENDINGS
         ),
         "clausula_shape_preference": OpportunityFeature(
-            lambda d, _c: sum(n >= 4 for n in _rhythm_counts(d)), 0.5, 2
+            lambda d, _c: sum(
+                len(prosodic.sentence_stress_v3(s)) >= 4 for s in prosodic.closing_words_v3(d)
+            ),
+            0.5,
+            prosodic.MIN_ENDINGS,
         ),
-        "clausulae_consistency": OpportunityFeature(lambda d, _c: len(_rhythm_counts(d)), 0.5, 2),
+        "clausulae_consistency": OpportunityFeature(
+            lambda d, _c: len(prosodic.closing_words_v3(d)), 0.5, prosodic.MIN_ENDINGS
+        ),
         "breath_group_variance": OpportunityFeature(
             lambda d, _c: sum(
                 bool(s) for s, ok in zip(prosodic.rhythm_sentences(d), d.whole, strict=True) if ok
