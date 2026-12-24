@@ -1920,6 +1920,8 @@ _PAREN_REF = re.compile(
 )
 
 
+#: "[7] Peter Lansing, ...": the note itself, not a sentence of the paper.
+_NOTE_NUMBER_FIRST = re.compile(r"\[\d{1,3}\]")
 #: A quotation announced by where it comes from: "a line from Samuel Beckett:".
 _LINE_FROM = re.compile(
     r"\b(?:line|lines|words|saying|quote|quotation|verse|sentence|passage)\s+(?:from|by|of)\s+"
@@ -1945,10 +1947,11 @@ def _citing_sentences_v3(doc) -> list[int]:
         frames = doc.quoted_frames
         position = bisect.bisect_left(frames, where[0]) if where else len(frames)
         attributed = bool(where and position < len(frames) and frames[position] < where[1])
-        cited = bool(where and any(where[0] <= c < where[1] for c in doc.citation_cuts))
+        cited = bool(where and any(where[0] <= m < where[1] for m in doc.source_marks))
         if (
             (not attributed and not cited and len(_WORD_RE.findall(sent)) < 5)
             or _JOINED_SENTENCES.search(sent)
+            or _NOTE_NUMBER_FIRST.match(sent)
             or _src3.broken_sentence(sent)
         ):
             continue
@@ -1958,7 +1961,7 @@ def _citing_sentences_v3(doc) -> list[int]:
             spans, still_open = _src3.quotation_spans(sent)
             quoted = still_open and len(sent[spans[-1][0] :].split()) >= 3
         if cited:
-            citing.append(i)  # "(Rivera, 2019)" stood here
+            citing.append(i)  # "(Rivera, 2019)" or a note number stood here
             continue
         if quoted and _PAGE_IN_BRACKETS.search(sent):
             citing.append(i)  # a quotation with its page, "(56)" or "(Shelley 78)"

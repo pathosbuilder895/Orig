@@ -361,6 +361,8 @@ class CitationData:
     quotation_count: int | None = None
     # Where a citation in brackets ("(Rivera, 2019)") was taken out of the prose.
     citation_cuts: tuple[int, ...] = ()
+    # A place in each sentence tier16's citation rules read as crediting a source.
+    source_marks: tuple[int, ...] = ()
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -401,16 +403,15 @@ def preprocess(text: str) -> tuple[str, CitationData]:
     # ── 3. Strip citations and block quotes from prose ────────────────────────
     if _ff.text_v3():
         citation_data.quotation_count = len(quotation_spans(body))
+        # tier16's citation rules read the body (before in-text citations are
+        # stripped) and the whole text (notes, list of sources).
+        citation_data.body = body
+        citation_data.full_text = text
     prose = _clean_prose(body, citation_data, cited_names(body, text) if _ff.text_v3() else None)
 
     citation_data.prose_word_count = len(
         (prose.replace(_text_rules.GAP, " ") if _ff.text_v3() else prose).split()
     )
-    if _ff.text_v3():
-        # FEATURE_SET=3: tier16's citation rules read the body (before in-text
-        # citations are stripped) and the whole text (notes, list of sources).
-        citation_data.body = body
-        citation_data.full_text = text
     return prose, citation_data
 
 
@@ -670,6 +671,18 @@ def _shift_cuts(cuts: list[int], edits) -> list[int]:
     return result
 
 
+def _source_sentences(citation_data: CitationData | None) -> list[int]:
+    """FEATURE_SET=3: where in the body each sentence starts that tier16's
+    citation rules read as crediting a source. They see the brackets, notes and
+    list of sources that the prose no longer has."""
+    if citation_data is None or getattr(citation_data, "body", None) is None:
+        return []
+    from .tier16 import _v3  # tier16 imports this module
+
+    found = _v3(citation_data)
+    return list(found.source_starts) if found is not None else []
+
+
 def _clean_prose(
     body: str,
     citation_data: CitationData | None = None,
@@ -691,6 +704,7 @@ def _clean_prose(
         frames: list[int] = []
         cuts: list[int] = []
         cites: list[int] = []
+        marks = _source_sentences(citation_data)
 
         def track(edits) -> None:
             if frames:
@@ -699,6 +713,8 @@ def _clean_prose(
                 cuts[:] = _shift_cuts(cuts, edits)
             if cites:
                 cites[:] = _shift_cuts(cites, edits)
+            if marks:
+                marks[:] = _shift_cuts(marks, edits)
 
         for edits in prose_edits_v3(body, names or frozenset(), frames, cuts, cites):
             track(edits)
@@ -708,7 +724,7 @@ def _clean_prose(
         for pattern, repl in ((r" {2,}", " "), (r"(?<!\s)\s+(?=[.,;:!?])", "")):
             track([(m.start(), m.end(), repl) for m in re.finditer(pattern, prose)])
             prose = re.sub(pattern, repl, prose)
-        if (frames or cuts or cites) and citation_data is not None:
+        if (frames or cuts or cites or marks) and citation_data is not None:
             lead = len(prose) - len(prose.lstrip())
             track(
                 [(m.start(), m.end(), " ") for m in re.finditer(r"\s+", prose) if m.start() >= lead]
@@ -719,6 +735,9 @@ def _clean_prose(
             )
             citation_data.citation_cuts = tuple(
                 min(max(0, p - lead), len(prose.strip())) for p in cites
+            )
+            citation_data.source_marks = tuple(
+                min(max(0, p - lead), len(prose.strip())) for p in marks
             )
         return prose.strip()
 

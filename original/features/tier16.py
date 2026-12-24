@@ -57,6 +57,7 @@ from bisect import bisect_left, bisect_right
 from collections import Counter
 from dataclasses import dataclass, field
 from difflib import get_close_matches
+from functools import lru_cache
 
 from . import citation_roster as _roster
 from . import feature_flags as _ff
@@ -444,6 +445,9 @@ class CitationsV3:
     #: citation of their own: "the site claims", "she argues", a second verb in
     #: a sentence.
     other_verbs: list[tuple[str, bool]] = field(default_factory=list)
+    #: Where in the body each sentence that credits a source starts, those
+    #: inside a set-off quotation left out (source_integration_style reads it).
+    source_starts: tuple[int, ...] = ()
 
     @property
     def signal_verbs(self) -> list[str]:
@@ -2390,6 +2394,7 @@ def citations_v3(body: str, full_text: str | None = None) -> CitationsV3:
     for k, (i, a0, sent, plain) in enumerate(units):
         in_quote = quoted_block[i]
         events: list[Citation] = []
+        told_about = 0  # "Nine Blocks is a memoir by ...": none of its words or views
 
         def add(kind, author, verb=None, named=False, fmt=None, denied=False, _at=(i, k, events)):
             block, number, into = _at
@@ -2481,6 +2486,7 @@ def citations_v3(body: str, full_text: str | None = None) -> CitationsV3:
                         and _TELLS_CONTENT.match(sent, at + len(t))
                     ):
                         add("narrative", key, None, True)
+                        told_about += 1
             verses = len(_VERSE.findall(outside))
             if verses:
                 res.formats[SCRIPTURE] += verses
@@ -2609,6 +2615,9 @@ def citations_v3(body: str, full_text: str | None = None) -> CitationsV3:
         if alone and not in_quote and not (i and quoted_block[i - 1]):
             continue
         res.credited_sentences += 1
+        only_about = len(events) == told_about and not refs
+        if not in_quote and not alone and not only_about:
+            res.source_starts += (a0,)
         overlaps = any(a < a0 + len(sent) and a0 < b for a, b in spans)
         if not (alone or in_quote or overlaps or _long_quotes(sent, src.titles)):
             res.paraphrase_sentences += 1
@@ -2623,6 +2632,13 @@ def citations_v3(body: str, full_text: str | None = None) -> CitationsV3:
     return res
 
 
+@lru_cache(maxsize=16)
+def _citations_read(body: str, full_text: str | None) -> CitationsV3:
+    """``citations_v3``, kept for the papers read last: one reading of a paper
+    asks for it several times. Read only; nothing changes the result."""
+    return citations_v3(body, full_text)
+
+
 def _v3(cd: CitationData) -> CitationsV3 | None:
     """The FEATURE_SET=3 reading of this paper, made once and kept on ``cd``,
     or None when the body text was not attached (then the v1 values stand)."""
@@ -2634,7 +2650,7 @@ def _v3(cd: CitationData) -> CitationsV3 | None:
     body = getattr(cd, "body", None)
     if body is None:
         return None
-    result = citations_v3(body, getattr(cd, "full_text", None))
+    result = _citations_read(body, getattr(cd, "full_text", None))
     cd._citations_v3 = result
     return result
 
