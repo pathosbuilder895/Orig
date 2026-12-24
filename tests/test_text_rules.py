@@ -298,3 +298,21 @@ def test_latinate_marks_match_the_engine_under_fs3():
         marked = [view.clean.text[a:b] for a, b in spans]
     assert "nation" not in marked and "nation’s" not in marked
     assert {"education", "determination", "population"} <= set(marked)
+
+
+@pytest.mark.parametrize(
+    "text, want",
+    [
+        (
+            "The plates move. Åberg claims that they rise.",
+            ["The plates move.", "Åberg claims that they rise."],
+        ),
+        ("She said “Stop.” Élise left.", ["She said “Stop.”", "Élise left."]),
+        ("“Go!” (Really.) Øre is a coin.", ["“Go!”", "(Really.)", "Øre is a coin."]),
+        # An accented initial, and an initial before an accented name, end nothing.
+        ("We read J. Åberg and É. Zola.", ["We read J. Åberg and É. Zola."]),
+        ("It ended at 5 p.m. été is French.", ["It ended at 5 p.m. été is French."]),
+    ],
+)
+def test_a_sentence_can_open_with_an_accented_capital(text, want):
+    assert tr.split_sentences(text) == want

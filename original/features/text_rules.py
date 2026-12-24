@@ -223,12 +223,12 @@ _DOTTED = re.compile(r"\b(?:[A-Za-z]\.){2,}")
 #: "pg. 12", "pgs. 70-77"; a film "rated PG." can end a sentence.
 _PAGE_MARK = re.compile(r"\b(pgs?)\.(?=\s*\d)", re.IGNORECASE)
 #: Not a temperature: "10 °C." can end a sentence.
-_INITIAL = re.compile(r"(?<!\u00b0)(?<!\u00b0 )\b([A-Z])\.")
+_INITIAL = re.compile(r"(?<!\u00b0)(?<!\u00b0 )\b([" + UPPER + r"])\.")
 #: A single capital with a stop is part of a name only when a name goes on after
 #: it: another initial ("J. S. Mill") or a capitalised word that is not one of
 #: the small words a sentence opens with ("John F. Kennedy", but "World War I.
 #: The war ended").
-_NAME_GOES_ON = re.compile(r"\s*(?:[A-Z]\.|([A-Z][\w'\u2019-]+))")
+_NAME_GOES_ON = re.compile(r"\s*(?:[" + UPPER + r"]\.|([" + UPPER + r"][\w'\u2019-]+))")
 _OPENS_A_SENTENCE = frozenset(
     """
     a an the this that these those it its he him his she her hers they them their we us our you
@@ -254,15 +254,16 @@ _LETTER_LABEL = re.compile(
 _DOT = "\x00"
 
 #: A sentence ends at . ! or ?, optionally followed by closing quotes or
-#: brackets, then space, then something that can start a sentence. The marks of
+#: brackets, then space, then something that can start a sentence (an accented
+#: capital too: "The plates move. Åberg claims ..."). The marks of
 #: plain-text italics and bold ("_Above all things._ And John") can stand on
 #: either side of the gap.
 _SPLIT = re.compile(
-    r"(?<=[.!?])\s+(?=[_*]{0,2}[A-Z0-9\"'(\[“‘])"
+    r"(?<=[.!?])\s+(?=[_*]{0,2}[" + UPPER + r"0-9\"'(\[“‘])"
     # A removed quotation opened the next sentence (GAP): '... "Go," said Mom.'
     r"|(?<=[.!?])\s+(?=\ufffc)"
-    r"|(?<=[.!?][\"'”’)\]_*])\s+(?=[_*]{0,2}[A-Z0-9\"'(\[“‘])"
-    r"|(?<=[.!?][\"'”’)\]_*][\"'”’)\]_*])\s+(?=[_*]{0,2}[A-Z0-9\"'(\[“‘])"
+    r"|(?<=[.!?][\"'”’)\]_*])\s+(?=[_*]{0,2}[" + UPPER + r"0-9\"'(\[“‘])"
+    r"|(?<=[.!?][\"'”’)\]_*][\"'”’)\]_*])\s+(?=[_*]{0,2}[" + UPPER + r"0-9\"'(\[“‘])"
 )
 
 
