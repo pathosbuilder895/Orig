@@ -68,3 +68,29 @@ value most:
 - 08: a teacher's remark to the writer is not a source.
 - 09: the Bible is one source, not one per book. "James 2:17 says" is a scripture
   reference that is named in the sentence.
+
+## First look, before any repair (2026-12-24)
+
+`python -m validation.habit_answer_key.cited_blind.run` compares the counters
+with the key. This is its first result, on the counters as they stood at
+20d71312, before anyone changed them because of these papers. **It is the only
+figure here that says anything about new papers**: the mistakes below were then
+used to repair the counters.
+
+89 citations marked, 80 found: 23 missed, 14 added (a citation credited to
+the wrong source is one of each).
+
+| Habit | Right, of 10 papers | Right where the key has a value |
+|---|---|---|
+| signal_verb_entropy | 5 | 2 of 7 |
+| signal_verb_assertiveness | 5 | 2 of 7 |
+| source_loyalty_index | 6 | 4 of 8 |
+| citation_position_pref | 5 | 3 of 8 |
+| paraphrase_density | 7 | 5 of 8 |
+| citation_style_consistency | 8 | 5 of 7 |
+| ibid_usage_rate | 9 | 1 of 2 |
+| citation_density_cv | 3 | 3 of 10 |
+| list_marker_preference | 8 | 2 of 4 |
+
+Right means within 0.011. Block-quotation words were right on all ten papers
+(paper 06 has two blocks, 69 + 64 = 133 words).
