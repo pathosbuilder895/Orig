@@ -182,7 +182,9 @@ _V3_FEATURES: dict[str, OpportunityFeature] = {
     "citation_density_cv": OpportunityFeature(
         _v3_citations("citation_density_cv"), 0.0, floor=tier16.V3_MIN_CITATIONS
     ),
-    "paraphrase_density": OpportunityFeature(_v3_citations("paraphrase_density"), 0.0),
+    "paraphrase_density": OpportunityFeature(
+        _v3_citations("paraphrase_density"), 0.0, floor=tier16.V3_MIN_CITATIONS
+    ),
     "ibid_usage_rate": OpportunityFeature(
         _v3_citations("ibid_usage_rate"), 0.0, floor=tier16.V3_MIN_NOTES
     ),
@@ -203,7 +205,9 @@ _V3_FEATURES: dict[str, OpportunityFeature] = {
         lambda d, _c: tier7.hedge_opportunities(d), 0.0, tier7.V3_MIN_HEDGES
     ),
     # Structure.
-    "list_marker_preference": OpportunityFeature(lambda d, _c: sum(tier6.list_item_counts(d)), 0.0),
+    "list_marker_preference": OpportunityFeature(
+        lambda d, _c: sum(tier6.list_item_counts(d)), 0.0, floor=tier6.MIN_LIST_ITEMS
+    ),
     "sentence_opener_variety": OpportunityFeature(
         lambda d, _c: tier2_mod.opener_opportunities(d), 0.0, tier2_mod.MIN_OPENER_SENTENCES
     ),

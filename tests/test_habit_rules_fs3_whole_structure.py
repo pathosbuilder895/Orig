@@ -194,6 +194,9 @@ def test_v1_list_style_has_no_places():
 
 # ── Citation formats ─────────────────────────────────────────────────────────
 # Hand-written papers; the right values are worked out in the comments.
+# 2026-12-24: formats are the approved families (definition registry
+# 2026-12-18): author-date, author-page, note (Ibid. included), scripture. A
+# signal phrase is not a format, so naming a source is no longer a mix.
 
 CITE_APA = (
     "Many historians agree that the war changed the town (Smith, 2019). "
@@ -205,11 +208,11 @@ CITE_MIXED = (
     "Trade fell sharply in the first year (Smith, 2019, 44). "
     "Jones (2020) shows that recovery was slow. "
     "Calvin argues that grace comes first."
-)  # 2 parenthetical, 1 narrative author-year, 1 signal phrase -> 2/4 = 0.5
+)  # 3 author-date; the signal phrase is no format -> 3/3 = 1.0
 CITE_NOTES = (
     "Augustine taught that grace precedes faith.1 Later writers agreed.2 "
     "Calvin argues that the will is bound. Ibid. The point stands.3"
-)  # 3 footnote marks, 1 signal phrase, 1 ibid -> 3/5 = 0.6
+)  # 3 footnote marks and an ibid., one family -> 4/4 = 1.0
 CITE_SCRIPTURE = (
     "The verse in John 3:16 is famous, and Romans 5:8 says the same. "
     "Paul repeats it in Rom. 8:28 as well."
@@ -230,7 +233,7 @@ def _cite(text: str, with_data: bool = True) -> float:
 @needs_spacy
 @pytest.mark.parametrize(
     "text, value",
-    [(CITE_APA, 1.0), (CITE_MIXED, 0.5), (CITE_NOTES, 0.6), (CITE_SCRIPTURE, 1.0)],
+    [(CITE_APA, 1.0), (CITE_MIXED, 1.0), (CITE_NOTES, 1.0), (CITE_SCRIPTURE, 1.0)],
 )
 def test_citation_share_of_main_format(text, value):
     # Misses fixed: parenthetical citations and footnote marks are taken from

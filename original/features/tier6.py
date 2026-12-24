@@ -917,26 +917,65 @@ def _full_form_spans(doc: TextDoc) -> list[Span]:
 # equivalent):
 # * formatted items: at least two lines of one style that start with a
 #   number ("1." "2)"), a letter ("a." "b)"), a roman numeral ("i." "ii)")
-#   or a bullet ("-" "*" a bullet sign);
+#   or a bullet (a dash of any length, "*", a bullet sign, a tick, or the
+#   "o" that Word's round bullet turns into when it is pasted). Numbers,
+#   letters and numerals must follow one another, so a wrapped line that
+#   happens to begin "12. " is not an item, nor is a footnote;
 # * running-text enumeration: an ordinal that opens a sentence or a clause
 #   (after ";" or ":") and is followed by a comma or a dash ("First, ..."
 #   "Secondly, ..." "Finally, ..." "In the first place, ..."), counted only
-#   when the paper uses at least two different ones. So "the first time",
+#   when the paper uses at least two different ones, one of them a count
+#   ("first", "second", "to begin with"), so a story's "Next, ... Finally,"
+#   is not a list. "Next," "last," and "to begin with," are on Biber et al.'s
+#   list of enumerating adverbials too. So "the first time",
 #   "at first", "the second Monday" and "I finally finished" are not lists.
 # The value is the share of list items written in running text: 1 = always
 # "First, ... Second, ...", 0 = always formatted items. A paper with no list
 # has nothing to measure and keeps the old 0.0 (opportunity mask: count =
 # formatted + inline items, ``list_item_counts``).
 _LIST_STYLES = {
-    "numbered": re.compile(r"^[ \t]*\(?\d{1,2}[.)][ \t]+\S", re.MULTILINE),
-    "lettered": re.compile(r"^[ \t]*\(?[a-hA-H][.)][ \t]+\S", re.MULTILINE),
-    "roman": re.compile(r"^[ \t]*\(?(?:i|ii|iii|iv|v|vi|vii|viii|ix|x)[.)][ \t]+\S",
+    "numbered": re.compile(r"^[ \t]*\(?(\d{1,2})[.)][ \t]+\S", re.MULTILINE),
+    "lettered": re.compile(r"^[ \t]*\(?([a-hA-H])[.)][ \t]+\S", re.MULTILINE),
+    "roman": re.compile(r"^[ \t]*\(?(i|ii|iii|iv|v|vi|vii|viii|ix|x)[.)][ \t]+\S",
                         re.MULTILINE | re.IGNORECASE),
-    "bullet": re.compile("^[ \\t]*[-*\u2022\u25aa\u25e6\u2023][ \\t]+\\S", re.MULTILINE),
+    "bullet": re.compile(
+        "^[ \\t]*(?:[*\u2022\u25aa\u25e6\u2023\u00b7\u25cf\u25cb\u25a0\u25a1\u2043\u2219"
+        "\u27a2\u2713\u2714\uf0b7\uf0a7\u2010-\u2015-]|o(?=[ \\t]))[ \\t]+\\S", re.MULTILINE),
 }  # fmt: skip
+_ROMAN = ("i", "ii", "iii", "iv", "v", "vi", "vii", "viii", "ix", "x")
+#: Fewest list items a preference is read from.
+MIN_LIST_ITEMS = 2
+#: A numbered line that is a footnote: Ibid., a publisher and year in
+#: brackets, or a name and title closing on a page number.
+_NOTE_ITEM = re.compile(
+    r"\bibid\b|\bop\.\s*cit|\([^()\n]*:[^()\n]*\d{4}\)|^[^\n]*[A-Z][^\n]*,\s*\d{1,4}"
+    r"(?:[-\u2013]\d{1,4})?\.?[ \t]*$",
+    re.IGNORECASE,
+)
+
+
+def _in_sequence(style: str, found: list[re.Match]) -> list[re.Match]:
+    """The items whose marker follows on from the one before it, or is
+    followed on by the next ("1." "2.", "a)" "b)"); every bullet."""
+    if style == "bullet":
+        return found
+    at = [
+        _ROMAN.index(m.group(1).lower()) if style == "roman"
+        else int(m.group(1)) if style == "numbered"
+        else ord(m.group(1).lower())
+        for m in found
+    ]  # fmt: skip
+    return [
+        m
+        for k, m in enumerate(found)
+        if (k and at[k] == at[k - 1] + 1) or (k + 1 < len(at) and at[k + 1] == at[k] + 1)
+    ]
+
+
 _ORDINALS = (
     "first", "first of all", "firstly", "second", "secondly", "third", "thirdly", "fourth",
-    "fourthly", "fifth", "fifthly", "finally", "lastly", "in the first place",
+    "fourthly", "fifth", "fifthly", "finally", "lastly", "last", "last of all", "next",
+    "to begin with", "to start with", "in the first place",
     "in the second place", "in the third place", "in the last place",
 )  # fmt: skip
 _ORDINAL_RE = re.compile(
@@ -950,7 +989,8 @@ _ORDINAL_RANK = {
     "second": 2, "secondly": 2, "in the second place": 2,
     "third": 3, "thirdly": 3, "in the third place": 3,
     "fourth": 4, "fourthly": 4, "fifth": 5, "fifthly": 5, "finally": 9, "lastly": 9,
-    "in the last place": 9,
+    "in the last place": 9, "last": 9, "last of all": 9, "next": 8, "to begin with": 1,
+    "to start with": 1,
 }  # fmt: skip
 
 
@@ -961,7 +1001,8 @@ def inline_list_spans(doc: TextDoc) -> list[tuple[int, int]]:
         (m.span(1), _ORDINAL_RANK[" ".join(m.group(1).lower().split())])
         for m in _ORDINAL_RE.finditer(doc.clean)
     ]
-    if len({rank for _, rank in found}) < 2:
+    ranks = {rank for _, rank in found}
+    if len(ranks) < 2 or min(ranks) > 5:
         return []
     return [span for span, _ in found]
 
@@ -980,7 +1021,7 @@ def formatted_item_spans(doc: TextDoc) -> list[tuple[int, int]]:
     the same line ("i", "v" and "x" are not among the letters a-h), so each
     item is counted once."""
     spans: list[tuple[int, int]] = []
-    for rx in _LIST_STYLES.values():
+    for style, rx in _LIST_STYLES.items():
         found = [
             m
             for m in rx.finditer(doc.raw)
@@ -991,6 +1032,14 @@ def formatted_item_spans(doc: TextDoc) -> list[tuple[int, int]]:
                 re.I,
             )
         ]
+        if style == "numbered":
+            ends = [doc.raw.find("\n", m.end()) for m in found]
+            lines = [
+                doc.raw[m.end() - 1 : e if e != -1 else None]
+                for m, e in zip(found, ends, strict=True)
+            ]
+            found = [m for m, ln in zip(found, lines, strict=True) if not _NOTE_ITEM.search(ln)]
+        found = _in_sequence(style, found)
         if len(found) < 2:
             continue
         for m in found:
@@ -1009,99 +1058,34 @@ def list_item_counts(doc: TextDoc) -> tuple[int, int]:
     return len(formatted_item_spans(doc)), len(inline_list_spans(doc))
 
 
-# citation_style_consistency. A citation format is one way of pointing to a
-# source (Chicago Manual of Style 17th ed., notes-bibliography vs
-# author-date; Swales 1990, integral vs non-integral citation):
-# * parenthetical: "(Smith, 2019)", "(Smith 2019, 44)", and scripture in
-#   parentheses "(John 3:16)" (``preprocess`` counts these before it strips
-#   them: ``CitationData.paren_citation_count``);
-# * footnote: a note number after a word, superscript-style "word.12" (also
-#   counted by ``preprocess``: ``footnote_marker_count``) or in brackets
-#   "word.[1]", which stays in the prose;
-# * narrative author-year: "Smith (2019)", "Smith (2019, 44)";
-# * page only: "(p. 45)", or "(45)" right after a quotation;
-# * signal phrase: a person's name as the subject of a reporting verb
-#   ("Calvin argues", "as Barth notes"; the academic reporting verbs of
-#   Hyland 1999, not "says" / "said", which report speech in a story); the
-#   name must be tagged a proper noun, so "This suggests", "It suggests",
-#   "Small states" are not citations;
-# * ibid. / idem / op. cit. / loc. cit.;
-# * a bare scripture reference: "John 3:16", "Rom. 5:8".
-# The value is the share of citations in the most used format: 1 = one
-# format throughout, lower = a mix. Under ``MIN_CITATIONS`` citations there
-# is nothing to measure and the old 0.0 is kept (opportunity mask: count =
-# total citations, floor ``MIN_CITATIONS``). Without ``citation_data`` (the
-# caller did not pass ``preprocess``'s data) the two stripped formats cannot
-# be seen and only the other five are counted.
+# citation_style_consistency. A citation format is one way of marking a source
+# (Chicago Manual of Style 17th ed., notes-bibliography vs author-date; MLA's
+# author-page), read from the one citation finder in ``tier16``:
+# * author-date: "(Smith, 2019)", "Smith (2019)", and "(p. 44)" in a paper
+#   that cites by date;
+# * author-page: "(Smith 45)", or a page alone, "(45)", once Smith is named;
+# * note: "word.12", "word.[1]", "Ibid.";
+# * scripture (and plays by act, scene and line): "John 3:16", "(Rom. 5:8)".
+# A signal phrase ("Calvin argues") is not a format: every style uses one, so
+# counting it made each paper that also names its sources read as a mix. The
+# value is the share of markers in the most used format: 1 = one format
+# throughout, lower = a mix. Under ``MIN_CITATIONS`` markers there is nothing
+# to measure and the old 0.0 is kept (opportunity mask: count = markers, floor
+# ``MIN_CITATIONS``). Without ``citation_data`` (the caller did not pass
+# ``preprocess``'s data) only what is left in the prose can be seen.
 MIN_CITATIONS = 3
-_NARRATIVE_YEAR = re.compile(
-    r"\b[A-Z][A-Za-z'\u2019\-]+(?:\s+(?:and|&)\s+[A-Z][A-Za-z'\u2019\-]+|\s+et\s+al\.)?"
-    r"\s+\((?:1[5-9]|20)\d\d[a-z]?(?:[,:]\s*(?:pp?\.\s*)?\d+(?:[-\u2013]\d+)?)?\)"
-)
-_PAGE_ONLY = re.compile(
-    r"\(pp?\.\s*\d{1,4}(?:[-\u2013]\d{1,4})?\)|(?<=[\"\u201d])\s*\(\d{1,4}(?:[-\u2013]\d{1,4})?\)"
-)
-_BRACKET_NOTE = re.compile(r"(?<=[A-Za-z.,;:!?\"\u201d\u2019])\[\d{1,3}\]")
-_IBID = re.compile(r"\b(?:ibid|idem)\b\.?|\b(?:op|loc)\.\s*cit\.", re.IGNORECASE)
-_REPORTING = (
-    "argues|argued|writes|wrote|notes|noted|observes|observed|claims|claimed|contends|"
-    "contended|suggests|suggested|maintains|maintained|insists|insisted|states|stated|"
-    "remarks|remarked|asserts|asserted|explains|explained|concludes"
-)
-_SIGNAL = re.compile(
-    r"\b([A-Z][a-z\u00e0-\u00ff]+(?:'s)?)\s+(?:(?:also|rightly|famously|similarly)\s+)?(?:"
-    + _REPORTING
-    + r")\b"
-)
-#: Capitalised words that open a sentence before a reporting verb without
-#: naming a source.
-_NOT_A_NAME = frozenset(
-    "this it he she they that these those which one the a an small some many most "
-    "all who what there here such each every another other others someone everyone "
-    "nobody scripture history experience reason tradition".split()
-)
-
-
-def _signal_spans(doc: TextDoc) -> list[tuple[int, int]]:
-    toks = None
-    sp = doc.spacy_doc
-    if sp is not None:
-        toks = {t.idx: t for t in sp}
-    out = []
-    for m in _SIGNAL.finditer(doc.clean):
-        name = m.group(1)
-        if name.lower().removesuffix("'s") in _NOT_A_NAME:
-            continue
-        if toks is not None:
-            tok = toks.get(m.start(1))
-            if tok is None or tok.pos_ != "PROPN":
-                continue
-        out.append(m.span())
-    return out
 
 
 def citation_format_counts(doc: TextDoc, citation_data=None) -> dict[str, int]:
-    """{format: citations in that format} (see the note above)."""
-    from .tier3 import _SCRIPTURE_REF
+    """{format: markers in that format} (see the note above)."""
+    from . import tier16
 
-    text = doc.clean
-    counts = {
-        "narrative_year": len(_NARRATIVE_YEAR.findall(text)),
-        "page_only": len(_PAGE_ONLY.findall(text)),
-        "footnote": len(_BRACKET_NOTE.findall(text)),
-        "signal_phrase": len(_signal_spans(doc)),
-        "ibid": len(_IBID.findall(text)),
-        "scripture": len(_SCRIPTURE_REF.findall(text)),
-        "parenthetical": 0,
-    }
-    if citation_data is not None:
-        counts["parenthetical"] = int(citation_data.paren_citation_count)
-        counts["footnote"] += int(citation_data.footnote_marker_count)
-    return counts
+    found = tier16._v3(citation_data) if citation_data is not None else None
+    return dict((found or tier16.citations_v3(doc.raw)).formats)
 
 
 def citation_style_share(counts: dict[str, int]) -> float:
-    """Share of citations in the most used format; 0.0 under MIN_CITATIONS."""
+    """Share of markers in the most used format; 0.0 under MIN_CITATIONS."""
     total = sum(counts.values())
     if total < MIN_CITATIONS:
         return 0.0
