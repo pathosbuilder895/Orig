@@ -1,0 +1,394 @@
+"""Read a paper against the student's own past papers and the class (``CLASS_READING``).
+
+Report-only and staff-only. Never changes ``deviation_score``, the recommended
+action or any stored vector.
+
+Plain version, for a teacher: today's score asks how far a paper sits from the
+student's past papers. This reading asks a better question: does it sit closer
+to this student's past papers than classmates' papers do? First it takes out
+what the whole class shares (on this assignment, when enough classmates wrote
+it), because that says nothing about who wrote the paper. Then it plays down
+the ways classmates' writing changes from one of their own papers to the next,
+because those changes are normal. What is left is compared.
+
+Technical version. Three views of each paper, all already kept per approved
+paper by ``original/rule_d/``: character n-grams, topic-masked n-grams, and the
+habit vector (z-scores against ``pattern_distance_v1.json`` times the tier and
+steadiness weights). In each view:
+
+1. Class mean removed: past papers by the classmates' mean, the new paper by the
+   mean of classmates' papers on the same assignment when at least
+   ``MIN_SAME_ASSIGNMENT`` classmates have one, else the same class mean.
+2. Within-writer damping: with R the classmates' papers (each scaled to length 1)
+   minus their own writer's mean, similarities use (I + R'R / (DAMPING s2))^-1,
+   s2 the mean squared row of R (a regularised within-class whitening, WCCN). Learned from the class
+   itself; nothing about writers is shipped with the code.
+3. Cosine of the new paper with the student's mean past paper, then z-scored both
+   ways: against the same paper read with each classmate's past papers, and
+   against classmates' papers read with this student's (S-norm).
+
+The reading is the plain sum of the three views. Everything runs on the papers'
+inner products, and profiles are held packed, so a full class stays small in memory.
+
+Classmates are counted, never named. Below the floors it says it cannot tell.
+Evidence and limits: ``validation/class_reading/README.md``. Not validated on
+student writing.
+"""
+
+from __future__ import annotations
+
+import os
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
+from functools import lru_cache
+from typing import Any
+
+import numpy as np
+
+FLAG = "CLASS_READING"
+MODES = ("off", "shadow", "on")
+EVIDENCE_KEY = "class_reading"
+VIEWS = ("char", "masked", "habits")
+VIEW_NAMES = {
+    "char": "Words and spelling",
+    "masked": "Sentence shape, with topic words hidden",
+    "habits": "Writing habits",
+}
+
+MIN_PAST_PAPERS = 3
+MIN_CLASSMATES = 8
+MIN_CLASSMATE_PAPERS = 2
+MAX_CLASSMATES = 24
+MAX_PAPERS = 8  # newest per writer, to bound the work
+MIN_SAME_ASSIGNMENT = 5
+MIN_NEW_WORDS = 300
+DAMPING = 1.0
+SPREAD_FLOOR = 0.03
+STEP_CAP = 4.0
+BLOCK = 4096  # columns held in full at once
+# The two lines, by how many classmates were compared: below the first the paper
+# reads less like the student, at or above the second it reads like them, and in
+# between it can't tell. Set on build writers so that each clear answer was wrong
+# for at most 5 papers in 100 (validation/class_reading/), never on check writers.
+LINES = ((8, 2.98, 5.10), (12, 2.40, 4.46), (24, 1.90, 3.68))
+
+SUMMARIES = {
+    "like": "Set against the class, this paper reads like this student’s past papers.",
+    "cant_tell": "Set against the class, this paper sits in between, so Original can’t tell.",
+    "less_like": "Set against the class, this paper reads less like this student’s past papers "
+    "than their own work usually does.",
+}
+
+TESTING_NOTE = (
+    "Testing phase: not validated on student writing. Classmates are counted, never named. "
+    "A reading is a reason to talk, not proof of who wrote a paper."
+)
+
+
+def mode() -> str:
+    """``CLASS_READING``: off unless set to exactly ``shadow`` or ``on``."""
+    raw = os.environ.get(FLAG, "off").strip().lower()
+    return raw if raw in MODES else "off"
+
+
+# ── the pure core ────────────────────────────────────────────────────────────
+
+
+@lru_cache(maxsize=1)
+def _habit_scale() -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """(mean, spread, weight) per habit; weight 0 leaves a habit out."""
+    from .constants import ALL_FEATURE_CODES, FEATURE_TIER, TIER_WEIGHTS
+    from .features.baseline_scope import NOT_COMPUTED_FOR_BASELINES_MASK
+    from .quantum.pattern_distance import load_reference
+    from .steady_habits import steadiness_factor
+
+    ref = load_reference()
+    steady = steadiness_factor()
+    if ref is None or steady is None:
+        raise RuntimeError("class reading: the habit reference is missing")
+    mean = np.asarray(ref["mean"], dtype=float)
+    sd = np.asarray(ref["sd"], dtype=float)
+    tier = np.array([float(TIER_WEIGHTS.get(FEATURE_TIER[c], 1.0)) for c in ALL_FEATURE_CODES])
+    # The reference floors a spread at 0.005: such a habit never moved there.
+    keep = (sd > 0.005 + 1e-9) & ~np.asarray(NOT_COMPUTED_FOR_BASELINES_MASK, dtype=bool)
+    return mean, sd, tier * np.asarray(steady, dtype=float) * keep
+
+
+def habit_row(vector: Any) -> np.ndarray:
+    mean, sd, weight = _habit_scale()
+    z = np.clip((np.asarray(vector, dtype=float) - mean) / sd, -STEP_CAP, STEP_CAP)
+    return z * weight
+
+
+Packed = tuple[np.ndarray, np.ndarray]
+
+
+def pack(profile: dict) -> Packed:
+    """A sparse {index: weight} profile as two short arrays, indices in order. A
+    class's profiles as plain dicts took over 400 MB, too much for the pilot server."""
+    cols = np.fromiter((int(k) for k in profile), dtype=np.int32, count=len(profile))
+    vals = np.fromiter(profile.values(), dtype=np.float32, count=len(profile))
+    order = np.argsort(cols, kind="stable")
+    return cols[order], vals[order]
+
+
+def _sparse_gram(profiles: Sequence[Packed]) -> np.ndarray:
+    """Inner products of packed profiles, a block of columns at a time."""
+    n = len(profiles)
+    gram = np.zeros((n, n))
+    width = max((int(c[-1]) + 1 for c, _ in profiles if len(c)), default=0)
+    for lo in range(0, width, BLOCK):
+        block = np.zeros((n, BLOCK), dtype=np.float32)
+        for row, (cols, vals) in zip(block, profiles, strict=True):
+            a, b = np.searchsorted(cols, (lo, lo + BLOCK))
+            row[cols[a:b] - lo] = vals[a:b]
+        gram += block @ block.T
+    return gram
+
+
+def _rows_from_gram(gram: np.ndarray) -> np.ndarray:
+    """One short row per paper with exactly these inner products."""
+    e, v = np.linalg.eigh((gram + gram.T) / 2)
+    keep = e > max(float(e[-1]), 1e-12) * 1e-10
+    return v[:, keep] * np.sqrt(e[keep])
+
+
+def _unit(a: np.ndarray) -> np.ndarray:
+    return a / np.maximum(np.linalg.norm(a, axis=-1, keepdims=True), 1e-9)
+
+
+def read_view(
+    rows: np.ndarray, past: list[int], mates: list[list[int]], same: list[int]
+) -> tuple[float, int]:
+    """One view: (its value, how many classmates' past papers read closer to the new
+    paper than the student's own). ``rows[0]`` is the new paper; the lists index the rest.
+    ``same``: classmates' papers on this assignment, empty when too few have one."""
+    everyone = [i for m in mates for i in m]
+    centre = rows[everyone].mean(0)
+    on_task = same or everyone
+    task_centre = rows[on_task].mean(0)
+    own = [_unit(rows[m] - centre) for m in mates]
+    r = np.vstack([m - m.mean(0) for m in own])
+    scale = max(float((r * r).sum()) / len(r), 1e-12)
+    # (I + R'R/c)^-1, through a solve as wide as the rows are long.
+    damp = np.linalg.inv(np.eye(rows.shape[1]) + r.T @ r / (DAMPING * scale))
+    chol = np.linalg.cholesky((damp + damp.T) / 2)
+
+    def like(a: np.ndarray, b: np.ndarray) -> np.ndarray:
+        return _unit(a @ chol) @ _unit(b @ chol)
+
+    new = rows[0] - task_centre
+    student = _unit(rows[past] - centre).mean(0)
+    likeness = float(like(student[None], new)[0])
+    by_mate = like(np.vstack([m.mean(0) for m in own]), new)
+    other_papers = like(rows[on_task] - task_centre, student)
+    a = (likeness - by_mate.mean()) / (by_mate.std() + SPREAD_FLOOR)
+    b = (likeness - other_papers.mean()) / (other_papers.std() + SPREAD_FLOOR)
+    return float((a + b) / 2), int((by_mate > likeness).sum())
+
+
+@dataclass(frozen=True)
+class Paper:
+    char: Packed
+    masked: Packed
+    vector: Any
+    same_assignment: bool = False
+
+
+@dataclass(frozen=True)
+class Reading:
+    values: dict[str, float]  # per view, higher = more like the student
+    closer: dict[str, int]  # per view, classmates whose past papers read closer
+    classmates: int
+    same_assignment: int  # classmates whose paper on this assignment was used, else 0
+
+    @property
+    def total(self) -> float:
+        return float(sum(self.values.values()))
+
+
+def read(new: Paper, past: Sequence[Paper], mates: Sequence[Sequence[Paper]]) -> Reading:
+    papers = [new, *past, *(p for m in mates for p in m)]
+    past_ix = list(range(1, 1 + len(past)))
+    ix, at = [], 1 + len(past)
+    for m in mates:
+        ix.append(list(range(at, at + len(m))))
+        at += len(m)
+    on_task = sum(any(p.same_assignment for p in m) for m in mates)
+    if on_task < MIN_SAME_ASSIGNMENT:
+        on_task = 0
+    same = [i for m in ix for i in m if on_task and papers[i].same_assignment]
+    values, closer = {}, {}
+    for view in VIEWS:
+        if view == "habits":
+            rows = np.vstack([habit_row(p.vector) for p in papers])
+        else:
+            rows = _rows_from_gram(_sparse_gram([getattr(p, view) for p in papers]))
+        values[view], closer[view] = read_view(rows, past_ix, ix, same)
+    return Reading(values, closer, len(mates), on_task)
+
+
+def lines_for(classmates: int) -> tuple[float, float]:
+    """The two lines for this many classmates, straight lines in 1/n between the measured ones."""
+    n, low, high = (np.array(c, dtype=float) for c in zip(*LINES, strict=True))
+    at = 1.0 / max(classmates, 1)
+    x = (1.0 / n)[::-1]
+    return float(np.interp(at, x, low[::-1])), float(np.interp(at, x, high[::-1]))
+
+
+def verdict(total: float, classmates: int) -> str:
+    low, high = lines_for(classmates)
+    return "like" if total >= high else "less_like" if total < low else "cant_tell"
+
+
+# ── the live-stack glue ──────────────────────────────────────────────────────
+
+
+def inconclusive(reason: str, classmates: int = 0) -> dict[str, Any]:
+    return {
+        "status": "inconclusive",
+        "reason": reason,
+        "classmates": classmates,
+        "min_classmates": MIN_CLASSMATES,
+        "note": TESTING_NOTE,
+    }
+
+
+class _Puts:
+    """The repository, remembering whose profiles were written during this reading."""
+
+    def __init__(self, repo: Any) -> None:
+        self._repo = repo
+        self.wrote: set[str] = set()
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._repo, name)
+
+    def put_rule_d_profile(self, student_id: str, sha: str, profile: dict) -> None:
+        self.wrote.add(student_id)
+        self._repo.put_rule_d_profile(student_id, sha, profile)
+
+    def drop_erased(self) -> None:
+        """Leave no row behind for a student erased while this ran."""
+        for sid in self.wrote:
+            if self._repo.get(sid) is None:
+                self._repo.delete_rule_d_profiles(sid)
+
+
+def _approved_papers(state, sources, profiles_of, key: str, skip: str) -> list[Paper]:
+    """The newest approved papers of one writer. ``skip``: the paper being analysed,
+    when it is already among the student's own (never applied to a classmate, whose
+    identical paper is exactly what a teacher needs to see)."""
+    from .classmates import _approved_flags, _sha, assignment_key
+
+    samples = list(getattr(state, "samples", []) or [])
+    want: dict[str, bool] = {}
+    for s, ok in zip(samples, _approved_flags(samples, sources), strict=True):
+        sha = _sha(getattr(s, "text", None))
+        if ok and sha and sha != skip and s.text.strip():
+            want.pop(sha, None)
+            want[sha] = bool(key) and assignment_key(getattr(s, "assignment", "")) == key
+    if not want:
+        return []
+    keep = dict(list(want.items())[-MAX_PAPERS:])
+    return [
+        Paper(pack(p["char"]), pack(p["masked"]), p["vector"], keep[p["sha"]])
+        for p in profiles_of(state)
+        if p["sha"] in keep
+    ]
+
+
+def observe_for(
+    *,
+    repo: Any,
+    state: Any,
+    sources: Sequence[str] | None,
+    text: str,
+    vector: Any,
+    assignment: str,
+    measurement: str,
+    peer_states: Sequence[Any],
+    sources_of: Callable[[str, Sequence[Any]], Sequence[str] | None],
+    feature_fn: Callable[[str], np.ndarray],
+) -> tuple[dict[str, Any], float | None]:
+    """(the block for the staff evidence, the total for the log line).
+
+    ``peer_states`` is the same workspace's students; the tenant is checked again
+    here and the student is left out, as rule D and classmates.py do."""
+    from .classmates import _approved_flags, _sha, assignment_key
+    from .principal import tenant_of
+    from .rule_d import textprofile
+    from .rule_d.core import word_count
+    from .rule_d.service import sync_profiles
+
+    if measurement != "v1":
+        return inconclusive("This reading works with the standard way of counting only."), None
+    if word_count(text) < MIN_NEW_WORDS:
+        return inconclusive(f"The paper needs at least {MIN_NEW_WORDS} words."), None
+    key, skip = assignment_key(assignment), _sha(text)
+    tenant = tenant_of(state.student_id)
+
+    def usable(samples, src, leave: str = "") -> int:
+        ok = _approved_flags(samples, src)
+        shas = {_sha(s.text) for s, o in zip(samples, ok, strict=True) if o and s.text}
+        return len(shas - {leave})
+
+    have = usable(state.samples, sources, skip)
+    if have < MIN_PAST_PAPERS:
+        return inconclusive(
+            f"This student needs at least {MIN_PAST_PAPERS} approved past papers "
+            f"(they have {have})."
+        ), None
+
+    # Cheapest checks first: the approval lookup runs only until the class is full.
+    def order(peer):
+        held = [x for x in peer.samples if (x.auth_weight or 0) > 0]
+        on_task = bool(key) and any(assignment_key(x.assignment) == key for x in held)
+        return not on_task, -min(len(held), MAX_PAPERS), _sha(peer.student_id)
+
+    found = []
+    for peer in sorted(
+        (
+            p
+            for p in peer_states
+            if p.student_id != state.student_id
+            and tenant_of(p.student_id) == tenant
+            and len(p.samples) >= MIN_CLASSMATE_PAPERS
+        ),
+        key=order,
+    ):
+        src = sources_of(peer.student_id, peer.samples)
+        if usable(peer.samples, src) >= MIN_CLASSMATE_PAPERS:
+            found.append((peer, src))
+        if len(found) == MAX_CLASSMATES:
+            break
+    if len(found) < MIN_CLASSMATES:
+        return inconclusive(
+            f"Not enough classmates yet. This needs at least {MIN_CLASSMATES} classmates with "
+            f"{MIN_CLASSMATE_PAPERS} approved papers each (found {len(found)}).",
+            len(found),
+        ), None
+
+    rows = _Puts(repo)
+
+    def profiles_of(who):
+        return sync_profiles(rows, who, feature_fn)
+
+    past = _approved_papers(state, sources, profiles_of, key, skip)
+    mates = [_approved_papers(peer, src, profiles_of, key, "") for peer, src in found]
+    rows.drop_erased()
+    vecs = textprofile.vectorizers()
+    new = Paper(pack(vecs["char"].profile(text)), pack(vecs["masked"].profile(text)), vector)
+    r = read(new, past, mates)
+    reading = verdict(r.total, r.classmates)
+    return {
+        "status": "ready",
+        "reading": reading,
+        "summary": SUMMARIES[reading],
+        "classmates": r.classmates,
+        "min_classmates": MIN_CLASSMATES,
+        "past_papers": len(past),
+        "same_assignment_used": r.same_assignment,
+        "views": [{"key": v, "name": VIEW_NAMES[v], "closer": r.closer[v]} for v in VIEWS],
+        "note": TESTING_NOTE,
+    }, r.total

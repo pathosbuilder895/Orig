@@ -4376,9 +4376,10 @@ def test_evidence_page_is_keyboard_and_motion_friendly():
     heads = re.findall(r'<h2 class="sec-t" id="(h-[a-z]+)"', page)
     # h-ruled: rule D, hidden unless sent. h-about: "About the papers", hidden
     # unless the server sent a paper profile. h-classmates: the same-assignment
-    # classmates section, hidden unless sent (CLASSMATE_COMPARISON).
+    # classmates section, hidden unless sent (CLASSMATE_COMPARISON). h-classreading:
+    # the paper set against the class, hidden unless sent (CLASS_READING).
     assert heads == [
-        "h-summary", "h-ruled", "h-diff", "h-steady", "h-all", "h-past", "h-classmates", "h-about"
+        "h-summary", "h-ruled", "h-classreading", "h-diff", "h-steady", "h-all", "h-past", "h-classmates", "h-about"
     ]
 
 
@@ -4578,3 +4579,12 @@ def test_paper_profile_words_are_plain():
     for bad in ("ai detection", "cheat", "authorship verification", "fingerprint", "score", "verdict"):
         assert bad not in code, bad
     assert "best guess" not in code or "citation style" in code
+
+
+def test_evidence_page_loads_the_class_reading_script_and_keeps_it_hidden_until_sent():
+    page = _evidence_page()
+    assert re.search(r'<script src="js/class-reading\.js\?v=[^"]+"></script>', page)
+    assert '<section id="s-classreading" aria-labelledby="h-classreading" hidden>' in page
+    assert "if(!CR||!CR.has(ev)) return;" in page
+    js = (SUITE / "js" / "class-reading.js").read_text(encoding="utf-8")
+    assert "%" not in js.split("*/", 1)[1]

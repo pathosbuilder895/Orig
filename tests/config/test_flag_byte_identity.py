@@ -288,6 +288,9 @@ FLAG_OFF_VALUES: dict[str, str] = {
     # Same-assignment classmates (original/classmates.py): staff evidence only; never
     # moves a score; off by default.
     "CLASSMATE_COMPARISON": "off",
+    # The paper set against the class (original/class_reading.py): staff evidence only;
+    # never moves a score; off by default.
+    "CLASS_READING": "off",
     # Measurement versions (features/feature_flags.py): off = the old measurement.
     "FEATURE_SET": "1",
     "MATTER_SPLITTER_ENABLED": "0",
@@ -1632,6 +1635,20 @@ def test_api_paper_profile_only_adds_its_own_staff_field(api_call):
     assert all(path.startswith("evidence.paper_profile") for path in changed), sorted(changed)
     # Without evidence there is nowhere to attach it: the response is the default.
     assert changed_paths(api_call({}), api_call({"PAPER_PROFILE_ENABLED": "1"})) == set()
+
+
+def test_api_class_reading_only_adds_its_own_staff_field(api_call):
+    """CLASS_READING=on is report-only: with evidence on, it adds
+    ``evidence.class_reading`` (here "can't tell yet": there is no class) and
+    moves nothing else; ``shadow`` moves nothing at all."""
+    evidence_on = {"EVIDENCE_PASSAGES_ENABLED": "1"}
+    reference = api_call(evidence_on)
+    assert "class_reading" not in (reference.get("evidence") or {})
+    changed = changed_paths(reference, api_call({**evidence_on, "CLASS_READING": "on"}))
+    assert changed, "CLASS_READING=on attached nothing"
+    assert all(p.startswith("evidence.class_reading") for p in changed), sorted(changed)
+    assert changed_paths(reference, api_call({**evidence_on, "CLASS_READING": "shadow"})) == set()
+    assert changed_paths(api_call({}), api_call({"CLASS_READING": "on"})) == set()
 
 
 def test_api_classmates_only_adds_its_own_staff_field(api_call):

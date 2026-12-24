@@ -3,7 +3,8 @@
 Profiles are derived from each teacher-approved past paper (a baseline sample with text) and
 stored in ``rule_d_profiles``, keyed by the SHA-256 of the paper's text. ``sync_profiles``
 keeps one student's rows in step with their current approved papers: it removes rows for
-papers no longer approved and adds missing ones. It runs only when rule D is not ``off``,
+papers no longer approved and adds missing ones. It runs only when rule D or the class reading
+(``CLASS_READING``, ``original/class_reading.py``) is not ``off``,
 except ``prune_profiles``, which the approval-withdrawal path always calls so a withdrawn
 paper's statistics never outlive the approval.
 """

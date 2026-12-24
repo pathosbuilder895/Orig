@@ -244,7 +244,7 @@
         <div class="notice"><b>This is a starting point, not a verdict.</b> Original measures how this paper compares with the student&rsquo;s own past papers. A difference is a reason to read both closely and talk with the student; on its own it is never evidence of anything.</div>
         <div data-testing-notice="on-paper"></div>
         <nav class="toc" aria-label="On this page">
-          <a href="#s-summary">At a glance</a><a href="#s-ruled" id="toc-ruled" hidden>Reads like this student?</a><a href="#s-diff">Biggest differences</a><a href="#s-steady">Where it held steady</a><a href="#s-all">Every measurement</a><a href="#s-past">Past papers</a>
+          <a href="#s-summary">At a glance</a><a href="#s-ruled" id="toc-ruled" hidden>Reads like this student?</a><a href="#s-classreading" id="toc-classreading" hidden>Set against the class</a><a href="#s-diff">Biggest differences</a><a href="#s-steady">Where it held steady</a><a href="#s-all">Every measurement</a><a href="#s-past">Past papers</a>
         </nav>
 
         <section id="s-summary" aria-labelledby="h-summary">
@@ -255,6 +255,11 @@
         <section id="s-ruled" aria-labelledby="h-ruled" hidden>
           <h2 class="sec-t" id="h-ruled">Does it read like this student? <span>rule D, a class-relative consistency observation</span></h2>
           <div id="p-ruled"></div>
+        </section>
+
+        <section id="s-classreading" aria-labelledby="h-classreading" hidden>
+          <h2 class="sec-t" id="h-classreading">Set against the class <span>whose past papers is this paper closest to?</span></h2>
+          <div id="p-classreading"></div>
         </section>
 
         <section id="s-diff" aria-labelledby="h-diff">
@@ -295,6 +300,7 @@
 <script src="js/habit-steadiness.js?v=2026-12-23.1"></script>
 <script src="js/paper-profile.js?v=2026-12-23.1"></script>
 <script src="js/classmates.js?v=2026-12-23.1"></script>
+<script src="js/class-reading.js?v=2026-12-23.1"></script>
 <script>
 (function(){
   'use strict';
@@ -561,6 +567,14 @@
     const toc=document.querySelector('nav.toc');
     if(toc&&!toc.querySelector('a[href="#s-about"]')) toc.insertAdjacentHTML('beforeend','<a href="#s-about">About the papers</a>');
   }
+  // Set against the class (teacher only, CLASS_READING): js/class-reading.js. Only when it was sent.
+  function renderClassReading(ev){
+    const CR=window.ClassReading;
+    if(!CR||!CR.has(ev)) return;
+    $('p-classreading').innerHTML=CR.html(ev,{esc:esc});
+    $('s-classreading').hidden=false;
+    $('toc-classreading').hidden=false;
+  }
   // Compared with classmates on the same assignment (teacher only, CLASSMATE_COMPARISON):
   // js/classmates.js, with its own contents link. Only when it was sent.
   function renderClassmates(ev,byCode){
@@ -631,6 +645,7 @@
     renderAll(ev);
     renderPast(ev,d);
     renderClassmates(ev,byCode);
+    renderClassReading(ev);
     renderAbout(ev);
     $('status').hidden=true;
     $('paper').hidden=false;
