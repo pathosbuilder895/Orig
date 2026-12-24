@@ -2627,11 +2627,12 @@ def citations_v3(body: str, full_text: str | None = None) -> CitationsV3:
         if alone and not in_quote and not (i and quoted_block[i - 1]):
             continue
         res.credited_sentences += 1
-        only_about = len(events) == told_about and not refs
+        # "The evidence suggests", "critics believe" name no one.
+        named_source = bool(refs) or sum(e.author is not None for e in events) > told_about
         # The first word that is the student's own: a sentence that is only a
         # quotation and its page may leave the measured prose altogether.
         own = _WORDS.search(_QUOTE_RUN.sub(_blank, _PAREN.sub(_blank, sent)))
-        if own and not in_quote and not only_about:
+        if own and named_source and not in_quote:
             res.source_starts += (a0 + own.start(),)
         overlaps = any(a < a0 + len(sent) and a0 < b for a, b in spans)
         if not (alone or in_quote or overlaps or _long_quotes(sent, src.titles)):

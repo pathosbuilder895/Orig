@@ -1940,9 +1940,11 @@ def _citing_sentences_v3(doc) -> list[int]:
     text = doc.clean
     toks = _tokens_by_offset(doc)
     appeals = [(a, b) for a, b, named in _authority_places(doc) if named]
+    story = _src3.reads_as_a_story(doc)
+    talk = _src3.dialogue_speakers(text)[0] >= _src3._MIN_DIALOGUE_TAGS
     essay = bool(
-        (doc.source_marks or appeals)
-        and not _src3.reads_as_a_story(doc)
+        not story
+        and (doc.source_marks or (appeals and not talk))
         and not _told_in_first_person(doc)
     )
     citing = []
@@ -1993,7 +1995,7 @@ def _citing_sentences_v3(doc) -> list[int]:
         if (
             quoted
             and _has_quote_frame(text, a, b, toks)
-            or _NAMED_PLACE_SAYS.search(sent)
+            or (not story and _NAMED_PLACE_SAYS.search(sent))
             or (quoted and essay and _said_by_name(text, a, b, toks))
         ):
             citing.append(i)
@@ -2002,11 +2004,30 @@ def _citing_sentences_v3(doc) -> list[int]:
 
 #: "a website called Wild Explorers and it said", "In the article \"Wake Up
 #: Call\" by Dana Reese it says": a work named and what it says.
+_PLACE = (
+    r"(?:website|site|webpage|page|blog|article|book|textbook|encyclopedia|documentary|"
+    r"magazine|newspaper|report|pamphlet|video)"
+)
+_PLACE_SAYS = (
+    r"(?:also\s+)?(?:says?|said|states?|stated|explains?|explained|tells?|told|reports|reported)\b"
+)
 _NAMED_PLACE_SAYS = re.compile(
-    r"\b(?:website|site|webpage|blog|article|book|textbook|encyclopedia|documentary|magazine|"
-    r"newspaper|report|pamphlet|video)\b(?:[^.!?\"\u201c]|\.(?=\w)){0,40}"
-    r"(?:[\"\u201c][^\"\u201d]{2,80}[\"\u201d]|\b[A-Z][\w'\u2019-]+|\b[\w-]+\.(?:com|org|net|edu|gov)\b)"
-    r"[^.!?]{0,40}?\bit\s+(?:also\s+)?(?:says?|said|states?|stated|explains?|explained|tells?|told)\b"
+    r"\b" + _PLACE + r"\b(?:[^.!?\"\u201c]|\.(?=\w)){0,40}"
+    r"(?:[\"\u201c][^\"\u201d]{2,80}[\"\u201d]|\b[A-Z][\w'\u2019-]+|"
+    r"\b[\w-]+\.(?:com|org|net|edu|gov)\b)"
+    r"[^.!?]{0,40}?\bit\s+"
+    + _PLACE_SAYS
+    # "The San Diego Zoo website says", "Our textbook says"
+    + r"|(?:[A-Z][\w'\u2019-]+\s+(?:\w+\s+)?"
+    + _PLACE
+    + r"|\b(?:[Oo]ur|[Mm]y|[Tt]he)\s+(?:\w+\s+)?textbook)\s+"
+    + _PLACE_SAYS
+    # "a page on the Khan Academy site explained that"
+    + r"|\b"
+    + _PLACE
+    + r"\s+(?:on|from|by|in)\s+(?:the\s+)?[A-Z][^.!?,;]{2,40}\s"
+    + _PLACE_SAYS
+    + r"(?=\s+that\b)"
 )
 #: Past and present verbs that frame someone's quoted words.
 _SPOKEN_FRAMES = _QUOTE_FRAMES | frozenset(

@@ -680,7 +680,16 @@ def _source_sentences(citation_data: CitationData | None) -> list[int]:
     from .tier16 import _v3  # tier16 imports this module
 
     found = _v3(citation_data)
-    return list(found.source_starts) if found is not None else []
+    if found is None:
+        return []
+    if not found.formats:
+        # No bracket, note or verse anywhere, and people talking: a short
+        # story, where "Owen said" is a character speaking.
+        from .sources_v3 import _MIN_DIALOGUE_TAGS, dialogue_speakers
+
+        if dialogue_speakers(citation_data.body)[0] >= _MIN_DIALOGUE_TAGS:
+            return []
+    return list(found.source_starts)
 
 
 def _clean_prose(
