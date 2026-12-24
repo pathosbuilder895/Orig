@@ -120,3 +120,10 @@ def test_every_in_page_link_has_a_target():
     ids = set(re.findall(r'\bid="([^"]+)"', html))
     missing = {h for h in re.findall(r'href="#([^"]+)"', html) if h not in ids}
     assert not missing, f"links to nowhere: {missing}"
+
+
+def test_the_page_does_not_promise_the_tension_arc():
+    """The teacher pages tell teachers to ignore that number ("not working")."""
+    text = " ".join(_parse().text).lower()
+    assert "tension" not in text
+    assert "κ" not in text

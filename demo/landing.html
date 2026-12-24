@@ -65,7 +65,7 @@
       <li><a href="#flattening">Premise</a></li>
       <li><a href="#help">How It Helps</a></li>
       <li><a href="#collections">Collections</a></li>
-      <li><a href="#tension">Tension Arc</a></li>
+      <li><a href="#rhythm">Rhythm</a></li>
       <li><a href="#paper">What You See</a></li>
       <li><a href="#demo">Demonstration</a></li>
     </ul>
@@ -383,69 +383,64 @@
       </div>
     </section>
 
-    <!-- ─── Act IV: Tension Arc κ ────────────────────────────────────── -->
-    <section class="act tension-act" id="tension" data-screen-label="04 Tension Arc">
+    <!-- ─── Act IV: The rhythm (mix of short and long sentences) ─────── -->
+    <!-- Replaces the tension arc on 2026-12-24: the teacher pages label that
+         measurement "Loose ends (not working)", so the public page must not
+         promise it. The habit here is `burstiness`, "Mix of short and long
+         sentences". The two lines are invented sentence lengths, in words:
+         past [7, 31, 12, 5, 27, 18, 4, 34, 11, 22, 6, 29, 9, 24]
+         new  [16, 18, 15, 17, 19, 16, 18, 17, 15, 18, 16, 17, 19, 16] -->
+    <section class="act rhythm-act" id="rhythm" data-screen-label="04 Rhythm">
       <div class="container">
         <div class="act-eyebrow reveal">
           <span class="num">IV</span>
-          <span>The tension arc</span>
+          <span>The rhythm</span>
         </div>
 
-        <div class="tension-header">
-          <h2 class="display reveal">
-            What a real writer<br>
-            <em>cannot help building.</em>
-          </h2>
-          <div class="kappa-glyph reveal" data-magnetic="">κ</div>
+        <h2 class="display reveal">
+          Some sentences run long.<br>
+          <em>Some stop short.</em>
+        </h2>
+        <div class="hr-gold reveal"></div>
+        <p class="lede reveal" style="max-width: 60ch;">
+          Read a page aloud and you can hear it. One student writes a long,
+          winding sentence and then a very short one. Another keeps them all
+          about the same. Original measures that mix in a new paper and in the
+          student's past papers, so you can see a change you may only have
+          sensed.
+        </p>
+
+        <div class="rhythm-viz reveal" role="img" aria-label="Fictional example. In the past paper, sentence lengths jump between 4 and 34 words. In the new paper, every sentence is 15 to 19 words long.">
+          <div class="rhythm-top" aria-hidden="true"><span>longer sentences</span><span class="fictional-tag">Fictional example</span></div>
+          <svg viewBox="0 0 1200 300" preserveAspectRatio="none" aria-hidden="true">
+            <path class="past" d="M20 228 C64 228 64 51 109 51 C153 51 153 191 198 191 C243 191 243 243 288 243 C332 243 332 80 377 80 C421 80 421 147 466 147 C510 147 510 250 555 250 C600 250 600 28 645 28 C689 28 689 199 734 199 C778 199 778 117 823 117 C867 117 867 236 912 236 C957 236 957 65 1002 65 C1046 65 1046 213 1091 213 C1135 213 1135 102 1180 102"></path>
+            <path class="past dot" d="M20 228 h0.01 M109 51 h0.01 M198 191 h0.01 M288 243 h0.01 M377 80 h0.01 M466 147 h0.01 M555 250 h0.01 M645 28 h0.01 M734 199 h0.01 M823 117 h0.01 M912 236 h0.01 M1002 65 h0.01 M1091 213 h0.01 M1180 102 h0.01"></path>
+            <path class="new" d="M20 162 C64 162 64 147 109 147 C153 147 153 169 198 169 C243 169 243 154 288 154 C332 154 332 139 377 139 C421 139 421 162 466 162 C510 162 510 147 555 147 C600 147 600 154 645 154 C689 154 689 169 734 169 C778 169 778 147 823 147 C867 147 867 162 912 162 C957 162 957 154 1002 154 C1046 154 1046 139 1091 139 C1135 139 1135 162 1180 162"></path>
+            <path class="new dot" d="M20 162 h0.01 M109 147 h0.01 M198 169 h0.01 M288 154 h0.01 M377 139 h0.01 M466 162 h0.01 M555 147 h0.01 M645 154 h0.01 M734 169 h0.01 M823 147 h0.01 M912 162 h0.01 M1002 154 h0.01 M1091 139 h0.01 M1180 162 h0.01"></path>
+          </svg>
+          <div class="rhythm-axis" aria-hidden="true"><span>first sentence</span><span>last sentence</span></div>
         </div>
 
-        <div class="reveal" style="margin-bottom: 3rem">
-          <p class="lede" style="max-width: 64ch;">
-            Beneath the surface features, Original measures one deeper signal
-            borrowed from catastrophe theory: the <strong>tension arc</strong>,
-            κ = σ(ρ) · (1 − μ(ρ)). It describes the unresolved tension that
-            runs across an argument: the writer's instinct to
-            <em>not yet say it</em>, to build, defer, dwell, and only then resolve.
-            It is one habit among ninety, and not a test for machine writing.
-          </p>
-        </div>
-
-        <div class="tension-viz reveal" data-magnetic="">
-          <span class="fictional-tag">Illustrative curve</span>
-          <canvas id="tension-canvas"></canvas>
-          <div class="tension-hover" id="tension-hover"></div>
-          <div class="tension-axis">
-            <span>¶ 01 &nbsp;exposition</span>
-            <span>complication</span>
-            <span>climax</span>
-            <span>¶ 24 &nbsp;resolution</span>
-          </div>
-        </div>
-
-        <div class="tension-legend reveal-stagger">
-          <div class="item">
-            <div class="lbl">κ · baseline (ghost)</div>
-            <div class="val"><em>this writer's habit.</em></div>
+        <div class="rhythm-legend reveal-stagger">
+          <div class="item past">
+            <div class="val">A past paper</div>
             <div class="desc">
-              Averaged over the student's approved writing. The shape of
-              tension this writer tends to build.
+              The pale line. A four-word sentence sits right beside one of
+              thirty-four. This student likes the contrast.
+            </div>
+          </div>
+          <div class="item new">
+            <div class="val">The new paper</div>
+            <div class="desc">
+              The gold line. Every sentence is about the same length, so the
+              page sounds even. That is worth a second look.
             </div>
           </div>
           <div class="item">
-            <div class="lbl">κ · new piece (gold)</div>
-            <div class="val"><em>this piece's arc.</em></div>
+            <div class="val">What it can't tell you</div>
             <div class="desc">
-              The new piece's tension, paragraph by paragraph. How far it
-              sits from the baseline is one of the inputs to the comparison.
-            </div>
-          </div>
-          <div class="item">
-            <div class="lbl">what it cannot do</div>
-            <div class="val"><em>it does not judge honesty.</em></div>
-            <div class="desc">
-              A different arc can come from a different genre, a different
-              assignment or heavy revision. It is a reason to look closer,
-              never proof.
+              Why it changed. A different assignment, a new topic or careful
+              revising can all do this. That is why the next step is to ask.
             </div>
           </div>
         </div>
@@ -486,10 +481,10 @@
                 </div>
               </div>
               <div class="diag-row">
-                <div class="diag-lbl">Narrative tension κ</div>
+                <div class="diag-lbl">Dashes per 100 words</div>
                 <div class="diag-bars">
-                  <div class="diag-bar"><span class="fill base" style="width:64%"></span><span class="tag">baseline 0.61</span></div>
-                  <div class="diag-bar"><span class="fill dev" style="width:24%"></span><span class="tag">this paper 0.22</span></div>
+                  <div class="diag-bar"><span class="fill base" style="width:64%"></span><span class="tag">baseline 1.6</span></div>
+                  <div class="diag-bar"><span class="fill dev" style="width:8%"></span><span class="tag">this paper 0.2</span></div>
                 </div>
               </div>
               <div class="diag-note">A difference is a reason for a conversation, never evidence. Testing phase: not yet validated on real student writing.</div>
@@ -709,7 +704,7 @@
             <li><a href="#habits">Writing habits</a></li>
             <li><a href="#help">How it helps</a></li>
             <li><a href="#paper">What you see</a></li>
-            <li><a href="#tension">Tension arc κ</a></li>
+            <li><a href="#rhythm">The rhythm</a></li>
             <li><a href="#baseline">The baseline</a></li>
           </ul>
         </div>
@@ -744,7 +739,6 @@
   <!-- ─── Scripts ──────────────────────────────────────────────────────── -->
   <script src="js/cursor.js"></script>
   <script src="js/fingerprint.js"></script>
-  <script src="js/tension-arc.js"></script>
   <script src="js/live-demo.js"></script>
   <script src="js/scenes.js"></script>
 
@@ -754,11 +748,6 @@
       // Main fingerprint
       const fpCanvas = document.getElementById('fp-canvas');
       if (fpCanvas) window.Fingerprint(fpCanvas);
-
-      // Tension arc
-      const tCanvas = document.getElementById('tension-canvas');
-      const tHover  = document.getElementById('tension-hover');
-      if (tCanvas) window.TensionArc(tCanvas, tHover);
 
       // Live demo
       const demoRoot = document.getElementById('demo-root');

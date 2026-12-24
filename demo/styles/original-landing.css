@@ -1023,77 +1023,38 @@ p.lede strong { font-weight: 500; color: var(--cream); }
 .ops-preview img { display: block; width: 100%; height: auto; }
 .ops-preview-foot { margin-top: 1rem; }
 
-/* ── Act IV: Tension Arc κ ──────────────────────────────────────────────── */
-.tension-act {
-  background: var(--bg-deep);
-}
-.tension-header {
-  display: grid;
-  grid-template-columns: 1.5fr 1fr;
-  gap: 4rem; align-items: end;
-  margin-bottom: 4rem;
-}
-.kappa-glyph {
-  font-family: var(--display);
-  font-style: italic;
-  font-size: clamp(8rem, 16vw, 14rem);
-  line-height: 0.9;
-  color: var(--gold);
-}
-.tension-viz {
-  position: relative;
-  width: 100%;
-  height: 380px;
+/* ── Act IV: The rhythm ─────────────────────────────────────────────────── */
+.rhythm-act { background: var(--bg-deep); }
+.rhythm-viz {
+  margin-top: 3.4rem; padding: 1rem 0;
   border-top: 1px solid var(--rule-on-dark);
   border-bottom: 1px solid var(--rule-on-dark);
 }
-.tension-viz canvas { width: 100%; height: 100%; display: block; }
-.tension-axis {
-  position: absolute; bottom: -1.6rem; left: 0; right: 0;
-  display: flex; justify-content: space-between;
-  font-family: var(--mono);
-  font-size: 0.66rem;
-  color: var(--muted-on-dark);
-  letter-spacing: 0.08em;
+.rhythm-viz svg { display: block; width: 100%; height: 300px; margin: 1rem 0; overflow: visible; }
+.rhythm-viz path { fill: none; stroke-width: 2; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.rhythm-viz .past { stroke: rgba(245,239,224,0.55); }
+.rhythm-viz .new { stroke: var(--gold); }
+.rhythm-viz .dot { stroke-width: 8; }
+.rhythm-top, .rhythm-axis {
+  display: flex; justify-content: space-between; gap: 1rem;
+  font-style: italic; font-size: 0.95rem; color: var(--muted-on-dark);
 }
-.tension-hover {
-  position: absolute;
-  background: var(--bg);
-  border: 1px solid var(--rule-on-dark);
-  padding: .6rem .9rem;
-  font-family: var(--mono);
-  font-size: 0.74rem;
-  color: var(--cream);
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity .2s;
-  transform: translate(-50%, -120%);
-  white-space: nowrap;
-  z-index: 5;
+.rhythm-top .fictional-tag { font-style: normal; }
+.rhythm-legend {
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  gap: 2rem; margin-top: 2.6rem;
 }
-.tension-hover.show { opacity: 1; }
-.tension-hover .k { color: var(--gold); }
-
-.tension-legend {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 2rem;
-  margin-top: 4rem;
+.rhythm-legend .item { border-top: 2px solid var(--rule-on-dark); padding-top: 1.2rem; }
+.rhythm-legend .past { border-top-color: rgba(245,239,224,0.55); }
+.rhythm-legend .new { border-top-color: var(--gold); }
+.rhythm-legend .val {
+  font-family: var(--display); font-size: 1.4rem;
+  color: var(--cream); margin-bottom: .4rem;
 }
-.tension-legend .item {
-  border-top: 1px solid var(--rule-on-dark);
-  padding-top: 1.2rem;
-}
-.tension-legend .item .lbl {
-  font-family: var(--mono); font-size: .72rem; letter-spacing: 0.18em;
-  color: var(--gold); margin-bottom: .4rem;
-}
-.tension-legend .item .val {
-  font-family: var(--display); font-style: italic;
-  font-size: 1.4rem; color: var(--cream); margin-bottom: .4rem;
-}
-.tension-legend .item .desc {
-  font-size: 0.92rem; color: var(--muted-on-dark); line-height: 1.55;
+.rhythm-legend .desc { font-size: 1rem; color: rgba(245,239,224,0.8); line-height: 1.55; }
+@media (max-width: 900px) {
+  .rhythm-legend { grid-template-columns: 1fr; gap: 1.4rem; }
+  .rhythm-viz svg { height: 220px; }
 }
 
 /* ── Act V: Baseline (3 papers) ─────────────────────────────────────────── */
@@ -1472,7 +1433,7 @@ p.lede strong { font-weight: 500; color: var(--cream); }
 
 @media (max-width: 900px) {
   .demo-grid { grid-template-columns: 1fr; }
-  .tension-header, .baseline-grid { grid-template-columns: 1fr; gap: 2rem; }
+  .baseline-grid { grid-template-columns: 1fr; gap: 2rem; }
 }
 
 /* ── Act VII: Closing ───────────────────────────────────────────────────── */
@@ -1587,13 +1548,6 @@ footer .colophon {
   /* Fingerprint readout: tuck into corner, smaller */
   .fingerprint-readout { font-size: 0.6rem; }
   .fingerprint-readout .big { font-size: 0.95rem; }
-
-  /* Tension act */
-  .kappa-glyph { font-size: 5.5rem; line-height: 1; }
-  .tension-header { gap: 1rem; align-items: start; }
-  .tension-viz { height: 260px; }
-  .tension-legend { grid-template-columns: 1fr; gap: 1.4rem; margin-top: 3rem; }
-  .tension-axis { font-size: 0.56rem; }
 
   /* Demo */
   .demo-actions { flex-wrap: wrap; }
@@ -1738,9 +1692,6 @@ image-slot {
 }
 .bb-visual .fictional-tag { margin-top: -0.8rem; }
 .paper .fictional-tag { color: #9b6420; }
-.tension-viz .fictional-tag {
-  position: absolute; top: 0.9rem; right: 1rem; z-index: 2;
-}
 
 /* ── Reduced motion: show everything in place, move nothing ─────────────── */
 @media (prefers-reduced-motion: reduce) {
