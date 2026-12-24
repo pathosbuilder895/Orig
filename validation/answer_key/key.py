@@ -245,6 +245,14 @@ HIGHER = {
 # so only which paper reads higher is checked there, not the number.
 OTHER_UNIT_V3 = {"type_token_ratio", "hapax_legomena_rate", "burstiness"}
 
+# Habits with another formula under FEATURE_SET=3.
+NUMBERS_V3 = {
+    "source_loyalty_index": {
+        "a": 0.5, "b": 1 / 3,
+        "why": "B: Rivera, Chen, Rivera, Chen. Of the 6 pairs, 2 share a source. A cites nobody.",
+    },
+}  # fmt: skip
+
 # Habits that mean something else under FEATURE_SET=3, so another paper is higher.
 HIGHER_V3 = {
     # "Sentences ending on a beat" is the share of sentences whose last syllable
@@ -262,6 +270,14 @@ HIGHER_V3 = {
     #   10 / 24 = 0.42.
     # A is higher, by a hair: one sentence read the other way in each paper
     # (14 / 34 = 0.41, 11 / 24 = 0.46) would turn it round.
+    "sentence_opener_variety": (
+        "b",
+        # How soon first words repeat (today's counting reads kinds of opening).
+        # A, 34 openings: I 4 times, It/It's 3, Last 3, But 3 = 6+3+3+3 = 15 matching
+        # pairs of 34 x 33 / 2 = 561, 2.7%. B, 24 openings: The 3, These 2, In 2
+        # = 3+1+1 = 5 of 276, 1.8%. Fewer matches: more variety.
+        "First words that match: 15 pairs of 561 in A, 5 of 276 in B.",
+    ),
     "clausulae_consistency": ("a", "Ends on a beat: 15 of A's 34 sentences, 10 of B's 24."),
 }
 

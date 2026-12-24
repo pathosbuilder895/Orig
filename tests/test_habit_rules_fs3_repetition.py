@@ -127,7 +127,8 @@ def test_piled_hedges_by_hand(sentences, hedged, piled):
     with ff.measuring("fs3"):
         assert tier7.hedge_opportunities(TextDoc(text)) == hedged
     assert _read(tier7.filler_hedge_cluster_rate, text) == pytest.approx(piled / hedged)
-    assert _measured("filler_hedge_cluster_rate", text)
+    # counted right, but never compared: too few papers hold five (SET_ASIDE_V3)
+    assert not _measured("filler_hedge_cluster_rate", text)
 
 
 @needs_spacy

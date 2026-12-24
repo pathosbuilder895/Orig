@@ -51,7 +51,10 @@ import re
 #: 7 since 2026-12-24 (validation/habit_answer_key): "8:30" and "20,000" are one
 #: word, "the best book I've read" is not "Book I", "felt rushed" is not
 #: passive, and a "that" in the sentence before no longer hides "might".
-RULES_VERSION = 7
+#: 8 since 2026-12-24 (docs/research/2026-12-24-every-habit-checked.md): sounds
+#: come from the CMU dictionary, one finder reads every citation, and about
+#: thirty whole-paper habits follow their approved definitions.
+RULES_VERSION = 8
 
 # Internal non-word separator. Do not manufacture a word, a grammatical
 # relation or punctuation across a removed passage. Never stored as user text.

@@ -351,6 +351,13 @@ for _code in BASE_FEATURE_CODES:
 #: paper reads 0; the assignment decides whether there is a list
 #: (``list_marker_preference``), and with the few citations most papers have,
 #: whether they bunch (``citation_density_cv``) is mostly chance.
+#: Since 2026-12-24 (docs/research/2026-12-24-every-habit-checked.md) four more:
+#: bunched comma splices (``error_topology_consistency``: no paper of 444 held
+#: the four splices it needs), piled-up softening words
+#: (``filler_hedge_cluster_rate``: about 1 paper in 5 has enough), the kind of
+#: ending (``conclusion_strategy_score``: one chance per paper and four possible
+#: values), and missing articles (``article_omission_rate``: finds under half of
+#: them, and mostly marks students who are learning English).
 #: They all stay in ALL_FEATURE_CODES (the order of the vector never changes),
 #: and v1 and FEATURE_SET=2 compare them as before.
 SET_ASIDE_V3: frozenset[str] = frozenset(
@@ -362,6 +369,10 @@ SET_ASIDE_V3: frozenset[str] = frozenset(
         "list_marker_preference",
         "metric_flatness_score",
         "semantic_field_dispersion",
+        "article_omission_rate",
+        "conclusion_strategy_score",
+        "error_topology_consistency",
+        "filler_hedge_cluster_rate",
     }
 )
 

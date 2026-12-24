@@ -206,8 +206,8 @@ FEATURE_DESCRIPTIONS_V3: dict[str, str] = {
         "under 3 citations."
     ),
     "filler_hedge_cluster_rate": (
-        "Of the sentences that soften a claim, the share with two or more softening words, as "
-        "in “it may perhaps seem”. Not measured under 5 such sentences."
+        "Not compared under this measurement: most papers have too few softening words to show "
+        "whether the writer piles them together."
     ),
     "clausulae_consistency": (
         "The share of sentences whose last syllable is a strong beat, as in “we went home” but "
@@ -232,9 +232,8 @@ FEATURE_DESCRIPTIONS_V3: dict[str, str] = {
         "Higher means heavier endings. Not measured under 8 sentences."
     ),
     "error_topology_consistency": (
-        "Whether comma splices (two full sentences joined by only a comma) bunch in the start, "
-        "middle or end of paragraphs. Higher means more bunched. Needs 4 of them, so most "
-        "papers are not measured."
+        "Not compared under this measurement: almost no paper has enough comma splices to show "
+        "where in a paragraph they fall."
     ),
     "comma_splice_rate": (
         "Sentences where only a comma joins two full sentences, for every 100 sentences. The "

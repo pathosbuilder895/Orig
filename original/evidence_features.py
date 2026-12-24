@@ -522,12 +522,6 @@ _MEASURED_V3: dict[str, tuple[str, str | None]] = {
         "Higher means more unusual words. Names and numbers are left out.",
         "share of words",
     ),
-    "article_omission_rate": (
-        "Out of the singular nouns, how many plainly need a, an or the and do not have it, as "
-        "in “I went to store”. It misses many, so 0 does not prove that none are missing. Not "
-        "measured under 10 singular nouns.",
-        "share of singular nouns",
-    ),
     "semantic_field_concentration": (
         "How often the same main nouns come back: the chance that two noun uses picked at "
         "random are the same noun (Simpson's index over the paper's common nouns in "
@@ -636,6 +630,16 @@ _MEASURED_V3: dict[str, tuple[str, str | None]] = {
         None,
     ),
     # 2026-12-23: not compared (``opportunity.SET_ASIDE_V3``), and why.
+    "article_omission_rate": (
+        "Not compared under this measurement: missing a, an or the cannot be counted reliably, "
+        "and it mostly shows who is still learning English, not who wrote the paper.",
+        None,
+    ),
+    "conclusion_strategy_score": (
+        "Not compared under this measurement: a paper has only one ending, which is too little "
+        "to show a habit.",
+        None,
+    ),
     "breath_group_variance": (
         "Not compared under this measurement: how much the syllables per sentence vary is "
         "nearly the same thing as “Mix of short and long sentences”, so comparing both would "
@@ -700,11 +704,6 @@ _MEASURED_V3: dict[str, tuple[str, str | None]] = {
         "How many words point back to, link to or repeat something said just before, such as "
         "it, this, however or a key word used again. Higher means more of them.",
         "share of words",
-    ),
-    "conclusion_strategy_score": (
-        "How many of three things the ending does: uses a stock phrase for summing up, says "
-        "what follows, or asks a question. 0, 1/3, 2/3 or 1.",
-        None,
     ),
     "transition_predictability": (
         "How many of a paragraph’s key words come back in the next paragraph. Higher means more "
@@ -803,7 +802,9 @@ def _feature_info(v3: bool) -> dict[str, dict[str, str | None]]:
     if v3:
         # The words of the renamed habits live with their names; here too, so no
         # reader of this table is told what today's counter counts.
-        from .explainer import FEATURE_DESCRIPTIONS_V3 as words
+        from .explainer import FEATURE_DESCRIPTIONS_V3
+
+        words = FEATURE_DESCRIPTIONS_V3
     out: dict[str, dict[str, str | None]] = {}
     for code, (description, unit) in measured.items():
         description = words.get(code, description)
