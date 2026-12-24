@@ -56,12 +56,16 @@ def references() -> dict[str, dict]:
 
 
 def _spearman(a, b) -> float | None:
+    """Rank correlation; tied values share the average of their ranks."""
+
+    def ranks(x):
+        _, group, count = np.unique(x, return_inverse=True, return_counts=True)
+        return (np.cumsum(count) - (count - 1) / 2)[group]
+
     a, b = np.asarray(a, float), np.asarray(b, float)
     if len(a) < 5 or np.ptp(a) == 0 or np.ptp(b) == 0:
         return None
-    ra = np.argsort(np.argsort(a)).astype(float)
-    rb = np.argsort(np.argsort(b)).astype(float)
-    return float(np.corrcoef(ra, rb)[0, 1])
+    return float(np.corrcoef(ranks(a), ranks(b))[0, 1])
 
 
 def dev_papers(per_author: int = 10, seed: int = 20261207) -> list[Path]:
