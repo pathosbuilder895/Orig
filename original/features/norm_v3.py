@@ -11,6 +11,7 @@ committed ``original/data/norm_bounds_fs3.json`` (written by
 commit under ``provenance``). ``bounds(code)`` is the one place that picks:
 the fs3 entry while ``feature_flags.text_v3()`` is on and the habit has one,
 0 to 1 for a habit that is a share by definition (``SHARES_BY_DEFINITION``),
+``SET_BY_HAND`` for the one the corpus cannot scale,
 otherwise ``NORM_BOUNDS`` itself. So with FEATURE_SET unset, 1 or 2 nothing
 changes (``tests/test_norm_bounds_fs3.py``), and ``NORM_BOUNDS`` is never
 edited.
@@ -58,6 +59,23 @@ SHARES_BY_DEFINITION = frozenset(
     }
 )
 SHARE_BOUNDS = (0.0, 1.0)
+
+#: Set by hand because the calibration corpus (novels, sermons, study essays)
+#: is the wrong kind of paper for the habit: 18% of its papers bring in a
+#: source at all, so its percentiles gave 0 to 0.053, and every school paper
+#: that cites read as the maximum. In the 48 marked school papers of
+#: ``validation/source_sentences`` (dev_1, dev_2) the share runs from 0.06 to
+#: 0.46 (P05 and P95 of the 45 that cite), so the top is 0.5: every second
+#: sentence brings in a source. Never in the fs3 table.
+SET_BY_HAND = {"source_integration_style": (0.0, 0.5)}
+
+
+def _without_table(code: str) -> tuple[float, float] | None:
+    """What fs3 reads a habit on when the table has no entry for it, if that
+    is not ``NORM_BOUNDS``."""
+    if code in SHARES_BY_DEFINITION:
+        return SHARE_BOUNDS
+    return SET_BY_HAND.get(code)
 
 
 def load(path: Path = DATA_PATH) -> tuple[dict[str, tuple[float, float]], dict[str, Any]]:
@@ -123,8 +141,8 @@ def __getattr__(name: str) -> Any:
 
 def bounds_digest() -> str:
     """SHA-256 (hex) of the fs3 bounds in force: every habit's (lo, hi) from
-    ``NORM_BOUNDS_V3`` and ``SHARES_BY_DEFINITION``, in a canonical order and
-    spelling. A stored or cached fs3 vector holds values normalised through
+    ``NORM_BOUNDS_V3``, ``SHARES_BY_DEFINITION`` and ``SET_BY_HAND``, in a
+    canonical order and spelling. A stored or cached fs3 vector holds values normalised through
     these bounds, so anything that keys or stamps one carries this digest (``rules_stamp.stamp``,
     ``validation/vector_cache.py``) and goes stale when a bound moves.
 
@@ -133,7 +151,11 @@ def bounds_digest() -> str:
     result keeps every stored fs3 measurement current. ``NORM_BOUNDS`` itself
     is not in it because it never changes (constants.py); the 0 to 1 of a share
     the table leaves out is, because it replaces ``NORM_BOUNDS``."""
-    in_force = {**dict.fromkeys(SHARES_BY_DEFINITION, SHARE_BOUNDS), **_table()}
+    in_force = {
+        **dict.fromkeys(SHARES_BY_DEFINITION, SHARE_BOUNDS),
+        **SET_BY_HAND,
+        **_table(),
+    }
     canon = json.dumps(
         {code: [float(lo), float(hi)] for code, (lo, hi) in sorted(in_force.items())},
         sort_keys=True,
@@ -148,8 +170,9 @@ def bounds_for(code: str, v3: bool) -> tuple[float, float] | None:
         found = _table().get(code)
         if found is not None:
             return found
-        if code in SHARES_BY_DEFINITION:
-            return SHARE_BOUNDS
+        found = _without_table(code)
+        if found is not None:
+            return found
     return NORM_BOUNDS.get(code)
 
 
@@ -159,6 +182,7 @@ def bounds(code: str) -> tuple[float, float]:
         found = _table().get(code)
         if found is not None:
             return found
-        if code in SHARES_BY_DEFINITION:
-            return SHARE_BOUNDS
+        found = _without_table(code)
+        if found is not None:
+            return found
     return NORM_BOUNDS[code]

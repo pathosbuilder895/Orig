@@ -82,6 +82,10 @@ fit 0 to 1 already, it gets no entry in the JSON and norm_v3 reads it on 0 to 1.
 The corpus cites almost nothing, so for the citation habits that is the rule,
 not the exception.
 
+A seventh rule was added on 2026-12-24: SET_BY_HAND (list and reason in
+norm_v3.py). "Quotes and cites sources" is scaled from marked school papers,
+because this corpus hardly cites; it never gets an entry here.
+
 Deterministic: papers are read in sorted order, raw values are cached on disk
 keyed by the text, the measurement and a digest of the feature code, so a
 re-run after a code change re-measures and a re-run without one is quick.
@@ -117,7 +121,11 @@ from original.constants import (  # noqa: E402
     TIER17_CODES,
     TIER18_CODES,
 )
-from original.features.norm_v3 import SHARE_BOUNDS, SHARES_BY_DEFINITION  # noqa: E402
+from original.features.norm_v3 import (  # noqa: E402
+    SET_BY_HAND,
+    SHARE_BOUNDS,
+    SHARES_BY_DEFINITION,
+)
 
 OUT_JSON = ROOT / "original" / "data" / "norm_bounds_fs3.json"
 DEFAULT_CACHE = Path(tempfile.gettempdir()) / "original_fs3_bounds_cache"
@@ -295,8 +303,10 @@ _TIGHT = frozenset({"LO_TOO_TIGHT", "HI_TOO_TIGHT"})
 
 def old_bounds(code: str) -> tuple[float, float]:
     """What fs3 reads the habit on when the table has no entry for it (rule
-    SHARES_BY_DEFINITION)."""
-    return SHARE_BOUNDS if code in SHARES_BY_DEFINITION else NORM_BOUNDS[code]
+    SHARES_BY_DEFINITION or SET_BY_HAND)."""
+    if code in SHARES_BY_DEFINITION:
+        return SHARE_BOUNDS
+    return SET_BY_HAND.get(code) or NORM_BOUNDS[code]
 
 
 def analyse(v1: list[dict], v3: list[dict]) -> list[dict]:
@@ -385,7 +395,9 @@ def analyse(v1: list[dict], v3: list[dict]) -> list[dict]:
             clipped_old=clipped_share(b, lo, hi),
             clipped_v1_old=clipped_share(a, lo, hi),
         )
-        if zero_rule == "too_few_nonzero":
+        if code in SET_BY_HAND:
+            row["decision"] = "set_by_hand"
+        elif zero_rule == "too_few_nonzero":
             row["decision"] = "too_few_nonzero"
         elif new[1] <= new[0]:
             row["decision"] = "degenerate"
