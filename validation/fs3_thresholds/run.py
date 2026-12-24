@@ -85,7 +85,11 @@ OPENINGS = HERE / "OPENINGS.tsv"
 #: 2026-12-24: a seventh, after counting rules 7 (README.md, "Re-derived
 #: 2026-12-24"). Calibration only again. The sixth study's id was
 #: "fs3-thresholds-2026-12-23-rules6".
-STUDY_ID = "fs3-thresholds-2026-12-24-rules7"
+#: Later on 2026-12-24: an eighth, after counting rules 8 and four more habits
+#: set aside (README.md, "Re-derived 2026-12-24, counting rules 8").
+#: Calibration only again. The seventh study's id was
+#: "fs3-thresholds-2026-12-24-rules7".
+STUDY_ID = "fs3-thresholds-2026-12-24-rules8"
 MEASUREMENT = "fs3"
 
 # Authors, keyed by the file-name prefix in validation/corpus/ (sample.py's
@@ -651,7 +655,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("phase", choices=("derive", "holdout"))
     ap.add_argument("--jobs", type=int, default=max(1, (mp.cpu_count() or 2) - 2))
-    ap.add_argument("--out", type=Path, default=HERE / "report_2026-12-24-rules7.json")
+    ap.add_argument("--out", type=Path, default=HERE / "report_2026-12-24-rules8.json")
     args = ap.parse_args(argv)
     if args.phase == "derive":
         return derive(args.jobs)
