@@ -1,5 +1,5 @@
 {
-  "criteria_hash": "c9e6cb5ef4504a1c",
+  "criteria_hash": "053273f294ca7489",
   "cut_points": {
     "escalate": 0.834,
     "monitor": 0.467,
@@ -47,11 +47,11 @@
       "seminary_05"
     ]
   },
-  "study_id": "fs3-thresholds-2026-12-23-rules6",
+  "study_id": "fs3-thresholds-2026-12-24-rules7",
   "summary": {
     "action_agreement": 1.0,
     "auc": {
-      "mismatched_fs3": 0.7751,
+      "mismatched_fs3": 0.775,
       "mismatched_v1": 0.7468,
       "same_fs3": 0.8304,
       "same_v1": 0.8229
@@ -281,12 +281,12 @@
               ]
             },
             "fs3_product": {
-              "k": 154,
+              "k": 157,
               "n": 572,
-              "rate": 0.2692,
+              "rate": 0.2745,
               "wilson95": [
-                0.2345,
-                0.307
+                0.2395,
+                0.3125
               ]
             },
             "v1_product": {
@@ -826,21 +826,21 @@
       "paine": {
         "fs3_new_flagged": 10,
         "honest": 20,
-        "mean_fs3": 0.6518,
+        "mean_fs3": 0.652,
         "mean_v1": 0.6063,
         "v1_product_flagged": 12
       },
       "seminary_02": {
         "fs3_new_flagged": 0,
         "honest": 3,
-        "mean_fs3": 0.5759,
+        "mean_fs3": 0.577,
         "mean_v1": 0.5185,
         "v1_product_flagged": 0
       },
       "seminary_04": {
         "fs3_new_flagged": 0,
         "honest": 2,
-        "mean_fs3": 0.4989,
+        "mean_fs3": 0.4981,
         "mean_v1": 0.4569,
         "v1_product_flagged": 0
       },
@@ -922,12 +922,12 @@
             ]
           },
           "fs3_product": {
-            "k": 259,
+            "k": 262,
             "n": 932,
-            "rate": 0.2779,
+            "rate": 0.2811,
             "wilson95": [
-              0.2501,
-              0.3075
+              0.2532,
+              0.3108
             ]
           },
           "v1_product": {

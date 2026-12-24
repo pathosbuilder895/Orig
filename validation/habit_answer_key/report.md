@@ -68,7 +68,7 @@ was the hand key's own mistake, corrected and listed under `corrections` in
 | ✓ Contrast words (but, however) | 1 | 1 | 0 | 0 | 0 |
 | ✓ Cause-and-effect words (because, so) | 3 | 3 | 0 | 0 | 0 |
 | ✓ Sequence words (first, then) | 4 | 4 | 0 | 0 | 0 |
-| ✓ Content-heavy paragraph openings | 0 | 0 | 0 | 0 | 0 |
+| ✓ Paragraphs that open with their densest sentence | 0 | 0 | 0 | 0 | 0 |
 | ✓ Transition phrases (for example, in fact) | 8 | 8 | 0 | 0 | 0 |
 | ✓ Certainty versus hedging | 0 | 0 | 0 | 0 | 0 |
 | ✓ Use of hedging words | 1 | 1 | 0 | 0 | 0 |
@@ -79,7 +79,7 @@ was the hand key's own mistake, corrected and listed under `corrections` in
 | ✓ Use of questions | 1 | 1 | 0 | 0 | 0 |
 | ✓ Direct commands (consider, note) | 0 | 0 | 0 | 0 | 0 |
 | ✓ Share of I and we | 20 | 20 | 0 | 0 | 0 |
-| ✓ Appeals to authority | 0 | 0 | 0 | 0 | 0 |
+| ✓ Phrases that lean on a source | 0 | 0 | 0 | 0 | 0 |
 | ✓ Comma usage | 10 | 10 | 0 | 0 | 0 |
 | ✓ Semicolon and colon usage | 0 | 0 | 0 | 0 | 0 |
 | ✓ Use of parentheses | 0 | 0 | 0 | 0 | 0 |
@@ -87,7 +87,7 @@ was the hand key's own mistake, corrected and listed under `corrections` in
 | ✓ Use of quotation marks | 1 | 1 | 0 | 0 | 0 |
 | ✓ Use of contractions (don't, it's) | 7 | 7 | 0 | 0 | 0 |
 | ✓ Sentences opening with and/but | 0 | 0 | 0 | 0 | 0 |
-| ✓ That vs. which usage | 0 | 0 | 0 | 0 | 0 |
+| ✓ "That" or "which" to describe a noun | 0 | 0 | 0 | 0 | 0 |
 | ✓ List style (numbers, bullets) | 0 | 0 | 0 | 0 | 0 |
 | ✓ Abbreviation usage | 0 | 0 | 0 | 0 | 0 |
 | ✓ Pronouns with more than one possible earlier noun | 2 | 2 | 0 | 0 | 0 |
@@ -111,7 +111,7 @@ was the hand key's own mistake, corrected and listed under `corrections` in
 | ✓ Contrast words (but, however) | 5 | 5 | 0 | 0 | 0 |
 | ✓ Cause-and-effect words (because, so) | 3 | 3 | 0 | 0 | 0 |
 | ✓ Sequence words (first, then) | 3 | 3 | 0 | 0 | 0 |
-| ✓ Content-heavy paragraph openings | 3 | 3 | 0 | 0 | 0 |
+| ✓ Paragraphs that open with their densest sentence | 3 | 3 | 0 | 0 | 0 |
 | ✓ Transition phrases (for example, in fact) | 14 | 14 | 0 | 0 | 0 |
 | ✓ Certainty versus hedging | 2 | 2 | 0 | 0 | 0 |
 | ✓ Use of hedging words | 6 | 6 | 0 | 0 | 0 |
@@ -122,7 +122,7 @@ was the hand key's own mistake, corrected and listed under `corrections` in
 | ✓ Use of questions | 0 | 0 | 0 | 0 | 0 |
 | ✓ Direct commands (consider, note) | 1 | 1 | 0 | 0 | 0 |
 | ✓ Share of I and we | 6 | 6 | 0 | 0 | 0 |
-| ✓ Appeals to authority | 2 | 2 | 0 | 0 | 0 |
+| ✓ Phrases that lean on a source | 2 | 2 | 0 | 0 | 0 |
 | ✓ Comma usage | 27 | 27 | 0 | 0 | 0 |
 | ✓ Semicolon and colon usage | 2 | 2 | 0 | 0 | 0 |
 | ✓ Use of parentheses | 1 | 1 | 0 | 0 | 0 |
@@ -130,7 +130,7 @@ was the hand key's own mistake, corrected and listed under `corrections` in
 | ✓ Use of quotation marks | 1 | 1 | 0 | 0 | 0 |
 | ✓ Use of contractions (don't, it's) | 0 | 0 | 0 | 0 | 0 |
 | ✓ Sentences opening with and/but | 1 | 1 | 0 | 0 | 0 |
-| ✓ That vs. which usage | 2 | 2 | 0 | 0 | 0 |
+| ✓ "That" or "which" to describe a noun | 2 | 2 | 0 | 0 | 0 |
 | ✓ List style (numbers, bullets) | 3 | 3 | 0 | 0 | 0 |
 | ✓ Abbreviation usage | 0 | 0 | 0 | 0 | 0 |
 | ✓ Pronouns with more than one possible earlier noun | 1 | 1 | 0 | 0 | 0 |
@@ -154,7 +154,7 @@ was the hand key's own mistake, corrected and listed under `corrections` in
 | ✓ Contrast words (but, however) | 5 | 5 | 0 | 0 | 0 |
 | ✓ Cause-and-effect words (because, so) | 1 | 1 | 0 | 0 | 0 |
 | ✓ Sequence words (first, then) | 3 | 3 | 0 | 0 | 0 |
-| ✓ Content-heavy paragraph openings | 2 | 2 | 0 | 0 | 0 |
+| ✓ Paragraphs that open with their densest sentence | 2 | 2 | 0 | 0 | 0 |
 | ✓ Transition phrases (for example, in fact) | 11 | 11 | 0 | 0 | 0 |
 | ✓ Certainty versus hedging | 1 | 1 | 0 | 0 | 0 |
 | ✓ Use of hedging words | 6 | 6 | 0 | 0 | 0 |
@@ -165,7 +165,7 @@ was the hand key's own mistake, corrected and listed under `corrections` in
 | ✓ Use of questions | 1 | 1 | 0 | 0 | 0 |
 | ✓ Direct commands (consider, note) | 1 | 1 | 0 | 0 | 0 |
 | ✓ Share of I and we | 17 | 17 | 0 | 0 | 0 |
-| ✓ Appeals to authority | 1 | 1 | 0 | 0 | 0 |
+| ✓ Phrases that lean on a source | 1 | 1 | 0 | 0 | 0 |
 | ✓ Comma usage | 19 | 19 | 0 | 0 | 0 |
 | ✓ Semicolon and colon usage | 2 | 2 | 0 | 0 | 0 |
 | ✓ Use of parentheses | 1 | 1 | 0 | 0 | 0 |
@@ -173,7 +173,7 @@ was the hand key's own mistake, corrected and listed under `corrections` in
 | ✓ Use of quotation marks | 2 | 2 | 0 | 0 | 0 |
 | ✓ Use of contractions (don't, it's) | 5 | 5 | 0 | 0 | 0 |
 | ✓ Sentences opening with and/but | 1 | 1 | 0 | 0 | 0 |
-| ✓ That vs. which usage | 3 | 3 | 0 | 0 | 0 |
+| ✓ "That" or "which" to describe a noun | 3 | 3 | 0 | 0 | 0 |
 | ✓ List style (numbers, bullets) | 2 | 2 | 0 | 0 | 0 |
 | ✓ Abbreviation usage | 0 | 0 | 0 | 0 | 0 |
 | ✓ Pronouns with more than one possible earlier noun | 1 | 1 | 0 | 0 | 0 |
@@ -184,7 +184,7 @@ was the hand key's own mistake, corrected and listed under `corrections` in
 
 ### Comma splice frequency (`comma_splice_rate`)
 
-Marks: likely comma splice (a heuristic, not a grammar check).
+Marks: likely comma splice.
 
 - **Missed:** “The lantern flickers, she knows someone is coming.”. Key's reason: two full clauses joined by a bare comma before the pronoun subject 'she'
 - **Verdict (Original missed it):** A real comma splice that Original misses: the grammar parser reads "The lantern flickers" as a noun phrase ("flickers" as a plural noun), so it sees no first clause. Left as is: guessing past the parser would mark places elsewhere that are not splices.

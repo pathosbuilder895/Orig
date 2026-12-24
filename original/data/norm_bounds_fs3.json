@@ -124,11 +124,11 @@
       "p95": 1.50437
     },
     "filler_hedge_cluster_rate": {
-      "hi": 0.714,
+      "hi": 0.7224,
       "lo": 0.2923,
-      "n": 247,
+      "n": 248,
       "p05": 0.307692,
-      "p95": 0.68
+      "p95": 0.688
     },
     "function_word_ratio": {
       "hi": 0.5995,
@@ -304,14 +304,14 @@
   "measurement": "fs3",
   "provenance": {
     "corpus": "validation/corpus/ dev authors (validation/habit_accuracy/sample.py papers('dev'))",
-    "date": "2026-12-23",
-    "features_tree_dirty": true,
-    "git_sha": "a4f857cd206b333860680694059eabec4b5a34ee",
+    "date": "2026-12-24",
+    "features_tree_dirty": false,
+    "git_sha": "938d8b672b78c14632df86ca173ff8782c10cbc6",
     "method": "lo = P05 x (1 - 0.05), floored at 0; hi = P95 x (1 + 0.05); papers below a habit's opportunity floor left out; a habit that reads 0 on most papers takes its P95 over its non-zero papers (ZERO_HEAVY); only habits whose fs3 value changed from v1 and whose old bounds misfit (scripts/calibrate_fs3_bounds.py)",
     "papers": 619,
-    "rules_version": 6,
+    "rules_version": 7,
     "script": "scripts/calibrate_fs3_bounds.py",
-    "source_digest": "a03a2a2836963c5fdc64dd1cd8d525ab7228e2fbcad7b04878641d66dc70713a",
+    "source_digest": "5ab97a9837100f98c3b7b2b6cf206688f6f1ec2db090b856cd18823b561eaf76",
     "spacy_model": "en_core_web_sm 3.8.0"
   },
   "schema": 1

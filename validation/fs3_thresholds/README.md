@@ -401,3 +401,13 @@ habit-weights study's writers it went the other way (same-source AUC 0.862 to
 0.867). Neither change was tested for significance; read them as no clear effect.
 The habits were dropped because their explanations are not reliable, not to catch
 more. All caveats above apply.
+
+
+## Re-derived 2026-12-24, counting rules 7 (calibration only, hold-out not run)
+
+Counting rules 7 fixed a few places that three more hand-marked papers found
+(`validation/habit_answer_key/README.md`). One bound moved (0.714 to 0.722).
+The seventh derivation, `fs3-thresholds-2026-12-24-rules7`, design and rules
+unchanged, gave the same three cut points: **0.467 / 0.679 / 0.834**. Same-length
+AUC 0.830 as before. Only `derive` was run; the hold-out was not opened again.
+All caveats above apply.

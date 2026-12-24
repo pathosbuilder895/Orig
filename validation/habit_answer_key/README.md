@@ -51,7 +51,7 @@ over-counts, 3 are descriptions that no longer match their rule, 1 could go
 either way, 2 were the key's mistakes and 2 are a harmless word-count
 difference. See `report.md`.
 
-Second round (2026-12-23, rules version 4): 21 fixes in Original, listed under
+Second round (2026-12-23, on that branch): 21 fixes in Original, listed under
 `resolved` in `verdicts.json`, and 9 corrections to the key. The first two
 papers now agree on 36 of 36 habits. The held-out paper agreed on **32 of
 36** on its first run, before anything was changed for it. Two of its four
@@ -63,3 +63,16 @@ Before this round was committed, every place in `validation/habit_accuracy/`'s
 labelled answer key was checked again under the new rules
 (`validation.habit_accuracy.recheck`), to make sure no place a person had judged
 right was lost and no place judged wrong came back.
+
+Merged counters (2026-12-24). The two rounds above were made on a branch that
+started before pull requests 413 and 414. Those had repaired most of the same
+habits another way, and they are the code kept. Run on these papers for the
+first time, that code agreed on **36, 34 and 29 of 36** (grade 5, grade 10,
+grade 8). Six differences were real mistakes and are fixed in counting rules 7:
+8:30 counted as two words (it moved both sentence-length habits on two papers),
+"which felt rushed" counted as passive, "might" missed after a sentence ending
+in "that seems impossible", and "book I've" read as "Book I". Today the papers
+agree on 36, 36 and 34 of 36; the two left are the parser misses described
+above. `quote_rate` marks a whole quotation, so the check now asks whether a
+place starts at the closing mark, not whether it covers it. After these
+fixes none of the three papers is unread any more.
