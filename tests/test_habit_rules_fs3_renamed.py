@@ -230,17 +230,22 @@ def test_theology_words_per_100_words():
         assert tier3.theological_register_score(doc) == pytest.approx(2 / doc.word_count / 0.15)
 
 
-# ── 2. Word rarity against the 200 most common words ─────────────────────────
+# ── 2. Words outside the most common ─────────────────────────────────────────
 
 
-def test_word_rarity_scores_listed_words_by_frequency_and_others_at_fifteen():
+def test_uncommon_words_are_a_share_and_v1_keeps_its_table():
+    """Since 2026-12-24 fs3 reads a published list of about 3,000 words and
+    reports a share (approved 2026-12-18). The bundled 200-word table, with
+    made-up counts and one fixed score for every other word, is v1's alone."""
     tier7._load_word_freqs()
     assert len(tier7._WORD_FREQS) == 200
     with ff.measuring("fs3"):
         doc = TextDoc("The the zygote.")
         assert doc.lower_words == ["the", "the", "zygote"]
+        assert tier7.perplexity_proxy(doc) == pytest.approx(1 / 3)
+    with ff.measuring("v1"):
         expected = (-2 * tier7._WORD_FREQS["the"] + 15.0) / 3
-        assert tier7.perplexity_proxy(doc) == pytest.approx(expected)
+        assert tier7.perplexity_proxy(TextDoc("The the zygote.")) == pytest.approx(expected)
 
 
 # ── 3. Singular nouns without a, an or the ───────────────────────────────────
