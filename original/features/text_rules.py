@@ -48,7 +48,10 @@ import re
 #: every passive verb, contractions of I and we, citations in brackets,
 #: comma splices, lists, commands after an opener, and the rest of that round.
 #: 6 since 2026-12-23: people named Grace or Christian are not theology words.
-RULES_VERSION = 6
+#: 7 since 2026-12-24 (validation/habit_answer_key): "8:30" and "20,000" are one
+#: word, "the best book I've read" is not "Book I", "felt rushed" is not
+#: passive, and a "that" in the sentence before no longer hides "might".
+RULES_VERSION = 7
 
 # Internal non-word separator. Do not manufacture a word, a grammatical
 # relation or punctuation across a removed passage. Never stored as user text.
@@ -70,12 +73,14 @@ FOOTNOTE_SUPERSCRIPT = re.compile(
 _APOSTROPHES = "'’"
 
 #: A word with at most one inner apostrophe, straight or curly: "don't",
-#: "don’t", "God's", "o'clock".
-_TOKEN = re.compile(r"\b\w+(?:['’]\w+)?\b")
+#: "don’t", "God's", "o'clock"; or a number with its inner commas, points or
+#: colons, which is one word ("20,000", "3.5", "8:30", "3:16").
+_TOKEN = re.compile(r"\b\d+(?:[.,:]\d+)+\b|\b\w+(?:['’]\w+)?\b")
 
 
 def tokenize(text: str) -> list[str]:
-    """Words and numbers, keeping one inner apostrophe of either kind."""
+    """Words and numbers, keeping one inner apostrophe of either kind and a
+    number's inner commas, points and colons."""
     return _TOKEN.findall(text)
 
 

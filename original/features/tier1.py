@@ -306,6 +306,14 @@ def function_word_ratio(doc: TextDoc) -> float:
 _STATE_PARTICIPLES = frozenset({"gone", "come", "become", "risen", "arrived", "fallen", "born"})
 
 
+#: The helper of a passive is a form of "be" or "get" (Quirk et al. 1985,
+#: 3.63-3.65). The parse sometimes calls another verb one ("which felt rushed").
+_PASSIVE_HELPERS = frozenset(
+    {"be", "is", "am", "are", "was", "were", "been", "being", "get", "gets", "got", "gotten"}
+    | {"getting", "'s", "\u2019s", "'re", "\u2019re", "'m", "\u2019m", "s", "re", "m", "ai"}
+)
+
+
 def _finished_or_begun(aux) -> bool:
     """ "you are done" (finished) and "let's get started" (begin): the subject
     is the one who finishes or begins, so no one else acts on it."""
@@ -338,6 +346,9 @@ def passive_spans(doc: TextDoc) -> list[tuple[int, int]]:
         span = parsed.char_span(start, cursor, alignment_mode="contract")
         for t in span or ():
             if t.head.lower_ in _STATE_PARTICIPLES:
+                continue
+            # A dash can stay glued to the word: "our sloop—the Amanda—was passed".
+            if t.lower_.strip("\u2014\u2013-") not in _PASSIVE_HELPERS:
                 continue
             if t.dep_ in {"auxpass", "aux:pass"} and t.head.pos_ == "VERB":
                 if _finished_or_begun(t):

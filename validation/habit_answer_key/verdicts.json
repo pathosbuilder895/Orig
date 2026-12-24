@@ -1,0 +1,188 @@
+{
+  "written_by": "Claude, after the comparison, by reading each disputed sentence and the rule's code; the answer key itself was not changed",
+  "date": "2026-12-22",
+  "feature_set": "3",
+  "kinds": {
+    "original_missed": "Original should have caught this and did not",
+    "original_overcounted": "Original counted something a careful reader would not",
+    "wording_out_of_date": "Original's rule is sensible, but the teacher-facing description says something else",
+    "key_was_wrong": "the hand key was wrong or read an unclear definition another way",
+    "counting_convention": "a harmless difference in how words are counted",
+    "unclear": "reasonable people could read it either way"
+  },
+  "items": [
+    {
+      "paper": "grade8_book_report",
+      "habit": "comma_splice_rate",
+      "text": "The lantern flickers, she knows someone is coming.",
+      "verdict": "original_missed",
+      "explain": "A real comma splice that Original misses: the grammar parser reads \"The lantern flickers\" as a noun phrase (\"flickers\" as a plural noun), so it sees no first clause. Left as is: guessing past the parser would mark places elsewhere that are not splices."
+    },
+    {
+      "paper": "grade8_book_report",
+      "habit": "polysyndeton_ratio",
+      "text": "hides behind some flour sacks and waits and listens",
+      "verdict": "original_missed",
+      "explain": "A real and-chain that Original misses: the grammar parser reads \"waits\" and \"listens\" as plural nouns joined to \"sacks\", so it sees no chain of three verbs. Left as is, for the same reason as the comma splice above."
+    }
+  ],
+  "resolved": {
+    "date": "2026-12-23",
+    "feature_set": "3",
+    "rules_version": 4,
+    "items": [
+      {
+        "paper": "grade5_narrative",
+        "habit": "passive_voice_ratio",
+        "text": "was really excited",
+        "verdict": "original_overcounted",
+        "explain": "\"was really excited\" describes a feeling, it is not passive. The rule is a word pattern (was + a word ending in -ed), and its description already calls it approximate.",
+        "resolution": "Fixed in Original: under FEATURE_SET=3 passives come from the sentence's grammar (a passive helper verb), not the was + -ed pattern."
+      },
+      {
+        "paper": "grade5_narrative",
+        "habit": "counter_argument_ratio",
+        "text": "Dad read the directions, but he couldn't find the poles.",
+        "verdict": "wording_out_of_date",
+        "explain": "The description says any contrast word in the first six words counts. The real rule (FEATURE_SET=3) counts a mid-sentence \", but\" only after a giving-ground word such as \"may\", so a plain story contrast is left out. The rule is the better reading; the description should say so.",
+        "resolution": "Description corrected to say what the rule counts; the key entry was corrected with it."
+      },
+      {
+        "paper": "grade5_narrative",
+        "habit": "first_person_ratio",
+        "text": "we've",
+        "verdict": "original_missed",
+        "explain": "Contractions of I and we (I'm, I'll, we're, we've) are not counted as first-person words, or as pronouns at all. Young writers use these a lot.",
+        "resolution": "Fixed in Original: a pronoun with a verb joined to it (I'm, we've, let's) counts as that pronoun."
+      },
+      {
+        "paper": "grade5_narrative",
+        "habit": "pronoun_ambiguity_rate",
+        "text": "it",
+        "verdict": "unclear",
+        "explain": "\"Mom said it was probably the loudest storm\": the key saw one earlier noun (night); Original saw two. Borderline.",
+        "resolution": "Fixed in Original: everyday family and school words (mom, dad, grandpa, classmate, coach) are now person words, so \"it\" can no longer point back to Mom. Original was wrong, not borderline."
+      },
+      {
+        "paper": "grade5_narrative",
+        "habit": "comma_splice_rate",
+        "text": "Ten minutes later the tent was up, it looked like a big green bubble.",
+        "verdict": "original_missed",
+        "explain": "A textbook comma splice. The rule reads the sentence's grammar and its parse did not link the two halves.",
+        "resolution": "Fixed in Original: a short time phrase may open the first clause (\"Ten minutes later\"), and a clause the parse calls dependent with nothing making it so counts as a main clause."
+      },
+      {
+        "paper": "grade5_narrative",
+        "habit": "polysyndeton_ratio",
+        "text": "hot dogs, marshmallows, and bug spray",
+        "verdict": "key_was_wrong",
+        "explain": "\"X, Y, and Z\" is the ordinary list. It is neither an and-chain nor a bare comma list, so Original rightly leaves it out. The key-writer flagged this doubt.",
+        "resolution": "Key corrected: an ordinary \"X, Y, and Z\" list is neither kind."
+      },
+      {
+        "paper": "grade10_argument",
+        "habit": "mean_sentence_length",
+        "text": "*",
+        "verdict": "counting_convention",
+        "explain": "Original counts \"well-known\" and \"4-7\" as two words each; the key counted one. Every sentence was found and split in the right place.",
+        "resolution": "Partly fixed in Original: a number with an inner comma, point or colon (8:30, 20,000, 3.5) is now one word. Hyphenated words still count as two, and the key now uses that convention."
+      },
+      {
+        "paper": "grade10_argument",
+        "habit": "sentence_length_variance",
+        "text": "*",
+        "verdict": "counting_convention",
+        "explain": "Same word-count convention as above.",
+        "resolution": "Same as typical sentence length."
+      },
+      {
+        "paper": "grade10_argument",
+        "habit": "discourse_marker_density",
+        "text": "so",
+        "verdict": "original_missed",
+        "explain": "\", so fewer early drivers would mean fewer crashes\" is a cause-and-effect \"so\". Original reads \"so fewer\" like \"so few\" (a degree word); \"so later start times\" in the same spot is counted.",
+        "resolution": "Fixed in Original: \"so\" before a comparative (so fewer, so more) is a link, not a degree word."
+      },
+      {
+        "paper": "grade10_argument",
+        "habit": "causal_ratio",
+        "text": "so",
+        "verdict": "original_missed",
+        "explain": "The same \"so fewer\" miss.",
+        "resolution": "Same \"so fewer\" fix."
+      },
+      {
+        "paper": "grade10_argument",
+        "habit": "transition_density",
+        "text": "so",
+        "verdict": "original_missed",
+        "explain": "The same \"so fewer\" miss.",
+        "resolution": "Same \"so fewer\" fix."
+      },
+      {
+        "paper": "grade10_argument",
+        "habit": "counter_argument_ratio",
+        "text": "Parents and coaches may complain at first, but they usually adjust within a year.",
+        "verdict": "wording_out_of_date",
+        "explain": "\"may complain ..., but\" is giving ground before answering, which the real rule counts on purpose up to the tenth word. The description's \"first six words\" is out of date.",
+        "resolution": "Description corrected; the key entry was corrected with it."
+      },
+      {
+        "paper": "grade10_argument",
+        "habit": "appeal_to_authority_density",
+        "text": "explains",
+        "verdict": "original_missed",
+        "explain": "\"Dr. Lena Ortiz, a sleep researcher at a state university, explains ...\" is missed because the description of who she is sits between her name and \"explains\". Without it (\"Dr. Lena Ortiz explains\") it is caught. Student essays introduce sources this way all the time.",
+        "resolution": "Fixed in Original. The cause was not the description between the name and the verb, as first written: it was \"explains the problem simply: \\\"...\\\"\". A reporting verb followed by a few words, a colon and a quotation now counts."
+      },
+      {
+        "paper": "grade10_argument",
+        "habit": "semicolon_colon_rate",
+        "text": ":",
+        "verdict": "original_overcounted",
+        "explain": "The colon in the time 8:30 is counted as punctuation. Small, but every paper that gives a time picks it up.",
+        "resolution": "Fixed in Original: a colon inside a number (8:30, 3:16) or a web address is not counted."
+      },
+      {
+        "paper": "grade10_argument",
+        "habit": "that_which_ratio",
+        "text": "which",
+        "verdict": "wording_out_of_date",
+        "explain": "\", which raised attendance\" comes after a comma, and the rule counts only \"which\" without a comma, where a writer could have chosen \"that\". That is a sensible rule, but the description does not say it.",
+        "resolution": "Description corrected; the key entry was corrected with it."
+      },
+      {
+        "paper": "grade10_argument",
+        "habit": "polysyndeton_ratio",
+        "text": "attention and memory and mood",
+        "verdict": "original_missed",
+        "explain": "A clear and-chain. It is caught on its own (\"Sleep helps attention and memory and mood.\") but not after the opening \"When students sleep enough,\".",
+        "resolution": "Fixed in Original: a floating \"all\" after the last item no longer breaks up the first item."
+      },
+      {
+        "paper": "grade10_argument",
+        "habit": "polysyndeton_ratio",
+        "text": "better focus, better health, better grades",
+        "verdict": "original_missed",
+        "explain": "A bare comma list. A reworded version of the sentence is caught, so it depends on how the sentence is parsed.",
+        "resolution": "Key corrected: the habit marks only and-chains; a bare comma list is counted against them, not marked. It is counted (and was before)."
+      },
+      {
+        "paper": "grade10_argument",
+        "habit": "polysyndeton_ratio",
+        "text": "sports practices, bus routes, and after-school jobs",
+        "verdict": "key_was_wrong",
+        "explain": "\"X, Y, and Z\" again: the ordinary list, rightly left out.",
+        "resolution": "Key corrected: an ordinary \"X, Y, and Z\" list is neither kind."
+      },
+      {
+        "paper": "grade10_argument",
+        "habit": "nominalization_density",
+        "text": "university",
+        "verdict": "original_overcounted",
+        "explain": "\"university\" ends in -ity but is not made from a verb or adjective. The rule goes by the ending only, while the description says \"nouns made from verbs or adjectives\".",
+        "resolution": "Fixed in Original: \"university\" joined the words that only look derived."
+      }
+    ]
+  }
+}
