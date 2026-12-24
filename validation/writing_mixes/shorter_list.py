@@ -109,10 +109,14 @@ def main() -> None:
                 joined[name][sel] = [
                     wm.joined(dist[i], wm.MixDistances(*mix[i]), b) for i in np.where(sel)[0]
                 ]
-    out: dict = {"lines": {k: len(v) for k, v in lists.items()}}
+    out: dict = {
+        "lines": {k: len(v) for k, v in lists.items()},
+        "left_out_too_short": int(np.isnan(joined["all"]).sum()),
+    }
     none = np.zeros(len(ts), dtype=bool)
     for c in ("usual", "short", "one_topic"):
-        m = case == c
+        # A comparison with a paper too short for the mixes is left out of both sides.
+        m = (case == c) & ~np.isnan(joined["all"])
         sub = [ts[i] for i in np.where(m)[0]]
 
         def read(v, m=m, sub=sub):

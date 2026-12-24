@@ -1,4 +1,4 @@
-"""Read the pilot's shadow lines for HABIT_WEIGHTS and PATTERN_DISTANCE.
+"""Read the pilot's shadow lines: HABIT_WEIGHTS, PATTERN_DISTANCE, WRITING_MIXES.
 
 Plain version: with a switch in ``shadow`` the pilot keeps scoring as today
 and writes one log line per analysis saying what the switch *would* have
@@ -22,7 +22,7 @@ import sys
 from collections import Counter
 from collections.abc import Iterable
 
-SWITCHES = ("habit_weights", "pattern_distance")
+SWITCHES = ("habit_weights", "pattern_distance", "writing_mixes")
 _FIELD = re.compile(r"(\w+)=(\S+)")
 
 

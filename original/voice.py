@@ -353,7 +353,8 @@ def project_headline(name: str, arc: list[dict[str, Any]]) -> dict[str, str]:
 #: ``same_assignment_classmates`` (original/classmates.py) counts classmates on the
 #: same assignment for the teacher only. ``pattern_distance`` and its two
 #: previews (PATTERN_DISTANCE, original/quantum/pattern_distance.py) are
-#: staff diagnostics.
+#: staff diagnostics, and so are the two writing-mix distances and their
+#: previews (WRITING_MIXES, original/quantum/writing_mixes.py).
 STAFF_ONLY_KEYS = frozenset(
     {
         "paper_profile",
@@ -363,6 +364,10 @@ STAFF_ONLY_KEYS = frozenset(
         "pattern_distance",
         "pattern_deviation_preview",
         "pattern_action_preview",
+        "small_words_distance",
+        "grammar_pairs_distance",
+        "writing_mixes_deviation_preview",
+        "writing_mixes_action_preview",
         "already_on_file",
     }
 )

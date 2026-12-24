@@ -1533,6 +1533,17 @@ class Layer7OutputResponse(BaseModel):
     pattern_distance: float | None = Field(default=None, exclude_if=lambda v: v is None)
     pattern_deviation_preview: float | None = Field(default=None, exclude_if=lambda v: v is None)
     pattern_action_preview: str | None = Field(default=None, exclude_if=lambda v: v is None)
+    # Writing mixes (WRITING_MIXES) audit trail + shadow preview: the balance
+    # of small everyday words and of grammar pairs. Same rules as the pattern
+    # distance above: absent unless set, distances and previews staff-only.
+    writing_mixes_applied: bool = Field(default=False, exclude_if=lambda v: not v)
+    writing_mixes_mode: str | None = Field(default=None, exclude_if=lambda v: v is None)
+    small_words_distance: float | None = Field(default=None, exclude_if=lambda v: v is None)
+    grammar_pairs_distance: float | None = Field(default=None, exclude_if=lambda v: v is None)
+    writing_mixes_deviation_preview: float | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
+    writing_mixes_action_preview: str | None = Field(default=None, exclude_if=lambda v: v is None)
     # Length-matched submission (LENGTH_MATCHED_SUBMISSION): the mirror case,
     # a paper much longer than the past papers compared through the mean of
     # its own pieces. Left out of the JSON entirely unless set, so every

@@ -93,9 +93,7 @@ def _valid_profile(p: object) -> bool:
     if not isinstance(items, list) or not items or not all(isinstance(i, str) for i in items):
         return False
     n = len(items)
-    return (
-        len(set(items)) == n and _numbers(p.get("mean"), n) and _numbers(p.get("sd"), n, True)
-    )
+    return len(set(items)) == n and _numbers(p.get("mean"), n) and _numbers(p.get("sd"), n, True)
 
 
 def _valid(ref: object) -> bool:
@@ -124,7 +122,7 @@ def load_reference() -> dict | None:
 # ── measuring a paper ─────────────────────────────────────────────────────────
 
 
-@lru_cache(maxsize=256)
+@lru_cache(maxsize=64)
 def _counts(text: str) -> tuple[int, dict[str, int], int, dict[str, int]]:
     """(words, word counts, tokens, word-class pair counts) of the measured
     prose. Always the default cleaning, whatever measurement the score uses,
@@ -190,16 +188,14 @@ def joined(base_score: float, d: MixDistances, b: dict) -> float:
     x = (np.array([base_score, d.small_words, d.grammar_pairs]) - np.asarray(b["mean"])) / (
         np.asarray(b["sd"])
     )
-    return float(1.0 / (1.0 + math.exp(-(float(b["intercept"]) + float(x @ np.asarray(b["coef"]))))))
+    return float(
+        1.0 / (1.0 + math.exp(-(float(b["intercept"]) + float(x @ np.asarray(b["coef"])))))
+    )
 
 
-def combine(base_score: float, d: MixDistances, ref: dict, key: str) -> float | None:
-    """The joined distance on the ``deviation_score`` scale (the reference's
-    cut points land on the product's band edges), or None when the reference
-    has no formula for this starting score."""
-    b = ref["bases"].get(key)
-    if b is None:
-        return None
+def combine(base_score: float, d: MixDistances, b: dict) -> float:
+    """The joined distance on the ``deviation_score`` scale: the formula's
+    cut points land on the product's band edges."""
     c = b["cut_points"]
     xs = [0.0, *(float(c[k]) for k in _CUT_KEYS), 1.0]
     ys = [0.0, *(float(ACTION_THRESHOLDS[k][0]) for k in _CUT_KEYS), 1.0]

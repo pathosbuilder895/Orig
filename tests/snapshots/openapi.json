@@ -3092,6 +3092,17 @@
               }
             ]
           },
+          "grammar_pairs_distance": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grammar Pairs Distance"
+          },
           "habit_reference": {
             "anyOf": [
               {
@@ -3379,6 +3390,17 @@
               }
             ]
           },
+          "small_words_distance": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Small Words Distance"
+          },
           "student_id": {
             "title": "Student Id",
             "type": "string"
@@ -3542,6 +3564,44 @@
               }
             ],
             "title": "Writer Line Z"
+          },
+          "writing_mixes_action_preview": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Writing Mixes Action Preview"
+          },
+          "writing_mixes_applied": {
+            "default": false,
+            "title": "Writing Mixes Applied",
+            "type": "boolean"
+          },
+          "writing_mixes_deviation_preview": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Writing Mixes Deviation Preview"
+          },
+          "writing_mixes_mode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Writing Mixes Mode"
           }
         },
         "required": [

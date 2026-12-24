@@ -1,8 +1,9 @@
 """Do the two writing mixes help inside the product's own score()?
 
-    HF_HUB_OFFLINE=1 .venv/bin/python -m validation.writing_mixes.extract --jobs 4
-    HF_HUB_OFFLINE=1 .venv/bin/python -m validation.writing_mixes.run --jobs 4
-    HF_HUB_OFFLINE=1 .venv/bin/python -m validation.writing_mixes.run --fit
+    export HF_HUB_OFFLINE=1 OMP_NUM_THREADS=1  # one thread each: about 3 minutes, not 15
+    .venv/bin/python -m validation.writing_mixes.extract --jobs 4
+    .venv/bin/python -m validation.writing_mixes.run --jobs 4
+    .venv/bin/python -m validation.writing_mixes.run --fit
 
 The rules are in README.md, committed before the first run. The first ``run``
 writes report_v1.json. ``--fit`` then fits the committed reference
@@ -49,6 +50,9 @@ REPORT = HERE / "report_v1.json"
 SMALL_WORDS = json.loads((HERE / "small_words.json").read_text(encoding="utf-8"))
 N_PAIRS = 60
 SETTINGS = ("v1", "fs3", "v1+pattern")
+# Settings that met the README's rules: only these go into the committed
+# reference, so score() steps aside for the others.
+PASSED = ("v1",)
 RATES = {"monitor": 0.20, "schedule_conversation": 0.05, "escalate": 0.01}
 FLAG_AT = float(ACTION_THRESHOLDS["schedule_conversation"][0])
 N_DRAWS = 20
@@ -440,7 +444,7 @@ def fit_final(jobs: int) -> dict:
     }
     mix = np.array([_dist(rows, counts, t, ref) for t in ts])
     with ProcessPoolExecutor(jobs, initializer=_init) as ex:
-        for setting in SETTINGS:
+        for setting in PASSED:
             dev = np.array([r[0] for r in score_all(ex, ts, setting, None)])
             x = np.column_stack([dev, mix])
             ok = ~np.isnan(x).any(axis=1)

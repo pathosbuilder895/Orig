@@ -25,6 +25,7 @@ def test_never_on_is_said_plainly():
     assert report(parse([])).splitlines() == [
         "habit_weights: never on (no lines)",
         "pattern_distance: never on (no lines)",
+        "writing_mixes: never on (no lines)",
     ]
 
 
