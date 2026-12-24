@@ -165,16 +165,19 @@ def extract_tier9_standalone(doc: TextDoc) -> dict[str, float]:
 #                nevertheless / nonetheless / instead / on the other hand ...
 #                joining clauses. Not "contribute", "butterfly", "enthusiastic",
 #                "a while" (a noun), "but three" (= only), "as though",
-#                "however great"
+#                "however great", "everyone but Sam" (= except), "not only
+#                ... but" (adds), "while we were waiting" (time)
 #   R conclusion therefore / thus / hence / consequently / accordingly at the
 #                start of a sentence or after , ; : (not "be thus engaged"),
 #                in conclusion / to sum up / as a result / for this reason ...
 #   E evidence   for example / for instance / according to / such as / a
-#                quotation / a scripture reference / "it is written" ...
+#                quotation / a scripture reference / "it is written" / "the
+#                article states" ... In a paper that reads as a story a
+#                quotation is its characters talking, so it is no evidence
 #   C claim      I think / I believe / in my opinion / I argue / this paper argues /
 #                the main point /
 #                this is why / this shows / it is clear that / the main verb
-#                carries should, must or ought
+#                carries should, must or ought (not a guess: "he must be tired")
 #   N none of these
 # (first that applies, in that order). The value is the share of sentences
 # that signal an argument step: tagged anything but N. An earlier fs3 rule
@@ -197,17 +200,27 @@ _CONTRAST_PHRASES = re.compile(
 )
 _CONCLUDE_WORDS = frozenset({"therefore", "thus", "hence", "consequently", "accordingly"})
 _CONCLUDE_PHRASES = re.compile(
-    r"\b(?:in conclusion|to conclude|to sum up|to summ?ari[sz]e|in summary|in sum|in short|"
-    r"as a result|for this reason|it follows that|all in all)\b",
+    r"\b(?:in conclusion|in summary|in sum|in short|"
+    r"as a result|for this reason|it follows that|all in all)\b"
+    # opening a sentence or after a pause, not "wrote notes to summarize the talk"
+    r"|(?:^|[,;:]\s)\W*(?:to conclude|to sum up|to summ?ari[sz]e)\b",
     re.IGNORECASE,
 )
 _EVIDENCE = re.compile(
     r"\b(?i:for example|for instance|according to|such as|e\.g\.|studies show|research shows|"
     r"data (?:suggest|show)s?|evidence (?:suggests|shows)|it is written|as (?:it is )?written|"
-    r"as recorded|the text states|scripture (?:states|says)|ibid|et al)\b"
+    r"as recorded|scripture (?:states|says)|ibid|et al|"
+    r"the (?:text|article|author|passage|study|report|research) (?:states|says|shows|explains|"
+    r"argues|claims|suggests|describes|found|tells (?:us|the reader)|writes)|"
+    # "An example of this is ...", "Another example would be ...", not "set an example"
+    r"(?<!set )(?:an|another|one|a (?:good|clear|great)) example "
+    r"(?:of|is|was|would|can|comes|from)|"
+    r"to (?:give|name|take) (?:an?|another|one) (?:\w+ )?example)\b"
     r"|\b(?:[1-3]\s?)?[A-Z][a-z]+\.?\s+\d+:\d+"
-    r"|[\"“][^\"“”]{12,}[\"”]"
-    r"|" + GAP,  # where a long quotation was taken out before measuring
+)
+_QUOTATION = re.compile(
+    r"[\"“][^\"“”]{12,}[\"”]"
+    r"|" + GAP  # where a long quotation was taken out before measuring
 )
 _CLAIM = re.compile(
     r"\b(?:i (?:think|believe|argue|contend|maintain|would argue|am convinced)|"
@@ -217,6 +230,32 @@ _CLAIM = re.compile(
     re.IGNORECASE,
 )
 _DEONTIC = frozenset({"should", "must", "ought"})
+#: "Everyone but Sam", "nothing but trouble", "cannot but": except or only.
+_BUT_EXCEPT_AFTER = frozenset(
+    {"everyone", "everybody", "everything", "everywhere", "nobody", "nothing", "none",
+     "nowhere", "anyone", "anybody", "anything", "all", "cannot", "else"}
+)  # fmt: skip
+_NOT_ONLY = re.compile(r"\bnot (?:only|just|merely)\b", re.IGNORECASE)
+#: What takes a stretch of time: "While I slept, the cat ate" (Quirk et al.
+#: 1985, 15.31: temporal "while" goes with a verb of duration).
+_LASTING_VERBS = frozenset(
+    {"slept", "waited", "watched", "sat", "stood", "walked", "ate", "drove", "talked",
+     "played", "cooked", "rode", "swam"}
+)  # fmt: skip
+
+
+def _while_is_time(t) -> bool:
+    """ "while" meaning "during the time that": its clause is progressive
+    ("while we were eating"), has no subject ("while eating"), or tells what
+    someone did for a time in the past ("while I slept")."""
+    verb = t.head
+    kids = list(verb.children)
+    subject = any(c.dep_ in {"nsubj", "nsubjpass"} for c in kids)
+    if verb.tag_ == "VBG":
+        return not subject or any(c.dep_ == "aux" for c in kids)
+    if verb.tag_ == "VBN" and not subject:
+        return True
+    return verb.lower_ in _LASTING_VERBS and verb.tag_ == "VBD"
 
 
 def _contrast_token(t) -> bool:
@@ -235,6 +274,15 @@ def _contrast_token(t) -> bool:
         and (nxt.pos_ == "NUM" or nxt.lower_ in {"one", "few", "little"})
     ):
         return False  # "but three ways": only
+    if w == "but" and prv is not None and t.i != t.sent.start:
+        if prv.lower_ in _BUT_EXCEPT_AFTER:
+            return False  # "everyone but Sam": except
+        if _NOT_ONLY.search(t.doc[t.sent.start : t.i].text):
+            return False  # "not only ... but": adds a point
+    if w == "instead" and nxt is not None and nxt.lower_ == "of":
+        return False  # "instead of paying": a preposition
+    if w in {"while", "whilst"} and _while_is_time(t):
+        return False
     if w == "though" and prv is not None and prv.lower_ == "as":
         return False  # "as though": manner
     if w == "however" and nxt is not None and nxt.pos_ in {"ADJ", "ADV"}:
@@ -247,12 +295,30 @@ def _conclude_token(t, sent) -> bool:
         return False
     if t.i == sent.start:
         return True
+    if t.i + 1 < len(t.doc) and t.nbor(1).tag_ == "VBG":
+        return False  # "..., thus helping them": a result inside the clause
     prv = t.nbor(-1)
     return prv.text in {",", ";", ":"} or (prv.i == sent.start and prv.is_punct)
 
 
-def tag_move_v3(sent) -> str:
-    """One sentence span's argument step (see the note above)."""
+def _states_a_duty(sent) -> bool:
+    """The main verb carries should, must or ought, and "must" is not a guess
+    ("He must be tired by now", ``stance_v3``'s rule for a conclusion)."""
+    from .stance_v3 import _must_concludes
+
+    for c in sent.root.children:
+        if c.dep_ == "aux" and c.lower_ in _DEONTIC:
+            toks = {t.idx: t for t in sent.doc}
+            if c.lower_ != "must" or not _must_concludes(
+                sent.doc.text, c.idx, c.idx + len(c.text), toks
+            ):
+                return True
+    return False
+
+
+def tag_move_v3(sent, story: bool = False) -> str:
+    """One sentence span's argument step (see the note above). ``story``: the
+    paper reads as a story, so its quotations are dialogue."""
     text = sent.text.strip()
     if text.rstrip("\"'”’)").endswith("?"):
         return "Q"
@@ -260,21 +326,22 @@ def tag_move_v3(sent) -> str:
         return "K"
     if _CONCLUDE_PHRASES.search(text) or any(_conclude_token(t, sent) for t in sent):
         return "R"
-    if _EVIDENCE.search(text):
+    if _EVIDENCE.search(text) or (not story and _QUOTATION.search(text)):
         return "E"
-    root = sent.root
-    if _CLAIM.search(text) or any(c.dep_ == "aux" and c.lower_ in _DEONTIC for c in root.children):
+    if _CLAIM.search(text) or _states_a_duty(sent):
         return "C"
     return "N"
 
 
 def move_sequence_v3(doc: TextDoc) -> list[str]:
     """The step of each sentence (FEATURE_SET=3); [] without spaCy."""
+    from .sources_v3 import reads_as_a_story
     from .tier2 import _sentence_spans
 
     if doc.spacy_doc is None:
         return []
-    return [tag_move_v3(s) for s in _sentence_spans(doc) if s is not None and len(s)]
+    story = reads_as_a_story(doc)
+    return [tag_move_v3(s, story) for s in _sentence_spans(doc) if s is not None and len(s)]
 
 
 def move_opportunities(doc: TextDoc) -> int:
