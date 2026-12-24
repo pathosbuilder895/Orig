@@ -1967,6 +1967,13 @@ def _citing_sentences_v3(doc) -> list[int]:
             # a quotation that opens here and closes in a later sentence
             spans, still_open = _src3.quotation_spans(sent)
             quoted = still_open and len(sent[spans[-1][0] :].split()) >= 3
+        if (
+            cited
+            and not any(where[0] <= c <= where[1] for c in doc.citation_cuts)
+            and not _PAGE_IN_BRACKETS.search(sent)
+            and _a_character_speaks(text, *where, toks)
+        ):
+            continue
         if cited:
             citing.append(i)  # "(Rivera, 2019)" or a note number stood here
             continue
@@ -2062,7 +2069,41 @@ def _said_by_name(text: str, a: int, b: int, toks) -> bool:
             and subj.pos_ == "PROPN"
             and subj.text[:1].isupper()
             and not _src3.people_or_doctrine(subj)
+            and not _acts_in_the_story(subj)
         ):
+            return True
+    return False
+
+
+#: Speakers in Scripture: they act in the story told and are cited all the same.
+_SCRIPTURE_SPEAKERS = frozenset(
+    {"jesus", "christ", "god", "paul", "james", "john", "peter", "moses", "isaiah", "david"}
+)
+
+
+def _acts_in_the_story(subj) -> bool:
+    """A first name alone that somewhere in the paper does something other than
+    speak ("Maya finds a brass lantern ... \u201cThe lantern knows,\u201d Maya said"):
+    a character of the book under discussion, whose words cite no one."""
+    if not _bare_name(subj) or subj.lower_ in _SCRIPTURE_SPEAKERS:
+        return False
+    same = [t for t in subj.doc if t.text == subj.text]
+    if not all(_bare_name(t) for t in same):
+        return False  # "Frances Perkins" is named in full somewhere
+    return any(
+        t.dep_ == "nsubj"
+        and t.head.pos_ == "VERB"
+        and t.head.lower_ not in _SCHOLARLY_VERBS | _SPOKEN_FRAMES
+        for t in same
+    )
+
+
+def _a_character_speaks(text: str, a: int, b: int, toks) -> bool:
+    """text[a:b] reports the words of a character of the book discussed."""
+    for m in _WORD_RE.finditer(text, a, b):
+        tok = toks.get(m.start()) if toks is not None and m.group(0) in _SPOKEN_FRAMES else None
+        subj = _src3.nearest_subject(tok) if tok is not None and tok.pos_ == "VERB" else None
+        if subj is not None and _acts_in_the_story(subj):
             return True
     return False
 

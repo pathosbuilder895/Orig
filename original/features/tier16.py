@@ -64,6 +64,7 @@ from . import feature_flags as _ff
 from .preprocess import _BACKMATTER_HEADING, CitationData, _indent_blocks
 from .quotes import quote_spans
 from .rarefaction import expected_different_share
+from .sources_v3 import doctrine_word
 from .text_rules import (
     _OPENS_A_SENTENCE,
     ABBREVIATIONS,
@@ -2223,6 +2224,9 @@ def _blot(m: re.Match) -> str:
     return "x" * len(m.group(0))
 
 
+_IMAGINED = re.compile(r"\W*(?:if|unless|suppose|imagine)\b", re.IGNORECASE)
+
+
 def _blank(m: re.Match) -> str:
     return " " * len(m.group(0))
 
@@ -2628,7 +2632,12 @@ def citations_v3(body: str, full_text: str | None = None) -> CitationsV3:
             continue
         res.credited_sentences += 1
         # "The evidence suggests", "critics believe" name no one.
-        named_source = bool(refs) or sum(e.author is not None for e in events) > told_about
+        # "If Cinderella says" and "According to Christianity" cite no one either.
+        named_source = bool(refs) or (
+            sum(e.author is not None and not doctrine_word(e.author.title()) for e in events)
+            > told_about
+            and not _IMAGINED.match(sent)
+        )
         # The first word that is the student's own: a sentence that is only a
         # quotation and its page may leave the measured prose altogether.
         own = _WORDS.search(_QUOTE_RUN.sub(_blank, _PAREN.sub(_blank, sent)))
