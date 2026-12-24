@@ -160,8 +160,10 @@ def test_letters_in_notes_are_the_writers():
         ("One physician has argued that ice heals.", []),
         ("Smith tells readers that ice moves. Smith told a story.", ["tell"]),
         ("We used a website. The site claims that ice moves.", ["claim"]),
-        # Left out on purpose: a pronoun, and a verb with nothing reported.
-        ("Smith likes ice. She argues that it moves.", []),
+        # Not counted until 2026-12-24, when "subject is a source" was settled to
+        # take in a pronoun for a source just named (test_habit_rules_fs3_citing_pronouns).
+        ("Smith likes ice. She argues that it moves.", ["argue"]),
+        # Left out on purpose: a verb with nothing reported.
         ("The writers wanted to break the ice and show the world.", []),
         ("The video showed two ships.", []),
     ],

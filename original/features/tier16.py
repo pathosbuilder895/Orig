@@ -86,8 +86,9 @@ from .text_rules import (
 #                  "Garcia and Lee (2019) found that"), "according to Smith",
 #                  "in the words of Smith", "Following Smith,". The subject
 #                  must be a name or a source noun (study, author, Scripture),
-#                  never "it", "this" or "he" (nor is their verb counted as a
-#                  reporting verb, though "the site claims" is); and when the paper has a list of
+#                  never "it", "this" or "he" (a pronoun names no source; its
+#                  verb still counts as a citing verb when it clearly stands for
+#                  one, as in "the site claims": _Antecedents); and when the paper has a list of
 #                  sources or notes, the name must be an author there (so a
 #                  character, "Candy explains that", is not a source, even
 #                  when the character is in the book's title).
@@ -370,7 +371,8 @@ class CitationsV3:
     #: a sentence; a signal phrase alone has none (citation_style_consistency).
     formats: Counter = field(default_factory=Counter)
     #: (verb, denied) for reporting verbs that bring in a source without a
-    #: citation of their own: "the site claims", a second verb in a sentence.
+    #: citation of their own: "the site claims", "she argues", a second verb in
+    #: a sentence.
     other_verbs: list[tuple[str, bool]] = field(default_factory=list)
 
     @property
@@ -793,6 +795,192 @@ def _name_after(sentence: str, end: int) -> str | None:
     return " ".join((m.group("quoted") or m.group("title")).split()) if m else None
 
 
+#: Pronouns that can stand for a source named just before.
+_PRONOUN = re.compile(r"\b(?:he|she|they|it)\b", re.IGNORECASE)
+#: Nouns for a person or people: as a subject after the source they are what a
+#: later "he", "she" or "they" may mean instead.
+_PERSON_NOUN = re.compile(
+    r"(?:(?:grand|step|god)?(?:father|mother|son|daughter|parent|child|children)|mom|dad|mum|"
+    r"(?:police|fire|congress|sales|chair|spokes|fisher|business|crafts|states|work|wo|gentle)?"
+    r"m[ae]n|husband|wife|wives|(?:step)?(?:brother|sister)|uncle|aunt|cousin|nephew|niece|baby|babies|kid|"
+    r"boy|girl|lady|ladies|friend|neighbou?r|person|people|teacher|student|pupil|classmate|coach|"
+    r"principal|owner|boss|worker|farmer|soldier|sailor|officer|captain|general|king|queen|"
+    r"prince|princess|president|governor|mayor|senator|minister|priest|pastor|preacher|"
+    r"prophet|disciple|lawyer|judge|doctor|nurse|patient|driver|player|singer|painter|poet|"
+    r"builder|baker|miller|shopkeeper|keeper|manager|leader|member|visitor|guest|stranger|"
+    r"servant|slave|master|speaker|narrator|character|hero|heroine|protagonist|critic|"
+    r"opponent|supporter|follower|colleague|foreman|clerk|reader|voter|citizen|villager|"
+    r"immigrant|settler|victim|thief|thieves|witness|expert|teen|teenager|adult|volunteer|"
+    r"\w{3,}(?:ist|ian))s?$"
+)
+#: Parts of a book's or paper's name: "The Tidewater Gazette ... It said".
+_PERIODICAL = frozenset(
+    "gazette times post tribune journal herald courier news magazine review chronicle globe "
+    "observer weekly daily quarterly bulletin encyclopedia dictionary".split()
+)
+#: Named things that are nobody: "Harwick grew. He argues ..." is not Harwick.
+_NOT_A_PERSON = frozenset(
+    {"GPE", "LOC", "FAC", "DATE", "EVENT", "WORK_OF_ART", "LANGUAGE", "LAW", "NORP"}
+)
+#: "He found a job", "she established a school": with a bare object in the past
+#: these tell what someone did, not what a source reports.
+_DEEDS = frozenset({"find", "establish", "show", "prove", "reveal", "maintain"})
+_WRITER_NOUNS = frozenset(
+    "author scholar historian theologian critic writer researcher scientist commentator "
+    "philosopher psalmist apostle".split()
+)
+
+
+_WRITER_BEFORE_NAME = re.compile(
+    r"\b(?:" + "|".join(sorted(_WRITER_NOUNS)) + r"),?\s+(?:(?:named|called)\s+)?"
+    r"(?:(?:Dr|Prof)\.?\s+)?(?:" + _CAP_WORD + r"\s+){0,2}$"
+)
+
+
+class _Antecedents:
+    """Does "he", "she", "they" or "it" before a citing verb stand for a source?
+
+    The citing-verb habits count verbs whose subject is a source, and "Rowan
+    describes a test. She argues ..." has one, though it names no source and so
+    is no citation. The pronoun must clearly refer to a source named earlier in
+    the same paragraph: the nearest one, with no other person as a subject in
+    between. "It" goes with a text (the study, the Gazette, a verse) that is
+    the subject just before; "they" with one that is plural, or with a single
+    author when no other plural stands between."""
+
+    def __init__(self, src: _Sources, sentences: list, bracketed: list[list[str]], names):
+        self.src = src
+        self.sentences = sentences  # the paragraph's parses up to this one
+        self.bracketed = bracketed  # the authors in each one's (Name, year) brackets
+        self.names = names  # sources a paper without a list has cited so far
+
+    def __call__(self, pron, extra: frozenset[str] = frozenset()) -> bool:
+        low = pron.lower_
+        verb = pron.head
+        while verb.dep_ == "conj" and verb.head.i < verb.i:
+            verb = verb.head
+        # "Quill says that he knew", "the claim he makes": it may be anyone.
+        if verb.dep_ in {"ccomp", "relcl", "acl", "pcomp", "csubj"} and verb.head.i < verb.i:
+            return False
+        if any(c.dep_ == "mark" and c.lower_ in {"if", "unless"} for c in verb.children):
+            return False
+        if low == "it":
+            return self._text(pron)
+        names = self.names | extra
+        for back, parsed in enumerate(reversed(self.sentences)):
+            if back:
+                cited = self.bracketed[-1 - back]
+            else:
+                cited = []
+            tokens = [t for t in parsed if back or t.i < pron.i]
+            found = self._person(low, tokens, names)
+            if found is not None:
+                return found
+            if cited:  # "Homework helps (Pruitt, 2020). He says ..."
+                return True
+        return False
+
+    def _source_name(self, tok, names) -> bool:
+        low = tok.lower_
+        if not tok.text[:1].isupper():
+            return False
+        if low in self.src.whole:
+            return False  # an organisation is no "he"
+        if low in self.src.authors or low in names:
+            return True
+        if _WRITER_BEFORE_NAME.search(tok.doc.text[: tok.idx]):
+            return True  # "a scientist named Dr. Imani Cole"
+        # Paul, when the sentence gives the verse.
+        return low in _BIBLE_VOICES and any(t.text == _READ_AS_VERSE for t in tok.doc)
+
+    def _other(self, tok, names) -> bool:
+        """The subject of the sentence is one person who is no source."""
+        if tok.dep_ != "nsubj" or tok.head.dep_ != "ROOT" or self._source_name(tok, names):
+            return False
+        if tok.pos_ == "PROPN":
+            return tok.ent_type_ not in _NOT_A_PERSON | {"ORG"}
+        return (
+            tok.tag_ == "NN"
+            and tok.lower_ not in _WRITER_NOUNS
+            and _PERSON_NOUN.fullmatch(tok.lower_) is not None
+        )
+
+    def _person(self, pron: str, tokens: list, names) -> bool | None:
+        """The nearest person before the pronoun: a source (True), someone
+        else (False), or nobody in this sentence (None)."""
+        plural = pron == "they"
+        embedded = False  # a plural subject inside "that ...": "They" is more
+        # likely the subject of the whole sentence, when that is plural too
+        quoted = _long_quotes(tokens[0].doc.text) if tokens else []
+        for tok in reversed(tokens):
+            if any(a <= tok.idx < b for a, b in quoted) or tok.text == _READ_AS_VERSE:
+                continue
+            subject = tok.dep_ in {"nsubj", "nsubjpass"} or (
+                tok.dep_ == "appos" and tok.head.dep_ in {"nsubj", "nsubjpass"}
+            )
+            low, lemma = tok.lower_, tok.lemma_.lower()
+            if self._source_name(tok, names):
+                if not plural:
+                    # "The teacher read Smith to us. She said ...": the teacher.
+                    return subject or not any(self._other(t, names) for t in tokens)
+                pair = tok.dep_ == "conj" or any(c.dep_ == "conj" for c in tok.children)
+                et_al = tok.i + 2 < len(tok.doc) and tok.nbor(1).lower_ == "et"
+                return bool(pair or et_al or not embedded)
+            if tok.pos_ == "PROPN":
+                person = tok.ent_type_ not in _NOT_A_PERSON and tok.dep_ != "compound"
+                if person and (subject or (self.src.story and tok.ent_type_ == "PERSON")):
+                    if not plural or tok.tag_ == "NNPS":
+                        return False
+                continue
+            if tok.pos_ != "NOUN":
+                continue
+            many = tok.tag_ == "NNS" or lemma == "people"
+            writer = {low, lemma} & (_WRITER_NOUNS if not plural else SOURCE_NOUNS)
+            if subject and writer and many == plural and not _writers_own(tok, True):
+                dets = {c.lower_ for c in tok.children}
+                if dets & (_OWN_CIRCLE | {"no"}):
+                    return False
+                # "A scientist named Imani Cole says ...", not "A writer may starve".
+                named = _name_after(tok.doc.text, tok.idx + len(tok.text))
+                return bool(
+                    named
+                    or tok.head.lower_ in _VERB_FORMS
+                    or not dets & {"a", "an", "some", "many", "most", "any", "every"}
+                )
+            if not plural:
+                if subject and not many and _PERSON_NOUN.fullmatch(low):
+                    return False
+            elif many:
+                clause = tok.head
+                while clause.dep_ == "conj" and clause.head is not clause:
+                    clause = clause.head
+                if subject and clause.dep_ == "ROOT":
+                    return False
+                embedded = True
+        return False if embedded and any(t.dep_ == "ROOT" for t in tokens) else None
+
+    def _text(self, pron) -> bool:
+        """ "It" is the text that was the subject just before."""
+        now = [t for t in self.sentences[-1] if t.i < pron.i]
+        before = list(self.sentences[-2]) if len(self.sentences) > 1 else []
+        for tokens in (now, before):
+            for tok in reversed(tokens):
+                if tok.dep_ not in {"nsubj", "nsubjpass"} or tok.head.dep_ not in {"ROOT", "conj"}:
+                    continue
+                low = tok.lower_
+                if low == "it" and tokens is before:
+                    return len(self.sentences) > 2 and _Antecedents(
+                        self.src, self.sentences[:-1], self.bracketed[:-1], self.names
+                    )._text(tok)
+                if tok.text == _READ_AS_VERSE or low in self.src.whole:
+                    return True
+                if tok.pos_ == "PROPN":
+                    return low in _PERIODICAL or low in {"bible", "scripture"}
+                text = {low, tok.lemma_.lower()} & (SOURCE_NOUNS - _WRITER_NOUNS | _POINTING_NOUNS)
+                return bool(text) and tok.tag_ == "NN" and not _writers_own(tok, False)
+        return False
+
+
 def _narratives(
     sentence: str,
     src: _Sources,
@@ -801,6 +989,7 @@ def _narratives(
     voices: frozenset[str] = frozenset(),
     bracketed: bool = False,
     quoted_in: bool = False,
+    refers: _Antecedents | None = None,
 ) -> list[tuple[str | None, str | None, bool, bool]]:
     """Signal phrases in one sentence as (author, verb lemma, denied, cites).
     ``cites`` is False for a verb that brings in a source the sentence does
@@ -810,7 +999,7 @@ def _narratives(
     ``after_source`` says the sentence before cited a source; ``voices`` are
     the Bible writers its brackets cite ("Luke writes ... (Luke 10:33)");
     ``bracketed`` says a bracket or note cites a source; ``quoted_in``, that
-    the bracket is a "qtd. in"."""
+    the bracket is a "qtd. in"; ``refers`` says what a pronoun stands for."""
     if not _may_attribute(sentence):
         return []
     if parsed is None:
@@ -948,10 +1137,16 @@ def _narratives(
             subject, its_own = subject_of(tok)
             if subject is None:
                 continue
-            ok, author, cites = source_token(subject)
+            # "She argues ...": the source named just before, but no citation.
+            pronoun = refers is not None and _PRONOUN.fullmatch(subject.text) is not None
+            if pronoun:
+                named_here = frozenset(a for a, *_ in out if a and a != "bible")
+                ok, author, cites = refers(subject, named_here), None, False
+            else:
+                ok, author, cites = source_token(subject)
             if not ok:
                 continue
-            cited = subject.text.lower() in src.authors
+            cited = pronoun or subject.text.lower() in src.authors
             if not its_own and not (cited or subject.pos_ == "NOUN"):
                 continue  # "Tom sat down and said that he was tired"
             raw_after = sentence[tok.idx + len(tok.text) :]
@@ -972,6 +1167,7 @@ def _narratives(
                 or any(c.dep_ == "ccomp" for c in tok.children)
                 or raw_after.lstrip(" ,").startswith(":")
             )
+            its_clause = any(c.dep_ == "ccomp" and c.pos_ in {"VERB", "AUX"} for c in tok.children)
             if lemma == "tell":
                 # "told her mother in a letter that", "tells readers to"; what
                 # someone told the writer, or a character another, is no source.
@@ -990,7 +1186,11 @@ def _narratives(
                     continue  # "found that ..." reports; "found him seated" does not
                 if subject.i > tok.i and tok.tag_ == "VBD":
                     continue  # a story's dialogue tag ('"I see," said Archie')
-            if not (takes_clause or quotes) and not (cites and (its_own or cited)):
+            if pronoun:
+                past = tok.tag_ in {"VBD", "VBN"}
+                if past and lemma in _DEEDS and not (says_that or quotes or its_clause):
+                    continue  # "He found a job", "found it difficult to go on"
+            elif not (takes_clause or quotes) and not (cites and (its_own or cited)):
                 continue  # "the documentary showed guns", "a writer who sits and writes"
             if not (
                 takes_clause
@@ -1449,7 +1649,16 @@ def citations_v3(body: str, full_text: str | None = None) -> CitationsV3:
     quoting = [bool(_QUOTED_IN.search(u[2])) for u in units]
     cites_bible = any(kind == "scripture" for _, _, kind, _ in parts) or _VERSE.search(masked_body)
     # Parse every sentence that might attribute in one batch (faster than one by one).
-    candidates = sorted({u[3] for u in units if _may_attribute(u[3])})
+    candidates = {u[3] for u in units if _may_attribute(u[3])}
+    # What "she" stands for may be up to the start of the paragraph away.
+    first_of: dict[int, int] = {}
+    for k, u in enumerate(units):
+        first_of.setdefault(u[0], k)
+    pronouns = [k for k, u in enumerate(units) if u[3] in candidates and _PRONOUN.search(u[3])]
+    for k in pronouns:
+        candidates.update(u[3] for u in units[first_of[units[k][0]] : k])
+    with_pronoun = set(pronouns)
+    candidates = sorted(candidates)
     nlp = _nlp() if candidates else None
     parses = dict(zip(candidates, nlp.pipe(candidates), strict=True)) if nlp is not None else {}
 
@@ -1524,6 +1733,18 @@ def citations_v3(body: str, full_text: str | None = None) -> CitationsV3:
             after = next(
                 (q for q in range(k + 1, len(units)) if not quoted_block[units[q][0]]), len(units)
             )
+            refers = None
+            if k in with_pronoun and plain in parses:
+                before = range(first_of[i], k + 1)
+                refers = _Antecedents(
+                    src,
+                    [parses[units[q][3]] for q in before],
+                    [
+                        [a for _, _, kind, a in _paren_parts(units[q][2], words) if kind == "date"]
+                        for q in before
+                    ],
+                    {c.author for c in res.citations if c.author and c.verb},
+                )
             for author, verb, denied, cites in _narratives(
                 plain,
                 src,
@@ -1532,6 +1753,7 @@ def citations_v3(body: str, full_text: str | None = None) -> CitationsV3:
                 voices=_bible_voices(sent),
                 bracketed=named_here or k in marks,
                 quoted_in=any(quoting[k:after]),
+                refers=refers,
             ):
                 if cites:
                     add("narrative", author, verb, True, None, denied)

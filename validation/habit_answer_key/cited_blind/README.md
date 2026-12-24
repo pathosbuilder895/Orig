@@ -116,10 +116,11 @@ missed, 0 added.
 What is left is where the key and the definitions, or this key and the older
 one (`../cited`), can both be read two ways. The counter was left alone:
 
-- **Pronouns.** "She argues", "He also found": this key marks the verb, the
-  older one says a pronoun is not a source. The verbs are not counted, so 02
-  and 09 read a little off and 04 and 06 stay under five verbs. This is the
-  largest open question for the two verb habits.
+- **Pronouns** (settled later the same day). "She argues", "He also found": this
+  key marks the verb; the older one did not, and was changed. The counter now
+  counts a verb whose pronoun stands for a source named just before in the
+  paragraph. The two verb habits then read right on 9 of 10 papers, 6 of the 7
+  where the key has a value (they were 6 and 3 when the table above was made).
 - **"Keane calls this ..."** and **"notes"**: "call" is a reporting verb here
   and not in the older key; "note" is 1 here and 0.5 there (09).
 - **05, first sentence**: an author and title with no verb and no page is a

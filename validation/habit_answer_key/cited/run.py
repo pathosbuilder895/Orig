@@ -42,6 +42,7 @@ def measure(name: str, folder: Path = HERE) -> dict:
         values = {c: raw[c] if counts[c] >= OPPORTUNITY_FEATURES[c].floor else None for c in CODES}
     return {
         "values": values,
+        "verbs": sorted(zip(found.signal_verbs, found.verb_levels, strict=True)),
         "citations": Counter(
             (c.paragraph, c.author and c.author.split()[-1], c.verb) for c in found.citations
         ),
@@ -65,10 +66,17 @@ def expected_value(code: str, name: str, key: dict = KEY) -> float | None:
     if code == "citation_position_pref":
         return 1 - value
     if code == "signal_verb_entropy":
-        verbs = [c["verb"] for c in key[name]["citations"] if c["verb"]]
+        verbs = [verb for verb, _ in expected_verbs(name, key)]
         n, used = len(verbs), Counter(verbs).values()
         return sum(1 - comb(n - c, 5) / comb(n, 5) for c in used) / 5
     return value
+
+
+def expected_verbs(name: str, key: dict = KEY) -> list[tuple[str, float]]:
+    """(verb, strength) of every citing verb marked, those of a pronoun that
+    stands for a source included."""
+    marked = [*key[name]["citations"], *key[name].get("pronoun_verbs", [])]
+    return sorted((c["verb"], float(c["strength"])) for c in marked if c["verb"])
 
 
 def expected_citations(name: str, key: dict = KEY) -> Counter:
@@ -90,6 +98,8 @@ def main(folder: Path = HERE) -> None:
         extra += sum(more.values())
         print(f"\n{name}: missed {sorted(miss.elements(), key=str)}")
         print(f"    extra {sorted(more.elements(), key=str)}")
+        if got["verbs"] != expected_verbs(name, keys):
+            print(f"    citing verbs {got['verbs']}\n        key {expected_verbs(name, keys)}")
         print(
             f"    block-quote words {got['block_quote_words']} (key {key['block_quote_words']}),"
             f" notes {got['notes']} (key {(key['notes'], key['ibid'])}),"
