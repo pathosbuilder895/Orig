@@ -237,6 +237,23 @@ again, the reference rebuilt and the same study run again. `fs3`: **PASS**.
 | Honest papers at "monitor" or higher | 85.2% | 81.3% |
 | Other writers (same source) caught at "have a conversation" or higher | 59.4% | 59.9% |
 
+### Re-run 2026-12-24, whole-paper habits repaired, four more dropped (counting rules 8)
+
+Vectors measured again, the reference rebuilt, the same study run again. `fs3`:
+**NO_HARM_NO_GAIN**, no longer PASS: the same-source gain is +0.008 but its interval
+now includes zero. `fs3+quote` with the fs3 reference: the same verdict (0.873 to
+0.883, gain -0.0004 to +0.020). The pre-registered rule still allows the reference to
+be wired (no harm on AI papers or honest flags); it stays off by default.
+
+| fs3 | off | on |
+|---|---|---|
+| Other writer, same source: AUC | 0.884 | 0.892 (gain -0.002 to +0.018) |
+| Other source: AUC | 0.945 | 0.953 (+0.001 to +0.015) |
+| AI paper: AUC | 0.947 | 0.955 (+0.002 to +0.015) |
+| Honest papers at "have a conversation" or higher | 6.0% | 5.5% (change -1.7 to 0.0 points) |
+| Honest papers at "monitor" or higher | 84.6% | 80.8% |
+| Other writers (same source) caught at "have a conversation" or higher | 55.7% | 52.1% |
+
 ## Re-running
 
 ```bash

@@ -177,8 +177,8 @@ REPAIRED = {
     "stress_entropy_bigram": ("Variety in syllable rhythm", "Higher means"),
     "catastrophe_index": ("Paragraphs that end open", "share of paragraphs"),
     "arc_resolution_score": ("Shorter sentences toward the end", "last quarter"),
-    "article_omission_rate": ("Likely missing a, an, the", "0 does not prove"),
-    "error_topology_consistency": ("Where comma splices fall", "Higher means"),
+    "article_omission_rate": ("Likely missing a, an, the", "cannot be counted reliably"),
+    "error_topology_consistency": ("Where comma splices fall", "Not compared"),
     "chiasmus_rate": ("Mirrored sentence patterns (A-B-B-A)", "so rare"),
     "signal_verb_entropy": ("Variety of citing verbs", "Higher means"),
     "signal_verb_assertiveness": ("Strength of citing verbs", "Higher means"),
@@ -195,7 +195,7 @@ REPAIRED = {
     "vocabulary_introduction_rate": ("How early new words appear", "Higher means"),
     "repetition_gap_entropy": ("How bunched-up repeated words are", "(higher)"),
     "transition_predictability": ("Word overlap between neighbouring paragraphs", "Higher means"),
-    "filler_hedge_cluster_rate": ("Softening words piled together", "two or more"),
+    "filler_hedge_cluster_rate": ("Softening words piled together", "Not compared"),
     "sentence_opener_variety": ("Variety in sentence starters", "Higher means"),
     "cohesion_device_ratio": ("Words tying the text together", "Higher means"),
     "structural_centrist_penalty": (
@@ -209,7 +209,7 @@ REPAIRED = {
     "theological_register_score": ("Theology words per 100 words", "reads higher"),
     "thematic_progression_score": ("Building on the previous sentence", "Higher means"),
     "subordination_ratio": ("Subordinate clauses per 100 words", "Higher means"),
-    "conclusion_strategy_score": ("How the conclusion is built", "asks a question"),
+    "conclusion_strategy_score": ("How the conclusion is built", "only one ending"),
     "metric_flatness_score": ("Rhythm evenness across paragraphs", "mostly chance"),
 }
 
@@ -241,7 +241,6 @@ def test_the_words_of_a_repaired_habit(code):
         ("arc_resolution_score", "under 12 sentences"),
         ("burstiness", "under 5 sentences"),
         ("structural_centrist_penalty", "under 10 sentences"),
-        ("filler_hedge_cluster_rate", "under 5 such sentences"),
         ("signal_verb_entropy", "under 5 such verbs"),
         ("signal_verb_assertiveness", "under 5 such verbs"),
         ("source_loyalty_index", "under 3 citations"),
@@ -250,9 +249,7 @@ def test_the_words_of_a_repaired_habit(code):
         ("paraphrase_density", "under 3 such sentences"),
         ("ibid_usage_rate", "under 3."),
         ("catastrophe_index", "under 3 paragraphs"),
-        ("article_omission_rate", "under 10 singular nouns"),
         ("thematic_progression_score", "under 5 pairs"),
-        ("error_topology_consistency", "Needs 4 of them"),
     ],
 )
 def test_the_floor_a_teacher_reads_is_the_counters_own(code, said):
@@ -273,7 +270,6 @@ def test_a_share_is_shown_as_a_percent_of_what_it_is_a_share_of():
         "paraphrase_density": "of sentences that credit a source",
         "ibid_usage_rate": "of notes",
         "perplexity_proxy": "of words",
-        "article_omission_rate": "of singular nouns",
     }
     with ff.measuring("fs3"):
         for code, of in want.items():
