@@ -41,7 +41,7 @@ above are short and simple, and hid it.
   certainty words marked by hand in an older, larger set of papers, mostly "must"
   and "certainly". That is on purpose: the rules were cut back to unmistakable wording,
   and what they mark is right 99% of the time.
-- **Quotes and cites sources** misses most citing sentences. In 46 school-style
+- **Quotes and cites sources** misses most citing sentences. In 47 school-style
   papers marked sentence by sentence it found 150 of 370. It read only
   some citation formats, although the citing habits below already find the rest.
   The repair is kept apart from this change.
