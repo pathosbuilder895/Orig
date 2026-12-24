@@ -105,15 +105,36 @@ def _extract_catastrophe_index(doc: TextDoc) -> float:
 # off (ends in an ellipsis or a dash), or turns on a contrast (opens with But,
 # Yet, However, Still, Nevertheless, Nonetheless, On the other hand) and so
 # raises a point the paragraph does not answer (Labov 1972, Language in the
-# Inner City, ch. 9: complicating action against resolution). The paragraph's
-# resolution ρ is 0 when left open, 1 when closed, and κ = σ(ρ)·(1 − μ(ρ))
-# exactly as the tension-arc formula, ÷ 0.3 and capped at 1: 0 when every
-# paragraph closes (or every one is left open), highest when a minority of
-# paragraphs is closed. Needs 3 paragraphs of 2 or more sentences.
-_OPEN_END = re.compile(r"(\?|\.\.\.|\u2026|\u2014|\u2013|--|\s-)[\"'\u201d\u2019)\]]*\s*$")
+# Inner City, ch. 9: complicating action against resolution). The value is the
+# plain share of paragraphs left open (approved 2026-12-18, question 30). Until
+# 2026-12-24 it kept the tension-arc formula, spread x (1 - mean), which read 0
+# when every paragraph was open, the same as when none was. Needs 3 paragraphs
+# of 2 or more sentences.
+_OPEN_END = re.compile(r"(\?|\.\s?\.\s?\.|\u2026|\u2014|\u2013|--|\s-)[\"'\u201d\u2019)\]]*\s*$")
 _CONTRAST_OPENER = re.compile(
     r"^[\"'\u201c\u2018(\[]*"
     r"(but|yet|however|still|nevertheless|nonetheless|and yet|on the other hand)\b",
+    re.I,
+)
+# The same words doing another job.
+_SUBJECT_START = (
+    r"(?:i|you|he|she|it|we|they|this|that|these|those|there|the|a|an|my|your|his|her|its|our"
+    r"|their|nobody|everyone|many|most|some)\b"
+)
+_NOT_A_CONTRAST = re.compile(
+    r"^[\"'\u201c\u2018(\[]*(?:"
+    # "Still water runs deep", "Still holding the rope": no comma and no subject
+    rf"still\s+(?!{_SUBJECT_START})"
+    # "However hard he tried"
+    rf"|however\s+(?!{_SUBJECT_START})"
+    r"|however\s+many\b"
+    # "However you look at it, the plan failed": a clause, a comma, then the
+    # main clause. (After "and", "but", "so" ... it is a contrast after all.)
+    rf"|however\s+[^,]+,\s+(?!and\b|but\b|so\b|or\b|which\b|who\b|because\b)"
+    r"|yet\s+(?:another|more|again)\b"
+    # "But for the rain, we would have won" (= without the rain)
+    r"|but\s+for\s+[^,]+,[^,]*\b(?:would|could|might)\b"
+    r")",
     re.I,
 )
 _CATASTROPHE_MIN_PARAGRAPHS = 3
@@ -123,20 +144,14 @@ def paragraph_left_open_v3(last_sentence: str) -> bool:
     s = last_sentence.strip()
     if _OPEN_END.search(s):
         return True
-    # Still water, still life, yet another, however hard/long ... are
-    # unreliable as contrast openers without a separating comma.
-    if re.match(r"^(?:still|however)\s+|^yet\s+(?:another|more|again)\b", s, re.I):
-        return False
-    return bool(_CONTRAST_OPENER.search(s))
+    return bool(_CONTRAST_OPENER.search(s)) and not _NOT_A_CONTRAST.search(s)
 
 
 def _catastrophe_index_v3(doc: TextDoc) -> float:
     paras = [p for p in doc.paragraphs if len(p) >= 2]
     if len(paras) < _CATASTROPHE_MIN_PARAGRAPHS:
         return 0.5
-    rho = np.array([0.0 if paragraph_left_open_v3(p[-1]) else 1.0 for p in paras])
-    kappa = float(rho.std() * (1.0 - rho.mean()))
-    return float(np.clip(kappa / 0.3, 0.0, 1.0))
+    return sum(paragraph_left_open_v3(p[-1]) for p in paras) / len(paras)
 
 
 # ── Feature extraction ────────────────────────────────────────────────────────

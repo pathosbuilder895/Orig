@@ -258,9 +258,12 @@ def test_singular_nouns_without_an_article():
         doc = TextDoc(ARTICLES)
         bare, eligible = prosodic.article_noun_sites(doc)
         assert [doc.clean[a:b] for a, b in bare] == ["dog", "car", "hat"]
-        # 17 singular nouns; "man" is on the mass-noun list.
-        assert eligible == 16
-        assert prosodic._article_omission_rate(doc) == pytest.approx(3 / 16)
+        # 17 singular nouns head a phrase, "man" among them. (Until 2026-12-24
+        # "man" was left out as a mass noun; the approved unit is every
+        # singular common noun heading a phrase, so it is read, and "man"
+        # without an article is simply never marked.)
+        assert eligible == 17
+        assert prosodic._article_omission_rate(doc) == pytest.approx(3 / 17)
 
 
 # ── 4. How often the same main nouns come back ───────────────────────────────
