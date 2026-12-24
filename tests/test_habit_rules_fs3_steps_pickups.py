@@ -1,6 +1,13 @@
 """Hand-worked cases for two FEATURE_SET=3 habits, written from the reading
 guide (does a sentence openly signal a step in an argument; does a sentence
-open on what the one before ended with), never from the counters' output."""
+open on what the one before ended with), never from the counters' output.
+
+Two sheets of real essay sentences were also marked blind by two readers. First
+look at the second sheet, before any rule was changed for it: argument steps
+96 of 110 answers the readers shared were right (precision 35 of 39, recall 35
+of 45), sentence pairs 109 of 115 (precision 40 of 42, recall 40 of 44). The
+rules were then repaired on its mistakes, so both sheets are now development
+data: later figures on them are not a fresh check."""
 
 import pytest
 
@@ -70,6 +77,37 @@ def _fs3():
         ("In spite of the noise, she slept well.", "K"),
         ("He dropped the ball yet again.", "N"),
         ("I cannot help but laugh at that joke.", "N"),
+        ("Unlike in the city, the nights here are quiet.", "K"),
+        ("It was unlike him to be late.", "N"),
+        # conclusions in other words
+        ("The answer, then, is to plant more trees.", "R"),
+        ("It is likely, then, that the letter was lost.", "R"),
+        ("We ate lunch and then, after a nap, went swimming.", "N"),
+        ("The show is at six, then, at eight, we eat.", "N"),
+        ("Dogs need exercise, and as such, they should not live in a closet.", "R"),
+        ("He never cared for politics as such.", "N"),
+        ("Because of this, the store closed early.", "R"),
+        ("The game was moved because of this storm.", "N"),
+        ("Thusly, the plan failed.", "R"),
+        ("The roof leaked, and so instead of painting, the crew fixed it.", "R"),
+        ("He was cold and so in need of a coat.", "N"),
+        # evidence
+        ("The empty shelves are evidence of poor planning.", "E"),
+        ("Evidence of this change can be seen in the lunch room.", "E"),
+        ("There was no evidence of a fire.", "N"),
+        ("The police took the evidence of the crime to the station.", "N"),
+        ("The \u201cbroken window\u201d theory describes a street.", "N"),
+        ("\u201cThe river was never clean again,\u201d the author writes.", "E"),
+        # people talking
+        ("\u201cYou will never guess what I found,\u201d he says with a grin.", "N"),
+        ("Tom walked over to her and said, \u201cYou need help with that bag.\u201d", "N"),
+        ("King said, \u201cInjustice anywhere is a threat to justice everywhere.\u201d", "E"),
+        # the writer's position, and a duty against a fact
+        ("The problem with this is that nobody has the time.", "C"),
+        ("The problem with my car was that it had no brakes.", "N"),
+        ("It is absolutely imperative that the signs come down.", "C"),
+        ("The driver must cross a desert and is often alone.", "N"),
+        ("The mayor must listen to the people.", "C"),
     ],
 )
 def test_argument_steps_by_hand(sentence, step):
@@ -100,7 +138,13 @@ def test_naming_a_speaker_in_a_story_is_not_evidence():
         # another form of the same word
         ("The doctor studied medicine. Medical school took eight years.", True),
         ("The school hired a mentor. Mentoring helps new students.", True),
+        # an amount opens on what it counts
+        ("The store sells old records and maps. A lot of these.", True),
+        # one word written apart or together
+        ("The class was split into sub-groups. Subgroups met on Friday.", True),
         # tempting, but nothing is picked up
+        ("There is a mistake in the report. As strange as it sounds, nobody noticed.", False),
+        ("The office needs better access. The Citrix Access Gateway is small.", False),
         ("My aunt baked a cake. This morning we slept late.", False),
         ("The road was icy. Those who drove had to be careful.", False),
         ("The road was icy. Animals such as deer stayed in the woods.", False),

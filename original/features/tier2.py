@@ -1071,6 +1071,10 @@ def _cleft_end(sent, verb) -> int:
     return verb.i
 
 
+_AMOUNTS = frozenset({"lot", "lots", "number", "couple", "handful", "plenty", "most", "all",
+                      "some", "many", "few", "several", "none", "both", "each"})  # fmt: skip
+
+
 def _theme_tokens(sent) -> list:
     """The sentence's theme: everything before its main verb (a fronted
     phrase or clause and the subject, Halliday 1985's marked and unmarked
@@ -1079,6 +1083,8 @@ def _theme_tokens(sent) -> list:
     end = _cleft_end(sent, root)
     if root.pos_ not in {"VERB", "AUX"}:
         end = root.i + 1  # a fragment ("My own view of winter.") opens on its noun
+        if root.lower_ in _AMOUNTS and end + 1 < sent.end and sent.doc[end].lower_ == "of":
+            end += 2  # "A lot of these": an amount opens on what it counts
     out = [t for t in sent if t.i < end]
     subj = _subjects(root)
     if subj:
@@ -1188,6 +1194,38 @@ def _word_forms(lemmas: set[str]) -> set[str]:
     return out
 
 
+#: Word beginnings also written apart ("sub-groups", "sub groups", "subgroups").
+_SPLIT_BEGINNINGS = frozenset({"sub", "non", "anti", "multi", "micro", "pre", "post", "co"})
+
+
+def _joined_words(tokens) -> set[str]:
+    """ "sub-groups" and "sub groups" written as the one word "subgroup"."""
+    out = set()
+    for t in tokens:
+        if t.lower_ in _SPLIT_BEGINNINGS and t.i + 1 < len(t.doc):
+            nxt = t.nbor(1)
+            if nxt.text == "-" and t.i + 2 < len(t.doc):
+                nxt = t.nbor(2)
+            if nxt.is_alpha:
+                word = t.lower_ + _lemma(nxt)
+                out |= {word, word + "s"}  # "Subgroups" read as a name keeps its "s"
+    return out
+
+
+def _part_of_a_name(tok) -> bool:
+    """A word inside a longer name ("Access" in "the Access Gateway"): the
+    name is not about access."""
+    return tok.pos_ == "PROPN" and tok.dep_ == "compound" and tok.head.pos_ == "PROPN"
+
+
+def _points_forward(it) -> bool:
+    """ "As strange as it sounds, ...": "it" is what the sentence goes on to say."""
+    verb = it.head
+    return verb.lower_ in {"sounds", "sounded", "seems", "seemed", "appears", "appeared"} and any(
+        c.dep_ == "mark" and c.lower_ in {"as", "though"} for c in verb.children
+    )
+
+
 def _picks_up(a, b) -> bool:
     """Does sentence ``b`` start from what sentence ``a`` ended with (simple
     linear progression, Danes 1974)? Yes when ``b``'s theme
@@ -1206,7 +1244,11 @@ def _picks_up(a, b) -> bool:
         return False
     rheme = _rheme_tokens(a)
     a_rheme = _content_lemmas(rheme)
-    if _word_forms(_content_lemmas(theme)) & _word_forms(a_rheme):
+    names = _content_lemmas([t for t in theme if _part_of_a_name(t)])
+    names -= _content_lemmas([t for t in theme if not _part_of_a_name(t)])
+    names -= _content_lemmas([t for t in rheme if t.pos_ == "PROPN"])
+    opening = (_content_lemmas(theme) - names) | _joined_words(theme)
+    if _word_forms(opening) & _word_forms(a_rheme | _joined_words(rheme)):
         return True
     verb = _main_verb(b)
     a_subj = _subjects(_main_verb(a))
@@ -1217,7 +1259,7 @@ def _picks_up(a, b) -> bool:
     head = min(named, key=lambda t: t.i) if named else None
     if head is None or head.lower_ != "it" or head.dep_ not in _SUBJECT_DEPS:
         return False
-    if _expletive_it(head) or _cleft_end(b, head.head) != head.head.i:
+    if _expletive_it(head) or _points_forward(head) or _cleft_end(b, head.head) != head.head.i:
         return False
     if a_subj and (
         (a_subj[0].pos_ in {"NOUN", "PROPN"} and not _plural(a_subj[0]))
