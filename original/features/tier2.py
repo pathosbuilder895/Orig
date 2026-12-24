@@ -807,7 +807,13 @@ def _lemma(tok) -> str:
     """Lower-case base form. The shared pipeline runs without its lemmatizer,
     so its rule lemmatizer is asked directly (``rule_lemmatize`` returns the
     lemma and sets nothing on the token, so other habits reading the same
-    parse see no difference)."""
+    parse see no difference). A plural that opens a sentence and was read as a
+    name ("Dogs need walks. A dog ...") takes the form the paper uses in the
+    middle of its sentences."""
+    if tok.tag_ in {"NNP", "NNPS"} and tok.is_sent_start:
+        common = _common_noun_elsewhere(tok)
+        if common is not None:
+            return common
     if tok.lemma_:
         return tok.lemma_.lower()
     global _lemmatizer
@@ -826,6 +832,24 @@ def _lemma(tok) -> str:
         except Exception:  # pragma: no cover - defensive
             pass
     return tok.lower_
+
+
+def _common_noun_elsewhere(tok) -> str | None:
+    """The lemma of a sentence-opening "name" that the paper also uses as a
+    common noun, in the same form ("dogs") or in the singular ("dog")."""
+    low = tok.lower_
+    singular = {low[:-1]} if low.endswith("s") and not low.endswith("ss") else set()
+    if low.endswith("es"):
+        singular.add(low[:-2])
+    if low.endswith("ies"):
+        singular.add(low[:-3] + "y")
+    for t in tok.doc:
+        if t.text == t.lower_ and (
+            (t.lower_ == low and t.tag_ in {"NN", "NNS"})
+            or (t.lower_ in singular and t.tag_ == "NN")
+        ):
+            return _lemma(t)
+    return None
 
 
 def _content_lemmas(span) -> set[str]:
@@ -1109,11 +1133,18 @@ def _avg_paragraph_length_v3(doc: TextDoc) -> float:
     return sum(counts) / len(counts)
 
 
-# sentence_opener_variety: how each sentence begins, sorted into the kinds of
-# opening a writing teacher names (sentence-combining and "vary your
-# openers" handbooks: Strong 1973; Christensen 1967 on free modifiers in
-# initial position). Variety = Shannon entropy of the kinds over its
-# maximum (Pielou 1966 evenness).
+# sentence_opener_variety: how many different words the writer starts sentences
+# with. The number is the expected count of different first words among
+# ``MIN_OPENER_SENTENCES`` sentences drawn at random from the paper, as a share
+# of that many sentences (rarefaction, Hurlbert 1971). A plain "different first
+# words / sentences" falls as a paper gets longer, because every long paper
+# comes back to "The" and "I"; drawing the same number of sentences from every
+# paper keeps short and long papers comparable. Until 2026-12-24 fs3 read the
+# spread over the eleven kinds of opening below, which called ten sentences
+# starting "The", "My", "Every", "A" the same opening and depended on the parser.
+#
+# ``opener_kind`` sorts one opening into the kinds a writing teacher names
+# (Strong 1973; Christensen 1967). No habit is scored from it now.
 OPENER_KINDS = (
     "article_noun",  # The dog ..., A man ..., My dog ..., Many people ...
     "pronoun",  # I ..., We ..., He ..., This is ...
@@ -1127,19 +1158,33 @@ OPENER_KINDS = (
     "question",  # Why ...?, Did ...?
     "verb",  # Consider ..., Remember ... (command)
 )
-#: Opening variety is read only with this many sentences.
+#: Opening variety is read only with this many sentences, and is the expected
+#: number of different first words among this many.
 MIN_OPENER_SENTENCES = 8
 _COORDINATORS = frozenset({"and", "but", "or", "nor", "yet", "so", "for"})
+#: A word as typed: inner apostrophes and hyphens stay in it ("don't",
+#: "well-known"); a number is a word ("20 students").
+_FIRST_WORD = re.compile(r"[^\W_]+(?:['\u2019\-][^\W_]+)*")
 
 
-def _opener_kinds(doc: TextDoc) -> list[str]:
-    return [k for s in _sentence_spans(doc) if s is not None and (k := opener_kind(s))]
+def first_words(doc: TextDoc) -> list[str]:
+    """The first word of each sentence, lower case, quotation marks and other
+    marks skipped. A sentence that opens with a removed quotation is left out:
+    its first word is the source's, not the writer's."""
+    from .text_rules import GAP
+
+    out = []
+    for s in doc.sentences:
+        m = _FIRST_WORD.search(s)
+        if m and GAP not in s[: m.start()]:
+            out.append(m.group(0).lower().replace("\u2019", "'"))
+    return out
 
 
 def opener_opportunities(doc: TextDoc) -> int:
-    """Sentences whose opening kind is read (opportunity mask; floor
-    ``MIN_OPENER_SENTENCES``). 0 without spaCy, where the habit reads 0.0."""
-    return 0 if doc.spacy_doc is None else len(_opener_kinds(doc))
+    """Sentences whose first word is read (opportunity mask; floor
+    ``MIN_OPENER_SENTENCES``)."""
+    return len(first_words(doc))
 
 
 def _opens_time_phrase(t) -> bool:
@@ -1208,22 +1253,31 @@ def opener_kind(sent) -> str | None:
 
 
 def _sentence_opener_variety_v3(doc: TextDoc) -> float:
-    """Evenness of the opening kinds (``opener_kind``) over all sentences:
-    entropy / log2(number of kinds). 0.0 (no reading) under
-    ``MIN_OPENER_SENTENCES`` sentences."""
-    if doc.spacy_doc is None:
+    """Expected number of different first words among ``MIN_OPENER_SENTENCES``
+    sentences of the paper, divided by that number: 1.0 when every sentence
+    starts with its own word, 1/8 when all start with the same one. A word that
+    opens c of the n sentences is missed by a draw of k with chance
+    C(n - c, k) / C(n, k). 0.0 (no reading) under ``MIN_OPENER_SENTENCES``."""
+    firsts = first_words(doc)
+    n, k = len(firsts), MIN_OPENER_SENTENCES
+    if n < k:
         return 0.0
-    kinds = _opener_kinds(doc)
-    if len(kinds) < MIN_OPENER_SENTENCES:
-        return 0.0
-    counts = Counter(kinds)
-    n = len(kinds)
-    h = -sum((c / n) * math.log2(c / n) for c in counts.values())
-    # Miller (1955) correction: a short paper cannot show every kind it uses,
-    # so the plain entropy of a sample reads low; add (kinds seen - 1) / 2n
-    # (in nats), so variety does not simply grow with paper length.
-    h += (len(counts) - 1) / (2 * n * math.log(2))
-    return max(0.0, min(h / math.log2(len(OPENER_KINDS)), 1.0))
+    draws = math.comb(n, k)
+    return sum(1 - math.comb(n - c, k) / draws for c in Counter(firsts).values()) / k
+
+
+def linking_spans(doc: TextDoc) -> list[tuple[int, int]]:
+    """Every linking word or phrase in a linking use, once: the four families'
+    markers plus the transitions that belong to no family ("for example", "in
+    fact", "in other words"), which Halliday & Hasan 1976 (5.4) also count as
+    conjunction."""
+    from .lexicon_v2 import marker_uses_v3, transition_spans_v3
+
+    out = [span for _, _, span in marker_uses_v3(doc.clean)]
+    for a, b in transition_spans_v3(doc):
+        if not any(a < d and c < b for c, d in out):
+            out.append((a, b))
+    return sorted(out)
 
 
 def _cohesion_device_ratio_v3(doc: TextDoc) -> float:
@@ -1231,16 +1285,17 @@ def _cohesion_device_ratio_v3(doc: TextDoc) -> float:
     (``reference_tokens``), linking words where they link, each use
     (``lexicon_v2`` FEATURE_SET=3 rule, ch. 5), and content words repeating
     one of the previous two sentences (by lemma; reiteration, ch. 6).
-    Substitution and ellipsis are not counted."""
+    Substitution and ellipsis are not counted. A linking phrase is one tie:
+    the "this" of "because of this" and the "example" of "for example" are not
+    counted a second time."""
     if not doc.word_count:
         return 0.0
     if doc.spacy_doc is None:
         return 0.0
-    from .lexicon_v2 import DISCOURSE_MARKERS_V3, _occurrences_v3
-
     _share_parse(doc)
-    ties = len(reference_tokens(doc))
-    ties += len(_occurrences_v3(doc.clean, DISCOURSE_MARKERS_V3, "marker"))
+    links = linking_spans(doc)
+    linked = {i for a, b in links for i in range(a, b)}
+    ties = len(links) + sum(1 for t in reference_tokens(doc) if t.idx not in linked)
     window: list[set[str]] = []
     for s in _sentence_spans(doc):
         if s is None:
@@ -1250,7 +1305,7 @@ def _cohesion_device_ratio_v3(doc: TextDoc) -> float:
         for t in s:
             if t.pos_ in _CONTENT_POS and t.is_alpha and not t.is_stop and len(t) > 1:
                 lem = _lemma(t)
-                if lem in prev and lem not in _LIGHT_VERBS:
+                if lem in prev and lem not in _LIGHT_VERBS and t.idx not in linked:
                     ties += 1
         window = (window + [_content_lemmas(s)])[-2:]
     return min(ties / doc.word_count, 1.0)

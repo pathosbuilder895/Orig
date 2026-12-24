@@ -300,7 +300,11 @@ def test_opener_variety_sees_kinds_of_opening():
     assert _v(tier2.sentence_opener_variety, MONOTONE, "v1") > 0.3
     varied = _v(tier2.sentence_opener_variety, VARIED)
     monotone = _v(tier2.sentence_opener_variety, MONOTONE)
-    assert varied > 0.8 and monotone < 0.35
+    # Changed 2026-12-24: the habit now counts first words, as its name says,
+    # not kinds of opening. By hand: 8 different first words of 8 = 1.0; the
+    # monotone paper has The, I, He in 8 sentences = 3/8 (the kinds rule read
+    # below 0.35 there).
+    assert varied == 1.0 and monotone == pytest.approx(3 / 8)
     with ff.measuring("fs3"):
         kinds = [tier2.opener_kind(s) for s in tier2._sentence_spans(TextDoc(VARIED))]
     assert kinds[:6] == [

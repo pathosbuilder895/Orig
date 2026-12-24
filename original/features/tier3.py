@@ -603,11 +603,48 @@ def _used_as_a_thing(text: str, a: int, b: int) -> bool:
     return bool(re.match(r"\s+(?:of\s+(?:God|Christ|the\s+Lord)|alone|abounds)\b", text[b:]))
 
 
+#: Listed words that other school subjects use in their own sense: starfish
+#: regenerate, Providence is a city, a pastoral is a poem, Ares is a god. They
+#: count only in a paper that also uses a word from ``_ONLY_THEOLOGY``.
+_OTHER_SUBJECTS = frozenset({"regenerate", "regeneration", "providence", "pastoral", "pastorals"})
+_LOWER_CASE_GOD = frozenset({"god", "gods", "god's"})
+#: Words with one meaning, in no need of company.
+_ONLY_THEOLOGY = frozenset(
+    """
+    god god's christ christ's jesus jesus' christian christians christianity christology
+    christological gospel gospels scripture scriptures scriptural bible bible's biblical
+    theology theologies theological theologian theologians sin sins sinner sinners sinful
+    atonement justification sanctification salvation incarnation trinity trinitarian
+    resurrection eschatology ecclesiology sacrament sacraments baptism eucharist exegesis
+    apostle apostles messiah righteousness holiness church churches pastor pastors doctrine
+    doctrines predestination
+    """.split()
+)
+#: "the cross country team", "the cross section": not the cross of Christ.
+_NOT_THE_CROSS = re.compile(r"[\s-]+(?:country|section|street|street's|walk|bar|stitch)\b", re.I)
+_NOT_THE_LORD = re.compile(
+    r"\s+(?:of\s+the\s+(?:flies|rings|dance|manor)|mayor|chancellor)\b", re.I
+)
+
+
+def _is_theology_phrase(text: str, a: int, b: int) -> bool:
+    """ "the Lord", not "the lord of the manor"; "the cross", not "the cross
+    country team"."""
+    phrase = text[a:b].lower()
+    if phrase.endswith(" lord"):
+        return text[b - 4] == "L" and not _NOT_THE_LORD.match(text, b)
+    return phrase != "the cross" or not _NOT_THE_CROSS.match(text, b)
+
+
 def theology_spans(doc) -> list[tuple[int, int]]:
     """Theology words and phrases in ``doc.clean`` (see the note above)."""
     text = doc.clean
     places, people = _people_named(text)
-    spans = [m.span() for m in _THEOLOGY_PHRASE_RE.finditer(text)]
+    spans = [
+        m.span() for m in _THEOLOGY_PHRASE_RE.finditer(text) if _is_theology_phrase(text, *m.span())
+    ]
+    shared = []  # places of words another subject may be using
+    company = bool(spans)
     taken = bytearray(len(text))
     for a, b in spans:
         taken[a:b] = b"\x01" * (b - a)
@@ -631,8 +668,12 @@ def theology_spans(doc) -> list[tuple[int, int]]:
         if a in places or (_name_part(text[a:b]) in people and not _used_as_a_thing(text, a, b)):
             continue
         if w in _THEOLOGY_WORDS or (w.endswith("'s") and w[:-2] in _THEOLOGY_WORDS):
+            if w in _OTHER_SUBJECTS or (w in _LOWER_CASE_GOD and text[a] == "g"):
+                shared.append((a, b))
+                continue
+            company = company or w in _ONLY_THEOLOGY
             spans.append((a, b))
-    return sorted(spans)
+    return sorted(spans + shared if company else spans)
 
 
 # conclusion_strategy_score: how the paper ends. The conclusion is the last
