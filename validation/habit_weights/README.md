@@ -214,6 +214,13 @@ With the weights off, these figures are no better than on rules 2 (0.867, 0.942,
 0.941): the counting repairs make the explanations true, not the detection better.
 All the cautions above still apply.
 
+### Re-run 2026-12-24 (counting rules 7)
+
+Same study after the small fixes of `validation/habit_answer_key/`. `fs3`:
+**PASS**, same-source AUC 0.867 to 0.884, AI papers 0.936 to 0.951, honest papers
+at "have a conversation" or higher 10.4% to 8.2%. `fs3+quote` with the fs3
+reference: **PASS** (0.863 to 0.877). In effect the same as the run below.
+
 ### Re-run 2026-12-23, six habits dropped (counting rules 6)
 
 Six more habits stopped being compared under fs3, so the vectors were measured

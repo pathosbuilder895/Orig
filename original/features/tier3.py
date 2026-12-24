@@ -309,6 +309,20 @@ _ROMAN_LABEL = re.compile(
 _PRONOUN_CONTRACTION = re.compile(r"([a-z]+)['\u2019](?:m|re|ve|ll|d|s)$")
 
 
+_LETS_SOMEONE = re.compile(r"\s+(?:me|you|him|her|it|them|us|people|the|a|my|your)\b", re.I)
+
+
+def _roman_numeral(text: str, a: int, b: int) -> bool:
+    """The "I" at ``a`` is a number ("Book I", "Part I of the poem"), not the
+    writer ("the best book I read", "the part I liked")."""
+    label = _ROMAN_LABEL.search(text[max(0, a - 25) : a])
+    if label is None:
+        return False
+    if label.group(0).lstrip()[:1].isupper():
+        return True
+    return re.match(r"\s+(?!(?:of|and|or|to)\b)[a-z]", text[b:]) is None
+
+
 def pronoun_spans(doc: TextDoc, first_only: bool = False) -> list[tuple[int, int]]:
     """Use one denominator and evidence filter for personal pronoun choices."""
     from .text_rules import _TOKEN
@@ -319,9 +333,11 @@ def pronoun_spans(doc: TextDoc, first_only: bool = False) -> list[tuple[int, int
         head = _PRONOUN_CONTRACTION.match(w)
         if head:
             w = head.group(1)  # "I'm", "we've", "they'll": the pronoun is still there
+            if w == "let" and not _LETS_SOMEONE.match(doc.clean, m.end()):
+                w = "us"  # "let's" is "let us"; in "it let's me rest" it is "lets"
         if w not in PERSONAL_PRONOUNS or (first_only and w not in FIRST_PERSON):
             continue
-        if w == "i" and _ROMAN_LABEL.search(doc.clean[max(0, m.start() - 25) : m.start()]):
+        if w == "i" and not head and _roman_numeral(doc.clean, *m.span()):
             continue
         if m.group() == "US" and not doc.clean.isupper():
             continue
@@ -935,7 +951,7 @@ def _that_governs(tok) -> bool:
     True without a parse, as the plain word rule has it."""
     if tok is None:
         return True
-    for t in tok.doc[max(0, tok.i - 8) : tok.i]:
+    for t in tok.doc[max(tok.sent.start, tok.i - 8) : tok.i]:
         if t.lower_ == "that" and not (
             t.dep_ == "det" or (t.tag_ == "DT" and t.dep_ in _SUBJECT_DEPS and t.head == tok.head)
         ):
@@ -999,7 +1015,10 @@ def _hedge_here(text: str, a: int, b: int, toks) -> bool:
         nxt_raw = text[b:].lstrip()
         if w == "may" and (nxt in _INVERTED_SUBJECTS or nxt_raw[:1].isupper()):
             return False  # "And may He stir us": a wish, subject after the modal
-        wider = _words_before(text, a, 5)
+        # Inside this sentence only: a "that" ending the one before ("... a clue
+        # that seems impossible. Some readers might say") says nothing here.
+        start = max(text.rfind(end, 0, a) + 1 for end in (". ", "! ", "? ", "\n"))
+        wider = _words_before(text[start:], a - start, 5)
         if w == "may" and tok is not None and tok.head.lower_ in _HARMED:
             return True  # "They may be hurt by oil": a possibility, not a permission
         reported = not _that_for_a_purpose(text, a, toks) and (
