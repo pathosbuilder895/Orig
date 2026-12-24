@@ -1,0 +1,70 @@
+# Citation papers marked blind
+
+Ten student-style papers (grades 6 to 12) with a hand-marked key for the Group C
+habits (sources and lists).
+
+**Who made it.** Claude (an AI agent), working as a separate marker from the one
+who repaired the citation counters. These are not real student papers. The
+people, books, websites and studies are invented, except Macbeth, the King James
+Bible and well-known names and events.
+
+**Blind.** The marker read only the Group C definitions. The marker did not open
+the counters, the tests, the other answer keys or the reports, and ran no
+counter on these papers. The marker did have the project's general instructions
+(`CLAUDE.md`), which describe some habits in outline. The writer and the marker
+are the same agent, so the papers may be tidier to mark than real ones.
+
+**Files.** The papers are `01` to `10` (`.txt`). `key.json` holds every mark and
+the values. `python3 check_key.py` confirms that each marked piece of text
+stands in its paper and that the values follow from the marks. It cannot tell
+whether a mark is right.
+
+The check script caught three wrong quotation marks (02 sentences 3 and 4, 10
+sentence 21), none in a sentence with a citation, so no value moved. Each paper
+was then read again from the start; that changed no mark and added notes on
+close calls.
+
+## How the definitions were read
+
+The definitions leave these open. Each choice can move a value.
+
+- **One credit, one citation.** A name in the sentence plus its bracket for the
+  same source is one citation, with the bracket's format. Two sources in one
+  bracket are two citations. A name alone is a citation when the sentence reports
+  what the source says or is about; its format is `signal`.
+- **"He says", "the site says"** name no source. The verb is marked, but the
+  sentence is not a citation.
+- **Drawing at random** is without putting back, for verbs and for citations.
+- **Verb levels not in the definitions.** 1: note, admit. 0.5: write, tell,
+  report, describe, explain, warn, call. "Explain" and "note" are the least sure.
+- **Not sources:** characters, family, classmates, "some people", and a teacher
+  who told the writer something.
+- **Author and page style** also covers a page alone, a bare web name in brackets
+  and a bracketed Ibid.
+- **`ibid_usage_rate`** is given for paper 06 as a share of its bracketed
+  citations. Papers with no Ibid. and no notes have no reading.
+- **`citation_density_cv`** divides by the number of paragraphs (population SD).
+  Headings and lists of sources are not paragraphs; a block quotation belongs to
+  the paragraph before it; a set-out list is a paragraph. The definition gives no
+  floor, so papers 07 (2 citations) and 10 (1) have a value that says little.
+- **`block_quote_rate`** is per 1,000 words of body: sentences, list lines and
+  block quotations, without headings, notes, sources or the block's own citation.
+  A paper with no block quotation gets 0.
+- **"Finally"** counts as a list item when it closes a First, Second series.
+  "The first problem", "The second problem" count too.
+- **A missing full stop** still ends a sentence when a new one plainly starts.
+
+## Close calls
+
+The `unsure` list of each paper in `key.json` has them all. Those that move a
+value most:
+
+- 04: two letters by one person count as one source.
+- 05: "Teller is not saying that promises are bad" counts as a citation with no
+  marker.
+- 06: "(qtd. in Vandermeer 102)" is credited to Vandermeer, who is not named in
+  the sentence. A bracketed Ibid. read as a note would make the style value 6/9.
+- 07: materials and procedure count as paragraphs with no citations.
+- 08: a teacher's remark to the writer is not a source.
+- 09: the Bible is one source, not one per book. "James 2:17 says" is a scripture
+  reference that is named in the sentence.
