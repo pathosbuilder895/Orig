@@ -231,10 +231,19 @@ def _tier7(text: str, measurement: str = "fs3") -> dict[str, float]:
 
 # ── Hand-worked values for every fixture paper (FEATURE_SET=3) ───────────────
 #
+# 2026-12-24: four values changed with the definitions the owner approved on
+# 2026-12-18 (definition registry), so their hand values were worked out again:
+# verb strength on the published three levels (fact 1, statement 0.5, guess 0)
+# instead of an invented table; same source as Simpson's index instead of the
+# share of repeats; position as named in the sentence (0) or not (1) instead of
+# start, middle and end; paraphrase as a share of the crediting sentences
+# instead of a rate per 100 words.
+#
 # Neutral values mean "nothing to measure" (needs the opportunity mask):
 # entropy 0.0 and assertiveness 0.5 below 5 signal verbs, loyalty 0.5 below 3
 # named citations, position 0.5 below 3 citations, density CV 0.0 below 3
-# citations or 3 paragraphs, ibid 0.0 below 3 notes.
+# citations or 3 paragraphs, paraphrase 0.0 below 3 crediting sentences, ibid
+# 0.0 below 3 notes.
 
 HAND = {
     # MLA. Signal phrases: According to Walker / As Carskadon notes / Walker
@@ -243,13 +252,13 @@ HAND = {
     # the start of their sentence, 2 per paragraph.
     "MLA": {
         "signal_verb_entropy": math.log2(5),  # note argue find suggest observe, once each
-        "signal_verb_assertiveness": (0.45 + 0.75 + 0.85 + 0.25 + 0.50) / 5,  # 0.56
-        "source_loyalty_index": (6 - 3) / 6,  # walker x3, carskadon x2, owens
+        "signal_verb_assertiveness": (0.5 + 0.5 + 1 + 0 + 0.5) / 5,
+        "source_loyalty_index": (3 * 2 + 2 * 1) / (6 * 5),  # walker x3, carskadon x2, owens
         "block_quote_rate": 0.0,
         "citation_density_cv": 0.0,  # 2, 2, 2
         "ibid_usage_rate": 0.0,  # no notes: neutral
         "citation_position_pref": 0.0,
-        "paraphrase_density": 6 / 112 * 100,  # 6 crediting sentences, no quotation
+        "paraphrase_density": 6 / 6,  # 6 crediting sentences, no quotation
     },
     # APA. (Lee & Park, 2019) end; (Garcia, 2020, p. 14) end; Garcia (2020)
     # found / Lee and Park (2019) argue / a study by Nolan (2021) confirms,
@@ -257,24 +266,24 @@ HAND = {
     "APA": {
         "signal_verb_entropy": 0.0,  # 3 signal verbs: under 5, neutral
         "signal_verb_assertiveness": 0.5,
-        "source_loyalty_index": (8 - 4) / 8,  # lee garcia garcia lee nolan brooks nolan garcia
+        "source_loyalty_index": (3 * 2 + 2 + 2) / (8 * 7),  # garcia x3, lee x2, nolan x2, brooks
         "block_quote_rate": 0.0,
         "citation_density_cv": math.sqrt(((2 - 8 / 3) ** 2 + 2 * (3 - 8 / 3) ** 2) / 3) / (8 / 3),
         "ibid_usage_rate": 0.0,
-        "citation_position_pref": 5 / 8,  # five at the end, three at the start
-        "paraphrase_density": 7 / 81 * 100,
+        "citation_position_pref": 5 / 8,  # five in brackets only, three named
+        "paraphrase_density": 7 / 7,
     },
     # Chicago notes 1-6: Eisenstein; Ibid.; Pettegree; Eisenstein (short
     # form); Ibid.; Ibid. Every note number follows the full stop.
     "CHICAGO": {
         "signal_verb_entropy": 0.0,
         "signal_verb_assertiveness": 0.5,
-        "source_loyalty_index": (6 - 2) / 6,  # eisenstein x5, pettegree
+        "source_loyalty_index": 5 * 4 / (6 * 5),  # eisenstein x5, pettegree
         "block_quote_rate": 0.0,
         "citation_density_cv": math.sqrt(((3 - 2) ** 2 + 0 + (1 - 2) ** 2) / 3) / 2,  # 3, 2, 1
         "ibid_usage_rate": 3 / 6,
-        "citation_position_pref": 1.0,
-        "paraphrase_density": 6 / 78 * 100,
+        "citation_position_pref": 5 / 6,  # "Eisenstein called it ...4" names its source
+        "paraphrase_density": 6 / 6,
     },
     # An indented 4-line quotation of 54 words (with its "(Lincoln 2)"),
     # introduced by a colon; then "White argues that ... (White 104)".
@@ -286,7 +295,7 @@ HAND = {
         "citation_density_cv": 0.0,  # 2 citations: neutral
         "ibid_usage_rate": 0.0,
         "citation_position_pref": 0.5,  # 2 citations: neutral
-        "paraphrase_density": 1 / 53 * 100,  # White's sentence; the quotation is quoting
+        "paraphrase_density": 0.0,  # 2 crediting sentences: neutral
     },
     # A story: one long line of dialogue, no sources. Nothing is a citation
     # and the dialogue is not a block quotation.
@@ -315,24 +324,26 @@ HAND = {
     # phrases (start): argued, insisted, maintained, wrote, concluded.
     "SEMINARY": {
         "signal_verb_entropy": math.log2(5),
-        "signal_verb_assertiveness": (0.75 + 0.68 + 0.70 + 0.45 + 0.55) / 5,
-        "source_loyalty_index": (8 - 4) / 8,  # bible x3, augustine x2, calvin x2, barth
+        "signal_verb_assertiveness": 0.5,  # five statements of the source's own
+        "source_loyalty_index": (3 * 2 + 2 + 2)
+        / (8 * 7),  # bible x3, augustine x2, calvin x2, barth
         "block_quote_rate": 0.0,
         "citation_density_cv": 0.0,  # 2 paragraphs: neutral
         "ibid_usage_rate": 0.0,
         "citation_position_pref": 3 / 8,
-        "paraphrase_density": 7 / 79 * 100,
+        "paraphrase_density": 7 / 7,
     },
-    # MLA, one author returned to: Aristotle x4, Aquinas, Miller; all at the end.
+    # MLA, one author returned to: Aristotle x4, Aquinas, Miller. Two sentences
+    # name the source of their bracket (Aristotle describes, Aquinas follows).
     "LOYAL": {
         "signal_verb_entropy": 0.0,
         "signal_verb_assertiveness": 0.5,
-        "source_loyalty_index": (6 - 3) / 6,
+        "source_loyalty_index": 4 * 3 / (6 * 5),
         "block_quote_rate": 0.0,
         "citation_density_cv": 0.0,  # 2 paragraphs: neutral
         "ibid_usage_rate": 0.0,
-        "citation_position_pref": 1.0,
-        "paraphrase_density": 6 / 52 * 100,
+        "citation_position_pref": 4 / 6,
+        "paraphrase_density": 6 / 6,
     },
     # All three citations in the first of three paragraphs.
     "BUNCHED": {
@@ -343,7 +354,7 @@ HAND = {
         "citation_density_cv": math.sqrt(2),  # 3, 0, 0
         "ibid_usage_rate": 0.0,
         "citation_position_pref": 1.0,
-        "paraphrase_density": 3 / 87 * 100,
+        "paraphrase_density": 3 / 3,
     },
 }
 FIXTURES = {name: globals()[name] for name in HAND}
@@ -365,11 +376,10 @@ def test_fs3_values_inside_norm_bounds_or_documented(name):
     got = _tier16(FIXTURES[name])
     for code, value in got.items():
         lo, hi = NORM_BOUNDS[code]
-        if code in ("block_quote_rate", "ibid_usage_rate", "paraphrase_density"):
-            # Known: a heavy quoter passes 200 per 1000 words, an Ibid.-heavy
-            # paper passes 0.4 and a densely cited paper passes 3 credited
-            # sentences per 100 words; they clip at the top of their bounds
-            # (reported, bounds not changed).
+        if code in ("block_quote_rate", "ibid_usage_rate"):
+            # Known: a heavy quoter passes 200 per 1000 words and an
+            # Ibid.-heavy paper passes 0.4; they clip at the top of their
+            # bounds (reported, bounds not changed).
             assert value >= lo
         else:
             assert lo <= value <= hi, (name, code, value)
@@ -466,7 +476,9 @@ def test_fs3_numbers_are_not_note_numbers():
         "In 1776 the colonies had 20,000 men under arms.12 Read John 3:16 and Psalm 23 "
         "again. The vote was 52-48.\n"
     )
-    assert _cites(text).citations == []
+    # "John 3:16" names a verse, so it is a Bible citation (approved families,
+    # 2026-12-18; tier6 always counted it); no number is a note.
+    assert [c.kind for c in _cites(text).citations] == ["scripture"]
 
 
 def test_fs3_note_numbers_need_a_running_sequence():
@@ -514,10 +526,11 @@ def test_fs3_ibid_read_from_notes_section():
     assert _tier16(CHICAGO)["ibid_usage_rate"] == pytest.approx(0.5)
 
 
-def test_fs3_end_citation_reads_one():
-    """v1 measured characters, so '... (Smith 45).' read about 0.8, never 1."""
-    assert _tier16(LOYAL)["citation_position_pref"] == 1.0
-    assert _tier16(LOYAL, "v1")["citation_position_pref"] < 0.8
+def test_fs3_bracketed_citations_read_one():
+    """v1 measured characters, so '... (Smith, 2010).' read about 0.8, never 1.
+    BUNCHED has every source in brackets only (LOYAL names two of its own)."""
+    assert _tier16(BUNCHED)["citation_position_pref"] == 1.0
+    assert _tier16(BUNCHED, "v1")["citation_position_pref"] < 0.95
 
 
 # ── Fallbacks and opportunity counts ─────────────────────────────────────────

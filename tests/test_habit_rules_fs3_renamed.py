@@ -476,12 +476,14 @@ def test_recounted_habits_keep_their_name_and_get_fs3_words(code):
 
 def test_the_2026_12_23_names_are_true_of_the_counters_that_carry_them():
     """Each new name against its counter, so an untrue one fails here."""
-    quoted = 'According to Smith, "the rain fell for nine days." We went home after that.'
-    unquoted = "According to Smith the rain fell for nine days. We went home after that."
+    # Three times each: since 2026-12-24 the habit is a share of the crediting
+    # sentences and is not read from fewer than three of them.
+    quoted = 'According to Smith, "the rain fell for nine days." We went home after that. ' * 3
+    unquoted = "According to Smith the rain fell for nine days. We went home after that. " * 3
     with ff.measuring("fs3"):
         assert ev.plain_name("paraphrase_density") == "Credited ideas not in quotation marks"
         assert ev.plain_name("repetition_gap_entropy") == "How bunched-up repeated words are"
-        assert extract_raw_features(unquoted)["paraphrase_density"] > 0
+        assert extract_raw_features(unquoted)["paraphrase_density"] == 1
         assert extract_raw_features(quoted)["paraphrase_density"] == 0
         assert display_info("paraphrase_density")["unit"].startswith("sentences crediting")
     with ff.measuring("v1"):

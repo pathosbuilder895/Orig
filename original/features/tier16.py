@@ -48,6 +48,7 @@ from __future__ import annotations
 
 import math
 import re
+from bisect import bisect_right
 from collections import Counter
 from dataclasses import dataclass, field
 
@@ -73,77 +74,84 @@ from .text_rules import is_heading_block, split_sentences
 #                  "in the words of Smith", "Following Smith,". The subject
 #                  must be a name or a source noun (study, author, Scripture),
 #                  never "it", "this" or "he"; and when the paper has a list of
-#                  sources or notes, a name must appear there (so a character
-#                  in a novel, "Candy explains that", is not a source).
+#                  sources or notes, the name must be an author there (so a
+#                  character, "Candy explains that", is not a source, even
+#                  when the character is in the book's title).
 #   parenthetical  APA "(Smith, 2019, p. 4)", MLA "(Smith 45)" or
 #                  "(Smith, Short Title 45)", "(Smith)" when Smith is in the
-#                  list of sources, scripture "(John 3:16)", a page alone
-#                  "(45)" right after a quotation or in a sentence that names
-#                  its source, "(Ibid., 45)". Each ";"-separated part counts.
+#                  list of sources, a title from that list ("Later Bells" 3),
+#                  scripture "(John 3:16)", "(Ibid., 45)", and a page alone,
+#                  "(45)", closing a clause or following a quotation: MLA drops
+#                  the name once the source is clear, so the page belongs to
+#                  the source last named. Each ";"-separated part counts.
+#   scripture      a verse named in the sentence, "Romans 5:8 says".
 #   note number    a footnote number ("text.12", "text¹²", "[12]") that is part
-#                  of a numbering running 1, 2, 3 ... through the paper, so
+#                  of a numbering running 1, 2, 3 ... through the paper, or a
+#                  bracketed number of the paper's notes or list, so
 #                  "Psalm 23" or "COVID-19" is never a note.
-# A page or note number in a sentence that already names its source by a
-# signal phrase is the same citation, not a second one.
+# A sentence points to the same source once, however many markers it has:
+# "Smith argues ... (45)" is one citation, named in the sentence (integral).
+# Naming an author with neither a reporting verb nor a marker is a mention.
 
-#: Reporting verbs by dictionary form, with the old assertiveness scale (the
-#: v1 table, keyed by lemma so every tense counts). Added forms, placed by
-#: Hyland's (2002) categories: "find" with the factive verbs (as "show"),
-#: "say"/"describe" neutral (as "write"), "report" neutral (as "observe"),
-#: "believe"/"think" and "propose" tentative (as "suggest"). "seems to" is not
-#: a reporting verb and is left out.
+#: Reporting verbs by dictionary form and how the writer presents the claim:
+#: 1.0 factive, as true ("shows", "acknowledges"); 0.5 as the source's own
+#: statement ("argues", "says"); 0.0 tentative, as a guess ("suggests").
+#: Thompson and Ye (1991) and Hyland (2002); levels as decided on 2026-12-18
+#: (definition registry, signal_verb_assertiveness). The verbs those lists do
+#: not name follow the nearest one: admit, concede, recognize as acknowledge;
+#: note, stress, add, reply, warn as state; assume, suspect as believe.
+_FACTIVE = (
+    "show demonstrate prove establish find reveal confirm point acknowledge admit concede "
+    "recognize recognise"
+).split()
+_ATTRIBUTED = (
+    "argue claim maintain contend state say write explain describe observe report conclude "
+    "insist assert emphasize emphasise stress highlight note remark comment mention declare "
+    "affirm add reply respond warn"
+).split()
+_TENTATIVE = (
+    "suggest propose believe think imply hint speculate hypothesize hypothesise assume suppose "
+    "suspect posit doubt"
+).split()
 REPORTING_VERB_SCALE: dict[str, float] = {
-    "prove": 1.0,
-    "demonstrate": 0.95,
-    "establish": 0.90,
-    "confirm": 0.88,
-    "show": 0.85,
-    "find": 0.85,
-    "reveal": 0.82,
-    "argue": 0.75,
-    "contend": 0.72,
-    "maintain": 0.70,
-    "insist": 0.68,
-    "assert": 0.65,
-    "claim": 0.62,
-    "state": 0.60,
-    "explain": 0.58,
-    "conclude": 0.55,
-    "emphasize": 0.55,
-    "emphasise": 0.55,
-    "highlight": 0.52,
-    "observe": 0.50,
-    "report": 0.50,
-    "note": 0.45,
-    "write": 0.45,
-    "say": 0.45,
-    "describe": 0.45,
-    "remark": 0.42,
-    "comment": 0.40,
-    "mention": 0.35,
-    "point": 0.35,  # only as "point out"
-    "acknowledge": 0.30,
-    "admit": 0.28,
-    "propose": 0.28,
-    "suggest": 0.25,
-    "believe": 0.25,
-    "think": 0.25,
-    "imply": 0.20,
-    "hint": 0.10,
+    **dict.fromkeys(_FACTIVE, 1.0),
+    **dict.fromkeys(_ATTRIBUTED, 0.5),
+    **dict.fromkeys(_TENTATIVE, 0.0),
+}
+_IRREGULAR = {
+    "show": ("showed", "shown"),
+    "prove": ("proved", "proven"),
+    "find": ("found",),
+    "say": ("said",),
+    "write": ("wrote", "written", "writing"),
+    "think": ("thought",),
+    "admit": ("admitted", "admitting"),
 }
 
+
+def _verb_forms() -> dict[str, str]:
+    """Every written form of the reporting verbs -> dictionary form."""
+    out: dict[str, str] = {}
+    for lemma in REPORTING_VERB_SCALE:
+        if lemma.endswith("y") and lemma[-2] not in "aeiou":  # imply
+            forms = [lemma, lemma[:-1] + "ies", lemma[:-1] + "ied", lemma + "ing"]
+        elif lemma.endswith("e"):
+            forms = [lemma, lemma + "s", lemma + "d", lemma[:-1] + "ing"]
+        else:
+            es = "es" if lemma.endswith(("s", "sh", "ch")) else "s"
+            forms = [lemma, lemma + es, lemma + "ed", lemma + "ing"]
+        for form in (*forms, *_IRREGULAR.get(lemma, ())):
+            out[form] = lemma
+    return out
+
+
+_VERB_FORMS = _verb_forms()
+_FORM_ALTERNATION = "|".join(sorted(_VERB_FORMS, key=len, reverse=True))
 #: Every written form of those verbs, for a quick check before parsing.
-_REPORTING_FORMS = re.compile(
-    r"\b(?:prove[sdn]?|proving|demonstrat\w*|establish\w*|confirm\w*|show\w*|find\w*|found|"
-    r"reveal\w*|argu\w*|contend\w*|maintain\w*|insist\w*|assert\w*|claim\w*|stat(?:e[sd]?|ing)|"
-    r"explain\w*|conclud\w*|emphasi[sz]\w*|highlight\w*|observ\w*|report\w*|not(?:e[sd]?|ing)|"
-    r"writ(?:e[sn]?|ing|ten)|wrote|say(?:s|ing)?|said|describ\w*|remark\w*|comment\w*|"
-    r"mention\w*|points?|pointed|pointing|acknowledg\w*|admit\w*|propos\w*|suggest\w*|"
-    r"believ\w*|think\w*|thought|impl(?:y|ies|ied|ying)|hint\w*)\b",
-    re.IGNORECASE,
-)
+_REPORTING_FORMS = re.compile(r"\b(?:" + _FORM_ALTERNATION + r")\b", re.IGNORECASE)
 _ATTRIBUTION_CUE = re.compile(
-    r"\b(?:according\s+to|in\s+the\s+(?:words|view)\s+of)\b|^\s*(?:As|Following)\s+[A-Z]",
+    r"\b(?:according\s+to|in\s+the\s+(?:words|view)\s+of)\b|^\s*(?:As|Following)\s+[A-Z]|"
+    r"\b[Ii]n\s+[A-Z][\w'\u2019\-]*['\u2019]s\s+(?:view|words|opinion|account)\b",
     re.IGNORECASE,
 )
 
@@ -172,18 +180,46 @@ _SCRIPTURE_PART = re.compile(
     r"(?:,\s*\d+(?:[-\u2013]\d+)?)*(?:\s+[A-Z]{2,5})?"
 )
 _NAME = r"[A-Z][A-Za-z'\u2019\-]+(?:\s+[A-Z][A-Za-z'\u2019\-]+)?"
-_AUTHORS = _NAME + r"(?:,?\s+(?:and|&)\s+" + _NAME + r"|\s+et\s+al\.?)?"
+#: An organisation or a title used as an author: "Department of Farm Education".
+_LONG_NAME = (
+    r"[A-Z][A-Za-z'\u2019\-]+"
+    r"(?:\s+(?:(?:of|for|the|and|on|in|to|a)\s+)*[A-Z][A-Za-z'\u2019\-]+){1,7}"
+)
+_AUTHORS = (
+    r"(?:" + _NAME + r"(?:,\s+" + _NAME + r")*(?:,?\s+(?:and|&)\s+" + _NAME + r"|,?\s+et\s+al\.?)?"
+    r"|" + _LONG_NAME + r")"
+)
+_PAGE_RANGE = r"\d{1,4}[a-z]?(?:[-\u2013]\d{1,4}[a-z]?)?"
+_PAGE_LIST = _PAGE_RANGE + r"(?:,\s*" + _PAGE_RANGE + r")*"
+_LOCATOR = r"(?:pp?\.|pgs?\.|paras?\.|par\.|ch\.|chapter|lines?|ll?\.)"
+_YEAR = r"(?:1[5-9]|20)\d\d[a-z]?"
 _APA_PART = re.compile(
-    r"(?P<name>" + _AUTHORS + r"),?\s+(?:\d{4}[a-z]?|n\.\s?d\.)"
-    r"(?:,\s*(?:pp?\.|para\.|ch\.)?\s*\d+(?:[-\u2013]\d+)?)?"
+    r"(?P<name>" + _AUTHORS + r"),?\s+(?:" + _YEAR + r"|n\.\s?d\.)"
+    r"(?:[,:]\s*" + _LOCATOR + r"?\s*" + _PAGE_LIST + r")?"
 )
 _MLA_PART = re.compile(
-    r"(?P<name>" + _AUTHORS + r")(?:,\s*[^,\d][^,]{0,60}?)?,?\s+(?:pp?\.\s*)?"
-    r"\d{1,4}(?:[-\u2013]\d{1,4})?"
+    r"(?P<name>" + _AUTHORS + r")(?:,\s*[^,\d][^,]{0,60}?)?,?\s+" + _LOCATOR + r"?\s*" + _PAGE_LIST
 )
-_PAGE_PART = re.compile(r"(?:pp?\.\s*)?\d{1,4}(?:[-\u2013]\d{1,4})?")
+_TITLE_PART = re.compile(
+    r"[\"\u201c](?P<title>[^\"\u201c\u201d]{2,80}?),?[\"\u201d],?(?:\s+"
+    + _LOCATOR
+    + r"?\s*"
+    + _PAGE_LIST
+    + r")?"
+)
+#: A page, line or chapter alone; a four-digit number needs its "p.".
+_PAGE_PART = re.compile(
+    _LOCATOR + r"\s*" + _PAGE_LIST + r"|\d{1,3}[a-z]?(?:[-\u2013]\d{1,3}[a-z]?)?(?:,\s*\d{1,3})*"
+)
+#: The year of a source the sentence names: "Vance (2015)", "(2015, p. 9)".
+_YEAR_PART = re.compile(_YEAR + r"(?:,\s*" + _LOCATOR + r"?\s*" + _PAGE_LIST + r")?")
+#: Act, scene and line of a play: "(3.1.56-60)", "(Hamlet 3.1.56)".
+_PLAY_PART = re.compile(
+    r"(?:(?P<name>" + _NAME + r"),?\s+)?(?:\d{1,2}\.\d{1,2}|[IVXivx]{1,4}\.[IVXivx]{1,4})"
+    r"\.\d{1,4}(?:[-\u2013]\d{1,4})?"
+)
 _BARE_NAME_PART = re.compile(r"(?P<name>" + _NAME + r")(?:\s+et\s+al\.?)?")
-_IBID_PART = re.compile(r"(?:ibid|op\.\s*cit|loc\.\s*cit)\b", re.IGNORECASE)
+_IBID_PART = re.compile(r"(?:ibid|idem|op\.\s*cit|loc\.\s*cit)\b", re.IGNORECASE)
 _PAREN_LEAD = re.compile(r"^(?:see(?:\s+also)?|cf\.|e\.g\.,?|qtd\.\s+in|quoted\s+in)\s+", re.I)
 #: Capitalised words before a number that are not authors.
 _NOT_AUTHORS = frozenset(
@@ -201,14 +237,14 @@ _CANDIDATE_MARKER = re.compile(
     r"|([¹²³⁰⁴-⁹]+)",
     re.MULTILINE,
 )
+_MARKER_AFTER_YEAR = re.compile(r"(?<=\b\d{4}[.,])\d{1,3}(?=\s|$)")
 _SUPERSCRIPT_DIGITS = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹", "0123456789")
-_END_TAIL = re.compile("[\\s.,;:!?\"'\u201d\u2019)\\]\u2014\u2013-]*")
 _NOTE_LINE = re.compile(
     r"^[ \t]*(?:\[(\d{1,3})\]|(\d{1,3})[.)]?|([¹²³⁰⁴-⁹]+))[ \t]+(\S.*)$",
     re.MULTILINE,
 )
 _NOTE_SHAPE = re.compile(
-    r"\b1[5-9]\d\d\b|\b20[0-4]\d\b|\bpp?\.\s*\d|\bibid\b|\bop\.\s*cit|\bloc\.\s*cit|"
+    r"\b1[5-9]\d\d\b|\b20[0-4]\d\b|\b(?:pp?|pgs?)\.\s*\d|\b(?:ibid|idem)\b|\bop\.\s*cit|\bloc\.\s*cit|"
     r"\bed\.|\beds\.|\btrans\.|[A-Za-z.)],\s*\d{1,4}(?:[-\u2013]\d{1,4})?\.?\s*$",
     re.IGNORECASE,
 )
@@ -225,16 +261,38 @@ V3_MIN_NOTES = 3
 V3_MIN_DENSITY_PARAGRAPHS = 3
 
 
+#: What a bracket or note looks like (approved families, 2026-12-18): a page
+#: alone counts with author-page (MLA), or with author-date when it has "p."
+#: and the paper cites by date (APA); Ibid. counts with the notes.
+AUTHOR_DATE = "author-date"
+AUTHOR_PAGE = "author-page"
+NOTE = "note"
+SCRIPTURE = "scripture"
+
+
 @dataclass
 class Citation:
     """One citation event in the body."""
 
     kind: str  # "narrative", "parenthetical", "scripture", "note", "ibid"
     author: str | None  # lower-cased surname (or "bible"), None if unknown
-    verb: str | None  # reporting-verb lemma, narrative only
-    position: float  # 0 start of sentence, 0.5 middle, 1 end
+    verb: str | None  # reporting-verb lemma
+    named: bool  # the source is part of the sentence (Swales' integral)
     paragraph: int | None  # index among counted paragraphs, None if not counted
     sentence: int  # sentence number in the body
+    format: str | None = None  # family of its bracket or note, None without one
+    denied: bool = False  # "did not show"
+
+    @property
+    def position(self) -> float:
+        """0.0 named in the sentence, 1.0 only in a bracket or note."""
+        return 0.0 if self.named else 1.0
+
+    @property
+    def strength(self) -> float:
+        """Its verb on ``REPORTING_VERB_SCALE``; a denied fact is no fact."""
+        value = REPORTING_VERB_SCALE[self.verb] if self.verb else 0.5
+        return min(value, 0.5) if self.denied else value
 
 
 @dataclass
@@ -242,12 +300,15 @@ class CitationsV3:
     """Everything the eight habits read under FEATURE_SET=3."""
 
     citations: list[Citation] = field(default_factory=list)
-    paraphrase_sentences: int = 0
-    standalone_citations: int = 0
+    credited_sentences: int = 0  # sentences that credit a source
+    paraphrase_sentences: int = 0  # ... and quote none of its words
     paragraphs_counted: int = 0
     notes: int = 0
     ibid_notes: int = 0
     block_quote_words: int = 0
+    #: {family: brackets, notes and verses}, every marker, also a second one in
+    #: a sentence; a signal phrase alone has none (citation_style_consistency).
+    formats: Counter = field(default_factory=Counter)
 
     @property
     def signal_verbs(self) -> list[str]:
@@ -304,60 +365,204 @@ def _source_list(full_text: str) -> tuple[set[str], list[tuple[int | None, str]]
 
 def _note_authors(notes: list[tuple[int | None, str]]) -> dict[int, str | None]:
     """Note number -> surname of its source (Chicago: "First Last, Title" or
-    "Last, Short Title"); an Ibid. note takes the previous note's source."""
+    "Last, Short Title", the first author of two); an Ibid. note takes the
+    previous note's source."""
     out: dict[int, str | None] = {}
     prev: str | None = None
     for num, rest in notes:
-        if _IBID_PART.match(rest.strip()):
+        rest = _PAREN_LEAD.sub("", rest.strip())
+        if _IBID_PART.match(rest):
             author = prev
         else:
-            head = rest.split(",", 1)[0]
+            head = re.split(r",|\s+(?:and|&)\s+", rest, maxsplit=1)[0]
             caps = re.findall(r"[A-Z][A-Za-z'\u2019\-]+", head)
             author = caps[-1].lower() if caps and len(head.split()) <= 4 else None
+            if author in {"the", "this", "these", "a", "an"}:
+                author = None  # "The same idea, ..." explains, it names no source
         if num is not None:
             out[num] = author
         prev = author
     return out
 
 
-def _note_markers(body: str) -> list[tuple[int, int, int]]:
+def _note_markers(body: str, numbers: frozenset[int] = frozenset()) -> list[tuple[int, int, int]]:
     """Footnote numbers in the body as (start, end, number): candidates that
     continue a numbering 1, 2, 3 ... (a skipped number or a restart at 1 is
     allowed). If fewer than two candidates, or under half of them, fit such a
-    numbering, none is a note: the digits belong to the prose."""
+    numbering, none is a note: the digits belong to the prose. ``numbers`` are
+    the numbers of the paper's notes and numbered sources: "[3]" with one of
+    them is always a marker, and a single note counts when it is one."""
     cands = []
+    bracketed = []
     for m in _CANDIDATE_MARKER.finditer(body):
         digits = m.group(1) or m.group(2) or (m.group(3) or "").translate(_SUPERSCRIPT_DIGITS)
+        if not body[body.rfind("\n", 0, m.start()) + 1 : m.start()].strip():
+            continue  # it opens a line: the note itself, not a mark in the text
         if digits.isdigit():
-            cands.append((m.start(), m.end(), int(digits)))
+            found = (m.start(), m.end(), int(digits))
+            (bracketed if m.group(2) and int(digits) in numbers else cands).append(found)
     kept = []
     expected = 1
+    # "in 1826.1": a note number after a year, read only when it is a known note.
+    for m in _MARKER_AFTER_YEAR.finditer(body):
+        if int(m.group()) in numbers:
+            cands.append((m.start(), m.end(), int(m.group())))
+    cands.sort()
     for a, b, n in cands:
         if n == 1 or expected <= n <= expected + 2:
             kept.append((a, b, n))
             expected = n + 1
-    if len(kept) < 2 or len(kept) < 0.5 * len(cands):
-        return []
-    return kept
+    known = bool(kept) and all(n in numbers for *_, n in kept)
+    if (len(kept) < 2 and not known) or len(kept) < 0.5 * len(cands):
+        kept = []
+    return sorted(kept + bracketed)
 
 
-def _position(sentence: str, a: int, b: int) -> float:
-    """Where a citation spanning sentence[a:b] sits: 1.0 at the end (only
-    punctuation, closing quotes or other citations follow), 0.0 at the start
-    (at most five words before it), otherwise 0.5."""
-    tail = _PAREN.sub("", sentence[b:])
-    tail = _CANDIDATE_MARKER.sub("", tail)
-    if _END_TAIL.fullmatch(tail):
-        return 1.0
-    if len(_WORDS.findall(sentence[:a])) <= 5:
-        return 0.0
-    return 0.5
+@dataclass
+class _Sources:
+    """The sources a paper lists or cites."""
+
+    authors: dict[str, str] = field(default_factory=dict)  # name in text -> source
+    titles: dict[str, str] = field(default_factory=dict)  # lower-cased title -> source
+    numbers: dict[int, str | None] = field(default_factory=dict)  # numbered list
+    pairs: set[tuple[str, str]] = field(default_factory=set)  # (first author, co-author)
+    words: set[str] = field(default_factory=set)  # every capitalised word of the list
+    listed: bool = False  # has a list of sources or notes: other names are not sources
+
+    @property
+    def only(self) -> str | None:
+        """The one source of a paper that lists one."""
+        found = set(self.authors.values()) | set(self.titles.values())
+        return next(iter(found)) if self.listed and len(found) == 1 else None
 
 
-def _quotes_source(sentence: str) -> bool:
-    """The sentence quotes words: a quotation of three or more words (a
-    single quoted word or two is a term or scare quote, not quoting)."""
-    return any(len(_WORDS.findall(q)) >= 3 for q in _QUOTE_RUN.findall(sentence))
+_ENTRY_NUMBER = re.compile(r"^\W*?(?:\[(\d{1,3})\]|(\d{1,3})[.)])\s+")
+_ENTRY_DATE = re.compile(r"^\W*(?:\(?(?:" + _YEAR + r"|n\.\s?d\.)[^)\n]{0,30}\)\W*)?")
+_TITLE_END = re.compile(r"[.?!,]?[\"\u201d]|[.?!](?=\s|$)|,\s|\s\(")
+_NOTES_HEADING = re.compile(r"^\W*(?:end|foot)?notes?\W*$", re.IGNORECASE | re.MULTILINE)
+
+
+def _list_span(text: str) -> tuple[int, int] | None:
+    """The paper's list of sources (after its last such heading, up to the
+    notes or an appendix), or None. "Sources" alone in the first 40% of the
+    text is a section of the paper."""
+    from .preprocess import _LIST_OF_SOURCES
+
+    heads = [
+        m
+        for m in _LIST_OF_SOURCES.finditer(text)
+        if m.start() >= 0.4 * len(text) or not re.fullmatch(r"\W*sources?\W*", m.group(0), re.I)
+    ]
+    if not heads:
+        return None
+    start = heads[-1].end()
+    end = _NOTES_HEADING.search(text, start)
+    return start, end.start() if end else len(text)
+
+
+def _entries(section: str) -> list[str]:
+    """The list's entries: blocks between blank lines, else lines, with a
+    hanging-indent line joined to its entry."""
+    if re.search(r"\S[ \t]*\n[ \t]*\n[ \t]*\S", section):
+        return [" ".join(t.split()) for _, t in _line_blocks(section)]
+    out: list[str] = []
+    for line in section.split("\n"):
+        if out and line[:1] in " \t" and line.strip():
+            out[-1] += " " + line.strip()
+        elif line.strip():
+            out.append(line.strip())
+    return out
+
+
+def _add_title(src: _Sources, title: str, key: str) -> None:
+    title = " ".join(title.split()).strip(' ,.:;"\u201c\u201d').lower()
+    for t in {title, title.split(":")[0].strip()}:
+        if len(t) > 3:
+            src.titles.setdefault(t, key)
+
+
+def _listed_sources(
+    full_text: str, notes: list[tuple[int | None, str]], authors: dict[int, str | None]
+) -> _Sources:
+    """Authors and titles of the list of sources and the notes. The author
+    comes first in every style: "Smith, John.", "Smith, J., & Lee, K.
+    (2019).", "Department of Education.", or the title when there is none."""
+    from .preprocess import _CO_AUTHOR, _ENTRY_AUTHORS_END
+
+    src = _Sources()
+    span = _list_span(full_text)
+    entries = _entries(full_text[span[0] : span[1]]) if span else []
+    for entry in entries:
+        src.words.update(w.lower() for w in re.findall(r"\b[A-Z][A-Za-z'\u2019\-]+", entry))
+        number = _ENTRY_NUMBER.match(entry)
+        body = entry[number.end() :] if number else entry.lstrip("*-\u2022 \t")
+        head = _ENTRY_AUTHORS_END.split(body, maxsplit=1)[0]
+        name = head.split(",")[0].strip(" .")
+        key = None
+        if re.search(r"[A-Z]", name) and len(name) > 1:
+            key = _surname(name)
+            src.authors.setdefault(key, key)
+            if "," in head:
+                others = re.findall(r"([A-Z][\w'\u2019-]+),\s+(?:[A-Z]\.)", head)
+                for other in (o.lower() for o in [*others, *_CO_AUTHOR.findall(head)]):
+                    src.authors.setdefault(other, other)
+                    if other != key:
+                        src.pairs.add((key, other))
+            else:  # an organisation: also known by its capitals
+                capitals = "".join(w[0] for w in name.split() if w[0].isupper()).lower()
+                if len(capitals) > 1:
+                    src.authors.setdefault(capitals, key)
+        rest = _ENTRY_DATE.sub("", body[len(head) :])
+        title = _TITLE_END.split(rest, maxsplit=1)[0]
+        _add_title(src, title, key or title.strip().lower())
+        if number:
+            src.numbers[int(number.group(1) or number.group(2))] = key
+    for author in authors.values():
+        if author:
+            src.authors.setdefault(author, author)
+    for num, rest in notes:
+        src.words.update(w.lower() for w in re.findall(r"\b[A-Z][A-Za-z'\u2019\-]+", rest))
+        parts = re.split(r",|\(", rest)
+        author = authors.get(num) if num is not None else None
+        if author and len(parts) > 1 and len(parts[1].split()) > 1:
+            _add_title(src, parts[1], author)
+    src.listed = bool(src.authors or src.titles)
+    return src
+
+
+def _play_source(src: _Sources, text: str, named: list[str]) -> str:
+    """The source every unnamed act.scene.line points to: the play. A critic
+    named just before is never it. The play is the one a bracket names, else
+    the listed work whose title comes first in the paper."""
+    if named:
+        return named[0]
+    if src.only:
+        return src.only
+    low = text.lower()
+    at = [(low.find(t), key) for t, key in src.titles.items() if t in low]
+    return min(at)[1] if at else "the play"
+
+
+def _headline(quoted: str) -> bool:
+    """Quoted words that are a title, not a quotation: two or more words, each
+    longer one capitalised ("The Road Not Taken")."""
+    words = _WORDS.findall(quoted)
+    return (
+        len(words) >= 2
+        and words[0][0].isupper()
+        and all(w[0].isupper() for w in words if len(w) > 3)
+    )
+
+
+def _long_quotes(sentence: str, titles=()) -> list[tuple[int, int]]:
+    """Quotations of three or more words that are not titles."""
+    return [
+        m.span()
+        for m in _QUOTE_RUN.finditer(sentence)
+        if len(_WORDS.findall(m.group(1))) >= 3
+        and not _headline(m.group(1))
+        and m.group(1).strip(" ,.?!").lower() not in titles
+    ]
 
 
 def _may_attribute(sentence: str) -> bool:
@@ -384,10 +589,29 @@ def _writers_own(noun, after_source: bool) -> bool:
     return "this" in before and (low in _OWN_PAPER or not after_source)
 
 
+#: Biblical writers and speakers: with a verse in the sentence ("Paul says in
+#: Romans 5:8") the source is the Bible, once.
+_BIBLE_VOICES = frozenset(
+    "paul jesus christ moses david solomon peter john james luke matthew mark isaiah jeremiah "
+    "ezekiel daniel hosea amos micah god lord".split()
+)
+#: People in the writer's own life: "Mrs. Lind said that ..." tells what
+#: happened and is not a source unless listed; "Mr. Burke says that ..." is.
+_EVERYDAY_TITLES = frozenset({"mr", "mrs", "ms", "miss", "mr.", "mrs.", "ms."})
+#: Verbs that also have an everyday object: "Smith wrote a book" and "Lee adds
+#: salt" report nothing; "Smith writes that ...", "writes about ..." do.
+_NEEDS_CLAUSE = frozenset({"write", "add", "say", "think", "believe", "reply", "respond"})
+_VERSE = re.compile(r"\b" + _SCRIPTURE_PART.pattern)
+_SIGNAL_AFTER_NAME = re.compile(
+    r"(?:\b(?P<first>[A-Z][A-Za-z'\u2019\-]+)\s+(?:and|&)\s+)?\b(?P<name>[A-Z][A-Za-z'\u2019\-]+)(?:\s+et\s+al\.?)?"
+    r"(?:\s+(?:also|then|rightly|later|further|\w+ly))?\s+(?P<verb>" + _FORM_ALTERNATION + r")\b"
+)
+
+
 def _narratives(
-    sentence: str, sources: set[str], parsed=None, after_source: bool = False
-) -> list[tuple[int, int, str | None, str | None]]:
-    """Signal phrases in one sentence as (start, end, author, verb lemma).
+    sentence: str, src: _Sources, parsed=None, after_source: bool = False
+) -> list[tuple[str | None, str | None, bool]]:
+    """Signal phrases in one sentence as (author, verb lemma, denied).
     ``parsed`` is the sentence's spaCy parse when the caller made it already;
     ``after_source`` says the sentence before cited a source."""
     if not _may_attribute(sentence):
@@ -397,13 +621,23 @@ def _narratives(
         if nlp is None:  # pragma: no cover - spaCy missing
             return []
         parsed = nlp(sentence)
-    out: list[tuple[int, int, str | None, str | None]] = []
+    quoted = _long_quotes(sentence)
+    verse = _VERSE.search(sentence) or _READ_AS_VERSE in sentence
+    out: list[tuple[str | None, str | None, bool]] = []
 
     def source_token(tok) -> tuple[bool, str | None]:
         """Is ``tok`` a source, and its author surname if it names one."""
-        if tok.pos_ == "PROPN":
-            name = tok.text.lower()
-            if name in _NOT_AUTHORS or (sources and name not in sources):
+        name = tok.text.lower()
+        if tok.text[:1].isupper() and name in src.authors:
+            return True, src.authors[name]
+        if tok.pos_ == "PROPN" and name not in SOURCE_NOUNS:
+            if verse and name in _BIBLE_VOICES:
+                return True, "bible"
+            if name in _NOT_AUTHORS or src.listed:
+                return False, None
+            if name in {"god", "lord"}:
+                return False, None  # a speaker, not an author, without a verse
+            if tok.head.tag_ == "VBD" and any(c.lower_ in _EVERYDAY_TITLES for c in tok.children):
                 return False, None
             return True, name
         if tok.lemma_.lower() in SOURCE_NOUNS and not _writers_own(tok, after_source):
@@ -417,22 +651,24 @@ def _narratives(
         return False, None
 
     for tok in parsed:
-        lemma = tok.lemma_.lower()
-        if tok.pos_ == "VERB" and lemma in REPORTING_VERB_SCALE:
+        lemma = _VERB_FORMS.get(tok.lower_)
+        if any(a <= tok.idx < b for a, b in quoted):
+            continue  # the source's own words
+        if tok.pos_ == "VERB" and lemma:
             if lemma == "point" and not any(
                 c.dep_ == "prt" and c.lower_ == "out" for c in tok.children
             ):
                 continue
+            denied = any(c.dep_ == "neg" for c in tok.children)
+            # "as shown by Walker": the agent is the source.
+            for by in (c for c in tok.children if c.dep_ == "agent"):
+                for agent in (c for c in by.children if c.dep_ == "pobj"):
+                    if agent.text.lower() in src.authors:
+                        out.append((src.authors[agent.text.lower()], lemma, denied))
             # Active subject only: "Courtesy is said to be ..." names no source.
             subjects = [c for c in tok.children if c.dep_ == "nsubj"]
             if not subjects:
                 continue
-            if lemma == "find" and not re.match(
-                r"\s*,?\s*that\b", sentence[tok.idx + len(tok.text) :]
-            ):
-                continue  # "found that ..." reports; "found Lord Seacliff seated" does not
-            if subjects[0].i > tok.i and tok.tag_ == "VBD":
-                continue  # a story's dialogue tag ('"I see," said Archie'), not a source
             ok, author = source_token(subjects[0])
             if not ok:
                 continue
@@ -443,23 +679,37 @@ def _narratives(
             # It reports what the source says: a clause ("argues that ...",
             # also when the parser misses it), a quotation or a colon, "As
             # Smith notes,", or, for a source noun ("a study confirms this
-            # pattern"), an object.
-            takes_clause = any(c.dep_ == "ccomp" for c in tok.children) or bool(
-                re.match(r"(?:that|how|whether|why|what)\b", after, re.IGNORECASE)
+            # pattern") or a listed author ("Smith describes two stages",
+            # "writes about sleep"), an object.
+            cited = subjects[0].text.lower() in src.authors
+            says_that = bool(re.match(r"(?:that|how|whether|why|what)\b", after, re.IGNORECASE))
+            takes_clause = (
+                says_that
+                # "Farrow thinks so": "so" stands for the whole clause
+                # (Halliday and Hasan 1976, clausal substitution).
+                or (cited and bool(re.match(r"so\b\s*(?:[.,;!?]|too\b|$)", after)))
+                or any(c.dep_ == "ccomp" for c in tok.children)
                 or raw_after.lstrip(" ,").startswith(":")
             )
             as_clause = any(c.dep_ == "mark" and c.lower_ == "as" for c in tok.children)
             quotes = after[:1] in "\"\u201c'\u2018"
-            noun_object = subjects[0].pos_ != "PROPN" and any(
-                c.dep_ == "dobj" for c in tok.children
-            )
-            if not (takes_clause or as_clause or quotes or noun_object):
+            has_object = (
+                lemma not in _NEEDS_CLAUSE and any(c.dep_ == "dobj" for c in tok.children)
+            ) or (cited and bool(re.match(r"(?:about|of|on|against)\b", after)))
+            if not cited:
+                if lemma == "find" and not re.match(r"\s*,?\s*that\b", raw_after):
+                    continue  # "found that ..." reports; "found him seated" does not
+                if subjects[0].i > tok.i and tok.tag_ == "VBD":
+                    continue  # a story's dialogue tag ('"I see," said Archie')
+            if not (
+                takes_clause
+                or as_clause
+                or quotes
+                or (has_object and (cited or subjects[0].pos_ != "PROPN"))
+                or (cited and subjects[0].i > tok.i)  # '"...," argues Smith.'
+            ):
                 continue
-            first = min(
-                [subjects[0].left_edge.idx, tok.idx]
-                + [c.idx for c in tok.children if c.dep_ == "mark"]
-            )
-            out.append((first, tok.idx + len(tok.text), author, lemma))
+            out.append((author, lemma, denied))
         elif (
             tok.lower_ == "according"
             and tok.i + 1 < len(parsed)
@@ -468,35 +718,51 @@ def _narratives(
             # to Smith"); "administered according to the Gospel" is conformity.
             and (tok.i == 0 or parsed[tok.i - 1].is_punct)
         ):
-            for nxt in parsed[tok.i + 2 : tok.i + 5]:
-                if nxt.pos_ in ("DET", "ADJ") or nxt.tag_ == "PRP$":
+            for nxt in parsed[tok.i + 2 : tok.i + 6]:
+                if nxt.pos_ in ("DET", "ADJ", "NUM") or nxt.tag_ == "PRP$":
                     continue  # "according to the study", "to his own report"
-                ok, author = source_token(nxt)
-                if not ok:
-                    break  # "according to law", "according to Act of Congress"
-                if ok:
-                    # the last word of a name ("John Calvin" -> calvin)
-                    end = nxt
-                    while end.i + 1 < len(parsed) and parsed[end.i + 1].pos_ == "PROPN":
-                        end = parsed[end.i + 1]
-                    author = end.text.lower() if nxt.pos_ == "PROPN" else author
-                    out.append((tok.idx, end.idx + len(end.text), author, None))
-                    break
-    for m in re.finditer(r"\b[Ii]n\s+the\s+(?:words|view)\s+of\s+(" + _NAME + r")", sentence):
-        name = _surname(m.group(1))
-        if not sources or name in sources:
-            out.append((m.start(), m.end(), name, None))
-    m = re.match(r"\s*Following\s+(" + _NAME + r")\s*,", sentence)
-    if m:
-        name = _surname(m.group(1))
-        if name in sources or (not sources and name not in _NOT_AUTHORS):
-            out.append((m.start(1) - len("Following "), m.end(1), name, None))
-    return out
+                # the last word of a name ("John Calvin" -> calvin)
+                end = nxt
+                while end.i + 1 < len(parsed) and parsed[end.i + 1].pos_ == "PROPN":
+                    end = parsed[end.i + 1]
+                ok, author = source_token(end if nxt.pos_ == "PROPN" else nxt)
+                if ok:  # not "according to law", "according to Act of Congress"
+                    out.append((author, None, False))
+                break
+    # A listed author straight before a reporting verb is a signal phrase even
+    # when the parser reads the verb as a noun ("Rowan claims sleep matters").
+    for m in _SIGNAL_AFTER_NAME.finditer(sentence):
+        author = src.authors.get((m.group("first") or m.group("name")).lower())
+        lemma = _VERB_FORMS[m.group("verb")]
+        if (
+            author
+            and lemma not in _NEEDS_CLAUSE
+            and author not in {a for a, *_ in out}
+            and not any(a <= m.start("name") < b for a, b in quoted)
+            and m.group("verb").endswith(("s", "d", "t")) | (m.group("verb") == "wrote")
+            and (lemma != "point" or re.match(r"\s+out\b", sentence[m.end() :]))
+            and (m.group("verb") != lemma or m.group("first"))
+        ):
+            out.append((author, lemma, False))
+    for m in re.finditer(
+        r"\b[Ii]n\s+the\s+(?:words|view)\s+of\s+(" + _NAME + r")"
+        r"|\b[Ii]n\s+(" + _NAME + r")['\u2019]s\s+(?:view|words|opinion|account)\b"
+        r"|^\s*Following\s+(" + _NAME + r")\s*,",
+        sentence,
+    ):
+        name = _surname(next(g for g in m.groups() if g))
+        if name in src.authors or (not src.listed and name not in _NOT_AUTHORS):
+            out.append((src.authors.get(name, name), None, False))
+    seen: set[str | None] = set()
+    return [n for n in out if not (n[0] in seen or seen.add(n[0]))]  # type: ignore[func-returns-value]
 
 
 def _paren_parts(sentence: str, sources: set[str]):
     """Parenthetical citations in one sentence as (start, end, kind, author),
-    one per ";"-separated part; kind "page" is a page alone."""
+    one per ";"-separated part. ``kind``: "date" (Smith, 2019), "author"
+    (Smith 45) or (Smith), "title" ("Later Bells" 3), "scripture", "play",
+    "ibid", and "page" and "year", which need the source from around them.
+    ``sources``: capitalised words of the paper's list, when it has one."""
     out = []
     for m in _PAREN.finditer(sentence):
         for part in m.group(1).split(";"):
@@ -507,29 +773,49 @@ def _paren_parts(sentence: str, sources: set[str]):
                 out.append((m.start(), m.end(), "ibid", None))
             elif _SCRIPTURE_PART.fullmatch(part):
                 out.append((m.start(), m.end(), "scripture", "bible"))
+            elif play := _PLAY_PART.fullmatch(part):
+                name = play.group("name")
+                out.append((m.start(), m.end(), "play", _surname(name) if name else None))
             elif (pm := _APA_PART.fullmatch(part) or _MLA_PART.fullmatch(part)) is not None:
                 name = pm.group("name")
-                first = re.split(r",?\s+(?:and|&)\s+|\s+et\s+al", name)[0]
+                first = re.split(r",\s|,?\s+&\s+|\s+et\s+al", name)[0]
+                if not re.search(r"\b(?:of|for|the)\b", first):  # not an organisation
+                    first = re.split(r"\s+and\s+", first)[0]
                 if first.split()[0].lower() in _NOT_AUTHORS:
                     continue
                 if re.fullmatch(r"(?:" + _BIBLE_BOOKS + r")\.?", first.split()[0]):
                     out.append((m.start(), m.end(), "scripture", "bible"))
-                else:
-                    out.append((m.start(), m.end(), "parenthetical", _surname(first)))
+                    continue
+                kind = "date" if pm.re is _APA_PART else "author"
+                if kind == "author" and sources and _surname(first) not in sources:
+                    continue  # "(Apollo 11)" when the paper lists its sources
+                out.append((m.start(), m.end(), kind, _surname(first)))
             elif _PAGE_PART.fullmatch(part):
                 out.append((m.start(), m.end(), "page", None))
+            elif _YEAR_PART.fullmatch(part):
+                out.append((m.start(), m.end(), "year", None))
             elif (bm := _BARE_NAME_PART.fullmatch(part)) and _surname(bm.group("name")) in sources:
-                out.append((m.start(), m.end(), "parenthetical", _surname(bm.group("name"))))
+                out.append((m.start(), m.end(), "author", _surname(bm.group("name"))))
+            elif (tm := _TITLE_PART.fullmatch(part)) and sources:
+                out.append((m.start(), m.end(), "title", tm.group("title").lower()))
     return out
 
 
+_CITED_AFTER_STOP = re.compile('[.!?]["\u201d\u2019]?\\s*(\\([^()]{1,150}\\))\\s*$')
+
+
 def _block_quote_spans(body: str) -> list[tuple[int, int]]:
-    """Block quotations: indented paragraphs (as preprocess finds them), and
-    quotations of more than 40 words that are introduced by a colon or
-    followed within 60 characters by a citation. A long quotation with
-    neither is dialogue or a quoted speech in a story, not a set-off
-    quotation of a source (APA 7 and MLA: 40+ words / four lines, set off
-    and cited)."""
+    """Block quotations: indented paragraphs (as preprocess finds them),
+    paragraphs marked with ">", and quotations of more than 40 words that are
+    introduced by a colon or followed within 60 characters by a citation. A
+    long quotation with neither is dialogue or a quoted speech in a story, not
+    a set-off quotation of a source (APA 7 and MLA: 40+ words / four lines,
+    set off and cited).
+
+    A paste often keeps a quotation on one line, or loses its indent. Such a
+    paragraph is a block quotation when it is introduced by a colon and its
+    citation stands after the closing full stop, the place both styles give
+    it only in a block quotation; an indented one needs only one of the two."""
     spans = [m.span() for m in _indent_blocks(body)]
     for a, b in quote_spans(body, 41):
         before = body[max(0, a - 3) : a]
@@ -539,6 +825,26 @@ def _block_quote_spans(body: str) -> list[tuple[int, int]]:
         )
         if _SPEECH_BEFORE_QUOTE.search(before) or cited:
             spans.append((a, b))
+    blocks = _line_blocks(body)
+    long = [t for _, t in blocks if len(t.split()) >= 12]
+    # Most long paragraphs indented: that is how this paper starts paragraphs.
+    indents = 2 * sum(t.startswith(("    ", "\t")) for t in long) < len(long)
+    before = ""
+    for a, text in blocks:
+        lines = text.split("\n")
+        introduced, before = before.rstrip().endswith(":"), text
+        if any(x < a + len(text) and a < y for x, y in spans):
+            continue
+        end = _CITED_AFTER_STOP.search(text)
+        cited = bool(end and _paren_parts(end.group(1), set()))
+        indented = indents and all(ln.startswith(("    ", "\t")) for ln in lines)
+        words = len(text.split())
+        if (
+            all(ln.lstrip().startswith(">") for ln in lines)
+            or (indented and words >= 20 and (introduced or cited))
+            or (words >= 40 and introduced and cited)
+        ):
+            spans.append((a, a + len(text)))
     return spans
 
 
@@ -563,108 +869,315 @@ def _line_blocks(text: str) -> list[tuple[int, str]]:
     return out
 
 
+#: Stands for a verse while a sentence is parsed ("Romans 5:8 says").
+_READ_AS_VERSE = "Scripture"
+_LEADING_BRACKETS = re.compile(r"(?:\([^()]{1,150}\)[.,;]?\s*)+")
+_NUMBER_WORDS = frozenset(
+    "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen "
+    "sixteen seventeen eighteen nineteen twenty thirty forty fifty sixty seventy eighty ninety "
+    "hundred thousand".split()
+)
+_STRONG_NOTE = re.compile(
+    r"\b(?:ibid|idem)\b|\bop\.\s*cit|\bloc\.\s*cit|\b(?:pp?|pgs?)\.\s*\d|\([^()]*:[^()]*\d{4}\)",
+    re.IGNORECASE,
+)
+_NAMED_YEAR = re.compile(
+    r"\b(?P<name>[A-Z][A-Za-z'\u2019\-]+)(?:\s+et\s+al\.?|,?\s+(?:and|&)\s+[A-Z][A-Za-z'\u2019\-]+)?"
+    r"(?:['\u2019]s)?\s*\("
+    + _YEAR
+    + r"[^()]{0,40}\)(?P<after>\s+(?:also\s+|\w+ly\s+)?(?:"
+    + _FORM_ALTERNATION
+    + r")\b)?"
+)
+
+
+def _sentence_ranges(text: str, sources: set[str]) -> list[tuple[int, int]]:
+    """Sentences of one block as ranges of ``text``. A quotation is never cut
+    at a full stop inside it, nor a short bracket ("(Farrow pg. 12)"), and a
+    citation typed after the full stop ("It rained. (Smith 4)") stays with the
+    sentence it follows."""
+    pieces = []
+    cursor = 0
+    for sent in split_sentences(text):
+        start = text.find(sent, cursor)
+        cursor = start + len(sent)
+        pieces.append((start, cursor))
+
+    def is_open(a: int, b: int) -> bool:
+        part = text[a:b]
+        if part.count("\u201c") > part.count("\u201d") or part.count('"') % 2 == 1:
+            return True
+        last = part.rfind("(")
+        return last > part.rfind(")") and bool(re.match(r"\([^()\n]{1,60}\)", text[a + last :]))
+
+    out: list[tuple[int, int]] = []
+    i = 0
+    while i < len(pieces):
+        a, b = pieces[i]
+        j = i
+        if is_open(a, b):
+            for k in range(i + 1, min(i + 8, len(pieces))):
+                if not is_open(a, pieces[k][1]):
+                    j, b = k, pieces[k][1]
+                    break
+        lead = _LEADING_BRACKETS.match(text, a, b)
+        if out and lead and _paren_parts(lead.group(0), sources):
+            out[-1] = (out[-1][0], lead.end())
+            a = lead.end()
+        if a < b:
+            out.append((a, b))
+        i = j + 1
+    return out
+
+
+def _is_page_citation(sentence: str, a: int, b: int) -> bool:
+    """A page alone, sentence[a:b] = "(45)", points to a source: it follows a
+    quotation or closes a clause, and does not repeat a number just spelled
+    out ("twelve (12)")."""
+    before = sentence[:a].rstrip()
+    if before[-1:] in '"\u201d':
+        return True
+    last = _WORDS.findall(before[-20:])
+    if last and last[-1].lower() in _NUMBER_WORDS:
+        return False
+    return bool(re.match(r"\s*(?:[.,;:!?]|$)", sentence[b:]))
+
+
 def citations_v3(body: str, full_text: str | None = None) -> CitationsV3:
     """Find every citation, note and block quotation in a paper's body."""
     full_text = body if full_text is None else full_text
-    sources, notes = _source_list(full_text)
-    note_author = _note_authors(notes)
     res = CitationsV3()
+
+    # ── The paper's notes and list of sources ────────────────────────────────
+    span = _list_span(full_text)
+    section = _NOTES_HEADING.search(full_text)
+    in_body = {n for *_, n in _note_markers(body)}
+    # "[1]" in the text and "[1] ..." on a line of its own: a mark and its note.
+    in_brackets = {int(n) for n in re.findall(r"(?<=\S)[ \t]?\[(\d{1,3})\]", body)}
+    notes: list[tuple[int | None, str]] = []
+    note_lines: list[str] = []
+    for nm in _NOTE_LINE.finditer(full_text):
+        rest = nm.group(4)
+        if len(rest.split()) > 80 or (span and span[0] <= nm.start() < span[1]):
+            continue
+        digits = nm.group(1) or nm.group(2) or (nm.group(3) or "").translate(_SUPERSCRIPT_DIGITS)
+        num = int(digits) if digits.isdigit() else None
+        # Under a "Notes" heading every numbered line is a note. Elsewhere it
+        # must read like one, and so must its number: "1. The Stamp Act of
+        # 1765" in a numbered list is not a note.
+        if not (section and nm.start() > section.start()) and not (
+            nm.group(1) and num in in_brackets
+        ):
+            if not _NOTE_SHAPE.search(rest):
+                continue
+            if num not in in_body and not _STRONG_NOTE.search(rest):
+                continue
+        notes.append((num, rest))
+        note_lines.append(nm.group(0))
+    note_author = _note_authors(notes)
+    src = _listed_sources(full_text, notes, note_author)
+    words = src.words if src.listed else set()
     res.notes = len(notes)
     res.ibid_notes = sum(1 for _, rest in notes if _IBID_PART.search(rest))
 
-    markers = _note_markers(body)
+    numbers = {**src.numbers, **note_author}
+    markers = _note_markers(body, frozenset(numbers))
     masked = list(body)
     for a, b, _ in markers:
         masked[a:b] = " " * (b - a)
     masked_body = "".join(masked)
+    for line in note_lines:  # page-bottom notes are not sentences
+        masked_body = masked_body.replace(line, " " * len(line), 1)
+    in_list = _list_span(body)  # a heading the back-matter rule does not know
+    if in_list:
+        masked_body = masked_body[: in_list[0]]
 
-    quote_spans = _block_quote_spans(body)
-    res.block_quote_words = sum(len(body[a:b].split()) for a, b in quote_spans)
+    spans = _block_quote_spans(body)
+    res.block_quote_words = sum(len(body[a:b].replace(">", " ").split()) for a, b in spans)
+
+    # Names cited in brackets, or with a year when the paper cites by year.
+    parts = _paren_parts(masked_body, words)
+    by_date = any(kind == "date" for _, _, kind, _ in parts)
+    for _, _, kind, author in parts:
+        if kind in ("date", "author") and author:
+            src.authors.setdefault(author, author)
+    for m in _NAMED_YEAR.finditer(masked_body):
+        name = m.group("name").lower()
+        if not src.listed and name not in _NOT_AUTHORS and (by_date or m.group("after")):
+            src.authors.setdefault(name, name)
+    by_date = by_date or bool(_NAMED_YEAR.search(masked_body))
+    title_words = {t: k for t, k in src.titles.items() if " " in t}
+
+    def listed_as(author: str, bracket: str) -> str:
+        """The listed source a bracket's name or title belongs to."""
+        if author in src.authors:
+            return src.authors[author]
+        # a title without quotation marks: (Finding Ida 45)
+        return next((key for t, key in src.titles.items() if t in bracket.lower()), author)
+
+    plays = [(a, b, name) for a, b, kind, name in parts if kind == "play"]
+    play = _play_source(
+        src, masked_body, [listed_as(name, masked_body[a:b]) for a, b, name in plays if name]
+    )
 
     blocks = [(a, text) for a, text in _line_blocks(masked_body) if not is_heading_block(text)]
+    units: list[tuple[int, int, str, str]] = []  # block, start in body, sentence, read as
+    for i, (b0, text) in enumerate(blocks):
+        for a, b in _sentence_ranges(text, words):
+            sent = text[a:b]
+            plain = _VERSE.sub(_READ_AS_VERSE, _PAREN.sub(" ", sent))
+            units.append((i, b0 + a, sent, re.sub(r"\s+", " ", plain).strip()))
     # Parse every sentence that might attribute in one batch (faster than one by one).
-    candidates = sorted(
-        {s for _, text in blocks for s in split_sentences(text) if _may_attribute(s)}
-    )
+    candidates = sorted({u[3] for u in units if _may_attribute(u[3])})
     nlp = _nlp() if candidates else None
     parses = dict(zip(candidates, nlp.pipe(candidates), strict=True)) if nlp is not None else {}
 
-    last_author: str | None = None
-    sentence_no = 0
+    # ── Paragraphs ───────────────────────────────────────────────────────────
+    paragraph_of: list[int | None] = []
+    quoted_block: list[bool] = []
     counted = -1
     for b0, text in blocks:
-        in_quote = any(a <= b0 < b for a, b in quote_spans)
+        in_quote = any(a <= b0 < b for a, b in spans)
+        quoted_block.append(in_quote)
         if in_quote and counted >= 0:
-            paragraph: int | None = counted  # an indented quotation belongs to its paragraph
+            paragraph_of.append(counted)  # a set-off quotation belongs to its paragraph
         elif len(_WORDS.findall(text)) >= V3_MIN_PARAGRAPH_WORDS:
             counted += 1
-            paragraph = counted
+            paragraph_of.append(counted)
         else:
-            paragraph = None
-        cursor = 0
-        for sent in split_sentences(text):
-            s0 = text.find(sent, cursor)
-            cursor = s0 + len(sent)
-            a0 = b0 + s0
-            sentence_no += 1
-            quoting = _quotes_source(sent) or any(
-                a < a0 + len(sent) and a0 < b for a, b in quote_spans
-            )
-            events: list[Citation] = []
-            after_source = bool(res.citations) and res.citations[-1].sentence == sentence_no - 1
-            narr = _narratives(sent, sources, parses.get(sent), after_source)
-            for a, b, author, verb in narr:
-                events.append(
-                    Citation(
-                        "narrative", author, verb, _position(sent, a, b), paragraph, sentence_no
-                    )
-                )
-            narr_authors = {n[2] for n in narr if n[2]}
-            for a, b, kind, author in _paren_parts(sent, sources):
-                if kind == "page":
-                    if narr:
-                        continue  # the page of the source the sentence names
-                    if not re.search("[\"\u201d']\\s*$", sent[:a]):
-                        continue  # a bare number that does not follow a quotation
-                    author = last_author
-                    kind = "parenthetical"
-                elif kind == "ibid":
-                    author = last_author
-                elif author in narr_authors:
-                    continue  # same source as the signal phrase
-                events.append(
-                    Citation(kind, author, None, _position(sent, a, b), paragraph, sentence_no)
-                )
-            for a, _b, n in markers:
-                if a0 <= a < a0 + len(sent) + 1:
-                    if narr:
-                        continue
-                    rel = a - a0
-                    events.append(
-                        Citation(
-                            "note",
-                            note_author.get(n),
-                            None,
-                            _position(sent, rel, rel),
-                            paragraph,
-                            sentence_no,
-                        )
-                    )
-            for e in events:
-                if e.author:
-                    last_author = e.author
-            res.citations.extend(events)
-            # A citation on a line of its own is metadata, not a restatement.
-            # Keep the citation event for the sources panel.
-            if events and not _WORDS.search(re.sub(r"\([^()]*\)", "", sent)):
-                res.standalone_citations += len(events)
-            elif events and not quoting:
-                res.paraphrase_sentences += 1
+            paragraph_of.append(None)
     res.paragraphs_counted = counted + 1
-    for c in res.citations:
-        if c.kind == "ibid":
-            res.ibid_notes += 1
-            res.notes += 1
+
+    last_author = src.only  # the source a page alone points to
+    starts = [u[1] for u in units]
+    marks: dict[int, list[int]] = {}
+    for a, _b, n in markers:
+        k = bisect_right(starts, a) - 1
+        if k >= 0 and a <= starts[k] + len(units[k][2]) + 3:
+            marks.setdefault(k, []).append(n)
+
+    for k, (i, a0, sent, plain) in enumerate(units):
+        in_quote = quoted_block[i]
+        events: list[Citation] = []
+
+        def add(kind, author, verb=None, named=False, fmt=None, denied=False, _at=(i, k, events)):
+            block, number, into = _at
+            into.append(
+                Citation(kind, author, verb, named, paragraph_of[block], number + 1, fmt, denied)
+            )
+
+        # Sources the sentence itself names, in order. Not inside a block
+        # quotation: those are the source's own words.
+        named: list[str] = []
+        if not in_quote:
+            outside = _PAREN.sub(lambda m: " " * len(m.group(0)), sent)
+            for a, b in _long_quotes(sent):  # names inside a quotation are its own
+                outside = outside[:a] + " " * (b - a) + outside[b:]
+            places = [
+                (m.start(), src.authors[m.group(0).lower()])
+                for m in re.finditer(r"[A-Z][A-Za-z\-]+", outside)
+                if m.group(0).lower() in src.authors
+            ]
+            # "Abel and Torres (2016)" is one source, known by its first author.
+            places = [
+                (at, name)
+                for q, (at, name) in enumerate(places)
+                if not (q and (places[q - 1][1], name) in src.pairs)
+            ]
+            low = outside.lower()
+            # A title keeps its capitals in a sentence, whatever the list does,
+            # so "fast rewards" is not the article "Fast rewards".
+            places += [
+                (low.find(t), key)
+                for t, key in title_words.items()
+                if t in low and _headline(outside[low.find(t) :][: len(t)])
+            ]
+            named = [name for _, name in sorted(places)]
+            after_source = bool(res.citations) and res.citations[-1].sentence == k
+            for author, verb, denied in _narratives(plain, src, parses.get(plain), after_source):
+                add("narrative", author, verb, True, None, denied)
+            verses = len(_VERSE.findall(outside))
+            if verses:
+                res.formats[SCRIPTURE] += verses
+                bible = next((e for e in events if e.author == "bible"), None)
+                if bible:
+                    bible.format = SCRIPTURE
+                else:
+                    add("scripture", "bible", named=True, fmt=SCRIPTURE)
+
+        refs: list[tuple[str, str | None, str]] = []
+        for a, b, kind, author in _paren_parts(sent, words):
+            fmt = AUTHOR_PAGE
+            if kind == "date" or kind == "year":
+                fmt = AUTHOR_DATE
+            elif kind in ("scripture", "play"):
+                fmt = SCRIPTURE
+            elif kind == "ibid":
+                fmt, author = NOTE, last_author
+            if kind == "title":
+                author = src.titles.get(author or "", author)
+            elif kind == "play" and author is None:
+                author = play
+            elif author:
+                author = listed_as(author, sent[a + 1 : b - 1])
+            if kind == "page":
+                known = named or events or last_author or src.authors
+                if not _is_page_citation(sent, a, b) or not (
+                    known or sent[:a].rstrip()[-1:] in '"\u201d'
+                ):
+                    continue
+                if by_date and re.match(r"\(\s*(?:pp?|pgs?|paras?)\.", sent[a:b]):
+                    fmt = AUTHOR_DATE
+            if kind in ("page", "year") and author is None:
+                near = [name for at, name in sorted(places) if at < a] if not in_quote else []
+                if kind == "year" and not near:
+                    continue  # "the war (1945)"
+                if near:
+                    author = near[-1]
+                elif not any(e.author is None for e in events):
+                    author = last_author
+            role = {NOTE: "ibid", SCRIPTURE: "scripture"}.get(fmt, "parenthetical")
+            refs.append((role, author, fmt))
+        for n in marks.get(k, ()):
+            author = numbers.get(n)
+            refs.append(("note", author, NOTE))
+
+        res.formats.update(fmt for *_, fmt in refs)
+        for role, author, fmt in refs:
+            same = next((e for e in events if author and e.author == author), None)
+            free = [e for e in events if e.format is None]
+            unnamed = next((e for e in free if e.author is None), None)
+            if same:
+                same.format = same.format or fmt
+            elif unnamed:  # "Researchers have shown ... (Kwan, 2016)"
+                unnamed.format, unnamed.author = fmt, author
+                unnamed.named = author is None and role != "note"
+            elif free and (author is None or role == "note"):
+                free[-1].format = fmt
+            else:
+                add(role, author, named=author is not None and author in named, fmt=fmt)
+
+        for name in [*named, *(e.author for e in events)]:
+            if name and name != "bible":
+                last_author = name
+        if not events:
+            continue
+        res.citations.extend(events)
+        # A bracket on a line of its own is metadata, unless it closes the
+        # quotation set off just above it.
+        alone = not _WORDS.search(_PAREN.sub("", sent))
+        if alone and not in_quote and not (i and quoted_block[i - 1]):
+            continue
+        res.credited_sentences += 1
+        overlaps = any(a < a0 + len(sent) and a0 < b for a, b in spans)
+        if not (alone or in_quote or overlaps or _long_quotes(sent, src.titles)):
+            res.paraphrase_sentences += 1
+    # An Ibid. in brackets or alone in the text stands among the paper's own
+    # brackets, so those are the citations it is a share of.
+    ibid_events = sum(1 for c in res.citations if c.kind == "ibid")
+    if ibid_events:
+        res.ibid_notes += ibid_events
+        res.notes += sum(1 for c in res.citations if c.kind in ("ibid", "parenthetical"))
     return res
 
 
@@ -694,7 +1207,7 @@ def citation_opportunities(cd: CitationData) -> dict[str, int]:
     citation_position_pref                           citations (floor 3)
     citation_density_cv                              citations (floor 3) and
                                                      counted paragraphs (floor 3)
-    paraphrase_density                               citations (floor 1)
+    paraphrase_density                               crediting sentences (floor 3)
     ibid_usage_rate                                  notes (floor 3)
     block_quote_rate                                 none: 0 block-quote words is a reading
     """
@@ -712,7 +1225,7 @@ def citation_opportunities(cd: CitationData) -> dict[str, int]:
             if v3.paragraphs_counted >= V3_MIN_DENSITY_PARAGRAPHS
             else 0
         ),
-        "paraphrase_density": n - v3.standalone_citations,
+        "paraphrase_density": v3.credited_sentences,
         "ibid_usage_rate": v3.notes,
     }
 
@@ -762,12 +1275,13 @@ def signal_verb_assertiveness(cd: CitationData) -> float:
     """
     v3 = _v3(cd)
     if v3 is not None:
-        # FEATURE_SET=3: the same scale, by dictionary form, over the verbs
-        # that introduce a source; fewer than V3_MIN_SIGNAL_VERBS leaves 0.5.
-        verbs = v3.signal_verbs
-        if len(verbs) < V3_MIN_SIGNAL_VERBS:
+        # FEATURE_SET=3: the mean level of the verbs that introduce a source:
+        # 1 presented as fact, 0.5 as the source's own statement, 0 as a guess
+        # (``REPORTING_VERB_SCALE``); fewer than V3_MIN_SIGNAL_VERBS leaves 0.5.
+        levels = [c.strength for c in v3.citations if c.verb]
+        if len(levels) < V3_MIN_SIGNAL_VERBS:
             return 0.5
-        return sum(REPORTING_VERB_SCALE[v] for v in verbs) / len(verbs)
+        return sum(levels) / len(levels)
     scores = cd.signal_verb_assertiveness_scores
     if not scores:
         return 0.5
@@ -785,12 +1299,15 @@ def source_loyalty_index(cd: CitationData) -> float:
     """
     v3 = _v3(cd)
     if v3 is not None:
-        # FEATURE_SET=3: every citation that names its source (APA, MLA,
-        # scripture, signal phrases, notes), not only author-year ones.
+        # FEATURE_SET=3: Simpson's (1949) index over every citation whose
+        # source is known (any style, signal phrases, notes): the chance that
+        # two of them point to the same source. The share of repeats, used
+        # before, rises with the number of citations alone.
         authors = v3.named_authors
-        if len(authors) < V3_MIN_CITATIONS:
+        n = len(authors)
+        if n < V3_MIN_CITATIONS:
             return 0.5
-        return (len(authors) - len(set(authors))) / len(authors)
+        return sum(c * (c - 1) for c in Counter(authors).values()) / (n * (n - 1))
     authors = cd.cited_authors
     if len(authors) < 3:
         return 0.5
@@ -889,11 +1406,11 @@ def citation_position_pref(cd: CitationData) -> float:
     """
     v3 = _v3(cd)
     if v3 is not None:
-        # FEATURE_SET=3: each citation is at the start of its sentence (0: a
-        # signal phrase or citation within the first five words), at the end
-        # (1: only punctuation follows, as "... (Smith 45)." or a note number
-        # after the full stop) or in the middle (0.5); the mean. Fewer than
-        # V3_MIN_CITATIONS citations leaves the neutral 0.5.
+        # FEATURE_SET=3: Swales' (1990) integral / non-integral split: 0 for a
+        # source named in the sentence ("Smith argues ... (45)"), 1 for one
+        # found only in the bracket or note that closes it ("... (Smith 45).");
+        # the mean, so the share of citations tucked into brackets or notes.
+        # Fewer than V3_MIN_CITATIONS citations leaves the neutral 0.5.
         if len(v3.citations) < V3_MIN_CITATIONS:
             return 0.5
         return sum(c.position for c in v3.citations) / len(v3.citations)
@@ -913,15 +1430,15 @@ def paraphrase_density(cd: CitationData) -> float:
     """
     v3 = _v3(cd)
     if v3 is not None:
-        # FEATURE_SET=3: sentences that credit a source (signal phrase,
-        # parenthetical citation or note) and quote none of its words (no
-        # quotation of three or more words, not inside a block quotation):
-        # the source's idea in the writer's words (MLA Handbook on
-        # paraphrase; Swales 1990). Per 100 prose words; a paper with no
-        # citation at all leaves the neutral 0.0.
-        if cd.prose_word_count < 1 or not v3.citations:
+        # FEATURE_SET=3: of the sentences that credit a source (signal phrase,
+        # bracket or note), the share that quote none of its words (no
+        # quotation of three or more words, not a block quotation). A share,
+        # not a rate per 100 words: the rate mixed in how often the paper
+        # cites and, with one citation in it, only restated its length.
+        # Fewer than V3_MIN_CITATIONS crediting sentences leaves the 0.0.
+        if v3.credited_sentences < V3_MIN_CITATIONS:
             return 0.0
-        return v3.paraphrase_sentences / cd.prose_word_count * 100
+        return v3.paraphrase_sentences / v3.credited_sentences
     if cd.prose_word_count < 1:
         return 0.0
     return (cd.paraphrase_marker_count / cd.prose_word_count) * 100
