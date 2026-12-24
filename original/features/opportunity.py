@@ -336,15 +336,17 @@ for _code in BASE_FEATURE_CODES:
 #: sentence length grows with the mean length, and the part that does not is
 #: "Mix of short and long" (``burstiness``, under fs3 a coefficient of
 #: variation of the same lengths), so comparing both counts one habit twice.
-#: The other six (2026-12-23) still failed a check on counting rules 5, and
-#: the owner had approved dropping each one
-#: (docs/research/2026-12-23-habits-no-longer-compared.md):
-#: ``breath_group_variance`` repeats the mix of
-#: sentence lengths, ``metric_flatness_score`` and ``semantic_field_dispersion``
-#: disagree with the reference count of what they are named for,
-#: ``chiasmus_rate`` fires on ordinary sentence pairs and misses real mirrored
-#: ones, ``list_marker_preference`` and ``citation_density_cv`` miss common
-#: forms and almost no paper has enough lists or citations to measure.
+#: The other six (2026-12-23) failed a check on counting rules 5, and the owner
+#: had approved dropping each one
+#: (docs/research/2026-12-23-habits-no-longer-compared.md). The counters were
+#: repaired on 2026-12-24, and these reasons still hold for them:
+#: ``breath_group_variance`` repeats the mix of sentence lengths;
+#: ``metric_flatness_score`` is mostly chance in a paper of ordinary length;
+#: ``semantic_field_dispersion`` disagrees with the reference count of what it is
+#: named for; mirrored words (``chiasmus_rate``) are so rare that almost every
+#: paper reads 0; the assignment decides whether there is a list
+#: (``list_marker_preference``), and with the few citations most papers have,
+#: whether they bunch (``citation_density_cv``) is mostly chance.
 #: They all stay in ALL_FEATURE_CODES (the order of the vector never changes),
 #: and v1 and FEATURE_SET=2 compare them as before.
 SET_ASIDE_V3: frozenset[str] = frozenset(
