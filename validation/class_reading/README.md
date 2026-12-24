@@ -25,6 +25,55 @@ If it had to answer every time (one line at 2.70, also fixed beforehand): own pa
 88.8% (86.5 to 91.0) and others caught 89.8% (88.4 to 91.1) on one paper; 93.2% and 89.8% on a
 longer one. AUC 0.953 and 0.972. Teenagers and adults came out alike.
 
+## Research papers and essays by real authors (2026-12-24)
+
+Open-access papers by people never used to build anything, several papers each. Same module and
+lines, rules written first, run once. 5 past papers, 24 authors of the same field as the class,
+the first 1,000 words of every paper. One line at 2.70. 95% intervals resample authors.
+
+| Writers | Own cleared | Others caught | AUC |
+|---|---|---|---|
+| **Research papers, full class of 24 (183 authors, 460 own, 775 other): main result** | 95.4% (93.4 to 97.3) | 86.3% (83.7 to 88.9) | 0.977 |
+| Social science and business (237) | 95.6% | 86.5% | 0.974 |
+| Science and mathematics (72) | 97.5% | 88.9% | 0.988 |
+| Essays, Project Gutenberg (140) | 95.0% | 88.3% | 0.977 |
+| Global Voices articles (54) | 82.0% | 88.1% | 0.921 |
+
+Three answers, main group: own papers told "less like" 3.0%, others told "reads like" 5.5%.
+**The goal of 90 and 90 was met on own papers and missed on others.** The line was set on
+500-word papers and sits low for 1,000 words: a line set on half of these authors (about 3.45)
+gave 93% and 93% on the other half. That was tried after seeing the first result, so it is not a
+check, and the shipped lines are unchanged.
+
+These are adults whose papers were mostly edited by others. Paper text is not in this repository.
+
+## Several short essays read together (2026-12-24)
+
+The last 398 unopened bloggers with 8 papers, essays cut to 230 words, 5 past essays, run once,
+line 2.70. The new essays are joined into one text; the module is unchanged.
+
+| New essays | Own cleared | Others caught |
+|---|---|---|
+| One | 78.1% (74.1 to 82.4) | 90.4% (89.1 to 91.8) |
+| Two joined | 82.9% (78.9 to 86.4) | 91.5% (90.0 to 92.9) |
+| Three joined | 88.7% (85.7 to 91.7) | 91.2% (89.6 to 92.5) |
+
+On build writers, with everyone on one topic, more papers also help: 73% with one new paper and
+5 past ones, 77% with 8 past, 83% with two new, 87% with three new and 7 past (270 writers whose
+assignment was imitated by picking the nearest papers in topic, not a real assignment).
+
+## Information theory: how surprising is the paper? (2026-12-24, not in the module)
+
+A letter-sequence model and a small-word model that fall back on the class, adapted to each
+person's past papers, added to the reading. 323 of the research and essay authors above, papers
+cut to 230 words, rules written first, run once. AUC gain: one paper +1.6 (+0.7 to +2.4), two
++1.1 (+0.4 to +1.8), three +0.8 (+0.3 to +1.4). Average of own cleared and others caught: one
+paper 83.3% to 85.7% (+0.6 to +4.3), three 91.6% to 92.2% (-1.0 to +2.4). On build writers with
+everyone on one topic it added nothing. It helps one short paper; once three are read together
+the gain is too small to matter, so it was not built.
+
+A count of new words against a Good-Toulmin forecast added nothing in either case (build writers).
+
 ## Build writers (used to choose the design and the lines, so flattering)
 
 One line, average of own cleared and others caught, by class size:
@@ -81,5 +130,5 @@ classmates on the assignment the case goes unnoticed.
 
 Rerun with `python -m validation.class_reading.run BLOGS_DIR` (about 5 minutes for 100 writers a
 group on four cores). It covers the bloggers; its random order of classmates differs slightly
-from the study's, so expect figures within the intervals, not identical ones. 495 of the
-held-out bloggers have still never been opened.
+from the study's, so expect figures within the intervals, not identical ones. Every
+held-out blogger with 8 or more papers has now been opened, so a further check needs new writers.
