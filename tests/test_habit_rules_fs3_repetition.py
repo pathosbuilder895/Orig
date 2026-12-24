@@ -26,6 +26,7 @@ from original.features import feature_flags as ff
 from original.features import opportunity, tier7
 from original.features.preprocess import preprocess
 from original.features.tier1 import TextDoc
+from validation.habit_accuracy import reference_sources as ref
 
 with ff.measuring("fs3"):
     HAS_SPACY = TextDoc("You may go.").spacy_doc is not None
@@ -444,6 +445,85 @@ def test_overlap_by_hand(paragraphs, want):
     text = "\n\n".join(paragraphs)
     assert _read(tier7.transition_predictability, text) == pytest.approx(want)
     assert _measured("transition_predictability", text)
+
+
+F, H = "The farmer fed the horse.", "The horse carried the farmer."
+
+
+@needs_spacy
+@pytest.mark.parametrize(
+    "text, want",
+    [
+        # "farmer's" is the word farmer: farmer horse sleep / farmer feed horse,
+        # 2 shared of 3 and 3
+        ("The farmer's horse slept there.\n\n" + F, 2 / 3),
+        # italics typed as "_horse_" hide no word
+        ("The farmer fed the _horse_.\n\n" + H, 2 / 3),
+        # "sees" and "see" are one word of three letters: farmer see horse, both
+        ("The farmer sees the horse.\n\nThe horse did see the farmer.", 1.0),
+        # numerals carry no topic: farmer sleep / candle burn
+        ("The first two farmers slept.\n\nThe first two candles burned.", 0.0),
+        # a heading in capitals with a full stop is no paragraph
+        (F + "\n\nBE KIND TO EVERY HORSE.\n\n" + H, 2 / 3),
+        # nor is a table
+        (F + "\n\nHORSE | COST | YEARS OF WORK\n\n" + H, 2 / 3),
+        # nor a quotation set off from the text
+        (F + " A song says:\n\n    \"A candle burned near the window.\"\n\n" + H,
+         # farmer feed horse song say / horse carry farmer: 2 over root 15
+         2 / math.sqrt(15)),
+        # one paragraph broken by a heading in the middle of its sentence, then
+        # H: farmer 3 feed 2 horse 2 need 1 candle 1 (root 19), 3 + 2 shared
+        ("The farmer fed the horse and the farmer fed the horse because the farmer"
+         "\n\nTHE ONE LESSON\n\nneeded a candle there."
+         "\n\n" + H, 5 / math.sqrt(19 * 3)),
+        # a quoted line of dialogue at the margin is a paragraph of the story
+        (F + "\n\n\"The horse carried the farmer.\"", 2 / 3),
+        # every paragraph opens with an indent: none is a quotation
+        ("    " + F + "\n\n    \"The horse carried the farmer.\"", 2 / 3),
+    ],
+)  # fmt: skip
+def test_what_a_paragraph_and_a_word_are(text, want):
+    """Found by reading the papers where the counter and the independent
+    reference differed most (2026-12-24); each value worked out by hand."""
+    assert _read(tier7.transition_predictability, text) == pytest.approx(want)
+
+
+@needs_spacy
+@pytest.mark.parametrize(
+    "text, by_hand, fault",
+    [
+        # "No reading under two paragraphs" (approved 2026-12-18): two make one
+        # pair. Seven development papers have exactly two paragraphs.
+        (F + "\n\n" + H, 2 / 3, "asks for three paragraphs"),
+        # A paragraph has five words or more. The reference adds the pair
+        # "Is It Dark?" / F, which shares nothing: (0 + 2/3 + 2/3) / 3.
+        ("Is It Dark?\n\n" + "\n\n".join([F, H, F]), 2 / 3, "reads a four-word title"),
+        ("\n\n".join([F, H, F]) + "\n\n\"Yes, it is dark.\"", 2 / 3, "reads a four-word line"),
+    ],
+)  # fmt: skip
+def test_where_the_reference_departs_from_the_approved_definition(text, by_hand, fault):
+    """Proof by hand that these gaps are the reference's (its file is left as
+    it is). It also takes "thee", "thou" and "thy" for content words, and reads
+    "learns" and "learn" as two words for repetition spacing, where the
+    approved definition counts dictionary forms."""
+    assert _read(tier7.transition_predictability, text) == pytest.approx(by_hand)
+    got = ref.transition_predictability(text)
+    assert got is None or abs(got - by_hand) > 0.1, fault
+
+
+@needs_spacy
+def test_every_use_of_a_word_counts_in_its_spacing():
+    """Four letters are asked of the dictionary form. "sees" used to count and
+    "see" not, so the gap between two "sees" ran over the "see" between them;
+    "Harper's" was another word than "Harper", and "God's" had four letters."""
+    text = "Harper sees God's farm. We see it too. She sees Harper's horse. They fed horses."
+    with ff.measuring("fs3"):
+        _, places = tier7._repetition_words(TextDoc(preprocess(text)[0]))
+    # Harper0 sees1 God's2 farm3 We4 see5 it6 too7 She8 sees9 Harper's10 horse11
+    # They12 fed13 horses14: "fed" is "feed", four letters.
+    assert places == [
+        (0, "harper"), (3, "farm"), (10, "harper"), (11, "horse"), (13, "feed"), (14, "horse"),
+    ]  # fmt: skip
 
 
 # ── the other measurements are untouched ─────────────────────────────────────

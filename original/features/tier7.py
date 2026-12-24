@@ -147,6 +147,19 @@ def _v3_content(word: str, min_len: int) -> bool:
     return len(word) >= min_len and word not in V3_EXTRA_STOP
 
 
+def _v3_key_word(word: str, lemmas: dict[str, str], min_len: int) -> str | None:
+    """The dictionary form a content word is counted under, or None for a word
+    that is not one. "God's" is "god", as "gods" is. The length asked for is
+    that of the dictionary form, so every use of a word counts or none does:
+    until 2026-12-24 "sees" counted (four letters) and "see" did not, and the
+    gap between two uses ran over the uses in between."""
+    if not _v3_content(word, 1):
+        return None
+    base = _V3_CLITIC.sub("", word)
+    form = lemmas.get(base, base)
+    return form if len(form) >= min_len else None
+
+
 #: Fewest sentences ``burstiness`` is read from (approved 2026-12-18: a spread
 #: of three or four numbers is mostly chance).
 V3_MIN_SENTENCES = 5
@@ -424,9 +437,11 @@ def _repetition_words(doc: TextDoc) -> tuple[int, list[tuple[int, str]]]:
     stretch: its words are left out and the writer's words run on, so distances
     are counted in the words the writer wrote."""
     lemmas = _v3_lemma_map(doc)
-    text = doc.clean.replace(_text_rules.GAP, " ")
+    # "_slowly_", plain-text italics, is the word "slowly".
+    text = doc.clean.replace(_text_rules.GAP, " ").replace("_", " ")
     words = [_text_rules.straight(t).lower() for t in _tokenize(text) if _text_rules.is_word(t)]
-    return len(words), [(i, lemmas.get(w, w)) for i, w in enumerate(words) if _v3_content(w, 4)]
+    keys = ((i, _v3_key_word(w, lemmas, 4)) for i, w in enumerate(words))
+    return len(words), [(i, key) for i, key in keys if key is not None]
 
 
 def _repeated_in_stretches(doc: TextDoc) -> list[tuple[int, list[list[int]]]]:
@@ -477,8 +492,7 @@ def repetition_opportunities(doc: TextDoc) -> int:
     when some stretch is read."""
     if _ff.text_v3():
         return max((len(repeated) for _, repeated in _repeated_in_stretches(doc)), default=0)
-    lemmas = _v3_lemma_map(doc)
-    seen = Counter(lemmas.get(w, w) for w in doc.lower_words if _v3_content(w, 4))
+    seen = Counter(key for _, key in _repetition_words(doc)[1])
     return sum(1 for c in seen.values() if c >= 2)
 
 
@@ -507,7 +521,8 @@ def transition_predictability(doc: TextDoc) -> float:
     FEATURE_SET=3: words are put in dictionary form first ("argued" and
     "argues" are one word), and blocks under ``V3_MIN_PARAGRAPH_WORDS`` words
     (headings, numerals such as "IV.") are not paragraphs, so
-    a heading no longer splits two paragraphs into two unrelated pairs.
+    a heading no longer splits two paragraphs into two unrelated pairs. Nor do
+    a table or a quotation set off from the text (``_v3_prose_blocks``).
     Lexical cohesion by reiteration (Halliday and Hasan 1976) between
     neighbouring paragraphs. Fewer than two paragraphs: the neutral 0.5.
     """
@@ -550,13 +565,52 @@ def transition_predictability(doc: TextDoc) -> float:
     return sum(similarities) / len(similarities)
 
 
+#: "two", "first": numerals carry no topic (approved definition, 2026-12-18).
+_V3_NUMERALS = frozenset(
+    "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen "
+    "sixteen seventeen eighteen nineteen twenty thirty forty fifty sixty seventy eighty ninety "
+    "hundred thousand million billion first second third fourth fifth sixth seventh eighth ninth "
+    "tenth".split()
+)
+_V3_QUOTED_BLOCK = re.compile('\\s*["\u201c].*["\u201d]\\s*', re.DOTALL)
+
+
+def _v3_prose_blocks(text: str) -> list[str]:
+    """The writer's paragraphs. Left out besides headings
+    (``text_rules.is_heading_block``): a short line all in capitals that ends in
+    a full stop or a question mark ("BE YE HOLY, FOR I AM HOLY."), a table, and
+    a quotation set off from the text. A block that opens in lower case where
+    the one before broke off goes on with it: a heading or a quotation set in
+    the middle of a sentence does not make two paragraphs."""
+    found = [b for b in re.split(r"\n(?:[ \t]*\n)+", text) if b.strip()]
+    mixed = any(c.islower() for c in text)
+    # preprocess leaves one space of an indent. Where most paragraphs open
+    # with one, it marks a paragraph, not a quotation.
+    indents = 2 * sum(b[0].isspace() for b in found) > len(found)
+    out: list[str] = []
+    for block in found:
+        if _text_rules.is_heading_block(block) or block.count("|") >= 2:
+            continue
+        if mixed and block.isupper() and len(block.split()) <= _text_rules.HEADING_MAX_WORDS:
+            continue
+        set_off = all(line[:1].isspace() for line in block.splitlines() if line.strip())
+        if set_off and not indents and _V3_QUOTED_BLOCK.fullmatch(block):
+            continue
+        broke_off = out and re.search(r"[\w,\u2014-][_*]*\s*$", out[-1])
+        if broke_off and block.lstrip(" \t_*")[:1].islower():
+            out[-1] += "\n" + block
+        else:
+            out.append(block)
+    return out
+
+
 def _v3_paragraph_words(doc: TextDoc) -> list[list[str]]:
     out = []
-    for para in doc.paragraphs:
+    for block in _v3_prose_blocks(doc.raw):
+        text = block.replace(_text_rules.GAP, " ").replace("_", " ")
         words = [
             _text_rules.straight(t).lower()
-            for sent in para
-            for t in _text_rules.tokenize(sent)
+            for t in _text_rules.tokenize(text)
             if _text_rules.is_word(t)
         ]
         if len(words) >= V3_MIN_PARAGRAPH_WORDS:
@@ -567,7 +621,11 @@ def _v3_paragraph_words(doc: TextDoc) -> list[list[str]]:
 def _transition_bags(doc: TextDoc) -> list[Counter]:
     lemmas = _v3_lemma_map(doc)
     return [
-        Counter(lemmas.get(w, w) for w in words if _v3_content(w, 3))
+        Counter(
+            key
+            for w in words
+            if w not in _V3_NUMERALS and (key := _v3_key_word(w, lemmas, 3)) is not None
+        )
         for words in _v3_paragraph_words(doc)
     ]
 
