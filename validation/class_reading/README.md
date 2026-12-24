@@ -45,6 +45,18 @@ Three answers, main group: own papers told "less like" 3.0%, others told "reads 
 gave 93% and 93% on the other half. That was tried after seeing the first result, so it is not a
 check, and the shipped lines are unchanged.
 
+By length, full class of 24, same line:
+
+| Words read | Own cleared | Others caught | AUC |
+|---|---|---|---|
+| 500 | 93.7% | 87.1% | 0.968 |
+| 1,000 | 95.4% | 86.3% | 0.977 |
+| 2,000 (117 authors) | 96.5% | 85.8% | 0.983 |
+| up to 4,000 | 97.8% | 85.5% | 0.988 |
+
+Longer papers separate better, but the fixed line turns all of that into fewer false alarms. A
+line that rises with length is the obvious next step; it needs its own check on new writers.
+
 These are adults whose papers were mostly edited by others. Paper text is not in this repository.
 
 ### Authors who all wrote on one topic
