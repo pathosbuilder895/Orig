@@ -61,6 +61,9 @@ def expected_value(code: str, name: str, key: dict = KEY) -> float | None:
     * verb variety was entropy in bits: now the different verbs expected in 5
       drawn at random, / 5, worked out from the verbs marked in the key."""
     value = key[name]["values"].get(code, [None])[0]
+    if name in CALLS and code.startswith("signal_verb"):
+        strengths = [strength for _, strength in expected_verbs(name, key)]
+        value = sum(strengths) / len(strengths) if len(strengths) >= 5 else None
     if value is None:
         return None
     if code == "citation_position_pref":
@@ -72,17 +75,33 @@ def expected_value(code: str, name: str, key: dict = KEY) -> float | None:
     return value
 
 
+#: "Keane calls this a trap": "call" was no reporting verb for this key. Two
+#: later keys, marked blind by someone else, both count it (as stated, 0.5), and
+#: it was settled that way on 2026-12-24. The places it touches here, read again
+#: by hand; the key's own marks stay as made. {paper: (paragraph, source)}
+CALLS = {"notes_canal": (2, "thorley"), "g11_play": (2, "renner")}
+
+
+def _marked(name: str, key: dict) -> list[dict]:
+    """The key's citations, with the verb of ``CALLS`` filled in."""
+    out = [dict(c) for c in key[name]["citations"]]
+    for c in out:
+        if "calls" in c["find"] and (c["paragraph"], c["source"]) == CALLS.get(name):
+            c.update(verb="call", strength=0.5)
+    return out
+
+
 def expected_verbs(name: str, key: dict = KEY) -> list[tuple[str, float]]:
     """(verb, strength) of every citing verb marked, those of a pronoun that
     stands for a source included."""
-    marked = [*key[name]["citations"], *key[name].get("pronoun_verbs", [])]
+    marked = [*_marked(name, key), *key[name].get("pronoun_verbs", [])]
     return sorted((c["verb"], float(c["strength"])) for c in marked if c["verb"])
 
 
 def expected_citations(name: str, key: dict = KEY) -> Counter:
     return Counter(
         (c["paragraph"] - 1, c["source"] and c["source"].split()[-1], c["verb"])
-        for c in key[name]["citations"]
+        for c in _marked(name, key)
     )
 
 

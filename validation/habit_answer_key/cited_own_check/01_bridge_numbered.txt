@@ -1,0 +1,27 @@
+Why Rope Bridges Sway
+
+Introduction
+
+Our group built a one meter rope bridge and shook it with a small motor to see when it would sway. Sway matters because people stop walking when a bridge moves under them [1]. A light bridge moves more than a heavy one, and the ropes give it very little stiffness [2], [3].
+
+Background
+
+Okonjo and Reyes [1] measured forty village bridges and found that most of them swayed at about one cycle per second. Halvorsen [2] argues that the danger is not the size of the sway but the surprise. In [3] the same problem was studied with a computer model, and the model gave a lower number than the real bridges did.
+
+Method
+
+We tied two ropes to desks that were 100 cm apart and laid 24 sticks across them. We ran the motor at five speeds, 3 times each, and filmed the middle stick. Table 1 lists the speeds. Room temperature was 21 degrees.
+
+Results
+
+The bridge swayed most at 1.4 cycles per second, which is close to the village bridges [1]. Adding side ropes cut the movement in half (see Figure 2). Halvorsen predicted this, writing that "a guy rope is worth ten planks" [2, p. 14].
+
+Conclusion
+
+Side ropes helped more than extra weight. We only tested one length, so we can not say much about real bridges. Next time we would use a better camera.
+
+References
+
+[1] T. Okonjo and M. Reyes, "Sway in village footbridges," J. Small Struct., vol. 8, no. 2, pp. 33-41, 2015.
+[2] K. Halvorsen, Walking on Rope. Bergen: Fjord Press, 2009.
+[3] P. Lindqvist, "A model of light bridges," Bridge Notes, vol. 3, pp. 5-12, 2018.

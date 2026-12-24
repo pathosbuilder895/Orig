@@ -32,8 +32,20 @@ def _words(text: str) -> set[str]:
 def _names(source: str, key: dict) -> set[str]:
     """Words that may stand for a source of the key: its own name and those of
     its entry in the list of sources ("Macbeth" is listed under Shakespeare)."""
-    entries = [e for e in key["works_cited"] if source.split()[0].lower() in e.lower()]
-    return _words(source) | {w for e in entries[-1:] for w in _words(e)}
+    head = source.split()[0].lower()
+    entries = [
+        e
+        for e in key["works_cited"]
+        if head in e.lower() or head == "".join(re.findall(r"\b[A-Z]", e.split(".")[0])).lower()
+    ]
+    capitals = "".join(re.findall(r"\b[A-Z]", source)).lower()
+    return _words(source) | {capitals} | {w for e in entries[-1:] for w in _words(e)}
+
+
+def _is_one_of(author: str | None, names: set[str]) -> bool:
+    """The last word of a name ("Smith-Hale": either half), or an address."""
+    last = (author or "?").split(" v. ")[0].split()[-1]
+    return bool((_words(last) | {last.split(".")[0]}) & names)
 
 
 def key_citations(key: dict) -> list[tuple[int, str, str]]:
@@ -42,10 +54,10 @@ def key_citations(key: dict) -> list[tuple[int, str, str]]:
     return [(p, c["source"], c["text"]) for p, c in zip(where, key["citations"], strict=True)]
 
 
-def differences(name: str) -> dict:
-    key = KEY[name]
+def differences(name: str, folder: Path = HERE, keys: dict = KEY) -> dict:
+    key = keys[name]
     with ff.measuring("fs3"):
-        cd = preprocess((HERE / f"{name}.txt").read_text())[1]
+        cd = preprocess((folder / f"{name}.txt").read_text())[1]
         found = tier16.citations_v3(cd.body, cd.full_text)
     left = list(found.citations)
     # A paste with no blank lines (08) is one paragraph to the counter.
@@ -57,8 +69,7 @@ def differences(name: str) -> dict:
             (
                 c
                 for c in left
-                if (one_block or c.paragraph == paragraph)
-                and (c.author or "?").split()[-1] in names
+                if (one_block or c.paragraph == paragraph) and _is_one_of(c.author, names)
             ),
             None,
         )
@@ -77,11 +88,12 @@ def differences(name: str) -> dict:
     }
 
 
-def main() -> None:
+def main(folder: Path = HERE) -> None:
+    keys = json.loads((folder / "key.json").read_text())
     per: dict[str, list[tuple[bool, bool]]] = {code: [] for code in CODES}
     marked = found = missed = added = 0
-    for name, key in KEY.items():
-        got, diff = measure(name, HERE), differences(name)
+    for name, key in keys.items():
+        got, diff = measure(name, folder), differences(name, folder, keys)
         marked += len(key["citations"])
         found += diff["found"]
         missed += len(diff["missed"])

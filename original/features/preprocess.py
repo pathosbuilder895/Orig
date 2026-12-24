@@ -705,7 +705,7 @@ def _clean_prose(
             prose = _reflow.apply_ops(prose, edits)
         # Track only these places through the same whitespace edits as the
         # prose and TextDoc.clean. Never insert markers in the text.
-        for pattern, repl in ((r" {2,}", " "), (r"\s+(?=[.,;:!?])", "")):
+        for pattern, repl in ((r" {2,}", " "), (r"(?<!\s)\s+(?=[.,;:!?])", "")):
             track([(m.start(), m.end(), repl) for m in re.finditer(pattern, prose)])
             prose = re.sub(pattern, repl, prose)
         if (frames or cuts or cites) and citation_data is not None:
