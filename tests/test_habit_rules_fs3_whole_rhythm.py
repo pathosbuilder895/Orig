@@ -159,10 +159,12 @@ def test_sentence_ending_type(sentence, ending):
 @needs_spacy
 def test_clausula_type_consistency_uses_a_fixed_number_of_types():
     # Two ending types half and half: v1 divided by log2 of the types seen
-    # (2), giving 0; over the four possible types it is 1 - 1/2.
-    text = "I like my teacher. Then I understand. The answer is simple. We sat by my house."
+    # (2), giving 0; over the four possible types it is 1 - 1/2. Each text is
+    # read twice: since 2026-12-24 eight endings are needed (the floor on the
+    # approved definition card; three endings can only give three values).
+    text = "I like my teacher. Then I understand. The answer is simple. We sat by my house. " * 2
     assert _fs3(prosodic._clausula_type_consistency, text) == pytest.approx(0.5)
-    same = "I like my teacher. The answer is simple. The cat is happy. It was a sunny Monday."
+    same = "I like my teacher. The answer is simple. The cat is happy. It was a sunny Monday. " * 2
     assert _fs3(prosodic._clausula_type_consistency, same) == pytest.approx(1.0)
 
 
@@ -174,10 +176,11 @@ def test_clausula_type_consistency_short_text_is_neutral():
 def test_clausula_shape_is_the_stressed_share_of_the_last_four_syllables():
     # "... the CAT sat on the MAT": last four syllables on-the-MAT preceded by
     # SAT: [1, 0, 0, 1] -> 0.5; "... I like my TEACH-er": [1, 0, 1, 0] -> 0.5.
-    text = "The cat sat on the mat. Yes I like my teacher."
+    # (Repeated to reach the eight endings needed since 2026-12-24.)
+    text = "The cat sat on the mat. Yes I like my teacher. " * 4
     assert _fs3(prosodic._clausula_shape_preference, text) == pytest.approx(0.5)
-    heavy = "Dogs bark loud. Big ships sail fast."
-    light = "It was a remedy. It is a tragedy."
+    heavy = "Dogs bark loud each night. Big ships sail fast. " * 4
+    light = "It was a remedy. It is a tragedy. " * 4
     assert _fs3(prosodic._clausula_shape_preference, heavy) > _fs3(
         prosodic._clausula_shape_preference, light
     )
@@ -185,9 +188,10 @@ def test_clausula_shape_is_the_stressed_share_of_the_last_four_syllables():
 
 @needs_spacy
 def test_clausulae_consistency_reads_the_final_stress():
-    stressed = "We went home. Then I understand. We met in the afternoon. It is what I decide."
+    # Each text twice: eight endings are needed since 2026-12-24.
+    stressed = "We went home. Then I understand. We met in the afternoon. It is what I decide. " * 2
     assert _t8(stressed)["clausulae_consistency"] == pytest.approx(1.0)
-    mixed = "We went home. I like my teacher. It was cold. The answer is simple."
+    mixed = "We went home. I like my teacher. It was cold. The answer is simple. " * 2
     assert _t8(mixed)["clausulae_consistency"] == pytest.approx(0.0)
 
 

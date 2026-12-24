@@ -37,16 +37,20 @@ dependency parsing fall back to regex/heuristic approximations.
 
 from __future__ import annotations
 
+import gzip
 import logging
 import math
 import re
+import unicodedata
 from collections import Counter
+from functools import lru_cache
+from pathlib import Path
 
 import numpy as np
 
 from . import feature_flags as _ff
 from . import text_rules as _text_rules
-from .tier1 import TextDoc, _tokenize
+from .tier1 import FUNCTION_POS, TextDoc, _tokenize
 
 log = logging.getLogger(__name__)
 
@@ -4151,126 +4155,103 @@ def pronoun_ambiguity_spans(doc: TextDoc) -> list[Span]:
 
 
 # ── Rhythm habits (fs3) ──────────────────────────────────────────────────────
-# The 2026-12-07 whole-paper review found the shared syllable and stress rule
-# (vowel groups as syllables, stress on the second-to-last, every one-syllable
-# word stressed) wrong on 54% of 65 common words, so every rhythm habit built on
-# it measured word length rather than stress. No pronouncing dictionary ships,
-# so the fs3 rules below are still spelling rules, written from the textbook
-# accounts: syllables from vowel groups with the usual silent-e, -ed and -es
-# repairs (y a vowel after a consonant); stress from the word's suffix class
-# (Fudge 1984, English Word-Stress; Chomsky & Halle 1968), two-syllable verbs
-# with a Latinate prefix on the second syllable and other two-syllable words on
-# the first; and every function word unstressed, since function words are not
-# stressed in running speech (Selkirk 1984, Phonology and Syntax, 7.2). They
-# are used only when ``feature_flags.text_v3()`` is on.
+# Under fs3 the sound of a word (its syllables, its main stress, its long
+# vowels) comes from the CMU Pronouncing Dictionary 0.7b (owner decision
+# 2026-12-18; ``data/generate_pronunciations.py``). Until 2026-12-24 it came from
+# spelling rules, which got the long vowels of 8% of the words in the
+# development papers wrong, the stress of 4% and the syllables of 1%. Those rules
+# are kept for the 1 to 2% of words the dictionary does not list: syllables
+# from vowel groups with the usual silent-e, -ed and -es repairs (y a vowel after
+# a consonant); stress from the word's suffix class (Fudge 1984, English
+# Word-Stress; Chomsky & Halle 1968), two-syllable verbs with a Latinate prefix on
+# the second syllable and other two-syllable words on the first. Small
+# grammatical words are unstressed whatever the dictionary says, since they are
+# not stressed in running speech (Selkirk 1984, Phonology and Syntax, 7.2). Used
+# only when ``feature_flags.text_v3()`` is on.
+
+_PRONUNCIATIONS = Path(__file__).resolve().parent.parent / "data" / "pronunciations_v1.txt.gz"
+
+# Words stressed on the first syllable as a noun and on the last as a verb (a
+# REC-ord, to re-CORD). Only where the dictionary lists both.
+_NOUN_VERB_PAIRS = frozenset(
+    """
+    abstract combat combine compound compress concert conduct conflict conscript
+    console consort content contest contract contrast converse convert convict
+    decrease defect desert digest discard discharge discount escort essay
+    excerpt exploit export extract ferment import impact imprint incense incline
+    increase insert insult intern object perfect permit pervert present produce
+    progress project protest rebel recall record refund refuse reject rewrite
+    segment subject survey suspect torment transfer transplant transport upset
+    """.split()
+)
+# The adjective goes with the noun for these (PRES-ent, PER-fect) ...
+_FIRST_STRESSED_ADJECTIVES = frozenset({"abstract", "perfect", "present"})
+# ... and which listed pronunciation goes with which word class for these.
+_BY_CLASS = {("live", "VERB"): 1, ("lives", "NOUN"): 1}
+
+
+@lru_cache(maxsize=1)
+def _pronunciation_lines() -> bytes:
+    """The dictionary, kept as one sorted block of bytes (about 2 MB) and
+    searched in place: as a dict it would take ten times that."""
+    raw = gzip.decompress(_PRONUNCIATIONS.read_bytes())
+    return raw[raw.rindex(b"\n;;;") + 1 :].split(b"\n", 1)[1]
+
+
+@lru_cache(maxsize=4096)
+def _listed(word: str) -> tuple[str, ...]:
+    """The dictionary's codes for exactly this spelling, or ()."""
+    lines, key = _pronunciation_lines(), word.encode("ascii")
+    lo, hi = 0, len(lines)
+    while lo < hi:
+        start = lines.rfind(b"\n", 0, (lo + hi) // 2) + 1
+        end = lines.index(b"\n", start)
+        name, codes = lines[start:end].split(b" ")
+        if name == key:
+            return tuple(codes.decode("ascii").split(","))
+        if name < key:
+            lo = end + 1
+        else:
+            hi = start
+    return ()
+
+
+def _letters(word: str) -> str:
+    """Lower case, accents dropped, straight apostrophes, letters only."""
+    w = unicodedata.normalize("NFKD", _text_rules.straight(word).lower())
+    return re.sub(r"[^a-z']", "", w).strip("'")
+
+
+@lru_cache(maxsize=8192)
+def _dictionary_sounds(word: str, pos: str | None = None) -> str | None:
+    """One digit per vowel sound of ``word`` (+1 main stress, +2 long vowel), or
+    None when the dictionary does not list it. The first listed pronunciation,
+    unless the word class decides (``_NOUN_VERB_PAIRS``, ``_BY_CLASS``)."""
+    w = _letters(word)
+    codes = _listed(w)
+    if not codes and w.endswith("'s"):  # Maya's: Maya, with one more after a hiss
+        extra = "0" if re.search(r"(s|x|z|ch|sh|ce|ge|se|ze)$", w[:-2]) else ""
+        base = _dictionary_sounds(w[:-2], "NOUN")
+        return None if base is None else base + extra
+    if not codes:
+        return None
+    if (w, pos) in _BY_CLASS:
+        return codes[_BY_CLASS[w, pos]]
+    if pos in ("NOUN", "PROPN", "VERB", "ADJ"):
+        stem = next((b for b in (w, re.sub(r"(s|ed|d|ing)$", "", w)) if b in _NOUN_VERB_PAIRS), "")
+        if stem:
+            first = pos in ("NOUN", "PROPN") or stem in _FIRST_STRESSED_ADJECTIVES and pos == "ADJ"
+            same = [c for c in codes if len(c) == len(codes[0])]
+            return (min if first else max)(same, key=_main_stress)
+    return codes[0]
+
+
+def _main_stress(code: str) -> int:
+    """Index of the main stress; the first syllable when none is marked."""
+    return next((i for i, c in enumerate(code) if int(c) & 1), 0)
+
 
 _V3_VOWELS = "aeiouy"
-
-# Frequent words the spelling rule gets wrong (syllable count).
-_SYLLABLE_EXCEPTIONS = {
-    "everything": 3,
-    "everyone": 3,
-    "everybody": 4,
-    "business": 2,
-    "evening": 2,
-    "different": 3,
-    "interest": 2,
-    "interesting": 3,
-    "family": 3,
-    "people": 2,
-    "idea": 3,
-    "ideas": 3,
-    "area": 3,
-    "areas": 3,
-    "real": 1,
-    "really": 2,
-    "create": 2,
-    "created": 3,
-    "creates": 2,
-    "creation": 3,
-    "creature": 2,
-    "creatures": 2,
-    "theory": 3,
-    "being": 2,
-    "beings": 2,
-    "doing": 2,
-    "going": 2,
-    "quiet": 2,
-    "science": 2,
-    "society": 4,
-    "variety": 4,
-    "anxiety": 4,
-    "piety": 3,
-    "diet": 2,
-    "poem": 2,
-    "poet": 2,
-    "poetry": 3,
-    "poems": 2,
-    "hour": 2,
-    "hours": 2,
-    "our": 2,
-    "ours": 2,
-    "several": 2,
-    "interests": 2,
-    "eye": 1,
-    "eyes": 1,
-    "parliament": 3,
-    "sovereign": 2,
-    "naked": 2,
-    "wicked": 2,
-    "sacred": 2,
-    "beloved": 3,
-    "prayer": 1,
-    "prayers": 1,
-    "rhythm": 2,
-    "rhythms": 2,
-    "chocolate": 2,
-    "camera": 3,
-    "general": 3,
-    "naturally": 4,
-    "usually": 4,
-    "actually": 4,
-    "lion": 2,
-    "violence": 3,
-    "violent": 3,
-    "whole": 1,
-    "whose": 1,
-    "somewhere": 2,
-    "someone": 2,
-    "something": 2,
-    "sometimes": 2,
-    "themselves": 2,
-    "therefore": 2,
-    "wherever": 3,
-    "whatever": 3,
-    "however": 3,
-    "forever": 3,
-    "jesus": 2,
-    "israel": 3,
-    "europe": 2,
-    "fiery": 3,
-    "spirit": 2,
-    "spirits": 2,
-    "spiritual": 4,
-    "heaven": 2,
-    "heavenly": 3,
-    "even": 2,
-    "given": 2,
-    "seven": 2,
-    "eleven": 3,
-    "naive": 2,
-    "cooperate": 4,
-    "cooperation": 5,
-    "coordinate": 4,
-    "preeminent": 4,
-    "reality": 4,
-    "realize": 3,
-    "realized": 3,
-    "theology": 4,
-    "theological": 5,
-    "theologian": 4,
-    "theologians": 4,
-}
 
 _ED_SILENT = re.compile(r"[^aeioutd]ed$")
 _ES_SILENT = re.compile(r"(?:[^aeiouscxzhgl]|(?<=[aeiou])l)es$")
@@ -4286,12 +4267,14 @@ _AFTER_SILENT_E = ("ly", "ful", "fully", "ment", "ments", "ness", "less", "ty", 
 
 
 def _syllables_v3(word: str) -> int:
-    """Spoken syllables in one word, by spelling (fs3). 0 for no letters."""
-    w = re.sub(r"[^a-z]", "", word.lower())
+    """Spoken syllables in one word (fs3): the dictionary's, or by spelling when
+    it does not list the word. 0 for no letters."""
+    w = _letters(word).replace("'", "")
     if not w:
         return 0
-    if w in _SYLLABLE_EXCEPTIONS:
-        return _SYLLABLE_EXCEPTIONS[w]
+    listed = _dictionary_sounds(word)
+    if listed is not None:
+        return len(listed)
     for suf in _AFTER_SILENT_E:
         stem = w[: -len(suf)]
         if w.endswith(suf) and len(stem) > 2 and stem[-1] == "e" and stem[-2] not in _V3_VOWELS:
@@ -4320,8 +4303,13 @@ def _syllables_v3(word: str) -> int:
     return max(n, 1)
 
 
-# Closed-class words: never stressed in running speech (Selkirk 1984), so all
-# their syllables count as unstressed.
+# Small grammatical words: articles and other determiners, prepositions,
+# conjunctions, pronouns, auxiliaries, "not" and "so" (owner decision
+# 2026-12-18). Never stressed in running speech (Selkirk 1984). With a parse the
+# word class decides (the classes of "small everyday words",
+# ``tier1.FUNCTION_POS``), because most of the words listed here are also
+# ordinary nouns, verbs or adverbs: "in the past", "a human being", "we went
+# outside", "I live here". The list is for text without a parse.
 _FUNCTION_WORDS_V3 = frozenset(
     """
     a an the this that these those some any each every either neither no nor
@@ -4340,9 +4328,21 @@ _FUNCTION_WORDS_V3 = frozenset(
     when where how why whenever wherever however therefore thus hence
     be am is are was were been being have has had having do does did doing
     will would shall should can could may might must ought
-    not n't 's 'd 'll 're 've 'm there here also too very just only even
+    not n't 's 'd 'll 're 've 'm there
     """.split()
 )
+_FUNCTION_CLASSES = FUNCTION_POS
+# Tagged as adverbs, but small grammatical words all the same.
+_FUNCTION_ADVERBS = frozenset("so not n't as than when whenever where wherever why how".split())
+
+
+def _is_function_word(word: str, pos: str | None) -> bool:
+    low = _text_rules.straight(word).lower()
+    if pos is None:
+        head = re.sub(r"(n't|'(s|d|ll|re|ve|m))$", "", low)
+        return low in _FUNCTION_WORDS_V3 or head in _FUNCTION_WORDS_V3
+    return pos in _FUNCTION_CLASSES or (pos == "ADV" and low in _FUNCTION_ADVERBS)
+
 
 # Suffix classes (Fudge 1984, ch. 3; Chomsky & Halle 1968, 3.1), as
 # (endings, stressed syllable counted from the end: 1 = last).
@@ -4427,49 +4427,6 @@ _WEAK_PREFIX = re.compile(
 _STRONG_PREFIX = re.compile(
     r"^(con|com|dis|ex|in|im|ob|per|pro|sub|sur|trans|ad|ac|ap|as|at|af|al|op|sup|sus|suc|en|em)"
 )
-# Frequent words the rules above get wrong: index of the stressed syllable.
-_STRESS_EXCEPTIONS: dict[str, int] = {
-    **dict.fromkeys(
-        """
-        able after any army answer even ever every enter empty engine envy early
-        easy evil equal other office open only order over often always also
-        almost anger angel agent apple absence access region record rescue
-        relative reference devil decent desert deity present presence precious
-        premise preface recent rather better beauty beautiful decade eminent
-        emphasis empire energy enemy entry england english necessary military
-        temporary ordinary legislative legislature criticism character actual
-        actually usually consequence excellent confidence evidence influence
-        instrument president providence interest interesting subject object
-        progress process context concept contract conflict content conduct
-        instance instant district distance index sometimes something someone
-        anything nothing everything
-        """.split(),
-        0,
-    ),
-    **dict.fromkeys(
-        """
-        indeed enough instead perhaps already together idea extent distinct
-        advice direct united unite until unless himself herself itself myself
-        yourself themselves however whatever important importance existence
-        appearance internal external establish established consider considered
-        remember deliver discover confederacy mankind
-        """.split(),
-        1,
-    ),
-    **dict.fromkeys(
-        """
-        understand understood understanding afternoon ourselves independent
-        individual fundamental constitution constitutions
-        """.split(),
-        2,
-    ),
-    **dict.fromkeys(
-        """
-        consideration considerations
-        """.split(),
-        3,
-    ),
-}
 
 
 def _strip_neutral(w: str) -> tuple[str, str]:
@@ -4521,16 +4478,17 @@ def _heavy_final(w: str) -> bool:
 
 
 def _lexical_stress_v3(word: str, pos: str | None = None) -> list[int]:
-    """One primary stress per content word, by suffix class, syllable weight
-    and word class (fs3). ``pos`` is the spaCy coarse tag when there is a
-    parse."""
-    w = re.sub(r"[^a-z]", "", word.lower())
+    """One main stress per content word (fs3): the dictionary's, or by suffix
+    class, syllable weight and word class when it does not list the word.
+    ``pos`` is the spaCy coarse tag when there is a parse."""
+    listed = _dictionary_sounds(word, pos)
+    if listed is not None:
+        main = _main_stress(listed)
+        return [int(i == main) for i in range(len(listed))]
+    w = _letters(word).replace("'", "")
     n = _syllables_v3(w)
     if n <= 1:
         return [1] * n
-    if w in _STRESS_EXCEPTIONS:
-        back = n - min(_STRESS_EXCEPTIONS[w], n - 1)
-        return [1 if i == n - back else 0 for i in range(n)]
     for endings, k in ((_AUTO_STRESSED, 1), (_PRE_STRESSED_1, 2), (_PRE_STRESSED_2, 3)):
         if w.endswith(endings):
             return [1 if i == max(n - k, 0) else 0 for i in range(n)]
@@ -4566,15 +4524,23 @@ def _word_stress_v3(word: str, pos: str | None = None) -> list[int]:
     n = _syllables_v3(word)
     if n == 0:
         return []
-    low = word.lower().replace("’", "'")
-    if low in _FUNCTION_WORDS_V3 or pos in ("DET", "ADP", "PRON", "AUX", "CCONJ", "SCONJ", "PART"):
+    if _is_function_word(word, pos):
         return [0] * n
-    return _lexical_stress_v3(low, pos)
+    return _lexical_stress_v3(word, pos)
+
+
+_CLITIC = re.compile(r"(n['’]t|['’](s|d|ll|re|ve|m))$", re.I)
 
 
 def rhythm_sentences(doc: TextDoc) -> list[list[tuple[str, str | None]]]:
     """fs3: each of the engine's sentences as (word, spaCy coarse tag) pairs,
-    words only. The tag is None without spaCy (no word-class rules then)."""
+    words only. The tag is None without spaCy (no word-class rules then).
+
+    The parser cuts "didn't" and "sister's" in two; here they are one word again,
+    with the first part's class, or "n't" and "'s" would each add a syllable.
+    The "up" of "gave up" is an adverb particle, which is stressed where the
+    preposition is not (Quirk et al. 1985, 16.2 to 16.6), so it is handed on as
+    an adverb."""
     parsed = _parsed_sentences(doc)
     if parsed is not None and len(parsed) == len(doc.sentences):
         out = []
@@ -4583,7 +4549,10 @@ def rhythm_sentences(doc: TextDoc) -> list[list[tuple[str, str | None]]]:
             for t in toks:
                 if t.is_punct or t.is_space or not re.search(r"[A-Za-z]", t.text):
                     continue
-                words.append((t.text, t.pos_))
+                if words and _CLITIC.match(t.text) and t.i and not t.nbor(-1).whitespace_:
+                    words[-1] = (words[-1][0] + t.text, words[-1][1])
+                    continue
+                words.append((t.text, "ADV" if t.tag_ == "RP" else t.pos_))
             out.append(words)
         return out
     return [[(w, None) for w in _tokenize(s) if re.search(r"[A-Za-z]", w)] for s in doc.sentences]
@@ -4618,6 +4587,22 @@ def _paragraph_of_sentence(doc: TextDoc) -> list[int] | None:
 # names (planus, velox, tardus) are not used: they classify accent patterns over
 # the last two words of Latin prose, which a spelling rule cannot reproduce.
 _ENDING_TYPES = ("function", "final", "penult", "earlier")
+#: Fewer sentence endings than this and none of the three habits read from them
+#: is reported: with three sentences there are only three possible values.
+MIN_ENDINGS = 8
+
+
+def closing_words_v3(doc: TextDoc) -> list[list[tuple[str, str | None]]]:
+    """fs3: ``rhythm_sentences`` without the sentences that have no word, or
+    whose own ending was a quotation that has been removed ('Smith argues.' left
+    of 'Smith argues, "Hope grows slowly."' does not end on "argues")."""
+    sents = rhythm_sentences(doc)
+    lost: set[int] = set()
+    for i, (a, b) in _located_sentences(doc) if doc.quote_cuts else ():
+        end = max((m.end() for m in re.finditer(r"\w", doc.clean[a:b])), default=0) + a
+        if any(end <= cut <= b for cut in doc.quote_cuts):
+            lost.add(i)
+    return [s for i, s in enumerate(sents) if s and i not in lost]
 
 
 def sentence_ending_type_v3(words: list[tuple[str, str | None]]) -> str | None:
@@ -4637,9 +4622,9 @@ def _clausula_type_consistency_v3(doc: TextDoc) -> float:
     """fs3: how much sentences end the same way, 1 minus the entropy of the
     four ending types over the FIXED log2(4) (so two types half and half is
     0.5, not 0 as when divided by the number of types that happened to occur).
-    0.5 under 3 sentences."""
-    types = Counter(t for s in rhythm_sentences(doc) if (t := sentence_ending_type_v3(s)))
-    if sum(types.values()) < 3:
+    0.5 under MIN_ENDINGS sentences."""
+    types = Counter(t for s in closing_words_v3(doc) if (t := sentence_ending_type_v3(s)))
+    if sum(types.values()) < MIN_ENDINGS:
         return 0.5
     return float(np.clip(1.0 - _shannon_entropy(types) / math.log2(len(_ENDING_TYPES)), 0.0, 1.0))
 
@@ -4651,13 +4636,13 @@ def _clausula_shape_preference_v3(doc: TextDoc) -> float:
     """fs3: how heavy sentence endings are: the share of stressed syllables
     among each sentence's last four syllables, averaged over sentences (the
     classical contrast of heavy and light cadences, Cicero, Orator 212-218,
-    read as stress density). 0.5 under 2 sentences of four syllables."""
+    read as stress density). 0.5 under MIN_ENDINGS sentences of four syllables."""
     shares = []
-    for s in rhythm_sentences(doc):
+    for s in closing_words_v3(doc):
         st = sentence_stress_v3(s)
         if len(st) >= _CLOSE_SYLLABLES:
             shares.append(sum(st[-_CLOSE_SYLLABLES:]) / _CLOSE_SYLLABLES)
-    if len(shares) < 2:
+    if len(shares) < MIN_ENDINGS:
         return 0.5
     return float(np.clip(np.mean(shares), 0.0, 1.0))
 
@@ -4709,38 +4694,29 @@ def paragraph_stress_densities(doc: TextDoc) -> list[float]:
 # Long vowel sounds (fs3). A long vowel is one of the tense vowels and
 # diphthongs of "fleece, face, price, goat, goose, mouth, choice" (the
 # phonics "long" vowels plus /aʊ/ and /ɔɪ/; Wells 1982, Accents of English,
-# lexical sets). Without a pronouncing dictionary they are read from spelling
-# by the phonics rules (Moats 2010, Speech to Print, ch. 4): a vowel team that
-# spells a long vowel, a silent-e pattern, an open syllable at the end of a word
-# or before a single consonant when stressed, final -y after a consonant, and
-# i/o before -nd, -ld, -st. The denominator is every spoken vowel (the fs3
-# syllable count), so both counts are in the same unit.
+# lexical sets), in the dictionary's symbols IY EY AY OW UW AW OY. AA and AO are
+# left out because their length varies by accent (owner decision 2026-12-18). For
+# a word the dictionary does not list they are read from spelling by the
+# phonics rules (Moats 2010, Speech to Print, ch. 4): a vowel team that spells a
+# long vowel, a silent-e pattern, an open syllable at the end of a word, final -y
+# after a consonant, and i/o before -nd, -ld, -st. The denominator is every spoken
+# vowel (the fs3 syllable count), so both counts are in the same unit.
 _LONG_TEAM_RE = re.compile(
     r"igh|eigh|ai(?!r)|ay|ee(?!r)|ea(?!d|lth|th|ther|sur|ven|vy|ant|r)|oa(?!r)|oe(?!s$)|ow|ue(?=$|s$|d$|ly)"
     r"|ew|ui(?=t)|oi|oy|ey|ei(?!r)|eu|ie(?![nr]d|r)|oo(?![kd]|t$|r)|^h?our|ou(?!ld|gh|r|ch|ntr|bl|ng|s$)"
 )
-_LONG_WORDS = frozenset(
-    "i a eye be he me we she the go no so to do who you my by why buy fly try "
-    "though through although".split()
-)
-_SHORT_WORDS = frozenset(
-    "the a of was what to do two once one done gone come some none love above dove "
-    "have give live are were there where been said says again against "
-    "does great break steak friend people women busy minute".split()
-)
 
 
-def long_vowels_v3(word: str) -> tuple[int, int]:
-    """fs3: (long vowel sounds, all vowel sounds) in one word, by spelling."""
-    w = re.sub(r"[^a-z]", "", word.lower())
+def long_vowels_v3(word: str, pos: str | None = None) -> tuple[int, int]:
+    """fs3: (long vowel sounds, all vowel sounds) in one word: the dictionary's,
+    or by spelling when it does not list the word."""
+    listed = _dictionary_sounds(word, pos)
+    if listed is not None:
+        return sum(int(c) >= 2 for c in listed), len(listed)
+    w = _letters(word).replace("'", "")
     n = _syllables_v3(w)
     if n == 0:
         return 0, 0
-    if w in _SHORT_WORDS:
-        k = 1 if w in ("great", "break", "steak", "people", "two", "do", "to") else 0
-        return min(k, n), n
-    if w in _LONG_WORDS:
-        return (0 if w in ("the", "a") else 1), n
     letters = re.sub(r"y(?=[aeiou])", "j", w)
     k = len(_LONG_TEAM_RE.findall(letters))
     # Silent e after one consonant: make, time, hope, use, these; also inside
@@ -4779,8 +4755,8 @@ def _vowel_sonority_ratio_v3(doc: TextDoc) -> float:
     words."""
     long_n = all_n = 0
     for s in rhythm_sentences(doc):
-        for w, _ in s:
-            k, n = long_vowels_v3(w)
+        for w, pos in s:
+            k, n = long_vowels_v3(w, pos)
             long_n += k
             all_n += n
     if all_n == 0:
