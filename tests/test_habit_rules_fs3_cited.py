@@ -7,6 +7,7 @@ committed before any counter was run on them.
 
 from __future__ import annotations
 
+import json
 import math
 
 import pytest
@@ -42,13 +43,21 @@ def _lists(text: str) -> tuple[int, int]:
         return tier6.list_item_counts(TextDoc(text))
 
 
-# ── The nine papers ──────────────────────────────────────────────────────────
+# ── The marked papers ──────────────────────────────────────────────────────────
 
 
-@pytest.mark.parametrize("name", sorted(run.KEY))
-def test_cited_paper_matches_its_key(name):
-    key, got = run.KEY[name], run.measure(name)
-    assert got["citations"] == run.expected_citations(name)
+HELDOUT = run.HERE / "heldout"
+HELDOUT_KEY = json.loads((HELDOUT / "key.json").read_text())
+
+
+@pytest.mark.parametrize(
+    "folder, keys, name",
+    [(run.HERE, run.KEY, n) for n in sorted(run.KEY)]
+    + [(HELDOUT, HELDOUT_KEY, n) for n in sorted(HELDOUT_KEY)],
+)
+def test_cited_paper_matches_its_key(folder, keys, name):
+    key, got = keys[name], run.measure(name, folder)
+    assert got["citations"] == run.expected_citations(name, keys)
     assert got["list_items"] == tuple(key["list_items"])
     assert got["notes"] == (key["notes"], key["ibid"])
     # The quotation's own citation, "(Rom. 8:38-39)", is counted with it.
@@ -92,7 +101,14 @@ LIST = (
         ("Rain fell (National Weather Office, 2019).", [("office", False, DATE)]),
         ("Romans 5:8 says that God loves sinners.", [("bible", True, VERSE)]),
         ("Paul says in Romans 5:8 that God loves sinners.", [("bible", True, VERSE)]),
-        ("The king is afraid (3.1.56-60)." + LIST, [(None, False, VERSE)]),
+        # Act, scene and line point to the play, never to the critic just
+        # named; with no play in the list they still share one source.
+        ("The king is afraid (3.1.56-60)." + LIST, [("the play", False, VERSE)]),
+        ("In Dry Land the king hides. Smith notes that he is afraid (7). He runs (3.1.56)." + LIST,
+         [("smith", True, PAGE), ("lee", False, VERSE)]),
+        ("They had no windows (Smith pg. 12). Pay went up (pg. 77)." + LIST,
+         [("smith", False, PAGE), ("smith", False, PAGE)]),
+        ("Smith thinks so. Smith thinks hard." + LIST, [("smith", True, None)]),
         ("As shown by Lee, soil dries fast." + LIST, [("lee", True, None)]),
         # Tempting places that are not citations.
         ("Smith wrote a book. We sold twelve (12)." + LIST, []),
@@ -279,3 +295,15 @@ def test_v1_reads_none_of_this():
     assert got["paraphrase_density"] == pytest.approx(
         cd.paraphrase_marker_count / cd.prose_word_count * 100
     )
+
+
+def test_idem_is_ibid_and_an_explaining_note_names_no_source():
+    text = (
+        "Rain fell for a week.[1] The river rose fast.[2] The mill was lost.[3]\n\nNotes\n"
+        "[1] Ann Smith, Cold Rivers (Elm Press, 2004), 12.\n"
+        "[2] Idem, page 181.\n"
+        "[3] The same idea, in other words, is held by many."
+    )
+    found = _read(text)
+    assert (found.notes, found.ibid_notes) == (3, 1)
+    assert [c.author for c in found.citations] == ["smith", "smith", None]

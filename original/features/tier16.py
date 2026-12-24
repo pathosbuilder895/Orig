@@ -191,7 +191,7 @@ _AUTHORS = (
 )
 _PAGE_RANGE = r"\d{1,4}[a-z]?(?:[-\u2013]\d{1,4}[a-z]?)?"
 _PAGE_LIST = _PAGE_RANGE + r"(?:,\s*" + _PAGE_RANGE + r")*"
-_LOCATOR = r"(?:pp?\.|paras?\.|par\.|ch\.|chapter|lines?|ll?\.)"
+_LOCATOR = r"(?:pp?\.|pgs?\.|paras?\.|par\.|ch\.|chapter|lines?|ll?\.)"
 _YEAR = r"(?:1[5-9]|20)\d\d[a-z]?"
 _APA_PART = re.compile(
     r"(?P<name>" + _AUTHORS + r"),?\s+(?:" + _YEAR + r"|n\.\s?d\.)"
@@ -219,7 +219,7 @@ _PLAY_PART = re.compile(
     r"\.\d{1,4}(?:[-\u2013]\d{1,4})?"
 )
 _BARE_NAME_PART = re.compile(r"(?P<name>" + _NAME + r")(?:\s+et\s+al\.?)?")
-_IBID_PART = re.compile(r"(?:ibid|op\.\s*cit|loc\.\s*cit)\b", re.IGNORECASE)
+_IBID_PART = re.compile(r"(?:ibid|idem|op\.\s*cit|loc\.\s*cit)\b", re.IGNORECASE)
 _PAREN_LEAD = re.compile(r"^(?:see(?:\s+also)?|cf\.|e\.g\.,?|qtd\.\s+in|quoted\s+in)\s+", re.I)
 #: Capitalised words before a number that are not authors.
 _NOT_AUTHORS = frozenset(
@@ -244,7 +244,7 @@ _NOTE_LINE = re.compile(
     re.MULTILINE,
 )
 _NOTE_SHAPE = re.compile(
-    r"\b1[5-9]\d\d\b|\b20[0-4]\d\b|\bpp?\.\s*\d|\bibid\b|\bop\.\s*cit|\bloc\.\s*cit|"
+    r"\b1[5-9]\d\d\b|\b20[0-4]\d\b|\b(?:pp?|pgs?)\.\s*\d|\b(?:ibid|idem)\b|\bop\.\s*cit|\bloc\.\s*cit|"
     r"\bed\.|\beds\.|\btrans\.|[A-Za-z.)],\s*\d{1,4}(?:[-\u2013]\d{1,4})?\.?\s*$",
     re.IGNORECASE,
 )
@@ -377,6 +377,8 @@ def _note_authors(notes: list[tuple[int | None, str]]) -> dict[int, str | None]:
             head = re.split(r",|\s+(?:and|&)\s+", rest, maxsplit=1)[0]
             caps = re.findall(r"[A-Z][A-Za-z'\u2019\-]+", head)
             author = caps[-1].lower() if caps and len(head.split()) <= 4 else None
+            if author in {"the", "this", "these", "a", "an"}:
+                author = None  # "The same idea, ..." explains, it names no source
         if num is not None:
             out[num] = author
         prev = author
@@ -528,6 +530,19 @@ def _listed_sources(
     return src
 
 
+def _play_source(src: _Sources, text: str, named: list[str]) -> str:
+    """The source every unnamed act.scene.line points to: the play. A critic
+    named just before is never it. The play is the one a bracket names, else
+    the listed work whose title comes first in the paper."""
+    if named:
+        return named[0]
+    if src.only:
+        return src.only
+    low = text.lower()
+    at = [(low.find(t), key) for t, key in src.titles.items() if t in low]
+    return min(at)[1] if at else "the play"
+
+
 def _headline(quoted: str) -> bool:
     """Quoted words that are a title, not a quotation: two or more words, each
     longer one capitalised ("The Road Not Taken")."""
@@ -666,15 +681,18 @@ def _narratives(
             # Smith notes,", or, for a source noun ("a study confirms this
             # pattern") or a listed author ("Smith describes two stages",
             # "writes about sleep"), an object.
+            cited = subjects[0].text.lower() in src.authors
             says_that = bool(re.match(r"(?:that|how|whether|why|what)\b", after, re.IGNORECASE))
             takes_clause = (
                 says_that
+                # "Farrow thinks so": "so" stands for the whole clause
+                # (Halliday and Hasan 1976, clausal substitution).
+                or (cited and bool(re.match(r"so\b\s*(?:[.,;!?]|too\b|$)", after)))
                 or any(c.dep_ == "ccomp" for c in tok.children)
                 or raw_after.lstrip(" ,").startswith(":")
             )
             as_clause = any(c.dep_ == "mark" and c.lower_ == "as" for c in tok.children)
             quotes = after[:1] in "\"\u201c'\u2018"
-            cited = subjects[0].text.lower() in src.authors
             has_object = (
                 lemma not in _NEEDS_CLAUSE and any(c.dep_ == "dobj" for c in tok.children)
             ) or (cited and bool(re.match(r"(?:about|of|on|against)\b", after)))
@@ -860,7 +878,8 @@ _NUMBER_WORDS = frozenset(
     "hundred thousand".split()
 )
 _STRONG_NOTE = re.compile(
-    r"\bibid\b|\bop\.\s*cit|\bloc\.\s*cit|\bpp?\.\s*\d|\([^()]*:[^()]*\d{4}\)", re.IGNORECASE
+    r"\b(?:ibid|idem)\b|\bop\.\s*cit|\bloc\.\s*cit|\b(?:pp?|pgs?)\.\s*\d|\([^()]*:[^()]*\d{4}\)",
+    re.IGNORECASE,
 )
 _NAMED_YEAR = re.compile(
     r"\b(?P<name>[A-Z][A-Za-z'\u2019\-]+)(?:\s+et\s+al\.?|,?\s+(?:and|&)\s+[A-Z][A-Za-z'\u2019\-]+)?"
@@ -874,8 +893,9 @@ _NAMED_YEAR = re.compile(
 
 def _sentence_ranges(text: str, sources: set[str]) -> list[tuple[int, int]]:
     """Sentences of one block as ranges of ``text``. A quotation is never cut
-    at a full stop inside it, and a citation typed after the full stop
-    ("It rained. (Smith 4)") stays with the sentence it follows."""
+    at a full stop inside it, nor a short bracket ("(Farrow pg. 12)"), and a
+    citation typed after the full stop ("It rained. (Smith 4)") stays with the
+    sentence it follows."""
     pieces = []
     cursor = 0
     for sent in split_sentences(text):
@@ -885,7 +905,10 @@ def _sentence_ranges(text: str, sources: set[str]) -> list[tuple[int, int]]:
 
     def is_open(a: int, b: int) -> bool:
         part = text[a:b]
-        return part.count("\u201c") > part.count("\u201d") or part.count('"') % 2 == 1
+        if part.count("\u201c") > part.count("\u201d") or part.count('"') % 2 == 1:
+            return True
+        last = part.rfind("(")
+        return last > part.rfind(")") and bool(re.match(r"\([^()\n]{1,60}\)", text[a + last :]))
 
     out: list[tuple[int, int]] = []
     i = 0
@@ -985,6 +1008,18 @@ def citations_v3(body: str, full_text: str | None = None) -> CitationsV3:
     by_date = by_date or bool(_NAMED_YEAR.search(masked_body))
     title_words = {t: k for t, k in src.titles.items() if " " in t}
 
+    def listed_as(author: str, bracket: str) -> str:
+        """The listed source a bracket's name or title belongs to."""
+        if author in src.authors:
+            return src.authors[author]
+        # a title without quotation marks: (Finding Ida 45)
+        return next((key for t, key in src.titles.items() if t in bracket.lower()), author)
+
+    plays = [(a, b, name) for a, b, kind, name in parts if kind == "play"]
+    play = _play_source(
+        src, masked_body, [listed_as(name, masked_body[a:b]) for a, b, name in plays if name]
+    )
+
     blocks = [(a, text) for a, text in _line_blocks(masked_body) if not is_heading_block(text)]
     units: list[tuple[int, int, str, str]] = []  # block, start in body, sentence, read as
     for i, (b0, text) in enumerate(blocks):
@@ -1081,20 +1116,19 @@ def citations_v3(body: str, full_text: str | None = None) -> CitationsV3:
                 fmt, author = NOTE, last_author
             if kind == "title":
                 author = src.titles.get(author or "", author)
-            elif author in src.authors:
-                author = src.authors[author]
-            elif author:  # a title without quotation marks: (Finding Ida 45)
-                whole = sent[a + 1 : b - 1].lower()
-                author = next((key for t, key in title_words.items() if t in whole), author)
+            elif kind == "play" and author is None:
+                author = play
+            elif author:
+                author = listed_as(author, sent[a + 1 : b - 1])
             if kind == "page":
                 known = named or events or last_author or src.authors
                 if not _is_page_citation(sent, a, b) or not (
                     known or sent[:a].rstrip()[-1:] in '"\u201d'
                 ):
                     continue
-                if by_date and re.match(r"\(\s*(?:pp?|paras?)\.", sent[a:b]):
+                if by_date and re.match(r"\(\s*(?:pp?|pgs?|paras?)\.", sent[a:b]):
                     fmt = AUTHOR_DATE
-            if kind in ("page", "year", "play") and author is None:
+            if kind in ("page", "year") and author is None:
                 near = [name for at, name in sorted(places) if at < a] if not in_quote else []
                 if kind == "year" and not near:
                     continue  # "the war (1945)"

@@ -1,6 +1,7 @@
 """Compare the source and list counters with ``key.json``.
 
-    FEATURE_SET=3 .venv/bin/python -m validation.habit_answer_key.cited.run
+    .venv/bin/python -m validation.habit_answer_key.cited.run            # nine papers
+    .venv/bin/python -m validation.habit_answer_key.cited.run heldout    # three more
 
 A citation matches when its paragraph, source and citing verb are the key's.
 """
@@ -8,6 +9,7 @@ A citation matches when its paragraph, source and citing verb are the key's.
 from __future__ import annotations
 
 import json
+import sys
 from collections import Counter
 from pathlib import Path
 
@@ -26,9 +28,9 @@ CODES = (
 )  # fmt: skip
 
 
-def measure(name: str) -> dict:
+def measure(name: str, folder: Path = HERE) -> dict:
     """What the repaired counters read on one paper; None = not measured."""
-    text = (HERE / f"{name}.txt").read_text()
+    text = (folder / f"{name}.txt").read_text()
     with ff.measuring("fs3"):
         prose, cd = preprocess(text)
         doc = TextDoc.for_paper(prose, cd)
@@ -48,18 +50,19 @@ def measure(name: str) -> dict:
     }
 
 
-def expected_citations(name: str) -> Counter:
+def expected_citations(name: str, key: dict = KEY) -> Counter:
     return Counter(
         (c["paragraph"] - 1, c["source"] and c["source"].split()[-1], c["verb"])
-        for c in KEY[name]["citations"]
+        for c in key[name]["citations"]
     )
 
 
-def main() -> None:
+def main(folder: Path = HERE) -> None:
+    keys = json.loads((folder / "key.json").read_text())
     right = total = missed = extra = marked = 0
-    for name, key in KEY.items():
-        got = measure(name)
-        want = expected_citations(name)
+    for name, key in keys.items():
+        got = measure(name, folder)
+        want = expected_citations(name, keys)
         miss, more = want - got["citations"], got["citations"] - want
         marked += sum(want.values())
         missed += sum(miss.values())
@@ -84,4 +87,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    main(HERE.joinpath(*sys.argv[1:2]))
