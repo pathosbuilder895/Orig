@@ -1940,6 +1940,11 @@ def _citing_sentences_v3(doc) -> list[int]:
     text = doc.clean
     toks = _tokens_by_offset(doc)
     appeals = [(a, b) for a, b, named in _authority_places(doc) if named]
+    essay = bool(
+        (doc.source_marks or appeals)
+        and not _src3.reads_as_a_story(doc)
+        and not _told_in_first_person(doc)
+    )
     citing = []
     for i, (sent, where) in enumerate(zip(doc.sentences, _sentence_offsets(doc), strict=True)):
         # A removed quote may leave only "Smith says." The reporting
@@ -1985,9 +1990,75 @@ def _citing_sentences_v3(doc) -> list[int]:
         if quoted and _LINE_FROM.search(sent):
             citing.append(i)  # "a line from Samuel Beckett: “I can't go on.”"
             continue
-        if quoted and _has_quote_frame(text, a, b, toks):
+        if (
+            quoted
+            and _has_quote_frame(text, a, b, toks)
+            or _NAMED_PLACE_SAYS.search(sent)
+            or (quoted and essay and _said_by_name(text, a, b, toks))
+        ):
             citing.append(i)
     return citing
+
+
+#: "a website called Wild Explorers and it said", "In the article \"Wake Up
+#: Call\" by Dana Reese it says": a work named and what it says.
+_NAMED_PLACE_SAYS = re.compile(
+    r"\b(?:website|site|webpage|blog|article|book|textbook|encyclopedia|documentary|magazine|"
+    r"newspaper|report|pamphlet|video)\b(?:[^.!?\"\u201c]|\.(?=\w)){0,40}"
+    r"(?:[\"\u201c][^\"\u201d]{2,80}[\"\u201d]|\b[A-Z][\w'\u2019-]+|\b[\w-]+\.(?:com|org|net|edu|gov)\b)"
+    r"[^.!?]{0,40}?\bit\s+(?:also\s+)?(?:says?|said|states?|stated|explains?|explained|tells?|told)\b"
+)
+#: Past and present verbs that frame someone's quoted words.
+_SPOKEN_FRAMES = _QUOTE_FRAMES | frozenset(
+    "said says saying called calls wrote writes writing told described describes added explained "
+    "admitted admits asked asks answered replied recalled remembered warned stated argued noted "
+    "complained joked declared testified insisted".split()
+)
+
+
+def _said_by_name(text: str, a: int, b: int, toks) -> bool:
+    """text[a:b] quotes a speaker it names ("Councilman Rick Dombrowski told
+    residents that the branch \u201ccosts us ...\u201d", "\u201c...,\u201d said Horacio de la
+    Iglesia"). Only asked of a paper that is no story and cites a source
+    elsewhere: there a name with a quotation is a source, not a character."""
+    if toks is None:
+        return False
+    for m in _WORD_RE.finditer(text, a, b):
+        if m.group(0) not in _SPOKEN_FRAMES:
+            continue
+        tok = toks.get(m.start())
+        if tok is None or tok.pos_ != "VERB" or _src3.imagined_or_quoted(text, m.start(), tok):
+            continue
+        verb, subj = tok, _src3.nearest_subject(tok)
+        while subj is None and verb.dep_ in {"pcomp", "prep", "advcl", "xcomp", "conj", "ccomp"}:
+            verb = verb.head  # "Jesus ends the parable by saying"
+            subj = _src3.nearest_subject(verb)
+        subj = _titled_name(subj)
+        if subj is not None and subj.lower_ in _PERSON_PRONOUNS:
+            subj = _named_in_sentence(subj)  # "A reporter named Shepherd ... he described"
+        if (
+            subj is not None
+            and subj.pos_ == "PROPN"
+            and subj.text[:1].isupper()
+            and not _src3.people_or_doctrine(subj)
+        ):
+            return True
+    return False
+
+
+def _named_in_sentence(pron):
+    """The person named earlier in the pronoun's own sentence as a subject, or
+    None: "James is even more direct when he writes that"."""
+    for t in reversed(pron.sent[: max(0, pron.i - pron.sent.start)]):
+        if t.dep_ not in {"nsubj", "nsubjpass"}:
+            continue
+        if t.pos_ == "PROPN" and t.text[:1].isupper():
+            return t
+        if t.pos_ == "NOUN":  # "A reporter named William Shepherd"
+            return next(
+                (d for d in t.subtree if d.pos_ == "PROPN" and d.dep_ in {"oprd", "appos"}), None
+            )
+    return None
 
 
 #: "..., as Dante says, ...": a name dropped in passing inside the writer's
@@ -2031,7 +2102,8 @@ def _brings_in(text: str, a: int, s: int, quoted: bool, toks) -> bool:
     if tok is None:
         return True
     if not quoted and tok.pos_ == "VERB" and _src3.pronoun_speaker(tok):
-        return False
+        if _named_in_sentence(_src3.nearest_subject(tok)) is None:
+            return False
     return not _src3.reports_the_writer(tok)
 
 

@@ -233,12 +233,20 @@ _BIBLE_BOOKS = (
     "Thessalonians|Thess|Timothy|Tim|Titus|Philemon|Phlm|Hebrews|Heb|James|Jas|Peter|"
     "Pet|Jude|Revelation|Rev"
 )
+#: The chapter in small Roman numerals, as older books print it: "Rom. v. 3".
+_ROMAN_CHAPTER = r"(?-i:[ivxlc]{1,7}\.\s*)"
 _SCRIPTURE_PART = re.compile(
-    r"(?:[1-3]\s?)?(?:" + _BIBLE_BOOKS + r")\.?\s+\d+:\d+(?:[-\u2013]\d+)?"
+    r"(?:[1-3]\s?)?(?:"
+    + _BIBLE_BOOKS
+    + r")\.?\s+(?:\d+:\d+|"
+    + _ROMAN_CHAPTER
+    + r"\d{1,3})(?:[-\u2013]\d+)?"
     r"(?:,\s*\d+(?:[-\u2013]\d+)?)*(?:,?\s+[A-Z]{2,5}\b)?"  # "Luke 10:29, KJV"
 )
 #: Chapter and verse alone, "(10:34-35)", in a paper that cites the Bible.
-_VERSE_ONLY_PART = re.compile(r"\d{1,3}:\d{1,3}(?:[-\u2013]\d{1,3})?(?:,\s*\d{1,3})*")
+_VERSE_ONLY_PART = re.compile(
+    r"(?:\d{1,3}:|" + _ROMAN_CHAPTER + r")\d{1,3}(?:[-\u2013]\d{1,3})?(?:,\s*\d{1,3})*"
+)
 _CAP_WORD = "[" + UPPER + "][" + LETTER + r"'\u2019\-]+"
 _NAME = (
     r"(?:(?:de|del|della|di|da|du|la|le|van|von|der|den|el|al|bin|ibn)\s+)*"
@@ -2215,6 +2223,10 @@ def _blot(m: re.Match) -> str:
     return "x" * len(m.group(0))
 
 
+def _blank(m: re.Match) -> str:
+    return " " * len(m.group(0))
+
+
 def citations_v3(body: str, full_text: str | None = None) -> CitationsV3:
     """Find every citation, note and block quotation in a paper's body."""
     full_text = body if full_text is None else full_text
@@ -2616,8 +2628,11 @@ def citations_v3(body: str, full_text: str | None = None) -> CitationsV3:
             continue
         res.credited_sentences += 1
         only_about = len(events) == told_about and not refs
-        if not in_quote and not alone and not only_about:
-            res.source_starts += (a0,)
+        # The first word that is the student's own: a sentence that is only a
+        # quotation and its page may leave the measured prose altogether.
+        own = _WORDS.search(_QUOTE_RUN.sub(_blank, _PAREN.sub(_blank, sent)))
+        if own and not in_quote and not only_about:
+            res.source_starts += (a0 + own.start(),)
         overlaps = any(a < a0 + len(sent) and a0 < b for a, b in spans)
         if not (alone or in_quote or overlaps or _long_quotes(sent, src.titles)):
             res.paraphrase_sentences += 1
