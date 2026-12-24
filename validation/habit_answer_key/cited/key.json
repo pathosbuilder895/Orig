@@ -306,11 +306,20 @@
     "paragraph": 5
    }
   ],
+  "pronoun_verbs": [
+   {
+    "find": "They do suggest",
+    "verb": "suggest",
+    "strength": 0,
+    "paragraph": 5,
+    "stands_for": "the studies"
+   }
+  ],
   "not_citations": [
    "This paper argues (the writer's own paper)",
    "In 2019",
    "(more than 900 students)",
-   "They do suggest (pronoun)"
+   "They do suggest (a pronoun for the studies: its verb counts, it is no citation)"
   ],
   "paragraph_counts": [
    0,
@@ -328,12 +337,12 @@
   ],
   "values": {
    "signal_verb_entropy": [
-    null,
-    "4 verbs, under 5"
+    2.3219,
+    "show, warn, prove, conclude, suggest: 5 verbs, one each: log2 5"
    ],
    "signal_verb_assertiveness": [
-    null,
-    "4 verbs, under 5"
+    0.5,
+    "(show 1 + warn .5 + do not prove .5 + conclude .5 + suggest 0)/5"
    ],
    "source_loyalty_index": [
     0.1818,
@@ -460,11 +469,20 @@
     "paragraph": 4
    }
   ],
+  "pronoun_verbs": [
+   {
+    "find": "She notes",
+    "verb": "note",
+    "strength": 0.5,
+    "paragraph": 4,
+    "stands_for": "thorley"
+   }
+  ],
   "not_citations": [
    "20,000",
    "1849",
    "212",
-   "She notes (pronoun)",
+   "She notes (a pronoun for Thorley: its verb counts, it is no citation)",
    "Thorley is kinder (a mention)"
   ],
   "paragraph_counts": [
@@ -484,11 +502,11 @@
   "values": {
    "signal_verb_entropy": [
     null,
-    "2 verbs"
+    "3 verbs"
    ],
    "signal_verb_assertiveness": [
     null,
-    "2 verbs"
+    "3 verbs"
    ],
    "source_loyalty_index": [
     0.3556,
@@ -1065,10 +1083,19 @@
     "paragraph": 4
    }
   ],
+  "pronoun_verbs": [
+   {
+    "find": "They thought",
+    "verb": "think",
+    "strength": 0,
+    "paragraph": 2,
+    "stands_for": "abel and torres"
+   }
+  ],
   "not_citations": [
    "My parents think",
    "what research says about (a question, no claim)",
-   "They thought (pronoun)",
+   "They thought (a pronoun for Abel and Torres: its verb counts, it is no citation)",
    "One teacher I asked believes",
    "My count shows"
   ],
@@ -1089,12 +1116,12 @@
   ],
   "values": {
    "signal_verb_entropy": [
-    2.5,
-    "demonstrate 2, suggest 2, find, point out, acknowledge, note 1 of 8: 2(.25x2)+4(.125x3)"
+    2.7255,
+    "demonstrate 2, suggest 2, find, point out, acknowledge, note, think 1 of 9: 2(2/9 x 2.1699)+5(1/9 x 3.1699)"
    ],
    "signal_verb_assertiveness": [
-    0.625,
-    "(1+.5+1+0+1+1+0+.5)/8; 'did not demonstrate' is not a factive claim"
+    0.5556,
+    "(1+.5+1+0+1+1+0+.5+0)/9; 'did not demonstrate' is not a factive claim"
    ],
    "source_loyalty_index": [
     0.1429,

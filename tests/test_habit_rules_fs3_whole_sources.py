@@ -392,27 +392,22 @@ def test_fs3_values_inside_norm_bounds_or_documented(name):
 
 # ── The reference on the same papers (same units only) ───────────────────────
 
+#: Where the reference (rewritten 2026-12-24) and the hand count still differ.
+#: Four older entries were dropped that day: the new reference reads MLA, BLOCK
+#: and CHICAGO source loyalty as the hand count does, and abstains on APA's verbs.
 _REFERENCE_FAULTS = {
-    ("MLA", "signal_verb_entropy"): "reference drops the verb of 'As Carskadon notes'",
-    (
-        "MLA",
-        "source_loyalty_index",
-    ): "reference takes the title in '(\"Adolescent Sleep\" 15)' as an author",
+    ("MLA", "signal_verb_entropy"): "reference drops the verb of 'Walker argues', so has 4",
     ("APA", "source_loyalty_index"): (
-        "reference misses 'Lee and Park (2019) argue', counts '(2019)' as a citation and "
-        "reads '(Brooks, 2018; Nolan, 2021)' as one"
+        "reference takes 'Lee and Park (2019) argue' for two sources, Lee and Park"
     ),
     (
         "LOYAL",
         "source_loyalty_index",
-    ): "reference counts 'Aristotle describes ... (Aristotle 1115a)' twice",
+    ): "reference misses the brackets with a Bekker number, '(Aristotle 1115a)'",
     (
         "SEMINARY",
         "source_loyalty_index",
-    ): "reference splits '(Rom. 3:23)' at 'Rom.' and loses scripture",
-    ("APA", "signal_verb_entropy"): "reference reads 2 verbs, the engine needs 5 to read entropy",
-    ("CHICAGO", "source_loyalty_index"): "reference has no author for a note number",
-    ("BLOCK", "source_loyalty_index"): "reference counts 'White argues ... (White 104)' twice",
+    ): "reference reads Romans and Ephesians as two sources, the key the Bible as one",
 }
 
 
@@ -429,10 +424,6 @@ def test_reference_on_fixture_papers(name, code):
     None (its abstention) counts as agreeing with a neutral hand value."""
     got = ref.REFERENCES[code]["fn"](FIXTURES[name])
     want = HAND[name][code]
-    if code == "signal_verb_entropy":
-        # The reference still reads entropy in bits, the engine's unit until
-        # 2026-12-24: 5 different verbs in 5 are log2(5) there and 1.0 here.
-        want = {0.0: 0.0, 1.0: math.log2(5)}[want]
     neutral = {"signal_verb_entropy": 0.0, "source_loyalty_index": 0.5, "ibid_usage_rate": 0.0}
     agrees = want == neutral[code] if got is None else got == pytest.approx(want, abs=1e-9)
     if (name, code) in _REFERENCE_FAULTS:

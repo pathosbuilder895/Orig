@@ -72,9 +72,32 @@
     "paragraph": 4
    }
   ],
+  "pronoun_verbs": [
+   {
+    "find": "It said the owner",
+    "verb": "say",
+    "strength": 0.5,
+    "paragraph": 3,
+    "stands_for": "the tidewater gazette"
+   },
+   {
+    "find": "She shows",
+    "verb": "show",
+    "strength": 1,
+    "paragraph": 4,
+    "stands_for": "farrow"
+   },
+   {
+    "find": "but she suggests",
+    "verb": "suggest",
+    "strength": 0,
+    "paragraph": 4,
+    "stands_for": "achterberg"
+   }
+  ],
   "not_citations": [
-   "It said (pronoun)",
-   "She shows (pronoun; its page is a citation of Farrow)",
+   "It said (a pronoun for the Gazette: its verb counts, it is no citation)",
+   "She shows (a pronoun for Farrow: its verb counts; only its page is a citation)",
    "My grandmother says",
    "(even the big ones)",
    "40 days"
@@ -95,12 +118,12 @@
   ],
   "values": {
    "signal_verb_entropy": [
-    null,
-    "4 verbs"
+    2.5217,
+    "say 2, believe, think, prove, show, suggest 1 of 7: 2/7 x 1.8074 + 5(1/7 x 2.8074)"
    ],
    "signal_verb_assertiveness": [
-    null,
-    "4 verbs"
+    0.3571,
+    "(.5+0+0+.5+.5+1+0)/7"
    ],
    "source_loyalty_index": [
     0.5238,

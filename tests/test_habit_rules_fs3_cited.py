@@ -71,11 +71,12 @@ def test_cited_paper_matches_its_key(folder, keys, name):
 
 
 def test_verb_variety_worked_out_by_hand_from_the_key():
-    # mla_sleep: 5 verbs, one each. apa_homework: 8 verbs, two of them twice:
-    # (4 x 35/56 + 2 x 50/56) / 5 (the working is in test_habit_rules_fs3_round2).
+    # mla_sleep: 5 verbs, one each. apa_homework: 9 verbs, two of them twice
+    # ("They thought" counts since 2026-12-24, when it was 8). 5 of 9 is 126 draws;
+    # a verb used once is in 70 of them, one used twice in 126 - C(7,5) = 105.
     assert run.expected_value("signal_verb_entropy", "mla_sleep") == 1.0
     homework = run.expected_value("signal_verb_entropy", "apa_homework")
-    assert homework == pytest.approx(240 / 56 / 5)
+    assert homework == pytest.approx((5 * 70 + 2 * 105) / 126 / 5)
 
 
 # ── What is a citation ───────────────────────────────────────────────────────
