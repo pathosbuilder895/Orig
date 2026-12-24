@@ -254,11 +254,13 @@ def test_breath_group_regularity_needs_five_groups():
 
 # ── Shorter sentences toward the end ─────────────────────────────────────────
 
-_EIGHT = "One two three four five six. " * 6
+# Twelve sentences in all: the approved floor rose from 8 to 12 (2026-12-18,
+# question 27; in force 2026-12-24), so the same shapes are built longer.
+_NINE = "One two three four five six. " * 9
 
 
 def test_arc_resolution_equal_ending_is_half():
-    assert _fs3(prosodic._arc_resolution_score, _EIGHT + "One two three four five six. " * 2) == (
+    assert _fs3(prosodic._arc_resolution_score, _NINE + "One two three four five six. " * 3) == (
         pytest.approx(0.5)
     )
 
@@ -270,16 +272,16 @@ def test_arc_resolution_compares_with_the_mean_not_the_longest_quarter():
     four = "One two three four. "
     thirty = "Word " + " ".join(["word"] * 28) + " end. "
     fourteen = "Word " + " ".join(["word"] * 12) + " end. "
-    text = four * 2 + thirty * 2 + four * 2 + fourteen * 2
+    text = four * 3 + thirty * 3 + four * 3 + fourteen * 3
     assert _fs3(prosodic._arc_resolution_score, text) < 0.5
 
 
 def test_arc_resolution_shorter_ending_scores_higher():
-    text = _EIGHT + "One two three. " * 2
+    text = _NINE + "One two three. " * 3
     assert _fs3(prosodic._arc_resolution_score, text) == pytest.approx(0.75)
 
 
-def test_arc_resolution_under_eight_sentences_is_neutral():
+def test_arc_resolution_under_twelve_sentences_is_neutral():
     assert _fs3(prosodic._arc_resolution_score, "One. Two. Three.") == 0.5
 
 
@@ -490,8 +492,10 @@ def test_catastrophe_index_varies_with_open_paragraphs():
         closed = pipeline._extract_catastrophe_index(TextDoc("\n\n".join([_CLOSED] * 4)))
         mixed = pipeline._extract_catastrophe_index(TextDoc("\n\n".join([_CLOSED] * 3 + [_OPEN])))
     assert closed == 0.0
-    # rho = [1, 1, 1, 0]: sd 0.433 x (1 - 0.75) / 0.3
-    assert mixed == pytest.approx(0.4330127 * 0.25 / 0.3, rel=1e-6)
+    # One paragraph of four ends open. (Until 2026-12-24 this was the
+    # tension-arc formula, 0.361 here, which fell back to 0 when every
+    # paragraph ended open; the approved value is the plain share.)
+    assert mixed == pytest.approx(0.25)
 
 
 def test_catastrophe_index_needs_three_paragraphs():

@@ -1583,8 +1583,14 @@ _ARCHAIC_AUXILIARIES = frozenset(
 )
 
 
+#: Participles never a past tense in standard English: "The work done, we left".
+_SHORT_PARTICIPLES = frozenset({"done", "gone", "sung", "begun", "rung", "drunk", "torn", "worn"})
+
+
 def _is_participle_form(verb) -> bool:
-    if verb.tag_ != "VBD" or not verb.lower_.endswith(("en", "wn")):
+    if verb.tag_ != "VBD" or not (
+        verb.lower_.endswith(("en", "wn")) or verb.lower_ in _SHORT_PARTICIPLES
+    ):
         return False
     if any(c.lower_ in _ARCHAIC_AUXILIARIES for c in verb.children):
         return False
@@ -2678,7 +2684,42 @@ def _sentence_has_splice(toks) -> bool:
             left, right, doc[c], lo, hi
         ):
             return True
-    return any(t.text == "," and _spliced_at_comma(t, lo, hi) for t in toks)
+    if any(t.text == "," and _spliced_at_comma(t, lo, hi) for t in toks):
+        return True
+    return _short_clause_spliced(toks)
+
+
+#: Past forms that cannot be a participle, so "The bell rang, ..." is a clause
+#: ("The work finished, we left" may be "the work being finished").
+_PAST_ONLY = frozenset(
+    """
+    rang broke fell went came began flew grew sang sank shook spoke stole swam took tore woke
+    wore wrote ran rose drove froze gave ate blew chose drew knew saw threw
+    """.split()
+)
+
+
+def _short_clause_spliced(toks) -> bool:
+    """ "The bell rang, we ran outside.": the small parser reads "bell rang" as
+    one compound word, so the first clause has no subject. A verb form that can
+    only be a past tense, right after a determiner and a noun it wrongly owns,
+    is that noun's verb. Only the plain case is read: that clause opens the
+    sentence, its comma is the only one, and a pronoun and its verb follow."""
+    commas = [t for t in toks if t.text == ","]
+    if len(commas) != 1:
+        return False
+    k = commas[0].i - toks[0].i
+    if k < 3 or k + 2 >= len(toks) or toks[k - 1].lower_ not in _PAST_ONLY:
+        return False
+    verb, noun = toks[k - 1], toks[k - 2]
+    if noun.pos_ != "NOUN" or noun.dep_ != "compound" or noun.head.i != verb.i:
+        return False
+    if toks[0].tag_ not in ("DT", "PRP$") or any(
+        t.tag_ not in ("JJ", "NN") for t in toks[1 : k - 1]
+    ):
+        return False
+    subj = toks[k + 1]
+    return subj.lower_ in _SPLICE_PRONOUNS and subj.dep_ in _SUBJ_DEPS and _is_finite(subj.head)
 
 
 _MAX_SPLICE_TOKENS = 150
@@ -4807,16 +4848,20 @@ def _breath_group_regularity_v3(doc: TextDoc) -> float:
     return float(np.clip(1.0 / (1.0 + cv), 0.0, 1.0))
 
 
+_ARC_MIN_SENTENCES = 12
+
+
 def _arc_resolution_score_v3(doc: TextDoc) -> float:
     """fs3: whether sentences get shorter at the end: r = the last quarter's
     mean words per sentence ÷ the MEAN of the first three quarters (v1 divided
     by the longest quarter, so one long middle made any ending look short),
     and the value is 1 − clip(r, 0, 2) / 2: 0.5 when the ending is as long as
     the rest, above 0.5 when it is shorter (0.75 at half as long), 0 at twice
-    as long. (With the mean, v1's cap at 1.5× put 12% of dev papers on 0.) 0.5 under 8
-    sentences."""
+    as long. (With the mean, v1's cap at 1.5× put 12% of dev papers on 0.) 0.5 under
+    ``_ARC_MIN_SENTENCES`` (12, the approved floor of 2026-12-18: at 8 the
+    ending was two sentences, so one long sentence decided it)."""
     sents = doc.whole_sentences
-    if len(sents) < 8:
+    if len(sents) < _ARC_MIN_SENTENCES:
         return 0.5
     lengths = [sum(1 for t in _tokenize(s) if re.search(r"[A-Za-z]", t)) for s in sents]
     q = len(lengths) // 4
@@ -4826,23 +4871,40 @@ def _arc_resolution_score_v3(doc: TextDoc) -> float:
     return float(np.clip(1.0 - float(np.clip(ratio, 0.0, 2.0)) / 2.0, 0.0, 1.0))
 
 
-# Chiasmus (fs3). Chiasmus is two words repeated in reverse order, A … B … B …
-# A ("Ask not what your country can do for you; ask what you can do for your
-# country"; "We eat to live. We do not live to eat."): Dubremetz & Nivre 2015,
-# "Rhetorical Figure Detection: the Case of Chiasmus", whose candidates are
-# exactly such lemma repetitions within a short window. The window here is a
-# sentence and the sentence after it, at most ``_CHIASMUS_SPAN`` words from the
-# first A to the second (the proposed ~15); A and B are different content-word
-# lemmas (noun, verb, adjective, adverb; not stop words), and B occurs exactly
-# twice between the two A's. Pronouns are not used as B: on the dev papers
-# they made most hits plain repetition ("slaves … he … he … slaves"), so the
-# pronoun form ("your country … you; you … your country") is missed. Even so
-# about half of what this counts on the dev papers is repetition rather than a
-# deliberate figure (Dubremetz & Nivre likewise found raw candidates mostly
-# false and rank them). v1 compared only word-class tags across a sentence
-# boundary, never words, and found 0 on 96% of papers.
-_CHIASMUS_SPAN = 15
+# Mirrored words (fs3). A chiasmus of words (antimetabole) is "the repetition of
+# a pair of words in reverse order" (Dubremetz & Nivre 2018, "Rhetorical Figure
+# Detection: Chiasmus, Epanaphora, Epiphora", Frontiers in Digital Humanities
+# 5:10): A ... B ... B ... A, "Ask not what your country can do for you; ask what
+# you can do for your country". The bare pattern is nearly always an accident
+# (they estimate 0 to 1% of criss-crosses are the figure), because a next
+# sentence that goes on about the same two things repeats them in any order.
+# So two more things are asked, both from that paper's evidence:
+#   * the halves echo each other: at least half of the linking words of the
+#     shorter half come back in the other one ("eat TO live ... live TO eat",
+#     "country CAN DO FOR you ... you CAN DO FOR ... country"). Articles,
+#     possessives, "of" and "and" are not links;
+#   * the halves are short (at most ``_CHIASMUS_HALF`` words from A to B) and
+#     of about one length, and A and B are each said exactly twice.
+# Inside one sentence, without a link word, a figure still counts when both
+# halves are at most ``_CHIASMUS_TIGHT`` words and both words are nouns
+# ("money be his master, or he be master of money").
+# It is very rare: 1 real one in about 150,000 words of Churchill (same paper),
+# so most papers read a true 0. v1 compared only word-class tags, never words.
+_CHIASMUS_HALF = 7
+_CHIASMUS_TIGHT = 3
+_CHIASMUS_UNEVEN = 3
+_CHIASMUS_SPAN = 24
 _CHIASMUS_POS = frozenset({"NOUN", "PROPN", "VERB", "ADJ", "ADV"})
+#: Function words a figure is often built on ("all for one and one for all").
+_CHIASMUS_WORDS = {
+    "you": "you", "i": "i", "me": "i", "we": "we", "us": "we", "they": "they",
+    "them": "they", "all": "all", "one": "one",
+    "first": "first", "last": "last", "none": "none", "many": "many", "few": "few",
+}  # fmt: skip
+_NOT_A_LINK = frozenset(
+    "a an the this that these those his her its my your our their of and or but nor so then "
+    "in on at very".split()
+)
 
 
 def _lemma(tok) -> str:
@@ -4855,35 +4917,64 @@ def _lemma(tok) -> str:
         return tok.lower_
 
 
-def _chiasmus_items(toks) -> list[tuple[int, str]]:
-    """(word position, lemma) of the words a chiasmus can repeat."""
+#: (dictionary form, can be repeated, is a function word, is a noun)
+_MirrorWord = tuple[str, bool, bool, bool]
+
+
+def _chiasmus_words(toks) -> list[_MirrorWord]:
+    """Each word as ``_has_chiasmus`` reads it. A noun in -ing goes with its
+    verb ("the going ... get going")."""
     out = []
-    k = 0
     for t in toks:
         if not t.is_alpha:
             continue
-        k += 1
-        if t.pos_ in _CHIASMUS_POS and not t.is_stop and len(t.lower_) >= 3:
-            out.append((k, _lemma(t)))
+        low = t.lower_
+        if low in _CHIASMUS_WORDS:
+            out.append((_CHIASMUS_WORDS[low], True, True, False))
+        else:
+            key = t.pos_ in _CHIASMUS_POS and not t.is_stop and len(low) >= 3
+            key = key and t.dep_ not in ("compound", "nmod")  # "fighting crime, crime rate"
+            lemma = _lemma(t)
+            if low.endswith("ing") and lemma == low:
+                lemma = next((_lemma(u) for u in toks if u.lower_ == low and u.pos_ == "VERB"), low)
+            out.append((lemma, key, False, t.pos_ in ("NOUN", "PROPN")))
     return out
 
 
-def _has_chiasmus(items: list[tuple[int, str]]) -> bool:
-    """A … B … B … A: for each A, its NEXT repetition closes the figure, and
-    some other word must occur twice in between."""
-    for a in range(len(items)):
-        pa, la = items[a]
-        for d in range(a + 1, len(items)):
-            pd, ld = items[d]
-            if pd - pa > _CHIASMUS_SPAN:
-                break
-            if ld != la:
+def _has_chiasmus(words: list[_MirrorWord], boundary: int | None = None) -> bool:
+    """A ... B ... B ... A with echoing halves. ``boundary`` is where a second
+    sentence starts: the figure must then use both sentences."""
+    n = len(words)
+    for a in range(n):
+        la, key_a, fun_a, _ = words[a]
+        if not key_a or (boundary is not None and a >= boundary):
+            continue
+        for d in range(a + 3, min(n, a + _CHIASMUS_SPAN + 1)):
+            if words[d][0] != la or not words[d][1]:
                 continue
-            inner = [lem for _, lem in items[a + 1 : d]]
-            counts = Counter(inner)
-            if any(c == 2 for c in counts.values()):
-                return True  # a B said exactly twice (not "grace, grace, grace")
-            break  # only the next A closes the figure
+            if boundary is not None and d < boundary:
+                continue
+            for b in range(a + 1, min(d - 1, a + _CHIASMUS_HALF + 1)):
+                lb, key_b, fun_b, _ = words[b]
+                if not key_b or lb == la or (fun_a and fun_b and {la, lb} != {"all", "one"}):
+                    continue
+                for c in range(max(b + 1, d - _CHIASMUS_HALF), d):
+                    if words[c][0] != lb or not words[c][1]:
+                        continue
+                    if boundary is not None and not b < boundary <= c:
+                        continue
+                    said = [w[0] for w in words[a : d + 1]]
+                    if said.count(la) != 2 or said.count(lb) != 2:
+                        continue  # a word the passage keeps saying, not a mirror
+                    one = {w[0] for w in words[a + 1 : b]} - _NOT_A_LINK
+                    two = {w[0] for w in words[c + 1 : d]} - _NOT_A_LINK
+                    if one and two and 2 * len(one & two) >= min(len(one), len(two)):
+                        if abs((b - a) - (d - c)) <= _CHIASMUS_UNEVEN:
+                            return True
+                    tight = max(b - a, d - c) <= _CHIASMUS_TIGHT
+                    nouns = all(words[k][3] for k in (a, b, c, d))
+                    if boundary is None and tight and nouns:
+                        return True
     return False
 
 
@@ -4895,17 +4986,12 @@ def chiasmus_spans(doc: TextDoc) -> list[Span]:
         return []
     out: list[Span] = []
     for j, (_, (a, b), toks) in enumerate(parsed):
-        items = _chiasmus_items(toks)
-        if _has_chiasmus(items):
+        words = _chiasmus_words(toks)
+        if _has_chiasmus(words):
             out.append((a, b))
-            continue
-        if j + 1 < len(parsed):
+        elif j + 1 < len(parsed):
             _, (_, b2), toks2 = parsed[j + 1]
-            n1 = sum(1 for t in toks if t.is_alpha)
-            items2 = [(k + n1, lem) for k, lem in _chiasmus_items(toks2)]
-            both = items + items2
-            if _has_chiasmus(both) and not _has_chiasmus(items2):
-                # The figure must use both sentences: an A from the first.
+            if _has_chiasmus(words + _chiasmus_words(toks2), boundary=len(words)):
                 out.append((a, b2))
     return out
 
@@ -4959,294 +5045,259 @@ def _error_topology_consistency_v3(doc: TextDoc) -> float:
 
 # Missing articles (fs3). English needs a determiner before a singular count
 # noun ("I went to the store", not "I went to store"): Quirk et al. 1985, A
-# Comprehensive Grammar, 5.52; Biber et al. 1999, 4.4. So the rate is, of the
-# paper's singular count nouns (tag NN) heading a noun phrase in any position
-# (subject, object, after a preposition), the share with no determiner,
-# possessive, number or quantifier. Left out because they are correct bare:
-# plural, proper and mass nouns (``_MASS_NOUNS`` and abstract nouns by
-# suffix, ``_ABSTRACT_SUFFIXES``), a noun modifying another noun ("ice cream"), the second
-# of two joined nouns when the first has one ("the cat and dog"), fixed phrases
-# ("at night", "in fact", "by car", ``_BARE_PHRASES``), "day by day" pairs,
-# role nouns after "as" ("as president") and nouns after "kind/sort/type of".
+# Comprehensive Grammar, 5.2 and 5.39-5.52; Biber et al. 1999, 4.4. Mass nouns
+# need none ("with patience"), and most English nouns can be mass, so a list of
+# the exceptions never ends: read that way, 8% of nouns in published prose were
+# marked and almost none of them was a mistake. A noun is therefore marked only
+# when it is plainly a count noun (``_COUNT_NOUNS``: people by what they do,
+# animals, things, buildings, vehicles, pieces of writing) and stands with no
+# determiner, possessive, number or quantifier. The rate is marked nouns over
+# all the paper's singular common nouns standing as a subject, object,
+# complement or after a preposition (the approved unit, 2026-12-18, question
+# 46), so it misses some omissions rather than accuse correct writing. The list was
+# drawn up by meaning; a noun with an ordinary bare use is left out on purpose
+# (school, bed, home, work, man, family, film, metaphor, president ...).
 # v1 looked at the first 4,000 characters only but divided by the whole
 # paper's word count, so a longer paper read lower for the same writing.
-_MASS_NOUNS = frozenset(
+_COUNT_NOUNS = frozenset(
     """
-    information advice knowledge research evidence work money time water air
-    food education health society history nature life love music art science
-    language english literature culture power freedom liberty justice truth
-    faith grace god christ man mankind humanity religion philosophy theology
-    government politics law equipment furniture news homework progress
-    experience understanding behavior behaviour communication access attention
-    importance development support data trade commerce peace war property
-    labor labour slavery commerce wealth poverty heaven hell sin death birth
-    salvation redemption righteousness worship prayer scripture creation
-    nature reason virtue vice glory honor honour shame fear joy hope charity
-    mercy wisdom courage strength weakness authority safety security
-    independence violence order nature conduct revenue taxation commerce
-    advice traffic weather fun luck stuff help harm damage protection
-    ground land room space light darkness fire blood flesh bread wine
-    gold silver iron paper wood stone grass rain snow ice sand dust smoke cream
-    school church college home bed night day morning evening noon dinner
-    breakfast lunch supper town class office court sea prison hospital
-    conclusion contrast addition fact general particular course order case
-    sight hand foot purpose part turn mind heart person name place view
-    principle practice theory doctrine opinion respect regard consequence
-    interest benefit advantage influence character spirit
+    teacher student pupil classmate doctor nurse dentist lawyer farmer driver pilot sailor
+    soldier firefighter policeman policewoman detective scientist inventor engineer artist
+    painter musician singer dancer actor actress writer author poet novelist narrator reader
+    editor reporter journalist librarian worker employee employer manager boss customer client
+    owner neighbor neighbour stranger visitor guest friend enemy hero villain thief robber
+    burglar criminal killer murderer prisoner victim hunter baker butcher waiter waitress
+    carpenter plumber mechanic shopkeeper businessman businesswoman politician citizen voter
+    immigrant refugee tourist traveler traveller athlete player runner teammate boy girl kid
+    baby toddler teenager woman lady guy sister brother cousin nephew niece grandson
+    granddaughter grandfather grandmother husband wife daughter son twin parent boyfriend
+    girlfriend bully giant monster ghost witch wizard pirate robot alien vampire
+
+    dog puppy cat kitten horse pony cow pig goat lion tiger bear wolf fox elephant monkey
+    giraffe zebra rabbit squirrel mouse rat hamster snake lizard frog turtle bird eagle owl
+    parrot penguin bee butterfly spider ant insect shark whale dolphin dinosaur dragon animal
+    creature pet
+
+    book textbook notebook novel poem essay story chapter paragraph sentence letter diary
+    journal magazine newspaper article report poster photograph picture painting drawing map
+    movie song website app cartoon password username
+
+    car truck van taxi bicycle bike motorcycle plane airplane airport helicopter rocket tractor
+    wagon canoe boat submarine train bus
+
+    house apartment cabin cottage castle palace tower building skyscraper barn shed garage store
+    supermarket restaurant hotel library museum gym stadium factory bank bakery farm garden yard
+    park playground city village island river lake pond beach desert mountain hill valley forest
+    jungle cave volcano street road highway bridge tunnel fence gate door window roof floor
+    ceiling hallway kitchen bathroom bedroom basement attic closet
+
+    chair table desk couch sofa shelf cabinet drawer lamp mirror clock phone telephone cellphone
+    smartphone computer laptop tablet keyboard printer camera microphone machine engine battery
+    tool hammer knife fork spoon plate bowl cup bottle bucket basket box bag backpack suitcase
+    wallet purse pencil pen crayon eraser ruler marker calculator umbrella hat cap shirt sweater
+    jacket coat dress skirt shoe boot sock glove belt necklace bracelet toy doll puzzle balloon
+    kite ball bat helmet trophy medal ticket tent flashlight candle ladder gun sword arrow
+    cannon flag drum guitar piano violin trumpet tree flower branch leaf banana sandwich cookie
+    cupcake hamburger star planet
+
+    nose finger thumb knee elbow paw
+
+    idea mistake contest project assignment test quiz exam party wedding trip journey adventure
+    team club group crowd gift prize job hobby nightmare goal decision solution
+    disadvantage interview earthquake hurricane tornado storm
+
+    committee agency department corporation community nation
+    kingdom empire republic colony tribe region continent decade era career
+    candidate leader member minister priest pastor bishop prophet apostle disciple angel temple
+    altar tomb sermon parable miracle congregation scholar critic philosopher theologian
+    approach concept element factor aspect statement term topic category device image object
+    instrument phrase pattern trend version hypothesis symbol myth product step individual
+    poll survey researcher percentage graph chart
+
+    problem difference task role relationship theme quote quotation
+    stanza speaker assumption viewpoint world environment internet sky majority
+    minority variety lot couple bunch pair piece bit type series month week minute mother
+    father
+
+    lantern lighthouse ditch hole pool puddle nest shell feather wheel pocket button pillow
+    blanket towel broom bench stool stair sidewalk path trail pole stick jar pot pan tub lid mug
+    carton envelope stamp postcard needle nail screw shovel rake hose ax tripod telescope
+    microscope magnet monk nun knight prince princess emperor shepherd servant slave babysitter
+    janitor coach principal grandparent stepmother stepfather roommate surgeon neurosurgeon
+    veterinarian chef gardener cashier clerk judge juror senator governor spy outlaw cowboy
+    astronaut memoir biography petition brochure flyer checklist recipe schedule budget deadline
+    slide swing seesaw fountain statue monument cemetery graveyard windmill warehouse mansion
+    hut bulldozer ambulance scooter skateboard sled whistle bell gorilla kangaroo camel crab
+    lobster octopus worm caterpillar mosquito beetle crow pigeon sun
     """.split()
 )
-# Nouns of dual class (Quirk et al. 1985 §5.4): count in "a beauty", "two
-# pains", mass in "beauty", "in pain". Bare, they are correct English, so they
-# are no evidence of a missing article. Drawn up by class of meaning and
-# checked on the dev papers (mostly published prose, where next to no article
-# is really missing): most stand bare there more often than with "a".
-_DUAL_NOUNS = frozenset(
-    """
-    thought belief doubt care trust taste want need will desire delight pride envy
-    jealousy anger rage hatred hate contempt disdain disgust horror terror dread panic
-    despair grief sorrow distress anguish agony remorse regret guilt relief comfort
-    solace sympathy empathy enthusiasm zeal awe wonder surprise suspense melancholy
-    laughter applause gossip talk speech discourse dialogue debate dispute rhetoric
-    praise blame reproach ridicule sarcasm irony satire humor humour wit nonsense
-    spite malice revenge vengeance greed lust folly mischief hypocrisy honesty modesty
-    courtesy etiquette decorum grandeur majesty esteem fame success failure triumph
-    defeat conquest victory luck fortune fate destiny chaos havoc order disorder
-    harmony discord strife conflict combat battle warfare rebellion revolt anarchy
-    tyranny monarchy dominion control command discipline restraint coercion
-    crime theft murder treason fraud abuse assault rape misconduct punishment
-    suicide death pain hunger thirst fatigue sleep rest repose stress trauma
-    illness disease cancer diabetes flu fever asthma obesity puberty exercise
-    health fitness diet medicine healthcare survival decay ruin waste loss gain
-    profit debt credit cash rent pay income cost expense value merit worth
-    capital stock supply demand trade business travel transport transit
-    technology software hardware internet television radio electricity
-    energy power force speed motion heat cold warmth weight height depth size
-    matter material content evidence proof error fault emphasis detail
-    analysis comparison contact feedback input output research insight intellect
-    logic genius talent skill expertise effort initiative potential instinct
-    intuition memory habit custom fashion style status rank prestige
-    reform change progress growth harvest use reuse aid relief support shelter
-    refuge protection consent assent dissent approval intent haste
-    ease leisure recreation play sport competition teamwork cooperation
-    evil good wrong harm danger peril risk trouble compromise
-    bias prejudice gender sex identity self dogma orthodoxy
-    metaphysics psychology sociology biology chemistry physics math mathematics
-    algebra geometry geography geology astronomy anthropology economics grammar
-    vocabulary spelling prose verse poetry drama comedy fiction nonfiction
-    biography mythology lore theater theatre dance ballet jazz
-    tennis soccer football baseball basketball volleyball hockey golf chess
-    favor favour color colour defense defence sovereignty communion testimony origin
-    descent suspicion flight escape print base seed controversy toil delay neglect discontent
-    distrust welfare childcare calculus therapy philanthropy surrender disbelief unbelief
-    intercourse scrutiny blasphemy sale excess vigor vigour fervor fervour dishonesty
-    certainty loyalty poverty liberty beauty duty novelty cruelty royalty magic music
-    homelessness parking housing lighting clothing
-    recess practice detention kindergarten preschool
-    """.split()
-    # stuff: food, drink, substances, materials, crops, weather, light
-    + """
-    meat beef pork chicken turkey bacon ham fish rice pasta cheese butter milk
-    cream yogurt sugar salt pepper honey syrup candy chocolate cake pie pizza toast
-    cereal soup stew salad sauce ketchup mustard mayonnaise garlic lettuce spinach
-    chalk calico linen luncheon poison glucose insulin caffeine nicotine
-    broccoli cabbage celery corn wheat barley grain flour fruit fat protein fiber
-    fibre calcium iron coffee tea juice soda beer wine liquor alcohol whiskey rum
-    champagne tobacco opium oil gas gasoline petrol fuel coal steel tin copper brass
-    metal plastic rubber leather cotton wool silk linen velvet cloth canvas clay
-    marble chalk paint ink glue wax soap shampoo powder mud dirt soil trash garbage
-    litter rubbish debris straw hay hair skin sweat bone flesh plaster cement
-    concrete lumber timber cardboard rope tape wire
-    sunshine sunlight daylight moonlight twilight shade steam smoke fog mist hail
-    lightning thunder pollution oxygen carbon nitrogen hydrogen helium
-    laundry luggage baggage mail email jewelry clothing footwear money
-    """.split()
+#: Places the parser reads as a verb after "to" ("I went to store").
+_PLACES_READ_AS_VERBS = frozenset({"store", "park", "beach"})
+_GOING_VERBS = frozenset(
+    "go goes went gone going come came walk walked walking drive drove run ran ride rode".split()
 )
-# Pronouns and quantity words the tagger may read as nouns ("nobody could
-# finish", "half asleep"), archaic pronouns and verb forms, and family words
-# used as a name ("Mom packed", "Grandpa looked"; Quirk et al. 1985 §5.60 ff.).
-_NEVER_ARTICLE = frozenset(
-    """
-    none nobody somebody everybody anybody someone everyone anyone nothing something
-    everything anything one mine thine theirs ours yours hers half plenty aught naught
-    nought thou thee ye hast hath shalt wilt canst didst dost mayest whither thither
-    hither yonder today tomorrow yesterday tonight noon midnight
-    mom mum mommy mummy mama momma ma dad daddy papa pa grandma granny nana grandpa
-    gramps granddad auntie sir madam folk
-    """.split()
-)
-_SEASONS = frozenset("spring summer autumn fall winter dawn dusk nightfall sunset sunrise".split())
-# "by next fall", "last year"; an ordinal used as a label ("first period",
-# "second grade", "third base").
-_LABEL_WORDS = frozenset(
-    "next last first second third fourth fifth sixth seventh eighth ninth tenth".split()
-)
-# Verb + bare noun and preposition + bare noun set phrases (Quirk et al. 1985
-# §5.44-5.51 on the zero article in idioms, §9.10-9.13 on complex
-# prepositions, §16.58 on verbal idioms).
-_VERB_IDIOMS = {
-    noun: frozenset(verbs.split())
-    for noun, verbs in {
-        "sense": "make", "way": "make give", "hold": "take get catch lay keep grab",
-        "face": "lose save", "shape": "take", "note": "take make", "account": "take",
-        "part": "take", "sight": "lose catch", "track": "keep lose", "root": "take",
-        "fire": "catch open", "foot": "set", "heed": "take pay give", "notice": "take give",
-        "stock": "take", "aim": "take", "charge": "take", "cover": "take", "course": "take",
-        "issue": "take", "offense": "take", "offence": "take", "office": "take",
-        "turn": "take", "flight": "take", "effect": "take", "action": "take",
-        "breath": "catch", "hand": "lend shake", "voice": "give", "birth": "give",
-        "rise": "give", "chase": "give", "company": "keep", "score": "keep", "guard": "stand",
-        "pace": "keep", "watch": "keep", "word": "send keep get", "war": "wage make declare",
-        "cause": "show", "sail": "set", "attention": "pay", "tribute": "pay", "ground": "gain lose",
-        "touch": "lose keep", "hope": "lose", "head": "make", "love": "make", "peace": "make",
-        "contact": "make", "eye": "make", "front": "make",
-    }.items()
-}  # fmt: skip
-_VERB_FORMS = {
-    "made": "make", "took": "take", "taken": "take", "lost": "lose", "gave": "give",
-    "given": "give", "kept": "keep", "got": "get", "caught": "catch", "laid": "lay",
-    "paid": "pay", "sent": "send", "stood": "stand", "shook": "shake", "shaken": "shake",
-    "shown": "show", "lent": "lend", "set": "set", "setting": "set", "getting": "get",
-}  # fmt: skip
-_PHRASE_WORDS = frozenset(
+#: Nouns a preposition may take bare in a fixed phrase ("by train", "in question").
+_PHRASE_PREPOSITIONS = frozenset({"by", "via", "per", "as", "without", "than", "like", "versus"})
+_COUNT_PHRASES = frozenset(
     tuple(phrase.split())
     for phrase in """
-    in front, on top, in search, on behalf, for sake, in sight, out sight, at sight, on sight,
-    in step, on foot, in full, in vain, in line, on line, in hand, by hand, in place, out place,
-    on record, on file, on earth, on fire, under fire, on guard, off guard, on duty, off duty,
-    on call, on watch, on trial, on display, on show, on sale, for sale, on loan, on hold,
-    on track, off track, on course, off course, on edge, on end, at end, by accident, by mistake,
-    by chance, by nature, by law, by birth, by mouth, by sight, by degree, by definition,
-    by return, by land, by sea, by air, by plane, by boat, by ship, by bike, by bicycle, by taxi,
-    by subway, by truck, by horse, by phone, by telephone, by letter, by mail, by email,
-    in reply, in answer, in return, in exchange, in support, in favor, in favour, in defense,
-    in defence, in honor, in honour, in spite, in lieu, in view, in need, in want, in case,
-    in company, in touch, in tune, in style, in season, out season, in session, in office,
-    in uniform, in costume, in disguise, in bulk, in detail, in depth, in length, in width,
-    in height, in weight, in size, in shape, out shape, in color, in colour, in number,
-    in origin, in nature, in kind, in form, in name, in word, in deed, in body, in soul,
-    in theory, in print, in public, in private, in secret, in practice, in principle, in reality,
-    in truth, in point, in sum, in turn, in time, in advance, in crisis, in flight, in motion,
-    in conflict, in contact, in control, in debt, in danger, in doubt, in love, in pain,
-    in tow, in jail, in jeopardy, in vogue, in fashion, in captivity, in exile, in cash,
-    at risk, at stake, at issue, at fault, at ease, at rest, at play, at table, at bay, at hand,
-    at bottom, at present, at random, at length, at times, at university, to university,
-    from memory, from scratch, from birth, from childhood, for example, for instance, for fun,
-    for lack, for want, for fear, for money, for lunch, for dinner, for breakfast, for supper,
-    of age, of course, under way, under oath, under water, under stress, under attack,
-    under review, without question, without doubt, without fail, without end, without delay,
-    without warning, with regard, with respect, with reference, over time, over night,
-    per cent, per day, per week, per month, per year, per hour, per person, per student,
-    per annum, per capita, per mile, per gallon, per minute, per second, on average, on average,
-    on horseback, on paper, on camera, on television, on stage, on campus, on site, on deck,
-    on tour, on vacation, on holiday, on leave, on strike, on parole, on probation, on bail,
-    out date, to date, up date, out breath, out reach, out control, out hand, out order,
-    out print, out stock, in effect, in conjunction, in keeping, in accord, in lack, in light
+    in store, on phone, on farm, in relationship
     """.split(",")
 )
-_DEGREE_WORDS = frozenset({"more", "most", "less", "much", "enough", "little", "some", "any"})
-_BARE_PHRASES = frozenset(
-    tuple(phrase.split())
-    for phrase in """
-    at night, in bed, by car, by bus, by train, by hand, in conclusion, in fact, on
-    time, at home, in order, of course, in general, at school, to school, at church,
-    to church, at work, to work, in turn, in place, in part, in effect, in question,
-    at length, by way, in case, in front, on purpose, in common, in mind, at heart,
-    in person, by name, on foot, at war, at sea, at hand, on account, in particular,
-    in short, in return, on behalf, in view, in charge, on board, at stake, in
-    touch, for example, for instance, in addition, in contrast, in comparison, by
-    contrast, at first, in response, with respect, in regard
-    """.split(",")
+_COUNT_IDIOMS = frozenset(
+    {("play", "ball"), ("jump", "rope"), ("gain", "ground"), ("change", "train"), ("set", "table")}
 )
-# Nouns derived with these suffixes are abstract and used without an article
-# as often as with one ("for cruelty and intemperance", "with prudence").
-_ABSTRACT_SUFFIXES = tuple(
-    "ness ism ship hood ing ity ety ence ance tion sion ment ure dom cy th ude age ery ry ice "
-    "lty".split()
+#: "the role of teacher", "a kind of dog", "the word dog".
+_KIND_NOUNS = frozenset(
+    """
+    kind sort type manner form lack sense role title rank post office position job name word
+    level style status duty number amount species breed
+    """.split()
 )
-_ARTICLE_DEPS = frozenset({"det", "poss", "nummod", "predet", "nmod:poss"})
-_ARTICLE_TAGS = frozenset({"PRP$", "WP$", "CD", "DT", "PDT", "WDT"})
-_PRE_ARTICLE = frozenset({"such", "what", "many", "quite", "rather"})
-_KIND_NOUNS = frozenset({"kind", "sort", "type", "manner", "form", "lack", "sense"})
+_ARTICLE_DEPS = frozenset({"det", "poss", "nummod", "predet", "nmod:poss", "quantmod"})
+_ARTICLE_TAGS = frozenset({"PRP$", "WP$", "CD", "DT", "PDT", "WDT", "POS"})
+#: Words that stand where an article would ("such a", "last week", "more").
+_LIKE_ARTICLES = frozenset(
+    """
+    such what many quite rather more most less much enough little some any next last another
+    each every either neither no both several few
+    """.split()
+)
+_COUNT_NOUN_DEPS = frozenset({"nsubj", "nsubjpass", "dobj", "pobj", "attr", "conj", "dative"})
+_PHRASE_INSIDE_TAGS = frozenset({"JJ", "JJR", "JJS", "RB", "RBR", "RBS", "VBN", "VBG", "HYPH"})
 
 
 def _has_determiner(tok) -> bool:
-    return any(c.dep_ in _ARTICLE_DEPS or c.tag_ in _ARTICLE_TAGS for c in tok.children)
+    """A determiner on the noun itself, or at the start of its phrase when the
+    parser hung it on another word of the phrase ("her very old, broken bike")."""
+    if any(
+        c.dep_ in _ARTICLE_DEPS or c.tag_ in _ARTICLE_TAGS or c.lower_ in _LIKE_ARTICLES
+        for c in tok.children
+        if c.i < tok.i
+    ):
+        return True
+    i = tok.i - 1
+    while i >= tok.sent.start:
+        t = tok.doc[i]
+        if t.tag_ in _ARTICLE_TAGS or t.lower_ in _LIKE_ARTICLES:
+            return True
+        inside = t.tag_ in _PHRASE_INSIDE_TAGS or t.text in {",", '"', "\u201c", "\u2018", "'"}
+        if not inside and t.dep_ not in ("compound", "nmod", "amod"):
+            return False
+        i -= 1
+    return False
 
 
-def _set_phrase(t) -> bool:
-    """A fixed phrase: "make sense", "take part", "on top (of)", "out of date"."""
-    low, head = t.lower_, t.head
-    if t.dep_ in ("dobj", "obj") and low in _VERB_IDIOMS:
-        v = head.lower_
-        stems = {v, _VERB_FORMS.get(v, v), v.removesuffix("s"), v.removesuffix("es")}
-        stems |= {v.removesuffix("ing"), v.removesuffix("ing") + "e", v.removesuffix("ed")}
-        return bool(stems & _VERB_IDIOMS[low])
-    if t.dep_ != "pobj" or head.i != t.i - 1:
-        return False
-    if head.lower_ == "of" and head.i > 0 and t.doc[head.i - 1].lower_ == "out":
-        return ("out", low) in _PHRASE_WORDS
-    return (head.lower_, low) in _PHRASE_WORDS
+#: Family words that serve as a name when they open a sentence ("Mother said").
+_NAMES_AT_START = frozenset({"mother", "father"})
 
 
-def _needs_no_article(t) -> bool:
-    """Singular nouns that English leaves bare whatever the noun (Quirk et al.
-    1985 §5.39-5.52 on the zero article)."""
+def _repeated_pair(t) -> bool:
+    """ "door to door", "city after city": the same noun either side of a word."""
     doc = t.doc
-    if t.pos_ not in ("NOUN", "PROPN") or t.lower_ in _NEVER_ARTICLE | _SEASONS:
-        return True
-    nxt = doc[t.i + 1] if t.i + 1 < len(doc) else None
-    if nxt is not None and (nxt.tag_ == "CD" or nxt.like_num):
-        return True  # "page 4", "chapter two", "grade five": a label
-    for c in t.children:
-        if c.i < t.i and c.lower_ in _LABEL_WORDS | _DEGREE_WORDS:
-            return True  # "by next fall", "last year", "more space"
-    if _set_phrase(t):
-        return True
-    # "day by day", "from house to house", "pencil and paper", "husband and
-    # wife": two bare nouns in a pair take no article.
-    if t.dep_ == "conj" and t.head.tag_ == "NN" and not _has_determiner(t):
-        return not _has_determiner(t.head)
     return any(
-        c.dep_ == "conj" and c.tag_ == "NN" and not _has_determiner(c) and not _has_determiner(t)
-        for c in t.children
+        0 <= j < len(doc)
+        and doc[j].lower_ == t.lower_
+        and (doc[(t.i + j) // 2].pos_ == "ADP" or doc[(t.i + j) // 2].lower_ == "to")
+        for j in (t.i - 2, t.i + 2)
+    )
+
+
+def _bare_use(t) -> bool:
+    """Bare on purpose: a fixed phrase, a role or title, a label or a pair
+    (Quirk et al. 1985, 5.39-5.52 on the zero article)."""
+    doc, head = t.doc, t.head
+    prev = doc[t.i - 1] if t.i > t.sent.start else None
+    nxt = doc[t.i + 1] if t.i + 1 < len(doc) else None
+    if "-" in (prev.text if prev is not None else "", nxt.text if nxt is not None else ""):
+        return True  # part of a hyphenated word
+    if nxt is not None and (nxt.tag_ in ("CD", "NNP", "NNPS", "POS") or nxt.like_num):
+        return True  # "problem 7", "technician Robert", "at week's end"
+    if any(c.tag_ in ("NNP", "NNPS", "CD") and c.dep_ in ("appos", "nummod") for c in t.children):
+        return True
+    if _repeated_pair(t):
+        return True
+    if prev is not None and prev.pos_ in ("NOUN", "PROPN") and t.i - 2 > t.sent.start:
+        if prev.dep_ == "pobj" or prev.nbor(-1).lower_ == "of":
+            return True  # "the average hall of fame career": its article is further off
+    if (
+        nxt is not None
+        and nxt.tag_ in ("NN", "NNS", "JJ", "VBN", "VBG")
+        and nxt.lower_ not in _LIKE_ARTICLES  # "bought car last week"
+    ):
+        after = doc[t.i + 2] if t.i + 2 < len(doc) else None
+        if nxt.tag_ in ("NN", "NNS") or (after is not None and after.tag_ in ("NN", "NNS")):
+            return True  # "problem solving skills", "cow themed items": it modifies a noun
+    if t.is_sent_start and t.lower_ in _NAMES_AT_START:
+        return True
+    if prev is not None and nxt is not None and prev.is_quote and nxt.is_quote:
+        return True  # the word itself: promoted from “town” to “city”
+    if any(c.dep_ == "conj" and c.tag_ == "NN" and not _has_determiner(c) for c in t.children):
+        return True  # "husband and wife", "with pencil and paper"
+    if t.dep_ == "pobj":
+        prep = head.lower_
+        if prep == "between" or prep in _PHRASE_PREPOSITIONS or (prep, t.lower_) in _COUNT_PHRASES:
+            return True
+        return prep == "of" and head.head.lower_ in _KIND_NOUNS
+    if t.dep_ == "dobj" and (_lemma(head), t.lower_) in _COUNT_IDIOMS:
+        return True
+    if t.dep_ == "conj":
+        # "the cat and dog" share one article; "husband and wife" need none.
+        first = head
+        while first.dep_ == "conj":
+            first = first.head
+        return first.pos_ in ("NOUN", "PROPN")
+    # Someone spoken to: "Say, uncle, where ...", "Right you are, old friend."
+    i = t.i - 1
+    while i >= t.sent.start and doc[i].tag_ == "JJ":
+        i -= 1
+    before = doc[i].text if i >= t.sent.start else ","
+    after = nxt.text if nxt is not None else "."
+    return (
+        t.dep_ not in ("dobj", "pobj")
+        and before in {",", "\u201c", '"', "\u2018"}
+        and after in {",", "!", "?", ".", "\u201d"}
+    )
+
+
+def _misread_count_noun(t) -> bool:
+    """A bare count noun the small parser takes for another word class, just
+    because its article is missing: "Boy ran home" (an interjection) and "I
+    went to store" (a verb)."""
+    nxt = t.doc[t.i + 1] if t.i + 1 < len(t.doc) else None
+    if t.is_sent_start:
+        return t.tag_ == "UH" and nxt is not None and nxt.tag_ in ("VBD", "VBZ", "MD")
+    return (
+        t.tag_ == "VB"
+        and t.lower_ in _PLACES_READ_AS_VERBS
+        and t.i > 1
+        and t.nbor(-1).lower_ == "to"
+        and t.nbor(-2).lower_ in _GOING_VERBS
+        and not any(c.dep_ in ("dobj", "ccomp", "xcomp") for c in t.children)
     )
 
 
 def article_noun_sites(doc: TextDoc) -> tuple[list[Span], int]:
-    """fs3: (spans in ``doc.clean`` of bare singular count nouns, how many
-    singular count nouns could have carried an article)."""
+    """fs3: (spans in ``doc.clean`` of singular count nouns standing without
+    any determiner, how many singular common nouns head a phrase)."""
     sp = doc.spacy_doc
     if sp is None:
         return [], 0
     bare: list[Span] = []
     eligible = 0
     for t in sp:
-        if t.tag_ != "NN" or not t.is_alpha or t.dep_ in ("compound", "npadvmod", "nmod", "ROOT"):
-            continue  # (a noun as the root is a heading or a misparsed verb)
-        low = t.lower_
-        if low in _MASS_NOUNS or low in _DUAL_NOUNS or low.endswith(_ABSTRACT_SUFFIXES):
+        count_noun = t.lower_ in _COUNT_NOUNS
+        if count_noun and _misread_count_noun(t):
+            eligible += 1
+            bare.append((t.idx, t.idx + len(t.text)))
             continue
-        if _needs_no_article(t):
+        if t.tag_ != "NN" or not t.is_alpha or t.dep_ not in _COUNT_NOUN_DEPS:
             continue
-        if t.i > 0 and t.text[:1].isupper() and not t.is_sent_start:
-            continue  # a capitalised name the tagger read as a noun
-        head = t.head
-        if t.dep_ == "pobj" and (head.lower_, low) in _BARE_PHRASES:
-            continue
-        if t.dep_ == "pobj" and head.lower_ == "as":
-            continue  # "as president"
-        if t.dep_ == "pobj" and head.head.lower_ in _KIND_NOUNS:
-            continue  # "a kind of person"
-        if t.dep_ == "pobj" and head.head.lower_ == low:
-            continue  # "day by day", "step by step"
+        if t.text[:1].isupper() and not t.is_sent_start:
+            continue  # a name or a title
         eligible += 1
-        if _has_determiner(t):
-            continue
-        if t.dep_ == "conj" and (_has_determiner(t.head) or t.head.tag_ in ("NNS", "NNPS")):
-            continue  # "the cat and dog", "screens and stress"
-        if any(c.lower_ in _PRE_ARTICLE and c.i < t.i for c in t.subtree):
-            continue  # "such a man" (det on "such"), "many a time"
-        bare.append((t.idx, t.idx + len(t.text)))
+        if count_noun and not _has_determiner(t) and not _bare_use(t):
+            bare.append((t.idx, t.idx + len(t.text)))
     return bare, eligible
 
 
@@ -5254,9 +5305,9 @@ _ARTICLE_MIN_NOUNS = 10
 
 
 def _article_omission_rate_v3(doc: TextDoc) -> float:
-    """fs3: share of singular count nouns with no article or other
-    determiner, over the whole paper. 0.0 (v1's value for a text too short
-    to read) under 10 such nouns, about 200 words of prose."""
+    """fs3: of the paper's singular common nouns, the share that plainly need
+    a, an or the and have no determiner. 0.0 (v1's value for a text too short
+    to read) under 10 such nouns, about 100 words of prose."""
     bare, eligible = article_noun_sites(doc)
     if eligible < _ARTICLE_MIN_NOUNS:
         return 0.0

@@ -267,7 +267,9 @@ _V3_FEATURES.update(
             lambda d, _c: len(prosodic.breath_groups_v3(d)), 0.5, prosodic._BREATH_MIN_GROUPS
         ),
         "mean_sentence_length": OpportunityFeature(_whole_sentences, 0.0),
-        "arc_resolution_score": OpportunityFeature(_whole_sentences, 0.5, 8),
+        "arc_resolution_score": OpportunityFeature(
+            _whole_sentences, 0.5, prosodic._ARC_MIN_SENTENCES
+        ),
         "metric_flatness_score": OpportunityFeature(
             lambda d, _c: len(prosodic.paragraph_stress_densities(d)),
             0.5,
