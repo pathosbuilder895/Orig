@@ -231,6 +231,8 @@ class Roster:
             low = " ".join(name.split()).lower()
             if low in listed:
                 self.names[name] = listed[low]
+            elif low.startswith("act of "):
+                continue  # "according to Act of Congress" is a law, not a body
             elif low not in src.titles and any(w in ORG_NOUNS for w in low.split()):
                 capitals = initials(name)
                 key = src.authors.get(capitals) if len(capitals) > 2 else None

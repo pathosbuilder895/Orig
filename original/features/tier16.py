@@ -119,16 +119,17 @@ from .text_rules import (
 #: note, stress, add, reply, warn as state; assume, suspect as believe. Added
 #: 2026-12-24 from a second set of unseen papers, by the same rule: call,
 #: recall, recount, complain, rule, caution, hold, predict, recommend, estimate,
-#: discuss, define as state; discover as find.
+#: discuss, define as state; discover as find; and remind as acknowledge (what
+#: one is reminded of is taken as true), remember as recall.
 _FACTIVE = (
     "show demonstrate prove establish find reveal confirm point acknowledge admit concede "
-    "recognize recognise discover"
+    "recognize recognise discover remind"
 ).split()
 _ATTRIBUTED = (
     "argue claim maintain contend state say write explain describe observe report conclude "
     "insist assert emphasize emphasise stress highlight note remark comment mention declare "
     "affirm add reply respond warn tell call recall recount complain rule caution hold predict "
-    "recommend estimate discuss define"
+    "recommend estimate discuss define remember"
 ).split()
 _TENTATIVE = (
     "suggest propose believe think imply hint speculate hypothesize hypothesise assume suppose "
@@ -593,6 +594,15 @@ class _Sources:
     web: bool = False  # the paper speaks of websites: "the site" is one
     works: bool = False  # no list, but the text says which work it is about
     story: bool = False  # ... and it is a novel, play or poem: other names are characters
+    #: source -> the pages its listed entries run over ("pp. 12-19"); a source with
+    #: an entry that gives none has no limits and is not here
+    pages: dict[str, list[tuple[int, int]]] = field(default_factory=dict)
+    kin: frozenset[str] = frozenset()  # the writer's own people, in a paper that cites nobody
+
+    def has_page(self, source: str | None, page: int | None) -> bool:
+        """Page 150 is not in an article that runs from page 12 to 19."""
+        spans = self.pages.get(source or "")
+        return page is None or not spans or any(a <= page <= b for a, b in spans)
 
     def add_organisation(self, name: str) -> str:
         """An organisation goes by the last word of its name, or by all of it
@@ -626,6 +636,8 @@ _ENTRY_BY = re.compile(
     + _CAP_WORD
     + r"){0,2})"
 )
+#: The pages an article or chapter runs over, at the end of its entry.
+_ENTRY_PAGES = re.compile(r"(?<![\d\-\u2013])(\d{1,4})\s?[-\u2013]\s?(\d{1,4})\.?\s*$")
 _TITLE_END = re.compile(r"[.?!,]?[\"\u201d]|[.?!](?=\s|$)|,\s|\s\(")
 # Marks around the word on its own line only: \W would run over line ends and
 # read a long run of blank lines again from each of them.
@@ -701,6 +713,7 @@ def _listed_sources(
     src = _Sources()
     span = _list_span(full_text)
     entries = _entries(full_text[span[0] : span[1]]) if span else []
+    without_pages: set[str] = set()
     for entry in entries:
         src.words.update(w.lower() for w in re.findall(r"\b" + _CAP_WORD, entry))
         number = _ENTRY_NUMBER.match(entry)
@@ -759,6 +772,16 @@ def _listed_sources(
         _add_title(src, title, key or title.strip().lower())
         if number:
             src.numbers[int(number.group(1) or number.group(2))] = key
+        if key:
+            run = _ENTRY_PAGES.search(entry)
+            first, last = (run.group(1), run.group(2)) if run else ("0", "0")
+            last = first[: max(0, len(first) - len(last))] + last  # "301-18" is 301-318
+            if 0 < int(first) < int(last):
+                src.pages.setdefault(key, []).append((int(first), int(last)))
+            else:
+                without_pages.add(key)
+    for key in without_pages:
+        src.pages.pop(key, None)
     for author in authors.values():
         if author:
             src.authors.setdefault(author, author)
@@ -798,6 +821,9 @@ _ABOUT_A_WORK = tuple(
         # "Nine Blocks is a graphic memoir by Ana Ruiz about ..."
         _TITLE_RUN + r"\s+(?:is|was)\s+(?:an?|the)\s+(?:[a-z\-]+\s+){0,3}?(?P<kind>" + _WORK_KINDS
         + r")\s+(?:written\s+)?by\s+(?P<by>" + _NAME + r")",
+        # "My book is Cold Rivers by Ann Smith.", "The novel I chose was ..."
+        r"\b(?P<kind>" + _WORK_KINDS + r")\s+(?:(?:that|which)\s+)?(?:(?:I|we)\s+(?:\w+\s+){1,3}?)?"
+        r"(?:is|was)\s+(?:called\s+|titled\s+)?" + _TITLE_RUN + r",?\s+by\s+(?P<by>" + _NAME + r")",
         # "Hatchet by Gary Paulsen is about a boy ..."
         _TITLE_RUN + r",?\s+by\s+(?P<by>" + _NAME + r"),?\s+(?:is|tells|follows)(?P<kind>)\s",
     )
@@ -843,6 +869,27 @@ _STORY_TALK = re.compile(
     r"|\babout\s+(?:an?|the|two|three|four|some)\s+(?:[\w\-]+\s+){0,3}?(?:boys?|girls?|m[ae]n|wom[ae]n|"
     r"kids?|child|children|teenagers?|famil(?:y|ies)|brothers?|sisters?|friends?|orphans?|dog|horse)\b"
 )
+
+
+_RELATIVE = (
+    r"(?:(?:great|step|half)[\s\-])*(?:grand)?(?:mother|father|parent|son|daughter|ma|pa|mom|dad|mum)|"
+    r"(?:(?:great|step|half)[\s\-])*(?:grandma|grandpa|granny|nana|abuela|abuelo|brother|sister|"
+    r"uncle|aunt|auntie|cousin|nephew|niece|husband|wife)"
+)
+#: The writer's own people: "my great-uncle Rui", "Aunt Paula", "I talked to Mrs.
+#: Tran", "Luis told me". Naming them tells what happened; it cites nobody, unless
+#: the paper gives the talk as a source, in a bracket or a list.
+_OWN_PEOPLE = re.compile(
+    r"\b(?:(?:[Mm]y|[Oo]ur)\s+(?:\w+\s+)?(?:" + _RELATIVE + r"|friend|neighbou?r|teacher|coach|"
+    r"boss)(?:'s\s+\w+)?,?\s+(?:(?:named|called)\s+)?"
+    r"|(?:Aunt|Auntie|Uncle|Grandma|Grandpa|Granny|Cousin|Nana)\s+"
+    r"|\b(?:I|we|We)\s+(?:\w+\s+)?(?:talked\s+(?:to|with)|spoke\s+(?:to|with)|interviewed|asked|visited)"
+    r"\s+(?:(?:Mr|Mrs|Ms|Dr)\.?\s+)?)(?P<name>" + _CAP_WORD + r"(?:\s+" + _CAP_WORD + r"){0,2})"
+    r"|\b(?P<teller>" + _CAP_WORD + r"(?:\s+" + _CAP_WORD + r")?)\s+(?:\w+\s+)?"
+    r"(?:told|tells)\s+(?:me|us)\b"
+)
+#: Brackets that say a paper cites: with one of them it is no story of the family.
+_CITING_BRACKETS = frozenset({"date", "author", "web", "title", "talk", "law", "play", "ibid"})
 
 
 def _works_named(src: _Sources, text: str) -> None:
@@ -981,8 +1028,12 @@ _WITH_OBJECT = frozenset(
     {"call", "hold", "rule", "discuss", "caution", "discover", "recall", "define"}
 )
 _ONLY_THAT = frozenset({"hold", "rule", "caution", "discover"})
+#: What anyone does in a story or a memory: only a source known from the list, a
+#: note or a bracket reports with these ("Adler remembered that ...[3]").
+_OF_A_KNOWN_SOURCE = frozenset({"remember", "remind"})
 _SMALL_CLAUSE = frozenset({"oprd", "ccomp", "xcomp", "dobj"})
 _OF_FROM = frozenset({"of", "from", "for", "by"})
+_ON_A_SITE = frozenset({"on", "at", "from"})
 #: "In the book it says ...": "it" is the book.
 _IN_THE_BOOK = re.compile(
     r"\b(?:[Ii]n|[Oo]n)\s+(?:the|this|that|my|our|one|her|his|their)\s+(?:\w+\s+)?"
@@ -1084,6 +1135,16 @@ _WRITER_BEFORE_NAME = re.compile(
 )
 
 
+def _on_a_site(tok, sites: set[str]) -> str | None:
+    """The web address a person writes on: "a teacher on schooltalk.example"."""
+    for prep in tok.children:
+        if prep.dep_ == "prep" and prep.lower_ in _ON_A_SITE:
+            for site in prep.children:
+                if site.dep_ == "pobj" and site.lower_ in sites:
+                    return site.lower_
+    return None
+
+
 class _Antecedents:
     """Does "he", "she", "they" or "it" before a citing verb stand for a source?
 
@@ -1108,7 +1169,10 @@ class _Antecedents:
             verb = verb.head
         # "Quill says that he knew", "the claim he makes": it may be anyone.
         if verb.dep_ in {"ccomp", "relcl", "acl", "pcomp", "csubj"} and verb.head.i < verb.i:
-            return False
+            # ... but "I like that they admit this" is the writer about the source.
+            mine = any(c.dep_ == "nsubj" and c.lower_ in {"i", "we"} for c in verb.head.children)
+            if verb.dep_ != "ccomp" or not mine:
+                return False
         if any(c.dep_ == "mark" and c.lower_ in {"if", "unless"} for c in verb.children):
             return False
         if low == "it":
@@ -1120,6 +1184,11 @@ class _Antecedents:
             else:
                 cited = []
             tokens = [t for t in parsed if back or t.i < pron.i]
+            if back == 1 and (same := self._goes_on(low, parsed)) is not None:
+                # "She describes ... her mother. She writes": still the same person.
+                return _Antecedents(self.src, self.sentences[:-1], self.bracketed[:-1], self.names)(
+                    same
+                )
             found = self._person(low, tokens, names)
             if found is not None:
                 return found
@@ -1127,6 +1196,16 @@ class _Antecedents:
                 return True
         # In an essay on a memoir with nobody else about, "she" tells it.
         return low in {"he", "she"} and self.src.memoir is not None
+
+    @staticmethod
+    def _goes_on(pron: str, parsed):
+        """The same pronoun, when it is the subject of the sentence before and
+        nobody else is a subject there."""
+        subjects = [t for t in parsed if t.dep_ in {"nsubj", "nsubjpass"}]
+        first = next((t for t in subjects if t.head.dep_ == "ROOT"), None)
+        if first is None or first.lower_ != pron:
+            return None
+        return None if any(t.pos_ == "PROPN" for t in subjects) else first
 
     def _source_name(self, tok, names) -> bool:
         low = tok.lower_
@@ -1200,8 +1279,10 @@ class _Antecedents:
                     or not dets & {"a", "an", "some", "many", "most", "any", "every"}
                 )
             if not plural:
+                if low == "person" and any(c.lower_ in {"a", "any"} for c in tok.children):
+                    continue  # "enough to keep a person pulling": nobody in particular
                 if subject and not many and _PERSON_NOUN.fullmatch(low):
-                    return False
+                    return bool(self.src.roster and _on_a_site(tok, self.src.roster.sites))
             elif many:
                 clause = tok.head
                 while clause.dep_ == "conj" and clause.head is not clause:
@@ -1224,6 +1305,18 @@ class _Antecedents:
                     self.src.roster
                     and ({low} | {c.lower_ for c in tok.children if c.dep_ == "appos"})
                     & self.src.roster.of_text
+                ):
+                    return True
+                # "A company called Bright Desk claims ... It also says"
+                called = _name_after(tok.doc.text, tok.idx + len(tok.text))
+                if (
+                    called
+                    and not _PERSON_NOUN.fullmatch(low)
+                    and tok.pos_ == "NOUN"
+                    and (
+                        _surname(called) in self.src.authors
+                        or (self.src.roster and _surname(called) in self.src.roster.of_text)
+                    )
                 ):
                     return True
                 if tok.head.dep_ not in {"ROOT", "conj"}:
@@ -1317,6 +1410,8 @@ def _narratives(
             or (low in _WORK_NOUNS and src.about and dets & {"the", "this"})
             or (low in {"line", "stanza"} and src.poem)
         )
+        if _PERSON_NOUN.fullmatch(low) and (site := _on_a_site(tok, sites)):
+            return True, site, True  # "A nurse on healthylives.example wrote that ..."
         if low in _SITE_NOUNS:
             # "the website of the Soil Club", "the compost page, RotRight.org"
             for prep in (c for c in tok.children if c.dep_ == "prep" and c.lower_ in _OF_FROM):
@@ -1351,10 +1446,19 @@ def _narratives(
                 back = (
                     owner is None and cited_before and low in _ONE_TEXT and dets & {"the", "this"}
                 )
+                # "The authors caution that ...": whom it means was named before.
+                back = back or (
+                    owner is None
+                    and cited_before
+                    and bool({low, tok.lower_} & _WRITER_NOUNS)
+                    and dets & {"the", "these", "both"}
+                )
                 return True, owner, not back
             new = any(c.lower_ in {"a", "an", "one", "another"} for c in tok.children)
-            back = cited_before and "the" in dets
+            back = cited_before and dets & {"the", "our", "my", "this"}
             return True, owner, bool(owner) or new or (low == "textbook" and not back)
+        if low == "evidence" and (cited_before or src.listed) and not own:
+            return True, None, False  # "The evidence suggests that ...": all the sources
         if src.court and low in _COURT_NOUNS:
             return True, None, False  # "The justices ruled ... (Tinker v. Des Moines, 1969)"
         # "The parent group Connected Kids argues", "reporter Dana Whitfield"
@@ -1369,6 +1473,8 @@ def _narratives(
             return True, src.authors.get(owner, owner), True  # "a poll by the Pew Center"
         if bracketed and not own and _EXPERT_NOUN.match(tok.lower_):
             return True, None, False
+        if bracketed and low in _SITE_NOUNS:  # "our own news page reports ... (lakenews.org)"
+            return True, None, False
         # "The board acknowledged", once "the School Board (2021)" is a source.
         if tok.lower_ in src.whole and any(c.lower_ == "the" for c in tok.children):
             return True, None, False
@@ -1382,6 +1488,8 @@ def _narratives(
         name = tok.text.lower()
         if tok.text[:1].isupper() and name in src.authors:
             return True, src.authors[name], True
+        if name in src.kin and tok.text[:1].isupper():
+            return False, None, False  # "Celeste says that is not true": the writer's aunt
         if name in voices and tok.text[:1].isupper():
             return True, "bible", True
         if name in {"et", "al", "al.", "."}:  # "Shapiro et al. noted"
@@ -1480,6 +1588,8 @@ def _narratives(
             cited = pronoun or subject.text.lower() in src.authors
             if not its_own and not (cited or subject.pos_ == "NOUN"):
                 continue  # "Tom sat down and said that he was tired"
+            if lemma in _OF_A_KNOWN_SOURCE and not (cited or author in src.authors):
+                continue
             raw_after = sentence[tok.idx + len(tok.text) :]
             if lemma == "point":
                 raw_after = re.sub(r"^\s*out\b", "", raw_after, flags=re.IGNORECASE)
@@ -1554,7 +1664,10 @@ def _narratives(
                 pass
             elif one_bracketed and has_object:
                 pass
-            elif not (takes_clause or quotes) and not (cites and (its_own or cited)):
+            elif not (takes_clause or quotes) and not (
+                # "The author stresses the cost" reports, named before or not.
+                (cites or subject.lemma_.lower() in _WRITER_NOUNS) and (its_own or cited)
+            ):
                 continue  # "the documentary showed guns", "a writer who sits and writes"
             if not (
                 takes_clause
@@ -1774,9 +1887,20 @@ def _read_part(part: str, sources: set[str], roster) -> tuple[str, str | None, s
         return "author", _surname(bm.group("name")), bm.group("name")
     if roster is not None and (key := roster.key_of(part)):
         return "author", key, part
+    if book := _TEXT_AND_PAGE.fullmatch(part):  # "(Life Science textbook, p. 112)"
+        return "author", " ".join(book.group("text").lower().split()), None
     if (tm := _TITLE_PART.fullmatch(part)) and sources:
         return "title", tm.group("title").lower(), None
     return _take_apart(part, sources, roster)
+
+
+#: A text with no author, by what it is, and a page: "(our textbook, page 9)".
+_TEXT_AND_PAGE = re.compile(
+    r"(?:(?:the|our|my|class)\s+)*(?P<text>(?:[\w'\u2019\-]+\s+){0,5}?(?:textbook|workbook|handbook|"
+    r"handout|packet|encyclopedia|dictionary|atlas|pamphlet|brochure|manual|magazine|article|book)),?"
+    r"\s+" + _LOCATOR + r"\s*" + _PAGE_LIST,
+    re.IGNORECASE,
+)
 
 
 def _law_key(part: str) -> str:
@@ -1984,9 +2108,12 @@ def _sentence_ranges(
         for m in _RUN_ON.finditer(text, start, cursor):
             word = m.group("next").lower()
             bracket = m.group("bracket")
-            if not bracket and (
-                word[0].isascii()
-                or _SHORT_FORM_END.search(text[max(0, m.start() - 30) : m.start() + 1])
+            if (
+                not bracket
+                and (
+                    (word[0].isascii() and "." not in word)  # "... the same. zoofacts.org says"
+                    or _SHORT_FORM_END.search(text[max(0, m.start() - 30) : m.start() + 1])
+                )
             ):
                 continue
             if bracket and not (
@@ -2177,6 +2304,13 @@ def citations_v3(body: str, full_text: str | None = None) -> CitationsV3:
                 src.authors.setdefault(name, name)
         for m in (m for text in prose for m in _INTRODUCED.finditer(text)):
             src.authors.setdefault(_surname(m.group("name")), _surname(m.group("name")))
+        if not any(kind in _CITING_BRACKETS for _, _, kind, *_ in parts):
+            src.kin = frozenset(
+                word.lower()
+                for text in prose
+                for m in _OWN_PEOPLE.finditer(text)
+                for word in (m.group("name") or m.group("teller")).split()
+            ) - set(src.authors)
     roster = src.roster = _roster.Roster(masked_body, src)
     src.court = bool(roster.cases)
     plays = {k for _, _, k, *_ in parts if k in ("play", "scene")} == {"play"} or bool(
@@ -2241,6 +2375,7 @@ def citations_v3(body: str, full_text: str | None = None) -> CitationsV3:
     res.paragraphs_counted = counted + 1
 
     last_author = src.only  # the source a page alone points to
+    cited: list[str] = []  # every source named or cited so far, in order
     holy_book = "bible"  # the book a bare "(2:155)" belongs to
     film: str | None = None  # the film the time stamps are places in
     a_film = bool(_A_FILM.search(full_text))
@@ -2359,6 +2494,15 @@ def citations_v3(body: str, full_text: str | None = None) -> CitationsV3:
         found = _bracket_parts(sent, words, roster)
         if not in_quote and (known_page := _PAGE_IN_TEXT.search(outside)):
             found.append((*known_page.span(), "on page", None, None))
+        if not words and any(e.author is None for e in events):
+            # "A website explains that ... ("Light and Seedlings")": no list, but
+            # the sentence credits a source it does not name, and this is its title.
+            found += [
+                (m.start(), m.end(), "title", title.group("title").lower(), None)
+                for m in _PAREN.finditer(sent)
+                if (title := _TITLE_PART.fullmatch((m.group(1) or "").strip()))
+                and _headline(title.group("title"))
+            ]
         for a, b, kind, author, written in found:
             if kind == "scripture" and author:
                 holy_book = author
@@ -2418,6 +2562,12 @@ def citations_v3(body: str, full_text: str | None = None) -> CitationsV3:
                     author = src.poem
                 elif not any(e.author is None for e in events):
                     author = last_author
+                    at_page = re.search(r"\d+", sent[a:b]) if kind == "page" else None
+                    page = int(at_page.group()) if at_page else None
+                    if not src.has_page(author, page):
+                        # Page 150 is not in the article cited last, pages 12 to
+                        # 19: it is in the source before that one that can have it.
+                        author = next((c for c in reversed(cited) if src.has_page(c, page)), author)
             if author and author == src.poem and kind in ("page", "author"):
                 fmt = SCRIPTURE
             if a_film and _TIME_PART.fullmatch(sent[a + 1 : b - 1]):
@@ -2449,6 +2599,7 @@ def citations_v3(body: str, full_text: str | None = None) -> CitationsV3:
         for name in [*named, *(e.author for e in events)]:
             if name and name != "bible":
                 last_author = name
+                cited.append(name)
         if not events:
             continue
         res.citations.extend(events)
