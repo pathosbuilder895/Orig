@@ -1955,8 +1955,16 @@ def _citing_sentences_v3(doc) -> list[int]:
         position = bisect.bisect_left(frames, where[0]) if where else len(frames)
         attributed = bool(where and position < len(frames) and frames[position] < where[1])
         cited = bool(where and any(where[0] <= m < where[1] for m in doc.source_marks))
+        in_brackets = bool(where and any(where[0] <= c <= where[1] for c in doc.citation_cuts))
         if (
             (not attributed and not cited and len(_WORD_RE.findall(sent)) < 5)
+            # "Smith writes: "Home."": a word or two quoted, and nothing else
+            or (
+                cited
+                and not in_brackets
+                and len(_WORD_RE.findall(sent)) < 5
+                and _QUOTED.search(sent)
+            )
             or _JOINED_SENTENCES.search(sent)
             or _NOTE_NUMBER_FIRST.match(sent)
             or _src3.broken_sentence(sent)
@@ -1969,7 +1977,7 @@ def _citing_sentences_v3(doc) -> list[int]:
             quoted = still_open and len(sent[spans[-1][0] :].split()) >= 3
         if (
             cited
-            and not any(where[0] <= c <= where[1] for c in doc.citation_cuts)
+            and not in_brackets
             and not _PAGE_IN_BRACKETS.search(sent)
             and _a_character_speaks(text, *where, toks)
         ):

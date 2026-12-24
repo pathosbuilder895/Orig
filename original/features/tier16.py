@@ -2234,8 +2234,12 @@ def _blank(m: re.Match) -> str:
     return " " * len(m.group(0))
 
 
+@lru_cache(maxsize=16)
 def citations_v3(body: str, full_text: str | None = None) -> CitationsV3:
-    """Find every citation, note and block quotation in a paper's body."""
+    """Find every citation, note and block quotation in a paper's body.
+
+    Kept for the papers read last: one reading of a paper asks for it several
+    times. Read only; nothing changes the result."""
     full_text = body if full_text is None else full_text
     # Such a run holds no citation, and the patterns are slow on it.
     body = _ENDLESS.sub(_blot, body)
@@ -2660,13 +2664,6 @@ def citations_v3(body: str, full_text: str | None = None) -> CitationsV3:
     return res
 
 
-@lru_cache(maxsize=16)
-def _citations_read(body: str, full_text: str | None) -> CitationsV3:
-    """``citations_v3``, kept for the papers read last: one reading of a paper
-    asks for it several times. Read only; nothing changes the result."""
-    return citations_v3(body, full_text)
-
-
 def _v3(cd: CitationData) -> CitationsV3 | None:
     """The FEATURE_SET=3 reading of this paper, made once and kept on ``cd``,
     or None when the body text was not attached (then the v1 values stand)."""
@@ -2678,7 +2675,7 @@ def _v3(cd: CitationData) -> CitationsV3 | None:
     body = getattr(cd, "body", None)
     if body is None:
         return None
-    result = _citations_read(body, getattr(cd, "full_text", None))
+    result = citations_v3(body, getattr(cd, "full_text", None))
     cd._citations_v3 = result
     return result
 

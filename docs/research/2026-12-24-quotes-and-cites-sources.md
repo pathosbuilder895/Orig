@@ -57,3 +57,7 @@ rules. The adult essays are real, but no real school papers were available.
 Reading "Rom. v. 3" as a Bible reference also changes the citing habits on papers that
 print verses that way (citation style and where citations sit). No other habit moved on
 the 56 papers compared before and after.
+
+After the scale, cut points and habit reference were rebuilt, one more small fix went in
+(a one-word quote with nothing else, "Smith writes: “Home.”", does not count). Checked on
+1,946 papers, it moved one ordinary study paper, by 0.005, so they were not rebuilt again.
