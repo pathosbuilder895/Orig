@@ -1,0 +1,1121 @@
+{
+ "mla_sleep": {
+  "citations": [
+   {
+    "find": "Delia Rowan argues",
+    "source": "rowan",
+    "named_in_sentence": true,
+    "verb": "argue",
+    "strength": 0.5,
+    "quotes_source": false,
+    "format": "author-page",
+    "paragraph": 2
+   },
+   {
+    "find": "(Rowan 45)",
+    "source": "rowan",
+    "named_in_sentence": false,
+    "verb": null,
+    "strength": null,
+    "quotes_source": false,
+    "format": "author-page",
+    "paragraph": 2
+   },
+   {
+    "find": "Rowan also describes",
+    "source": "rowan",
+    "named_in_sentence": true,
+    "verb": "describe",
+    "strength": 0.5,
+    "quotes_source": false,
+    "format": "author-page",
+    "paragraph": 2
+   },
+   {
+    "find": "(52)",
+    "source": "rowan",
+    "named_in_sentence": false,
+    "verb": null,
+    "strength": null,
+    "quotes_source": false,
+    "format": "author-page",
+    "paragraph": 2
+   },
+   {
+    "find": "(Beck 8)",
+    "source": "beck",
+    "named_in_sentence": false,
+    "verb": null,
+    "strength": null,
+    "quotes_source": false,
+    "format": "author-page",
+    "paragraph": 3
+   },
+   {
+    "find": "According to Beck",
+    "source": "beck",
+    "named_in_sentence": true,
+    "verb": null,
+    "strength": null,
+    "quotes_source": true,
+    "format": "author-page",
+    "paragraph": 3
+   },
+   {
+    "find": "Owen Hale claims",
+    "source": "hale",
+    "named_in_sentence": true,
+    "verb": "claim",
+    "strength": 0.5,
+    "quotes_source": false,
+    "format": "author-page",
+    "paragraph": 4
+   },
+   {
+    "find": "(Hale 78)",
+    "source": "hale",
+    "named_in_sentence": false,
+    "verb": null,
+    "strength": null,
+    "quotes_source": true,
+    "format": "author-page",
+    "paragraph": 4
+   },
+   {
+    "find": "Hale admits",
+    "source": "hale",
+    "named_in_sentence": true,
+    "verb": "admit",
+    "strength": 1,
+    "quotes_source": false,
+    "format": "author-page",
+    "paragraph": 4
+   },
+   {
+    "find": "(\"Later Bells\" 3)",
+    "source": "later bells",
+    "named_in_sentence": false,
+    "verb": null,
+    "strength": null,
+    "quotes_source": false,
+    "format": "author-page",
+    "paragraph": 5
+   },
+   {
+    "find": "(Beck 14; Rowan 60)",
+    "source": "beck",
+    "named_in_sentence": false,
+    "verb": null,
+    "strength": null,
+    "quotes_source": false,
+    "format": "author-page",
+    "paragraph": 5
+   },
+   {
+    "find": "(Beck 14; Rowan 60)",
+    "source": "rowan",
+    "named_in_sentence": false,
+    "verb": null,
+    "strength": null,
+    "quotes_source": false,
+    "format": "author-page",
+    "paragraph": 5
+   },
+   {
+    "find": "Rowan suggests",
+    "source": "rowan",
+    "named_in_sentence": true,
+    "verb": "suggest",
+    "strength": 0,
+    "quotes_source": false,
+    "format": "author-page",
+    "paragraph": 6
+   }
+  ],
+  "not_citations": [
+   "(all good drivers)",
+   "(28 people)",
+   "In The Tired Classroom, she compares (names the book, gives no place or claim marker; its page follows in the next sentence)"
+  ],
+  "paragraph_counts": [
+   0,
+   4,
+   2,
+   3,
+   3,
+   1
+  ],
+  "notes": 0,
+  "ibid": 0,
+  "block_quote_words": 0,
+  "list_items": [
+   0,
+   0
+  ],
+  "values": {
+   "signal_verb_entropy": [
+    2.3219,
+    "5 verbs, one each: log2 5"
+   ],
+   "signal_verb_assertiveness": [
+    0.5,
+    "(argue .5 + describe .5 + claim .5 + admit 1 + suggest 0)/5"
+   ],
+   "source_loyalty_index": [
+    0.2692,
+    "rowan 6, beck 3, hale 3, later bells 1: (30+6+6+0)/(13x12)"
+   ],
+   "citation_position_pref": [
+    0.5385,
+    "7 of 13 only in brackets"
+   ],
+   "paraphrase_density": [
+    0.8333,
+    "12 crediting sentences, 2 quote: 10/12"
+   ],
+   "citation_style_consistency": [
+    1.0,
+    "13 of 13 author-page"
+   ],
+   "citation_density_cv": [
+    0.6202,
+    "mean 13/6; mean square 39/6; sd 1.3437"
+   ]
+  }
+ },
+ "apa_gardens": {
+  "citations": [
+   {
+    "find": "Vance (2015) followed",
+    "source": "vance",
+    "named_in_sentence": true,
+    "verb": null,
+    "strength": null,
+    "quotes_source": false,
+    "format": "author-date",
+    "paragraph": 2
+   },
+   {
+    "find": "(Vance, 2015, p. 31)",
+    "source": "vance",
+    "named_in_sentence": false,
+    "verb": null,
+    "strength": null,
+    "quotes_source": false,
+    "format": "author-date",
+    "paragraph": 2
+   },
+   {
+    "find": "(Moreno, Patel, & Singh, 2018)",
+    "source": "moreno",
+    "named_in_sentence": false,
+    "verb": null,
+    "strength": null,
+    "quotes_source": false,
+    "format": "author-date",
+    "paragraph": 2
+   },
+   {
+    "find": "Moreno et al. (2018) showed",
+    "source": "moreno",
+    "named_in_sentence": true,
+    "verb": "show",
+    "strength": 1,
+    "quotes_source": false,
+    "format": "author-date",
+    "paragraph": 2
+   },
+   {
+    "find": "Vance (2015) warned",
+    "source": "vance",
+    "named_in_sentence": true,
+    "verb": "warn",
+    "strength": 0.5,
+    "quotes_source": true,
+    "format": "author-date",
+    "paragraph": 3
+   },
+   {
+    "find": "(Department of Farm Education, 2020).",
+    "source": "department of farm education",
+    "named_in_sentence": false,
+    "verb": null,
+    "strength": null,
+    "quotes_source": false,
+    "format": "author-date",
+    "paragraph": 3
+   },
+   {
+    "find": "(Department of Farm Education, 2020; Okafor, 2017)",
+    "source": "department of farm education",
+    "named_in_sentence": false,
+    "verb": null,
+    "strength": null,
+    "quotes_source": false,
+    "format": "author-date",
+    "paragraph": 3
+   },
+   {
+    "find": "(Department of Farm Education, 2020; Okafor, 2017)",
+    "source": "okafor",
+    "named_in_sentence": false,
+    "verb": null,
+    "strength": null,
+    "quotes_source": false,
+    "format": "author-date",
+    "paragraph": 3
+   },
+   {
+    "find": "Okafor (2017) offers",
+    "source": "okafor",
+    "named_in_sentence": true,
+    "verb": null,
+    "strength": null,
+    "quotes_source": false,
+    "format": "author-date",
+    "paragraph": 4
+   },
+   {
+    "find": "(Okafor, 2017, pp. 5-6)",
+    "source": "okafor",
+    "named_in_sentence": false,
+    "verb": null,
+    "strength": null,
+    "quotes_source": false,
+    "format": "author-date",
+    "paragraph": 4
+   },
+   {
+    "find": "The studies do not prove",
+    "source": null,
+    "named_in_sentence": true,
+    "verb": "prove",
+    "strength": 0.5,
+    "quotes_source": false,
+    "format": null,
+    "paragraph": 5
+   },
+   {
+    "find": "Moreno et al. (2018) concluded",
+    "source": "moreno",
+    "named_in_sentence": true,
+    "verb": "conclude",
+    "strength": 0.5,
+    "quotes_source": false,
+    "format": "author-date",
+    "paragraph": 5
+   }
+  ],
+  "not_citations": [
+   "This paper argues (the writer's own paper)",
+   "In 2019",
+   "(more than 900 students)",
+   "They do suggest (pronoun)"
+  ],
+  "paragraph_counts": [
+   0,
+   4,
+   4,
+   2,
+   2
+  ],
+  "notes": 0,
+  "ibid": 0,
+  "block_quote_words": 0,
+  "list_items": [
+   0,
+   0
+  ],
+  "values": {
+   "signal_verb_entropy": [
+    null,
+    "4 verbs, under 5"
+   ],
+   "signal_verb_assertiveness": [
+    null,
+    "4 verbs, under 5"
+   ],
+   "source_loyalty_index": [
+    0.1818,
+    "vance 3, moreno 3, department 2, okafor 3: (6+6+2+6)/(11x10)"
+   ],
+   "citation_position_pref": [
+    0.5,
+    "6 of 12"
+   ],
+   "paraphrase_density": [
+    0.9091,
+    "11 crediting sentences, 1 quotes: 10/11"
+   ],
+   "citation_style_consistency": [
+    1.0,
+    "11 of 11 author-date"
+   ],
+   "citation_density_cv": [
+    0.6236,
+    "mean 2.4; mean square 8; sd 1.4967"
+   ]
+  }
+ },
+ "notes_canal": {
+  "citations": [
+   {
+    "find": "spring of 1826.1",
+    "source": "thorley",
+    "named_in_sentence": false,
+    "verb": null,
+    "strength": null,
+    "quotes_source": false,
+    "format": "note",
+    "paragraph": 2
+   },
+   {
+    "find": "an hour's.2",
+    "source": "thorley",
+    "named_in_sentence": false,
+    "verb": null,
+    "strength": null,
+    "quotes_source": false,
+    "format": "note",
+    "paragraph": 2
+   },
+   {
+    "find": "needed workers.3",
+    "source": "thorley",
+    "named_in_sentence": false,
+    "verb": null,
+    "strength": null,
+    "quotes_source": false,
+    "format": "note",
+    "paragraph": 2
+   },
+   {
+    "find": "Agnes Thorley calls",
+    "source": "thorley",
+    "named_in_sentence": true,
+    "verb": null,
+    "strength": null,
+    "quotes_source": true,
+    "format": "note",
+    "paragraph": 2
+   },
+   {
+    "find": "street before.5",
+    "source": "marsh",
+    "named_in_sentence": false,
+    "verb": null,
+    "strength": null,
+    "quotes_source": false,
+    "format": "note",
+    "paragraph": 3
+   },
+   {
+    "find": "brought fever.6",
+    "source": "marsh",
+    "named_in_sentence": false,
+    "verb": null,
+    "strength": null,
+    "quotes_source": false,
+    "format": "note",
+    "paragraph": 3
+   },
+   {
+    "find": "Lionel Marsh insists",
+    "source": "marsh",
+    "named_in_sentence": true,
+    "verb": "insist",
+    "strength": 0.5,
+    "quotes_source": false,
+    "format": "note",
+    "paragraph": 3
+   },
+   {
+    "find": "support him.8",
+    "source": "council",
+    "named_in_sentence": false,
+    "verb": null,
+    "strength": null,
+    "quotes_source": false,
+    "format": "note",
+    "paragraph": 3
+   },
+   {
+    "find": "Marsh replies",
+    "source": "marsh",
+    "named_in_sentence": true,
+    "verb": "reply",
+    "strength": 0.5,
+    "quotes_source": false,
+    "format": "note",
+    "paragraph": 4
+   },
+   {
+    "find": "before 1870.10",
+    "source": "thorley",
+    "named_in_sentence": false,
+    "verb": null,
+    "strength": null,
+    "quotes_source": false,
+    "format": "note",
+    "paragraph": 4
+   }
+  ],
+  "not_citations": [
+   "20,000",
+   "1849",
+   "212",
+   "She notes (pronoun)",
+   "Thorley is kinder (a mention)"
+  ],
+  "paragraph_counts": [
+   0,
+   4,
+   4,
+   2,
+   0
+  ],
+  "notes": 10,
+  "ibid": 6,
+  "block_quote_words": 0,
+  "list_items": [
+   0,
+   0
+  ],
+  "values": {
+   "signal_verb_entropy": [
+    null,
+    "2 verbs"
+   ],
+   "signal_verb_assertiveness": [
+    null,
+    "2 verbs"
+   ],
+   "source_loyalty_index": [
+    0.3556,
+    "thorley 5, marsh 4, council 1: (20+12)/(10x9)"
+   ],
+   "citation_position_pref": [
+    0.7,
+    "7 of 10"
+   ],
+   "paraphrase_density": [
+    0.9,
+    "10 crediting sentences, 1 quotes"
+   ],
+   "citation_style_consistency": [
+    1.0,
+    "10 of 10 notes"
+   ],
+   "ibid_usage_rate": [
+    0.6,
+    "notes 2 3 4 6 7 Ibid., 10 op. cit.: 6/10"
+   ],
+   "citation_density_cv": [
+    0.8944,
+    "mean 2; mean square 7.2; sd 1.7889"
+   ]
+  }
+ },
+ "novel_page_only": {
+  "citations": [
+   {
+    "find": "(17)",
+    "source": "calloway",
+    "named_in_sentence": false,
+    "verb": null,
+    "strength": null,
+    "quotes_source": true,
+    "format": "author-page",
+    "paragraph": 2
+   },
+   {
+    "find": "(22)",
+    "source": "calloway",
+    "named_in_sentence": false,
+    "verb": null,
+    "strength": null,
+    "quotes_source": false,
+    "format": "author-page",
+    "paragraph": 2
+   },
+   {
+    "find": "(24)",
+    "source": "calloway",
+    "named_in_sentence": false,
+    "verb": null,
+    "strength": null,
+    "quotes_source": false,
+    "format": "author-page",
+    "paragraph": 2
+   },
+   {
+    "find": "(63)",
+    "source": "calloway",
+    "named_in_sentence": false,
+    "verb": null,
+    "strength": null,
+    "quotes_source": false,
+    "format": "author-page",
+    "paragraph": 3
+   },
+   {
+    "find": "(65)",
+    "source": "calloway",
+    "named_in_sentence": false,
+    "verb": null,
+    "strength": null,
+    "quotes_source": false,
+    "format": "author-page",
+    "paragraph": 3
+   },
+   {
+    "find": "Calloway lets us see",
+    "source": "calloway",
+    "named_in_sentence": true,
+    "verb": null,
+    "strength": null,
+    "quotes_source": false,
+    "format": "author-page",
+    "paragraph": 3
+   },
+   {
+    "find": "(141)",
+    "source": "calloway",
+    "named_in_sentence": false,
+    "verb": null,
+    "strength": null,
+    "quotes_source": true,
+    "format": "author-page",
+    "paragraph": 4
+   },
+   {
+    "find": "Calloway ends",
+    "source": "calloway",
+    "named_in_sentence": true,
+    "verb": null,
+    "strength": null,
+    "quotes_source": false,
+    "format": "author-page",
+    "paragraph": 4
+   }
+  ],
+  "not_citations": [
+   "Ida believes (a character; Ida is in the book's title)",
+   "Mrs. Dunn says (a character)",
+   "Calloway uses that silence (a mention)",
+   "(for almost an hour)",
+   "He is 81"
+  ],
+  "paragraph_counts": [
+   0,
+   3,
+   3,
+   2,
+   0
+  ],
+  "notes": 0,
+  "ibid": 0,
+  "block_quote_words": 0,
+  "list_items": [
+   0,
+   0
+  ],
+  "values": {
+   "signal_verb_entropy": [
+    null,
+    "no citing verb"
+   ],
+   "signal_verb_assertiveness": [
+    null,
+    "no citing verb"
+   ],
+   "source_loyalty_index": [
+    1.0,
+    "calloway 8 of 8"
+   ],
+   "citation_position_pref": [
+    0.75,
+    "6 of 8"
+   ],
+   "paraphrase_density": [
+    0.75,
+    "8 crediting sentences, 2 quote"
+   ],
+   "citation_style_consistency": [
+    1.0,
+    "8 of 8 author-page"
+   ],
+   "citation_density_cv": [
+    0.8478,
+    "mean 1.6; mean square 4.4; sd 1.3565"
+   ]
+  }
+ },
+ "scripture_block": {
+  "citations": [
+   {
+    "find": "Romans 8:18 admits",
+    "source": "bible",
+    "named_in_sentence": true,
+    "verb": "admit",
+    "strength": 1,
+    "quotes_source": false,
+    "format": "scripture",
+    "paragraph": 1
+   },
+   {
+    "find": "(Rom. 8:28)",
+    "source": "bible",
+    "named_in_sentence": false,
+    "verb": null,
+    "strength": null,
+    "quotes_source": false,
+    "format": "scripture",
+    "paragraph": 2
+   },
+   {
+    "find": "John Aldous Crane argues",
+    "source": "crane",
+    "named_in_sentence": true,
+    "verb": "argue",
+    "strength": 0.5,
+    "quotes_source": false,
+    "format": "author-page",
+    "paragraph": 2
+   },
+   {
+    "find": "For Crane, the verse",
+    "source": "crane",
+    "named_in_sentence": true,
+    "verb": null,
+    "strength": null,
+    "quotes_source": false,
+    "format": "author-page",
+    "paragraph": 2
+   },
+   {
+    "find": "(Rom. 8:38-39)",
+    "source": "bible",
+    "named_in_sentence": false,
+    "verb": null,
+    "strength": null,
+    "quotes_source": true,
+    "format": "scripture",
+    "paragraph": 2
+   },
+   {
+    "find": "Psalm 139:8 finds",
+    "source": "bible",
+    "named_in_sentence": true,
+    "verb": null,
+    "strength": null,
+    "quotes_source": false,
+    "format": "scripture",
+    "paragraph": 4
+   },
+   {
+    "find": "Crane notes",
+    "source": "crane",
+    "named_in_sentence": true,
+    "verb": "note",
+    "strength": 0.5,
+    "quotes_source": false,
+    "format": "author-page",
+    "paragraph": 4
+   },
+   {
+    "find": "(Matt. 27:46)",
+    "source": "bible",
+    "named_in_sentence": false,
+    "verb": null,
+    "strength": null,
+    "quotes_source": false,
+    "format": "scripture",
+    "paragraph": 4
+   }
+  ],
+  "not_citations": [
+   "Paul wrote to a church",
+   "in 5 weeks"
+  ],
+  "paragraph_note": "The lead-in line before the block has under 15 words, so the block's citation belongs to paragraph 2.",
+  "paragraph_counts": [
+   1,
+   4,
+   0,
+   3,
+   0
+  ],
+  "notes": 0,
+  "ibid": 0,
+  "block_quote_words": 48,
+  "list_items": [
+   0,
+   0
+  ],
+  "values": {
+   "signal_verb_entropy": [
+    null,
+    "3 verbs"
+   ],
+   "signal_verb_assertiveness": [
+    null,
+    "3 verbs"
+   ],
+   "source_loyalty_index": [
+    0.4643,
+    "bible 5, crane 3: (20+6)/(8x7)"
+   ],
+   "citation_position_pref": [
+    0.375,
+    "3 of 8"
+   ],
+   "paraphrase_density": [
+    0.875,
+    "8 crediting sentences, the block is a quotation"
+   ],
+   "citation_style_consistency": [
+    0.625,
+    "scripture 5, author-page 3"
+   ],
+   "citation_density_cv": [
+    1.0155,
+    "mean 1.6; mean square 5.2; sd 1.6248"
+   ]
+  }
+ },
+ "lists_bike": {
+  "citations": [],
+  "not_citations": [
+   "My uncle says",
+   "30 minutes",
+   "in 2021"
+  ],
+  "not_list_items": [
+   "The first time",
+   "At last I",
+   "The second rag",
+   "I finally believe"
+  ],
+  "paragraph_counts": null,
+  "notes": 0,
+  "ibid": 0,
+  "block_quote_words": 0,
+  "list_items": [
+   12,
+   3
+  ],
+  "values": {
+   "list_marker_preference": [
+    0.2,
+    "4 'o' items + 5 numbered + 3 short-dash = 12 set out; First, Second, Finally = 3 in sentences: 3/15"
+   ]
+  }
+ },
+ "lists_club": {
+  "citations": [],
+  "not_citations": [
+   "Mrs. Lind said"
+  ],
+  "not_list_items": [
+   "In the first place I ever played",
+   "The second Tuesday",
+   "the band - they need",
+   "At first I was sad",
+   "the last person"
+  ],
+  "paragraph_counts": null,
+  "notes": 0,
+  "ibid": 0,
+  "block_quote_words": 0,
+  "list_items": [
+   6,
+   7
+  ],
+  "values": {
+   "list_marker_preference": [
+    0.5385,
+    "3 lettered + 3 bullets = 6; Firstly, Secondly, Thirdly, Lastly, To begin with, Next, Finally = 7: 7/13"
+   ]
+  }
+ },
+ "mixed_styles": {
+  "citations": [
+   {
+    "find": "Ingrid Solberg states",
+    "source": "solberg",
+    "named_in_sentence": true,
+    "verb": "state",
+    "strength": 0.5,
+    "quotes_source": false,
+    "format": "author-page",
+    "paragraph": 2
+   },
+   {
+    "find": "(Dray, 2014)",
+    "source": "dray",
+    "named_in_sentence": false,
+    "verb": null,
+    "strength": null,
+    "quotes_source": false,
+    "format": "author-date",
+    "paragraph": 2
+   },
+   {
+    "find": "Dray (2014) confirms",
+    "source": "dray",
+    "named_in_sentence": true,
+    "verb": "confirm",
+    "strength": 1,
+    "quotes_source": false,
+    "format": "author-date",
+    "paragraph": 2
+   },
+   {
+    "find": "(Tully 2)",
+    "source": "tully",
+    "named_in_sentence": false,
+    "verb": null,
+    "strength": null,
+    "quotes_source": true,
+    "format": "author-page",
+    "paragraph": 2
+   },
+   {
+    "find": "feel it first.[1]",
+    "source": "pell",
+    "named_in_sentence": false,
+    "verb": null,
+    "strength": null,
+    "quotes_source": false,
+    "format": "note",
+    "paragraph": 3
+   },
+   {
+    "find": "to make.[2]",
+    "source": "pell",
+    "named_in_sentence": false,
+    "verb": null,
+    "strength": null,
+    "quotes_source": false,
+    "format": "note",
+    "paragraph": 3
+   },
+   {
+    "find": "Researchers have shown",
+    "source": "kwan",
+    "named_in_sentence": false,
+    "verb": "show",
+    "strength": 1,
+    "quotes_source": false,
+    "format": "author-date",
+    "paragraph": 3
+   },
+   {
+    "find": "(Solberg 88)",
+    "source": "solberg",
+    "named_in_sentence": false,
+    "verb": null,
+    "strength": null,
+    "quotes_source": false,
+    "format": "author-page",
+    "paragraph": 4
+   },
+   {
+    "find": "According to the study",
+    "source": null,
+    "named_in_sentence": true,
+    "verb": null,
+    "strength": null,
+    "quotes_source": false,
+    "format": null,
+    "paragraph": 4
+   }
+  ],
+  "not_citations": [
+   "4,000",
+   "A diver from our own town wrote (the source is Tully)"
+  ],
+  "paragraph_counts": [
+   0,
+   4,
+   3,
+   2,
+   0
+  ],
+  "notes": 0,
+  "ibid": 0,
+  "notes_note": "[1] and [2] are entries in the list of sources, not notes.",
+  "block_quote_words": 0,
+  "list_items": [
+   0,
+   0
+  ],
+  "values": {
+   "signal_verb_entropy": [
+    null,
+    "3 verbs"
+   ],
+   "signal_verb_assertiveness": [
+    null,
+    "3 verbs"
+   ],
+   "source_loyalty_index": [
+    0.1071,
+    "solberg 2, dray 2, pell 2, tully 1, kwan 1: (2+2+2)/(8x7)"
+   ],
+   "citation_position_pref": [
+    0.6667,
+    "6 of 9"
+   ],
+   "paraphrase_density": [
+    0.8889,
+    "9 crediting sentences, 1 quotes"
+   ],
+   "citation_style_consistency": [
+    0.375,
+    "author-page 3, author-date 3, notes 2"
+   ],
+   "citation_density_cv": [
+    0.8889,
+    "mean 1.8; mean square 5.8; sd 1.6"
+   ]
+  }
+ },
+ "apa_homework": {
+  "citations": [
+   {
+    "find": "Lindqvist (2012) demonstrated",
+    "source": "lindqvist",
+    "named_in_sentence": true,
+    "verb": "demonstrate",
+    "strength": 1,
+    "quotes_source": false,
+    "format": "author-date",
+    "paragraph": 2
+   },
+   {
+    "find": "The same study did not demonstrate",
+    "source": null,
+    "named_in_sentence": true,
+    "verb": "demonstrate",
+    "strength": 0.5,
+    "quotes_source": false,
+    "format": null,
+    "paragraph": 2
+   },
+   {
+    "find": "Abel and Torres (2016) found",
+    "source": "abel",
+    "named_in_sentence": true,
+    "verb": "find",
+    "strength": 1,
+    "quotes_source": false,
+    "format": "author-date",
+    "paragraph": 2
+   },
+   {
+    "find": "Abel and Torres also suggest",
+    "source": "abel",
+    "named_in_sentence": true,
+    "verb": "suggest",
+    "strength": 0,
+    "quotes_source": false,
+    "format": "author-date",
+    "paragraph": 2
+   },
+   {
+    "find": "Pruitt (2020) points out",
+    "source": "pruitt",
+    "named_in_sentence": true,
+    "verb": "point",
+    "strength": 1,
+    "quotes_source": false,
+    "format": "author-date",
+    "paragraph": 3
+   },
+   {
+    "find": "Pruitt acknowledges",
+    "source": "pruitt",
+    "named_in_sentence": true,
+    "verb": "acknowledge",
+    "strength": 1,
+    "quotes_source": false,
+    "format": "author-date",
+    "paragraph": 3
+   },
+   {
+    "find": "Critics have suggested",
+    "source": "lindqvist",
+    "named_in_sentence": false,
+    "verb": "suggest",
+    "strength": 0,
+    "quotes_source": false,
+    "format": "author-date",
+    "paragraph": 3
+   },
+   {
+    "find": "As Torres (2019) notes",
+    "source": "torres",
+    "named_in_sentence": true,
+    "verb": "note",
+    "strength": 0.5,
+    "quotes_source": false,
+    "format": "author-date",
+    "paragraph": 4
+   }
+  ],
+  "not_citations": [
+   "My parents think",
+   "what research says about (a question, no claim)",
+   "They thought (pronoun)",
+   "One teacher I asked believes",
+   "My count shows"
+  ],
+  "paragraph_counts": [
+   0,
+   4,
+   3,
+   1,
+   0,
+   0
+  ],
+  "notes": 0,
+  "ibid": 0,
+  "block_quote_words": 0,
+  "list_items": [
+   0,
+   0
+  ],
+  "values": {
+   "signal_verb_entropy": [
+    2.5,
+    "demonstrate 2, suggest 2, find, point out, acknowledge, note 1 of 8: 2(.25x2)+4(.125x3)"
+   ],
+   "signal_verb_assertiveness": [
+    0.625,
+    "(1+.5+1+0+1+1+0+.5)/8; 'did not demonstrate' is not a factive claim"
+   ],
+   "source_loyalty_index": [
+    0.1429,
+    "lindqvist 2, abel 2, pruitt 2, torres 1: (2+2+2)/(7x6)"
+   ],
+   "citation_position_pref": [
+    0.125,
+    "1 of 8"
+   ],
+   "paraphrase_density": [
+    1.0,
+    "8 crediting sentences, none quotes"
+   ],
+   "citation_style_consistency": [
+    1.0,
+    "7 of 7 author-date"
+   ],
+   "citation_density_cv": [
+    1.199,
+    "8 citations over 6 paragraphs: mean 4/3; mean square 26/6; sd 1.5986; /1.3333 = 1.199"
+   ]
+  }
+ }
+}
