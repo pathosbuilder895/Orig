@@ -111,7 +111,9 @@ def test_an_accented_name_is_stripped_from_the_prose_only_under_fs3():
          [("bible", True, VERSE), ("bible", False, VERSE)]),
         ("Jesus said that we should go (Luke 10:37, KJV).", [("bible", False, VERSE)]),
         ("John's gospel says that they do not speak (John 4:9).", [("bible", True, VERSE)]),
-        ("John says that he is tired. My friend John never says so.", [("john", True, None)]),
+        # John was counted until 2026-12-24. The second sentence says he is the
+        # writer's friend, so what he says is no source either time.
+        ("John says that he is tired. My friend John never says so.", []),
     ],
 )  # fmt: skip
 def test_named_sources(text, want):
