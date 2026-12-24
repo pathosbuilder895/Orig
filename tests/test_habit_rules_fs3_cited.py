@@ -8,7 +8,6 @@ committed before any counter was run on them.
 from __future__ import annotations
 
 import json
-import math
 
 import pytest
 
@@ -60,14 +59,23 @@ def test_cited_paper_matches_its_key(folder, keys, name):
     assert got["citations"] == run.expected_citations(name, keys)
     assert got["list_items"] == tuple(key["list_items"])
     assert got["notes"] == (key["notes"], key["ibid"])
-    # The quotation's own citation, "(Rom. 8:38-39)", is counted with it.
-    assert 0 <= got["block_quote_words"] - key["block_quote_words"] <= 2
+    # The key's own count, which leaves out "(Rom. 8:38-39)"; until 2026-12-24
+    # the counter took the citation in and up to 2 words more were allowed.
+    assert got["block_quote_words"] == key["block_quote_words"]
     for code in run.CODES:
-        want = key["values"].get(code, [None])[0]
+        want = run.expected_value(code, name, keys)
         if want is None:
             assert got["values"][code] is None, code
         else:
             assert got["values"][code] == pytest.approx(want, abs=6e-4), code
+
+
+def test_verb_variety_worked_out_by_hand_from_the_key():
+    # mla_sleep: 5 verbs, one each. apa_homework: 8 verbs, two of them twice:
+    # (4 x 35/56 + 2 x 50/56) / 5 (the working is in test_habit_rules_fs3_round2).
+    assert run.expected_value("signal_verb_entropy", "mla_sleep") == 1.0
+    homework = run.expected_value("signal_verb_entropy", "apa_homework")
+    assert homework == pytest.approx(240 / 56 / 5)
 
 
 # ── What is a citation ───────────────────────────────────────────────────────
@@ -170,9 +178,8 @@ def test_strength_and_variety_of_five_verbs():
     )
     got = _tier16(text)
     assert got["signal_verb_assertiveness"] == pytest.approx((1 + 1 + 0.5 + 0 + 0) / 5)
-    # show 2/5, three verbs 1/5 each
-    entropy = 0.4 * math.log2(1 / 0.4) + 3 * 0.2 * math.log2(5)
-    assert got["signal_verb_entropy"] == pytest.approx(entropy)
+    # Four different verbs among five (entropy in bits until 2026-12-24).
+    assert got["signal_verb_entropy"] == pytest.approx(4 / 5)
 
 
 # ── Shares do not follow length or the number of citations ───────────────────
@@ -238,8 +245,9 @@ OWN = "The speech is short, and every word in it was picked with care by a tired
     [
         (f"{OWN}\n\nLincoln ends:\n\n    {QUOTE}\n\n{OWN}\n", 46),  # one long line, indented
         (f"{OWN}\n\nLincoln ends:\n\n> {QUOTE}\n\n{OWN}\n", 46),
-        # The indent is lost in a paste; the colon and "stop, then bracket" are not.
-        (f"{OWN}\n\nLincoln ends:\n\n{QUOTE} (Smith 2)\n\n{OWN}\n", 48),
+        # The indent is lost in a paste; the colon and "stop, then bracket" are
+        # not. The citation is not counted (it was until 2026-12-24: 48).
+        (f"{OWN}\n\nLincoln ends:\n\n{QUOTE} (Smith 2)\n\n{OWN}\n", 46),
         (f"{OWN}\n\nLincoln ends:\n\n{QUOTE}\n\n{OWN}\n", 0),  # nothing marks it as quoted
         # Every paragraph starts with a tab: that is layout, not quotation.
         (f"Title\n\n\t{OWN * 2}\n\n\t{QUOTE} (Smith 2)\n\n\t{OWN * 2}\n", 0),

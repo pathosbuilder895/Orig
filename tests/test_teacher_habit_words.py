@@ -162,3 +162,124 @@ def test_a_line_above_the_habits_says_some_counts_are_rough(page):
         "any conclusion."
     )
     assert line in re.sub(r"\s+", " ", text)
+
+
+# ── FEATURE_SET=3: the words of the counters repaired on 2026-12-24 ──────────
+
+#: habit -> (its name, words its description must hold). The floors are the
+#: counters' own, checked below.
+REPAIRED = {
+    "vowel_sonority_ratio": ("Share of long vowel sounds", "Higher means"),
+    "clausula_shape_preference": ("Light or heavy sentence endings", "Higher means"),
+    "clausula_type_consistency": ("Same kind of word at sentence ends", "Higher means"),
+    "clausulae_consistency": ("Sentences ending on a beat", "share of sentences"),
+    "stress_entropy_unigram": ("Balance of stressed syllables", "Higher means"),
+    "stress_entropy_bigram": ("Variety in syllable rhythm", "Higher means"),
+    "catastrophe_index": ("Paragraphs that end open", "share of paragraphs"),
+    "arc_resolution_score": ("Shorter sentences toward the end", "last quarter"),
+    "article_omission_rate": ("Likely missing a, an, the", "0 does not prove"),
+    "error_topology_consistency": ("Where comma splices fall", "Higher means"),
+    "chiasmus_rate": ("Mirrored sentence patterns (A-B-B-A)", "so rare"),
+    "signal_verb_entropy": ("Variety of citing verbs", "Higher means"),
+    "signal_verb_assertiveness": ("Strength of citing verbs", "Higher means"),
+    "source_loyalty_index": ("Returning to the same authors", "Higher means"),
+    "citation_position_pref": ("Naming sources in the sentence", "Higher means"),
+    "paraphrase_density": ("Credited ideas not in quotation marks", "do not quote it"),
+    "citation_style_consistency": ("Share of citations in one format", "a mix reads lower"),
+    "ibid_usage_rate": ("Use of ibid. and op. cit.", "the share"),
+    "block_quote_rate": ("Use of block quotes", "is not counted"),
+    "citation_density_cv": ("Bunching of citations", "mostly chance"),
+    "list_marker_preference": ("List style (numbers, bullets)", "the assignment decides"),
+    "burstiness": ("Mix of short and long sentences", "higher when"),
+    "perplexity_proxy": ("Words outside the 3,000 most common", "Higher means"),
+    "vocabulary_introduction_rate": ("How early new words appear", "Higher means"),
+    "repetition_gap_entropy": ("How bunched-up repeated words are", "(higher)"),
+    "transition_predictability": ("Word overlap between neighbouring paragraphs", "Higher means"),
+    "filler_hedge_cluster_rate": ("Softening words piled together", "two or more"),
+    "sentence_opener_variety": ("Variety in sentence starters", "Higher means"),
+    "cohesion_device_ratio": ("Words tying the text together", "Higher means"),
+    "structural_centrist_penalty": (
+        "Share of sentences that signal an argument step",
+        "Higher means",
+    ),
+    "argument_sequence_likelihood": (
+        "Mix of argument steps compared with past papers",
+        "Higher means",
+    ),
+    "theological_register_score": ("Theology words per 100 words", "reads higher"),
+    "thematic_progression_score": ("Building on the previous sentence", "Higher means"),
+    "subordination_ratio": ("Subordinate clauses per 100 words", "Higher means"),
+    "conclusion_strategy_score": ("How the conclusion is built", "asks a question"),
+    "metric_flatness_score": ("Rhythm evenness across paragraphs", "mostly chance"),
+}
+
+
+@pytest.mark.parametrize("code", sorted(REPAIRED))
+def test_the_words_of_a_repaired_habit(code):
+    name, holds = REPAIRED[code]
+    with ff.measuring("fs3"):
+        shown, words = ev.describe(code)
+        page_name, page_words = ev._name_and_description(code)
+    assert (shown, page_name) == (name, name)
+    assert holds in words
+    # One text: the page, the list and the feature table never disagree.
+    with ff.measuring("fs3"):
+        assert words == page_words == feature_info()[code]["description"]
+    if code != "argument_sequence_likelihood":  # carries the shared "not compared" note
+        assert len(words.split()) <= 60
+    for jargon in ("entropy", "spaCy", "Jaccard", "Gini", "extractor", "spelling rule", "κ"):
+        assert jargon not in words
+
+
+@pytest.mark.parametrize(
+    "code,said",
+    [
+        ("clausulae_consistency", "under 8 sentences"),
+        ("clausula_type_consistency", "under 8 sentences"),
+        ("clausula_shape_preference", "under 8 sentences"),
+        ("sentence_opener_variety", "under 8 sentences"),
+        ("arc_resolution_score", "under 12 sentences"),
+        ("burstiness", "under 5 sentences"),
+        ("structural_centrist_penalty", "under 10 sentences"),
+        ("filler_hedge_cluster_rate", "under 5 such sentences"),
+        ("signal_verb_entropy", "under 5 such verbs"),
+        ("signal_verb_assertiveness", "under 5 such verbs"),
+        ("source_loyalty_index", "under 3 citations"),
+        ("citation_position_pref", "under 3 citations"),
+        ("citation_style_consistency", "under 3 citations"),
+        ("paraphrase_density", "under 3 such sentences"),
+        ("ibid_usage_rate", "under 3."),
+        ("catastrophe_index", "under 3 paragraphs"),
+        ("article_omission_rate", "under 10 singular nouns"),
+        ("thematic_progression_score", "under 5 pairs"),
+        ("error_topology_consistency", "Needs 4 of them"),
+    ],
+)
+def test_the_floor_a_teacher_reads_is_the_counters_own(code, said):
+    from original.features.opportunity import OPPORTUNITY_FEATURES
+
+    with ff.measuring("fs3"):
+        assert said in ev.describe(code)[1]
+        assert OPPORTUNITY_FEATURES[code].floor == int(re.search(r"\d+", said).group())
+
+
+def test_a_share_is_shown_as_a_percent_of_what_it_is_a_share_of():
+    from original.evidence_features import display_info
+
+    want = {
+        "clausulae_consistency": "of sentences",
+        "catastrophe_index": "of paragraphs",
+        "citation_position_pref": "of citations",
+        "paraphrase_density": "of sentences that credit a source",
+        "ibid_usage_rate": "of notes",
+        "perplexity_proxy": "of words",
+        "article_omission_rate": "of singular nouns",
+    }
+    with ff.measuring("fs3"):
+        for code, of in want.items():
+            shown = display_info(code)
+            assert (shown["style"], shown["of"]) == ("percent", of), code
+            assert feature_info()[code]["unit"], code  # so the page is sent the number
+    with ff.measuring("v1"):
+        assert display_info("citation_position_pref")["style"] == "compare"
+        assert display_info("ibid_usage_rate")["of"] == "of citations"

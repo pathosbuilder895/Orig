@@ -5,8 +5,10 @@ under a name that says exactly that. Under FEATURE_SET unset, 1 or 2 every
 value, name and evidence output stays as it was.
 
     theological_register_score   theology words per 100 words (computation unchanged)
-    perplexity_proxy             word rarity against the 200 most common words
-    article_omission_rate        singular nouns without a, an or the
+    perplexity_proxy             words outside the 3,000 most common (until 2026-12-24 word
+                                 rarity against the 200 most common words)
+    article_omission_rate        likely missing a, an, the (until 2026-12-24 singular nouns
+                                 without a, an or the)
     semantic_field_concentration how often the same main nouns come back (Simpson 1949)
     structural_centrist_penalty  share of sentences that signal an argument step
     argument_sequence_likelihood mix of argument steps compared with past papers
@@ -56,6 +58,9 @@ RENAMED = (
 #: Renamed 2026-12-23: the new name is true of the repaired counter only.
 RENAMED_WITH_FS3_WORDS = ("repetition_gap_entropy", "paraphrase_density")
 
+#: Renamed 2026-12-24 with their definitions: turned round, counted per 100 words.
+RENAMED_2026_12_24 = ("citation_position_pref", "subordination_ratio")
+
 
 def _fs3(fn, text: str):
     with ff.measuring("fs3"):
@@ -76,7 +81,7 @@ def test_renamed_set_is_the_eight_and_the_habits_reworded_for_v1():
     # 2026-12-22: 19 live names now say what the v1 counter counts, so each of
     # those habits keeps a name of its own under fs3 as well.
     assert set(FEATURE_PLAIN_NAMES_V3) == (
-        set(RENAMED) | set(RENAMED_WITH_FS3_WORDS) | set(REWORDED_HABITS)
+        set(RENAMED) | set(RENAMED_WITH_FS3_WORDS) | set(RENAMED_2026_12_24) | set(REWORDED_HABITS)
     )
 
 
@@ -140,7 +145,7 @@ def test_explainer_reasons_use_the_measurement_names():
     with ff.measuring("fs3"):
         v3 = explainer.explain(result)["top_reasons"]
     assert any("words outside the 200 most common" in r for r in v1)
-    assert any("word rarity against the 200 most common words" in r for r in v3)
+    assert any("words outside the 3,000 most common" in r for r in v3)
 
 
 def test_display_under_fs3_and_v1():
@@ -467,9 +472,9 @@ def test_recounted_habits_keep_their_name_and_get_fs3_words(code):
         assert (v1_name, v1_text) == ev._descriptions()[code]
     with ff.measuring("fs3"):
         name, text = ev.describe(code)
-        # Reworded for v1 on 2026-12-22, or renamed under fs3 on 2026-12-23,
+        # Reworded for v1 on 2026-12-22, or renamed under fs3 later,
         # so its fs3 name is a different one.
-        renamed = REWORDED_HABITS | set(RENAMED_WITH_FS3_WORDS)
+        renamed = REWORDED_HABITS | set(RENAMED_WITH_FS3_WORDS) | set(RENAMED_2026_12_24)
         assert (name == v1_name) is (code not in renamed)
         assert text == feature_info()[code]["description"] != v1_text
 
@@ -485,7 +490,8 @@ def test_the_2026_12_23_names_are_true_of_the_counters_that_carry_them():
         assert ev.plain_name("repetition_gap_entropy") == "How bunched-up repeated words are"
         assert extract_raw_features(unquoted)["paraphrase_density"] == 1
         assert extract_raw_features(quoted)["paraphrase_density"] == 0
-        assert display_info("paraphrase_density")["unit"].startswith("sentences crediting")
+        # A share since 2026-12-24, not a rate per 100 words.
+        assert display_info("paraphrase_density")["of"] == "of sentences that credit a source"
     with ff.measuring("v1"):
         # The live counter counts both, so it does not get that name.
         assert extract_raw_features(quoted)["paraphrase_density"] > 0

@@ -157,9 +157,11 @@ def _extract_tier8_v3(doc: TextDoc) -> dict[str, float]:
       length; with function words unstressed it is the balance of beats.
     * stress_entropy_bigram: entropy of the four syllable-to-syllable steps
       (00, 01, 10, 11) within sentences, ÷ 2.
-    * clausulae_consistency: how consistently sentences end on the same kind
-      of syllable (stressed or not), 1 − 2·std of the 0/1 final stress, read from
-      ``prosodic.closing_words_v3``; 0.5 under ``prosodic.MIN_ENDINGS``.
+    * clausulae_consistency: the share of sentences whose last syllable is
+      stressed, "sentences ending on a beat" (approved 2026-12-24), read from
+      ``prosodic.closing_words_v3``; 0.5 under ``prosodic.MIN_ENDINGS``. Until
+      then it was 1 − 2·std, which gave a writer who always ends on a beat and
+      one who never does the same number.
     * breath_group_variance: coefficient of variation of syllables per
       sentence, ÷ 2.
     """
@@ -192,7 +194,7 @@ def _extract_tier8_v3(doc: TextDoc) -> dict[str, float]:
     else:
         bigram = 0.5
     if len(finals) >= MIN_ENDINGS:
-        clausulae = 1.0 - float(np.clip(np.std(finals) / 0.5, 0.0, 1.0))
+        clausulae = float(np.mean(finals))
     else:
         clausulae = 0.5
     if len(lengths) >= 2:

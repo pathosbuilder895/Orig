@@ -2834,8 +2834,22 @@ def _doc_of(text: str) -> TextDoc:
 def _arc_quarters(doc: TextDoc) -> list[float] | None:
     """Average words per sentence in each quarter of the paper, exactly as
     prosodic._arc_resolution_score splits it (the last quarter takes the
-    remainder). None under ARC_MIN_SENTENCES, where the extractor returns 0.5."""
+    remainder). None under ARC_MIN_SENTENCES, where the extractor returns 0.5.
+
+    FEATURE_SET=3: the last part is the extractor's own last quarter
+    (``prosodic.last_quarter_size``), the rest is shown in three parts as equal
+    as can be, and the floor is the extractor's 12 sentences."""
     sents = doc.whole_sentences
+    if _ff.text_v3():
+        n = len(sents)
+        if n < prosodic._ARC_MIN_SENTENCES:
+            return None
+        counts = [prosodic.sentence_words_v3(x) for x in sents]
+        head = n - prosodic.last_quarter_size(n)
+        first = (head + 2) // 3  # what is left over goes to the earliest parts
+        second = first + (head + 1) // 3
+        thirds = [counts[:first], counts[first:second], counts[second:head], counts[head:]]
+        return [round(sum(part) / len(part), 1) for part in thirds]
     if len(sents) < ARC_MIN_SENTENCES:
         return None
     lengths = [len(_tokenize(x)) for x in sents]
@@ -2870,6 +2884,7 @@ _BREAKDOWNS: dict[str, dict[str, Any]] = {
         "unit": "words per sentence",
         "style": "unit",
         "too_short": "Too short to measure (under 8 sentences).",
+        "too_short_v3": "Too short to measure (under 12 sentences).",
         "compute": _arc_quarters,
     },
     "vocabulary_introduction_rate": {
@@ -2916,7 +2931,9 @@ def build_breakdown(
     spec = _BREAKDOWNS.get(code)
     if spec is None:
         return None
-    out = {k: v for k, v in spec.items() if k != "compute"}
+    out = {k: v for k, v in spec.items() if k not in ("compute", "too_short_v3")}
+    if _ff.text_v3():
+        out["too_short"] = spec.get("too_short_v3", out["too_short"])
     out["this_paper"] = spec["compute"](_doc_of(submission_text))
     out["past_papers"] = [
         {"paper": label, "values": spec["compute"](_doc_of(text))} for label, text in baselines

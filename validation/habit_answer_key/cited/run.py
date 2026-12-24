@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import sys
 from collections import Counter
+from math import comb
 from pathlib import Path
 
 from original.features import feature_flags as ff
@@ -50,6 +51,26 @@ def measure(name: str, folder: Path = HERE) -> dict:
     }
 
 
+def expected_value(code: str, name: str, key: dict = KEY) -> float | None:
+    """The key's reading in the units of today; None = nothing to measure.
+
+    Two definitions changed on 2026-12-24, after the key was committed, so its
+    marks stay as made and are read the new way here:
+    * naming sources in the sentence was the share in brackets only: 1 - key;
+    * verb variety was entropy in bits: now the different verbs expected in 5
+      drawn at random, / 5, worked out from the verbs marked in the key."""
+    value = key[name]["values"].get(code, [None])[0]
+    if value is None:
+        return None
+    if code == "citation_position_pref":
+        return 1 - value
+    if code == "signal_verb_entropy":
+        verbs = [c["verb"] for c in key[name]["citations"] if c["verb"]]
+        n, used = len(verbs), Counter(verbs).values()
+        return sum(1 - comb(n - c, 5) / comb(n, 5) for c in used) / 5
+    return value
+
+
 def expected_citations(name: str, key: dict = KEY) -> Counter:
     return Counter(
         (c["paragraph"] - 1, c["source"] and c["source"].split()[-1], c["verb"])
@@ -75,7 +96,7 @@ def main(folder: Path = HERE) -> None:
             f" list items {got['list_items']} (key {tuple(key['list_items'])})"
         )
         for code in CODES:
-            w = key["values"].get(code, [None])[0]
+            w = expected_value(code, name, keys)
             g = got["values"][code]
             ok = g is None if w is None else g is not None and abs(g - w) < 6e-4
             right += ok

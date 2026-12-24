@@ -1000,6 +1000,12 @@ def _that_governs(tok) -> bool:
     return False
 
 
+#: "may perhaps", "may, possibly,": the word beside it says it is a doubt.
+_MAY_DOUBTED = re.compile(r",?\s+(?:not\s+)?(?:perhaps|possibly|conceivably)\b", re.IGNORECASE)
+
+_DOUBT_BEFORE = re.compile(r"\b(?:perhaps|possibly|conceivably),?\s+$", re.IGNORECASE)
+
+
 def _hedge_here(text: str, a: int, b: int, toks) -> bool:
     w = text[a:b].lower().replace("’", "'")
     tok = toks.get(a) if toks is not None else None
@@ -1074,6 +1080,10 @@ def _hedge_here(text: str, a: int, b: int, toks) -> bool:
             # "however disgraceful it may be", "as we may think proper"
         if w == "may" and re.match(r"\s*,?\s+(?:at any time|from time to time)\b", text[b:], re.I):
             return False  # "he may at any time convene them": permission
+        if w == "may" and (
+            _MAY_DOUBTED.match(text, b) or _DOUBT_BEFORE.search(text[max(0, a - 20) : a])
+        ):
+            return True  # "It may perhaps be asked": in doubt, not allowed
         if w == "may":
             if tok is not None:
                 head = tok.head

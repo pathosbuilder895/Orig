@@ -16,8 +16,6 @@ changed. The definitions are the ones approved on 2026-12-18:
 
 from __future__ import annotations
 
-import math
-
 import pytest
 
 from original.features import feature_flags as ff
@@ -100,20 +98,22 @@ def _three(sentences) -> tuple[float, float, float]:
 @pytest.mark.parametrize(
     "sentences,same_kind,same_beat",
     [
-        # All alike: 1 and 1.
+        # The last column changed on 2026-12-24 with the definition: it is the
+        # share of sentences whose last syllable is stressed, not how alike the
+        # last syllables are.
+        # All alike: always on a beat, never on one.
         ([FINAL] * 8, 1.0, 1.0),
-        ([PENULT] * 8, 1.0, 1.0),
-        # Two of each kind: entropy 2 bits, so 0. Stressed last syllable in 2 of
-        # 8: 1 - 2 x sqrt(1/4 x 3/4).
-        ([FINAL, PENULT, FUNCTION, EARLIER] * 2, 0.0, 1 - math.sqrt(3) / 2),
-        # Half and half: 1 bit of 2, so 0.5; the last syllable is an even split: 0.
-        ([FINAL, PENULT] * 4, 0.5, 0.0),
-        # 4, 2, 2, 0: entropy 0.5 + 0.5 + 0.5 = 1.5 bits, so 0.25; half stressed: 0.
-        ([FINAL, FINAL, PENULT, FUNCTION] * 2, 0.25, 0.0),
-        # Three unstressed kinds, never a stressed close: 1 on the last syllable.
-        ([PENULT, FUNCTION, EARLIER, PENULT] * 2, 0.25, 1.0),
+        ([PENULT] * 8, 1.0, 0.0),
+        # Two of each kind: entropy 2 bits, so 0. Stressed last syllable in 2 of 8.
+        ([FINAL, PENULT, FUNCTION, EARLIER] * 2, 0.0, 0.25),
+        # Half and half: 1 bit of 2, so 0.5; stressed in 4 of 8.
+        ([FINAL, PENULT] * 4, 0.5, 0.5),
+        # 4, 2, 2, 0: entropy 0.5 + 0.5 + 0.5 = 1.5 bits, so 0.25; half stressed.
+        ([FINAL, FINAL, PENULT, FUNCTION] * 2, 0.25, 0.5),
+        # Three unstressed kinds, never a stressed close.
+        ([PENULT, FUNCTION, EARLIER, PENULT] * 2, 0.25, 0.0),
         # Six of eight stressed.
-        ([FINAL] * 6 + [PENULT] * 2, 1 - 0.8112781244591328 / 2, 1 - math.sqrt(3) / 2),
+        ([FINAL] * 6 + [PENULT] * 2, 1 - 0.8112781244591328 / 2, 0.75),
     ],
 )
 def test_how_alike_the_endings_are(sentences, same_kind, same_beat):

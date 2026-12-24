@@ -10,6 +10,7 @@ committed ``original/data/norm_bounds_fs3.json`` (written by
 ``scripts/calibrate_fs3_bounds.py``, with its corpus, date, method and git
 commit under ``provenance``). ``bounds(code)`` is the one place that picks:
 the fs3 entry while ``feature_flags.text_v3()`` is on and the habit has one,
+0 to 1 for a habit that is a share by definition (``SHARES_BY_DEFINITION``),
 otherwise ``NORM_BOUNDS`` itself. So with FEATURE_SET unset, 1 or 2 nothing
 changes (``tests/test_norm_bounds_fs3.py``), and ``NORM_BOUNDS`` is never
 edited.
@@ -35,6 +36,28 @@ DATA_PATH = Path(__file__).resolve().parent.parent / "data" / "norm_bounds_fs3.j
 #: set to their bound midpoints when off, and comparison habits are computed
 #: at scoring time, so none of them is calibrated here.
 CALIBRATABLE = frozenset(BASE_FEATURE_CODES) - frozenset(TIER17_CODES) - frozenset(TIER18_CODES)
+
+#: Shares by definition: 0 and 1 are what the habit itself allows, whatever the
+#: papers at hand show (every source named, never named). Most papers of the
+#: calibration corpus cite nothing or end no paragraph open, so its percentiles
+#: rest on a handful of papers and cut the range short, and ``NORM_BOUNDS`` was
+#: set for what v1 counted under these names (a rate per 100 words, an entropy
+#: in bits). When the fs3 table has no entry for one of them, 0 to 1 is used,
+#: never ``NORM_BOUNDS``.
+SHARES_BY_DEFINITION = frozenset(
+    {
+        "paraphrase_density",
+        "ibid_usage_rate",
+        "source_loyalty_index",
+        "citation_style_consistency",
+        "citation_position_pref",
+        "signal_verb_assertiveness",
+        "signal_verb_entropy",
+        "catastrophe_index",
+        "clausulae_consistency",
+    }
+)
+SHARE_BOUNDS = (0.0, 1.0)
 
 
 def load(path: Path = DATA_PATH) -> tuple[dict[str, tuple[float, float]], dict[str, Any]]:
@@ -100,17 +123,19 @@ def __getattr__(name: str) -> Any:
 
 def bounds_digest() -> str:
     """SHA-256 (hex) of the fs3 bounds in force: every habit's (lo, hi) from
-    ``NORM_BOUNDS_V3``, in a canonical order and spelling. A stored or cached
-    fs3 vector holds values normalised through these bounds, so anything that
-    keys or stamps one carries this digest (``rules_stamp.stamp``,
+    ``NORM_BOUNDS_V3`` and ``SHARES_BY_DEFINITION``, in a canonical order and
+    spelling. A stored or cached fs3 vector holds values normalised through
+    these bounds, so anything that keys or stamps one carries this digest (``rules_stamp.stamp``,
     ``validation/vector_cache.py``) and goes stale when a bound moves.
 
     Only lo and hi enter it: the file's provenance, percentiles and paper
     counts change no measurement, so re-running the calibration with the same
     result keeps every stored fs3 measurement current. ``NORM_BOUNDS`` itself
-    is not in it because it never changes (constants.py)."""
+    is not in it because it never changes (constants.py); the 0 to 1 of a share
+    the table leaves out is, because it replaces ``NORM_BOUNDS``."""
+    in_force = {**dict.fromkeys(SHARES_BY_DEFINITION, SHARE_BOUNDS), **_table()}
     canon = json.dumps(
-        {code: [float(lo), float(hi)] for code, (lo, hi) in sorted(_table().items())},
+        {code: [float(lo), float(hi)] for code, (lo, hi) in sorted(in_force.items())},
         sort_keys=True,
         separators=(",", ":"),
     )
@@ -123,6 +148,8 @@ def bounds_for(code: str, v3: bool) -> tuple[float, float] | None:
         found = _table().get(code)
         if found is not None:
             return found
+        if code in SHARES_BY_DEFINITION:
+            return SHARE_BOUNDS
     return NORM_BOUNDS.get(code)
 
 
@@ -132,4 +159,6 @@ def bounds(code: str) -> tuple[float, float]:
         found = _table().get(code)
         if found is not None:
             return found
+        if code in SHARES_BY_DEFINITION:
+            return SHARE_BOUNDS
     return NORM_BOUNDS[code]

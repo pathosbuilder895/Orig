@@ -164,7 +164,8 @@ def grade_number(code, papers, raw, row, v3):
 
 
 def grade_higher(code, papers, raw, row, refs):
-    side, row["why"] = k.HIGHER[code]
+    answers = {**k.HIGHER, **k.HIGHER_V3} if ff.text_v3() else k.HIGHER
+    side, row["why"] = answers[code]
     if side == "ref":
         ref = {p: refs[code]["fn"](papers[p][0]) for p in "ab"}
         row["reference"] = ref

@@ -16,6 +16,7 @@ from collections import Counter
 
 from ..constants import DISCOURSE_MARKERS, FUNCTION_WORDS, STOP_WORDS, TRANSITION_PHRASES
 from . import feature_flags as _ff
+from .rarefaction import expected_different_share
 from .tier1 import TextDoc, _tokenize
 
 # ── Helpers ──────────────────────────────────────────────────────────────────
@@ -1255,15 +1256,12 @@ def opener_kind(sent) -> str | None:
 def _sentence_opener_variety_v3(doc: TextDoc) -> float:
     """Expected number of different first words among ``MIN_OPENER_SENTENCES``
     sentences of the paper, divided by that number: 1.0 when every sentence
-    starts with its own word, 1/8 when all start with the same one. A word that
-    opens c of the n sentences is missed by a draw of k with chance
-    C(n - c, k) / C(n, k). 0.0 (no reading) under ``MIN_OPENER_SENTENCES``."""
-    firsts = first_words(doc)
-    n, k = len(firsts), MIN_OPENER_SENTENCES
-    if n < k:
+    starts with its own word, 1/8 when all start with the same one
+    (``rarefaction``). 0.0 (no reading) under ``MIN_OPENER_SENTENCES``."""
+    firsts, k = first_words(doc), MIN_OPENER_SENTENCES
+    if len(firsts) < k:
         return 0.0
-    draws = math.comb(n, k)
-    return sum(1 - math.comb(n - c, k) / draws for c in Counter(firsts).values()) / k
+    return expected_different_share(firsts, k)
 
 
 def linking_spans(doc: TextDoc) -> list[tuple[int, int]]:

@@ -512,28 +512,21 @@ _COMPARISON_TEXT: dict[str, str] = {
 # FEATURE_SET=2 read the tables above unchanged.
 _MEASURED_V3: dict[str, tuple[str, str | None]] = {
     "theological_register_score": (
-        "Theology words per 100 words: each use of a word or phrase from a standard "
-        "glossary of Christian theological terms (Grenz, Guretzki & Nordling 1999), minus "
-        "words with a common everyday sense, per word, divided by 0.15 and capped at 1 "
-        "(15 or more per 100 words). It is topic vocabulary: it moves with the subject of "
-        "the assignment.",
+        "How many words out of every 100 come from a fixed list of Christian theology words, "
+        "such as grace or gospel. It follows the topic: a paper about God reads higher. The "
+        "count stops at 15.",
         "extractor score (theology words per word ÷ 0.15, capped at 1)",
     ),
     "perplexity_proxy": (
-        "How rare the words are, scored against a bundled list of the 200 most common "
-        "English words: each listed word scores its rarity in that list (−log₂ of its "
-        "share, about 2.3 for “the” up to 10.5), every word not on the list scores 15, and "
-        "the value is the average. So it rises mainly with the share of words outside "
-        "those 200; it is not a language-model perplexity.",
-        "bits per word",
+        "The share of words that are not among the 3,000 or so most used words in English. "
+        "Higher means more unusual words. Names and numbers are left out.",
+        "share of words",
     ),
     "article_omission_rate": (
-        "Of the singular nouns that could take an article (a, an, the), the share used "
-        "with no article or other determiner (this, my, some, a number …), from the spaCy "
-        "parse. Plural nouns, names, mass and abstract nouns (water, justice), nouns "
-        "modifying another noun and fixed phrases (at night, in fact) are left out, since "
-        "they are correct without one. 0 when fewer than 10 such nouns.",
-        None,
+        "Out of the singular nouns, how many plainly need a, an or the and do not have it, as "
+        "in “I went to store”. It misses many, so 0 does not prove that none are missing. Not "
+        "measured under 10 singular nouns.",
+        "share of singular nouns",
     ),
     "semantic_field_concentration": (
         "How often the same main nouns come back: the chance that two noun uses picked at "
@@ -544,11 +537,9 @@ _MEASURED_V3: dict[str, tuple[str, str | None]] = {
         None,
     ),
     "structural_centrist_penalty": (
-        "Share of sentences that signal an argument step: each sentence is tagged as a "
-        "question, a contrast (but, however …), a conclusion (therefore, as a result …), "
-        "evidence (for example, a quotation, a scripture reference …) or a claim (I think, "
-        "should, must …) by its cue words, and this is the share with any of these. 0.5 "
-        "(nothing to measure) under 10 sentences.",
+        "How many sentences openly show a step in the argument, such as but, therefore, for "
+        "example, I think or a question. Higher means more of them. Not measured under 10 "
+        "sentences.",
         None,
     ),
     "pronoun_ambiguity_rate": (
@@ -622,26 +613,20 @@ _MEASURED_V3: dict[str, tuple[str, str | None]] = {
         "share of linking words",
     ),
     "subordination_ratio": (
-        "Subordinate clauses per 100 words: parts of a sentence that hang on another "
-        "part, such as because she left, that he thought, or the dog that barked, found "
-        "from the grammar of each sentence. Counted per 100 words, so long sentences alone "
-        "do not raise it.",
+        "How many smaller clauses, such as “because she left” or “that he thought”, appear in "
+        "every 100 words. Higher means more of them. Long sentences alone do not raise it.",
         "per 100 words",
     ),
     "vocabulary_introduction_rate": (
-        "How early new words appear: the paper is cut into pieces of 250 words, and in each "
-        "piece Original notes, at every tenth of the way, the share of that piece's "
-        "different words already used; this is the average over the tenths and the pieces "
-        "(higher means more new words arrive early). Pieces keep long and short papers "
-        "comparable. 0.5 for a paper of 100 words or fewer.",
+        "In any 250 words in a row, how soon the writer has used most of their different words. "
+        "Higher means the new words come early and are then reused. Not measured for 100 words "
+        "or fewer.",
         None,
     ),
     "repetition_gap_entropy": (
-        "How unevenly repeated words are spaced: in each piece of 250 words, the distances "
-        "between repeats of the same content word (four letters or more), and how much "
-        "those distances vary (standard deviation over average). Averaged over the pieces. "
-        "Higher means repeats come in bunches. Not measured when no piece has five words "
-        "used more than once.",
+        "When the writer repeats a key word, whether the repeats come close together (higher) "
+        "or are spread evenly (lower). Read on every 250 words in a row, so long and short "
+        "papers can be compared.",
         None,
     ),
     "sentence_length_variance": (
@@ -658,26 +643,25 @@ _MEASURED_V3: dict[str, tuple[str, str | None]] = {
         None,
     ),
     "metric_flatness_score": (
-        "Not compared under this measurement: this rough count of how alike the paragraphs "
-        "sound did not agree with a separate count of the same thing.",
+        "Not compared under this measurement: how much the rhythm changes from one paragraph to "
+        "the next is mostly chance in a paper of ordinary length, so it says little about the "
+        "writer.",
         None,
     ),
     "chiasmus_rate": (
-        "Not compared under this measurement: this count of mirrored sentences (ask what you "
-        "can do, do what you ask) also marked ordinary pairs of sentences and missed real "
-        "mirrored ones.",
+        "Not compared under this measurement: turning two words around, as in “eat to live, not "
+        "live to eat”, is so rare that almost every paper has none.",
         None,
     ),
     "citation_density_cv": (
-        "Not compared under this measurement: most papers have too few citations to show "
-        "whether they come in bunches, and citations that give only a page number are missed.",
+        "Not compared under this measurement: most papers have so few citations that whether "
+        "they come in bunches is mostly chance.",
         None,
     ),
     "paraphrase_density": (
-        "Sentences that credit a source without quoting it (Calvin argues that grace "
-        "is free), per 100 words. A quotation of one or two words is allowed. "
-        "Not measured in a paper with no citations.",
-        "per 100 words",
+        "Of the sentences that credit a source, the share that do not quote it. Quoting one or "
+        "two words is allowed. Not measured under 3 such sentences.",
+        "share of sentences that credit a source",
     ),
     "polysyndeton_ratio": (
         "Of the lists of three or more that either repeat “and” or “or” (cats and dogs and "
@@ -686,9 +670,8 @@ _MEASURED_V3: dict[str, tuple[str, str | None]] = {
         None,
     ),
     "burstiness": (
-        "How uneven sentence lengths are: the standard deviation of words per sentence "
-        "divided by the average, so long sentences alone do not raise it. Higher means "
-        "more spread between short and long sentences.",
+        "How much sentence lengths vary: 0 when every sentence is the same length, higher when "
+        "short and long ones are mixed. Not measured under 5 sentences.",
         "standard deviation ÷ mean",
     ),
     # owner decision 2026-12-10
@@ -702,16 +685,103 @@ _MEASURED_V3: dict[str, tuple[str, str | None]] = {
         None,
     ),
     "list_marker_preference": (
-        "Not compared under this measurement: most papers have too few lists to show a "
-        "habit, and some bullet styles are missed.",
+        "Not compared under this measurement: the assignment decides whether a paper has a "
+        "list, so most papers have too few to show a habit.",
         None,
     ),
+    # 2026-12-24: the counters were repaired against the approved definitions.
+    "thematic_progression_score": (
+        "How often a sentence starts from what the sentence before it ended with, as in “We "
+        "bought a dog. The dog ran off.” Higher means more often. Not measured under 5 pairs of "
+        "sentences.",
+        "share of sentence pairs",
+    ),
+    "cohesion_device_ratio": (
+        "How many words point back to, link to or repeat something said just before, such as "
+        "it, this, however or a key word used again. Higher means more of them.",
+        "share of words",
+    ),
+    "conclusion_strategy_score": (
+        "How many of three things the ending does: uses a stock phrase for summing up, says "
+        "what follows, or asks a question. 0, 1/3, 2/3 or 1.",
+        None,
+    ),
+    "transition_predictability": (
+        "How many of a paragraph’s key words come back in the next paragraph. Higher means more "
+        "of them come back. Not measured with one paragraph.",
+        None,
+    ),
+    "arc_resolution_score": (
+        "Whether the last quarter of the paper has shorter sentences than the rest. Higher "
+        "means shorter at the end. Not measured under 12 sentences.",
+        None,
+    ),
+    "stress_entropy_unigram": (
+        "How evenly the writing mixes strong and weak beats (syllables). Higher means closer to "
+        "half and half. The beats come from a pronouncing dictionary.",
+        None,
+    ),
+    "stress_entropy_bigram": (
+        "How varied the steps from one beat (syllable) to the next are: weak to strong, strong "
+        "to weak, or two alike. Higher means more varied. The beats come from a pronouncing "
+        "dictionary.",
+        None,
+    ),
+    "vowel_sonority_ratio": (
+        "How many of the vowel sounds are long ones, as in see, day and home. Higher means more "
+        "long vowels.",
+        "share of vowel sounds",
+    ),
+    "breath_group_regularity": (
+        "How even the stretches of words between pauses are. A pause is a full stop, comma, "
+        "bracket or other mark. Higher means the stretches are more alike in length.",
+        None,
+    ),
+    "signal_verb_entropy": (
+        "How varied the verbs are that bring in sources, such as argues, notes and shows: in "
+        "any five of them, how many are different. Higher means more variety. Not measured "
+        "under 5 such verbs.",
+        None,
+    ),
+    "signal_verb_assertiveness": (
+        "Whether citing verbs present a source’s claim as a fact (shows), as its view (argues) "
+        "or as a guess (suggests). Higher means closer to fact. Not measured under 5 such "
+        "verbs.",
+        None,
+    ),
+    "source_loyalty_index": (
+        "How likely two of the paper’s citations are to be to the same source. Higher means the "
+        "paper keeps going back to a few sources. Not measured under 3 citations.",
+        "share of pairs of citations",
+    ),
+    "block_quote_rate": (
+        "Words in quotations set apart from the text, in every 1,000 words. The citation after "
+        "the quotation is not counted.",
+        "words per 1,000 words",
+    ),
+    "citation_position_pref": (
+        "How often the source is named in the sentence itself (“Smith says that ...”) and not "
+        "only in a bracket or a note. Higher means named more often. Not measured under 3 "
+        "citations.",
+        "share of citations",
+    ),
 }
+#: Renamed habits (words in ``explainer.FEATURE_DESCRIPTIONS_V3``) that are true
+#: shares under FEATURE_SET=3, so the pages can show them as a percent.
+_SHARE_UNIT_V3: dict[str, str] = {
+    "clausulae_consistency": "share of sentences",
+    "catastrophe_index": "share of paragraphs",
+    "filler_hedge_cluster_rate": "share of sentences with a softening word",
+    "clausula_shape_preference": "share of the last four syllables",
+    "citation_style_consistency": "share of citations",
+    "ibid_usage_rate": "share of notes",
+}
+
 _COMPARISON_TEXT_V3: dict[str, str] = {
     "argument_sequence_likelihood": (
         "How alike this paper's mix of argument steps (question, contrast, conclusion, "
-        "evidence, claim, none) is to the past papers' mix: 1 minus the Jensen-Shannon "
-        "divergence of the two sets of shares. The order of the steps is not measured."
+        "evidence, claim, none) is to the past papers' mix. Higher means more alike. The "
+        "order of the steps is not measured."
     ),
 }
 
@@ -729,8 +799,16 @@ def feature_info() -> dict[str, dict[str, str | None]]:
 def _feature_info(v3: bool) -> dict[str, dict[str, str | None]]:
     measured = {**_MEASURED, **_MEASURED_V3} if v3 else _MEASURED
     comparison = {**_COMPARISON_TEXT, **_COMPARISON_TEXT_V3} if v3 else _COMPARISON_TEXT
+    words = {}
+    if v3:
+        # The words of the renamed habits live with their names; here too, so no
+        # reader of this table is told what today's counter counts.
+        from .explainer import FEATURE_DESCRIPTIONS_V3 as words
     out: dict[str, dict[str, str | None]] = {}
     for code, (description, unit) in measured.items():
+        description = words.get(code, description)
+        if v3:
+            unit = _SHARE_UNIT_V3.get(code, unit)
         kind = "off" if v3 and code in SET_ASIDE_V3 else "measured"
         out[code] = {"description": description, "unit": unit, "kind": kind}
     for code in TIER17_CODES:
@@ -935,16 +1013,31 @@ _PERCENT_V3: dict[str, str] = {
     "pronoun_ambiguity_rate": "of he, she, it and they pronouns",
     "source_integration_style": "of sentences",
     "list_marker_preference": "of list items written inside sentences",
+    "perplexity_proxy": "of words",
+    "filler_hedge_cluster_rate": "of sentences with a softening word",
+    "clausulae_consistency": "of sentences",
+    "catastrophe_index": "of paragraphs",
+    "clausula_shape_preference": "of the last four syllables",
+    "citation_style_consistency": "of citations",
+    "citation_position_pref": "of citations",
+    "paraphrase_density": "of sentences that credit a source",
+    "source_loyalty_index": "of pairs of citations",
+    "ibid_usage_rate": "of notes",
 }
 _UNIT_V3: dict[str, tuple[str, float | None, float | None]] = {
     "theological_register_score": ("theology words per 100 words", 15.0, 1.0),
     "discourse_marker_density": ("linking words per 100 words", None, None),
     "subordination_ratio": ("subordinate clauses per 100 words", None, None),
-    "paraphrase_density": ("sentences crediting a source per 100 words", None, None),
+    "block_quote_rate": ("words in set-off quotations per 1,000 words", None, None),
 }
 _WHOLE_PAPER_V3: dict[str, str | None] = {
     "semantic_field_concentration": _VARIETY,
-    "structural_centrist_penalty": None,  # a share of sentences, not a whole-paper pattern
+    # A share of sentences, words or paragraphs, not a whole-paper pattern.
+    "structural_centrist_penalty": None,
+    "perplexity_proxy": None,
+    "filler_hedge_cluster_rate": None,
+    "clausulae_consistency": None,
+    "catastrophe_index": None,
 }
 #: A share shown as a percent that returns 0.5 when there is nothing to count
 #: under FEATURE_SET=3 (the noun habit's 0.5 is never shown as a percent).
