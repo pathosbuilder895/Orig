@@ -211,6 +211,12 @@ ABBREVIATIONS = (
     "Nov",
     "Dec",
 )
+#: Letters for a character class in the FEATURE_SET=3 name rules, accented
+#: Latin ones and combining accents included: "García", "Åberg".
+UPPER = "A-Z" + "".join(
+    chr(c) for c in (*range(0xC0, 0x250), *range(0x1E00, 0x1F00)) if chr(c).isupper()
+)
+LETTER = "A-Za-z\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u024f\u1e00-\u1eff\u0300-\u036f"
 _ABBREV = re.compile(r"\b(" + "|".join(ABBREVIATIONS) + r")\.", re.IGNORECASE)
 #: Dotted short forms: e.g., i.e., a.m., p.m., U.S., N.T.
 _DOTTED = re.compile(r"\b(?:[A-Za-z]\.){2,}")

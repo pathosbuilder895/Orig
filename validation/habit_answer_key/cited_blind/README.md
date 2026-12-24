@@ -94,3 +94,36 @@ the wrong source is one of each).
 
 Right means within 0.011. Block-quotation words were right on all ten papers
 (paper 06 has two blocks, 69 + 64 = 133 words).
+
+## After the repair (2026-12-24)
+
+These papers were used to find the faults, so the figures below say the faults
+are gone, not how the counters do on a new paper. 89 marked, 88 found: 1
+missed, 0 added.
+
+| Habit | Right, of 10 papers | Right where the key has a value |
+|---|---|---|
+| signal_verb_entropy | 6 | 3 of 7 |
+| signal_verb_assertiveness | 6 | 3 of 7 |
+| source_loyalty_index | 10 | 8 of 8 |
+| citation_position_pref | 9 | 7 of 8 |
+| paraphrase_density | 9 | 7 of 8 |
+| citation_style_consistency | 10 | 7 of 7 |
+| ibid_usage_rate | 10 | 2 of 2 |
+| citation_density_cv | 6 | 6 of 10 |
+| list_marker_preference | 10 | 4 of 4 |
+
+What is left is where the key and the definitions, or this key and the older
+one (`../cited`), can both be read two ways. The counter was left alone:
+
+- **Pronouns.** "She argues", "He also found": this key marks the verb, the
+  older one says a pronoun is not a source. The verbs are not counted, so 02
+  and 09 read a little off and 04 and 06 stay under five verbs. This is the
+  largest open question for the two verb habits.
+- **"Keane calls this ..."** and **"notes"**: "call" is a reporting verb here
+  and not in the older key; "note" is 1 here and 0.5 there (09).
+- **05, first sentence**: an author and title with no verb and no page is a
+  citation here and a mention in the older key.
+- **citation_density_cv**: 07 and 10 have fewer than the three citations the
+  approved definition asks for. 08 was pasted without blank lines, so it is one
+  paragraph unless `PARAGRAPH_BREAKS_ENABLED` is on.

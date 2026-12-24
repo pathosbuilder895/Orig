@@ -952,6 +952,11 @@ _NOTE_ITEM = re.compile(
     r"(?:[-\u2013]\d{1,4})?\.?[ \t]*$",
     re.IGNORECASE,
 )
+#: One comma before the closing number, "The Pool, 12": a short note only in a
+#: paper whose other notes are full ones; else a list of things with a number.
+_ONE_COMMA_ITEM = re.compile(
+    r"^(?!\s*(?i:ibid|idem))[^,\n]*,\s*\d{1,4}(?:[-\u2013]\d{1,4})?\.?[ \t]*$"
+)
 
 
 def _in_sequence(style: str, found: list[re.Match]) -> list[re.Match]:
@@ -981,7 +986,29 @@ _ORDINALS = (
 _ORDINAL_RE = re.compile(
     "(?:^|(?<=[.!?;:])[\"'\u201d\u2019)]?\\s+)[\"'\u201c\u2018(]?("
     + "|".join(o.replace(" ", r"\s+") for o in sorted(_ORDINALS, key=len, reverse=True))
-    + ")\\s*(?:,|\u2014|--|\u2013)",
+    + ")\\s*(?:,|\u2014|--|\u2013)"
+    # "Secondly phones make us lonelier": the -ly form needs no comma.
+    "|(?:^|(?<=[.!?;:])[\"'\u201d\u2019)]?\\s+)(firstly|secondly|thirdly|fourthly|fifthly|lastly)\\b",
+    re.IGNORECASE,
+)
+#: "first, it is cheap, second, it is close, and third, it is fun": inside a
+#: sentence the later ordinals follow a comma.
+_LATER_ORDINAL_RE = re.compile(
+    r"(?<=[,;])\s+(?:and\s+)?((?:second|third|fourth|fifth|final|last)(?:ly)?)\s*,", re.IGNORECASE
+)
+#: "One, don't build in a hurry. Two, listen.": numbers that open sentences,
+#: a list when they run one, two, ...
+_CARDINALS = ("one", "two", "three", "four", "five", "six", "seven")
+_CARDINAL_RE = re.compile(
+    "(?:^|(?<=[.!?;:])[\"'\u201d\u2019)]?\\s+)(" + "|".join(_CARDINALS) + r")\s*[,:]", re.IGNORECASE
+)
+#: "The first problem is space. ... The second problem is that ...": two or more
+#: points of one kind, numbered. (Not "the first time", "the second Monday".)
+_NUMBERED_POINT_RE = re.compile(
+    "(?:^|(?<=[.!?;:])[\"'\u201d\u2019)]?\\s+)((?:the|my|our)\\s+(first|second|third|fourth|fifth|"
+    "final|last)\\s+(?:[a-z]+\\s+)?(reason|problem|point|step|way|cause|benefit|advantage|"
+    "disadvantage|argument|example|effect|difference|similarity|solution|rule|thing|issue|factor|"
+    "lesson|change))\\s+(?:is|was|are|were|that|why|to|for|of|people|we|i|you)\\b",
     re.IGNORECASE,
 )
 _ORDINAL_RANK = {
@@ -996,15 +1023,37 @@ _ORDINAL_RANK = {
 
 def inline_list_spans(doc: TextDoc) -> list[tuple[int, int]]:
     """Running-text enumerators in ``doc.clean`` (see the note above): the
-    ordinal word or phrase, when the paper uses two different ranks."""
-    found = [
-        (m.span(1), _ORDINAL_RANK[" ".join(m.group(1).lower().split())])
-        for m in _ORDINAL_RE.finditer(doc.clean)
-    ]
+    ordinal word or phrase, when the paper uses two different ranks, and the
+    points numbered "One, ... Two, ..." or "The first reason ... The second
+    reason"."""
+    text = doc.clean
+    found = []
+    for m in _ORDINAL_RE.finditer(text):
+        k = 1 if m.group(1) else 2
+        found.append((m.span(k), _ORDINAL_RANK[" ".join(m.group(k).lower().split())]))
+    if found:
+        opened = min(a for (a, _), _ in found)
+        found += [
+            (m.span(1), _ORDINAL_RANK.get(m.group(1).lower(), 9))
+            for m in _LATER_ORDINAL_RE.finditer(text, opened)
+            if len(re.findall(r"\w+", text[opened : m.start()])) > 3
+        ]
     ranks = {rank for _, rank in found}
-    if len(ranks) < 2 or min(ranks) > 5:
-        return []
-    return [span for span, _ in found]
+    spans = [span for span, _ in found] if len(ranks) > 1 and min(ranks) <= 5 else []
+    # The other two ways to number points in running text.
+    cardinals = [
+        (m.span(1), _CARDINALS.index(m.group(1).lower())) for m in _CARDINAL_RE.finditer(text)
+    ]
+    if [n for _, n in cardinals] == list(range(len(cardinals))) and len(cardinals) > 1:
+        spans += [span for span, _ in cardinals]
+    points: dict[str, list] = {}
+    for m in _NUMBERED_POINT_RE.finditer(text):
+        points.setdefault(m.group(3).lower(), []).append((m.span(1), m.group(2).lower()))
+    for same in points.values():
+        ranks = {rank for _, rank in same}
+        if len(ranks) > 1 and ranks & {"first", "second"}:
+            spans += [span for span, _ in same]
+    return sorted(spans)
 
 
 #: Where a formatted item's first sentence ends inside its line: a full stop,
@@ -1038,7 +1087,12 @@ def formatted_item_spans(doc: TextDoc) -> list[tuple[int, int]]:
                 doc.raw[m.end() - 1 : e if e != -1 else None]
                 for m, e in zip(found, ends, strict=True)
             ]
-            found = [m for m, ln in zip(found, lines, strict=True) if not _NOTE_ITEM.search(ln)]
+            notes = [bool(_NOTE_ITEM.search(ln)) for ln in lines]
+            weak = [bool(_ONE_COMMA_ITEM.match(ln)) for ln in lines]
+            full = any(n and not w for n, w in zip(notes, weak, strict=True))
+            found = [
+                m for m, n, w in zip(found, notes, weak, strict=True) if not n or (w and not full)
+            ]
         found = _in_sequence(style, found)
         if len(found) < 2:
             continue

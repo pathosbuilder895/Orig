@@ -57,7 +57,8 @@ def differences(name: str) -> dict:
             (
                 c
                 for c in left
-                if (one_block or c.paragraph == paragraph) and (c.author or "").lower() in names
+                if (one_block or c.paragraph == paragraph)
+                and (c.author or "?").split()[-1] in names
             ),
             None,
         )
