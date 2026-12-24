@@ -248,13 +248,15 @@ _LETTER_LABEL = re.compile(
 _DOT = "\x00"
 
 #: A sentence ends at . ! or ?, optionally followed by closing quotes or
-#: brackets, then space, then something that can start a sentence.
+#: brackets, then space, then something that can start a sentence. The marks of
+#: plain-text italics and bold ("_Above all things._ And John") can stand on
+#: either side of the gap.
 _SPLIT = re.compile(
-    r"(?<=[.!?])\s+(?=[A-Z0-9\"'(\[“‘])"
+    r"(?<=[.!?])\s+(?=[_*]{0,2}[A-Z0-9\"'(\[“‘])"
     # A removed quotation opened the next sentence (GAP): '... "Go," said Mom.'
     r"|(?<=[.!?])\s+(?=\ufffc)"
-    r"|(?<=[.!?][\"'”’)\]])\s+(?=[A-Z0-9\"'(\[“‘])"
-    r"|(?<=[.!?][\"'”’)\]][\"'”’)\]])\s+(?=[A-Z0-9\"'(\[“‘])"
+    r"|(?<=[.!?][\"'”’)\]_*])\s+(?=[_*]{0,2}[A-Z0-9\"'(\[“‘])"
+    r"|(?<=[.!?][\"'”’)\]_*][\"'”’)\]_*])\s+(?=[_*]{0,2}[A-Z0-9\"'(\[“‘])"
 )
 
 

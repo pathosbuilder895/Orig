@@ -506,10 +506,13 @@ _NAME_THEN_YEAR = re.compile(
     r"\b([A-Z][\w'\u2019-]+)(?:\s+et\s+al\.?|\s+(?:and|&)\s+([A-Z][\w'\u2019-]+))?"
     r"\s*\((?:1[5-9]|20)\d\d[a-z]?(?:,[^()\n]*)?\)"
 )
+# Read under FEATURE_SET=3 only (here and in tier16). The marks around the heading
+# stay on its line: \W would run over line ends, read a long run of blank lines
+# again from each of them, and take the "[" of a "[1] Smith" below the heading.
 _LIST_OF_SOURCES = re.compile(
-    r"^\W*(?:works?\s+(?:cited|referenced|consulted)|references?(?:\s+list)?|"
+    r"^[^\w\n]*(?:works?\s+(?:cited|referenced|consulted)|references?(?:\s+list)?|"
     r"(?:selected\s+|annotated\s+)?bibliography|literature\s+cited|"
-    r"sources?(?:\s+(?:cited|consulted|used))?)\W*$",
+    r"sources?(?:\s+(?:cited|consulted|used))?)[^\w\n]*$",
     re.IGNORECASE | re.MULTILINE,
 )
 # An entry opens with the surname: "Smith, John." or "Smith, J., & Jones, K."

@@ -844,13 +844,28 @@ def _common_noun_elsewhere(tok) -> str | None:
         singular.add(low[:-2])
     if low.endswith("ies"):
         singular.add(low[:-3] + "y")
-    for t in tok.doc:
-        if t.text == t.lower_ and (
-            (t.lower_ == low and t.tag_ in {"NN", "NNS"})
-            or (t.lower_ in singular and t.tag_ == "NN")
-        ):
-            return _lemma(t)
-    return None
+    same_form, in_singular = _common_nouns(tok.doc)
+    places = [in_singular[s] for s in singular if s in in_singular]
+    if low in same_form:
+        places.append(same_form[low])
+    return _lemma(tok.doc[min(places)]) if places else None
+
+
+def _common_nouns(parsed) -> tuple[dict[str, int], dict[str, int]]:
+    """Where each small-letter common noun of the paper is first used: any form
+    (NN or NNS), and the singular (NN). Made once for each parse and kept with
+    it: a paper whose every sentence opens with a name asks this every time."""
+    key = "original_common_nouns"
+    if key not in parsed.user_data:
+        same_form: dict[str, int] = {}
+        in_singular: dict[str, int] = {}
+        for t in parsed:
+            if t.tag_ in {"NN", "NNS"} and t.text == t.lower_:
+                same_form.setdefault(t.text, t.i)
+                if t.tag_ == "NN":
+                    in_singular.setdefault(t.text, t.i)
+        parsed.user_data[key] = (same_form, in_singular)
+    return parsed.user_data[key]
 
 
 def _content_lemmas(span) -> set[str]:

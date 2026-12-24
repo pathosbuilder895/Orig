@@ -42,6 +42,7 @@ import logging
 import math
 import re
 import unicodedata
+import zlib
 from collections import Counter
 from functools import lru_cache
 from pathlib import Path
@@ -4231,12 +4232,35 @@ _FIRST_STRESSED_ADJECTIVES = frozenset({"abstract", "perfect", "present"})
 _BY_CLASS = {("live", "VERB"): 1, ("lives", "NOUN"): 1}
 
 
+_DICTIONARY_LINES = re.compile(rb"(?:[a-z'._-]+ [0-3]+(?:,[0-3]+)*\n)+")
+
+
 @lru_cache(maxsize=1)
 def _pronunciation_lines() -> bytes:
     """The dictionary, kept as one sorted block of bytes (about 2 MB) and
-    searched in place: as a dict it would take ten times that."""
-    raw = gzip.decompress(_PRONUNCIATIONS.read_bytes())
-    return raw[raw.rindex(b"\n;;;") + 1 :].split(b"\n", 1)[1]
+    searched in place: as a dict it would take ten times that. Empty, with one
+    warning in the log, when the file is missing or damaged."""
+    try:
+        raw = gzip.decompress(_PRONUNCIATIONS.read_bytes())
+        lines = raw[raw.rindex(b"\n;;;") + 1 :].split(b"\n", 1)[1]
+        if not _DICTIONARY_LINES.fullmatch(lines):
+            raise ValueError("not a list of words and their sounds")
+        return lines
+    except (OSError, EOFError, ValueError, IndexError, zlib.error) as exc:
+        log.warning(
+            "The pronunciation file %s could not be read (%s): the habits of sound "
+            "and rhythm count as not measured.",
+            _PRONUNCIATIONS.name,
+            exc,
+        )
+        return b""
+
+
+def sounds_available() -> bool:
+    """Can the sound of words be looked up? When not, ``rhythm_sentences`` hands
+    on no words, so every habit of sound has nothing to measure: reading a whole
+    paper by the spelling rules would be a different measurement."""
+    return bool(_pronunciation_lines())
 
 
 @lru_cache(maxsize=4096)
@@ -4257,10 +4281,16 @@ def _listed(word: str) -> tuple[str, ...]:
     return ()
 
 
+#: Longer runs of letters are no word anyone says (a key held down, a pasted
+#: code); the rules below take endings off one at a time and need an end.
+_LONGEST_WORD = 60
+
+
 def _letters(word: str) -> str:
-    """Lower case, accents dropped, straight apostrophes, letters only."""
+    """Lower case, accents dropped, straight apostrophes, letters only, and no
+    more than ``_LONGEST_WORD`` of them."""
     w = unicodedata.normalize("NFKD", _text_rules.straight(word).lower())
-    return re.sub(r"[^a-z']", "", w).strip("'")
+    return re.sub(r"[^a-z']", "", w).strip("'")[:_LONGEST_WORD]
 
 
 @lru_cache(maxsize=8192)
@@ -4581,7 +4611,9 @@ def rhythm_sentences(doc: TextDoc) -> list[list[tuple[str, str | None]]]:
     with the first part's class, or "n't" and "'s" would each add a syllable.
     The "up" of "gave up" is an adverb particle, which is stressed where the
     preposition is not (Quirk et al. 1985, 16.2 to 16.6), so it is handed on as
-    an adverb."""
+    an adverb. No words at all without the dictionary (``sounds_available``)."""
+    if not sounds_available():
+        return [[] for _ in doc.sentences]
     parsed = _parsed_sentences(doc)
     if parsed is not None and len(parsed) == len(doc.sentences):
         out = []

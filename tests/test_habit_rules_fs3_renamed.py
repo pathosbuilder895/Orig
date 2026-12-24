@@ -247,7 +247,9 @@ def test_uncommon_words_are_a_share_and_v1_keeps_its_table():
     with ff.measuring("fs3"):
         doc = TextDoc("The the zygote.")
         assert doc.lower_words == ["the", "the", "zygote"]
-        assert tier7.perplexity_proxy(doc) == pytest.approx(1 / 3)
+        # read from 100 words up (2026-12-24): one word in three of 120
+        long = TextDoc("The the zygote. " * 40)
+        assert tier7.perplexity_proxy(long) == pytest.approx(1 / 3)
     with ff.measuring("v1"):
         expected = (-2 * tier7._WORD_FREQS["the"] + 15.0) / 3
         assert tier7.perplexity_proxy(TextDoc("The the zygote.")) == pytest.approx(expected)

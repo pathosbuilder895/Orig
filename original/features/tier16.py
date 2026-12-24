@@ -448,7 +448,9 @@ class _Sources:
 _ENTRY_NUMBER = re.compile(r"^\W*?(?:\[(\d{1,3})\]|(\d{1,3})[.)])\s+")
 _ENTRY_DATE = re.compile(r"^\W*(?:\(?(?:" + _YEAR + r"|n\.\s?d\.)[^)\n]{0,30}\)\W*)?")
 _TITLE_END = re.compile(r"[.?!,]?[\"\u201d]|[.?!](?=\s|$)|,\s|\s\(")
-_NOTES_HEADING = re.compile(r"^\W*(?:end|foot)?notes?\W*$", re.IGNORECASE | re.MULTILINE)
+# Marks around the word on its own line only: \W would run over line ends and
+# read a long run of blank lines again from each of them.
+_NOTES_HEADING = re.compile(r"^[^\w\n]*(?:end|foot)?notes?[^\w\n]*$", re.IGNORECASE | re.MULTILINE)
 
 
 def _list_span(text: str) -> tuple[int, int] | None:

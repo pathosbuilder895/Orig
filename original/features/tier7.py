@@ -168,6 +168,9 @@ V3_WINDOW_WORDS = 250
 #: With no full stretch, a paper of more than this many words is read whole;
 #: a shorter one is not read at all.
 V3_MIN_WHOLE_WORDS = 100
+#: Fewest words ``perplexity_proxy`` is read from: in a shorter paper one
+#: uncommon word more or less moves the share by over a point.
+V3_MIN_WORD_CHOICES = 100
 
 
 def _v3_stretches(n: int) -> tuple[int, int]:
@@ -234,8 +237,31 @@ def burstiness(doc: TextDoc) -> float:
     return variance / mean
 
 
-#: What may stand before a capital that only opens a sentence or a quotation.
-_V3_OPENING = re.compile("(?:^|:\\s|[\"\u201c\u2018(\\[]|\\s')[\"'\u201c\u2018(\\[]*$")
+_V3_OPENING_MARKS = "\"'\u201c\u2018(["
+
+
+def _v3_opens(sent: str, at: int) -> bool:
+    """Does the capital at ``sent[at]`` only open the sentence or a quotation?
+    It does at the start, after a colon, and after an opening mark (a straight
+    ' only when a space stands before it: the one in "it's" opens nothing)."""
+    i = at
+    while i and sent[i - 1] in _V3_OPENING_MARKS:
+        i -= 1
+    if not i:
+        return True
+    marks = sent[i:at]
+    space = sent[i - 1].isspace()
+    return (space and (marks[:1] == "'" or sent[i - 2 : i - 1] == ":")) or any(
+        c != "'" for c in marks
+    )
+
+
+def _v3_all_capitals(found: list[tuple[str, bool, int]]) -> bool:
+    """Is this paper typed in capitals, or In Title Case Throughout? More than
+    half of the words inside its sentences are capitalised, small grammar words
+    left out (title case leaves those small)."""
+    inner = [w for w, opens, _ in found if not opens and w.lower() not in STOP_WORDS_V3]
+    return 2 * sum(1 for w in inner if w[0].isupper()) > len(inner)
 
 
 def _v3_word_choices(doc: TextDoc) -> list[str]:
@@ -244,7 +270,8 @@ def _v3_word_choices(doc: TextDoc) -> list[str]:
     name ("I" is not). A capital that opens a sentence or a quotation is a
     name only when the parse says so or the paper writes that word with a
     capital inside a sentence too, and never when the paper also writes it
-    small."""
+    small. In a paper typed all in capitals or in title case a capital says
+    nothing, so every word is read, names too."""
     parsed = doc.spacy_doc
     tagged = {t.idx for t in parsed if t.pos_ == "PROPN"} if parsed is not None else set()
     small = {w for w in doc.words if w[0].islower()}
@@ -258,7 +285,10 @@ def _v3_word_choices(doc: TextDoc) -> list[str]:
         for m in _text_rules._TOKEN.finditer(sent):
             if _text_rules.is_word(m.group(0)):
                 word = _text_rules.straight(m.group(0))
-                found.append((word, bool(_V3_OPENING.search(sent[: m.start()])), start + m.start()))
+                opens = word[0].isupper() and _v3_opens(sent, m.start())
+                found.append((word, opens, start + m.start()))
+    if _v3_all_capitals(found):
+        return [w.lower() for w, _, _ in found]
     inner = {w for w, opens, _ in found if not opens and w[0].isupper() and not _V3_I.fullmatch(w)}
     out = []
     for word, opens, at in found:
@@ -309,7 +339,7 @@ def perplexity_proxy(doc: TextDoc) -> float:
     """
     if _ff.text_v3():
         words = _v3_word_choices(doc)
-        if not words or not _common_words():
+        if len(words) < V3_MIN_WORD_CHOICES or not _common_words():
             return 0.0  # masked by frequency_exposure
         return sum(1 for w in words if not _v3_common(w)) / len(words)
     _load_word_freqs()
@@ -591,11 +621,18 @@ def vocabulary_introduction_rate(doc: TextDoc) -> float:
 
 
 def _introduction_v3(words: list[str]) -> float:
-    """Mean over the stretches of the average, at every tenth of the stretch,
-    of the share of its different words already used."""
+    """The average of ``introduction_tenths_v3`` (0.5 when there is none)."""
+    tenths = introduction_tenths_v3(words)
+    return 0.5 if tenths is None else sum(tenths) / 10
+
+
+def introduction_tenths_v3(words: list[str]) -> list[float] | None:
+    """At the end of each tenth of a stretch, the share of the stretch's
+    different words already used, averaged over the stretches; None when the
+    paper is too short for one. The evidence page shows these ten numbers."""
     count, size = _v3_stretches(len(words))
     if not count:
-        return 0.5
+        return None
     # Where each word was last used before (-1: never). A word is new in the
     # stretch that starts at s when that place is before s.
     seen: dict[str, int] = {}
@@ -603,13 +640,12 @@ def _introduction_v3(words: list[str]) -> float:
     for i, w in enumerate(words):
         before[i] = seen.get(w, -1)
         seen[w] = i
-    # A word new at place p is in for every tenth ending after p.
-    share = (10 - np.arange(size) * 10 // size) / 10.0
-    total = 0.0
+    tenth = np.arange(size) * 10 // size
+    total = np.zeros(10)
     for s in range(count):
         new = before[s : s + size] < s
-        total += float(share[new].sum()) / int(new.sum())
-    return total / count
+        total += np.bincount(tenth[new], minlength=10).cumsum() / int(new.sum())
+    return (total / count).tolist()
 
 
 def _introduction_auc(words: list[str]) -> float:
