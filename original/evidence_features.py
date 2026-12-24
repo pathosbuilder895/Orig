@@ -15,7 +15,8 @@ means the extractor already returns a 0–1 score, so the raw value and the
 ``kind`` is one of:
 
 * ``"measured"``: computed from the paper's text on every scoring call.
-* ``"off"``: a switched-off group (``DISABLED_FEATURE_GROUPS``). Every paper
+* ``"off"``: a switched-off group (``DISABLED_FEATURE_GROUPS``) or, under
+  FEATURE_SET=3, a habit in ``features.opportunity.SET_ASIDE_V3``. Every paper
   gets the fixed middle value, so it cannot differ.
 * ``"not_compared"``: a comparison measurement
   (``features.baseline_scope.NOT_COMPUTED_FOR_BASELINES``). The paper being
@@ -34,6 +35,7 @@ from typing import Any
 from .constants import TIER17_CODES, TIER18_CODES
 from .features import feature_flags as _ff
 from .features.baseline_scope import NOT_COMPUTED_FOR_BASELINES
+from .features.opportunity import SET_ASIDE_V3
 
 _OFF_KEYSTROKE = (
     "Keystroke measurement from the Bluebook exam app. This group is switched off, so "
@@ -416,8 +418,9 @@ _MEASURED: dict[str, tuple[str, str | None]] = {
         None,
     ),
     "polysyndeton_ratio": (
-        "Lists joined with repeated and/or/but (“X and Y and Z”) as a share of those plus bare "
-        "comma lists (“X, Y, Z”). 0.5 when neither appears.",
+        "Of all the lists found, the share that use and, or or but three times or more (cats "
+        "and dogs and birds and fish). The rest are lists with a comma after every item (cats, "
+        "dogs, birds, or cats, dogs, and birds). 0.5 when neither appears.",
         None,
     ),
     "chiasmus_rate": (
@@ -647,6 +650,41 @@ _MEASURED_V3: dict[str, tuple[str, str | None]] = {
         "“Mix of short and long sentences”, so comparing both would count one habit twice.",
         None,
     ),
+    # 2026-12-23: not compared (``opportunity.SET_ASIDE_V3``), and why.
+    "breath_group_variance": (
+        "Not compared under this measurement: how much the syllables per sentence vary is "
+        "nearly the same thing as “Mix of short and long sentences”, so comparing both would "
+        "count one habit twice.",
+        None,
+    ),
+    "metric_flatness_score": (
+        "Not compared under this measurement: this rough count of how alike the paragraphs "
+        "sound did not agree with a separate count of the same thing.",
+        None,
+    ),
+    "chiasmus_rate": (
+        "Not compared under this measurement: this count of mirrored sentences (ask what you "
+        "can do, do what you ask) also marked ordinary pairs of sentences and missed real "
+        "mirrored ones.",
+        None,
+    ),
+    "citation_density_cv": (
+        "Not compared under this measurement: most papers have too few citations to show "
+        "whether they come in bunches, and citations that give only a page number are missed.",
+        None,
+    ),
+    "paraphrase_density": (
+        "Sentences that credit a source without quoting it (Calvin argues that grace "
+        "is free), per 100 words. A quotation of one or two words is allowed. "
+        "Not measured in a paper with no citations.",
+        "per 100 words",
+    ),
+    "polysyndeton_ratio": (
+        "Of the lists of three or more that either repeat “and” or “or” (cats and dogs and "
+        "birds) or use only commas (cats, dogs, birds), the share that repeat it. An ordinary "
+        "list (cats, dogs, and birds) is not counted. Not measured when there is neither kind.",
+        None,
+    ),
     "burstiness": (
         "How uneven sentence lengths are: the standard deviation of words per sentence "
         "divided by the average, so long sentences alone do not raise it. Higher means "
@@ -664,13 +702,9 @@ _MEASURED_V3: dict[str, tuple[str, str | None]] = {
         None,
     ),
     "list_marker_preference": (
-        "How the writer lists things: of all list items, the share written inside sentences "
-        "(“First, … Second, … Finally, …”) rather than set out on their own lines (1. a) "
-        "or a bullet). Running-text items count only when the paper uses two different "
-        "ones, so “the first time” or “I finally finished” is not a list; set-out items "
-        "count only with two or more of one style. A paper with no list has nothing to "
-        "measure (Biber et al. 1999 on enumerating linking words).",
-        "share of list items",
+        "Not compared under this measurement: most papers have too few lists to show a "
+        "habit, and some bullet styles are missed.",
+        None,
     ),
 }
 _COMPARISON_TEXT_V3: dict[str, str] = {
@@ -697,7 +731,8 @@ def _feature_info(v3: bool) -> dict[str, dict[str, str | None]]:
     comparison = {**_COMPARISON_TEXT, **_COMPARISON_TEXT_V3} if v3 else _COMPARISON_TEXT
     out: dict[str, dict[str, str | None]] = {}
     for code, (description, unit) in measured.items():
-        out[code] = {"description": description, "unit": unit, "kind": "measured"}
+        kind = "off" if v3 and code in SET_ASIDE_V3 else "measured"
+        out[code] = {"description": description, "unit": unit, "kind": kind}
     for code in TIER17_CODES:
         out[code] = {"description": _OFF_KEYSTROKE, "unit": None, "kind": "off"}
     for code in TIER18_CODES:
@@ -905,6 +940,7 @@ _UNIT_V3: dict[str, tuple[str, float | None, float | None]] = {
     "theological_register_score": ("theology words per 100 words", 15.0, 1.0),
     "discourse_marker_density": ("linking words per 100 words", None, None),
     "subordination_ratio": ("subordinate clauses per 100 words", None, None),
+    "paraphrase_density": ("sentences crediting a source per 100 words", None, None),
 }
 _WHOLE_PAPER_V3: dict[str, str | None] = {
     "semantic_field_concentration": _VARIETY,

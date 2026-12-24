@@ -508,3 +508,43 @@ def test_fs3_differs_from_v1_on_the_same_paper():
         raw = extract_raw_features(PAPER)
     changed = [c for c in CODES if raw[c] != pytest.approx(V1_PAPER[c], rel=1e-9, abs=1e-12)]
     assert len(changed) >= 8
+
+
+@pytest.mark.parametrize(
+    "text, found",
+    [
+        # People named Grace or Christian are not doctrine.
+        ("Grace met Faith at school. Grace likes art.", []),
+        ("Hope and Joy came too. Christian ate.", []),
+        ("Grace laughed. Grace sat down. We all thanked Grace.", []),
+        ("Grace Kelly was an actress.", []),
+        ("Christian Smith wrote it.", []),
+        ("Grace said hello. We rest on Grace alone.", ["Grace"]),
+        ("A boy named Christian was late.", []),
+        # One such place settles only itself.
+        ("Aunt Grace sings. God's Grace is free. Grace abounds.", ["God's", "Grace", "Grace"]),
+        ("My friend Christian was late. The Christian faith is old.", ["Christian"]),
+        # Even after two, the plain doctrine use still counts.
+        (
+            "Christian laughed. My friend Christian was late. Christian hope is patient.",
+            ["Christian"],
+        ),
+        # Doctrine words take verbs too, and one believer is not a name.
+        ("Grace teaches us. Grace says: yes, the record matters.", ["Grace", "Grace"]),
+        ("Grace met me on the road.", ["Grace"]),
+        ("Grace joined heaven to earth.", ["Grace", "heaven"]),
+        ("Grace ran to meet the prodigal. Grace smiled on him.", ["Grace", "Grace"]),
+        ("Grace sent Paul to the Gentiles. Grace is free.", ["Grace", "Gentiles", "Grace"]),
+        ("Every Christian ate the bread.", ["Christian"]),
+        ("This is the freedom of Christian thought.", ["Christian"]),
+        ("Those who are named Christian must love.", ["Christian"]),
+        (
+            "Our sister Christian churches differ. Christian unity matters.",
+            ["Christian", "churches", "Christian"],
+        ),
+    ],
+)
+def test_people_named_grace_or_christian_are_not_theology_words(text, found):
+    with ff.measuring("fs3"):
+        doc = TextDoc(text)
+        assert [doc.clean[a:b] for a, b in tier3.theology_spans(doc)] == found

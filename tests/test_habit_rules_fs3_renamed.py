@@ -53,6 +53,9 @@ RENAMED = (
     "source_integration_style",
 )
 
+#: Renamed 2026-12-23: the new name is true of the repaired counter only.
+RENAMED_WITH_FS3_WORDS = ("repetition_gap_entropy", "paraphrase_density")
+
 
 def _fs3(fn, text: str):
     with ff.measuring("fs3"):
@@ -72,7 +75,9 @@ def _flagged(text: str) -> tuple[list[str], int]:
 def test_renamed_set_is_the_eight_and_the_habits_reworded_for_v1():
     # 2026-12-22: 19 live names now say what the v1 counter counts, so each of
     # those habits keeps a name of its own under fs3 as well.
-    assert set(FEATURE_PLAIN_NAMES_V3) == set(RENAMED) | set(REWORDED_HABITS)
+    assert set(FEATURE_PLAIN_NAMES_V3) == (
+        set(RENAMED) | set(RENAMED_WITH_FS3_WORDS) | set(REWORDED_HABITS)
+    )
 
 
 @pytest.mark.parametrize("measurement", ["v1", "fs2"])
@@ -454,18 +459,42 @@ def test_recounted_habits_keep_their_name_and_get_fs3_words(code):
         assert (v1_name, v1_text) == ev._descriptions()[code]
     with ff.measuring("fs3"):
         name, text = ev.describe(code)
-        # Reworded for v1 on 2026-12-22, so its fs3 name is a different one.
-        assert (name == v1_name) is (code not in REWORDED_HABITS)
+        # Reworded for v1 on 2026-12-22, or renamed under fs3 on 2026-12-23,
+        # so its fs3 name is a different one.
+        renamed = REWORDED_HABITS | set(RENAMED_WITH_FS3_WORDS)
+        assert (name == v1_name) is (code not in renamed)
         assert text == feature_info()[code]["description"] != v1_text
+
+
+def test_the_2026_12_23_names_are_true_of_the_counters_that_carry_them():
+    """Each new name against its counter, so an untrue one fails here."""
+    quoted = 'According to Smith, "the rain fell for nine days." We went home after that.'
+    unquoted = "According to Smith the rain fell for nine days. We went home after that."
+    with ff.measuring("fs3"):
+        assert ev.plain_name("paraphrase_density") == "Credited ideas not in quotation marks"
+        assert ev.plain_name("repetition_gap_entropy") == "How bunched-up repeated words are"
+        assert extract_raw_features(unquoted)["paraphrase_density"] > 0
+        assert extract_raw_features(quoted)["paraphrase_density"] == 0
+        assert display_info("paraphrase_density")["unit"].startswith("sentences crediting")
+    with ff.measuring("v1"):
+        # The live counter counts both, so it does not get that name.
+        assert extract_raw_features(quoted)["paraphrase_density"] > 0
+        assert ev.plain_name("paraphrase_density") == "Paraphrases credited to sources"
+        # The live list counter needs three joining words, as its card now says.
+        chain = "We saw cats and dogs and birds{} there."
+        assert extract_raw_features(chain.format(""))["polysyndeton_ratio"] == 0.5
+        assert extract_raw_features(chain.format(" and fish"))["polysyndeton_ratio"] == 1.0
+        assert "three times or more" in ev.describe("polysyndeton_ratio")[1]
+        # A comma list needs a comma after every item to be seen at all.
+        assert extract_raw_features("We had milk, eggs, and tea there.")["polysyndeton_ratio"] == 0
+        assert extract_raw_features("We had milk, eggs and tea there.")["polysyndeton_ratio"] == 0.5
+        assert "a comma after every item" in ev.describe("polysyndeton_ratio")[1]
 
 
 def test_fs3_words_describe_the_audit_rules():
     with ff.measuring("fs3"):
         assert ev.plain_name("source_integration_style") == "Quotes and cites sources"
-        assert (
-            "0 when nothing is quoted or cited"
-            in ev.describe("source_integration_style")[1]
-        )
+        assert "0 when nothing is quoted or cited" in ev.describe("source_integration_style")[1]
         assert "number ranges" in ev.describe("dash_rate")[1]
         assert "no subject" in ev.describe("imperative_density")[1]
         assert "every use counted" in ev.describe("causal_ratio")[1]

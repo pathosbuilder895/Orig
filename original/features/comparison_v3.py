@@ -52,7 +52,7 @@ error_kl_divergence ("mix of mistake types")
     three mistake types below in this paper and in the past papers: 1 = the
     same mix. No reading (0.5) unless each side has ``MIN_MISTAKES_FOR_MIX``.
 
-stumble_rate_consistency ("overall mistake rate")
+stumble_rate_consistency ("mistake rate compared with past papers")
     Whether this paper's mistakes per word are consistent with the past
     papers' rate: the two-sided p-value of the exact conditional test that
     two Poisson rates are equal (Przyborowski & Wilenski 1940, Biometrika 31;

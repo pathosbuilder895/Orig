@@ -118,14 +118,14 @@ const FEATURE_ROWS = Object.freeze([
   [
     "lexical_chain_density",
     "Lexical Chain Density",
-    "word overlap between sentences",
+    "word overlap between neighbouring sentences",
     2,
     "token"
   ],
   [
     "paragraph_topic_position",
     "Paragraph Topic Pos.",
-    "content-heavy paragraph openings",
+    "paragraphs that open with their densest sentence",
     2,
     "paragraph"
   ],
@@ -405,7 +405,7 @@ const FEATURE_ROWS = Object.freeze([
   [
     "transition_predictability",
     "Transition Predictability",
-    "word overlap between paragraphs",
+    "word overlap between neighbouring paragraphs",
     7,
     "paragraph"
   ],
@@ -489,7 +489,7 @@ const FEATURE_ROWS = Object.freeze([
   [
     "stumble_rate_consistency",
     "Stumble-Rate Consistency",
-    "overall mistake rate",
+    "mistake rate compared with past papers",
     11,
     "document"
   ],

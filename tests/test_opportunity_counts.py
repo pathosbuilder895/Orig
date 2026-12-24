@@ -170,3 +170,78 @@ def test_fs3_registers_the_whole_paper_habits(monkeypatch):
     )
     monkeypatch.delenv("FEATURE_SET")
     assert "catastrophe_index" not in set(OPPORTUNITY_FEATURES)
+
+
+# ── Habits no longer compared under fs3 (2026-12-23) ───────────────────────
+
+#: Two papers' worth of lists, citations, paragraphs and mirrored sentences,
+#: so every one of the set-aside habits has something to count here.
+_BUSY = "\n\n".join(
+    [
+        "The teacher called the student. The student thanked the teacher. Smith argues that "
+        "rain matters (Smith 4). Jones disagrees with that (Jones 12).",
+        "First, we read the book. Second, we wrote about it. Finally, we talked. The dog ran "
+        "home because the storm was loud and the road was long.",
+        "1. A pencil\n2. A notebook\n3. A ruler",
+        "We went home. The rain that had fallen for nine days finally stopped, and the town "
+        "came out to look at the river (Lee 3). Smith was right (Smith 9).",
+    ]
+)
+
+
+def test_the_set_aside_habits_are_never_compared_under_fs3_and_always_under_v1():
+    from original.features import feature_flags as ff
+    from original.features import pipeline
+    from original.features.opportunity import SET_ASIDE_V3, below_floor
+
+    assert (
+        frozenset(
+            {
+                "sentence_length_variance",
+                "breath_group_variance",
+                "chiasmus_rate",
+                "citation_density_cv",
+                "list_marker_preference",
+                "metric_flatness_score",
+                "semantic_field_dispersion",
+            }
+        )
+        == SET_ASIDE_V3
+    )
+    for measurement in ("v1", "fs2"):
+        with ff.measuring(measurement):
+            assert not SET_ASIDE_V3 & below_floor(opportunity_counts(_BUSY))
+            assert not SET_ASIDE_V3 & pipeline.extract_raw_and_unmeasured(_BUSY)[1]
+    with ff.measuring("fs3"):
+        assert pipeline.extract_raw_and_unmeasured(_BUSY)[1] >= SET_ASIDE_V3
+
+
+def test_a_set_aside_habit_says_so_on_the_page():
+    from original import evidence as ev
+    from original.features import feature_flags as ff
+    from original.features.opportunity import SET_ASIDE_V3
+
+    for code in SET_ASIDE_V3:
+        with ff.measuring("fs3"):
+            assert ev._name_and_description(code)[1].startswith(
+                "Not compared under this measurement: "
+            ), code
+        with ff.measuring("v1"):
+            assert "Not compared under" not in ev._name_and_description(code)[1], code
+
+
+def test_a_set_aside_habit_is_listed_as_switched_off_and_not_counted_as_compared():
+    from original import evidence as ev
+    from original.features import feature_flags as ff
+    from original.features.opportunity import SET_ASIDE_V3
+
+    past = [("1", _BUSY + "\n\nIt rained."), ("2", _BUSY + "\n\nWe slept well that night.")]
+    compared = {}
+    for measurement in ("v1", "fs3"):
+        with ff.measuring(measurement):
+            rows = {r["code"]: r for r in ev.build_all_features(_BUSY, past)}
+            kinds = {rows[c]["kind"] for c in SET_ASIDE_V3}
+            assert (kinds == {"off"}) is (measurement == "fs3")
+            vectors = [[0.5] * len(rows)] * 2
+            compared[measurement] = ev.range_counts(vectors[0], vectors)[1]
+    assert compared["v1"] - compared["fs3"] == len(SET_ASIDE_V3)

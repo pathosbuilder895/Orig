@@ -376,3 +376,28 @@ other writers 93.6% against 95.8%.
 
 The calibration authors are published and synthetic seminary writers, not
 students, and the cut points were chosen on the same trials these rates come from.
+
+
+## Re-derived 2026-12-23, six habits dropped (calibration only, hold-out not run)
+
+Six more habits stopped being compared under fs3
+(`docs/research/2026-12-23-habits-no-longer-compared.md`), and counting rules 6
+stopped people named Grace or Christian from counting as theology words. The
+bounds were rebuilt: no value changed, and the three dropped habits that had
+bounds no longer do. The cut points were derived a sixth time,
+`fs3-thresholds-2026-12-23-rules6`, design and rules unchanged. **Only the
+`derive` phase was run**; the hold-out was not opened again.
+
+**Cut points** (same 12 calibration authors, 178 honest and 932 other-writer
+same-length trials): monitor **0.467** (was 0.470), worth a conversation **0.679**
+(was 0.678), very differently **0.834** (was 0.832). fs3 flags 94.4% and 14.6% of
+honest papers, the same as `v1` by design, and 63.5% of other writers at worth a
+conversation or higher (64.6% before the drop, `v1` 60.7%). Same-length AUC 0.830
+(0.838 before, `v1` 0.823). Mismatched cell (1200/300): honest 56.8%, other
+writers 92.8%.
+
+So on these trials dropping the habits cost a little separation. On the
+habit-weights study's writers it went the other way (same-source AUC 0.862 to
+0.867). Neither change was tested for significance; read them as no clear effect.
+The habits were dropped because their explanations are not reliable, not to catch
+more. All caveats above apply.
