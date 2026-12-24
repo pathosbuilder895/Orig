@@ -98,3 +98,25 @@ def test_no_visible_text_uses_the_old_product_name():
     hits = sorted({m.group(0) for m in _OLD_NAME.finditer(text)})
     assert not hits, f"visible text still says {hits}; the product is Collections (#260)"
     assert "Collections" in text
+
+
+def test_how_it_helps_speaks_to_the_teacher():
+    """ADR-011, 2026-12-24: the features section says how it helps, not what it counts."""
+    html = LANDING.read_text(encoding="utf-8")
+    start = html.index('id="help"')
+    section = html[start : html.index('id="collections"', start)]
+    cards = section[: section.index("<details")]
+    assert cards.count('class="t-name"') == 7
+    page = _Page()
+    page.feed("<section " + cards)
+    text = " ".join(page.text)
+    assert not re.search(r"\d", text), "the cards carry no counts"
+    for jargon in ("stylometric", "n-gram", "hapax", "Latinate", "tier", "feature"):
+        assert jargon.lower() not in text.lower(), jargon
+
+
+def test_every_in_page_link_has_a_target():
+    html = LANDING.read_text(encoding="utf-8")
+    ids = set(re.findall(r'\bid="([^"]+)"', html))
+    missing = {h for h in re.findall(r'href="#([^"]+)"', html) if h not in ids}
+    assert not missing, f"links to nowhere: {missing}"

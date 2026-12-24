@@ -419,6 +419,12 @@ nav.top {
   pointer-events: none;
 }
 nav.top > * { pointer-events: auto; }
+/* A dark band behind the menu, so page text never shows through it on scroll. */
+nav.top::before {
+  content: ''; position: absolute; inset: 0 0 -1.4rem; z-index: -1;
+  background: linear-gradient(180deg, rgba(6,9,24,0.96) 0%, rgba(6,9,24,0.9) 62%, transparent 100%);
+  pointer-events: none;
+}
 .nav-brand {
   font-family: var(--display);
   font-size: 1.1rem;
@@ -448,6 +454,9 @@ nav.top > * { pointer-events: auto; }
   white-space: nowrap;
 }
 .nav-links a:hover { color: var(--gold); }
+/* Six links need the room: tighten first, then drop them (all are in the footer). */
+@media (max-width: 1080px) { .nav-links { gap: 1.3rem; } }
+@media (max-width: 900px) { .nav-links { display: none; } }
 
 /* Scroll progress ribbon */
 .scroll-progress {
@@ -734,6 +743,18 @@ p.lede strong { font-weight: 500; color: var(--cream); }
   color: #1e2c52;
   text-shadow: 0 1px 8px rgba(240,241,235,0.8);
 }
+/* Narrower screens crop to the trees: keep the line on the pale middle. */
+@media (max-width: 1080px) {
+  .cold-open.engraved .epi-trans {
+    max-width: 21rem; margin-inline: auto; color: #0a1128;
+    text-shadow: 0 0 4px #f0f1eb, 0 0 10px #f0f1eb, 0 0 18px #f0f1eb;
+  }
+  .cold-open.engraved .hero-cin {
+    background:
+      linear-gradient(180deg, rgba(8,10,18,0.72) 0%, transparent 22%),
+      radial-gradient(ellipse 90% 38% at 50% 48%, rgba(240,241,235,0.94) 0%, rgba(240,241,235,0.8) 55%, transparent 100%);
+  }
+}
 .cold-open.engraved .hero-cta {
   background: rgba(13,21,48,0.78);
   border-color: rgba(10,17,40,0.4);
@@ -927,29 +948,8 @@ p.lede strong { font-weight: 500; color: var(--cream); }
 
 /* ── Act III: Tiers ─────────────────────────────────────────────────────── */
 .tiers-act { background: var(--bg); }
-.tier-count-display {
-  font-family: var(--display);
-  font-size: clamp(6rem, 18vw, 16rem);
-  font-weight: 500;
-  line-height: .9;
-  color: var(--gold);
-  font-style: italic;
-}
-.tier-count-display .small {
-  font-family: var(--mono); font-style: normal;
-  font-size: 0.18em;
-  color: var(--muted-on-dark);
-  letter-spacing: 0.18em;
-  vertical-align: super;
-  margin-left: 0.3em;
-}
-.tier-count-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 3rem; align-items: end;
-  margin-bottom: 5rem;
-}
-.tier-count-row .lede { padding-bottom: 1rem; }
+.help-head { margin-bottom: 3.4rem; }
+.help-head .lede { margin-top: 1.8rem; max-width: 60ch; }
 
 .tier-grid {
   display: grid;
@@ -982,13 +982,6 @@ p.lede strong { font-weight: 500; color: var(--cream); }
   transition: background .4s ease;
 }
 .tier-card:hover { background: var(--bg-soft); }
-.tier-card .t-num {
-  font-family: var(--mono);
-  font-size: 0.72rem;
-  letter-spacing: 0.2em;
-  color: var(--gold);
-  margin-bottom: 1.2rem;
-}
 .tier-card .t-name {
   font-family: var(--display);
   font-size: 1.4rem;
@@ -1005,17 +998,30 @@ p.lede strong { font-weight: 500; color: var(--cream); }
   flex: 1;
 }
 .tier-card .t-viz {
-  height: 60px;
   position: relative;
 }
-.tier-card .t-count {
-  position: absolute; right: 1.6rem; top: 1.6rem;
-  font-family: var(--display);
-  font-style: italic;
-  font-size: 2.2rem;
-  color: rgba(201,160,40,0.35);
-  line-height: 1;
+.tier-card .t-body { color: rgba(245,239,224,0.8); }
+.tier-card .t-viz { height: 40px; }
+.tier-card .t-viz svg { max-width: 240px; }
+
+.help-more { margin-top: 2.2rem; max-width: 70ch; }
+.help-more summary {
+  font-family: var(--display); font-style: italic; font-size: 1.15rem;
+  color: var(--gold); cursor: pointer; padding: .6rem 0;
 }
+.help-more summary:focus-visible, .ops-preview:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
+.help-more p { color: rgba(245,239,224,0.85); line-height: 1.65; }
+
+/* ── Act V·b: What the teacher sees ─────────────────────────────────────── */
+.ops-act { background: var(--bg-deep); }
+.ops-preview {
+  display: block; margin-top: 2.6rem; overflow: hidden;
+  border: 1px solid var(--rule-on-dark);
+  border-radius: 18px;
+  box-shadow: 0 40px 120px rgba(0,0,0,0.55);
+}
+.ops-preview img { display: block; width: 100%; height: auto; }
+.ops-preview-foot { margin-top: 1rem; }
 
 /* ── Act IV: Tension Arc κ ──────────────────────────────────────────────── */
 .tension-act {
@@ -1466,7 +1472,7 @@ p.lede strong { font-weight: 500; color: var(--cream); }
 
 @media (max-width: 900px) {
   .demo-grid { grid-template-columns: 1fr; }
-  .tension-header, .baseline-grid, .tier-count-row { grid-template-columns: 1fr; gap: 2rem; }
+  .tension-header, .baseline-grid { grid-template-columns: 1fr; gap: 2rem; }
 }
 
 /* ── Act VII: Closing ───────────────────────────────────────────────────── */
@@ -1734,4 +1740,14 @@ image-slot {
 .paper .fictional-tag { color: #9b6420; }
 .tension-viz .fictional-tag {
   position: absolute; top: 0.9rem; right: 1rem; z-index: 2;
+}
+
+/* ── Reduced motion: show everything in place, move nothing ─────────────── */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: .01ms !important; animation-delay: 0s !important;
+    animation-iteration-count: 1 !important; transition-duration: .01ms !important;
+  }
+  .reveal, .reveal-stagger > * { opacity: 1 !important; transform: none !important; }
 }

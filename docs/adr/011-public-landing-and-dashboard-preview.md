@@ -5,6 +5,16 @@
 **Deciders:** Andrew (product, copy, imagery, and where the landing is hosted)
 **Supersedes:** the WS-7 step 5 retirement of `demo/landing.html` (AUDIT_2026-07-06 R4, ADR-008 R3 note)
 
+## Revision, 2026-12-24: back to the October design
+
+Andrew looked at the May, October and current pages side by side, chose the October navy design, and asked for the features section to say how it helps the teacher rather than list specifics. This revision wins over the sections below where they differ.
+
+- **Look:** the light engraved hero, the St Andrews ruins and the All Souls plate are back. The hero's false 1822 credit is painted out and the ruins are cropped to leave out the passer-by, so the two reasons for removing them no longer apply. Neither AI-made plate is captioned or called historical. No image has a licence on record.
+- **Features:** Act III, "Seven families of quiet evidence", is now "How it helps" (`#help`): seven things the teacher pages do today, in the teacher's words. The counts moved into one short fold-out. The number compared is 90 everywhere on the page.
+- **Dashboard section:** back as "What you see", with a labelled screenshot of the fictional demo's Writing State page instead of the invented term of flagged students. Decision 2 still holds: the old mock is not shipped.
+- **Wording:** the honest wording of 2026-10-07 and the testing-phase notice stay. The October claims are not restored.
+- **Fix:** the menu has a dark band, so page text no longer shows through it.
+
 ## Context
 
 ### Where Original stands (verified on main `b29ae2a3`, 2026-10-05)

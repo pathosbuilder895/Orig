@@ -6,16 +6,26 @@ image. `tests/test_original_suite_static.py` fails if a file here has no row.
 | File | Page | Licence |
 |---|---|---|
 | `radcliffe-night-stars.jpeg` | `index.html`, `baseline.html` | No licence on record; shipped at the owner's direction on 2026-10-10 |
-| `st-andrews-quad.jpg` | `students.html`, `../landing.html` | No licence on record; shipped at the owner's direction on 2026-10-10 |
+| `st-andrews-quad.jpg` | `students.html` | No licence on record; shipped at the owner's direction on 2026-10-10 |
 | `radcliffe-observatory-watercolour.jpg` | `writing-state.html` | No licence on record; shipped at the owner's direction on 2026-10-10 |
-| `radcliffe-interior.avif` | `submissions.html`, `../landing.html` | No licence on record; shipped at the owner's direction on 2026-10-10 |
+| `radcliffe-interior.avif` | `submissions.html` | No licence on record; shipped at the owner's direction on 2026-10-10 |
 | `gonville-caius-facade.jpg` | `reports.html` | No licence on record; shipped at the owner's direction on 2026-10-10 |
 | `all-souls-engraving-wide.jpg` | `voice.html`, `../landing.html` | No licence on record; shipped at the owner's direction on 2026-10-10 |
 | `white-stag.jpg` | `my-work.html` | No licence on record; shipped at the owner's direction on 2026-10-10 |
 | `codrington-library.jpeg` | `bluebook.html` | No licence on record; shipped at the owner's direction on 2026-10-10 |
+| `radcliffe-garden-engraving.jpg` | `../landing.html` | No licence on record; AI-made; shipped at the owner's direction on 2026-12-24 |
+| `st-andrews-ruins.jpg` | `../landing.html` | No licence on record; shipped at the owner's direction on 2026-12-24 |
+| `writing-state-demo.jpg`, `writing-state-demo-phone.jpg` | `../landing.html` | Our own screenshot; its background is `radcliffe-observatory-watercolour.jpg`, on the terms above |
 
-The public landing page (`demo/landing.html`) uses three of these files at the owner's direction on
-2026-10-11, under the same terms: no credit or licence text is shown, and `all-souls-engraving-wide.jpg`
+Since 2026-12-24 the landing page is back on its October design (ADR-011, revision of that date) and uses
+`radcliffe-garden-engraving.jpg`, `st-andrews-ruins.jpg`, `all-souls-engraving-wide.jpg` and the two screenshots.
+`radcliffe-garden-engraving.jpg` is `radcliffe-engraving-navy.webp` from #228 with the false 1822 title and engraver
+credit painted out; it is decoration only (empty `alt`, no caption) and must never be called historical.
+`st-andrews-ruins.jpg` is `st-andrews-ruins.webp` from #228, cropped so the passer-by in the foreground is not in it.
+The screenshots show the demo with invented data (`demo/prototypes/navy/original-quantum.html`).
+
+From 2026-10-11 to 2026-12-24 the public landing page (`demo/landing.html`) used three of these files at the owner's
+direction, under the same terms: no credit or licence text is shown, and `all-souls-engraving-wide.jpg`
 has an empty `alt` there too. The watermarked `radcliffe-night-stars.jpeg` is not used on the landing
 page while the photographer's permission is pending.
 
@@ -59,4 +69,4 @@ On 2026-10-21 the owner asked for the mockup photographs on every teacher screen
 (`demo/bluebook/teacher-workspace.css`) now shows `radcliffe-night-stars.jpeg` on Overview, `st-andrews-quad.jpg` on
 Students, `radcliffe-interior.avif` on Submissions and `gonville-caius-facade.jpg` on Reports (as in the mockups), and
 the navy demo suite (`demo/prototypes/navy/assets/`) carries copies of the same files under the same terms.
-The images removed in a470b86 are not used.
+The images removed in a470b86 are not used as they were; two came back edited on 2026-12-24 (see above).
