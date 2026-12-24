@@ -996,13 +996,91 @@ MIN_THEMATIC_PAIRS = 5
 _SUBJECT_DEPS = frozenset({"nsubj", "nsubjpass", "csubj", "csubjpass"})
 
 
+_CLAUSE_SUBJECTS = _SUBJECT_DEPS | {"expl"}
+_FINITE_TAGS = frozenset({"VBZ", "VBP", "VBD", "MD"})
+
+
+def _full_clause(verb) -> bool:
+    """A finite verb with its own subject before it, in a clause that no
+    joining word opens ("because", "when", "which")."""
+    before = [c for c in verb.children if c.i < verb.i]
+    finite = verb.tag_ in _FINITE_TAGS or any(
+        c.dep_ in {"aux", "auxpass"} and c.tag_ in _FINITE_TAGS for c in before
+    )
+    return (
+        finite
+        and any(c.dep_ in _CLAUSE_SUBJECTS for c in before)
+        and not any(c.dep_ == "mark" or c.tag_ in {"WRB", "WDT", "WP"} for c in before)
+    )
+
+
+def _main_verb(sent):
+    """The verb of the sentence's first main clause. The parser roots "This is
+    not just a view; hiding it can do harm" at the later verb; the opening
+    still ends at the first one. A parse rooted at a word that is not a verb
+    takes the first full clause; a sentence with none (a fragment) keeps its
+    root."""
+    root = sent.root
+    if root.pos_ in {"VERB", "AUX"}:
+        best = root
+        todo = [root]
+        while todo:
+            for c in todo.pop().children:
+                if (
+                    c.dep_ in {"ccomp", "parataxis", "conj"}
+                    and sent.start <= c.i < best.i
+                    # "Think about this; have you ever ..." opens on a command
+                    and (_full_clause(c) or (c.i == sent.start and c.tag_ == "VB"))
+                ):
+                    best = c
+                    todo.append(c)
+        return best
+    for t in sent:
+        if t.pos_ in {"VERB", "AUX"} and _full_clause(t):
+            return t
+    # "The dog barked at us." read as "the dog (that was) barked"
+    misread = [c for c in root.children if c.dep_ == "acl" and c.tag_ == "VBD" and c.i > root.i]
+    return misread[0] if misread else root
+
+
+def _subjects(verb) -> list:
+    """The verb's subject (see ``_main_verb`` for the misread noun)."""
+    if verb.dep_ == "acl" and verb.tag_ == "VBD":
+        return [verb.head]
+    return [c for c in verb.children if c.dep_ in _SUBJECT_DEPS]
+
+
+def _cleft_end(sent, verb) -> int:
+    """ "It is because of this law that prices fell": the words between "it
+    is" and "that" are the opening (Halliday 1985's predicated theme). Returns
+    where "that" stands, or the verb's own place when there is no such frame.
+    "It is important that" (an adjective) and "It is said that" have none."""
+    subj = [c for c in verb.children if c.dep_ in _CLAUSE_SUBJECTS and c.i < verb.i]
+    if verb.lower_ not in {"is", "was", "'s", "\u2019s"} or not subj or subj[0].lower_ != "it":
+        return verb.i
+    k = verb.i + 1
+    while k < sent.end and sent.doc[k].pos_ == "ADV":
+        k += 1
+    if k >= sent.end or sent.doc[k].pos_ not in {"SCONJ", "ADP", "DET", "NOUN", "PROPN"}:
+        return verb.i
+    for t in sent.doc[k + 1 : min(sent.end, k + 20)]:
+        if t.lower_ == "that" and t.tag_ in {"IN", "WDT"}:
+            return t.i
+        if t.tag_ in _FINITE_TAGS or t.text in {",", ";", ":"}:
+            break
+    return verb.i
+
+
 def _theme_tokens(sent) -> list:
     """The sentence's theme: everything before its main verb (a fronted
     phrase or clause and the subject, Halliday 1985's marked and unmarked
     theme), plus the whole subject when part of it follows the verb."""
-    root = sent.root
-    out = [t for t in sent if t.i < root.i]
-    subj = [c for c in root.children if c.dep_ in _SUBJECT_DEPS]
+    root = _main_verb(sent)
+    end = _cleft_end(sent, root)
+    if root.pos_ not in {"VERB", "AUX"}:
+        end = root.i + 1  # a fragment ("My own view of winter.") opens on its noun
+    out = [t for t in sent if t.i < end]
+    subj = _subjects(root)
     if subj:
         seen = {t.i for t in out}
         out += [t for t in subj[0].subtree if t.i not in seen]
@@ -1011,7 +1089,7 @@ def _theme_tokens(sent) -> list:
 
 def _rheme_tokens(sent) -> list:
     """The sentence's rheme: what comes after its main verb."""
-    root = sent.root
+    root = _main_verb(sent)
     return [t for t in sent if t.i > root.i]
 
 
@@ -1019,44 +1097,140 @@ def _plural(tok) -> bool:
     return tok.tag_ in {"NNS", "NNPS"}
 
 
+#: "This morning", "these days", "at that time": a date, not the last sentence.
+_TIME_NOUNS = frozenset(
+    {"time", "moment", "day", "night", "morning", "afternoon", "evening", "week", "weekend",
+     "month", "year", "semester", "season", "spring", "summer", "fall", "autumn", "winter",
+     "decade", "century", "era", "period"}
+)  # fmt: skip
+#: "This essay argues": the writer's own paper.
+_OWN_TEXT = frozenset({"essay", "paper", "report", "project", "assignment", "writing"})
+#: Where a noun stands for a thing "it" can take up (not "first-time buyers").
+_THING_DEPS = frozenset({"dobj", "pobj", "attr", "conj", "appos", "nsubj", "nsubjpass", "dative"})
+
+
+def _inside_a_longer_subject(noun, verb) -> bool:
+    """ "The use of this data": the noun only describes another one, and the
+    sentence is about the use. "All of these things", "most of this work" are
+    about the things."""
+    cur = noun
+    while cur.head.i != cur.i:
+        cur = cur.head
+        if cur.dep_ in _SUBJECT_DEPS and cur.head == verb:
+            return cur.pos_ in {"NOUN", "PROPN"}
+    return False
+
+
+def _subject_names(verb) -> set[str]:
+    """What a sentence is about: its subject's head noun, and in "several of
+    these ideas" the ideas."""
+    out = set()
+    for s in _subjects(verb):
+        out.add(_lemma(s))
+        if s.pos_ not in {"NOUN", "PROPN"}:
+            out |= {_lemma(o) for p in s.children if p.lower_ == "of" for o in p.children}
+    return out
+
+
+def _points_back(tok, verb, a_subject: set[str], a_rheme: set[str]) -> bool:
+    """``tok`` (this, that, these, those, such) in a sentence's opening takes
+    up what was just said: "In spite of this,", "For this reason,", "All of
+    these things ...", "Such a view ..." (Francis 1994). Not a date ("this
+    morning"), the writer's own paper, "those who", "such as", a noun already
+    named in the same sentence, or the first sentence's own subject again."""
+    nxt = tok.nbor(1) if tok.i + 1 < len(tok.doc) else None
+    if tok.lower_ == "such":
+        if tok.dep_ not in {"amod", "predet", "det"} or (nxt is not None and nxt.lower_ == "as"):
+            return False
+    elif tok.lower_ not in _DEMONSTRATIVES or tok.tag_ != "DT" or tok.dep_ == "mark":
+        return False
+    if tok.dep_ not in {"det", "predet", "amod"}:
+        # "those who", "that of": points forward
+        return not (
+            tok.lower_ in {"those", "that"}
+            and nxt is not None
+            and (nxt.tag_ in {"WP", "WDT", "VBN", "VBG"} or nxt.lower_ in {"of", "in", "with"})
+        )
+    noun = tok.head
+    lem = _lemma(noun)
+    if tok.lower_ == "those" and any(c.dep_ == "relcl" for c in noun.children):
+        return False  # "those students who study"
+    if lem in _TIME_NOUNS or (lem in _OWN_TEXT and lem not in a_rheme):
+        return False
+    if any(_lemma(t) == lem for t in tok.doc[tok.sent.start : tok.i]):
+        return False  # "While glass shows through the bars, those bars ..."
+    if _inside_a_longer_subject(noun, verb):
+        return False
+    return lem not in a_subject or lem in a_rheme
+
+
+#: Endings that make another form of the same word ("medicine" / "medical",
+#: "argue" / "argument"), longest first. What is left must be five letters or
+#: more, so short look-alikes ("general" / "generous" aside) stay apart.
+_FORM_ENDINGS = (
+    "ational", "ization", "ations", "ation", "ition", "ically", "ical", "ment", "ness", "ance",
+    "ence", "able", "ible", "ity", "ial", "ion", "ive", "ful", "ist", "ism", "ine", "ing", "al",
+    "ic", "ly", "er", "or", "ed", "e", "y",
+)  # fmt: skip
+
+
+def _word_forms(lemmas: set[str]) -> set[str]:
+    """The lemmas cut to what their other forms share."""
+    out = set()
+    for w in lemmas:
+        if w == "datum":
+            w = "data"  # "data" is read as a plural in one place and not in another
+        for end in _FORM_ENDINGS:
+            if w.endswith(end) and len(w) - len(end) >= 5:
+                w = w[: -len(end)]
+                break
+        out.add(w)
+    return out
+
+
 def _picks_up(a, b) -> bool:
     """Does sentence ``b`` start from what sentence ``a`` ended with (simple
     linear progression, Danes 1974)? Yes when ``b``'s theme
-    * repeats a content word (by lemma) of ``a``'s rheme; or
-    * has a demonstrative subject summing ``a`` up: "This ...", "These
-      ideas ...", "That body ...", "Such a view ..." (Francis 1994,
-      encapsulating labels); or
-    * is "it" while ``a``'s subject cannot be what it points to and
-      ``a``'s rheme holds a singular noun that can (a pronoun is read as the
-      previous subject when it can be: Grosz, Joshi & Weinstein 1995).
+    * repeats a content word (in any form) of ``a``'s rheme; or
+    * has a demonstrative summing ``a`` up, as its subject or inside an
+      opening phrase or clause: "This ...", "For this reason, ...", "Such a
+      view ..." (``_points_back``); or
+    * opens on "it" (as its subject, or in "While it is ...") while ``a``'s
+      subject cannot be what it points to and ``a``'s rheme holds a singular
+      noun that can (a pronoun is read as the previous subject when it can be:
+      Grosz, Joshi & Weinstein 1995).
     "he", "she" and "they" are read as keeping the same theme (a person or a
     group already being talked about), not as a pick-up."""
     theme = _theme_tokens(b)
     if not theme:
         return False
     rheme = _rheme_tokens(a)
-    if _content_lemmas(theme) & _content_lemmas(rheme):
+    a_rheme = _content_lemmas(rheme)
+    if _word_forms(_content_lemmas(theme)) & _word_forms(a_rheme):
         return True
-    subj = [t for t in theme if t.dep_ in _SUBJECT_DEPS and t.head == b.root]
-    if not subj:
+    verb = _main_verb(b)
+    a_subj = _subjects(_main_verb(a))
+    a_subject = _subject_names(_main_verb(a))
+    if any(_points_back(t, verb, a_subject, a_rheme) for t in theme):
+        return True
+    named = [t for t in theme if t.pos_ in {"NOUN", "PROPN", "PRON"}]
+    head = min(named, key=lambda t: t.i) if named else None
+    if head is None or head.lower_ != "it" or head.dep_ not in _SUBJECT_DEPS:
         return False
-    head = subj[0]
-    if head.lower_ in _DEMONSTRATIVES and head.tag_ == "DT":
-        return True  # "This shows ...", "That certainly would ..."
-    if any(
-        c.dep_ in {"det", "predet", "amod"} and c.lower_ in _DEMONSTRATIVES | {"such"}
-        for c in head.children
+    if _expletive_it(head) or _cleft_end(b, head.head) != head.head.i:
+        return False
+    if a_subj and (
+        (a_subj[0].pos_ in {"NOUN", "PROPN"} and not _plural(a_subj[0]))
+        or a_subj[0].lower_ in {"it", "this", "that"}
     ):
-        return True  # "This understanding ...", "That body ...", "Such a view ..."
-    if head.lower_ == "it" and not _expletive_it(head):
-        a_subj = [c for c in a.root.children if c.dep_ in _SUBJECT_DEPS]
-        if a_subj and (
-            (a_subj[0].pos_ in {"NOUN", "PROPN"} and not _plural(a_subj[0]))
-            or a_subj[0].lower_ in {"it", "this", "that"}
-        ):
-            return False  # "it" is read as the previous subject
-        return any(t.pos_ == "NOUN" and not _plural(t) for t in rheme)
-    return False
+        return False  # "it" is read as the previous subject
+    return any(
+        t.pos_ == "NOUN"
+        and not _plural(t)
+        and t.dep_ in _THING_DEPS
+        and t.lower_ not in _TIME_NOUNS
+        for t in rheme
+    )
 
 
 def thematic_pairs(doc: TextDoc) -> list[tuple]:
