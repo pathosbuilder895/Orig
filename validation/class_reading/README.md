@@ -71,6 +71,7 @@ politics, economics), none in the first set, class of 24. One line at 2.70 plus 
 | 500 | 208 | 94.9% (92.7 to 97.0) | 89.0% (87.1 to 91.0) | the same | 0.976 |
 | **1,000 (main)** | 208 | **95.1%** (92.9 to 97.2) | **90.6%** (88.8 to 92.2) | 97.1% and 87.5% | 0.983 |
 | 2,000 | 169 | 95.7% (93.3 to 98.0) | 93.4% (91.6 to 95.0) | 97.4% and 87.1% | 0.984 |
+| up to 4,000 | 208 | 96.8% (95.1 to 98.3) | 93.4% (91.8 to 94.8) | 98.3% and 86.2% | 0.989 |
 
 Three answers at 1,000 words: own papers told "less like" 2.0%, can't tell 5.4%; others told
 "reads like" 5.3%, can't tell 13.8%. By field, others caught: education 93.0%, law 92.7%,
