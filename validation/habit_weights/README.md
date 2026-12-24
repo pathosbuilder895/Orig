@@ -254,6 +254,13 @@ be wired (no harm on AI papers or honest flags); it stays off by default.
 | Honest papers at "monitor" or higher | 84.6% | 80.8% |
 | Other writers (same source) caught at "have a conversation" or higher | 55.7% | 52.1% |
 
+### Re-run 2026-12-24, "quotes and cites sources" repaired (counting rules 9)
+
+The same study on the rebuilt reference. `fs3`: **NO_HARM_NO_GAIN** again (same-source
+AUC gain +0.008, interval includes zero). `fs3+quote`: PASS this time (+0.011), a
+borderline result that has now fallen on both sides, so read it as no clear gain.
+Numbers in `report_fs3.json`. It stays off by default.
+
 ## Re-running
 
 ```bash
