@@ -167,6 +167,8 @@ average of the others as if it were that paper's own number ("100% of citations"
 Habits the score had left out were also still counted as "well outside" in the
 reading: on the example used, 22 habits instead of 18. Now such a paper has no
 number, the habit says "not enough to compare", and the reading leaves it out.
+The same label now also shows under today's counting, where such a habit used to say
+"above range" or "below range"; today's scores and reading do not change.
 
 ## Effect on the other studies
 

@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import shutil
 import subprocess
+import time
 from pathlib import Path
 
 import numpy as np
@@ -20,6 +21,8 @@ import pytest
 from original import evidence as ev
 from original.constants import ALL_FEATURE_CODES, FEATURE_DIM
 from original.features import feature_flags as ff
+from original.features.opportunity import SET_ASIDE_V3
+from original.features.tier9 import _QUOTED_SOURCE
 
 ROOT = Path(__file__).resolve().parents[1]
 CODE = "citation_position_pref"
@@ -113,3 +116,45 @@ def test_the_page_says_too_few_cases():
     assert two is False and "lowest of the 2 past papers" in two_note
     assert "1 past paper had too few cases to measure" in two_note
     assert v1 is False
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_a_habit_no_longer_compared_stays_switched_off_on_the_page():
+    with ff.measuring("fs3"):
+        full = ev.build_all_features(
+            CITED, [("past paper 1", CITED), ("past paper 2", NO_SOURCES)], score_sizes={}
+        )
+    off = [f for f in full if f["code"] in SET_ASIDE_V3]
+    assert len(off) == len(SET_ASIDE_V3) and {f["kind"] for f in off} == {"off"}
+    script = (
+        "const EV=require(process.argv[1]);const f=JSON.parse(process.argv[2]);"
+        "console.log(JSON.stringify(f.filter(x=>EV.isListed(x)).map(x=>x.code)))"
+    )
+    out = subprocess.run(
+        ["node", "-e", script, str(ROOT / "demo/original/js/evidence-view.js"), json.dumps(off)],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert json.loads(out.stdout) == []
+
+
+def test_a_long_line_with_no_quotation_marks_is_read_quickly():
+    """Reading forward from every letter took minutes on this line; now it is instant."""
+    start = time.perf_counter()
+    assert _QUOTED_SOURCE.search("a'" * 25_000) is None
+    assert time.perf_counter() - start < 2
+
+
+@pytest.mark.parametrize(
+    "sentence,quoted",
+    [
+        ('"We were never asked about it," writes Lee.', True),
+        ('The town "had no choice in the matter" (Lee 12).', True),
+        ('He says, "The river took the whole farm."', True),
+        ('The "rotten apple" theory describes this.', False),
+        ('She wrote "yes" (twice).', False),
+    ],
+)
+def test_the_quotation_rule_reads_as_before(sentence, quoted):
+    assert bool(_QUOTED_SOURCE.search(sentence)) is quoted

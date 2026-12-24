@@ -275,12 +275,14 @@ _MARKS = '"\u201c\u201d'
 #: writes Lee) or gives its page or source in brackets. Quotation marks alone
 #: may set off a phrase, a title or a doubtful word.
 _QUOTED_SOURCE = re.compile(
-    r"\b" + _SPEAKS + r"\b(?:\s+[\w'\u2019/]+){0,4}\s*[,:]?\s*[\"\u201c]\w[^" + _MARKS + r"]{10,}"
+    r"\b" + _SPEAKS + r"\b(?:\s+[\w'\u2019/]+){0,4}\s*[,:]?\s*[\"\u201c]\w[^" + _MARKS + r"]{10}"
+    # Ten characters before the closing mark, looked back at from the mark: reading
+    # forward from every letter instead is very slow on a long line without marks.
     # not 'The "rotten apple" theory describes': the marks set off a phrase
-    r"|[^" + _MARKS + r"]{10,}(?:[,.!][\"\u201d]|[\"\u201d],|[\"\u201d](?!\s+[a-z]+\s+[a-z])"
+    r"|(?<=[^" + _MARKS + r"]{10})(?:[,.!][\"\u201d]|[\"\u201d],|[\"\u201d](?!\s+[a-z]+\s+[a-z])"
     r"|[\"\u201d](?=\s+(?:he|she|they|the|an?|one|" + _SPEAKS + r")\b))"
     r"\s+(?:[\w.'\u2019]+\s+){0,3}" + _SPEAKS + r"\b"
-    r"|[^" + _MARKS + r"]{10,}[\"\u201d]\s*\((?:[A-Z][^()]*|p{0,2}\.?\s*\d[^()]*)\)"
+    r"|(?<=[^" + _MARKS + r"]{10})[\"\u201d]\s*\((?:[A-Z][^()]*|p{0,2}\.?\s*\d[^()]*)\)"
 )
 _CLAIM = re.compile(
     r"\b(?:i (?:think|believe|argue|contend|maintain|would argue|am convinced)|"

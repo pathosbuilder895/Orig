@@ -3270,7 +3270,8 @@ def build_all_features(
             entry["locatable"] = False
             entries.append(((2, 0.0, d), entry))
             continue
-        _drop_unmeasured_past(entry, entry["unmeasured"]["past_papers"])
+        if kind != "off":  # a set-aside habit is listed as switched off, with its reason
+            _drop_unmeasured_past(entry, entry["unmeasured"]["past_papers"])
         entry["kind"] = kind
         entry["locatable"] = kind == "located"
         if score_sizes is None:
