@@ -71,7 +71,6 @@ from .constants import (
     HEDGE_WORDS,
     MODAL_VERBS,
     PASSIVE_PATTERNS,
-    PERSONAL_PRONOUNS,
     RECENCY_DECAY,
     TIER_WEIGHTS,
     TRANSITION_PHRASES,
@@ -1232,6 +1231,12 @@ def _chars(*needles):
     )
 
 
+def _semicolons_colons(view: EngineView):
+    if _ff.text_v3():  # counted in doc.raw, the prose string
+        return "prose", tier4.semicolon_colon_spans(view.doc)
+    return _chars(";", ":")(view)
+
+
 def _quote_marks(view: EngineView):
     spans = [mt.span() for mt in re.finditer(r'(?<!\w)"(?=\w)', view.prose.text)]
     return "prose", sorted(spans + _str_count(view.prose.text, "\u201c"))
@@ -1245,6 +1250,10 @@ def _contractions(view: EngineView):
 
 
 def _passive(view: EngineView):
+    if _ff.text_v3():
+        v3 = prosodic.passive_spans(view.doc)
+        if v3 is not None:
+            return "clean", v3
     spans = [
         mt.span()
         for pattern in PASSIVE_PATTERNS
@@ -1280,7 +1289,7 @@ def _marker_share(n, doc):
 
 
 def _first_person_share(n, doc):
-    total = sum(1 for w in doc.lower_words if w in PERSONAL_PRONOUNS)
+    total = tier3._personal_pronoun_count(doc)
     return n / total if total else 0.0
 
 
@@ -1514,7 +1523,7 @@ LOCATABLE: dict[str, Locatable] = {
         ),
         Locatable(
             "passive_voice_ratio",
-            "match of Original's passive pattern (is/was/been … + -ed/-en word)",
+            "passive verb (was given, are caused, …)",
             "share of sentences (capped at one per sentence)",
             _passive,
             _passive_share,
@@ -1617,7 +1626,7 @@ LOCATABLE: dict[str, Locatable] = {
             "first_person_ratio",
             "first-person word (I, me, we, our, …)",
             "share of personal pronouns",
-            _tokens(FIRST_PERSON),
+            _v3_or(_tokens(FIRST_PERSON), tier3.first_person_spans),
             _first_person_share,
             tier3.first_person_ratio,
         ),
@@ -1634,7 +1643,7 @@ LOCATABLE: dict[str, Locatable] = {
             "semicolon_colon_rate",
             "semicolon or colon",
             "per 100 words",
-            _chars(";", ":"),
+            _semicolons_colons,
             _per100,
             tier4.semicolon_colon_rate,
         ),

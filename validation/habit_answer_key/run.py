@@ -161,6 +161,7 @@ def run() -> dict:
     out["verdicts"] = (
         json.loads(vpath.read_text()) if vpath.exists() else {"kinds": {}, "items": []}
     )
+    out["held_out"] = key.get("held_out")
     for paper, habits in key["papers"].items():
         text = (HERE / "papers" / f"{paper}.txt").read_text()
         results = [check_habit(text, code, habits.get(code, {})) for code in evidence.LOCATABLE]
@@ -214,10 +215,30 @@ def _after_review(out: dict, paper: str, r: HabitResult) -> bool:
     return True
 
 
+def _resolved(out: dict) -> list[str]:
+    done = out["verdicts"].get("resolved")
+    if not done:
+        return []
+    lines = [
+        f"## Resolved ({len(done['items'])} differences, {done['date']})",
+        "",
+        "The first run (2026-12-22) found these differences. Each was fixed in Original or",
+        "was the hand key's own mistake, corrected and listed under `corrections` in",
+        "`answer_key.json`.",
+        "",
+    ]
+    for v in done["items"]:
+        lines.append(
+            f"- *{v['paper'].replace('_', ' ')}, `{v['habit']}`, “{_short(v['text'], 50)}”:* "
+            f"{v['resolution']}"
+        )
+    return lines + [""]
+
+
 def _summary(out: dict) -> list[str]:
     items = out["verdicts"]["items"]
     if not items:
-        return []
+        return _resolved(out)
     lines = ["## What the differences mean", ""]
     for paper, data in out["papers"].items():
         rs = data["results"]
@@ -236,14 +257,14 @@ def _summary(out: dict) -> list[str]:
         for v in group:
             lines.append(f"- *{v['paper'].replace('_', ' ')}, `{v['habit']}`:* {v['explain']}")
         lines.append("")
-    return lines
+    return lines + _resolved(out)
 
 
 def to_markdown(out: dict) -> str:
     lines = [
         "# Answer-key check: does Original catch what a careful reader would?",
         "",
-        "Two made-up papers were marked by hand, habit by habit, before Original was run on them.",
+        "Made-up papers were marked by hand, habit by habit, before Original was run on them.",
         "Then Original marked the same papers. This page lists where the two agree and where",
         "they don't.",
         f"Measurement setting: FEATURE_SET={out['feature_set']}.",
@@ -251,6 +272,19 @@ def to_markdown(out: dict) -> str:
         "others are properties of the whole paper with no single place to mark.",
         "",
     ]
+    held = out.get("held_out")
+    if held:
+        first = held["first_run"]
+        lines += [
+            "## Held-out paper",
+            "",
+            f"`{held['paper']}` was written {held['written']}. On its first run it agreed on "
+            f"{first['agrees']} of {first['of']} habits; the rules were not changed for it "
+            "before that run. Its differences then:",
+            "",
+            *[f"- {d}" for d in first["differences"]],
+            "",
+        ]
     lines += _summary(out)
     for paper, data in out["papers"].items():
         rs = data["results"]

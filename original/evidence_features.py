@@ -566,6 +566,39 @@ _MEASURED_V3: dict[str, tuple[str, str | None]] = {
         "Questions, headings and pointers to a source (See p. 12) are not counted.",
         "per 100 words",
     ),
+    "passive_voice_ratio": (
+        "Passive verbs per sentence: a form of be or get with a verb done to its subject "
+        "(was given, are caused, was set up), found from the grammar of the sentence. Each "
+        "passive counts, up to one for every sentence in the paper. A feeling described "
+        "after was (I was really excited) is not a passive.",
+        "share of sentences",
+    ),
+    "counter_argument_ratio": (
+        "Share of sentences that concede or contrast: a sentence that opens with a contrast "
+        "or concession (However, But, Although, One might argue, …), sets off however or "
+        "nevertheless near its start, or gives ground before answering (Parents may "
+        "complain at first, but …). A plain contrast in the middle of a sentence (Dad read "
+        "the directions, but he couldn't find the poles) does not count.",
+        "share of sentences",
+    ),
+    "first_person_ratio": (
+        "Of all personal pronouns, the share that are first person (I, me, my, we, us, our, "
+        "…). A pronoun with a verb joined to it counts as that pronoun (I'm, we've, they're, "
+        "let's).",
+        "share of personal pronouns",
+    ),
+    "semicolon_colon_rate": (
+        "Semicolons and colons per 100 words. A colon inside a number (8:30, John 3:16, 2:1) "
+        "or a web address is not punctuation and is not counted.",
+        "per 100 words",
+    ),
+    "that_which_ratio": (
+        "Preference for “that” over “which” where a writer could use either: “that” "
+        "starting a relative clause, divided by those plus “which” starting one. A “which” "
+        "after a comma (…, which raised attendance) is left out, since “that” cannot go "
+        "there. 0.5 when neither appears.",
+        "share of that/which",
+    ),
     "dash_rate": (
         "Dashes per 100 words: a long or short dash, a double hyphen (--), or a hyphen with "
         "a space on each side. Hyphens inside words (well-known) and number ranges "

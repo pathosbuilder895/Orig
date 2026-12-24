@@ -35,11 +35,11 @@ def _differences(r: hk.HabitResult) -> list[str]:
     return texts
 
 
-def test_the_key_covers_every_locatable_habit_for_both_papers():
+def test_the_key_covers_every_locatable_habit_for_every_paper():
     from original import evidence
 
     key = json.loads((hk.HERE / "answer_key.json").read_text())
-    assert set(key["papers"]) == {"grade5_narrative", "grade10_argument"}
+    assert set(key["papers"]) == {"grade5_narrative", "grade10_argument", "grade8_book_report"}
     for habits in key["papers"].values():
         assert set(habits) == set(evidence.LOCATABLE)
 
@@ -85,3 +85,19 @@ def test_verdict_kinds_are_known(out):
     kinds = set(out["verdicts"]["kinds"])
     assert {v["verdict"] for v in out["verdicts"]["items"]} <= kinds
     assert kinds == set(hk.KIND_TITLES)
+
+
+def test_the_held_out_first_run_stays_on_record():
+    """The held-out paper's first result (before any rule was changed for
+    it) is the honest one and must not be overwritten by later runs."""
+    key = json.loads((hk.HERE / "answer_key.json").read_text())
+    first = key["held_out"]["first_run"]
+    assert key["held_out"]["paper"] in key["papers"]
+    assert (first["agrees"], first["of"]) == (32, 36)
+    assert len(first["differences"]) == first["of"] - first["agrees"]
+
+
+def test_every_key_correction_says_why():
+    key = json.loads((hk.HERE / "answer_key.json").read_text())
+    for item in key["corrections"]["items"]:
+        assert item["why"] and item["was"] != item["now"]

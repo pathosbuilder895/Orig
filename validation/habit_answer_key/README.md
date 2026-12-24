@@ -7,12 +7,18 @@ what Original marks on the same papers.
 - `papers/grade5_narrative.txt`: a 5th-grade camping story, 231 words.
 - `papers/grade10_argument.txt`: a 10th-grade essay for later school start
   times, 349 words.
+- `papers/grade8_book_report.txt`: an 8th-grade book report on a made-up
+  novel, 377 words. The **held-out** paper: written and marked on
+  2026-12-23, after the first round of fixes, to check that the fixes were
+  not just fitted to the first two papers.
 - `answer_key.json`: for each paper and each of the 36 habits Original can
   point to in a text, every place that should count (`expected`) and the
   tempting places that should not (`not_expected`, the traps: "so much",
   "the first time", "well-known", the colon in 8:30, ...). It was written by
   hand from the teacher-facing definitions and the word lists, **before**
-  Original was run on the papers, and it has not been edited since.
+  Original was run on the papers. Where the key itself was wrong, or followed
+  a description that has since been corrected, it was changed afterwards, and
+  every such change is listed under `corrections` with its date and reason.
 - `verdicts.json`: written after the comparison. For every disagreement,
   which side was right and why, in plain words.
 - `run.py`: runs Original's own place-finder (`evidence.read_paper`, the
@@ -44,3 +50,16 @@ grade 10 on 25 of 36. Of the 19 differences, 8 are real misses, 3 are
 over-counts, 3 are descriptions that no longer match their rule, 1 could go
 either way, 2 were the key's mistakes and 2 are a harmless word-count
 difference. See `report.md`.
+
+Second round (2026-12-23, rules version 4): 21 fixes in Original, listed under
+`resolved` in `verdicts.json`, and 9 corrections to the key. The first two
+papers now agree on 36 of 36 habits. The held-out paper agreed on **32 of
+36** on its first run, before anything was changed for it. Two of its four
+differences were fixed. The other two are real misses that come from the grammar
+parser misreading a verb as a plural noun ("The lantern flickers, she knows
+...", "waits and listens"), left as they are: today it agrees on 34 of 36.
+
+Before this round was committed, every place in `validation/habit_accuracy/`'s
+labelled answer key was checked again under the new rules
+(`validation.habit_accuracy.recheck`), to make sure no place a person had judged
+right was lost and no place judged wrong came back.

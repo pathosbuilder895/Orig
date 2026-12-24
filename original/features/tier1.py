@@ -234,6 +234,12 @@ def passive_voice_ratio(doc: TextDoc) -> float:
     """Passive constructions / sentence count (approximated by regex)."""
     if not doc.sentence_count:
         return 0.0
+    if _ff.text_v3():  # FEATURE_SET=3: read from the parse (prosodic.passive_spans)
+        from .prosodic import passive_spans
+
+        spans = passive_spans(doc)
+        if spans is not None:  # every passive counts, capped at one per sentence
+            return min(len(spans), doc.sentence_count) / doc.sentence_count
     count = 0
     for pattern in PASSIVE_PATTERNS:
         count += len(re.findall(pattern, doc.clean, re.IGNORECASE))

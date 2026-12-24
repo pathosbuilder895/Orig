@@ -824,6 +824,49 @@ def _parsed_sentences(doc: TextDoc):
     return out
 
 
+# ── Passive voice (fs3) ──────────────────────────────────────────────────────
+# A passive is a form of "be" (or "get") with a past participle whose subject
+# is what the action is done to (Biber et al. 1999; Quirk et al. 1985).
+# The word pattern of earlier rules (was + a word in -ed) took
+# feelings for passives ("I was really excited") and missed irregular
+# participles ("was set up"); under FEATURE_SET=3 the parse decides: a
+# passive auxiliary (dep ``auxpass``) on a verb (answer-key papers,
+# 2026-12-22). Counted at most once per sentence, as the habit's definition
+# says.
+
+
+#: The helper of a passive is a form of be or get (Quirk et al. 1985, 3.63-3.65);
+#: the parse sometimes calls another verb's helper one ("which felt rushed",
+#: answer-key papers, 2026-12-23).
+_PASSIVE_HELPERS = frozenset(
+    {"be", "is", "am", "are", "was", "were", "been", "being", "'s", "\u2019s", "'re", "\u2019re"}
+    | {"get", "gets", "got", "gotten", "getting"}
+)
+
+
+def passive_spans(doc: TextDoc) -> list[Span] | None:
+    """fs3: one span per passive verb, from its be or get helper to the verb,
+    in ``doc.clean``. A sentence may hold several ("may be induced to allow
+    these arrears ... to be received"). None without a parse."""
+    parsed = _parsed_sentences(doc)
+    if parsed is None:
+        return None
+    out: list[Span] = []
+    for _i, _span, toks in parsed:
+        seen: set[int] = set()
+        for aux in toks:
+            if aux.dep_ != "auxpass" or aux.head.pos_ not in {"VERB", "AUX"}:
+                continue
+            if aux.lower_ not in _PASSIVE_HELPERS or aux.head.i in seen:
+                continue
+            seen.add(aux.head.i)
+            verb = aux.head
+            a = min(aux.idx, verb.idx)
+            b = max(verb.idx + len(verb.text), aux.idx + len(aux.text))
+            out.append((a, b))
+    return out
+
+
 # ── Comma splices (fs3) ──────────────────────────────────────────────────────
 # A comma splice joins two independent clauses with a comma alone, with no
 # coordinating conjunction and no subordinator (Quirk et al. 1985, A
@@ -955,11 +998,32 @@ def _has_mark(tok) -> bool:
     return any(c.dep_ == "mark" for c in tok.children)
 
 
+def _bare_advcl(tok) -> bool:
+    """A clause the parse calls adverbial (``advcl``) that nothing makes
+    dependent: before the main clause, finite, with its own subject, and no
+    subordinator, wh-word or "the more ..." opening. The parse labels "Ten
+    minutes later the tent was up, it looked like ..." this way (answer-key
+    papers, 2026-12-22); with no word to subordinate it, it is a main clause
+    (Quirk et al. 1985 on subordinators), so the comma joins two main
+    clauses."""
+    if tok.dep_ != "advcl" or tok.head.i == tok.i or tok.i > tok.head.i:
+        return False
+    if not _is_finite(tok) or _subject(tok) is None or _has_mark(tok):
+        return False
+    if any(c.tag_ in ("WRB", "WDT", "WP") for c in tok.subtree if c.i < tok.i):
+        return False
+    first = tok.doc[tok.left_edge.i]
+    nxt = tok.doc[first.i + 1] if first.i + 1 < len(tok.doc) else None
+    if first.lower_ == "the" and nxt is not None and nxt.tag_ in ("JJR", "RBR"):
+        return False  # "The more you read, the more you learn": a correlative
+    return not any(c.dep_ in ("aux", "auxpass") and c.i < _subject(tok).i for c in tok.children)
+
+
 def _is_subordinate(tok) -> bool:
     """A clause opened by a subordinator, or coordinated with one that is
     ("if they will contemplate it ..., and trace it ...")."""
     while True:
-        if _has_mark(tok) or tok.dep_ in _SUBORDINATE_DEPS:
+        if _has_mark(tok) or (tok.dep_ in _SUBORDINATE_DEPS and not _bare_advcl(tok)):
             return True
         if any(c.tag_ == "WRB" and c.i < tok.i for c in tok.children):
             return True  # "When the debts are done away, ..."
@@ -1723,10 +1787,74 @@ def _finite_right_after(subj, verb) -> bool:
     return t.head.i == verb.i and t.dep_ in ("aux", "auxpass") and t.tag_ in _FINITE_TAGS
 
 
-def _opens_a_clause(doc, lo: int, start: int) -> bool:
+#: Most words a fronted time or place phrase of the left clause may have.
+_FRONTED_PHRASE_MAX = 4
+
+
+def _fronted_phrase(doc, lo: int, start: int, verb) -> bool:
+    """doc[lo:start] is one short phrase of the left verb's own, a time
+    ("Ten minutes later the tent was up", "Last night it rained"): at most
+    four words, no verb and no preposition, all inside the verb's adverb or
+    bare noun-phrase dependents (answer-key papers, 2026-12-22)."""
+    span = [t for t in doc[lo:start] if not t.is_punct]
+    if not span or len(span) > _FRONTED_PHRASE_MAX or any(t.text == "," for t in doc[lo:start]):
+        return False
+    if any(t.pos_ in ("VERB", "AUX") for t in span):
+        return False
+    # An adverb or a bare noun phrase of time ("Ten minutes later", "Last
+    # night"), never a phrase opened by a preposition: "Under a cruel prince
+    # they have ..." stays out by the round-9 decision to count only the
+    # unmistakable shape (tests/test_habit_rules_fs3_round9.py).
+    own = {
+        t.i
+        for c in verb.children
+        if c.dep_ in ("advmod", "npadvmod") and c.i < start
+        for t in c.subtree
+    }
+    if not all(t.i in own for t in span):
+        return False
+    # "On the particular night I have in mind, we were waiting": a phrase
+    # ending in a noun, then a clause whose verb lacks what it needs, is a
+    # noun with a clause describing it (a contact relative), not a fronted
+    # phrase and a main clause (labelled no, habit_accuracy key).
+    if span[-1].pos_ in ("NOUN", "PROPN") and not _clause_complete(verb):
+        return False
+    # "By the fifteenth the season was in full blast, Opera and theatres were
+    # ..., and dates for dances being fixed": a list of clauses closed by
+    # ", and" or ", or" (Quirk et al. 1985 13.92), not a splice.
+    sent = verb.sent
+    return not any(
+        t.lower_ in _SERIES_CONJUNCTIONS
+        and doc[t.i - 1].text == ","
+        and any(  # it joins a clause, not a phrase ("..., or (in the case ...) of its absence")
+            c.dep_ == "conj" and c.i > t.i and c.pos_ in ("VERB", "AUX") for c in t.head.children
+        )
+        for t in sent
+        if t.i > verb.i
+    )
+
+
+def _clause_complete(verb) -> bool:
+    """The verb has what a main clause needs after it: be, a passive, a
+    verb with no object to miss ("it rained" has nothing after the verb at
+    all), or an object or complement."""
+    if _lemma(verb) == "be" or any(c.dep_ == "auxpass" for c in verb.children):
+        return True
+    after = [c for c in verb.children if c.i > verb.i and not c.is_punct]
+    if not after:
+        return True
+    return any(
+        c.dep_ in ("dobj", "attr", "acomp", "oprd", "ccomp", "xcomp", "dative") for c in after
+    )
+
+
+def _opens_a_clause(doc, lo: int, start: int, verb=None) -> bool:
     """The left clause, starting at ``start``, opens the sentence (``lo``) or
     follows a semicolon or colon, after at most a bracket, one adverb or one
-    "and", "but" or "yet" (with its comma)."""
+    "and", "but" or "yet" (with its comma), or, with ``verb``, one short time
+    phrase of that verb's (``_fronted_phrase``)."""
+    if verb is not None and start > lo and _fronted_phrase(doc, lo, start, verb):
+        return True
     k = start - 1
     while k >= lo and doc[k].text == ",":
         k -= 1
@@ -1766,7 +1894,7 @@ def _unmistakable_splice(left, right, comma, lo: int, hi: int) -> bool:
     for v in (left, right):
         if sum(1 for c in v.children if c.dep_ in _SUBJ_DEPS) > 1:
             return False  # two subjects on one verb: the parse is not to be trusted
-    if not _opens_a_clause(doc, lo, left_subj.left_edge.i):
+    if not _opens_a_clause(doc, lo, left_subj.left_edge.i, left):
         return False
     if not (_plain_subject(left_subj, True) and _plain_subject(subj, False)):
         return False
@@ -2027,7 +2155,7 @@ def _sentence_has_splice(toks) -> bool:
     if _run_together(toks):
         return False
     for dep in toks:
-        if dep.dep_ not in _CLAUSE_LINKS or dep.head.i == dep.i:
+        if (dep.dep_ not in _CLAUSE_LINKS and not _bare_advcl(dep)) or dep.head.i == dep.i:
             continue
         left, right = sorted((dep, dep.head), key=lambda t: t.i)
         if not (lo <= left.i and right.i < hi):
@@ -2138,6 +2266,13 @@ def _own_ids(item, items) -> set[int]:
             ids -= {t.i for t in other.subtree}
     doc = item.doc
     joiners = {c.i for c in item.children if c.dep_ in ("cc", "preconj")}
+    if item.i != items[-1].i:
+        # A word after the last item cannot belong to an earlier one: a
+        # floating "all" or "both" the parse hangs on the first item
+        # ("attention and memory and mood all improve", answer-key papers,
+        # 2026-12-22) made that item look broken up by the others.
+        last = max(t.i for t in items)
+        ids = {i for i in ids if i < last}
     return {i for i in ids if not doc[i].is_punct and i not in joiners}
 
 
@@ -2485,6 +2620,7 @@ _NOT_NOMINALIZATIONS = frozenset(
         "million",
         "community",
         "city",
+        "university",  # not "universe" + -ity (answer-key papers, 2026-12-22)
         "unity",
         "sentiment",
         "monument",
@@ -2902,6 +3038,7 @@ _MALE_NOUNS = frozenset(
     man boy king father brother son husband lord prince uncle nephew gentleman
     sir monk emperor duke earl baron grandfather bridegroom groom widower
     patriarch fellow lad master mister
+    dad daddy papa grandpa grandson stepfather stepbrother stepson boyfriend
     """.split()
 )
 _FEMALE_NOUNS = frozenset(
@@ -2909,8 +3046,14 @@ _FEMALE_NOUNS = frozenset(
     woman girl queen mother sister daughter wife lady princess aunt niece madam
     nun empress duchess countess grandmother bride widow mistress maid maiden
     actress heroine
+    mom mommy mum mummy mama grandma granny granddaughter stepmother stepsister
+    stepdaughter girlfriend
     """.split()
 )
+# The words a school-age writer uses for family and school (mom, grandpa,
+# classmate, coach) were added on 2026-12-23: without them "Mom said it was
+# the loudest storm" read Mom as a thing "it" could point back to
+# (answer-key papers).
 _PERSON_NOUNS = (
     frozenset(
         """
@@ -2926,6 +3069,8 @@ _PERSON_NOUNS = (
         companion colleague opponent rival critic historian theologian
         philosopher scientist artist author editor publisher clerk secretary
         chief commander statesman politician candidate voter official
+        kid toddler classmate teammate roommate coach principal nurse player
+        sibling grandparent babysitter
         """.split()
     )
     | _MALE_NOUNS

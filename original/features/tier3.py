@@ -26,6 +26,7 @@ from . import feature_flags as _ff
 from . import lexicon_v2 as _v2
 from . import sources_v3 as _src3
 from . import stance_v3 as _stance3
+from . import text_rules as _text_rules
 from .tier1 import TextDoc, _tokenize
 
 # ── Helpers ──────────────────────────────────────────────────────────────────
@@ -297,9 +298,31 @@ def imperative_density(doc: TextDoc) -> float:
     return _per_100(count, doc.word_count)
 
 
+# A pronoun with a verb contracted onto it is still the pronoun (Biber et al.
+# 1999, §2.4.6: "we've" is "we" + "have"; "let's" is "let" + "us"). Under
+# FEATURE_SET=3 an apostrophe word stays whole (text_rules), so without this
+# "I'm", "we're", "we've" and "I'll" counted as no pronoun at all (answer-key
+# papers, 2026-12-22). Earlier rules drop apostrophe words from the word list.
+_PRONOUN_CONTRACTION = re.compile(r"([a-z]+)['\u2019](m|s|re|ve|ll|d)")
+_LET_US = frozenset({"let's", "let\u2019s"})
+
+
+def _pronoun_of(word: str) -> str | None:
+    """The personal pronoun a lower-case word is, or None. Under
+    FEATURE_SET=3 a contraction counts as its pronoun ("we've" is "we")."""
+    if word in PERSONAL_PRONOUNS:
+        return word
+    if not _ff.text_v3():
+        return None
+    if word in _LET_US:
+        return "us"
+    m = _PRONOUN_CONTRACTION.fullmatch(word)
+    return m.group(1) if m and m.group(1) in PERSONAL_PRONOUNS else None
+
+
 def _personal_pronoun_count(doc: TextDoc) -> int:
     """Personal pronouns of any person. Shared with features/opportunity.py."""
-    return sum(1 for w in doc.lower_words if w in PERSONAL_PRONOUNS)
+    return sum(1 for w in doc.lower_words if _pronoun_of(w) is not None)
 
 
 def first_person_ratio(doc: TextDoc) -> float:
@@ -307,8 +330,20 @@ def first_person_ratio(doc: TextDoc) -> float:
     all_pron = _personal_pronoun_count(doc)
     if not all_pron:
         return 0.0
-    first = sum(1 for w in doc.lower_words if w in FIRST_PERSON)
+    first = sum(1 for w in doc.lower_words if _pronoun_of(w) in FIRST_PERSON)
     return first / all_pron
+
+
+def first_person_spans(doc: TextDoc) -> list[tuple[int, int]]:
+    """fs3: first-person words in ``doc.clean``, contractions included
+    ("I'm", "we've", "let's"), as ``first_person_ratio`` counts them."""
+    # Words split exactly as ``doc.lower_words`` splits them, so the places and
+    # the count agree ("_we_" in italics is one word to both, 2026-12-23).
+    return [
+        m.span()
+        for m in _text_rules._TOKEN.finditer(doc.clean)
+        if _pronoun_of(m.group().lower()) in FIRST_PERSON
+    ]
 
 
 def appeal_to_authority_density(doc: TextDoc) -> float:
@@ -794,7 +829,12 @@ def _hedge_here(text: str, a: int, b: int, toks) -> bool:
         nxt_raw = text[b:].lstrip()
         if w == "may" and (nxt in _INVERTED_SUBJECTS or nxt_raw[:1].isupper()):
             return False  # "And may He stir us": a wish, subject after the modal
-        wider = _words_before(text, a, 5)
+        # The five words before, inside this sentence only: a "that" or
+        # "however" ending the sentence before says nothing about this one
+        # ("... seems impossible. Some readers might say", answer-key papers,
+        # 2026-12-23).
+        start = max(0, *(text.rfind(p, 0, a) + 1 for p in (". ", "! ", "? ", "\n")))
+        wider = _words_before(text[start:], a - start, 5)
         if any(x in _PURPOSE_BEFORE for x in wider) or "that" in wider or "as" in before[-2:]:
             return False  # purpose, wish or concession: "that all the world may see",
             # "however disgraceful it may be", "as we may think proper"
@@ -1290,7 +1330,18 @@ def _introduces_report(text: str, b: int) -> bool:
     if rest[:1] in {",", ":", '"', "\u201c", "\u2018", "'", "\u2014", "-"}:
         return True
     nxt = _words_after(text, b, 1)
-    return bool(nxt) and nxt[0] in {"that", "in", "of", "so"}
+    if bool(nxt) and nxt[0] in {"that", "in", "of", "so"}:
+        return True
+    # "explains the problem simply: \u201cTired brains cannot learn\u201d": a few
+    # words of the writer's own, then a colon and the quoted words (answer-key
+    # papers, 2026-12-22). Only a short run with no sentence end before the
+    # colon, so "God declares the sinner righteous" is still an act.
+    m = _COLON_THEN_QUOTE.match(rest)
+    return bool(m) and len(_WORD_RE.findall(m.group(1))) <= 5
+
+
+#: Up to the first colon of the sentence, then an opening quotation mark.
+_COLON_THEN_QUOTE = re.compile(r"([^.!?:;\n\"\u201c]{1,60}):\s*[\"\u201c]")
 
 
 #: Singular source nouns that pick out one known source ("Scripture

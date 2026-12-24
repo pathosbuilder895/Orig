@@ -119,8 +119,22 @@ def semicolon_colon_rate(doc: TextDoc) -> float:
     """Semicolons + colons per 100 words. Rare enough to be highly discriminating."""
     if not doc.word_count:
         return 0.0
+    if _ff.text_v3():  # FEATURE_SET=3: punctuation only (semicolon_colon_spans)
+        return len(semicolon_colon_spans(doc)) / doc.word_count * 100
     count = doc.raw.count(";") + doc.raw.count(":")
     return count / doc.word_count * 100
+
+
+#: A colon between digits is part of a number, not punctuation: a time
+#: ("8:30"), a verse ("John 3:16"), a ratio ("2:1"); "://" is a web address
+#: (answer-key papers, 2026-12-22).
+_NOT_PUNCTUATION_COLON = re.compile(r"(?<=\d):(?=\d)|:(?=//)")
+
+
+def semicolon_colon_spans(doc: TextDoc) -> list[tuple[int, int]]:
+    """fs3: semicolons and colons in ``doc.raw`` used as punctuation."""
+    skip = {m.start() for m in _NOT_PUNCTUATION_COLON.finditer(doc.raw)}
+    return [(i, i + 1) for i, ch in enumerate(doc.raw) if ch in ";:" and i not in skip]
 
 
 def parenthetical_rate(doc: TextDoc) -> float:

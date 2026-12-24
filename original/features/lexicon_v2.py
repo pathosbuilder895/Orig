@@ -1027,7 +1027,11 @@ def _link_v3(text: str, a: int, b: int, phrase: str, toks, purpose: str) -> bool
         if re.match(r"\s*[A-Za-z]+\s*,?\s+(?:that|as)\b", text[b:], re.IGNORECASE):
             return False  # "so wide, that ...": degree
         if nxt_tok is not None and nch != ",":
-            if nxt_tok.tag_ in {"JJ", "JJR", "JJS", "VBN", "VBG"}:
+            # Degree "so" takes the plain form ("so big", "so tired"), never a
+            # comparative: "..., so fewer drivers
+            # would mean fewer crashes" is a result (answer-key papers,
+            # 2026-12-22).
+            if nxt_tok.tag_ in {"JJ", "JJS", "VBN", "VBG"}:
                 return False
             if nxt_tok.tag_.startswith("RB") and nxt.endswith("ly"):
                 return False

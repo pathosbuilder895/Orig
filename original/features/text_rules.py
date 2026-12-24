@@ -42,7 +42,14 @@ import re
 #: fs3 measurement stored under the earlier rules is measured again. 3 since
 #: 2026-12-14: list style no longer drops lettered items from a paper that
 #: also has roman-numeral items (the two patterns never matched the same line).
-RULES_VERSION = 3
+#: 4 since 2026-12-23, the answer-key round (validation/habit_answer_key/):
+#: pronoun contractions count as pronouns, "so" before a comparative links,
+#: a reporting verb with a short object then a colon and a quotation reports,
+#: colons inside numbers are not punctuation, passives come from the parse,
+#: "university" is not a nominalization, a floating "all" stays off a list's
+#: first item, and a comma splice may follow a short fronted time phrase or a
+#: clause the parse calls adverbial with nothing subordinating it.
+RULES_VERSION = 4
 
 # ── 1. Footnote numbers ──────────────────────────────────────────────────────
 
@@ -58,12 +65,15 @@ FOOTNOTE_SUPERSCRIPT = re.compile(
 _APOSTROPHES = "'’"
 
 #: A word with at most one inner apostrophe, straight or curly: "don't",
-#: "don’t", "God's", "o'clock".
-_TOKEN = re.compile(r"\b\w+(?:['’]\w+)?\b")
+#: "don’t", "God's", "o'clock"; or a number with inner commas, points or
+#: colons, which is one word ("20,000", "3.5", "8:30", "3:16"; before
+#: 2026-12-23 each counted as two, answer-key papers).
+_TOKEN = re.compile(r"\b\d+(?:[.,:]\d+)+\b|\b\w+(?:['’]\w+)?\b")
 
 
 def tokenize(text: str) -> list[str]:
-    """Words and numbers, keeping one inner apostrophe of either kind."""
+    """Words and numbers, keeping one inner apostrophe of either kind and a
+    number's inner commas, points and colons."""
     return _TOKEN.findall(text)
 
 
