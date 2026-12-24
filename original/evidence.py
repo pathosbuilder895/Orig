@@ -96,7 +96,7 @@ from .features import nothing_to_measure as _nothing
 from .features import paragraphs as _para
 from .features import pdf_reflow as _reflow
 from .features import preprocess as _pp
-from .features import prosodic, tier1, tier2, tier3, tier4, tier6
+from .features import prosodic, tier1, tier2, tier3, tier4, tier6, tier7
 from .features import text_rules as _text_rules
 from .features.baseline_scope import NOT_COMPARED_WORDS
 from .features.tier1 import TextDoc, _tokenize
@@ -2861,8 +2861,12 @@ def _arc_quarters(doc: TextDoc) -> list[float] | None:
 def _vocab_tenths(doc: TextDoc) -> list[float] | None:
     """Share of the paper's distinct words already used at the end of each
     tenth of the text, as tier7.vocabulary_introduction_rate counts them. None
-    under VOCAB_MIN_WORDS, where the extractor returns 0.5."""
+    under VOCAB_MIN_WORDS, where the extractor returns 0.5. Under fs3 these are
+    the extractor's own ten numbers, so they average to the habit's value."""
     words = doc.lower_words
+    if _ff.text_v3():
+        tenths = tier7.introduction_tenths_v3(words)
+        return None if tenths is None else [round(t, 4) for t in tenths]
     if len(words) < VOCAB_MIN_WORDS:
         return None
     size = max(1, len(words) // 10)
@@ -2890,10 +2894,16 @@ _BREAKDOWNS: dict[str, dict[str, Any]] = {
     "vocabulary_introduction_rate": {
         "kind": "tenths",
         "label": "Share of the paper's different words already used, tenth by tenth",
+        "label_v3": (
+            "Share of the different words in 250 words in a row that are already used, "
+            "tenth by tenth, averaged over the paper (a shorter paper is read whole)"
+        ),
         "parts": [f"{10 * (i + 1)}%" for i in range(10)],
         "unit": "of the paper's different words",
+        "unit_v3": "of the different words in the stretch",
         "style": "percent",
         "too_short": "Too short to measure (under 20 words).",
+        "too_short_v3": "Too short to measure (100 words or fewer).",
         "compute": _vocab_tenths,
     },
 }
@@ -2931,9 +2941,9 @@ def build_breakdown(
     spec = _BREAKDOWNS.get(code)
     if spec is None:
         return None
-    out = {k: v for k, v in spec.items() if k not in ("compute", "too_short_v3")}
+    out = {k: v for k, v in spec.items() if k != "compute" and not k.endswith("_v3")}
     if _ff.text_v3():
-        out["too_short"] = spec.get("too_short_v3", out["too_short"])
+        out.update({k[:-3]: v for k, v in spec.items() if k.endswith("_v3")})
     out["this_paper"] = spec["compute"](_doc_of(submission_text))
     out["past_papers"] = [
         {"paper": label, "values": spec["compute"](_doc_of(text))} for label, text in baselines

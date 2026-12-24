@@ -303,9 +303,13 @@ _V3_FEATURES.update(
         "stress_entropy_bigram": OpportunityFeature(
             lambda d, _c: sum(max(0, n - 1) for n in _rhythm_counts(d)), 0.5
         ),
-        "vowel_sonority_ratio": OpportunityFeature(_words, 0.5),
+        "vowel_sonority_ratio": OpportunityFeature(
+            lambda d, _c: _words(d, _c) if prosodic.sounds_available() else 0, 0.5
+        ),
         "latinate_ratio": OpportunityFeature(_words, 0.5),
-        "perplexity_proxy": OpportunityFeature(lambda d, _c: tier7.frequency_exposure(d), 0.0),
+        "perplexity_proxy": OpportunityFeature(
+            lambda d, _c: tier7.frequency_exposure(d), 0.0, tier7.V3_MIN_WORD_CHOICES
+        ),
     }
 )
 for _code in (

@@ -217,6 +217,12 @@ CITE_SCRIPTURE = (
     "The verse in John 3:16 is famous, and Romans 5:8 says the same. "
     "Paul repeats it in Rom. 8:28 as well."
 )  # 3 scripture references, kept whole under fs3 -> 1.0
+CITE_TWO_FAMILIES = (
+    "Many historians agree that the war changed the town (Smith, 2019). "
+    "Trade fell sharply in the first year (Jones, 2020). "
+    "The town recovered only slowly (Lee, 2018). "
+    "Some families never came back (Baker 44)."
+)  # 3 author-date and 1 author-page -> the main format has 3/4 = 0.75
 NOT_CITATIONS = (
     "This suggests that the town recovered. It suggests more than that. Small "
     "states, or states of less natural strength, joined the league. The Christian "
@@ -233,7 +239,13 @@ def _cite(text: str, with_data: bool = True) -> float:
 @needs_spacy
 @pytest.mark.parametrize(
     "text, value",
-    [(CITE_APA, 1.0), (CITE_MIXED, 1.0), (CITE_NOTES, 1.0), (CITE_SCRIPTURE, 1.0)],
+    [
+        (CITE_APA, 1.0),
+        (CITE_MIXED, 1.0),
+        (CITE_NOTES, 1.0),
+        (CITE_SCRIPTURE, 1.0),
+        (CITE_TWO_FAMILIES, 0.75),
+    ],
 )
 def test_citation_share_of_main_format(text, value):
     # Misses fixed: parenthetical citations and footnote marks are taken from

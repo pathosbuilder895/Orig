@@ -184,7 +184,9 @@ def test_overlapping_hedge_spans_are_one(monkeypatch):
 def test_uncommon_words_by_hand(text, outside, words):
     with ff.measuring("fs3"):
         assert tier7.frequency_exposure(TextDoc(text)) == words
-    assert _read(tier7.perplexity_proxy, text) == pytest.approx(outside / words)
+    # Read from 100 words up (2026-12-24): the same text over and over has the
+    # same share.
+    assert _read(tier7.perplexity_proxy, "\n\n".join([text] * 40)) == pytest.approx(outside / words)
 
 
 def test_the_list_is_the_published_one():
