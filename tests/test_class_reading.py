@@ -81,7 +81,10 @@ def test_a_less_like_answer_is_held_back_when_the_assignment_moved_the_class(mon
     def fake(total, own):
         return lambda *a: cr.Reading(
             {"char": total, "masked": 0.0, "habits": 0.0},
-            dict.fromkeys(cr.VIEWS, 0), cr.MIN_CLASSMATES, len(own), tuple(own),
+            dict.fromkeys(cr.VIEWS, 0),
+            cr.MIN_CLASSMATES,
+            len(own),
+            tuple(own),
         )
 
     for total, own, want, words in (
@@ -140,6 +143,33 @@ def test_lines_follow_the_class_size_and_leave_a_cant_tell_gap():
     low, high = cr.lines_for(16)
     assert 1.90 < low < 2.40 and 3.68 < high < 4.46
     assert cr.lines_for(60) == cr.lines_for(24)
+
+
+def test_the_lower_line_rises_with_length_and_the_upper_one_stays():
+    low, high = cr.lines_for(24)
+    for words, up in ((100, 0), (500, 0), (1000, 0.36), (2000, 0.72), (4000, 1.08), (9000, 1.08)):
+        assert cr.lines_for(24, words) == pytest.approx((low + up, high))
+    assert cr.verdict(low + 0.2, 24) == "cant_tell"
+    assert cr.verdict(low + 0.2, 24, 2000) == "less_like"
+    for n, _, _ in cr.LINES:  # "can't tell" never closes up
+        a, b = cr.lines_for(n, 4000)
+        assert b - a > 0.5
+
+
+def test_the_shorter_side_sets_the_length():
+    v = np.full(FEATURE_DIM, 0.5)
+    make = lambda i, words: cr.Paper(cr.pack({i: 1.0}), cr.pack({i: 1.0}), v, words=words)  # noqa: E731
+    mates = [[make(10 * m + k, 700) for k in range(2)] for m in range(1, 9)]
+    past = [make(i, w) for i, w in ((1, 400), (2, 900), (3, 3000))]
+    assert cr.read(make(1, 2000), past, mates).words == 900
+    assert cr.read(make(1, 600), past, mates).words == 600
+
+
+def test_a_long_paper_moves_the_class_check_with_the_line():
+    low, _ = cr.lines_for(24)
+    own = (low + 0.2,) * 6
+    assert cr.assignment_moved_class(cr.Reading({}, {}, 24, 6, own)) == (False, 0)
+    assert cr.assignment_moved_class(cr.Reading({}, {}, 24, 6, own, 2000)) == (True, 6)
 
 
 def test_missing_habit_reference_is_an_error_not_a_reading(monkeypatch):

@@ -54,8 +54,28 @@ By length, full class of 24, same line:
 | 2,000 (117 authors) | 96.5% | 85.8% | 0.983 |
 | up to 4,000 | 97.8% | 85.5% | 0.988 |
 
-Longer papers separate better, but the fixed line turns all of that into fewer false alarms. A
-line that rises with length is the obvious next step; it needs its own check on new writers.
+Longer papers separate better, but the fixed line turned all of that into fewer false alarms.
+
+### The line that rises with length, checked on new authors
+
+On openly licensed papers only (new, past and classmates; 169 of the authors above), own cleared
+equalled others caught at 2.72 for 500 words, 3.12 for 1,000, 3.43 for 2,000 and 3.81 for up to
+4,000. So the lower line now rises 0.36 each time the length doubles (`LINE_RISE`), where the
+length is the shorter of the new paper and the middle past paper. The upper line did not need to move.
+
+Rules written before the authors were collected, run once: 222 new authors (law, education,
+politics, economics), none in the first set, class of 24. One line at 2.70 plus the rise:
+
+| Words read | Authors | Own cleared | Others caught | With the old fixed line | AUC |
+|---|---|---|---|---|---|
+| 500 | 208 | 94.9% (92.7 to 97.0) | 89.0% (87.1 to 91.0) | the same | 0.976 |
+| **1,000 (main)** | 208 | **95.1%** (92.9 to 97.2) | **90.6%** (88.8 to 92.2) | 97.1% and 87.5% | 0.983 |
+| 2,000 | 169 | 95.7% (93.3 to 98.0) | 93.4% (91.6 to 95.0) | 97.4% and 87.1% | 0.984 |
+
+Three answers at 1,000 words: own papers told "less like" 2.0%, can't tell 5.4%; others told
+"reads like" 5.3%, can't tell 13.8%. By field, others caught: education 93.0%, law 92.7%,
+politics 88.6%, economics 86.7%. The first set tried the most published authors first, so this
+one leans towards authors with fewer open papers.
 
 These are adults whose papers were mostly edited by others. Paper text is not in this repository.
 

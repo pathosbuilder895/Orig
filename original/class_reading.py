@@ -78,6 +78,12 @@ BLOCK = 4096  # columns held in full at once
 # between it can't tell. Set on build writers so that each clear answer was wrong
 # for at most 5 papers in 100 (validation/class_reading/), never on check writers.
 LINES = ((8, 2.98, 5.10), (12, 2.40, 4.46), (24, 1.90, 3.68))
+# Those lines were set on 500-word papers. A longer paper reads closer to its own
+# writer, so the lower line rises this much each time the length doubles, up to
+# 4,000 words. The upper line stays: other writers' papers do not read closer with
+# length. Set on openly licensed papers and checked once on 208 new authors.
+LINE_RISE = 0.36
+LINE_WORDS = (500, 4000)
 
 SUMMARIES = {
     "like": "Set against the class, this paper reads like this student’s past papers.",
@@ -201,6 +207,7 @@ class Paper:
     masked: Packed
     vector: Any
     same_assignment: bool = False
+    words: int = 0  # only used to place the lower line
 
 
 @dataclass(frozen=True)
@@ -210,6 +217,7 @@ class Reading:
     classmates: int
     same_assignment: int  # classmates whose paper on this assignment was used, else 0
     own_totals: tuple[float, ...] = ()  # those classmates' own papers, read the same way
+    words: float = LINE_WORDS[0]  # the length the lower line is placed for
 
     @property
     def total(self) -> float:
@@ -247,26 +255,30 @@ def read(new: Paper, past: Sequence[Paper], mates: Sequence[Sequence[Paper]]) ->
         values[view], closer[view] = read_view(rows, 0, past_ix, ix, same)
         for k, args in enumerate(own):
             own_totals[k] += read_view(rows, *args)[0]
-    return Reading(values, closer, len(mates), on_task, tuple(own_totals))
+    # The shorter side sets the length: a long paper against short ones is no easier.
+    words = min(new.words, float(np.median([p.words for p in past])))
+    return Reading(values, closer, len(mates), on_task, tuple(own_totals), words)
 
 
-def lines_for(classmates: int) -> tuple[float, float]:
-    """The two lines for this many classmates, straight lines in 1/n between the measured ones."""
+def lines_for(classmates: int, words: float = LINE_WORDS[0]) -> tuple[float, float]:
+    """The two lines for this many classmates, straight lines in 1/n between the measured
+    ones, the lower one raised for papers over 500 words."""
     n, low, high = (np.array(c, dtype=float) for c in zip(*LINES, strict=True))
     at = 1.0 / max(classmates, 1)
     x = (1.0 / n)[::-1]
-    return float(np.interp(at, x, low[::-1])), float(np.interp(at, x, high[::-1]))
+    rise = LINE_RISE * float(np.log2(np.clip(words, *LINE_WORDS) / LINE_WORDS[0]))
+    return float(np.interp(at, x, low[::-1])) + rise, float(np.interp(at, x, high[::-1]))
 
 
-def verdict(total: float, classmates: int) -> str:
-    low, high = lines_for(classmates)
+def verdict(total: float, classmates: int, words: float = LINE_WORDS[0]) -> str:
+    low, high = lines_for(classmates, words)
     return "like" if total >= high else "less_like" if total < low else "cant_tell"
 
 
 def assignment_moved_class(r: Reading) -> tuple[bool, int]:
     """(did it, how many classmates' own papers on it read less like their writer).
     When more than ``MOVED_SHARE`` of them do, "less like" says nothing about a student."""
-    low, _ = lines_for(r.classmates)
+    low, _ = lines_for(r.classmates, r.words)
     unlike = sum(t < low for t in r.own_totals)
     enough = len(r.own_totals) >= MIN_SAME_ASSIGNMENT
     return enough and unlike > MOVED_SHARE * len(r.own_totals), unlike
@@ -311,19 +323,21 @@ def _approved_papers(state, sources, profiles_of, key: str, skip: str) -> list[P
     when it is already among the student's own (never applied to a classmate, whose
     identical paper is exactly what a teacher needs to see)."""
     from .classmates import _approved_flags, _sha, assignment_key
+    from .rule_d.core import word_count
 
     samples = list(getattr(state, "samples", []) or [])
-    want: dict[str, bool] = {}
+    want: dict[str, tuple[bool, int]] = {}
     for s, ok in zip(samples, _approved_flags(samples, sources), strict=True):
         sha = _sha(getattr(s, "text", None))
         if ok and sha and sha != skip and s.text.strip():
             want.pop(sha, None)
-            want[sha] = bool(key) and assignment_key(getattr(s, "assignment", "")) == key
+            on_task = bool(key) and assignment_key(getattr(s, "assignment", "")) == key
+            want[sha] = (on_task, word_count(s.text))
     if not want:
         return []
     keep = dict(list(want.items())[-MAX_PAPERS:])
     return [
-        Paper(pack(p["char"]), pack(p["masked"]), p["vector"], keep[p["sha"]])
+        Paper(pack(p["char"]), pack(p["masked"]), p["vector"], *keep[p["sha"]])
         for p in profiles_of(state)
         if p["sha"] in keep
     ]
@@ -409,9 +423,14 @@ def observe_for(
     mates = [_approved_papers(peer, src, profiles_of, key, "") for peer, src in found]
     rows.drop_erased()
     vecs = textprofile.vectorizers()
-    new = Paper(pack(vecs["char"].profile(text)), pack(vecs["masked"].profile(text)), vector)
+    new = Paper(
+        pack(vecs["char"].profile(text)),
+        pack(vecs["masked"].profile(text)),
+        vector,
+        words=word_count(text),
+    )
     r = read(new, past, mates)
-    reading = verdict(r.total, r.classmates)
+    reading = verdict(r.total, r.classmates, r.words)
     moved, unlike = assignment_moved_class(r)
     held = moved and reading == "less_like"
     if held:
