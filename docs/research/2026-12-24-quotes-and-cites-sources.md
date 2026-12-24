@@ -34,6 +34,10 @@ says" where the source was named a sentence earlier).
   people talking in a short story are not sources.
 - A quotation that is taken out of the measured text no longer marks the next sentence.
 
+- The 0 to 1 scale for this habit now comes from the 48 marked school papers: 1.0 means
+  every second sentence brings in a source. The usual calibration papers are mostly novels
+  and sermons that rarely cite, and would have read nearly every citing school paper as 1.0.
+
 ## What it still misses or gets wrong
 
 - Plain retelling with no citation ("Mrs. Lind said that Tuesday is open"): it looks the
@@ -47,3 +51,9 @@ says" where the source was named a sentence earlier).
 
 The papers and the readers' marks were made by Claude agents who had not seen the
 rules. The adult essays are real, but no real school papers were available.
+
+## Effect on other habits
+
+Reading "Rom. v. 3" as a Bible reference also changes the citing habits on papers that
+print verses that way (citation style and where citations sit). No other habit moved on
+the 56 papers compared before and after.

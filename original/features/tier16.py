@@ -244,9 +244,12 @@ _SCRIPTURE_PART = re.compile(
     + r"\d{1,3})(?:[-\u2013]\d+)?"
     r"(?:,\s*\d+(?:[-\u2013]\d+)?)*(?:,?\s+[A-Z]{2,5}\b)?"  # "Luke 10:29, KJV"
 )
-#: Chapter and verse alone, "(10:34-35)", in a paper that cites the Bible.
+#: Chapter and verse alone, "(10:34-35)", in a paper that cites the Bible. Not
+#: a poem's lines, "(l. 119)", "(ll. 81-82)", nor "about", "(c. 500)".
 _VERSE_ONLY_PART = re.compile(
-    r"(?:\d{1,3}:|" + _ROMAN_CHAPTER + r")\d{1,3}(?:[-\u2013]\d{1,3})?(?:,\s*\d{1,3})*"
+    r"(?:\d{1,3}:|(?!(?:ll?|c)\.)"
+    + _ROMAN_CHAPTER
+    + r")\d{1,3}(?:[-\u2013]\d{1,3})?(?:,\s*\d{1,3})*"
 )
 _CAP_WORD = "[" + UPPER + "][" + LETTER + r"'\u2019\-]+"
 _NAME = (

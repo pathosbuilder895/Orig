@@ -115,3 +115,28 @@ def test_other_measurements_never_see_the_marks(measurement):
     with ff.measuring(measurement):
         _, cd = preprocess("The garden was wide." + CITED)
     assert cd.source_marks == ()
+
+
+def test_poem_lines_and_about_dates_are_not_verses():
+    from original.features.tier16 import citations_v3
+
+    poem = (
+        "Coleridge writes that the sea is still. The sailors blame him for the bird "
+        "(Coleridge ll. 81-82). The word water comes back many times (l. 119). "
+        "The moon is kind to him in the end (l. 263)."
+    )
+    dates = "Paul writes to Rome (Rom. v. 3). The colony was small (c. 500). It ran long (c. 40)."
+    with ff.measuring("fs3"):
+        assert len(citations_v3(poem).source_starts) == 4  # and "Coleridge writes"
+        assert len(citations_v3(dates).source_starts) == 1
+
+
+def test_a_long_unbroken_run_of_letters_is_not_slow():
+    import time
+
+    from original.features.tier3 import _NAMED_PLACE_SAYS
+
+    for text in ("ACGT" * 10_000, "book-" * 8_000, "Book " * 8_000):
+        start = time.perf_counter()
+        _NAMED_PLACE_SAYS.search(text)
+        assert time.perf_counter() - start < 1.0

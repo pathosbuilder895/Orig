@@ -2021,11 +2021,11 @@ _PLACE_SAYS = (
 _NAMED_PLACE_SAYS = re.compile(
     r"\b" + _PLACE + r"\b(?:[^.!?\"\u201c]|\.(?=\w)){0,40}"
     r"(?:[\"\u201c][^\"\u201d]{2,80}[\"\u201d]|\b[A-Z][\w'\u2019-]+|"
-    r"\b[\w-]+\.(?:com|org|net|edu|gov)\b)"
+    r"(?<![\w-])[\w-]{1,60}\.(?:com|org|net|edu|gov)\b)"
     r"[^.!?]{0,40}?\bit\s+"
     + _PLACE_SAYS
     # "The San Diego Zoo website says", "Our textbook says"
-    + r"|(?:[A-Z][\w'\u2019-]+\s+(?:\w+\s+)?"
+    + r"|(?<![\w'\u2019-])(?:[A-Z][\w'\u2019-]{1,40}\s+(?:\w+\s+)?"
     + _PLACE
     + r"|\b(?:[Oo]ur|[Mm]y|[Tt]he)\s+(?:\w+\s+)?textbook)\s+"
     + _PLACE_SAYS
