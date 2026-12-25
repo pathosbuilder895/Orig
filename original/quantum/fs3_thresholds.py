@@ -23,7 +23,8 @@ from ..features.feature_flags import is_text_v3
 
 #: monitor from 0.467, schedule_conversation from 0.694, escalate from 0.849
 #: (re-derived 2026-12-24 on calibration only, after counting rules 9; the
-#: hold-out was NOT run for these, its last test was of 0.484, 0.682 and 0.835 on 2026-12-10. Earlier sets are in
+#: hold-out was NOT run for these, its last test was of 0.484, 0.682 and 0.835 on
+#: 2026-12-10. Earlier sets are in
 #: validation/fs3_thresholds/README.md).
 FS3_ACTION_THRESHOLDS = {"no_action": 0.467, "monitor": 0.694, "escalate": 0.849}
 
