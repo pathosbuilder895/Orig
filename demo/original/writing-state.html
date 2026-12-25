@@ -1553,7 +1553,9 @@
       $('evi-nums').innerHTML=st?'<b>'+esc(st)+'</b>':e?eviNums(e):(v==null?'no baseline':s==null?'baseline on file':'this paper <b>'+esc(wayWord(s,v)==='same'?'about the same as':wayWord(s,v)+' than')+'</b> their usual');
       $('evi-desc').textContent=e?EV.clean([EC.about(code),e.description].filter(Boolean).join(' '),f.desc||''):(f.desc||'');
       numbersCols(f,v,s,out,within,st);
-      showExample(e?EC.exampleHTML(e,{papers:papers()}):EC.madeUp(code));
+      // An analysis from a server with the text-by-text evidence switched off stays numbers only.
+      const off=S.result&&!hasEvidence(S.result)&&PP.state!=='on';
+      showExample(e?EC.exampleHTML(e,{papers:papers()}):off?'':EC.madeUp(code));
       if(!e&&!S.result) wantPastPassages(code);
       $('evi-sub-src').removeAttribute('title'); $('evi-base-src').removeAttribute('title');
       // "This paper" beside quoted passages; without them the label stays as before.
