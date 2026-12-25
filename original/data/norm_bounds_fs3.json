@@ -1,12 +1,12 @@
 {
   "bounds": {
     "appeal_to_authority_density": {
-      "hi": 0.5867,
+      "hi": 0.6386,
       "lo": 0.0,
       "n": 619,
-      "n_nonzero": 75,
+      "n_nonzero": 80,
       "p05": 0.0,
-      "p95": 0.558715,
+      "p95": 0.608145,
       "p95_over": "nonzero"
     },
     "assertion_density": {
@@ -80,12 +80,12 @@
       "p95": 0.157659
     },
     "comma_splice_rate": {
-      "hi": 0.2333,
+      "hi": 0.2433,
       "lo": 0.0,
       "n": 619,
-      "n_nonzero": 70,
+      "n_nonzero": 69,
       "p05": 0.0,
-      "p95": 0.222222,
+      "p95": 0.231746,
       "p95_over": "nonzero"
     },
     "contraction_rate": {
@@ -283,12 +283,12 @@
     "corpus": "validation/corpus/ dev authors (validation/habit_accuracy/sample.py papers('dev'))",
     "date": "2026-12-25",
     "features_tree_dirty": false,
-    "git_sha": "e6433d437c37d6644ff7e5e31f4ada569287b451",
+    "git_sha": "109e98ebe508462f25135fc504f3e9902bd96bf1",
     "method": "lo = P05 x (1 - 0.05), floored at 0; hi = P95 x (1 + 0.05); papers below a habit's opportunity floor left out; a habit that reads 0 on most papers takes its P95 over its non-zero papers (ZERO_HEAVY); only habits whose fs3 value changed from v1 and whose old bounds misfit; a share by definition without an entry is read on 0 to 1 (norm_v3.SHARES_BY_DEFINITION) (scripts/calibrate_fs3_bounds.py)",
     "papers": 619,
     "rules_version": 11,
     "script": "scripts/calibrate_fs3_bounds.py",
-    "source_digest": "cea0aa571c954966c23b77a8d8390174ca57d4347083eb3eda1731f5b133a361",
+    "source_digest": "9829662542aa0d021e8698dd6e8996705c7f2f452b86cef4b2419260991d7ebf",
     "spacy_model": "en_core_web_sm 3.8.0"
   },
   "schema": 1
