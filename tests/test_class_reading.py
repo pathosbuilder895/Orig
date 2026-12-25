@@ -466,7 +466,7 @@ def test_erasing_the_student_leaves_no_row_when_the_paper_was_on_file():
 def test_a_failure_never_fails_scoring(klass, monkeypatch):
     client, new = klass
     monkeypatch.setenv(cr.FLAG, "on")
-    monkeypatch.setattr(cr, "observe_for", lambda **k: 1 / 0)
+    monkeypatch.setattr(cr, "observe", lambda **k: 1 / 0)
     r = _score(client, "cr_alice", new, 4)
     assert r.status_code == 200 and cr.EVIDENCE_KEY not in r.json()["evidence"]
 
@@ -475,7 +475,7 @@ def test_attach_is_for_staff_http_callers_only(monkeypatch):
     from original.routers import students_scoring as ss
 
     monkeypatch.setenv(cr.FLAG, "on")
-    monkeypatch.setattr(cr, "observe_for", lambda **k: pytest.fail("must not run"))
+    monkeypatch.setattr(cr, "observe", lambda **k: pytest.fail("must not run"))
     req = SimpleNamespace(text="t", assignment="")
     state = SimpleNamespace(samples=[], student_id="s")
     student = SimpleNamespace(state=SimpleNamespace(principal=SimpleNamespace(role="student")))

@@ -85,6 +85,17 @@ LINES = ((8, 2.98, 5.10), (12, 2.40, 4.46), (24, 1.90, 3.68))
 LINE_RISE = 0.36
 LINE_WORDS = (500, 4000)
 
+# CLASS_READING_ACTION (off by default, exactly ``on`` turns it on): the reading may
+# move the recommended action. PLACEHOLDERS until the dev study
+# (validation/real_writers/results/dev_blogs_2026-12-25.json) sets them: "verdict"
+# reads the two lines above ("reads less like" flagged, "reads like" not, "can't tell"
+# no opinion); "line" flags a paper when total - ACTION_K * deviation_score is below
+# ACTION_LINE. Not validated on student writing.
+ACTION_FLAG = "CLASS_READING_ACTION"
+ACTION_RULE = "verdict"
+ACTION_LINE: float | None = None
+ACTION_K = 0.0
+
 SUMMARIES = {
     "like": "Set against the class, this paper reads like this student’s past papers.",
     "cant_tell": "Set against the class, this paper sits in between, so Original can’t tell.",
@@ -276,6 +287,60 @@ def verdict(total: float, classmates: int, words: float = LINE_WORDS[0]) -> str:
     return "like" if total >= high else "less_like" if total < low else "cant_tell"
 
 
+def action_mode() -> str:
+    """``CLASS_READING_ACTION``: ``on`` only when set to exactly ``on``."""
+    return "on" if os.environ.get(ACTION_FLAG) == "on" else "off"
+
+
+def action_rule(total: float, classmates: int, words: float, deviation_score: float) -> bool | None:
+    """True = flagged, False = not flagged, None = no opinion, by ``ACTION_RULE``."""
+    if ACTION_RULE == "verdict":
+        answer = verdict(total, classmates, words)
+        return True if answer == "less_like" else False if answer == "like" else None
+    if ACTION_RULE == "line":
+        if ACTION_LINE is None:
+            return None
+        return bool(total - ACTION_K * deviation_score < ACTION_LINE)
+    raise ValueError(f"unknown class reading action rule {ACTION_RULE!r}")
+
+
+def move_action(action: str, flagged: bool | None, catastrophic: bool) -> str:
+    """Up to schedule_conversation from no_action or monitor when flagged, down to
+    monitor from schedule_conversation when not; escalate and catastrophic drift stay."""
+    if action == "escalate" or catastrophic:
+        return action
+    if flagged is True and action in ("no_action", "monitor"):
+        return "schedule_conversation"
+    if flagged is False and action == "schedule_conversation":
+        return "monitor"
+    return action
+
+
+def action_for(
+    block: dict[str, Any],
+    total: float | None,
+    words: float | None,
+    action: str,
+    deviation_score: float,
+    catastrophic: bool,
+) -> dict[str, Any] | None:
+    """``recommendation.class_reading_action``, or None when there is no reading (a
+    floor not met). A "less like" held back because the assignment moved the class
+    has no opinion, so it never moves the action."""
+    if block.get("status") != "ready" or total is None:
+        return None
+    held = block.get("summary") == SUMMARIES["held"]
+    flagged = (
+        None
+        if held
+        else action_rule(
+            total, block["classmates"], LINE_WORDS[0] if words is None else words, deviation_score
+        )
+    )
+    to = move_action(action, flagged, catastrophic)
+    return {"rule": ACTION_RULE, "from": action, "to": to, "applied": to != action}
+
+
 def assignment_moved_class(r: Reading) -> tuple[bool, int]:
     """(did it, how many classmates' own papers on it read less like their writer).
     When more than ``MOVED_SHARE`` of them do, "less like" says nothing about a student."""
@@ -355,7 +420,13 @@ def _approved_papers(state, sources, profiles_of, key: str, skip: str) -> list[P
     ]
 
 
-def observe_for(
+def observe_for(**kw: Any) -> tuple[dict[str, Any], float | None]:
+    """(the block for the staff evidence, the total for the log line); see ``observe``."""
+    block, total, _ = observe(**kw)
+    return block, total
+
+
+def observe(
     *,
     repo: Any,
     state: Any,
@@ -367,8 +438,9 @@ def observe_for(
     peer_states: Sequence[Any],
     sources_of: Callable[[str, Sequence[Any]], Sequence[str] | None],
     feature_fn: Callable[[str], np.ndarray],
-) -> tuple[dict[str, Any], float | None]:
-    """(the block for the staff evidence, the total for the log line).
+) -> tuple[dict[str, Any], float | None, float | None]:
+    """(the block for the staff evidence, the total for the log line, the length the
+    lower line is placed for; both None without a reading).
 
     ``peer_states`` is the same workspace's students; the tenant is checked again
     here and the student is left out, as rule D and classmates.py do."""
@@ -381,7 +453,7 @@ def observe_for(
     from .rule_d.service import sync_profiles
 
     if word_count(text) < MIN_NEW_WORDS:
-        return inconclusive(f"The paper needs at least {MIN_NEW_WORDS} words."), None
+        return inconclusive(f"The paper needs at least {MIN_NEW_WORDS} words."), None, None
     key, skip = assignment_key(assignment), _sha(text)
     tenant = tenant_of(state.student_id)
 
@@ -392,10 +464,14 @@ def observe_for(
 
     have = usable(state.samples, sources, skip)
     if have < MIN_PAST_PAPERS:
-        return inconclusive(
-            f"This student needs at least {MIN_PAST_PAPERS} approved past papers "
-            f"(they have {have})."
-        ), None
+        return (
+            inconclusive(
+                f"This student needs at least {MIN_PAST_PAPERS} approved past papers "
+                f"(they have {have})."
+            ),
+            None,
+            None,
+        )
 
     # Cheapest checks first: the approval lookup runs only until the class is full.
     def order(peer):
@@ -420,11 +496,15 @@ def observe_for(
         if len(found) == MAX_CLASSMATES:
             break
     if len(found) < MIN_CLASSMATES:
-        return inconclusive(
-            f"Not enough classmates yet. This needs at least {MIN_CLASSMATES} classmates with "
-            f"{MIN_CLASSMATE_PAPERS} approved papers each (found {len(found)}).",
-            len(found),
-        ), None
+        return (
+            inconclusive(
+                f"Not enough classmates yet. This needs at least {MIN_CLASSMATES} classmates with "
+                f"{MIN_CLASSMATE_PAPERS} approved papers each (found {len(found)}).",
+                len(found),
+            ),
+            None,
+            None,
+        )
 
     rows = _Puts(repo)
 
@@ -454,21 +534,25 @@ def observe_for(
     held = moved and reading == "less_like"
     if held:
         reading = "cant_tell"
-    return {
-        "status": "ready",
-        "reading": reading,
-        "summary": SUMMARIES["held" if held else reading],
-        "assignment_check": {
-            "classmates": len(r.own_totals),
-            "unlike_themselves": unlike,
-            "moved_class": moved,
-        }
-        if r.own_totals
-        else None,
-        "classmates": r.classmates,
-        "min_classmates": MIN_CLASSMATES,
-        "past_papers": len(past),
-        "same_assignment_used": r.same_assignment,
-        "views": [{"key": v, "name": VIEW_NAMES[v], "closer": r.closer[v]} for v in VIEWS],
-        "note": TESTING_NOTE,
-    }, r.total
+    return (
+        {
+            "status": "ready",
+            "reading": reading,
+            "summary": SUMMARIES["held" if held else reading],
+            "assignment_check": {
+                "classmates": len(r.own_totals),
+                "unlike_themselves": unlike,
+                "moved_class": moved,
+            }
+            if r.own_totals
+            else None,
+            "classmates": r.classmates,
+            "min_classmates": MIN_CLASSMATES,
+            "past_papers": len(past),
+            "same_assignment_used": r.same_assignment,
+            "views": [{"key": v, "name": VIEW_NAMES[v], "closer": r.closer[v]} for v in VIEWS],
+            "note": TESTING_NOTE,
+        },
+        r.total,
+        r.words,
+    )
