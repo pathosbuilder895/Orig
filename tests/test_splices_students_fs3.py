@@ -53,6 +53,14 @@ def spliced(text: str) -> bool:
         "The boys don't fight with each other, they share everything, and are very kind.",
         "These bikes are a bad idea, these bikes are going to make kids and parents think the road "
         "is safe, but it is not, and the cars may not stop.",
+        # what "that means" brings is a statement of its own
+        "He never came, that means he is sick.",
+        "The bus was late again, that means that without a car we have to walk.",
+        # a capital typed inside the sentence, after the splice
+        "They really like the car, it is a quick way to get home when They are late.",
+        # a single -ing word as the subject
+        "Driving is fun, however it can be dangerous.",
+        "However the bus was late, we got to school on time.",
     ],
 )
 def test_splices_students_write(text):
@@ -88,6 +96,16 @@ def test_splices_students_write(text):
         "They cook for the town, they clean the park, and help the sick.",
         "She came into the room, fear written on her face.",
         "On the last day we have in June, we go to the lake.",
+        "However many students study hard, they still fail the test.",
+        "However many people come to the party, we will have enough food.",
+        "However hard you try, you can lose.",
+        "However much it costs, we need it.",
+        "There is a word in Spanish, that means friend in English.",
+        "We should always do, what he thinks is right.",
+        "We must do, what the teacher says is best.",
+        "Driving is fun, however hard it is to learn.",
+        # a clause that opened before the capital is still waiting after it
+        "We are happy when We go to the lake, it is far.",
     ],
 )
 def test_commas_that_splice_nothing(text):

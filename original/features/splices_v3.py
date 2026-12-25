@@ -223,8 +223,8 @@ def _finite_at(toks, k: int, end: int) -> int | None:
 
 
 def _verb_of_ing_subject(toks, k: int, end: int) -> int | None:
-    """ "Not using a car makes us even": the verb whose subject is the -ing
-    clause that opens at ``k``."""
+    """ "Not using a car makes us even", "Driving is fun": the verb whose subject
+    is the -ing clause or word that opens at ``k``."""
     first = k + (k + 1 < end and toks[k].lower_ == "not")
     if first >= end or toks[first].tag_ != "VBG" or toks[first].lower_ in _KNOWING:
         return None
@@ -234,7 +234,10 @@ def _verb_of_ing_subject(toks, k: int, end: int) -> int | None:
             return None
         if t.tag_ in _FINITE:
             head = t.head if t.dep_ in ("aux", "auxpass") else t
-            own = any(c.dep_ == "csubj" and c.i < t.i for c in head.children)
+            own = any(
+                c.dep_ == "csubj" and c.i < t.i or c.dep_ == "nsubj" and c.i == toks[first].i
+                for c in head.children
+            )
             return j if own else None
     return None
 
@@ -307,8 +310,9 @@ def _whole_first_clause(toks, start: int, comma: int) -> bool:
     k = _past_opening(toks, start, comma)
     while k < comma and toks[k].lower_ in _LEADS:
         k += 1
-        if toks[k].lower_ in ("many", "much"):
-            return False  # "However many people think so, ..."
+    if k > start and toks[k].lower_ in ("many", "much"):
+        if toks[k - 1].lower_ in ("however", "so"):
+            return False  # "However many people think so, ...", "So many came, ..."
     if opens_misspelt_subordinate(toks[k]):
         return False
     if toks[k].lower_ in ("each", "every") and toks[k + 1].lower_ in _TIMES:
@@ -448,7 +452,11 @@ def _pointing_back(toks, k: int, end: int) -> bool:
     if k + 3 >= end or toks[k].lower_ != "that":
         return False
     if toks[k + 1].lower_ == "means":
-        return True
+        # "a word, that means friend": what it means must be a statement
+        if toks[k + 2].lower_ == "that":
+            return True
+        after = _subject_end(toks, k + 2, end)
+        return after is not None and _finite_at(toks, after, end) is not None
     if toks[k + 1].lower_ not in ("is", "was", "'s", "\u2019s", "s"):
         return False
     j = k + 2
@@ -458,8 +466,9 @@ def _pointing_back(toks, k: int, end: int) -> bool:
 
 
 def _what_statement(toks, k: int, end: int) -> bool:
-    """ "..., what we need is a plan": the "what" clause is the subject."""
-    if toks[k].lower_ != "what":
+    """ "..., what we need is a plan": the "what" clause is the subject, not the
+    object of a verb before the comma ("we should do, what he thinks is right")."""
+    if toks[k].lower_ != "what" or toks[k - 2].pos_ in ("VERB", "AUX"):
         return False
     after = _noun_phrase_end(toks, k + 1, end)
     verb = _finite_at(toks, after if after is not None else k + 1, end)

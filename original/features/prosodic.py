@@ -2734,8 +2734,9 @@ _MAX_SPLICE_TOKENS = 150
 _FUNCTION_POS = frozenset({"ADP", "DET", "PRON", "ADV", "CCONJ", "SCONJ", "AUX", "PART"})
 
 
-def _run_together(toks) -> bool:
-    for prev, t in zip(toks, toks[1:], strict=False):
+def _run_together(toks) -> int | None:
+    """Where in ``toks`` the second piece opens; None for a whole sentence."""
+    for k, (prev, t) in enumerate(zip(toks, toks[1:], strict=False), 1):
         if (
             t.text.istitle()
             and t.text != "I"
@@ -2743,12 +2744,16 @@ def _run_together(toks) -> bool:
             and prev.is_alpha
             and not prev.text[:1].isupper()
         ):
-            return True
-    return False
+            return k
+    return None
 
 
 def comma_splice_spans(doc: TextDoc) -> list[Span]:
-    """fs3: spans (in ``doc.clean``) of the sentences holding a comma splice."""
+    """fs3: spans (in ``doc.clean``) of the sentences holding a comma splice.
+
+    The word order is read up to a capital inside the sentence: what stands
+    before it is one piece, whether text was removed there or the student
+    typed the capital ("the car, it is quick when They are late")."""
     parsed = _parsed_sentences(doc)
     if parsed is None:
         return []
@@ -2756,8 +2761,7 @@ def comma_splice_spans(doc: TextDoc) -> list[Span]:
         span
         for _, span, toks in parsed
         if _sentence_has_splice(toks)
-        or not _run_together(toks)
-        and _splices_v3.spliced_by_word_order(toks)
+        or _splices_v3.spliced_by_word_order(toks[: _run_together(toks)])
     ]
 
 
