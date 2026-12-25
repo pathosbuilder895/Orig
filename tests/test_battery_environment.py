@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from original import evidence, rule_d
+from original import class_reading, evidence, rule_d
 from validation import calibration_gate as cg
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -26,12 +26,13 @@ def _seen() -> dict:
     """What the scoring route's own readers say right now."""
     return {
         "rule_d": rule_d.mode(),
+        "class_reading": class_reading.mode(),
         "evidence": evidence.evidence_enabled(),
         "preliminary": evidence.preliminary_enabled(),
     }
 
 
-ALL_OFF = {"rule_d": "off", "evidence": False, "preliminary": False}
+ALL_OFF = {"rule_d": "off", "class_reading": "off", "evidence": False, "preliminary": False}
 
 
 @pytest.fixture(autouse=True)
@@ -55,7 +56,7 @@ def test_extras_are_off_inside_a_leg_and_unset_again_after(monkeypatch):
     for key in cg.REPORT_ONLY_OFF:
         monkeypatch.delenv(key, raising=False)
     before = _seen()
-    assert before == {"rule_d": "on", "evidence": True, "preliminary": True}
+    assert before == {"rule_d": "on", "class_reading": "on", "evidence": True, "preliminary": True}
     seen = _record_g2(monkeypatch)
 
     results = cg.run_all(only={"G2"})

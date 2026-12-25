@@ -198,6 +198,8 @@ def _view(state: Any, measurement: str) -> Any:
     view._consecutive_drift_count = state._consecutive_drift_count
     view._unmeasured_rows = rows
     view._measurement_view = measurement
+    # What CLASS_READING reads, whatever the score uses (its lines were set on it).
+    view._standard_vectors = [s.vector for s in state.samples]
     return view
 
 

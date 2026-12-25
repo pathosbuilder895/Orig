@@ -74,7 +74,7 @@ Milestones, in order:
 
 - Canvas/LTI integration. The code stays in the repo, but nothing links to it and it is not configured in the pilot.
 - Keystroke or behavioural biometrics in any form. This means PR #160-style Tier 17 work is off the table.
-- Turning on any research flag that changes scores. This includes the AI-likelihood detector, fused score, topic inflation and characteristic weights. Exception: rule D (`RULE_D_OBSERVATION`) may be built and shown as a report-only, testing-phase consistency observation, on by default for teachers while testing (`RULE_D_OBSERVATION=off` turns it off); it never changes a score or a recommended action.
+- Turning on any research flag that changes scores. This includes the AI-likelihood detector, fused score, topic inflation and characteristic weights. Exception: rule D (`RULE_D_OBSERVATION`) may be built and shown as a report-only, testing-phase consistency observation, on by default for teachers while testing (`RULE_D_OBSERVATION=off` turns it off); it never changes a score or a recommended action. The class reading (`CLASS_READING`) has the same exception on the same terms (owner decision, 2026-12-24; `CLASS_READING=off` turns it off).
 - Claims to detect cheating or AI authorship. Any uncalibrated "authorship probability" presentation (the Born-rule figure stays off the screen; a measured band rate under rule 2 is not this).
 - AI that rewrites or corrects student work.
 - Billing automation; "My Voice" longitudinal graphics; writer-similarity percentages between students; class-wide unlocks or leaderboards.

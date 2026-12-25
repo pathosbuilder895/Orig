@@ -29,6 +29,7 @@ def _quiet(monkeypatch):
     monkeypatch.setattr(tier10, "_st_model", None)
     monkeypatch.setattr(tier10, "_st_failed", True)
     monkeypatch.setenv("RULE_D_OBSERVATION", "off")
+    monkeypatch.setenv("CLASS_READING", "off")
     for name in ("MATTER_SPLITTER_ENABLED", "PAPER_PROFILE_ENABLED", "UPLOAD_ALSO_MEASURE"):
         monkeypatch.delenv(name, raising=False)
 

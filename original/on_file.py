@@ -79,7 +79,8 @@ class KeepProfiles:
         return getattr(self._repo, name)
 
     def delete_rule_d_profiles(self, student_id: str, **kwargs: Any) -> int:
-        if student_id == self._student_id:
+        # Without ``keep`` the student is being erased, and nothing may stay.
+        if student_id == self._student_id and "keep" in kwargs:
             return 0
         return self._repo.delete_rule_d_profiles(student_id, **kwargs)
 

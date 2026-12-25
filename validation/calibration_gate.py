@@ -3381,6 +3381,7 @@ def _compute_g_writerline_data(records_dir=None) -> GateResult:
 #: tests/test_rule_d.py sets the modes it needs itself.
 REPORT_ONLY_OFF = {
     "RULE_D_OBSERVATION": "off",
+    "CLASS_READING": "off",
     "EVIDENCE_PASSAGES_ENABLED": "0",
     "PRELIMINARY_SCORE_ENABLED": "0",
 }
@@ -6058,7 +6059,12 @@ def _pilot_path_env():
     rule D off. Rule D is report-only and never moves the action, but under
     "on" every scoring call reads every state in the workspace, which makes
     the legs slow and lets other legs' students be read."""
-    keys = {"TYPICALITY_SCORING": "0", "DRIFT_GATE": "advisory", "RULE_D_OBSERVATION": "off"}
+    keys = {
+        "TYPICALITY_SCORING": "0",
+        "DRIFT_GATE": "advisory",
+        "RULE_D_OBSERVATION": "off",
+        "CLASS_READING": "off",
+    }
     with _environment(keys):
         yield
 

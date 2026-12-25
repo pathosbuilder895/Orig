@@ -264,6 +264,7 @@ def test_route_modes_off_shadow_on_and_gate(live_client, store_reset, monkeypatc
 
     repo = SqliteRepository()
     monkeypatch.setenv("RULE_D_OBSERVATION", "off")
+    monkeypatch.setenv("CLASS_READING", "off")  # it keeps the same rows
     # Four students in one (flat) workspace: the claimed one plus three classmates, 6 papers.
     _approve(live_client, "rd_alice", _papers("mill", 2, 320))
     for a in ("newman", "emerson", "douglass"):

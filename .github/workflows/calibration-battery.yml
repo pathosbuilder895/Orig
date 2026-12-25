@@ -59,6 +59,7 @@ jobs:
       # three (validation/calibration_gate.py REPORT_ONLY_OFF); they are here
       # too so the job log shows what was measured.
       RULE_D_OBSERVATION: "off"
+      CLASS_READING: "off"
       EVIDENCE_PASSAGES_ENABLED: "0"
       PRELIMINARY_SCORE_ENABLED: "0"
     steps:
