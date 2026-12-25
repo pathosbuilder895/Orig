@@ -248,3 +248,13 @@ def test_a_word_with_ing_or_ly_added_keeps_its_ending():
     with ff.measuring("fs3"):
         found = [text[p.start : p.end] for p in ev.read_paper(text, "latinate_ratio").places]
     assert found == ["Participating", "technically", "creating", "unconsciously", "imitate"]
+
+
+def test_so_then_a_comma_does_not_stop_the_reading():
+    """ "so, when": the comma after "so" once ended the whole measurement."""
+    from original import evidence as ev
+
+    for word in ("when", "if", "once", "now"):
+        text = f"It was late so, {word} we were done, we went home. (So, {word} it is."
+        with ff.measuring("fs3"):
+            assert ev.read_paper(text, "causal_ratio") is not None

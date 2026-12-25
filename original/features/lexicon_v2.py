@@ -815,7 +815,7 @@ def _so_joins_clauses(text: str, a: int, b: int, toks, prv: str) -> bool:
     if nxt in _SO_SUBJECTS:
         return True
     if nxt in {"when", "if", "once", "now"}:
-        m = re.match(r"\s*[A-Za-z]+(?:\s+that\b)?", text[b:])
+        m = re.match(r"[\s,]*[A-Za-z]+(?:\s+that\b)?", text[b:])
         return _finite_clause_follows(text, b + m.end(), toks)
     return _finite_clause_follows(text, b, toks)
 
