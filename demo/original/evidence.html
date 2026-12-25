@@ -7,9 +7,10 @@
 <link rel="stylesheet" href="../assets/type.css" />
 <script src="../assets/display-prefs.js"></script>
 <link rel="stylesheet" href="../bluebook/fonts.css" />
-<link rel="stylesheet" href="fonts.css?v=2026-12-24.1" />
-<link rel="stylesheet" href="../assets/tokens.css?v=2026-12-24.1" />
-<link rel="stylesheet" href="suite.css?v=2026-12-24.1" />
+<link rel="stylesheet" href="fonts.css?v=2026-12-25.1" />
+<link rel="stylesheet" href="../assets/tokens.css?v=2026-12-25.1" />
+<link rel="stylesheet" href="suite.css?v=2026-12-25.1" />
+<link rel="stylesheet" href="habit-examples.css?v=2026-12-25.1" />
 <style>
   *,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
   /* This page's own colours, on top of ../assets/tokens.css. */
@@ -178,7 +179,7 @@
   .whole{font-size:.92rem;font-style:italic;color:var(--ink-2);margin-top:.6rem;}
   .notused ul{list-style:none;padding:.6rem 1rem 1rem;}
   .notused li{font-size:.92rem;line-height:1.5;padding:.25rem 0;border-bottom:1px dotted var(--rule);}
-  .notused li span{color:var(--ink-2);font-style:italic;}
+  .notused li > span{color:var(--ink-2);font-style:italic;}
   /* where the past papers come from */
   .prov:focus-visible{outline:2px solid var(--base);outline-offset:2px;}
   .prov{width:100%;border-collapse:collapse;font-size:.95rem;}
@@ -208,7 +209,7 @@
   @media (max-width:760px){
     .body{padding:.4rem 1rem 1.5rem;}
     .paper{padding:1.6rem 1.3rem;}
-    .ex{grid-template-columns:1fr;}
+    .ex{grid-template-columns:minmax(0,1fr);}
     .ex-col+.ex-col{border-left:none;border-top:1px solid var(--rule);}
     .prov{display:block;overflow-x:auto;}
     .pp-table{display:block;overflow-x:auto;}
@@ -226,7 +227,7 @@
 <body>
 <div class="frame">
   <nav class="shell" data-audience="teacher" data-current="evidence" aria-label="Original"></nav>
-  <script src="shell.js?v=2026-12-24.1"></script>
+  <script src="shell.js?v=2026-12-25.1"></script>
   <main class="body" id="live-main">
     <div class="wrap">
       <div class="chrome">
@@ -294,13 +295,14 @@
     </div>
   </main>
 </div>
-<script src="live.js?v=2026-12-24.1"></script>
-<script src="js/evidence-view.js?v=2026-12-24.1"></script>
-<script src="js/evidence-cards.js?v=2026-12-24.1"></script>
-<script src="js/habit-steadiness.js?v=2026-12-24.1"></script>
-<script src="js/paper-profile.js?v=2026-12-24.1"></script>
-<script src="js/classmates.js?v=2026-12-24.1"></script>
-<script src="js/class-reading.js?v=2026-12-24.1"></script>
+<script src="live.js?v=2026-12-25.1"></script>
+<script src="js/evidence-view.js?v=2026-12-25.1"></script>
+<script src="js/habit-guide.js?v=2026-12-25.1"></script>
+<script src="js/evidence-cards.js?v=2026-12-25.1"></script>
+<script src="js/habit-steadiness.js?v=2026-12-25.1"></script>
+<script src="js/paper-profile.js?v=2026-12-25.1"></script>
+<script src="js/classmates.js?v=2026-12-25.1"></script>
+<script src="js/class-reading.js?v=2026-12-25.1"></script>
 <script>
 (function(){
   'use strict';
@@ -457,7 +459,7 @@
         '<tr><th scope="row">'+esc(rowHead)+'</th><td class="v">'+esc(n.show(n.thisValue))+'</td>'+past.map(p=>'<td class="v">'+esc(n.show(p.value))+'</td>').join('')+'</tr>'+
         '</tbody></table></div>':'';
       const desc=EV.clean(f.description,'');
-      const body=few?'<p class="none-line">'+esc(EV.noteFor(f))+'</p>':card(f,{noHead:true});
+      const body=few?'<p class="none-line">'+esc(EV.noteFor(f))+'</p>'+EC.fewHTML(f,{papers:PAPERS.list}):card(f,{noHead:true});
       return '<details class="m" id="m-'+esc(f.code)+'" data-code="'+esc(f.code)+'" data-kind="'+esc(f.kind)+'">'+
         '<summary><span class="rk">'+esc(f.rank)+'</span><span class="nm">'+esc(EV.clean(f.name,f.code))+(f.in_top_list?' ★':'')+
           '<small>'+esc([groupName(num(f.group)),KIND_WORDS[f.kind]||''].filter(Boolean).join(' · '))+'</small></span>'+
@@ -468,7 +470,7 @@
     if(unused.length){
       notUsed='<details class="m notused" id="m-not-used"><summary><span class="rk"></span><span class="nm">Not used in this comparison ('+unused.length+')'+
         '<small>Switched off, or not compared because past papers have no value for them</small></span><span></span></summary><ul>'+
-        unused.map(f=>'<li data-code="'+esc(f.code)+'"><b>'+esc(EV.clean(f.name,f.code))+'</b>: <span>'+esc(notUsedWhy(f))+'</span></li>').join('')+
+        unused.map(f=>'<li data-code="'+esc(f.code)+'"><b>'+esc(EV.clean(f.name,f.code))+'</b>: <span>'+esc([EC.about(f.code)||(f.kind==='off'?'':EV.clean(f.description,'')),notUsedWhy(f)].filter(Boolean).join(' '))+'</span>'+EC.madeUp(f.code)+'</li>').join('')+
         '</ul></details>';
     }
     const differs=ev.past_average_matches_top_list===false?'<p class="sec-lede" id="average-differs"><b>Note:</b> '+esc(AVERAGE_DIFFERS)+'</p>':'';
