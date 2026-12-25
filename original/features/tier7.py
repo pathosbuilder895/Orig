@@ -278,13 +278,18 @@ def _v3_all_capitals(found: list[tuple[str, bool, int]]) -> bool:
 
 
 def _v3_word_choices(doc: TextDoc) -> list[str]:
-    """The words ``perplexity_proxy`` reads: every word of the paper's
-    sentences, lower-cased, names left out. A capital inside a sentence is a
-    name ("I" is not). A capital that opens a sentence or a quotation is a
-    name only when the parse says so or the paper writes that word with a
-    capital inside a sentence too, and never when the paper also writes it
-    small. In a paper typed all in capitals or in title case a capital says
-    nothing, so every word is read, names too."""
+    """The words ``perplexity_proxy`` reads (``word_choice_places_v3``)."""
+    return [w for w, _ in word_choice_places_v3(doc)]
+
+
+def word_choice_places_v3(doc: TextDoc) -> list[tuple[str, int]]:
+    """Each word ``perplexity_proxy`` reads and where it starts in ``doc.clean``: every
+    word of the paper's sentences, lower-cased, names left out. A capital inside a
+    sentence is a name ("I" is not). A capital that opens a sentence or a quotation is a
+    name only when the parse says so or the paper writes that word with a capital inside
+    a sentence too, and never when the paper also writes it small. In a paper typed all
+    in capitals or in title case a capital says nothing, so every word is read, names
+    too."""
     parsed = doc.spacy_doc
     tagged = {t.idx for t in parsed if t.pos_ == "PROPN"} if parsed is not None else set()
     small = {w for w in doc.words if w[0].islower()}
@@ -301,7 +306,7 @@ def _v3_word_choices(doc: TextDoc) -> list[str]:
                 opens = word[0].isupper() and _v3_opens(sent, m.start())
                 found.append((word, opens, start + m.start()))
     if _v3_all_capitals(found):
-        return [w.lower() for w, _, _ in found]
+        return [(w.lower(), at) for w, _, at in found]
     inner = {w for w, opens, _ in found if not opens and w[0].isupper() and not _V3_I.fullmatch(w)}
     out = []
     for word, opens, at in found:
@@ -310,7 +315,7 @@ def _v3_word_choices(doc: TextDoc) -> list[str]:
                 continue
             if (at in tagged or word in inner) and word.lower() not in small:
                 continue
-        out.append(word.lower())
+        out.append((word.lower(), at))
     return out
 
 
