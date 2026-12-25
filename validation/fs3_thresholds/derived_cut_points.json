@@ -51,9 +51,9 @@
   "summary": {
     "action_agreement": 1.0,
     "auc": {
-      "mismatched_fs3": 0.7782,
+      "mismatched_fs3": 0.7794,
       "mismatched_v1": 0.7468,
-      "same_fs3": 0.8261,
+      "same_fs3": 0.8258,
       "same_v1": 0.8229
     },
     "by_cell": {
@@ -210,12 +210,12 @@
           },
           "other_writer": {
             "fs3_new": {
-              "k": 327,
+              "k": 326,
               "n": 360,
-              "rate": 0.9083,
+              "rate": 0.9056,
               "wilson95": [
-                0.8741,
-                0.934
+                0.8709,
+                0.9316
               ]
             },
             "fs3_product": {
@@ -583,12 +583,12 @@
               ]
             },
             "fs3_product": {
-              "k": 329,
+              "k": 328,
               "n": 360,
-              "rate": 0.9139,
+              "rate": 0.9111,
               "wilson95": [
-                0.8804,
-                0.9387
+                0.8772,
+                0.9363
               ]
             },
             "v1_product": {
@@ -606,7 +606,7 @@
     },
     "fs3_agreement_checked": true,
     "mean_deviation_honest_same": {
-      "fs3": 0.6081,
+      "fs3": 0.6083,
       "v1": 0.521
     },
     "mismatched": {
@@ -762,12 +762,12 @@
         },
         "other_writer": {
           "fs3_new": {
-            "k": 327,
+            "k": 326,
             "n": 360,
-            "rate": 0.9083,
+            "rate": 0.9056,
             "wilson95": [
-              0.8741,
-              0.934
+              0.8709,
+              0.9316
             ]
           },
           "fs3_product": {
@@ -798,7 +798,7 @@
       "burke": {
         "fs3_new_flagged": 1,
         "honest": 20,
-        "mean_fs3": 0.5918,
+        "mean_fs3": 0.5901,
         "mean_v1": 0.5248,
         "v1_product_flagged": 4
       },
@@ -826,14 +826,14 @@
       "paine": {
         "fs3_new_flagged": 8,
         "honest": 20,
-        "mean_fs3": 0.6539,
+        "mean_fs3": 0.6537,
         "mean_v1": 0.6063,
         "v1_product_flagged": 12
       },
       "seminary_02": {
         "fs3_new_flagged": 0,
         "honest": 3,
-        "mean_fs3": 0.574,
+        "mean_fs3": 0.5739,
         "mean_v1": 0.5185,
         "v1_product_flagged": 0
       },
@@ -868,14 +868,14 @@
       "seminary_09": {
         "fs3_new_flagged": 2,
         "honest": 16,
-        "mean_fs3": 0.5845,
+        "mean_fs3": 0.5857,
         "mean_v1": 0.4889,
         "v1_product_flagged": 0
       },
       "seminary_11": {
         "fs3_new_flagged": 3,
         "honest": 17,
-        "mean_fs3": 0.6155,
+        "mean_fs3": 0.6182,
         "mean_v1": 0.5044,
         "v1_product_flagged": 1
       }
@@ -1042,12 +1042,12 @@
             ]
           },
           "fs3_product": {
-            "k": 850,
+            "k": 849,
             "n": 932,
-            "rate": 0.912,
+            "rate": 0.9109,
             "wilson95": [
-              0.8921,
-              0.9286
+              0.8909,
+              0.9276
             ]
           },
           "v1_product": {

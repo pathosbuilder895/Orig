@@ -33,7 +33,7 @@ FS3_ACTION_THRESHOLDS = {"no_action": 0.480, "monitor": 0.695, "escalate": 0.846
 #: Change these only together with the cut points, after a new derivation.
 #: ``tests/test_reference_rules_match.py`` fails when they differ from today's.
 BUILT_ON_RULES_VERSION = 11
-BUILT_ON_BOUNDS_DIGEST = "3aef5c3c3cc23a4bdab083819ac3e710992dc3a6b41fab21259bb0984e837212"
+BUILT_ON_BOUNDS_DIGEST = "872202a2b65f1917aa97c290333b90bdbbb532d4ad864f102e40e48e5a99e93c"
 
 
 def action_thresholds_for(

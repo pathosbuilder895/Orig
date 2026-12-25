@@ -462,4 +462,6 @@ Counting rules 11 read words, links, sources and quotation marks as school stude
 were derived an eleventh time, `fs3-thresholds-2026-12-25-rules11`, design and rules
 unchanged: **0.480 / 0.695 / 0.846**. fs3 flags the same share of honest papers as `v1` by
 design, and 62.5% of other writers at worth a conversation or higher. Same-length AUC 0.826
-(`v1` 0.823). Only `derive` was run; the hold-out was not opened. All caveats above apply.
+(`v1` 0.823). A second round of the same repairs moved two bounds (outside sources, comma
+splices); derived again on them, the cut points and these rates came out the same. Only
+`derive` was run; the hold-out was not opened. All caveats above apply.
