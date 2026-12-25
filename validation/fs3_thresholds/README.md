@@ -442,3 +442,14 @@ from marked school papers. The cut points were derived a ninth time,
 `v1` by design, and 62.7% of other writers at worth a conversation or higher.
 Same-length AUC 0.828, as before. Only `derive` was run; the hold-out was not opened.
 All caveats above apply.
+
+## Re-derived 2026-12-25, counting rules 10 (calibration only, hold-out not run)
+
+Counting rules 10 fixed seven counting slips
+(`docs/research/2026-12-25-seven-counting-slips.md`), and the bounds were rebuilt. The cut
+points were derived a tenth time, `fs3-thresholds-2026-12-25-rules10`, design and rules
+unchanged: **0.474 / 0.691 / 0.845**. fs3 flags the same share of honest papers as `v1` by
+design, and 63.4% of other writers at worth a conversation or higher (62.7% before).
+Same-length AUC 0.826 (0.828 before), so the fixes make the counts right without a measurable
+change in telling writers apart. Only `derive` was run; the hold-out was not opened. All
+caveats above apply.

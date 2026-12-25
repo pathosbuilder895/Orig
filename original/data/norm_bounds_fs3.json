@@ -24,16 +24,16 @@
       "p95": 0.647348
     },
     "burstiness": {
-      "hi": 0.9719,
+      "hi": 0.9717,
       "lo": 0.4387,
       "n": 617,
       "p05": 0.461813,
-      "p95": 0.925621
+      "p95": 0.925449
     },
     "catastrophe_index": {
       "hi": 0.35,
       "lo": 0.0,
-      "n": 542,
+      "n": 541,
       "p05": 0.0,
       "p95": 0.333333
     },
@@ -66,11 +66,11 @@
       "p95": 0.430455
     },
     "clausula_type_consistency": {
-      "hi": 0.3393,
+      "hi": 0.34,
       "lo": 0.04424,
       "n": 616,
       "p05": 0.046568,
-      "p95": 0.3231
+      "p95": 0.323773
     },
     "cohesion_device_ratio": {
       "hi": 0.165,
@@ -145,11 +145,11 @@
       "p95": 0.366991
     },
     "perplexity_proxy": {
-      "hi": 0.2402,
-      "lo": 0.1007,
+      "hi": 0.2135,
+      "lo": 0.08766,
       "n": 618,
-      "p05": 0.10604,
-      "p95": 0.228788
+      "p05": 0.092275,
+      "p95": 0.203356
     },
     "pos_bigram_entropy": {
       "hi": 5.959,
@@ -215,11 +215,11 @@
       "p95": 0.95572
     },
     "structural_centrist_penalty": {
-      "hi": 0.4974,
-      "lo": 0.1056,
+      "hi": 0.4891,
+      "lo": 0.08536,
       "n": 608,
-      "p05": 0.111111,
-      "p95": 0.473684
+      "p05": 0.089854,
+      "p95": 0.465833
     },
     "subordination_ratio": {
       "hi": 6.163,
@@ -281,14 +281,14 @@
   "measurement": "fs3",
   "provenance": {
     "corpus": "validation/corpus/ dev authors (validation/habit_accuracy/sample.py papers('dev'))",
-    "date": "2026-12-24",
+    "date": "2026-12-25",
     "features_tree_dirty": false,
-    "git_sha": "a5393b159dcd699b6c2abe0765458d76585baafe",
+    "git_sha": "e20341191d00f02d0c09bbf149dad5b237e39823",
     "method": "lo = P05 x (1 - 0.05), floored at 0; hi = P95 x (1 + 0.05); papers below a habit's opportunity floor left out; a habit that reads 0 on most papers takes its P95 over its non-zero papers (ZERO_HEAVY); only habits whose fs3 value changed from v1 and whose old bounds misfit; a share by definition without an entry is read on 0 to 1 (norm_v3.SHARES_BY_DEFINITION) (scripts/calibrate_fs3_bounds.py)",
     "papers": 619,
-    "rules_version": 9,
+    "rules_version": 10,
     "script": "scripts/calibrate_fs3_bounds.py",
-    "source_digest": "31d94d22d5b0322d925a36079475f5d2fa11f64a36ce351f7d4b98302461e08f",
+    "source_digest": "78448c8f777129ed9ad93facd88caa87638b3ab6b0b9decedbbea0e1d77ca1b5",
     "spacy_model": "en_core_web_sm 3.8.0"
   },
   "schema": 1
