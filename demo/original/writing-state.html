@@ -7,9 +7,10 @@
 <link rel="stylesheet" href="../assets/type.css" />
 <script src="../assets/display-prefs.js"></script>
 <link rel="stylesheet" href="../bluebook/fonts.css" />
-<link rel="stylesheet" href="fonts.css?v=2026-12-24.1" />
-<link rel="stylesheet" href="../assets/tokens.css?v=2026-12-24.1" />
-<link rel="stylesheet" href="suite.css?v=2026-12-24.1" />
+<link rel="stylesheet" href="fonts.css?v=2026-12-25.1" />
+<link rel="stylesheet" href="../assets/tokens.css?v=2026-12-25.1" />
+<link rel="stylesheet" href="suite.css?v=2026-12-25.1" />
+<link rel="stylesheet" href="habit-examples.css?v=2026-12-25.1" />
 <style>
   *,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
   /* This page's own colours, on top of ../assets/tokens.css. */
@@ -267,7 +268,7 @@
   .ppp-msg{font-size:.88rem;color:var(--dim);margin-top:.6rem;min-height:1.2em;}
   .ppp-msg.err{color:var(--flag);}
   @media (max-width:560px){.pp-part{grid-template-columns:1fr;}.pp-part-btn{grid-column:1;grid-row:auto;justify-self:start;margin-top:.35rem;}}
-  @media (max-width:760px){#tbt .ex,#hero-evi .ex{grid-template-columns:1fr;}#tbt .ex-col+.ex-col,#hero-evi .ex-col+.ex-col{border-left:none;border-top:1px solid var(--line-soft);}}
+  @media (max-width:760px){#tbt .ex,#hero-evi .ex{grid-template-columns:minmax(0,1fr);}#tbt .ex-col+.ex-col,#hero-evi .ex-col+.ex-col{border-left:none;border-top:1px solid var(--line-soft);}}
   .sec-h b{font-family:var(--display);font-weight:500;font-size:1.2rem;color:var(--cream);}
   .sec-h span{color:var(--dim);font-size:.86rem;}
 
@@ -617,7 +618,7 @@
 <body>
 <div class="frame">
   <nav class="shell" data-audience="teacher" data-current="writing-state" aria-label="Original"></nav>
-  <script src="shell.js?v=2026-12-24.1"></script>
+  <script src="shell.js?v=2026-12-25.1"></script>
 
   <main class="grid" id="live-main">
     <!-- LEFT RAIL -->
@@ -746,6 +747,7 @@
             <div class="evi-rel" id="evi-rel"></div>
             <p class="evi-pline" id="evi-pline"></p>
           </div>
+          <div class="evi-example" id="evi-example" hidden></div>
           <div class="evi-foot" id="evi-foot" hidden>
             <div class="evi-notice" id="evi-notice"></div>
             <a class="evi-side" id="evi-side" href="#" hidden>See it side by side</a>
@@ -880,15 +882,16 @@
   </main>
 </div>
 
-<script src="live.js?v=2026-12-24.1"></script>
-<script src="js/feature-data.js?v=2026-12-24.1"></script>
-<script src="js/fingerprint.js?v=2026-12-24.1"></script>
-<script src="js/evidence-view.js?v=2026-12-24.1"></script>
-<script src="js/evidence-cards.js?v=2026-12-24.1"></script>
-<script src="js/paper-profile.js?v=2026-12-24.1"></script>
-<script src="js/paper-reader.js?v=2026-12-24.1"></script>
-<script src="js/habit-families.js?v=2026-12-24.1"></script>
-<script src="js/tier-panel.js?v=2026-12-24.1"></script>
+<script src="live.js?v=2026-12-25.1"></script>
+<script src="js/feature-data.js?v=2026-12-25.1"></script>
+<script src="js/fingerprint.js?v=2026-12-25.1"></script>
+<script src="js/evidence-view.js?v=2026-12-25.1"></script>
+<script src="js/habit-guide.js?v=2026-12-25.1"></script>
+<script src="js/evidence-cards.js?v=2026-12-25.1"></script>
+<script src="js/paper-profile.js?v=2026-12-25.1"></script>
+<script src="js/paper-reader.js?v=2026-12-25.1"></script>
+<script src="js/habit-families.js?v=2026-12-25.1"></script>
+<script src="js/tier-panel.js?v=2026-12-25.1"></script>
 <script>
 (function(){
   'use strict';
@@ -944,7 +947,7 @@
   // EVIDENCE_PASSAGES_ENABLED), one family of related habits at a time. Each
   // family's answer is kept for the page's life; seq drops a reply that a newer
   // request has replaced.
-  const PP={state:'idle', cache:new Map(), families:[], habit:'', seq:0};
+  const PP={state:'idle', cache:new Map(), families:[], habit:'', seq:0, passages:new Map()};
   const who=()=>S.name||S.id;
   const poss=()=>who()+'’s';
   const baselineHref=()=>'baseline.html?student='+encodeURIComponent(S.id);
@@ -1495,6 +1498,27 @@
       if(fam){ openPast(code,fam,from,how==='auto'?'auto':'open'); return; }
       openPlain(code,from);
     }
+    // The habit's example under its two columns: a passage from each paper, or a made-up one.
+    function showExample(html){
+      const el=$('evi-example');
+      el.innerHTML=html; el.hidden=!html;
+    }
+    // Before an analysis, a habit that no counted sentence shows: a passage from
+    // each past paper (the same route, one habit at a time), in place of the
+    // made-up example already on the page. A late or failed answer changes nothing.
+    async function wantPastPassages(code){
+      if(PP.state!=='on') return;
+      if(!PP.passages.has(code)) PP.passages.set(code,await fetchPassages(code));
+      const d=PP.passages.get(code), f=d&&d.features[0];
+      if(!f||openCode!==code||S.result||pastOn) return;
+      const papers=Array.isArray(d.baseline_papers)?d.baseline_papers.filter(isObj):[];
+      const all=perPaper(f).filter(p=>isObj(p.example));
+      if(!all.some(p=>Array.isArray(p.example.passages)&&p.example.passages.length)) return;
+      $('evi-name').textContent=EV.clean(f.name,$('evi-name').textContent);
+      $('evi-desc').textContent=EV.clean(f.description,$('evi-desc').textContent);
+      showExample('<div class="hx">'+EC.exampleHead(f.what_is_marked,f.legend)+'<div class="hx-cols">'+
+        all.map(p=>'<div class="hx-col"><div class="ex-lbl base">'+esc(EV.paperName(p.paper,papers))+'</div>'+EC.exampleSide(p.example,true)+'</div>').join('')+'</div></div>');
+    }
     function openPlain(code,from){
       // In past-paper mode this open is newer than any family request still on its way.
       if(PP.state==='on') PP.seq++;
@@ -1519,15 +1543,20 @@
       box.style.setProperty('--evc',t.c);
       box.style.setProperty('--evc-bg',hex2rgba(t.c,.24));
       box.style.setProperty('--evc-line',hex2rgba(t.c,.38));
-      $('evi-name').textContent=f.name;
+      // The server's name and words say what the counting in force counts; the page's own list is the fallback.
+      $('evi-name').textContent=e?EV.clean(e.name,f.name):f.name;
       // The flag reads the same as the habit's rows: a habit that cannot be compared
       // says why; else, with the staff evidence, the past range and Original's list.
       const fl=$('evi-flag'), far=!!(e&&e.engine_scale&&e.engine_scale.outside_past_range);
       const flag=st?st.toUpperCase():e?[out?'ON ORIGINAL\u2019S LIST':'',far?(EV.isInterval(e)?'OUTSIDE USUAL RANGE':'OUTSIDE PAST RANGE'):''].filter(Boolean).join(' \u00b7 '):(out?'OUTSIDE USUAL RANGE':'');
       fl.textContent=flag; fl.hidden=!flag; fl.classList.toggle('na',!!st);
       $('evi-nums').innerHTML=st?'<b>'+esc(st)+'</b>':e?eviNums(e):(v==null?'no baseline':s==null?'baseline on file':'this paper <b>'+esc(wayWord(s,v)==='same'?'about the same as':wayWord(s,v)+' than')+'</b> their usual');
-      $('evi-desc').textContent=f.desc||'';
+      $('evi-desc').textContent=e?EV.clean([EC.about(code),e.description].filter(Boolean).join(' '),f.desc||''):(f.desc||'');
       numbersCols(f,v,s,out,within,st);
+      // An analysis from a server with the text-by-text evidence switched off stays numbers only.
+      const off=S.result&&!hasEvidence(S.result)&&PP.state!=='on';
+      showExample(e?EC.exampleHTML(e,{papers:papers()}):off?'':EC.madeUp(code));
+      if(!e&&!S.result) wantPastPassages(code);
       $('evi-sub-src').removeAttribute('title'); $('evi-base-src').removeAttribute('title');
       // "This paper" beside quoted passages; without them the label stays as before.
       $('evi-sub-lbl').textContent=e?'This paper':'This submission';
@@ -1567,7 +1596,7 @@
         setSource('evi-sub-src',q1,EV.thisSource(S.assignment,S.analysedAt));
       } else if(e.kind!=='not_compared'&&!st){
         // Whole-text, switched-off and unquoted habits: the numbers, then why there is no quote.
-        addNone('evi-sub',noTextWords(e,'this'));
+        if(!isObj(e.illustration)) addNone('evi-sub',noTextWords(e,'this'));
         addUnmarked('evi-sub','evi-sub-src',e,'this',EV.thisSource(S.assignment,S.analysedAt));
       }
       if(!q2&&pp.length){
@@ -1704,7 +1733,7 @@
     function pastParts(on){
       $('evi-past').hidden=!on;
       box.querySelector('.evi-cols').hidden=on;
-      if(on){ $('evi-tabs').hidden=true; $('evi-foot').hidden=true; $('evi-flag').hidden=true; $('evi-one').hidden=true; }
+      if(on){ $('evi-example').hidden=true; $('evi-tabs').hidden=true; $('evi-foot').hidden=true; $('evi-flag').hidden=true; $('evi-one').hidden=true; }
     }
     // how: 'open' from elsewhere on the page (brought into view; focus moves in when a keyboard
     // opened it), 'switch' from inside the panel, 'reopen' after a re-render (no scroll, no focus).
@@ -1743,14 +1772,14 @@
       box.style.setProperty('--evc-line',hex2rgba(t.c,.38));
       $('evi-name').textContent=String(f.name||of.name||code);
       $('evi-nums').textContent=pastRange(f);
-      $('evi-desc').textContent=of.desc||(typeof f.description==='string'?f.description:'');
+      $('evi-desc').textContent=EV.clean(f.description,of.desc||'');
       pastParts(true);
       const fams=$('evi-fams');
       fams.innerHTML=PP.families.map(x=>'<button type="button" class="evi-fam" data-fam="'+esc(x.name)+'" aria-pressed="'+(x.name===d.family?'true':'false')+'">'+esc(x.name)+'</button>').join('');
       fams.querySelectorAll('.evi-fam').forEach(b=>b.addEventListener('click',()=>pickFamily(b.dataset.fam)));
-      $('evi-pcols').innerHTML=perPaper(f).map(p=>pastColumn(f,p,papers)).join('');
+      $('evi-pcols').innerHTML=perPaper(f).map(p=>pastColumn(f,p,papers)).join('')+madeUpWhenNone(f);
       const others=pastFeatures(d).filter(x=>x.code!==code), rel=$('evi-rel');
-      rel.innerHTML=others.length?'<div class="evi-rel-h">'+esc(EV.clean(RELATED_HEAD[d.family]||'Related habits',''))+'</div>'+others.map(x=>relatedRow(x,papers)).join(''):'';
+      rel.innerHTML=others.length?'<div class="evi-rel-h">'+esc(EV.clean(RELATED_HEAD[d.family]||'Related habits',''))+'</div>'+others.map(x=>relatedRow(x,papers)+madeUpWhenNone(x)).join(''):'';
       rel.querySelectorAll('.evi-rel-row').forEach(r=>r.addEventListener('click',()=>pickRelated(r.dataset.code,d)));
       $('evi-pline').textContent=EV.clean('These are sentences from '+poss()+' own past papers, so you can see their usual writing before you analyse anything.','');
     }
@@ -1768,6 +1797,8 @@
       const q=x.quote, at=num(q.start)!=null&&num(q.end)!=null?' title="characters '+q.start+' to '+q.end+'"':'';
       return '<'+el+' class="evi-psrc"'+at+'>'+esc(line)+'</'+el+'>';
     }
+    // A habit none of the past papers uses: the made-up example, so it is still shown.
+    const madeUpWhenNone=f=>perPaper(f).some(p=>p.count!==0)?'':EC.madeUp(f.code);
     // One past paper: its title and date, its own number, then its sentences, or why there are none.
     function pastColumn(f,p,papers){
       const v=num(p.value);
@@ -2185,7 +2216,7 @@
         ?'The habits Original lists as furthest from '+poss()+' usual range that can be shown in the writing, each with sentences from this paper beside sentences from the past papers. The marked words are the ones Original counted. Any other habit opens the same way from the habit-by-habit bars below.'
         :'None of the habits Original lists as furthest from '+poss()+' usual range has sentences to quote; they are under Other patterns. Any habit opens from the habit-by-habit bars below.';
     $('tbt-body').innerHTML=split.quoted.map(f=>EC.card(f,ctx)).join('')+
-      (split.other.length?'<h3 class="tbt-other-h" id="tbt-other">Other patterns</h3><p class="tbt-lede">'+esc('Also on Original\u2019s list, but measured across the whole paper or not yet tied to sentences, so there is nothing to quote.')+'</p>'+EC.otherList(split.other,ctx):'');
+      (split.other.length?'<h3 class="tbt-other-h" id="tbt-other">Other patterns</h3><p class="tbt-lede">'+esc('Also on Original\u2019s list, but seen across the whole paper rather than in one sentence. Each has a passage that shows it.')+'</p>'+EC.otherList(split.other,ctx):'');
     box.hidden=false;
     enhanceTbt();
   }
@@ -2474,6 +2505,12 @@
     if(res.status!==200||!isRecord(d)||typeof d.family!=='string'||!Array.isArray(d.features)||!Array.isArray(d.families)) return null;
     PP.cache.set(d.family,d);
     return d;
+  }
+  // One habit's passages from each past paper, or null (no such example, or no answer).
+  async function fetchPassages(habit){
+    const res=await Live.api('/students/'+encodeURIComponent(S.id)+'/past-paper-examples?habit='+encodeURIComponent(habit));
+    const d=res.data;
+    return res.status===200&&isRecord(d)&&Array.isArray(d.features)&&isRecord(d.features[0])?d:null;
   }
   // With no analysis on the page: ask for the Sentence shape family once, and when
   // a past paper has a sentence to show, open sentence length (unless a habit is

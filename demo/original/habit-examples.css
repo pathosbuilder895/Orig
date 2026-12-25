@@ -1,0 +1,33 @@
+/* habit-examples.css: the example of one habit (js/evidence-cards.js
+   exampleHTML, js/habit-guide.js sampleHTML), on every page that shows habits:
+   Writing State (dark), the side-by-side page and the packet (paper). Colours
+   come from each page's own variables: --flag for this paper, --base for the
+   past papers. */
+.hx{--hx-line:var(--rule,var(--line-soft,rgba(255,255,255,.1)));--hx-soft:var(--ink-2,var(--dim));--hx-base:var(--base,#8ba8dd);
+  grid-column:1/-1;border-top:1px solid var(--hx-line);padding:.9rem 1.1rem 1rem;min-width:0;font-style:normal;}
+.hx-h{font-weight:600;font-size:.95rem;line-height:1.45;margin:0 0 .7rem;}
+.hx-h > span:not(.hx-key){font-weight:400;color:var(--hx-soft);}
+.hx-key{white-space:nowrap;font-weight:400;font-size:.85rem;}
+.hx-key mark{margin-left:.35rem;}
+.hx-cols{display:grid;grid-template-columns:1fr 1fr;gap:1.4rem;}
+.hx-col{min-width:0;}
+.hx-q{font-size:.98rem;line-height:1.65;overflow-wrap:anywhere;}
+.hx-q + .hx-q{margin-top:.3rem;}
+.hx-q + .hx-q.led{margin-top:.8rem;}
+.hx-w{display:block;font-size:.8rem;line-height:1.4;color:var(--hx-soft);}
+.hx-r{margin:.75rem 0 0;font-size:.9rem;line-height:1.5;font-weight:600;}
+.hx-n{display:inline-block;margin:0 .15rem 0 .35rem;padding:0 .4rem;border:1px solid var(--hx-line);border-radius:4px;font-size:.78rem;line-height:1.5;color:var(--hx-soft);}
+.hx mark{background:color-mix(in srgb,var(--flag) 20%,transparent);color:inherit;border-radius:2px;padding:0 .08em;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+.hx mark.tiny{padding:0 .22em;font-weight:700;border-bottom:2px solid var(--flag);}
+.hx .base mark{background:color-mix(in srgb,var(--hx-base) 22%,transparent);}
+.hx .base mark.tiny{border-bottom-color:var(--hx-base);}
+.hx mark.k2,.hx .base mark.k2{background:none;border-bottom:2px dotted currentColor;border-radius:0;}
+.hx-made{border-left:3px solid var(--hx-line);}
+.hx-pair{display:grid;grid-template-columns:1fr 1fr;gap:1.4rem;}
+.hx-s-l{display:block;font-size:.8rem;color:var(--hx-soft);margin-bottom:.15rem;}
+.hx-s-t{display:block;font-size:.98rem;line-height:1.6;white-space:pre-line;overflow-wrap:anywhere;}
+.hx-made mark{background:none;border-bottom:2px solid currentColor;border-radius:0;}
+.ex-about{display:block;width:100%;margin-top:.3rem;font-size:.92rem;line-height:1.5;color:var(--ink-2,var(--dim));}
+.ex-other-desc{display:block;margin:.2rem 0 .5rem;}
+.ex-other-row .hx,.notused .hx{border:1px solid var(--hx-line);border-radius:8px;margin:.5rem 0;}
+@media (max-width:760px){.hx-cols,.hx-pair{grid-template-columns:minmax(0,1fr);gap:1rem;}}

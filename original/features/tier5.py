@@ -497,15 +497,16 @@ def _adjective_rate_v3(doc: TextDoc) -> float:
     return 0.0 if rate is None else rate
 
 
+def _is_plain_adverb(t) -> bool:
+    return t.pos_ == "ADV" and t.tag_ != "WRB" and t.text.lower() not in LINKING_ADVERBS
+
+
 def _adverb_rate_v3(doc: TextDoc) -> float:
     """Adverbs of manner, degree, time, place and frequency ("quickly",
     "very", "often", "here") per 100 words. Linking adverbs ("however",
     "therefore") and question/relative adverbs ("when", "where", "how", "why",
     tag WRB, which open a clause) are left out."""
-    rate = _words_and(
-        doc,
-        lambda t: t.pos_ == "ADV" and t.tag_ != "WRB" and t.text.lower() not in LINKING_ADVERBS,
-    )
+    rate = _words_and(doc, _is_plain_adverb)
     return 0.0 if rate is None else rate
 
 
