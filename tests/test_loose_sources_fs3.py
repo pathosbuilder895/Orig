@@ -173,7 +173,6 @@ def test_hostile_text_stays_quick():
         '"You will do fine," says Jake. Jake is one of my friends.',
         'A girl in my class named Emma is loud. Emma stated "I will not go".',
         'I have a friend named Jake Moss. Jake Moss states "I need it".',
-        'My teacher is Mrs. Olsen. Olsen states "you must read".',
         # words written on a wall or spoken to somebody
         'Emma wrote "I love you" on the wall.',
         'Romeo states "I love her" to the friar.',
@@ -252,3 +251,10 @@ def test_the_whole_reading_stays_quick_on_hostile_text(text):
 def test_a_thousand_sentences_on_it_do_not_exhaust_the_stack():
     text = 'It says "the roof is cool". ' * 1200
     assert _found(text, "source_integration_style") == []
+
+
+@pytest.mark.parametrize("before", [PLAIN, ON_AN_ARTICLE])
+def test_a_teacher_by_name_is_somebody_who_knows(before):
+    told = "My teacher Mrs. Alvarez says that kids listen better after they run around."
+    authority, source = _both(before + told + AFTER)
+    assert authority and source
