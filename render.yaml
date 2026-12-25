@@ -126,9 +126,10 @@ services:
       # The repaired habit counting (owner decision 2026-12-25). A student is
       # read this way only when every past paper carries it, otherwise with the
       # first counting, so nothing breaks before the recount. Papers already on
-      # file: scripts/backfill_measurements.py --measurement fs3 (Render Shell);
-      # new ones are counted both ways as they are added. To go back, set
-      # FEATURE_SET to "1": the first counts are never overwritten.
+      # file: scripts/backfill_measurements.py --measurement fs3 --apply --confirm fs3
+      # (Render Shell; without --apply it only reports). New ones are counted both
+      # ways as they are added. To go back, set FEATURE_SET to "1": the
+      # first counts are never overwritten.
       - key: FEATURE_SET
         value: "3"
       - key: UPLOAD_ALSO_MEASURE

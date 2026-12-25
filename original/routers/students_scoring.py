@@ -1072,7 +1072,7 @@ def _score_submission(student_id: str, req: ScoreSubmissionRequest, force: bool,
                     _measurement.standard_view(state),
                     _stored_states(),
                     req.text,
-                    _standard_vector(),
+                    _standard_vector,
                     feature_vector,
                 )
             logging.getLogger(__name__).info(
@@ -1147,7 +1147,7 @@ def _attach_class_reading(response, request, req, state, sources, vector, copies
     """``evidence.class_reading`` (original/class_reading.py) under CLASS_READING.
     Off: nothing is read and nothing is added. ``shadow`` computes and logs only.
     Never for a student session or an in-process caller; a failure leaves it out.
-    ``state``, ``vector()`` and ``all_states()`` are the v1 counts, whatever the score used."""
+    ``state``, ``vector`` (called once needed) and ``all_states()`` are the v1 counts, whatever the score used."""
     from .. import class_reading
 
     mode = class_reading.mode()
@@ -1167,7 +1167,7 @@ def _attach_class_reading(response, request, req, state, sources, vector, copies
             state=state,
             sources=sources,
             text=req.text,
-            vector=vector(),
+            vector=vector,
             assignment=req.assignment,
             measurement=_measurement.DEFAULT,
             peer_states=all_states(),
@@ -1591,9 +1591,17 @@ def _score_blend(student_id: str, req: BlendDetectionRequest, request):
     # Same rule as /score: like with like, stamped when anything but the default
     # was asked for.
     plan = _measurement.plan_for(state)
-    state = plan.state
-    _ff.set_measurement(plan.used)
     stamp = plan.stamp()
+    used = plan.used
+    if _ff.is_text_v3(used):
+        # Short sections leave many repaired habits with nothing to measure, and the
+        # section scores do not leave those out, so they would read as shifts.
+        used = _measurement.DEFAULT
+        stamp["used"] = used
+        stamp["fallback"] = "sections of a paper are always compared the default way"
+    else:
+        state = plan.state
+    _ff.set_measurement(used)
 
     from ..context.blend import detect_blend
 

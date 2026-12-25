@@ -435,6 +435,8 @@ def observe_for(
     mates = [_approved_papers(peer, src, profiles_of, key, "") for peer, src in found]
     rows.drop_erased()
     vecs = textprofile.vectorizers()
+    if callable(vector):  # counted only once the floors are met
+        vector = vector()
     if measurement != STANDARD:
         # The lines were set and checked on the standard habit counts, so the new
         # paper is counted that way here too, one extra time.
