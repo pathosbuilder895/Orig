@@ -633,7 +633,7 @@ def _score_submission(student_id: str, req: ScoreSubmissionRequest, force: bool,
         result,
         request,
         req,
-        _measurement.standard_view(state),
+        lambda: _measurement.standard_view(state),
         sources,
         _standard_vector,
         others.copies,
@@ -1204,29 +1204,36 @@ def _read_class(mode, req, state, sources, vector, copies, all_states):
         return None
 
 
-def _class_reading_action(result, request, req, state, sources, vector, copies, all_states):
+def _class_reading_action(result, request, req, view, sources, vector, copies, all_states):
     """CLASS_READING_ACTION=on (and CLASS_READING not off): read the class before the
     action is stored, logged or sent, and move ``result.recommendation`` by
-    ``class_reading.action_for``. Returns None when not read at all (switch off, a
-    student session or an in-process caller), else ``{"read": ..., "record": ...}``
-    for ``_attach_class_reading`` and the response."""
+    ``class_reading.action_for``. ``view()`` gives the v1 state, built only once the
+    switches say to read. Returns None when not read at all (switch off, a student
+    session or an in-process caller), else ``{"read": ..., "record": ...}`` for
+    ``_attach_class_reading`` and the response. A failure leaves the action alone."""
     from .. import class_reading
 
     mode = class_reading.mode()
     if class_reading.action_mode() != "on" or mode == "off" or not _staff_http(request):
         return None
-    read = _read_class(mode, req, state, sources, vector, copies, all_states)
+    read = _read_class(mode, req, view(), sources, vector, copies, all_states)
     record = None
     if read is not None:
         block, total, words = read
-        record = class_reading.action_for(
-            block,
-            total,
-            words,
-            result.recommendation.action,
-            result.authorship.deviation_score,
-            bool(getattr(result, "catastrophic_drift", False)),
-        )
+        try:
+            record = class_reading.action_for(
+                block,
+                total,
+                words,
+                result.recommendation.action,
+                result.authorship.deviation_score,
+                bool(getattr(result, "catastrophic_drift", False)),
+            )
+        except Exception as exc:
+            logging.getLogger(__name__).warning(
+                "class reading action failed (%s); action unchanged", type(exc).__name__
+            )
+            record = None
         if record is not None and record["applied"]:
             result.recommendation = dataclasses.replace(result.recommendation, action=record["to"])
     return {"read": read, "record": record}

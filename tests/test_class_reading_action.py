@@ -297,10 +297,11 @@ def test_student_sessions_and_in_process_callers_never_get_it(monkeypatch):
         authorship=SimpleNamespace(deviation_score=0.0),
     )
     req = SimpleNamespace(text="t", assignment="")
-    state = SimpleNamespace(samples=[], student_id="s")
     student = SimpleNamespace(state=SimpleNamespace(principal=SimpleNamespace(role="student")))
     for request in (None, student):
-        got = ss._class_reading_action(result, request, req, state, None, None, [], lambda: [])
+        got = ss._class_reading_action(
+            result, request, req, lambda: pytest.fail("no view"), None, None, [], lambda: []
+        )
         assert got is None and result.recommendation.action == "monitor"
 
 
@@ -309,3 +310,101 @@ def test_record_is_json(route):
     mp.setenv(cr.ACTION_FLAG, "on")
     forced.action = "no_action"
     json.dumps(call()["recommendation"]["class_reading_action"])
+
+
+def test_rule_name_is_checked_at_import():
+    assert cr.check_rule("verdict") == "verdict" and cr.check_rule("line") == "line"
+    with pytest.raises(ValueError):
+        cr.check_rule("nope")
+
+
+def test_a_failure_while_deciding_leaves_the_action_alone(route, caplog):
+    call, forced, mp = route
+    forced.action = "monitor"
+    mp.setenv(cr.ACTION_FLAG, "on")
+    mp.setattr(cr, "action_for", lambda *a, **k: 1 / 0)
+    with caplog.at_level("WARNING"):
+        body = call()
+    assert body["recommendation"]["action"] == "monitor"
+    assert "class_reading_action" not in body["recommendation"]
+    assert body["evidence"][cr.EVIDENCE_KEY] == forced.block
+    line = next(m for m in caplog.messages if m.startswith("class reading action failed"))
+    assert "ZeroDivisionError" in line
+
+
+# ── a real reading, no faked class ──────────────────────────────────────────
+
+_COMMON = (
+    "the of and to a in that it is was for on with as be at by this had not but from "
+    "they his her she he we you all were when there can an which their said if do will "
+    "each about how up out them then many some so these would other into has more two "
+    "like him see time could no make than first been its who now people my made over "
+    "did down only way find use may water long little very after words called just "
+    "where most know get through back much before go good new write our used me man "
+    "too any day same right look think also around another came come work three word "
+    "must because does part even place well such here take why things help put years "
+    "different away again off went old number great tell men say small every found "
+    "still between name should home big give air line set own under read last never "
+    "us left end along while might next sound below saw something thought both few "
+    "those always looked show large often together asked house world going want school"
+).split()
+
+
+def _writer_papers(seed: int, k: int, words: int = 360) -> list[str]:
+    """Made-up prose: each writer has their own favourite words, sentence length and
+    punctuation, drawn from a fixed seed so the test is the same every run."""
+    import random
+
+    rng = random.Random(seed)
+    favourites = rng.sample(_COMMON, 25)
+    length = rng.randint(8, 22)
+    comma = rng.random() * 0.25
+    papers = []
+    for _ in range(k):
+        out, sentence = [], []
+        while len(out) < words:
+            pool = favourites if rng.random() < 0.45 else _COMMON
+            sentence.append(rng.choice(pool))
+            if rng.random() < comma:
+                sentence[-1] += ","
+            if len(sentence) >= max(3, int(rng.gauss(length, 3))):
+                sentence[0] = sentence[0].capitalize()
+                sentence[-1] = sentence[-1].rstrip(",") + rng.choice([".", ".", ".", "?", ";"])
+                out += sentence
+                sentence = []
+        papers.append(" ".join(out).rstrip(";") + ".")
+    return papers
+
+
+def test_on_with_a_real_class_reading(live_client, store_reset, monkeypatch):
+    monkeypatch.setenv("RULE_D_OBSERVATION", "off")
+    monkeypatch.delenv(cr.FLAG, raising=False)
+    monkeypatch.delenv(cr.ACTION_FLAG, raising=False)
+    mine = _writer_papers(1, 4)
+    _approve(live_client, "crr_me", mine[:3])
+    for i in range(cr.MIN_CLASSMATES):
+        _approve(live_client, f"crr_mate{i}", _writer_papers(100 + i, 2))
+
+    def score(n):
+        r = _score(live_client, "crr_me", mine[3], n)
+        assert r.status_code == 200, r.text[:300]
+        return r.json()
+
+    off = score(1)
+    block = off["evidence"][cr.EVIDENCE_KEY]
+    assert block["status"] == "ready" and block["classmates"] == cr.MIN_CLASSMATES
+    assert "class_reading_action" not in off["recommendation"]
+
+    monkeypatch.setenv(cr.ACTION_FLAG, "on")
+    on = score(2)
+    assert on["evidence"][cr.EVIDENCE_KEY] == block
+    flagged = {"less_like": True, "like": False}.get(block["reading"])
+    before = off["recommendation"]["action"]
+    after = cr.move_action(before, flagged, False)
+    assert on["recommendation"]["class_reading_action"] == {
+        "rule": "verdict",
+        "from": before,
+        "to": after,
+        "applied": after != before,
+    }
+    assert on["recommendation"]["action"] == after

@@ -90,11 +90,23 @@ LINE_WORDS = (500, 4000)
 # (validation/real_writers/results/dev_blogs_2026-12-25.json) sets them: "verdict"
 # reads the two lines above ("reads less like" flagged, "reads like" not, "can't tell"
 # no opinion); "line" flags a paper when total - ACTION_K * deviation_score is below
-# ACTION_LINE. Not validated on student writing.
+# ACTION_LINE. The "line" rule uses the raw deviation_score (0 to 1, not standardized),
+# so ACTION_K is on that scale. Not validated on student writing.
 ACTION_FLAG = "CLASS_READING_ACTION"
+ACTION_RULES = ("verdict", "line")
 ACTION_RULE = "verdict"
 ACTION_LINE: float | None = None
 ACTION_K = 0.0
+
+
+def check_rule(name: str) -> str:
+    """The rule's name, or ValueError for one ``action_rule`` does not know."""
+    if name not in ACTION_RULES:
+        raise ValueError(f"unknown class reading action rule {name!r}")
+    return name
+
+
+check_rule(ACTION_RULE)
 
 SUMMARIES = {
     "like": "Set against the class, this paper reads like this student’s past papers.",
