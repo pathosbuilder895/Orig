@@ -728,3 +728,25 @@ class TestBaselineIntegrityNarrative:
         banned = ["cheat", "fraud", "plagiar", "verdict"]
         for word in banned:
             assert word not in result.confidence_note.lower()
+
+
+def test_fs3_sentences_say_what_the_fs3_counters_count():
+    """FEATURE_SET=3 only: v1 keeps every word."""
+    from original.features import feature_flags as ff
+    from original.quantum import professor_narrative as pn
+
+    with ff.measuring("v1"):
+        for code in pn._FEATURE_PLAIN_V3:
+            assert pn._plain_entry(code) is pn._FEATURE_PLAIN.get(code)
+    with ff.measuring("fs3"):
+        # The share of common key words: more is more shared, not less predictable.
+        assert "brought back more" in pn._plain_entry("transition_predictability")["more"]
+        # "argues" is a view and "notes" is no guess on the published levels.
+        assert "argues" not in pn._plain_entry("signal_verb_assertiveness")["more"]
+        assert "named the source" in pn._plain_entry("citation_position_pref")["more"]
+        assert pn._plain_entry("comma_splice_rate") is pn._FEATURE_PLAIN["comma_splice_rate"]
+        for code, entry in pn._FEATURE_PLAIN_V3.items():
+            words = " ".join((entry["label"], entry["more"], entry["less"]))
+            assert "AI" not in words and "human" not in words, code
+            assert not entry["ai_signal"], code
+            assert set(entry) == set(pn._FEATURE_PLAIN["question_ratio"])

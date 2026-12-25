@@ -9,13 +9,6 @@
       "p95": 0.535371,
       "p95_over": "nonzero"
     },
-    "article_omission_rate": {
-      "hi": 0.1926,
-      "lo": 0.0,
-      "n": 596,
-      "p05": 0.0,
-      "p95": 0.183418
-    },
     "assertion_density": {
       "hi": 0.2969,
       "lo": 0.0,
@@ -31,11 +24,18 @@
       "p95": 0.647348
     },
     "burstiness": {
-      "hi": 0.9718,
-      "lo": 0.4358,
-      "n": 618,
-      "p05": 0.458707,
-      "p95": 0.925539
+      "hi": 0.9719,
+      "lo": 0.4387,
+      "n": 617,
+      "p05": 0.461813,
+      "p95": 0.925621
+    },
+    "catastrophe_index": {
+      "hi": 0.35,
+      "lo": 0.0,
+      "n": 542,
+      "p05": 0.0,
+      "p95": 0.333333
     },
     "char_trigram_entropy": {
       "hi": 9.651,
@@ -59,48 +59,34 @@
       "p95": 2.914047
     },
     "clausula_shape_preference": {
-      "hi": 0.42,
-      "lo": 0.2714,
-      "n": 618,
-      "p05": 0.285714,
-      "p95": 0.4
+      "hi": 0.452,
+      "lo": 0.285,
+      "n": 616,
+      "p05": 0.3,
+      "p95": 0.430455
     },
     "clausula_type_consistency": {
-      "hi": 0.2758,
-      "lo": 0.02665,
-      "n": 618,
-      "p05": 0.028058,
-      "p95": 0.262704
-    },
-    "clausulae_consistency": {
-      "hi": 0.2685,
-      "lo": 0.0007603,
-      "n": 618,
-      "p05": 0.0008,
-      "p95": 0.255695
+      "hi": 0.3393,
+      "lo": 0.04424,
+      "n": 616,
+      "p05": 0.046568,
+      "p95": 0.3231
     },
     "cohesion_device_ratio": {
-      "hi": 0.1645,
-      "lo": 0.06674,
+      "hi": 0.165,
+      "lo": 0.06702,
       "n": 619,
-      "p05": 0.070251,
-      "p95": 0.156633
+      "p05": 0.070545,
+      "p95": 0.157176
     },
     "comma_splice_rate": {
       "hi": 0.2333,
       "lo": 0.0,
       "n": 619,
-      "n_nonzero": 49,
+      "n_nonzero": 50,
       "p05": 0.0,
       "p95": 0.222222,
       "p95_over": "nonzero"
-    },
-    "conclusion_strategy_score": {
-      "hi": 0.35,
-      "lo": 0.0,
-      "n": 619,
-      "p05": 0.0,
-      "p95": 0.333333
     },
     "contraction_rate": {
       "hi": 1.701,
@@ -110,11 +96,11 @@
       "p95": 1.619667
     },
     "counter_argument_ratio": {
-      "hi": 0.1545,
+      "hi": 0.1538,
       "lo": 0.0,
       "n": 619,
       "p05": 0.0,
-      "p95": 0.147168
+      "p95": 0.146522
     },
     "discourse_marker_density": {
       "hi": 1.58,
@@ -122,13 +108,6 @@
       "n": 619,
       "p05": 0.283128,
       "p95": 1.50437
-    },
-    "filler_hedge_cluster_rate": {
-      "hi": 0.7224,
-      "lo": 0.2923,
-      "n": 248,
-      "p05": 0.307692,
-      "p95": 0.688
     },
     "function_word_ratio": {
       "hi": 0.5995,
@@ -145,11 +124,11 @@
       "p95": 0.605567
     },
     "hedging_density": {
-      "hi": 1.072,
+      "hi": 1.081,
       "lo": 0.0,
       "n": 619,
       "p05": 0.0,
-      "p95": 1.021283
+      "p95": 1.029218
     },
     "imperative_density": {
       "hi": 0.4302,
@@ -165,12 +144,12 @@
       "p05": 0.044842,
       "p95": 0.366991
     },
-    "paraphrase_density": {
-      "hi": 0.3384,
-      "lo": 0.0,
-      "n": 113,
-      "p05": 0.0,
-      "p95": 0.322251
+    "perplexity_proxy": {
+      "hi": 0.2402,
+      "lo": 0.1007,
+      "n": 618,
+      "p05": 0.10604,
+      "p95": 0.228788
     },
     "pos_bigram_entropy": {
       "hi": 5.959,
@@ -201,11 +180,11 @@
       "p95": 2.232518
     },
     "repetition_gap_entropy": {
-      "hi": 1.108,
-      "lo": 0.5758,
-      "n": 617,
-      "p05": 0.606111,
-      "p95": 1.055682
+      "hi": 1.084,
+      "lo": 0.59,
+      "n": 618,
+      "p05": 0.621022,
+      "p95": 1.032741
     },
     "semantic_field_concentration": {
       "hi": 0.0295,
@@ -215,11 +194,11 @@
       "p95": 0.028093
     },
     "sentence_opener_variety": {
-      "hi": 0.9288,
-      "lo": 0.5345,
+      "hi": 0.9915,
+      "lo": 0.6537,
       "n": 616,
-      "p05": 0.562591,
-      "p95": 0.884569
+      "p05": 0.688096,
+      "p95": 0.944287
     },
     "source_integration_style": {
       "hi": 0.1155,
@@ -231,25 +210,25 @@
       "p95_over": "nonzero"
     },
     "stress_entropy_bigram": {
-      "hi": 0.9432,
-      "lo": 0.7495,
+      "hi": 0.9685,
+      "lo": 0.7719,
       "n": 619,
-      "p05": 0.788936,
-      "p95": 0.898278
+      "p05": 0.812513,
+      "p95": 0.922425
     },
     "stress_entropy_unigram": {
-      "hi": 0.9742,
-      "lo": 0.7827,
+      "hi": 1.004,
+      "lo": 0.8047,
       "n": 619,
-      "p05": 0.823875,
-      "p95": 0.927847
+      "p05": 0.847046,
+      "p95": 0.95572
     },
     "structural_centrist_penalty": {
-      "hi": 0.525,
-      "lo": 0.1309,
+      "hi": 0.4974,
+      "lo": 0.1056,
       "n": 608,
-      "p05": 0.137759,
-      "p95": 0.5
+      "p05": 0.111111,
+      "p95": 0.473684
     },
     "subordination_ratio": {
       "hi": 6.163,
@@ -265,6 +244,13 @@
       "p05": 0.0,
       "p95": 0.285714
     },
+    "thematic_progression_score": {
+      "hi": 0.42,
+      "lo": 0.0491,
+      "n": 607,
+      "p05": 0.051687,
+      "p95": 0.4
+    },
     "transition_density": {
       "hi": 1.687,
       "lo": 0.289,
@@ -273,11 +259,11 @@
       "p95": 1.607073
     },
     "transition_predictability": {
-      "hi": 0.2836,
-      "lo": 0.04885,
+      "hi": 0.317,
+      "lo": 0.0495,
       "n": 596,
-      "p05": 0.051424,
-      "p95": 0.270056
+      "p05": 0.05211,
+      "p95": 0.301946
     },
     "type_token_ratio": {
       "hi": 0.7741,
@@ -287,18 +273,18 @@
       "p95": 0.737226
     },
     "vocabulary_introduction_rate": {
-      "hi": 0.6589,
-      "lo": 0.5563,
+      "hi": 0.6541,
+      "lo": 0.5628,
       "n": 618,
-      "p05": 0.585598,
-      "p95": 0.627542
+      "p05": 0.592427,
+      "p95": 0.622955
     },
     "vowel_sonority_ratio": {
-      "hi": 0.3007,
-      "lo": 0.1863,
+      "hi": 0.3242,
+      "lo": 0.1998,
       "n": 619,
-      "p05": 0.196113,
-      "p95": 0.286373
+      "p05": 0.210285,
+      "p95": 0.308761
     }
   },
   "measurement": "fs3",
@@ -306,12 +292,12 @@
     "corpus": "validation/corpus/ dev authors (validation/habit_accuracy/sample.py papers('dev'))",
     "date": "2026-12-24",
     "features_tree_dirty": false,
-    "git_sha": "938d8b672b78c14632df86ca173ff8782c10cbc6",
-    "method": "lo = P05 x (1 - 0.05), floored at 0; hi = P95 x (1 + 0.05); papers below a habit's opportunity floor left out; a habit that reads 0 on most papers takes its P95 over its non-zero papers (ZERO_HEAVY); only habits whose fs3 value changed from v1 and whose old bounds misfit (scripts/calibrate_fs3_bounds.py)",
+    "git_sha": "aab8e8214edb2b200fb85381c440a735e2de4ff1",
+    "method": "lo = P05 x (1 - 0.05), floored at 0; hi = P95 x (1 + 0.05); papers below a habit's opportunity floor left out; a habit that reads 0 on most papers takes its P95 over its non-zero papers (ZERO_HEAVY); only habits whose fs3 value changed from v1 and whose old bounds misfit; a share by definition without an entry is read on 0 to 1 (norm_v3.SHARES_BY_DEFINITION) (scripts/calibrate_fs3_bounds.py)",
     "papers": 619,
-    "rules_version": 7,
+    "rules_version": 8,
     "script": "scripts/calibrate_fs3_bounds.py",
-    "source_digest": "5ab97a9837100f98c3b7b2b6cf206688f6f1ec2db090b856cd18823b561eaf76",
+    "source_digest": "1fee73018c64372b993b962af6ee142e66438942b01240293478019ed94e84ee",
     "spacy_model": "en_core_web_sm 3.8.0"
   },
   "schema": 1

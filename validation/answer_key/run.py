@@ -142,7 +142,7 @@ def grade_places(code, papers, raw, row):
 
 
 def grade_number(code, papers, raw, row, v3):
-    want = k.NUMBERS.get(code) or {p: counts(papers[p][1])[code] for p in "ab"}
+    want = (k.NUMBERS_V3.get(code) if v3 else None) or k.NUMBERS.get(code) or {p: counts(papers[p][1])[code] for p in "ab"}
     row["why"] = want.get("why", "Counted from the hand-split sentences.")
     row["want"] = {p: want[p] for p in "ab"}
     engine = row["engine"]
@@ -164,7 +164,8 @@ def grade_number(code, papers, raw, row, v3):
 
 
 def grade_higher(code, papers, raw, row, refs):
-    side, row["why"] = k.HIGHER[code]
+    answers = {**k.HIGHER, **k.HIGHER_V3} if ff.text_v3() else k.HIGHER
+    side, row["why"] = answers[code]
     if side == "ref":
         ref = {p: refs[code]["fn"](papers[p][0]) for p in "ab"}
         row["reference"] = ref

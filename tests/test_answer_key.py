@@ -16,6 +16,15 @@ def test_every_compared_habit_has_exactly_one_answer():
     assert sum(map(len, groups)) == len(set().union(*groups))
 
 
+def test_habits_read_another_way_under_fs3_have_a_v1_answer_too():
+    assert set(key.HIGHER_V3) <= set(key.HIGHER)
+    rows = {
+        m: {r["code"]: r["verdict"] for r in run.grade(m)}["clausulae_consistency"]
+        for m in ("v1", "fs3")
+    }
+    assert rows == {"v1": run.RIGHT, "fs3": run.RIGHT}
+
+
 def test_every_marked_place_is_in_its_paper():
     for paper in "ab":
         text, paragraphs = run.load(paper)

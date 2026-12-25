@@ -43,7 +43,7 @@ from .tier1 import TextDoc, extract_tier1
 from .tier2 import extract_tier2
 from .tier3 import extract_tier3
 from .tier4 import extract_tier4, extract_tier4_profiles
-from .tier5 import extract_tier5
+from .tier5 import _get_nlp, extract_tier5
 from .tier6 import extract_tier6
 from .tier7 import extract_tier7, extract_tier7_profiles
 from .tier8 import extract_tier8
@@ -105,38 +105,109 @@ def _extract_catastrophe_index(doc: TextDoc) -> float:
 # off (ends in an ellipsis or a dash), or turns on a contrast (opens with But,
 # Yet, However, Still, Nevertheless, Nonetheless, On the other hand) and so
 # raises a point the paragraph does not answer (Labov 1972, Language in the
-# Inner City, ch. 9: complicating action against resolution). The paragraph's
-# resolution ρ is 0 when left open, 1 when closed, and κ = σ(ρ)·(1 − μ(ρ))
-# exactly as the tension-arc formula, ÷ 0.3 and capped at 1: 0 when every
-# paragraph closes (or every one is left open), highest when a minority of
-# paragraphs is closed. Needs 3 paragraphs of 2 or more sentences.
-_OPEN_END = re.compile(r"(\?|\.\.\.|\u2026|\u2014|\u2013|--|\s-)[\"'\u201d\u2019)\]]*\s*$")
+# Inner City, ch. 9: complicating action against resolution). The value is the
+# plain share of paragraphs left open (approved 2026-12-18, question 30). Until
+# 2026-12-24 it kept the tension-arc formula, spread x (1 - mean), which read 0
+# when every paragraph was open, the same as when none was. Needs 3 paragraphs
+# of 2 or more sentences.
+_OPEN_END = re.compile(r"(\?|\.\s?\.\s?\.|\u2026|\u2014|\u2013|--|\s-)[\"'\u201d\u2019)\]]*\s*$")
 _CONTRAST_OPENER = re.compile(
     r"^[\"'\u201c\u2018(\[]*"
     r"(but|yet|however|still|nevertheless|nonetheless|and yet|on the other hand)\b",
     re.I,
 )
+# The same words doing another job.
+_SUBJECT_START = (
+    r"(?:i|you|he|she|it|we|they|this|that|these|those|there|the|a|an|my|your|his|her|its|our"
+    r"|their|nobody|everyone|many|most|some)\b"
+)
+_NOT_A_CONTRAST = re.compile(
+    r"^[\"'\u201c\u2018(\[]*(?:"
+    # "Still water runs deep", "Still holding the rope": no comma and no subject
+    rf"still\s+(?!{_SUBJECT_START})"
+    # "However hard he tried"
+    rf"|however\s+(?!{_SUBJECT_START})"
+    r"|however\s+many\b"
+    # "However you look at it, the plan failed": a clause, a comma, then the
+    # main clause. (After "and", "but", "so" ... it is a contrast after all.)
+    rf"|however\s+[^,]+,\s+(?!and\b|but\b|so\b|or\b|which\b|who\b|because\b)"
+    r"|yet\s+(?:another|more|again)\b"
+    r")",
+    re.I,
+)
 _CATASTROPHE_MIN_PARAGRAPHS = 3
+# Nouns that "still" describes when it opens a sentence ("Still waters run
+# deep"): things that can lie without moving. The parser reads "Still people
+# argue" the same way it reads that, so the noun has to decide.
+_LIES_STILL = re.compile(
+    r"(?:water|air|lake|pond|pool|sea|wind|night|evening|morning|day|image|picture|photo"
+    r"|photograph|frame|shot|life|body)s?",
+    re.I,
+)
+# "But for now", "But for years", "But for example": no thing is taken away.
+_BUT_FOR_TIME_OR_REASON = re.compile(
+    r"but\s+for\s+(?:now|once|today|tonight|then|(?:(?:a|an|the|this|that|these|those|one|some"
+    r"|many|most|several|two|three)\s+)?(?:long\s+|short\s+)?(?:time|times|moment|while|minutes?"
+    r"|hours?|days?|weeks?|months?|years?|decades|centuries|part|example|instance|reasons?"
+    r"|purposes?|sake))\b",
+    re.I,
+)
+_WOULD_HAVE = re.compile(
+    r"(?:\b(?:would|could|might|should)(?:n['\u2019]t|\s+not)?|['\u2019]d)(?:\s+\w+)?\s+have\b",
+    re.I,
+)
+
+
+def _however_or_still_contrasts(words) -> bool:
+    """``words`` is the parse of a sentence that opens with "however" or
+    "still". It is a contrast when the word goes with the sentence's own verb
+    ("However scientists disagree"). It is not when it opens a phrase that the
+    main clause follows ("However hard he tried, ...", "Still holding the rope,
+    he ...") or describes a thing ("Still waters run deep")."""
+    first, after = words[0], words[1]
+    if after.is_punct:
+        return True
+    main = first.sent.root
+    comma = next((t.i for t in words if t.text == ","), None)
+    phrase_first = comma is not None and comma < main.i
+    if first.lower_ == "still":
+        if _LIES_STILL.fullmatch(after.text) or first.head == after and after.pos_ == "NOUN":
+            return False
+        # "Still in his coat, he sat down."
+        return not (phrase_first and (first.head != main or after.dep_ == "prep"))
+    if after.dep_ in {"mark", "prep"} or after.tag_ == "WRB":
+        return True  # "However if it rains, we stay": the "if" opens the phrase
+    if first.head == after and after.pos_ in {"ADJ", "ADV"}:
+        return False  # "However hard he tried he could not lift it."
+    if after.lower_ in {"many", "much"}:  # "However many times we asked, she said no."
+        return not (phrase_first and any(t.pos_ in {"VERB", "AUX"} for t in words[:comma]))
+    return not (phrase_first and first.head != main)
 
 
 def paragraph_left_open_v3(last_sentence: str) -> bool:
     s = last_sentence.strip()
     if _OPEN_END.search(s):
         return True
-    # Still water, still life, yet another, however hard/long ... are
-    # unreliable as contrast openers without a separating comma.
-    if re.match(r"^(?:still|however)\s+|^yet\s+(?:another|more|again)\b", s, re.I):
+    opener = _CONTRAST_OPENER.search(s)
+    if opener is None:
         return False
-    return bool(_CONTRAST_OPENER.search(s))
+    s = s[opener.start(1) :]
+    if re.match(r"but\s+for\b", s, re.I):
+        # "But for the rain, we would have won": without the rain.
+        return bool(_BUT_FOR_TIME_OR_REASON.match(s)) or not _WOULD_HAVE.search(s)
+    if opener.group(1).lower() in {"however", "still"}:
+        nlp = _get_nlp()
+        if nlp != "unavailable":
+            words = nlp(" ".join(s.split()))
+            return len(words) < 2 or _however_or_still_contrasts(words)
+    return not _NOT_A_CONTRAST.search(s)  # by the wording alone, without a parse
 
 
 def _catastrophe_index_v3(doc: TextDoc) -> float:
     paras = [p for p in doc.paragraphs if len(p) >= 2]
     if len(paras) < _CATASTROPHE_MIN_PARAGRAPHS:
         return 0.5
-    rho = np.array([0.0 if paragraph_left_open_v3(p[-1]) else 1.0 for p in paras])
-    kappa = float(rho.std() * (1.0 - rho.mean()))
-    return float(np.clip(kappa / 0.3, 0.0, 1.0))
+    return sum(paragraph_left_open_v3(p[-1]) for p in paras) / len(paras)
 
 
 # ── Feature extraction ────────────────────────────────────────────────────────

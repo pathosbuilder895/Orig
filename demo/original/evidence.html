@@ -7,9 +7,9 @@
 <link rel="stylesheet" href="../assets/type.css" />
 <script src="../assets/display-prefs.js"></script>
 <link rel="stylesheet" href="../bluebook/fonts.css" />
-<link rel="stylesheet" href="fonts.css?v=2026-12-23.1" />
-<link rel="stylesheet" href="../assets/tokens.css?v=2026-12-23.1" />
-<link rel="stylesheet" href="suite.css?v=2026-12-23.1" />
+<link rel="stylesheet" href="fonts.css?v=2026-12-24.1" />
+<link rel="stylesheet" href="../assets/tokens.css?v=2026-12-24.1" />
+<link rel="stylesheet" href="suite.css?v=2026-12-24.1" />
 <style>
   *,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
   /* This page's own colours, on top of ../assets/tokens.css. */
@@ -226,7 +226,7 @@
 <body>
 <div class="frame">
   <nav class="shell" data-audience="teacher" data-current="evidence" aria-label="Original"></nav>
-  <script src="shell.js?v=2026-12-23.1"></script>
+  <script src="shell.js?v=2026-12-24.1"></script>
   <main class="body" id="live-main">
     <div class="wrap">
       <div class="chrome">
@@ -294,13 +294,13 @@
     </div>
   </main>
 </div>
-<script src="live.js?v=2026-12-23.1"></script>
-<script src="js/evidence-view.js?v=2026-12-23.1"></script>
-<script src="js/evidence-cards.js?v=2026-12-23.1"></script>
-<script src="js/habit-steadiness.js?v=2026-12-23.1"></script>
-<script src="js/paper-profile.js?v=2026-12-23.1"></script>
-<script src="js/classmates.js?v=2026-12-23.1"></script>
-<script src="js/class-reading.js?v=2026-12-23.1"></script>
+<script src="live.js?v=2026-12-24.1"></script>
+<script src="js/evidence-view.js?v=2026-12-24.1"></script>
+<script src="js/evidence-cards.js?v=2026-12-24.1"></script>
+<script src="js/habit-steadiness.js?v=2026-12-24.1"></script>
+<script src="js/paper-profile.js?v=2026-12-24.1"></script>
+<script src="js/classmates.js?v=2026-12-24.1"></script>
+<script src="js/class-reading.js?v=2026-12-24.1"></script>
 <script>
 (function(){
   'use strict';
@@ -432,9 +432,10 @@
   }
   function renderAll(ev){
     const full=ev.all_features.filter(isObj);
-    // A habit the server marks hidden (display.style "hidden") is used in the score but never listed here.
-    const hidden=full.filter(EV.isHidden);
-    const active=full.filter(f=>EV.isListed(f)&&!EV.isHidden(f)), unused=full.filter(f=>!EV.isListed(f)&&!EV.isHidden(f));
+    // A habit the server marks hidden (display.style "hidden") is used in the score but never listed here;
+    // one the repaired counting has switched off is not used, so it goes with the others, with its reason.
+    const hidden=full.filter(f=>EV.isListed(f)&&EV.isHidden(f));
+    const active=full.filter(f=>EV.isListed(f)&&!EV.isHidden(f)), unused=full.filter(f=>!EV.isListed(f));
     $('all-count').textContent=active.length+' listed, largest difference first';
     // An analysis kept from before 2026-12-22 carries no used_in_score and stands in the older order.
     const byScore=full.some(f=>typeof f.used_in_score==='boolean');
@@ -443,22 +444,24 @@
       const eng=f.engine_scale||{};
       const n=EV.numbersOf(f);
       const pos=EV.position(f);
-      const posWords=pos==='within'?'within range':(pos==='above'?'above range':(pos==='below'?'below range':'no past papers'));
+      // Too few cases to compare: say that once, with no number that looks like a reading.
+      const few=EV.isUnmeasured(f);
+      const posWords=few?EV.statusWords(f).toLowerCase():pos==='within'?'within range':(pos==='above'?'above range':(pos==='below'?'below range':'no past papers'));
       // The numbers table only where the numbers read as they are (a percent, a
       // plain unit or a kind, EvidenceView.readable); otherwise the card below
       // says where this paper sits in words.
-      const past=n.plain?n.past:[];
+      const past=n.plain&&!few?n.past:[];
       const rowHead=n.mode==='category'?'Kind':n.unit;
-      const table=n.plain?'<div class="nums-wrap"><table class="nums"><thead><tr><th scope="col"></th><th scope="col">This paper</th>'+
+      const table=n.plain&&!few?'<div class="nums-wrap"><table class="nums"><thead><tr><th scope="col"></th><th scope="col">This paper</th>'+
         past.map(p=>'<th scope="col">'+esc(nameOf(p&&p.paper))+'</th>').join('')+'</tr></thead><tbody>'+
         '<tr><th scope="row">'+esc(rowHead)+'</th><td class="v">'+esc(n.show(n.thisValue))+'</td>'+past.map(p=>'<td class="v">'+esc(n.show(p.value))+'</td>').join('')+'</tr>'+
         '</tbody></table></div>':'';
       const desc=EV.clean(f.description,'');
-      const body=card(f,{noHead:true});
+      const body=few?'<p class="none-line">'+esc(EV.noteFor(f))+'</p>':card(f,{noHead:true});
       return '<details class="m" id="m-'+esc(f.code)+'" data-code="'+esc(f.code)+'" data-kind="'+esc(f.kind)+'">'+
         '<summary><span class="rk">'+esc(f.rank)+'</span><span class="nm">'+esc(EV.clean(f.name,f.code))+(f.in_top_list?' ★':'')+
           '<small>'+esc([groupName(num(f.group)),KIND_WORDS[f.kind]||''].filter(Boolean).join(' · '))+'</small></span>'+
-          '<span class="pos'+(pos==='above'||pos==='below'?' out':'')+'">'+esc(posWords)+'</span></summary>'+
+          '<span class="pos'+(!few&&(pos==='above'||pos==='below')?' out':'')+'">'+esc(posWords)+'</span></summary>'+
         '<div class="m-body">'+(desc?'<p class="desc">'+esc(desc)+'</p>':'')+table+body+'</div></details>';
     }).join('');
     let notUsed='';

@@ -114,6 +114,9 @@
   var NOT_ENOUGH_WORDS = 'Not enough to compare';
   var NOT_ENOUGH_LINE = 'Too few cases in this paper or the past papers to compare. ' +
     'This page leaves it out of its lists; Original\u2019s score still counts it for now.';
+  // The same, when the server says the score left this habit out too.
+  var NOT_ENOUGH_LEFT_OUT_LINE = 'Too few cases in this paper or the past papers to compare, ' +
+    'so it plays no part in the score.';
   // A counted habit with none in this paper and none in any past paper.
   var NONE_ANYWHERE_WORDS = 'None in any paper';
   var NONE_ANYWHERE_LINE = 'None in this paper and none in any past paper, so there is nothing to compare.';
@@ -126,7 +129,10 @@
     if (!u) return false;
     if (u.this_paper === true) return true;
     var p = Array.isArray(u.past_papers) ? u.past_papers : [];
-    return p.length > 0 && p.every(function (x) { return x === true; });
+    var measured = p.filter(function (x) { return x !== true; }).length;
+    if (p.length > 0 && measured === 0) return true;
+    // One past paper is too few to show what is usual; the score then leaves the habit out.
+    return f.used_in_score === false && p.length > 1 && measured < 2;
   }
   function isNoneAnywhere(f) { return !!f && f.none_anywhere === true && !isUnmeasured(f); }
   // Past papers (by label) with nothing to measure for this habit.
@@ -152,7 +158,7 @@
   function statusLine(f) {
     if (isNotCompared(f)) return NOT_COMPARED_LINE;
     if (f && f.kind === 'off') return 'This measurement is switched off, so it plays no part in the score.';
-    if (isUnmeasured(f)) return NOT_ENOUGH_LINE;
+    if (isUnmeasured(f)) return f.used_in_score === false ? NOT_ENOUGH_LEFT_OUT_LINE : NOT_ENOUGH_LINE;
     if (isNoneAnywhere(f)) return NONE_ANYWHERE_LINE;
     return '';
   }
@@ -417,8 +423,11 @@
     if (!eng.outside_past_range) return 'within';
     return num(eng.difference) > 0 ? 'above' : 'below';
   }
+  function isPaper(p) { return !!p && typeof p === 'object'; }
   function positionSentence(f) {
-    var n = ((f.engine_scale || {}).past_papers || []).length;
+    // Only the past papers with a reading: the server sends none for one with too few cases.
+    var sent = ((f.engine_scale || {}).past_papers || []).filter(isPaper);
+    var n = sent.filter(function (p) { return num(p.value) != null; }).length || sent.length;
     var pos = position(f);
     if (pos === 'none') return 'There are no past papers to compare with.';
     if (isInterval(f)) {
@@ -481,6 +490,10 @@
       if (vals.length) parts.push('Past papers: ' + listWords(vals) + '.');
     }
     parts.push(positionSentence(f));
+    var few = Object.keys(unmeasuredPapers(f)).filter(function (k) {
+      return !n.past.some(function (q) { return q.paper === k; });
+    }).length;
+    if (few) parts.push(plural(few, 'past paper') + ' had too few cases to measure, so ' + (few === 1 ? 'it is' : 'they are') + ' left out here.');
     var neutral = neutralNote(n);
     if (neutral) parts.push(neutral);
     return clean(parts.join(' '), positionSentence(f));

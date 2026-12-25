@@ -1,0 +1,450 @@
+{
+ "g8_no_list": {
+  "citations": [
+   {
+    "find": "(Farrow pg. 12)",
+    "source": "farrow",
+    "named_in_sentence": false,
+    "verb": null,
+    "strength": null,
+    "quotes_source": false,
+    "format": "author-page",
+    "paragraph": 2
+   },
+   {
+    "find": "(Farrow pg. 15)",
+    "source": "farrow",
+    "named_in_sentence": false,
+    "verb": null,
+    "strength": null,
+    "quotes_source": false,
+    "format": "author-page",
+    "paragraph": 2
+   },
+   {
+    "find": "Farrow says",
+    "source": "farrow",
+    "named_in_sentence": true,
+    "verb": "say",
+    "strength": 0.5,
+    "quotes_source": true,
+    "format": "author-page",
+    "paragraph": 2
+   },
+   {
+    "find": "Helen Achterberg",
+    "source": "achterberg",
+    "named_in_sentence": true,
+    "verb": "believe",
+    "strength": 0,
+    "quotes_source": false,
+    "format": "author-page",
+    "paragraph": 3
+   },
+   {
+    "find": "Farrow thinks so",
+    "source": "farrow",
+    "named_in_sentence": true,
+    "verb": "think",
+    "strength": 0,
+    "quotes_source": false,
+    "format": null,
+    "paragraph": 4
+   },
+   {
+    "find": "(pg. 77)",
+    "source": "farrow",
+    "named_in_sentence": false,
+    "verb": null,
+    "strength": null,
+    "quotes_source": false,
+    "format": "author-page",
+    "paragraph": 4
+   },
+   {
+    "find": "Achterberg does not prove",
+    "source": "achterberg",
+    "named_in_sentence": true,
+    "verb": "prove",
+    "strength": 0.5,
+    "quotes_source": false,
+    "format": "author-page",
+    "paragraph": 4
+   }
+  ],
+  "pronoun_verbs": [
+   {
+    "find": "It said the owner",
+    "verb": "say",
+    "strength": 0.5,
+    "paragraph": 3,
+    "stands_for": "the tidewater gazette"
+   },
+   {
+    "find": "She shows",
+    "verb": "show",
+    "strength": 1,
+    "paragraph": 4,
+    "stands_for": "farrow"
+   },
+   {
+    "find": "but she suggests",
+    "verb": "suggest",
+    "strength": 0,
+    "paragraph": 4,
+    "stands_for": "achterberg"
+   }
+  ],
+  "not_citations": [
+   "It said (a pronoun for the Gazette: its verb counts, it is no citation)",
+   "She shows (a pronoun for Farrow: its verb counts; only its page is a citation)",
+   "My grandmother says",
+   "(even the big ones)",
+   "40 days"
+  ],
+  "paragraph_counts": [
+   0,
+   3,
+   1,
+   3,
+   0
+  ],
+  "notes": 0,
+  "ibid": 0,
+  "block_quote_words": 0,
+  "list_items": [
+   0,
+   0
+  ],
+  "values": {
+   "signal_verb_entropy": [
+    2.5217,
+    "say 2, believe, think, prove, show, suggest 1 of 7: 2/7 x 1.8074 + 5(1/7 x 2.8074)"
+   ],
+   "signal_verb_assertiveness": [
+    0.3571,
+    "(.5+0+0+.5+.5+1+0)/7"
+   ],
+   "source_loyalty_index": [
+    0.5238,
+    "farrow 5, achterberg 2: (20+2)/(7x6)"
+   ],
+   "citation_position_pref": [
+    0.4286,
+    "3 of 7"
+   ],
+   "paraphrase_density": [
+    0.8571,
+    "7 crediting sentences, 1 quotes"
+   ],
+   "citation_style_consistency": [
+    1.0,
+    "6 of 6 author-page"
+   ],
+   "citation_density_cv": [
+    0.9689,
+    "mean 1.4; mean square 3.8; sd 1.3565"
+   ]
+  }
+ },
+ "g11_play": {
+  "citations": [
+   {
+    "find": "(1.2.14)",
+    "source": "vale",
+    "named_in_sentence": false,
+    "verb": null,
+    "strength": null,
+    "quotes_source": true,
+    "format": "scripture",
+    "paragraph": 2
+   },
+   {
+    "find": "Paul Renner observes",
+    "source": "renner",
+    "named_in_sentence": true,
+    "verb": "observe",
+    "strength": 0.5,
+    "quotes_source": true,
+    "format": "author-page",
+    "paragraph": 2
+   },
+   {
+    "find": "Renner calls",
+    "source": "renner",
+    "named_in_sentence": true,
+    "verb": null,
+    "strength": null,
+    "quotes_source": false,
+    "format": "author-page",
+    "paragraph": 2
+   },
+   {
+    "find": "(2.1.40-42)",
+    "source": "vale",
+    "named_in_sentence": false,
+    "verb": null,
+    "strength": null,
+    "quotes_source": false,
+    "format": "scripture",
+    "paragraph": 3
+   },
+   {
+    "find": "Dana Ruiz argues",
+    "source": "ruiz",
+    "named_in_sentence": true,
+    "verb": "argue",
+    "strength": 0.5,
+    "quotes_source": false,
+    "format": "author-page",
+    "paragraph": 3
+   },
+   {
+    "find": "Ruiz finds",
+    "source": "ruiz",
+    "named_in_sentence": true,
+    "verb": "find",
+    "strength": 1,
+    "quotes_source": false,
+    "format": "author-page",
+    "paragraph": 3
+   },
+   {
+    "find": "Renner emphasizes",
+    "source": "renner",
+    "named_in_sentence": true,
+    "verb": "emphasize",
+    "strength": 0.5,
+    "quotes_source": false,
+    "format": "author-page",
+    "paragraph": 4
+   },
+   {
+    "find": "(2.3.5)",
+    "source": "vale",
+    "named_in_sentence": false,
+    "verb": null,
+    "strength": null,
+    "quotes_source": false,
+    "format": "scripture",
+    "paragraph": 4
+   },
+   {
+    "find": "(3.4.88)",
+    "source": "vale",
+    "named_in_sentence": false,
+    "verb": null,
+    "strength": null,
+    "quotes_source": false,
+    "format": "scripture",
+    "paragraph": 5
+   }
+  ],
+  "format_note": "Act.scene.line is counted with chapter and verse: a place in a standard work. The README does not say this; it is a choice made here.",
+  "not_citations": [
+   "he tells his son",
+   "she says that it must be a mistake"
+  ],
+  "paragraph_counts": [
+   0,
+   3,
+   3,
+   2,
+   1
+  ],
+  "notes": 0,
+  "ibid": 0,
+  "block_quote_words": 0,
+  "list_items": [
+   0,
+   0
+  ],
+  "values": {
+   "signal_verb_entropy": [
+    null,
+    "4 verbs"
+   ],
+   "signal_verb_assertiveness": [
+    null,
+    "4 verbs"
+   ],
+   "source_loyalty_index": [
+    0.2778,
+    "vale 4, renner 3, ruiz 2: (12+6+2)/(9x8)"
+   ],
+   "citation_position_pref": [
+    0.4444,
+    "4 of 9"
+   ],
+   "paraphrase_density": [
+    0.7778,
+    "9 crediting sentences, 2 quote"
+   ],
+   "citation_style_consistency": [
+    0.5556,
+    "author-page 5, standard work 4"
+   ],
+   "citation_density_cv": [
+    0.6479,
+    "mean 1.8; mean square 4.6; sd 1.1662"
+   ]
+  }
+ },
+ "g12_chicago": {
+  "citations": [
+   {
+    "find": "in the north.",
+    "source": "quill",
+    "named_in_sentence": false,
+    "verb": null,
+    "strength": null,
+    "quotes_source": false,
+    "format": "note",
+    "paragraph": 2
+   },
+   {
+    "find": "first concern.",
+    "source": "quill",
+    "named_in_sentence": false,
+    "verb": null,
+    "strength": null,
+    "quotes_source": false,
+    "format": "note",
+    "paragraph": 2
+   },
+   {
+    "find": "Martha Quill has argued",
+    "source": "quill",
+    "named_in_sentence": true,
+    "verb": "argue",
+    "strength": 0.5,
+    "quotes_source": false,
+    "format": "note",
+    "paragraph": 2
+   },
+   {
+    "find": "In her words",
+    "source": "quill",
+    "named_in_sentence": false,
+    "verb": null,
+    "strength": null,
+    "quotes_source": true,
+    "format": "note",
+    "paragraph": 2
+   },
+   {
+    "find": "George Santerre reported",
+    "source": "santerre",
+    "named_in_sentence": true,
+    "verb": "report",
+    "strength": 0.5,
+    "quotes_source": false,
+    "format": "note",
+    "paragraph": 2
+   },
+   {
+    "find": "The bridge was drawn",
+    "source": "obermann",
+    "named_in_sentence": false,
+    "verb": null,
+    "strength": null,
+    "quotes_source": true,
+    "format": "note",
+    "paragraph": 2
+   },
+   {
+    "find": "Quill does not mention",
+    "source": "quill",
+    "named_in_sentence": true,
+    "verb": "mention",
+    "strength": 0.5,
+    "quotes_source": false,
+    "format": null,
+    "paragraph": 3
+   },
+   {
+    "find": "Santerre does, but",
+    "source": "santerre",
+    "named_in_sentence": true,
+    "verb": null,
+    "strength": null,
+    "quotes_source": false,
+    "format": "note",
+    "paragraph": 3
+   },
+   {
+    "find": "two pages.",
+    "source": "county",
+    "named_in_sentence": false,
+    "verb": null,
+    "strength": null,
+    "quotes_source": false,
+    "format": "note",
+    "paragraph": 4
+   },
+   {
+    "find": "According to Santerre",
+    "source": "santerre",
+    "named_in_sentence": true,
+    "verb": null,
+    "strength": null,
+    "quotes_source": false,
+    "format": "note",
+    "paragraph": 4
+   }
+  ],
+  "not_citations": [
+   "The records suggest that (records are the evidence, not a cited source)"
+  ],
+  "arguable": "'Quill does not mention the rails at all' has no note, but meets the definition: a listed source with a reporting verb.",
+  "paragraph_note": "The line that introduces the block has 12 words, under the 15-word paragraph floor, so the block is counted with paragraph 2.",
+  "paragraph_counts": [
+   0,
+   6,
+   2,
+   2,
+   0
+  ],
+  "notes": 9,
+  "ibid": 3,
+  "block_quote_words": 42,
+  "list_items": [
+   0,
+   0
+  ],
+  "values": {
+   "signal_verb_entropy": [
+    null,
+    "3 verbs"
+   ],
+   "signal_verb_assertiveness": [
+    null,
+    "3 verbs"
+   ],
+   "source_loyalty_index": [
+    0.2889,
+    "quill 5, santerre 3, obermann 1, county 1: (20+6)/(10x9)"
+   ],
+   "citation_position_pref": [
+    0.5,
+    "5 of 10"
+   ],
+   "paraphrase_density": [
+    0.8,
+    "10 crediting sentences, 1 quotes and 1 is the block"
+   ],
+   "citation_style_consistency": [
+    1.0,
+    "9 of 9 notes"
+   ],
+   "ibid_usage_rate": [
+    0.3333,
+    "notes 2 3 4 Ibid.: 3/9"
+   ],
+   "citation_density_cv": [
+    1.0954,
+    "mean 2; mean square 8.8; sd 2.1909"
+   ]
+  }
+ }
+}

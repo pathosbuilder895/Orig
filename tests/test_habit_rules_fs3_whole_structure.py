@@ -194,6 +194,9 @@ def test_v1_list_style_has_no_places():
 
 # ── Citation formats ─────────────────────────────────────────────────────────
 # Hand-written papers; the right values are worked out in the comments.
+# 2026-12-24: formats are the approved families (definition registry
+# 2026-12-18): author-date, author-page, note (Ibid. included), scripture. A
+# signal phrase is not a format, so naming a source is no longer a mix.
 
 CITE_APA = (
     "Many historians agree that the war changed the town (Smith, 2019). "
@@ -205,15 +208,21 @@ CITE_MIXED = (
     "Trade fell sharply in the first year (Smith, 2019, 44). "
     "Jones (2020) shows that recovery was slow. "
     "Calvin argues that grace comes first."
-)  # 2 parenthetical, 1 narrative author-year, 1 signal phrase -> 2/4 = 0.5
+)  # 3 author-date; the signal phrase is no format -> 3/3 = 1.0
 CITE_NOTES = (
     "Augustine taught that grace precedes faith.1 Later writers agreed.2 "
     "Calvin argues that the will is bound. Ibid. The point stands.3"
-)  # 3 footnote marks, 1 signal phrase, 1 ibid -> 3/5 = 0.6
+)  # 3 footnote marks and an ibid., one family -> 4/4 = 1.0
 CITE_SCRIPTURE = (
     "The verse in John 3:16 is famous, and Romans 5:8 says the same. "
     "Paul repeats it in Rom. 8:28 as well."
 )  # 3 scripture references, kept whole under fs3 -> 1.0
+CITE_TWO_FAMILIES = (
+    "Many historians agree that the war changed the town (Smith, 2019). "
+    "Trade fell sharply in the first year (Jones, 2020). "
+    "The town recovered only slowly (Lee, 2018). "
+    "Some families never came back (Baker 44)."
+)  # 3 author-date and 1 author-page -> the main format has 3/4 = 0.75
 NOT_CITATIONS = (
     "This suggests that the town recovered. It suggests more than that. Small "
     "states, or states of less natural strength, joined the league. The Christian "
@@ -230,7 +239,13 @@ def _cite(text: str, with_data: bool = True) -> float:
 @needs_spacy
 @pytest.mark.parametrize(
     "text, value",
-    [(CITE_APA, 1.0), (CITE_MIXED, 0.5), (CITE_NOTES, 0.6), (CITE_SCRIPTURE, 1.0)],
+    [
+        (CITE_APA, 1.0),
+        (CITE_MIXED, 1.0),
+        (CITE_NOTES, 1.0),
+        (CITE_SCRIPTURE, 1.0),
+        (CITE_TWO_FAMILIES, 0.75),
+    ],
 )
 def test_citation_share_of_main_format(text, value):
     # Misses fixed: parenthetical citations and footnote marks are taken from
@@ -300,7 +315,11 @@ def test_opener_variety_sees_kinds_of_opening():
     assert _v(tier2.sentence_opener_variety, MONOTONE, "v1") > 0.3
     varied = _v(tier2.sentence_opener_variety, VARIED)
     monotone = _v(tier2.sentence_opener_variety, MONOTONE)
-    assert varied > 0.8 and monotone < 0.35
+    # Changed 2026-12-24: the habit now counts first words, as its name says,
+    # not kinds of opening. By hand: 8 different first words of 8 = 1.0; the
+    # monotone paper has The, I, He in 8 sentences = 3/8 (the kinds rule read
+    # below 0.35 there).
+    assert varied == 1.0 and monotone == pytest.approx(3 / 8)
     with ff.measuring("fs3"):
         kinds = [tier2.opener_kind(s) for s in tier2._sentence_spans(TextDoc(VARIED))]
     assert kinds[:6] == [

@@ -159,10 +159,12 @@ def test_sentence_ending_type(sentence, ending):
 @needs_spacy
 def test_clausula_type_consistency_uses_a_fixed_number_of_types():
     # Two ending types half and half: v1 divided by log2 of the types seen
-    # (2), giving 0; over the four possible types it is 1 - 1/2.
-    text = "I like my teacher. Then I understand. The answer is simple. We sat by my house."
+    # (2), giving 0; over the four possible types it is 1 - 1/2. Each text is
+    # read twice: since 2026-12-24 eight endings are needed (the floor on the
+    # approved definition card; three endings can only give three values).
+    text = "I like my teacher. Then I understand. The answer is simple. We sat by my house. " * 2
     assert _fs3(prosodic._clausula_type_consistency, text) == pytest.approx(0.5)
-    same = "I like my teacher. The answer is simple. The cat is happy. It was a sunny Monday."
+    same = "I like my teacher. The answer is simple. The cat is happy. It was a sunny Monday. " * 2
     assert _fs3(prosodic._clausula_type_consistency, same) == pytest.approx(1.0)
 
 
@@ -174,10 +176,11 @@ def test_clausula_type_consistency_short_text_is_neutral():
 def test_clausula_shape_is_the_stressed_share_of_the_last_four_syllables():
     # "... the CAT sat on the MAT": last four syllables on-the-MAT preceded by
     # SAT: [1, 0, 0, 1] -> 0.5; "... I like my TEACH-er": [1, 0, 1, 0] -> 0.5.
-    text = "The cat sat on the mat. Yes I like my teacher."
+    # (Repeated to reach the eight endings needed since 2026-12-24.)
+    text = "The cat sat on the mat. Yes I like my teacher. " * 4
     assert _fs3(prosodic._clausula_shape_preference, text) == pytest.approx(0.5)
-    heavy = "Dogs bark loud. Big ships sail fast."
-    light = "It was a remedy. It is a tragedy."
+    heavy = "Dogs bark loud each night. Big ships sail fast. " * 4
+    light = "It was a remedy. It is a tragedy. " * 4
     assert _fs3(prosodic._clausula_shape_preference, heavy) > _fs3(
         prosodic._clausula_shape_preference, light
     )
@@ -185,10 +188,15 @@ def test_clausula_shape_is_the_stressed_share_of_the_last_four_syllables():
 
 @needs_spacy
 def test_clausulae_consistency_reads_the_final_stress():
-    stressed = "We went home. Then I understand. We met in the afternoon. It is what I decide."
+    # Each text twice: eight endings are needed since 2026-12-24.
+    stressed = "We went home. Then I understand. We met in the afternoon. It is what I decide. " * 2
     assert _t8(stressed)["clausulae_consistency"] == pytest.approx(1.0)
-    mixed = "We went home. I like my teacher. It was cold. The answer is simple."
-    assert _t8(mixed)["clausulae_consistency"] == pytest.approx(0.0)
+    mixed = "We went home. I like my teacher. It was cold. The answer is simple. " * 2
+    # home and cold end on a beat, teacher and simple do not: 4 of 8. (Until
+    # 2026-12-24 the habit was how alike the endings are, and an even split read 0.)
+    assert _t8(mixed)["clausulae_consistency"] == pytest.approx(0.5)
+    never = "I like my teacher. The answer is simple. " * 4
+    assert _t8(never)["clausulae_consistency"] == pytest.approx(0.0)
 
 
 # ── Stress entropy ───────────────────────────────────────────────────────────
@@ -250,11 +258,13 @@ def test_breath_group_regularity_needs_five_groups():
 
 # ── Shorter sentences toward the end ─────────────────────────────────────────
 
-_EIGHT = "One two three four five six. " * 6
+# Twelve sentences in all: the approved floor rose from 8 to 12 (2026-12-18,
+# question 27; in force 2026-12-24), so the same shapes are built longer.
+_NINE = "One two three four five six. " * 9
 
 
 def test_arc_resolution_equal_ending_is_half():
-    assert _fs3(prosodic._arc_resolution_score, _EIGHT + "One two three four five six. " * 2) == (
+    assert _fs3(prosodic._arc_resolution_score, _NINE + "One two three four five six. " * 3) == (
         pytest.approx(0.5)
     )
 
@@ -266,16 +276,16 @@ def test_arc_resolution_compares_with_the_mean_not_the_longest_quarter():
     four = "One two three four. "
     thirty = "Word " + " ".join(["word"] * 28) + " end. "
     fourteen = "Word " + " ".join(["word"] * 12) + " end. "
-    text = four * 2 + thirty * 2 + four * 2 + fourteen * 2
+    text = four * 3 + thirty * 3 + four * 3 + fourteen * 3
     assert _fs3(prosodic._arc_resolution_score, text) < 0.5
 
 
 def test_arc_resolution_shorter_ending_scores_higher():
-    text = _EIGHT + "One two three. " * 2
+    text = _NINE + "One two three. " * 3
     assert _fs3(prosodic._arc_resolution_score, text) == pytest.approx(0.75)
 
 
-def test_arc_resolution_under_eight_sentences_is_neutral():
+def test_arc_resolution_under_twelve_sentences_is_neutral():
     assert _fs3(prosodic._arc_resolution_score, "One. Two. Three.") == 0.5
 
 
@@ -486,8 +496,10 @@ def test_catastrophe_index_varies_with_open_paragraphs():
         closed = pipeline._extract_catastrophe_index(TextDoc("\n\n".join([_CLOSED] * 4)))
         mixed = pipeline._extract_catastrophe_index(TextDoc("\n\n".join([_CLOSED] * 3 + [_OPEN])))
     assert closed == 0.0
-    # rho = [1, 1, 1, 0]: sd 0.433 x (1 - 0.75) / 0.3
-    assert mixed == pytest.approx(0.4330127 * 0.25 / 0.3, rel=1e-6)
+    # One paragraph of four ends open. (Until 2026-12-24 this was the
+    # tension-arc formula, 0.361 here, which fell back to 0 when every
+    # paragraph ended open; the approved value is the plain share.)
+    assert mixed == pytest.approx(0.25)
 
 
 def test_catastrophe_index_needs_three_paragraphs():

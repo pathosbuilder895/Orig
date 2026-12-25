@@ -14,6 +14,8 @@ Text handling, the same for every habit (``_body``):
 * heading-like lines are dropped: a line of fewer than 10 words that does not
   end in sentence punctuation (titles, section headings, author and date
   lines);
+* ``subordination_ratio`` (settled definition, 2026-12-24) uses the shared
+  handling in ``plain_text`` instead;
 * footnote lines are not detected separately; a footnote written as a full
   sentence is measured as prose.
 
@@ -264,8 +266,6 @@ def pos_trigram_entropy(text: str) -> float | None:
 # Dependency relations that open a clause inside another clause (ClearNLP /
 # spaCy English labels): adverbial, complement, subject and relative clauses.
 _CLAUSE_DEPS = {"advcl", "ccomp", "csubj", "csubjpass", "relcl", "acl", "xcomp"}
-_FINITE_CLAUSE_DEPS = {"advcl", "ccomp", "csubj", "csubjpass", "relcl", "acl"}
-_SUBJ = {"nsubj", "nsubjpass", "expl", "csubj", "csubjpass"}
 
 
 def _sentences(doc):
@@ -301,28 +301,61 @@ def clause_depth_mean(text: str) -> float | None:
     return sum(depths) / len(depths) if depths else None
 
 
-def subordination_ratio(text: str) -> float | None:
-    """Subordinate (dependent) clauses per sentence.
+_CLAUSE = {"advcl", "ccomp", "csubj", "csubjpass", "relcl", "acl", "pcomp"}
+_OPENS_CLAUSE = {"WDT", "WP", "WP$", "WRB"}
 
-    Source: Hunt (1965) dependent clauses, which are finite (they have their
-    own subject: "because she left", "that he thought", "which was late").
-    Counted from the dependency parse as adverbial, complement, subject and
-    relative clauses whose verb has a subject of its own; non-finite phrases
-    ("to leave", "having left") are not clauses here. Sentences per spaCy's
-    sentence splitter. Clause rules differ between tools, so only rank order
-    is compared."""
-    doc = _doc(text)
-    if doc is None:
+
+def _opened(verb) -> bool:
+    """A subordinating word opens the clause (that, because, who, when ...)."""
+    return any(
+        c.dep_ == "mark"
+        or c.tag_ in _OPENS_CLAUSE
+        or any(g.tag_ in _OPENS_CLAUSE for g in c.children)
+        for c in verb.children
+        if c.i < verb.i
+    )
+
+
+def is_dependent_clause(verb) -> bool:
+    """A finite clause with its own subject that hangs on another clause.
+
+    Not dependent: quoted or reported speech standing on its own ('"I will
+    go," he said'), and the sentence around a parenthesis ("This is, I think,
+    true"); both reach the parser as the object of the saying verb.
+    """
+    from .reference_structure import has_subject, is_finite
+
+    if not (is_finite(verb) and has_subject(verb)):
+        return False
+    if verb.dep_ == "conj":
+        # "when he came and she left" holds two dependent clauses.
+        head = verb.head
+        return _opened(verb) or (head.dep_ in _CLAUSE and is_dependent_clause(head))
+    if verb.dep_ not in _CLAUSE:
+        return False
+    if verb.dep_ == "ccomp" and not _opened(verb):
+        if verb.i < verb.head.i:
+            return False
+        between = verb.doc[verb.head.i + 1 : verb.left_edge.i + 1]
+        return not any(t.text in {'"', ":", ";", "--", ","} for t in between)
+    return True
+
+
+def subordination_ratio(text: str) -> float | None:
+    """Finite dependent clauses per 100 words: that-clauses (with "that" said or
+    dropped), wh-clauses, relative clauses (with or without the relative word)
+    and adverbial clauses. "To leave" and "having left" are not finite.
+
+    Read from the dependency parse. A second clause joined by "and" under the
+    same subordinating word counts when it has its own subject; a sentence that
+    is only "Because he left." has no clause to depend on and does not count."""
+    from .plain_text import paper
+
+    p = paper(text)
+    if not p.n_words:
         return None
-    sents = _sentences(doc)
-    if not sents:
-        return None
-    n = 0
-    for sent in sents:
-        for tok in sent:
-            if tok.dep_ in _FINITE_CLAUSE_DEPS and any(c.dep_ in _SUBJ for c in tok.children):
-                n += 1
-    return n / len(sents)
+    n = sum(is_dependent_clause(t) for para in p.docs for d in para for t in d)
+    return 100.0 * n / p.n_words
 
 
 # -- punctuation ------------------------------------------------------------
@@ -375,7 +408,7 @@ REFERENCES = {
     "type_token_ratio": {"fn": type_token_ratio, "same_units": True},
     "hapax_legomena_rate": {"fn": hapax_legomena_rate, "same_units": True},
     "clause_depth_mean": {"fn": clause_depth_mean, "same_units": False},
-    "subordination_ratio": {"fn": subordination_ratio, "same_units": False},
+    "subordination_ratio": {"fn": subordination_ratio, "same_units": True},
     "stop_word_ratio": {"fn": stop_word_ratio, "same_units": False},
     "function_word_ratio": {"fn": function_word_ratio, "same_units": False},
     "char_trigram_entropy": {"fn": char_trigram_entropy, "same_units": False},

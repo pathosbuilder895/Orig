@@ -51,7 +51,10 @@ import re
 #: 7 since 2026-12-24 (validation/habit_answer_key): "8:30" and "20,000" are one
 #: word, "the best book I've read" is not "Book I", "felt rushed" is not
 #: passive, and a "that" in the sentence before no longer hides "might".
-RULES_VERSION = 7
+#: 8 since 2026-12-24 (docs/research/2026-12-24-every-habit-checked.md): sounds
+#: come from the CMU dictionary, one finder reads every citation, and about
+#: thirty whole-paper habits follow their approved definitions.
+RULES_VERSION = 8
 
 # Internal non-word separator. Do not manufacture a word, a grammatical
 # relation or punctuation across a removed passage. Never stored as user text.
@@ -211,28 +214,81 @@ ABBREVIATIONS = (
     "Nov",
     "Dec",
 )
+#: Letters for a character class in the FEATURE_SET=3 name rules, accented
+#: Latin ones and combining accents included: "García", "Åberg".
+UPPER = "A-Z" + "".join(
+    chr(c) for c in (*range(0xC0, 0x250), *range(0x1E00, 0x1F00)) if chr(c).isupper()
+)
+LETTER = "A-Za-z\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u024f\u1e00-\u1eff\u0300-\u036f"
 _ABBREV = re.compile(r"\b(" + "|".join(ABBREVIATIONS) + r")\.", re.IGNORECASE)
 #: Dotted short forms: e.g., i.e., a.m., p.m., U.S., N.T.
 _DOTTED = re.compile(r"\b(?:[A-Za-z]\.){2,}")
+#: "pg. 12", "pgs. 70-77"; a film "rated PG." can end a sentence.
+_PAGE_MARK = re.compile(r"\b(pgs?)\.(?=\s*\d)", re.IGNORECASE)
 #: Not a temperature: "10 °C." can end a sentence.
-_INITIAL = re.compile(r"(?<!\u00b0)(?<!\u00b0 )\b([A-Z])\.")
+_INITIAL = re.compile(r"(?<!\u00b0)(?<!\u00b0 )\b([" + UPPER + r"])\.")
+#: A single capital with a stop is part of a name only when a name goes on after
+#: it: another initial ("J. S. Mill") or a capitalised word that is not one of
+#: the small words a sentence opens with ("John F. Kennedy", but "World War I.
+#: The war ended").
+_NAME_GOES_ON = re.compile(r"\s*(?:[" + UPPER + r"]\.|([" + UPPER + r"][\w'\u2019-]+))")
+_OPENS_A_SENTENCE = frozenset(
+    """
+    a an the this that these those it its he him his she her hers they them their we us our you
+    your i my me who what when where why how which whose there here then now
+    and but or nor so yet if although though because while since until unless after before as
+    in on at by for from to of with without about over under into during through between among
+    is are was were be been do does did has have had can could will would shall should must might
+    not no none nobody nothing some many most few all each every both several another other
+    one two three also however therefore thus still later next finally first second even only
+    people everyone someone maybe perhaps
+    """.split()
+)
+#: What a single capital labels when it is no initial: "World War I", "vitamin
+#: C", "Plan B", "got a B", "as tall as I".
+_LETTER_LABEL = re.compile(
+    r"(?:\b(?:war|vitamins?|plan|type|grade|group|class|team|option|figure|fig|appendix|exhibit|part|"
+    r"section|point|room|block|hepatitis|step|column|row|model|level|schedule|table|chapter|act|"
+    r"scene|book|volume|version|side|division|league|letter|answer|question|straight|a|an)"
+    r"|\b(?:and|or|but|than|as|so|did|do|am|was|is|nor|neither|have|had|can|will|could|would)(?=\s+I$))"
+    r"\s+[A-Z]$",
+    re.IGNORECASE,
+)
 _DOT = "\x00"
 
 #: A sentence ends at . ! or ?, optionally followed by closing quotes or
-#: brackets, then space, then something that can start a sentence.
+#: brackets, then space, then something that can start a sentence (an accented
+#: capital too: "The plates move. Åberg claims ..."). The marks of
+#: plain-text italics and bold ("_Above all things._ And John") can stand on
+#: either side of the gap.
 _SPLIT = re.compile(
-    r"(?<=[.!?])\s+(?=[A-Z0-9\"'(\[“‘])"
+    r"(?<=[.!?])\s+(?=[_*]{0,2}[" + UPPER + r"0-9\"'(\[“‘])"
     # A removed quotation opened the next sentence (GAP): '... "Go," said Mom.'
     r"|(?<=[.!?])\s+(?=\ufffc)"
-    r"|(?<=[.!?][\"'”’)\]])\s+(?=[A-Z0-9\"'(\[“‘])"
-    r"|(?<=[.!?][\"'”’)\]][\"'”’)\]])\s+(?=[A-Z0-9\"'(\[“‘])"
+    r"|(?<=[.!?][\"'”’)\]_*])\s+(?=[_*]{0,2}[" + UPPER + r"0-9\"'(\[“‘])"
+    r"|(?<=[.!?][\"'”’)\]_*][\"'”’)\]_*])\s+(?=[_*]{0,2}[" + UPPER + r"0-9\"'(\[“‘])"
 )
+
+
+def _keep_initial(m: re.Match) -> str:
+    """The stop after a single capital hidden from the splitter when the capital
+    is an initial in a name (``_NAME_GOES_ON``)."""
+    after = _NAME_GOES_ON.match(m.string, m.end())
+    if after is None:
+        return m.group(0)
+    if after.group(1) is not None and (
+        after.group(1).lower() in _OPENS_A_SENTENCE
+        or _LETTER_LABEL.search(m.string[max(0, m.start() - 20) : m.end(1)])
+    ):
+        return m.group(0)
+    return m.group(1) + _DOT
 
 
 def _protect(text: str) -> str:
     text = _DOTTED.sub(lambda m: m.group(0).replace(".", _DOT), text)
     text = _ABBREV.sub(lambda m: m.group(1) + _DOT, text)
-    return _INITIAL.sub(lambda m: m.group(1) + _DOT, text)
+    text = _PAGE_MARK.sub(lambda m: m.group(1) + _DOT, text)
+    return _INITIAL.sub(_keep_initial, text)
 
 
 def split_sentences(text: str) -> list[str]:

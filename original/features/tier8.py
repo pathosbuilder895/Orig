@@ -157,23 +157,30 @@ def _extract_tier8_v3(doc: TextDoc) -> dict[str, float]:
       length; with function words unstressed it is the balance of beats.
     * stress_entropy_bigram: entropy of the four syllable-to-syllable steps
       (00, 01, 10, 11) within sentences, ÷ 2.
-    * clausulae_consistency: how consistently sentences end on the same kind
-      of syllable (stressed or not), 1 − 2·std of the 0/1 final stress.
+    * clausulae_consistency: the share of sentences whose last syllable is
+      stressed, "sentences ending on a beat" (approved 2026-12-24), read from
+      ``prosodic.closing_words_v3``; 0.5 under ``prosodic.MIN_ENDINGS``. Until
+      then it was 1 − 2·std, which gave a writer who always ends on a beat and
+      one who never does the same number.
     * breath_group_variance: coefficient of variation of syllables per
       sentence, ÷ 2.
     """
-    from .prosodic import rhythm_sentences, sentence_stress_v3, sentence_syllables_v3
+    from .prosodic import (
+        MIN_ENDINGS,
+        closing_words_v3,
+        rhythm_sentences,
+        sentence_stress_v3,
+        sentence_syllables_v3,
+    )
 
     all_stress: list[int] = []
     pairs: list[int] = []
-    finals: list[int] = []
+    finals = [st[-1] for s in closing_words_v3(doc) if (st := sentence_stress_v3(s))]
     lengths: list[int] = []
     for words, whole in zip(rhythm_sentences(doc), doc.whole, strict=True):
         st = sentence_stress_v3(words)
         all_stress.extend(st)
         pairs.extend(2 * a + b for a, b in zip(st, st[1:], strict=False))
-        if st:
-            finals.append(st[-1])
         n = sentence_syllables_v3(words)
         if n > 0 and whole:  # what a removed quotation left is no short sentence
             lengths.append(n)
@@ -186,8 +193,8 @@ def _extract_tier8_v3(doc: TextDoc) -> dict[str, float]:
         bigram = float(np.clip(h / 2.0, 0.0, 1.0))
     else:
         bigram = 0.5
-    if len(finals) >= 2:
-        clausulae = 1.0 - float(np.clip(np.std(finals) / 0.5, 0.0, 1.0))
+    if len(finals) >= MIN_ENDINGS:
+        clausulae = float(np.mean(finals))
     else:
         clausulae = 0.5
     if len(lengths) >= 2:

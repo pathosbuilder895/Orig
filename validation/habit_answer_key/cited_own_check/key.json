@@ -1,0 +1,407 @@
+{
+ "01_bridge_numbered": {
+  "about": "Lab report, numbered references in square brackets",
+  "works_cited": [
+   "Okonjo, Reyes",
+   "Halvorsen",
+   "Lindqvist"
+  ],
+  "citations_per_paragraph": [
+   3,
+   3,
+   0,
+   2,
+   0
+  ],
+  "citations": [
+   {
+    "source": "Okonjo",
+    "format": "note",
+    "text": "[1]"
+   },
+   {
+    "source": "Halvorsen",
+    "format": "note",
+    "text": "[2]"
+   },
+   {
+    "source": "Lindqvist",
+    "format": "note",
+    "text": "[3]"
+   },
+   {
+    "source": "Okonjo",
+    "format": "note",
+    "text": "Okonjo and Reyes [1]"
+   },
+   {
+    "source": "Halvorsen",
+    "format": "note",
+    "text": "Halvorsen [2]"
+   },
+   {
+    "source": "Lindqvist",
+    "format": "note",
+    "text": "In [3]"
+   },
+   {
+    "source": "Okonjo",
+    "format": "note",
+    "text": "[1]"
+   },
+   {
+    "source": "Halvorsen",
+    "format": "note",
+    "text": "[2, p. 14]"
+   }
+  ],
+  "reporting_verbs": [
+   {
+    "verb": "find"
+   },
+   {
+    "verb": "argue"
+   },
+   {
+    "verb": "predict"
+   },
+   {
+    "verb": "write"
+   }
+  ],
+  "unsure": []
+ },
+ "02_salt_tax_chicago": {
+  "about": "History essay, Chicago author-date with no comma",
+  "works_cited": [
+   "Dunmore",
+   "Ferro",
+   "Lund, Pereira",
+   "Pereira"
+  ],
+  "citations_per_paragraph": [
+   1,
+   4,
+   1,
+   2,
+   0
+  ],
+  "citations": [
+   {
+    "source": "Ferro",
+    "format": "author-date",
+    "text": "(Ferro 2014, 22)"
+   },
+   {
+    "source": "Ferro",
+    "format": "author-date",
+    "text": "(2014, 31-35)"
+   },
+   {
+    "source": "Dunmore",
+    "format": "signal",
+    "text": "Dunmore disagrees"
+   },
+   {
+    "source": "Dunmore",
+    "format": "author-date",
+    "text": "(Dunmore 1998, 117)"
+   },
+   {
+    "source": "Ferro",
+    "format": "author-date",
+    "text": "(Ferro 2014, 40)"
+   },
+   {
+    "source": "Dunmore",
+    "format": "author-date",
+    "text": "(quoted in Dunmore 1998, 120)"
+   },
+   {
+    "source": "Pereira",
+    "format": "author-date",
+    "text": "Pereira (2007)"
+   },
+   {
+    "source": "Lund",
+    "format": "author-date",
+    "text": "Lund and Pereira (2011, 8)"
+   }
+  ],
+  "reporting_verbs": [
+   {
+    "verb": "disagree"
+   },
+   {
+    "verb": "call"
+   },
+   {
+    "verb": "add"
+   }
+  ],
+  "unsure": [
+   "'Dunmore disagrees.' with no bracket: counted here, could be left out."
+  ]
+ },
+ "03_bakery_interviews": {
+  "about": "Interview paper with personal communications and APA",
+  "works_cited": [
+   "Brandt",
+   "Osei, Lim"
+  ],
+  "citations_per_paragraph": [
+   0,
+   1,
+   2,
+   3,
+   0
+  ],
+  "citations": [
+   {
+    "source": "Duarte",
+    "format": "author-date",
+    "text": "(M. Duarte, personal communication, March 3, 2024)"
+   },
+   {
+    "source": "Dell",
+    "format": "author-date",
+    "text": "(personal interview, 9 Mar. 2024)"
+   },
+   {
+    "source": "Dell",
+    "format": "signal",
+    "text": "He also said"
+   },
+   {
+    "source": "Brandt",
+    "format": "author-date",
+    "text": "(Brandt, 2016)"
+   },
+   {
+    "source": "Brandt",
+    "format": "author-date",
+    "text": "Brandt (2016)"
+   },
+   {
+    "source": "Osei",
+    "format": "author-date",
+    "text": "Osei and Lim (2020)"
+   }
+  ],
+  "reporting_verbs": [
+   {
+    "verb": "tell"
+   },
+   {
+    "verb": "say"
+   },
+   {
+    "verb": "say"
+   },
+   {
+    "verb": "report"
+   },
+   {
+    "verb": "find"
+   }
+  ],
+  "unsure": [
+   "The unnamed nurse ('She explained'): left out, no source is named.",
+   "'He also said' about Dell: counted, could be left out."
+  ]
+ },
+ "04_lighthouse_film": {
+  "about": "Film essay with time stamps in brackets",
+  "works_cited": [
+   "Amadi",
+   "Brill",
+   "Keeper's Daughter, Valcourt"
+  ],
+  "citations_per_paragraph": [
+   1,
+   2,
+   3,
+   0
+  ],
+  "citations": [
+   {
+    "source": "Keeper",
+    "format": "time",
+    "text": "(00:04:12)"
+   },
+   {
+    "source": "Keeper",
+    "format": "time",
+    "text": "(00:31:05-00:31:58)"
+   },
+   {
+    "source": "Amadi",
+    "format": "author-page",
+    "text": "(Amadi)"
+   },
+   {
+    "source": "Keeper",
+    "format": "time",
+    "text": "(01:12:40)"
+   },
+   {
+    "source": "Brill",
+    "format": "author-page",
+    "text": "(qtd. in Brill 58)"
+   },
+   {
+    "source": "Brill",
+    "format": "signal",
+    "text": "Brill thinks"
+   }
+  ],
+  "reporting_verbs": [
+   {
+    "verb": "complain"
+   },
+   {
+    "verb": "say"
+   },
+   {
+    "verb": "think"
+   }
+  ],
+  "unsure": [
+   "Time stamps point into the film as a page number does: counted. The definitions do not name them."
+  ]
+ },
+ "05_debate_plastic_bags": {
+  "about": "Debate case with 'Tran '18' cards",
+  "works_cited": [],
+  "citations_per_paragraph": [
+   0,
+   2,
+   2,
+   1,
+   1,
+   0
+  ],
+  "citations": [
+   {
+    "source": "Tran",
+    "format": "author-date",
+    "text": "Tran '18 writes"
+   },
+   {
+    "source": "Tran",
+    "format": "author-date",
+    "text": "(Tran 18)"
+   },
+   {
+    "source": "Gustafson",
+    "format": "author-date",
+    "text": "Gustafson '20 shows"
+   },
+   {
+    "source": "Gustafson",
+    "format": "author-date",
+    "text": "(Gustafson 20)"
+   },
+   {
+    "source": "Marlow",
+    "format": "author-date",
+    "text": "(City of Marlow 2021)"
+   },
+   {
+    "source": "League",
+    "format": "author-date",
+    "text": "(National Grocers League 19)"
+   }
+  ],
+  "reporting_verbs": [
+   {
+    "verb": "write"
+   },
+   {
+    "verb": "show"
+   },
+   {
+    "verb": "answer"
+   },
+   {
+    "verb": "say"
+   },
+   {
+    "verb": "admit"
+   }
+  ],
+  "unsure": [
+   "Two-figure years in the brackets look like page numbers."
+  ]
+ },
+ "06_two_scriptures": {
+  "about": "Comparison of Bible and Qur'an with two commentators",
+  "works_cited": [
+   "Marsh",
+   "Siddiqui"
+  ],
+  "citations_per_paragraph": [
+   0,
+   2,
+   3,
+   3,
+   0
+  ],
+  "citations": [
+   {
+    "source": "Qur'an",
+    "format": "scripture",
+    "text": "(Qur'an 2:153)"
+   },
+   {
+    "source": "Qur'an",
+    "format": "scripture",
+    "text": "(2:155-157)"
+   },
+   {
+    "source": "Job",
+    "format": "scripture",
+    "text": "(Job 1:13-19)"
+   },
+   {
+    "source": "James",
+    "format": "scripture",
+    "text": "James 5:11"
+   },
+   {
+    "source": "Romans",
+    "format": "scripture",
+    "text": "(Romans 5:3-4, ESV)"
+   },
+   {
+    "source": "Siddiqui",
+    "format": "author-page",
+    "text": "(Siddiqui 71)"
+   },
+   {
+    "source": "Marsh",
+    "format": "author-page",
+    "text": "(Marsh 112)"
+   },
+   {
+    "source": "Siddiqui",
+    "format": "author-page",
+    "text": "(80)"
+   }
+  ],
+  "reporting_verbs": [
+   {
+    "verb": "say"
+   },
+   {
+    "verb": "write"
+   },
+   {
+    "verb": "warn"
+   }
+  ],
+  "unsure": [
+   "'Paul puts patience in a chain' is credited to Romans."
+  ]
+ }
+}

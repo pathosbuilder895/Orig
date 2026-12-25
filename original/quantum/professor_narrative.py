@@ -21,6 +21,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
+from ..features import feature_flags as _ff
+
 # ── Feature plain-language mapping ────────────────────────────────────────────
 # Each entry:
 #   label       — professor-friendly feature name
@@ -355,6 +357,120 @@ _FEATURE_PLAIN: dict[str, dict[str, Any]] = {
 # ── Magnitude qualifier ────────────────────────────────────────────────────────
 
 
+#: What differs under FEATURE_SET=3, where these counters count something else
+#: (``explainer.FEATURE_DESCRIPTIONS_V3``, ``evidence_features._MEASURED_V3``).
+#: None is an AI signal there: burstiness, perplexity_proxy and
+#: transition_predictability were marked for what v1 counted, and nobody has
+#: measured that for the new counts.
+_FEATURE_PLAIN_V3: dict[str, dict[str, Any]] = {
+    "sentence_opener_variety": {
+        "label": "the first words of sentences",
+        "more": "started sentences with more different first words than usual",
+        "less": "started more sentences with the same first words than usual",
+        "ai_signal": False,
+        "behavioral": False,
+    },
+    "theological_register_score": {
+        "label": "theology words",
+        "more": "used more words from a list of Christian theology words than usual, which often follows the topic",
+        "less": "used fewer words from a list of Christian theology words than usual, which often follows the topic",
+        "ai_signal": False,
+        "behavioral": False,
+    },
+    "source_integration_style": {
+        "label": "quoting and naming sources",
+        "more": "quoted or named a source in more sentences than usual",
+        "less": "quoted or named a source in fewer sentences than usual",
+        "ai_signal": False,
+        "behavioral": False,
+    },
+    "citation_style_consistency": {
+        "label": "citation format",
+        "more": "kept more to one citation format than usual",
+        "less": "mixed citation formats more than usual",
+        "ai_signal": False,
+        "behavioral": False,
+    },
+    "burstiness": {
+        "label": "the mix of short and long sentences",
+        "more": "mixed short and long sentences more than usual",
+        "less": "wrote sentences that were closer to one length than usual",
+        "ai_signal": False,
+        "behavioral": False,
+    },
+    "perplexity_proxy": {
+        "label": "less common words",
+        "more": "used more words from outside the 3,000 most common ones than usual",
+        "less": "used fewer words from outside the 3,000 most common ones than usual",
+        "ai_signal": False,
+        "behavioral": False,
+    },
+    "transition_predictability": {
+        "label": "key words shared between paragraphs",
+        "more": "brought back more of a paragraph's key words in the next paragraph than usual",
+        "less": "brought back fewer of a paragraph's key words in the next paragraph than usual",
+        "ai_signal": False,
+        "behavioral": False,
+    },
+    "signal_verb_assertiveness": {
+        "label": "the verbs that bring in sources",
+        "more": "presented what sources say as fact (e.g., 'shows') more than usual",
+        "less": "presented what sources say as a view (e.g., 'argues') or a guess (e.g., 'suggests') more than usual",
+        "ai_signal": False,
+        "behavioral": False,
+    },
+    "signal_verb_entropy": {
+        "label": "the variety of verbs that bring in sources",
+        "more": "used a wider range of these verbs than usual (e.g., 'argues', 'notes', 'shows')",
+        "less": "came back to the same few of these verbs more than usual",
+        "ai_signal": False,
+        "behavioral": False,
+    },
+    "source_loyalty_index": {
+        "label": "returning to the same sources",
+        "more": "cited the same sources again more than usual",
+        "less": "spread citations over more different sources than usual",
+        "ai_signal": False,
+        "behavioral": False,
+    },
+    "citation_position_pref": {
+        "label": "naming sources in the sentence",
+        "more": "named the source in the sentence itself more often than usual",
+        "less": "left the source to a bracket or a note more often than usual",
+        "ai_signal": False,
+        "behavioral": False,
+    },
+    "block_quote_rate": {
+        "label": "quotations set apart from the text",
+        "more": "put more words in quotations set apart from the text than usual",
+        "less": "put fewer words in quotations set apart from the text than usual",
+        "ai_signal": False,
+        "behavioral": False,
+    },
+    "paraphrase_density": {
+        "label": "crediting ideas without quoting them",
+        "more": "credited sources without quoting them in a larger share of sentences than usual",
+        "less": "quoted the source in a larger share of the sentences that credit one than usual",
+        "ai_signal": False,
+        "behavioral": False,
+    },
+    "subordination_ratio": {
+        "label": "smaller clauses inside sentences",
+        "more": "used more smaller clauses than usual (e.g., 'because she left')",
+        "less": "used fewer smaller clauses than usual (e.g., 'because she left')",
+        "ai_signal": False,
+        "behavioral": False,
+    },
+}
+
+
+def _plain_entry(code: str) -> dict[str, Any] | None:
+    """The words for ``code`` under the measurement in force, or None."""
+    if _ff.text_v3() and code in _FEATURE_PLAIN_V3:
+        return _FEATURE_PLAIN_V3[code]
+    return _FEATURE_PLAIN.get(code)
+
+
 def _magnitude(delta: float) -> str | None:
     """Return a magnitude adverb, or None if the delta is too small to mention."""
     abs_d = abs(delta)
@@ -502,7 +618,7 @@ def _build_observations(
     observations: list[str] = []
 
     for fc in destructive_features:
-        entry = _FEATURE_PLAIN.get(fc.code)
+        entry = _plain_entry(fc.code)
         if not entry:
             continue
         mag = _magnitude(fc.delta)
@@ -518,7 +634,7 @@ def _build_observations(
     # If we have few anomalous observations, add a reassuring constructive one
     if len(observations) < 3 and constructive_features:
         for fc in constructive_features[:2]:
-            entry = _FEATURE_PLAIN.get(fc.code)
+            entry = _plain_entry(fc.code)
             if not entry:
                 continue
             obs = (
@@ -761,7 +877,7 @@ def build_professor_explanation(
     for fc in destructive_features:
         if _magnitude(fc.delta) is None:
             continue
-        entry = _FEATURE_PLAIN.get(fc.code)
+        entry = _plain_entry(fc.code)
         if entry is None:
             continue
         if entry.get("behavioral"):
