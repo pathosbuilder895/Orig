@@ -156,6 +156,99 @@ def test_hostile_text_stays_quick():
         assert time.perf_counter() - start < 3
 
 
+@pytest.mark.parametrize("before", [PLAIN, ON_AN_ARTICLE])
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        # denied, doubted or supposed
+        'Nobody but Olsen claims "the roof is cool".',
+        'I doubt that Olsen states "phones are great".',
+        'It would be a lie if Olsen stated "phones are great".',
+        'It is not true that Olsen states "phones are great".',
+        # people of the writer's own life, introduced as such somewhere
+        'One day my friend Jake lost his phone. "I can\'t live without it," says Jake.',
+        'My best friend is Emma. "You will do fine," says Emma.',
+        'My brother is called Marcus. Marcus stated "I will not go".',
+        'Marcus, my brother, is loud. Marcus stated "I will not go".',
+        '"You will do fine," says Jake. Jake is one of my friends.',
+        'A girl in my class named Emma is loud. Emma stated "I will not go".',
+        'I have a friend named Jake Moss. Jake Moss states "I need it".',
+        'My teacher is Mrs. Olsen. Olsen states "you must read".',
+        # words written on a wall or spoken to somebody
+        'Emma wrote "I love you" on the wall.',
+        'Romeo states "I love her" to the friar.',
+    ],
+)
+def test_denied_claims_and_the_writers_own_people_count_for_neither_habit(before, sentence):
+    assert _both(before + sentence + AFTER) == ([], [])
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "When you see it, it says a lot about you.",
+        "His face is sad. It says there is trouble.",
+        "The sign on the door is old. It says that dogs are not allowed.",
+        "I saw a sign on the door. It says that dogs are not allowed.",
+        'My shirt is old. It says "be kind to bees".',
+        "The author is right. My brother is wrong. He says that phones are fine.",
+        "According to other authors in my class it would help.",
+        "According to some authors in our school it would help.",
+    ],
+)
+def test_it_and_he_mean_what_was_named_last(sentence):
+    assert _both(ON_AN_ARTICLE + sentence + AFTER) == ([], [])
+
+
+def test_he_is_the_nearer_person_though_the_author_spoke_before():
+    text = "The author states that bees matter. My brother is wrong. He says that phones are fine."
+    phrases, sentences = _both(ON_AN_ARTICLE + text + AFTER)
+    assert len(phrases) == 1 and sentences == ["The author states that bees matter."]
+
+
+@pytest.mark.parametrize(
+    ("sentence", "phrase"),
+    [
+        ("The article is about a sign. It says that dogs are not allowed.", "It says"),
+        ("In paragraph 5 the hive is empty. It says that bees left.", "It says"),
+        ("The author is right about my brother. He says that phones are fine.", "He says"),
+        ("According to other authors it would help.", "According to"),
+        ('In "Bees Without Homes," the hive is empty and it says that bees left.', "it says"),
+        ("The hive is empty. It says it in the text that bees left.", "It says"),
+        ('"It looks like a hill if you squint", says Olsen.', "says Olsen"),
+        ('My friend and I read it. Olsen states "the hives are empty".', "Olsen states"),
+    ],
+)
+def test_the_text_and_its_author_still_count_beside_other_nouns(sentence, phrase):
+    phrases, _ = _both(ON_AN_ARTICLE + sentence + AFTER)
+    assert phrases == [phrase]
+
+
+def test_wrote_alone_makes_a_lone_name_no_authority():
+    text = PLAIN + 'Emma wrote "the roof is cool in June".' + AFTER
+    assert _found(text, "appeal_to_authority_density") == []
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        " ".join(
+            f'Q{chr(97 + i % 26)}{chr(97 + i // 26)}x states "it is cool". ' for i in range(300)
+        ),
+        'My friend is Emma. "You will do fine," says Emma. ' * 150,
+        "The article is long. The sign is old. It says that bees left. " * 150,
+        '" ' * 3000 + 'Olsen states "it is cool".',
+        "my friend " * 4000 + "Emma",
+        "Olsen, " * 4000 + "is my friend",
+    ],
+    ids=["names", "friends", "signs", "marks", "kin", "commas"],
+)
+def test_the_whole_reading_stays_quick_on_hostile_text(text):
+    start = time.perf_counter()
+    _both(text)
+    assert time.perf_counter() - start < 20
+
+
 def test_a_thousand_sentences_on_it_do_not_exhaust_the_stack():
     text = 'It says "the roof is cool". ' * 1200
     assert _found(text, "source_integration_style") == []
