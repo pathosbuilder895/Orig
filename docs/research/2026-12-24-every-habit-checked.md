@@ -34,6 +34,18 @@ today's counting.
 
 use of passive voice, modal verbs (can, may, might, must, should, would), linking words (therefore, also), add-on words (also, moreover), contrast words (but, however), cause-and-effect words (because, so), sequence words (first, then), transition phrases (for example, in fact), certainty versus hedging, use of hedging words, certainty words (clearly, obviously), quotes and cites sources, sentences that concede or contrast, claim words (therefore, this shows), use of questions, direct commands (consider, note), share of I and we, phrases that lean on a source, semicolon and colon usage, use of parentheses, use of dashes, use of quotation marks, use of contractions (don't, it's), sentences opening with and/but, comma splice frequency, and-chains vs. comma lists, words with Latin endings (-ous, -ive), abstract nouns (-tion, -ness), typical sentence length, comma usage, "that" or "which" to describe a noun, abbreviation usage.
 
+**Correction (later on 2026-12-24): three of these 32 count too little.** The papers
+above are short and simple, and hid it.
+
+- **Certainty words** and **certainty versus hedging** skip about 4 in 10 of the
+  certainty words marked by hand in an older, larger set of papers, mostly "must"
+  and "certainly". That is on purpose: the rules were cut back to unmistakable wording,
+  and what they mark is right 99% of the time.
+- **Quotes and cites sources** misses most citing sentences. In 47 school-style
+  papers marked sentence by sentence it found 150 of 370. It read only
+  some citation formats, although the citing habits below already find the rest.
+  The repair is kept apart from this change.
+
 ## Habits of the whole paper that agree with a separate count (32)
 
 There is no place to mark for these. A second person was given only the

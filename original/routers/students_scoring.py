@@ -1088,6 +1088,11 @@ def _score_submission(student_id: str, req: ScoreSubmissionRequest, force: bool,
     # paper's differences classmates on the same assignment share. Stored vectors only;
     # evidence is attached for staff HTTP callers only, so a student never gets it.
     _attach_classmates(response, request, req, student_id, state, sources, vec, _all_states)
+    # CLASS_READING (report-only, staff-only, on by default): the paper against this
+    # student's past papers and the class's. The score and the action are final here.
+    _attach_class_reading(
+        response, request, req, state, sources, vec, plan.used, others.copies, _all_states
+    )
     # The habit reference reading is for staff only, like rule D.
     _hr_principal = getattr(getattr(request, "state", None), "principal", None)
     if request is None or getattr(_hr_principal, "role", None) == "student":
@@ -1103,6 +1108,53 @@ def _score_submission(student_id: str, req: ScoreSubmissionRequest, force: bool,
             logging.getLogger(__name__).exception("rule_d attach failed; omitted")
             response.rule_d = None
     return response
+
+
+def _attach_class_reading(
+    response, request, req, state, sources, vector, measurement, copies, all_states
+):
+    """``evidence.class_reading`` (original/class_reading.py) under CLASS_READING.
+    Off: nothing is read and nothing is added. ``shadow`` computes and logs only.
+    Never for a student session or an in-process caller; a failure leaves it out."""
+    from .. import class_reading
+
+    mode = class_reading.mode()
+    if mode == "off" or request is None:
+        return
+    if mode == "on" and not isinstance(response.evidence, dict):
+        return  # nowhere to show it
+    principal = getattr(getattr(request, "state", None), "principal", None)
+    if getattr(principal, "role", None) == "student":
+        return
+    try:
+        from ..approved_papers import gate_sources
+
+        repo = _on_file.KeepProfiles(_repo(), state.student_id) if copies else _repo()
+        block, total = class_reading.observe_for(
+            repo=repo,
+            state=state,
+            sources=sources,
+            text=req.text,
+            vector=vector,
+            assignment=req.assignment,
+            measurement=measurement,
+            peer_states=all_states(),
+            sources_of=gate_sources,
+            feature_fn=feature_vector,
+        )
+        logging.getLogger(__name__).info(
+            "class_reading mode=%s status=%s classmates=%d same_assignment=%s total=%s reading=%s",
+            mode,
+            block["status"],
+            block["classmates"],
+            block.get("same_assignment_used", "-"),
+            "-" if total is None else round(total, 3),
+            block.get("reading", "-"),
+        )
+        if mode == "on":
+            response.evidence[class_reading.EVIDENCE_KEY] = block
+    except Exception:
+        logging.getLogger(__name__).exception("class reading failed; omitted")
 
 
 def _attach_classmates(response, request, req, student_id, state, sources, vector, all_states):

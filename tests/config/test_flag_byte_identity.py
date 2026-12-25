@@ -288,6 +288,9 @@ FLAG_OFF_VALUES: dict[str, str] = {
     # Same-assignment classmates (original/classmates.py): staff evidence only; never
     # moves a score; off by default.
     "CLASSMATE_COMPARISON": "off",
+    # The paper set against the class (original/class_reading.py): staff evidence only;
+    # never moves a score; on by default since 2026-12-24.
+    "CLASS_READING": "off",
     # Measurement versions (features/feature_flags.py): off = the old measurement.
     "FEATURE_SET": "1",
     "MATTER_SPLITTER_ENABLED": "0",
@@ -470,6 +473,7 @@ DEFAULT_ON_FLAGS: dict[str, str] = {
     "EVIDENCE_PASSAGES_ENABLED": "0",
     "PRELIMINARY_SCORE_ENABLED": "0",
     "RULE_D_OBSERVATION": "off",
+    "CLASS_READING": "off",
 }
 
 
@@ -1634,6 +1638,20 @@ def test_api_paper_profile_only_adds_its_own_staff_field(api_call):
     assert changed_paths(api_call({}), api_call({"PAPER_PROFILE_ENABLED": "1"})) == set()
 
 
+def test_api_class_reading_only_adds_its_own_staff_field(api_call):
+    """CLASS_READING=on is report-only: with evidence on, it adds
+    ``evidence.class_reading`` (here "can't tell yet": there is no class) and
+    moves nothing else; ``shadow`` moves nothing at all."""
+    evidence_on = {"EVIDENCE_PASSAGES_ENABLED": "1"}
+    reference = api_call(evidence_on)
+    assert "class_reading" not in (reference.get("evidence") or {})
+    changed = changed_paths(reference, api_call({**evidence_on, "CLASS_READING": "on"}))
+    assert changed, "CLASS_READING=on attached nothing"
+    assert all(p.startswith("evidence.class_reading") for p in changed), sorted(changed)
+    assert changed_paths(reference, api_call({**evidence_on, "CLASS_READING": "shadow"})) == set()
+    assert changed_paths(api_call({}), api_call({"CLASS_READING": "on"})) == set()
+
+
 def test_api_classmates_only_adds_its_own_staff_field(api_call):
     """CLASSMATE_COMPARISON=on is report-only: with evidence on, it adds
     ``evidence.same_assignment_classmates`` (here "can't tell yet": the fixed
@@ -1912,14 +1930,15 @@ def test_every_scoring_config_field_has_an_off_arm():
 
 
 def test_default_on_flags_read_as_on(monkeypatch):
-    """The two report-only, staff-only flags that are on by default while testing."""
+    """The report-only, staff-only flags that are on by default while testing."""
+    from original import class_reading
     from original.evidence import evidence_enabled, preliminary_enabled
     from original.rule_d import mode
 
     for name in DEFAULT_ON_FLAGS:
         monkeypatch.delenv(name, raising=False)
     assert evidence_enabled() is True and preliminary_enabled() is True
-    assert mode() == "on"
+    assert mode() == "on" and class_reading.mode() == "on"
     assert set(DEFAULT_ON_FLAGS) <= set(FLAG_OFF_VALUES)
     for name, off in DEFAULT_ON_FLAGS.items():
         assert FLAG_OFF_VALUES[name] == off

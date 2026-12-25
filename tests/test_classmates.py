@@ -255,6 +255,7 @@ def _score(client, sid, text, n, headers=None):
 @pytest.fixture
 def klass(live_client, store_reset, monkeypatch):
     monkeypatch.setenv("RULE_D_OBSERVATION", "off")
+    monkeypatch.setenv("CLASS_READING", "off")
     _approve(live_client, "cm_alice", _papers("mill", 3))
     for a in ("newman", "emerson", "douglass"):
         _approve(live_client, f"cm_{a}", _papers(a, 3))

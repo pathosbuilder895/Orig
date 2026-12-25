@@ -3,7 +3,8 @@
 Profiles are derived from each teacher-approved past paper (a baseline sample with text) and
 stored in ``rule_d_profiles``, keyed by the SHA-256 of the paper's text. ``sync_profiles``
 keeps one student's rows in step with their current approved papers: it removes rows for
-papers no longer approved and adds missing ones. It runs only when rule D is not ``off``,
+papers no longer approved and adds missing ones. It runs only when rule D or the class reading
+(``CLASS_READING``, ``original/class_reading.py``) is not ``off``,
 except ``prune_profiles``, which the approval-withdrawal path always calls so a withdrawn
 paper's statistics never outlive the approval.
 """
@@ -66,8 +67,14 @@ def sync_profiles(
     for sha, (i, s) in want.items():
         prof = stored.get(sha)
         if prof is not None and not _same_vector(prof.get("vector"), s.vector):
-            prof = None  # features were re-extracted since: rebuild, never compare stale vectors
-        if prof is None:
+            # Measured again since: never compare stale vectors. The rest of the row
+            # depends only on the text, so only the measured parts are replaced.
+            prof = {k: v for k, v in prof.items() if k != "pieces"}
+            prof["vector"] = [float(x) for x in s.vector]
+            if with_pieces:
+                prof["pieces"] = core.piece_vectors(s.text, feature_fn)
+            repo.put_rule_d_profile(state.student_id, sha, prof)
+        elif prof is None:
             prof = core.build_paper_profile(
                 s.text, s.vector, _label(s, i), feature_fn, with_pieces=with_pieces
             )
