@@ -59,6 +59,7 @@ from dataclasses import dataclass, field
 from difflib import get_close_matches
 from functools import lru_cache
 
+from . import carried_sources as _carried
 from . import citation_roster as _roster
 from . import feature_flags as _ff
 from .preprocess import _BACKMATTER_HEADING, CitationData, _indent_blocks
@@ -459,6 +460,8 @@ class CitationsV3:
     other_verbs: list[tuple[str, bool]] = field(default_factory=list)
     #: Where in the body each sentence that credits a source starts, those
     #: inside a set-off quotation left out (source_integration_style reads it).
+    #: Also a sentence that carries a source on without naming it ("she adds
+    #: that", "the chorus states"), which is no citation (``carried_sources``).
     source_starts: tuple[int, ...] = ()
 
     @property
@@ -2401,6 +2404,12 @@ def citations_v3(body: str, full_text: str | None = None) -> CitationsV3:
             paragraph_of.append(None)
     res.paragraphs_counted = counted + 1
 
+    # Who a later "she says" may mean: the maker of a work the paper names, and,
+    # unless it is on a novel or a play whose people talk, anyone it has cited.
+    on_fiction = (src.fiction and not src.poem) or bool(_STORY_TALK.search(masked_body))
+    makers = _carried.makers(masked_body, on_fiction)
+    on_a_poem = _carried.talks_of_a_poem(masked_body)
+
     last_author = src.only  # the source a page alone points to
     cited: list[str] = []  # every source named or cited so far, in order
     holy_book = "bible"  # the book a bare "(2:155)" belongs to
@@ -2428,6 +2437,7 @@ def citations_v3(body: str, full_text: str | None = None) -> CitationsV3:
         # Sources the sentence itself names, in order. Not inside a block
         # quotation: those are the source's own words.
         named: list[str] = []
+        refers = None
         if not in_quote:
             outside = _PAREN.sub(lambda m: " " * len(m.group(0)), sent)
             for a, b in _long_quotes(sent):  # names inside a quotation are its own
@@ -2467,7 +2477,6 @@ def citations_v3(body: str, full_text: str | None = None) -> CitationsV3:
             after = next(
                 (q for q in range(k + 1, len(units)) if not quoted_block[units[q][0]]), len(units)
             )
-            refers = None
             if k in with_pronoun and plain in parses:
                 before = range(first_of[i], k + 1)
                 refers = _Antecedents(
@@ -2625,11 +2634,29 @@ def citations_v3(body: str, full_text: str | None = None) -> CitationsV3:
             else:
                 add(role, author, named=author is not None and author in named, fmt=fmt)
 
+        carried = False
+        if not in_quote and plain in parses:
+
+            def stands_for(pron, refers=refers, events=events) -> bool:
+                if refers is None:
+                    return False
+                here = {e.author for e in events if e.author and e.verb}
+                if on_fiction:
+                    only = _Antecedents(src, refers.sentences, refers.bracketed, frozenset())
+                    return only(pron, makers)
+                return refers(pron, makers | here)
+
+            carried = _carried.carries_a_source(
+                parses[plain], plain, _VERB_FORMS, stands_for, on_a_poem, bool(res.citations)
+            )
+
         for name in [*named, *(e.author for e in events)]:
             if name and name != "bible":
                 last_author = name
                 cited.append(name)
         if not events:
+            if carried and (first := _WORDS.search(_QUOTE_RUN.sub(_blank, sent))):
+                res.source_starts += (a0 + first.start(),)
             continue
         res.citations.extend(events)
         # A bracket on a line of its own is metadata, unless it closes the
@@ -2648,7 +2675,7 @@ def citations_v3(body: str, full_text: str | None = None) -> CitationsV3:
         # The first word that is the student's own: a sentence that is only a
         # quotation and its page may leave the measured prose altogether.
         own = _WORDS.search(_QUOTE_RUN.sub(_blank, _PAREN.sub(_blank, sent)))
-        if own and named_source and not in_quote:
+        if own and (named_source or carried) and not in_quote:
             res.source_starts += (a0 + own.start(),)
         overlaps = any(a < a0 + len(sent) and a0 < b for a, b in spans)
         if not (alone or in_quote or overlaps or _long_quotes(sent, src.titles)):
