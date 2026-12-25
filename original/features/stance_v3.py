@@ -1002,7 +1002,7 @@ def must_goal_after(text: str, b: int) -> bool:
 _STANCE_ADVERBS = frozenset(
     {"clearly", "obviously", "certainly", "surely", "undoubtedly", "definitely", "evidently",
      "indeed", "of course", "no doubt", "without doubt", "without a doubt",
-     "plainly", "unquestionably", "manifestly", "undeniably"}
+     "plainly", "unquestionably", "manifestly", "undeniably", "indisputably"}
 )  # fmt: skip
 #: Adverbials that stand anywhere in the clause (form 1, last point).
 _DOUBT_PHRASES = frozenset({"no doubt", "without doubt", "without a doubt"})

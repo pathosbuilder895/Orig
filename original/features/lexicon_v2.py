@@ -581,6 +581,9 @@ LINK_EXTRA_V3: dict[str, str] = {
     "in conclusion": CLOSING,
     "in summary": CLOSING,
     "to summarize": CLOSING,
+    # Opening a sentence only, as most school essays close.
+    "overall": CLOSING,
+    "in that case": "causal",
     "to sum up": "temporal",  # pinned by a hand key (tests/..._links2.py)
 }
 #: Marker list under FEATURE_SET=3: the old list (same order) plus the additions.
@@ -1776,6 +1779,11 @@ def _link_v3(text: str, a: int, b: int, phrase: str, toks, purpose: str) -> bool
             noun = nxt_tok is not None and nxt_tok.tag_ in {"NN", "NNS"}
             return start and tok.dep_ != "amod" and tok.tag_ != "JJ" and not noun
         return start and (nch == "," or nxt in _SUBJECT_WORDS)
+
+    if p in {"overall", "in that case"}:
+        # "Overall, phones help.", "In that case we need no help."; not "The
+        # overall score", "Overall scores rose", "in that case of water".
+        return start and (nch == "," or nxt in _CLAUSE_START)
 
     if p == "plus":
         return start and (nch == "," or nxt in _SUBJECT_WORDS)  # not "Plus signs ..."
