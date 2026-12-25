@@ -1302,56 +1302,22 @@ def _thematic_progression_v3(doc: TextDoc) -> float:
     return sum(1 for a, b in pairs if _picks_up(a, b)) / len(pairs)
 
 
-# avg_paragraph_length. A paragraph is a block between blank lines, or a run
-# of lines started by a paragraph-length line break (the line before ends a
-# sentence and is at least ``paragraphs.MIN_LINE_WORDS`` words, the shape of a
-# Word paste) or by an indented line after a line that ends a sentence (when
-# not every line is indented). Heading and title lines (short, no end
-# punctuation) and list items are not paragraphs. The paragraph as the unit
-# of composition: Bain 1866; sentences per paragraph is the plain unit.
-_LIST_LINE = re.compile(r"^\s*(?:\(?\d{1,2}[.)]|\(?[a-zA-Z][.)]|[-*•▪◦])\s+\S")
-_INDENTED = re.compile(r"^[ \t]+\S")
-_SENTENCE_END_LINE = re.compile("[.!?:][\"'”’)\\]]*\\s*$")
-
-
-def _split_block(block: str) -> list[str]:
-    from .paragraphs import _paragraph_length  # the Word-paste line rule
-    from .text_rules import _PROSE_END, HEADING_MAX_WORDS
-
-    lines = [ln for ln in block.split("\n") if ln.strip()]
-    # Leading title / heading lines glued to the block.
-    while len(lines) > 1 and (
-        len(lines[0].split()) <= HEADING_MAX_WORDS and not _PROSE_END.search(lines[0])
-    ):
-        lines.pop(0)
-    indent_marks = 0 < sum(1 for ln in lines if _INDENTED.match(ln)) < len(lines)
-    paras: list[list[str]] = []
-    for i, ln in enumerate(lines):
-        prev = lines[i - 1] if i else None
-        new = (
-            prev is None
-            or _paragraph_length(prev)
-            or (indent_marks and _INDENTED.match(ln) and _SENTENCE_END_LINE.search(prev))
-            or bool(_LIST_LINE.match(ln))
-            or bool(_LIST_LINE.match(prev))
-        )
-        if new:
-            paras.append([ln])
-        else:
-            paras[-1].append(ln)
-    return [" ".join(" ".join(p).split()) for p in paras if not _LIST_LINE.match(p[0])]
-
-
+# avg_paragraph_length. The paragraphs are the ones every fs3 habit reads
+# (``text_rules.paragraph_spans``). Heading and title lines (short, no end
+# punctuation) and list items are not paragraphs, so this habit leaves them out.
+# The paragraph as the unit of composition: Bain 1866; sentences per paragraph
+# is the plain unit.
 def paragraph_sentence_counts(doc: TextDoc) -> list[int]:
     """Sentences in each prose paragraph (see the note above)."""
-    from .text_rules import blocks, split_sentences
+    from .text_rules import _LIST_LINE, blocks, split_sentences
 
     counts = []
     for block in blocks(doc.raw):
-        for para in _split_block(block):
-            n = len([s for s in split_sentences(para) if re.search(r"[A-Za-z]", s)])
-            if n:
-                counts.append(n)
+        if _LIST_LINE.match(block):
+            continue
+        n = len([s for s in split_sentences(" ".join(block.split())) if re.search(r"[A-Za-z]", s)])
+        if n:
+            counts.append(n)
     return counts
 
 
