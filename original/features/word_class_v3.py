@@ -117,14 +117,16 @@ _ADJ_ENDING_OF_NOUN = re.compile(r"(?:oid|ist|ic|ary|ive|ous|ish|able|arian)$")
 
 
 def _word_lists():
-    """``(index, exceptions, rules)`` from the model's lemmatizer, or None."""
-    try:
-        from .spacy_model import shared_nlp
+    """``(index, exceptions, rules)`` from the model's lemmatizer, or None. The
+    index holds sets (``word_forms.word_tables``): the model's own are lists of
+    up to 57,000 words, slow to search."""
+    from .word_forms import word_tables
 
-        lookups = shared_nlp().get_pipe("lemmatizer").lookups
-        return tuple(lookups.get_table(n) for n in ("lemma_index", "lemma_exc", "lemma_rules"))
-    except Exception:  # no model, or one without these tables
+    tables = word_tables()
+    if tables is None:
         return None
+    exceptions, index, _, rules = tables
+    return index, exceptions, rules
 
 
 def _listed(word: str, lists, memo: dict[str, frozenset[str]]) -> frozenset[str]:

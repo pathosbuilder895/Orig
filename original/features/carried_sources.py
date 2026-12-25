@@ -65,7 +65,7 @@ _TELLS_SOMEONE = re.compile(r"\s+(?:me|us|him|her|them|\w+sel(?:f|ves))\b")
 
 _NAME = "[" + UPPER + "][" + LETTER + r"'\u2019\-]+"
 _WORK = (
-    r"(?:(?:short|graphic|famous|classic|recent|first|second|final|online)\s+)*"
+    r"(?:(?:short|graphic|famous|classic|recent|first|second|final|online)\s+){0,4}"
     r"(?:essays?|novels?|poems?|books?|works?|writings?|articles?|memoir|autobiography|"
     r"interview|lecture|speech|sermon|treatise|stud(?:y|ies)|theor(?:y|ies)|texts?|"
     r"chapters?|poetry|philosophy)"

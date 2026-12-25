@@ -122,13 +122,17 @@ def test_without_word_lists_the_tags_stand(monkeypatch):
 
 
 def test_word_lists_missing_from_the_model(monkeypatch):
-    from original.features import spacy_model
+    from original.features import spacy_model, word_forms
 
     def fail():
         raise OSError("no model")
 
+    word_forms.word_tables.cache_clear()
     monkeypatch.setattr(spacy_model, "shared_nlp", fail)
-    assert word_class_v3._word_lists() is None
+    try:
+        assert word_class_v3._word_lists() is None
+    finally:
+        word_forms.word_tables.cache_clear()
     assert word_class_v3._listed("notebook", None, {}) == frozenset()
 
 

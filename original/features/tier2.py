@@ -1307,6 +1307,10 @@ def _thematic_progression_v3(doc: TextDoc) -> float:
 # punctuation) and list items are not paragraphs, so this habit leaves them out.
 # The paragraph as the unit of composition: Bain 1866; sentences per paragraph
 # is the plain unit.
+#: The fewest paragraphs an average is read from.
+MIN_PARAGRAPHS = 2
+
+
 def paragraph_sentence_counts(doc: TextDoc) -> list[int]:
     """Sentences in each prose paragraph (see the note above)."""
     from .text_rules import _LIST_LINE, blocks, split_sentences
@@ -1322,12 +1326,12 @@ def paragraph_sentence_counts(doc: TextDoc) -> list[int]:
 
 
 def _avg_paragraph_length_v3(doc: TextDoc) -> float:
-    """Mean sentences per paragraph. A paper with one paragraph has nothing to
-    average: its sentence count is returned, as before (needs the
-    opportunity mask, count = paragraphs, floor 2)."""
+    """Mean sentences per paragraph. A paper with fewer than
+    ``MIN_PARAGRAPHS`` paragraphs has nothing to average: 0.0, and the habit is
+    marked as not measured (``opportunity``)."""
     counts = paragraph_sentence_counts(doc)
-    if not counts:
-        return float(doc.sentence_count)
+    if len(counts) < MIN_PARAGRAPHS:
+        return 0.0
     return sum(counts) / len(counts)
 
 

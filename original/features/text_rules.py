@@ -361,6 +361,8 @@ _TITLE_UNFINISHED = re.compile(
     r"|to|was|we|who|with|you)$",
     re.I,
 )
+#: "Introduction", "2. The second study", "IV. Results".
+_TITLE_OPENS = re.compile(r"(?:(?:\d{1,2}(?:\.\d{1,2})*|[IVX]{1,5})[.)]?\s+)?[^\W\d_a-z]")
 #: A line set at a fixed width is at least about this many characters long.
 _FULL_LINE_CHARS = 55
 
@@ -465,7 +467,7 @@ def _breaks(lines: list[str]) -> list[int]:
         if (
             not is_heading_block(title)
             or len(title) > 0.7 * width
-            or not title[:1].isupper()
+            or not (_TITLE_OPENS.match(title) and (title[0].isdigit() or title[0].isupper()))
             or _TITLE_UNFINISHED.search(title)
         ):
             break

@@ -215,7 +215,7 @@ def test_base_forms():
 
 def test_without_the_lemmatizer_only_the_list_counts(monkeypatch):
     word_forms.base_forms.cache_clear()
-    monkeypatch.setattr(word_forms, "_tables", lambda: None)
+    monkeypatch.setattr(word_forms, "word_tables", lambda: None)
     try:
         assert not tier7._v3_common("speaks")
         assert tier7._v3_common("speak")

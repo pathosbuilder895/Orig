@@ -37,26 +37,27 @@ _TAKES_ES = re.compile(r"(?:s|x|z|ch|sh|o)$")
 
 
 @lru_cache(maxsize=1)
-def _tables() -> tuple[dict, dict, frozenset[str]] | None:
-    """(irregular forms by class, words by class, verbs with an irregular past),
-    or None when the lemmatizer is not installed."""
+def word_tables() -> tuple[dict, dict, frozenset[str], dict] | None:
+    """(irregular forms by class, words by class, verbs with an irregular past,
+    ending rules by class), or None when the lemmatizer is not installed."""
     try:
         from .spacy_model import shared_nlp
 
         lookups = shared_nlp().get_pipe("lemmatizer").lookups
         irregular = lookups.get_table("lemma_exc")
         index = lookups.get_table("lemma_index")
+        rules = lookups.get_table("lemma_rules")
     except (ImportError, OSError, KeyError, ValueError):  # pragma: no cover - no model
         return None
     exceptions = {c: irregular[c] for c in ("noun", "verb", "adj", "adv")}
-    words = {c: frozenset(index[c]) for c in ("noun", "verb", "adj")}
+    words = {c: frozenset(index[c]) for c in ("noun", "verb", "adj", "adv")}
     strong = frozenset(
         base
         for form, bases in exceptions["verb"].items()
         if not form.endswith(("ed", "ing", "s"))
         for base in bases
     )
-    return exceptions, words, strong
+    return exceptions, words, strong, {c: rules[c] for c in words if c in rules}
 
 
 def _without_s(stem: str, words: frozenset[str]) -> list[str]:
@@ -95,10 +96,10 @@ def _without_ending(
 def base_forms(word: str) -> frozenset[str]:
     """The words ``word`` (lower case) is an inflected form of; empty when it is
     none, or is on the list of words apart."""
-    tables = _tables()
+    tables = word_tables()
     if tables is None or word in _WORDS_APART:
         return frozenset()
-    exceptions, words, strong = tables
+    exceptions, words, strong, _ = tables
     found: set[str] = set()
     for word_class, forms in exceptions.items():
         if word in forms:
