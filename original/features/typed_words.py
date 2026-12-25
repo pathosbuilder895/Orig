@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from functools import lru_cache
 
 from . import feature_flags as _ff
 
@@ -154,6 +155,12 @@ _CLAUSE_WORDS = _set(
     "obviously definitely maybe literally you we they i he she it"
 )
 _WEAK_WORDS = _set("just worth already being")
+#: "its no good", "its something new", "its alot of work", "its kind of like a
+#: game": nothing owned opens with these.
+_NOT_OWNED = _set("no something nothing somewhere someone alot anything everything")
+#: "its so hard", "its all worth it"; "its so-called friends", "its all-time high".
+_FILLS_ONLY = _set("so all")
+_NAMED_SO = _set("called time star important powerful")
 _DEGREE = _set(
     "so very really more less most pretty quite almost even only still always often extremely "
     "much alot kinda super too now all clearly usually sometimes totally completely "
@@ -189,6 +196,7 @@ _AFTER_ING = _set(
 )
 _GOES_ON = _set("a the it its i you we they he she not that is can will has there")
 _APOS = ("'", "\u2019")
+_SENTENCE_ENDS = ("", ".", "!", "?")
 _WORD = re.compile(r"[ \t]*+\n?[ \t]*+([^\W\d_]+(?:['\u2019][^\W\d_]+)?)")
 _LAST = re.compile(r"([^\W\d_]+(?:['\u2019][^\W\d_]+)?)[ \t\n]*$")
 
@@ -209,7 +217,19 @@ def _opens_clause(prev: str) -> bool:
     return prev == "" or prev in _JOINS
 
 
-def _predicate(text: str, pos: int, opens: bool, degrees: int = 2) -> int:
+@lru_cache(maxsize=8192)
+def _only_describes(word: str) -> bool:
+    """An adjective that is nothing else on the word lists ("crucial")."""
+    from .word_forms import word_tables
+
+    tables = word_tables()
+    if tables is None or len(word) < 5:
+        return False
+    listed = tables[1]
+    return word in listed["adj"] and not any(word in listed[k] for k in ("noun", "verb", "adv"))
+
+
+def _predicate(text: str, pos: int, opens: bool, degrees: int = 2, alone: bool = False) -> int:
     """Do the words at ``pos`` complete "it is ..." and not "its ..."? 2 when
     nothing else fits, 1 when an old-fashioned "its" could ("its just claims",
     "its worth, its value", "every evil its good."), 0 when it does not."""
@@ -217,6 +237,19 @@ def _predicate(text: str, pos: int, opens: bool, degrees: int = 2) -> int:
     after, after_end = _next(text, end)
     if not word or (word == "like" and after in {"", "and", "on"}):
         return 0
+    if word in _NOT_OWNED:
+        return 2 * (word != "no" or text[end : end + 1] != ".")  # "its No. 1 goal"
+    if word in _FILLS_ONLY and after:
+        return 2 * (after not in _NAMED_SO)
+    if word == "one" and after == "of":  # "its one of the best"
+        return 2
+    if word == "called":  # "its called a slate"
+        return 2 * (after != "")
+    if word == "either":
+        return 2 * (after in _CLAUSE_WORDS or after in _ADJECTIVES or _only_describes(after))
+    if word == "kind":  # "its kind of like a game", not "its kind of people"
+        third = _next(text, after_end)[0]
+        return 2 * (after == "of" and (third in _ADJECTIVES or third in _CLAUSE_WORDS))
     if word in _WEAK_WORDS:
         return max(1, _predicate(text, end, opens, 0) if word == "just" else 1)
     if word in _CLAUSE_WORDS:
@@ -225,12 +258,16 @@ def _predicate(text: str, pos: int, opens: bool, degrees: int = 2) -> int:
         return 2 * (after == "too" or after in _DEGREE or after in _ADJECTIVES)
     if word == "time":
         return 2 * (after in {"to", "for", "that", "we", "you", "they", "i"})
-    if word in _ADJECTIVES:
+    if word in _ADJECTIVES or _only_describes(word):
         if after == "":
+            if alone and re.match(r"\s*(?:[.!?:]|$)", text[end : end + 20]):
+                return 2  # "Its official: we won.": a whole sentence
+            if word not in _ADJECTIVES and re.match(r"\s*,", text[end : end + 20]):
+                return 0  # "its dusty, narrow streets"
             return int(re.match(r"\s*(?:[.!?,;:)\"\u201d]|$)", text[end : end + 20]) is not None)
         if after in {"and", "or"}:
             third = _next(text, after_end)[0]
-            if third in _ADJECTIVES:
+            if third in _ADJECTIVES or _only_describes(third):
                 return _predicate(text, after_end, opens, 0)
             return 2 * (third in _GOES_ON)
         return 2 * (after in _AFTER_ADJECTIVE)
@@ -250,7 +287,8 @@ def _look(text: str, m: re.Match, prev: str, following: str) -> tuple[Bare | Non
     if m.group().isupper() and not text[max(0, a - 12) : b + 12].isupper():
         return None, False  # "ID", "WERE" in capitals for stress
     if word == "its":
-        sure = _predicate(text, b, _opens_clause(prev))
+        starts = prev == "" and text[:a].rstrip(" \t\n\"'\u201c\u2018")[-1:] in _SENTENCE_ENDS
+        sure = _predicate(text, b, _opens_clause(prev), alone=starts)
         if prev in _POSSESSED_BY and not (prev in _PARTICLES and following in _NEVER_OWNED):
             sure = 0
         return (Bare(a, b, "it") if sure else None), sure == 1

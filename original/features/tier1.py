@@ -8,7 +8,7 @@ in its natural unit. Normalization to [0,1] happens in pipeline.py.
 
 import re
 from bisect import bisect_left
-from functools import cached_property
+from functools import cached_property, lru_cache
 
 from ..constants import FUNCTION_WORDS, MODAL_VERBS, PASSIVE_PATTERNS, STOP_WORDS
 from . import feature_flags as _ff
@@ -376,6 +376,58 @@ _BE_OR_GET_PLAIN = frozenset({"be", "been", "being", "get", "gets", "got", "gett
 _DEGREE = frozenset({"very", "so", "too", "more", "most", "less", "least", "as", "well", "how"})
 
 
+def one_slip(word: str, right: str) -> bool:
+    """One letter missing, extra or changed, or two neighbours swapped."""
+    if word[:1] != right[:1] or abs(len(word) - len(right)) > 1 or word == right:
+        return False
+    i = 0
+    while i < min(len(word), len(right)) and word[i] == right[i]:
+        i += 1
+    a, b = word[i:], right[i:]
+    return a[1:] == b or a == b[1:] or a[1:] == b[1:] or (a[:2] == b[:2][::-1] and a[2:] == b[2:])
+
+
+def _swapped(word: str, right: str) -> bool:
+    return sorted(word) == sorted(right)
+
+
+@lru_cache(maxsize=1)
+def _irregular_participles() -> tuple[str, ...]:
+    """ "caught", "built", "hidden": past forms that do not end in -ed, long
+    enough to know again when misspelled. Not those of verbs with no passive."""
+    from .word_forms import word_tables
+
+    tables = word_tables()
+    if tables is None:
+        return ()
+    return tuple(
+        w
+        for w, bases in tables[0]["verb"].items()
+        if len(w) >= 5
+        and w.endswith(("t", "n", "d"))
+        and not w.endswith("ed")
+        and w not in _STATE_PARTICIPLES
+        and not _NO_PASSIVE & set(bases)
+    )
+
+
+@lru_cache(maxsize=4096)
+def _slipped_participle(word: str) -> bool:
+    """A misspelled word that can only be a participle: "cought" (caught),
+    "ment" (meant), "coverd" (covered)."""
+    from .word_forms import word_tables
+
+    if len(word) < 4 or not word.isalpha() or _misspelt.is_known(word):
+        return False
+    if word.endswith("d") and word[-2] not in "aeiou":
+        if word[:-1] in word_tables()[1]["verb"]:
+            return word[:-1] not in _NO_PASSIVE
+    near = [w for w in _irregular_participles() if one_slip(word, w)]
+    if len(word) < 6:  # short words have many neighbours: "ment", not "mant", "bvest"
+        near = [w for w in near if w[:2] == word[:2] and (len(w) > len(word) or _swapped(word, w))]
+    return bool(near)
+
+
 def _participle(word: str) -> bool:
     """``word`` can be the participle of a passive by its spelling: "written",
     "asked", "put", a past form used as one ("was broke"), or a misspelled word
@@ -395,11 +447,28 @@ def _participle(word: str) -> bool:
     offered = _misspelt.meant(word)
     if offered:
         return any(w.endswith("ed") or w in irregular or w in _SAME_FORM for w in offered)
-    return not _misspelt.is_known(word)
+    # Two slips or more: only an ending of a participle tells ("reffered",
+    # not "is waht", "is goin", "am rght").
+    return not _misspelt.is_known(word) and (
+        word.endswith(("ed", "en")) or _slipped_participle(word)
+    )
 
 
+_DOUBLED = re.compile(r"(.)\1")
+
+
+@lru_cache(maxsize=4096)
 def _feeling(word: str) -> bool:
-    return word in _FEELINGS or any(w in _FEELINGS for w in _misspelt.meant(word))
+    if word in _FEELINGS or any(w in _FEELINGS for w in _misspelt.meant(word)):
+        return True
+    if not word.endswith("d") or _misspelt.is_known(word):
+        return False
+    # "dissapointed", "bumed", "embarresed": doubled letters are what goes wrong
+    single = _DOUBLED.sub(r"\1", word)
+    return any(
+        single == right or (len(right) >= 8 and one_slip(single, right))
+        for right in (_DOUBLED.sub(r"\1", w) for w in _FEELINGS)
+    )
 
 
 def _doer_named(verb) -> bool:
@@ -445,6 +514,88 @@ def _passive_as_description(verb) -> bool:
     return by or be.lower_[:3] in {"get", "got"} or any(c.tag_ == "MD" for c in be.children)
 
 
+#: What can follow "should be allow" when the ending -ed is missing.
+_AFTER_PARTICIPLE = frozenset(
+    "to by for in into on with as at from because and or when if out".split()
+)
+#: Verbs whose plain form after "be" is another slip ("being socialize with
+#: people": socializing), or whose participle tells how somebody is.
+_NOT_LEFT_OFF = frozenset(
+    """
+    benefit communicate compete confuse determine graduate interact interest involve learn listen
+    live mean participate please prepare satisfy socialize study think try wait want work worry
+    """.split()
+)
+_PLAIN_HELPERS = frozenset({"are", "were", "be", "been", "being", "get", "gets", "got", "getting"})
+
+
+def _ending_left_off(aux, verb) -> bool:
+    """ "should be allow to use it", "they are ask for money", "it can be use
+    for art": the plain verb where only a participle fits. A verb that is also
+    a noun needs "can be" before it or "by" after it."""
+    from .word_forms import word_tables
+
+    tables = word_tables()
+    word, doc = verb.lower_, verb.doc
+    if tables is None or word not in tables[1]["verb"] or verb.i + 1 >= len(doc):
+        return False
+    after = doc[verb.i + 1]
+    if word in _NO_PASSIVE | _SAME_FORM | _NOT_LEFT_OFF or verb.tag_ not in {
+        "VB",
+        "VBP",
+        "VBN",
+        "VBD",
+        "NN",
+        "JJ",
+    }:
+        return False
+    if word in tables[0]["verb"] or word.endswith(("s", "ing", "ed")):
+        return False
+    if aux.i and doc[aux.i - 1].lower_ in {"there", "to"} and aux.lower_ in {"are", "were"}:
+        return False
+    if any(c.dep_ in {"dobj", "ccomp"} and c.i > verb.i for c in verb.children):
+        return False
+    if after.lower_ not in _AFTER_PARTICIPLE and not (after.is_punct and after.text in ".,!?;"):
+        return False
+    if word in tables[1]["adj"]:
+        return False  # "be mean when"
+    other = any(word in tables[1][kind] for kind in ("noun", "adv"))
+    if not other:
+        return aux.lower_ in _PLAIN_HELPERS and verb.tag_ != "NN"
+    modal = aux.lower_ == "be" and any(doc[k].tag_ == "MD" for k in range(max(0, aux.i - 2), aux.i))
+    there = any(doc[k].lower_ in {"there", "their", "it"} for k in range(max(0, aux.i - 4), aux.i))
+    if after.lower_ == "by":
+        return verb.tag_ in {"VB", "VBP"} and not there
+    return modal and verb.tag_ == "VB" and not there
+
+
+def _by_its_words(aux):
+    """The participle after ``aux`` that the parse does not see, because it is
+    misspelled ("was cought") or lost its ending ("should be allow to")."""
+    if aux.lower_ not in _PASSIVE_HELPERS or aux.pos_ not in {"AUX", "VERB"}:
+        return None
+    if aux.lower_ in {"'s", "\u2019s", "s"}:
+        return None  # "it's ruind people's lives": has
+    doc, i = aux.doc, aux.i + 1
+    while (
+        i < len(doc)
+        and i <= aux.i + 2
+        and doc[i].tag_ == "RB"
+        and _misspelt.is_known(doc[i].lower_)
+    ):
+        if doc[i].lower_ in _DEGREE:
+            return None
+        i += 1
+    if i >= len(doc):
+        return None
+    verb = doc[i]
+    if _feeling(verb.lower_) and not _doer_named(verb):
+        return None
+    if _slipped_participle(verb.lower_) or _ending_left_off(aux, verb):
+        return verb
+    return None
+
+
 def passive_spans(doc: TextDoc) -> list[tuple[int, int]]:
     """Every passive verb ("were written"), by the parse. Do not infer voice
     from spelling alone."""
@@ -464,6 +615,10 @@ def passive_spans(doc: TextDoc) -> list[tuple[int, int]]:
             continue
         span = parsed.char_span(start, cursor, alignment_mode="contract")
         for t in span or ():
+            lost = _by_its_words(t)
+            if lost is not None and lost.idx < cursor:
+                hits.append((t.idx, lost.idx + len(lost.text)))
+                continue
             if _passive_as_description(t):
                 hits.append((t.head.idx, t.idx + len(t.text)))
                 continue
@@ -477,7 +632,7 @@ def passive_spans(doc: TextDoc) -> list[tuple[int, int]]:
                     continue
                 if start <= t.idx < t.head.idx < cursor:
                     hits.append((t.idx, t.head.idx + len(t.head.text)))
-    return sorted(hits)
+    return sorted(set(hits))
 
 
 def passive_voice_ratio(doc: TextDoc) -> float:

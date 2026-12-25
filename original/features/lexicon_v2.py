@@ -49,6 +49,7 @@ from collections.abc import Iterable
 from ..constants import ASSERTION_WORDS, DISCOURSE_MARKERS, MODAL_VERBS, TRANSITION_PHRASES
 from . import feature_flags as _ff
 from . import link_spellings as _spell
+from . import misspelt_v3 as _misspelt
 from . import text_rules as _text_rules
 from .typed_words import bare_contractions
 
@@ -1806,6 +1807,86 @@ def _link_v3(text: str, a: int, b: int, phrase: str, toks, purpose: str) -> bool
     return True
 
 
+#: Verbs a bare "to" can close ("if you want me to", "we asked them to"): the
+#: next verb is left out, so the "to" is no "too".
+_LEAVES_TO = frozenset(
+    """
+    advise allow allowed allows ask asked asks beg cause encourage expect expected expects force
+    forced forces get gets got help helped helps invite let lets like need needed needs order
+    permit prefer require required requires teach tell tells told train trust trusted want wanted
+    wants warn wish wished
+    """.split()
+)
+#: Verbs with a "to" of their own that can be left at the end ("who I gave it
+#: to", "compare the object to", "the place it takes them to").
+_SENDS_TO = frozenset(
+    """
+    add adapt apply assign attach attract belong bring brings brought compare compared connect
+    describe donate drawn drive drives dedicate explain explained expose expresses gave give gives
+    given giving hand happen introduce lead leads leave led link listen lose means mean move owe
+    paid pass pay paying put read refer relate respond return say send sends sent sell show showed
+    shows speak spoke stick take takes taking talk talked travel turn write wrote
+    """.split()
+)
+#: Nouns with a "to" of their own ("somebody to pay attention to", "a chance to").
+_NOUN_WITH_TO = frozenset(
+    """
+    ability access addition answer attention chance chances close damage desire distance duty
+    entrance exposure guts harm heart key limit mind minds money need needs opportunity option path
+    permission power reason reasons relation response right rights risk road route similarity
+    solution strength time trip value way ways willpower
+    """.split()
+)
+_OPENS_A_GAP = re.compile(
+    r"\b(?:who|whom|whose|which|what|whatever|where|wherever|when|whenever|how|than|as|that"
+    r"|places?|someone|somebody|anyone|thing|things|person|people|not)\b",
+    re.I,
+)
+_TYPED_TO = re.compile(
+    r"\bto(?=[ \t]*(?:[.!?]|\n|$|but\s+(?:[a-z]+ly\s+)?(?:i|he|she|it|we|they|you)\b))", re.I
+)
+_ECHOES = frozenset({"am", "do", "did", "can", "does", "will"})
+
+
+def _to_for_too(text: str, toks) -> list[Span]:
+    """ "He likes it to.", "I know you will and you do to.", "Mars is a planet
+    to.": "to" at the very end of a clause where nothing before it can own a
+    "to", so "too" was meant. Everything doubtful is left out."""
+    found: list[Span] = []
+    if toks is None:
+        return found
+    for m in _TYPED_TO.finditer(text):
+        a, b = m.span()
+        near = text[max(0, a - 200) : a]
+        clause = re.split(r"[.!?;,:\n]|\b(?:and|but|so|because)\b", near)[-1]
+        words = re.findall(r"[a-z'\u2019]+", clause.lower())
+        if len(words) < 2 or not text[a - 1].isspace():
+            continue
+        last = _tok_before(text, a, toks)
+        if last is None or last.lower_ != words[-1]:
+            continue
+        if last.lower_ in _ECHOES:  # "I am to!", "you can to."
+            if words[-2] in _NOMINATIVE and len(words) <= 4 and not _OPENS_A_GAP.search(clause):
+                found.append((a, b))
+            continue
+        if set(words) & (_SENDS_TO | _NOUN_WITH_TO) or _OPENS_A_GAP.search(clause):
+            continue
+        if any(not _misspelt.is_known(w) for w in words if w.isalpha()):
+            continue  # "you wnat them to": a verb nobody can read
+        would = {"would", "'d", "should"} & set(words)
+        owner = set(words) & _LEAVES_TO
+        if owner and (would or owner - {"like", "help", "helped", "helps"}):
+            continue
+        if last.lower_ in {"it", "them", "him", "her", "us", "me"} and last.dep_ in {
+            "dobj",
+            "pobj",
+        }:
+            found.append((a, b))
+        elif last.tag_ in {"NN", "NNS"} and last.pos_ == "NOUN":
+            found.append((a, b))
+    return found
+
+
 def _occurrences_v3(
     text: str, phrases: Iterable[str], purpose: str
 ) -> list[tuple[int, int, str, str | None]]:
@@ -1818,8 +1899,10 @@ def _occurrences_v3(
     seen = bytearray(len(text))
     taken: list[tuple[int, int, str]] = []
     for phrase in sorted(phrases, key=lambda p: (-len(p), p)):
-        for m in _pattern(phrase).finditer(text):
-            a, b = m.span()
+        places = [m.span() for m in _pattern(phrase).finditer(text)]
+        if phrase == "too":
+            places = sorted(places + _to_for_too(text, toks))
+        for a, b in places:
             if any(seen[a:b]):
                 continue
             seen[a:b] = b"\x01" * (b - a)
