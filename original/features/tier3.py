@@ -1679,6 +1679,9 @@ def _somebody_in_the_work(subj) -> bool:
     )
 
 
+_PRONOUN_FIRST = re.compile(r"(?:it|he|she|they)\b", re.IGNORECASE)
+
+
 def _authority_places(doc) -> list[tuple[int, int, bool]]:
     """(start, end, named) for every appeal; ``named`` is True when the
     source is a named one (a person, a named work, a quoted page), which is
@@ -1739,7 +1742,10 @@ def _authority_places(doc) -> list[tuple[int, int, bool]]:
         if not same:
             take(a, b, named)
         elif named:  # "the author stated": the text the paper is on, so named
-            out[same[0]] = (*out[same[0]][:2], True)
+            x, y, _ = out[same[0]]
+            if len(same) == 1 and a < x and y <= b and _PRONOUN_FIRST.match(text, a):
+                x = a  # "He also states": the author, known from the words before
+            out[same[0]] = (x, y, True)
     return sorted(out)
 
 
@@ -2117,7 +2123,11 @@ def _citing_sentences_v3(doc) -> list[int]:
     citing = []
     ranges = _sentence_offsets(doc)
     # school writing: "..." (Source 1), or the words of the text it is on
-    of_the_text = set() if story else _text3.sentences(doc, ranges, _text3.on_a_text(doc, toks))
+    of_the_text: set[int] = set()
+    if not story:
+        nobody = None if _told_in_first_person(doc) else _somebody_in_the_work
+        about = _text3.on_a_text(doc, toks, nobody)
+        of_the_text = _text3.sentences(doc, ranges, about)
     for i, (sent, where) in enumerate(zip(doc.sentences, ranges, strict=True)):
         # A removed quote may leave only "Smith says." The reporting
         # verb survives, and the existing named-speaker checks still apply.

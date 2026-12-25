@@ -1172,6 +1172,9 @@ def _on_a_site(tok, sites: set[str]) -> str | None:
     return None
 
 
+_ITS_IN_A_ROW = 50
+
+
 class _Antecedents:
     """Does "he", "she", "they" or "it" before a citing verb stand for a source?
 
@@ -1319,8 +1322,12 @@ class _Antecedents:
                 embedded = True
         return False if embedded and any(t.dep_ == "ROOT" for t in tokens) else None
 
-    def _text(self, pron) -> bool:
-        """ "It" is the text that was the subject just before."""
+    def _text(self, pron, back: int = 0) -> bool:
+        """ "It" is the text that was the subject just before. ``back``: how many
+        sentences opening with "it" were followed already; past
+        ``_ITS_IN_A_ROW`` nothing is claimed, so no text can exhaust the stack."""
+        if back > _ITS_IN_A_ROW:
+            return False
         now = [t for t in self.sentences[-1] if t.i < pron.i]
         before = list(self.sentences[-2]) if len(self.sentences) > 1 else []
         for tokens in (now, before):
@@ -1353,7 +1360,7 @@ class _Antecedents:
                 if low == "it" and tokens is before:
                     return len(self.sentences) > 2 and _Antecedents(
                         self.src, self.sentences[:-1], self.bracketed[:-1], self.names
-                    )._text(tok)
+                    )._text(tok, back + 1)
                 if tok.text == _READ_AS_VERSE or low in self.src.whole:
                     return True
                 if tok.pos_ == "PROPN":
