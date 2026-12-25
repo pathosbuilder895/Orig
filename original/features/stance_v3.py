@@ -437,6 +437,15 @@ def _rather_instead(text: str, a: int) -> bool:
     return bool(re.search(r"\b(?:whereas|instead|contrary)\b", _clause_before(text, a)))
 
 
+#: "the fact that there may not be life", "a chance that it might rain": the
+#: clause says what the noun is; it is no purpose (Quirk et al. 1985, 17.26).
+CONTENT_NOUN_THAT = re.compile(
+    r"\b(?:facts?|chances?|possibility|idea|belief|claim|theory|risk|danger|probability|"
+    r"likelihood|opinion|argument)\s+that\s+(?:[\w'\u2019]+\s+){1,4}$",
+    re.IGNORECASE,
+)
+
+
 def _modal_not_hedge(text: str, a: int, b: int, w: str, tok, after: list[str]) -> bool:
     nxt = after[0] if after else ""
     clause = _clause_before(text, a)
@@ -455,7 +464,11 @@ def _modal_not_hedge(text: str, a: int, b: int, w: str, tok, after: list[str]) -
         return False
     head = tok.head
     marks = {c.lower_ for c in head.children if c.dep_ == "mark"}
-    if marks & {"that", "lest"} and (head.dep_ != "ccomp" or _wish_or_bare_be(head.head)):
+    if (
+        marks & {"that", "lest"}
+        and (head.dep_ != "ccomp" or _wish_or_bare_be(head.head))
+        and not CONTENT_NOUN_THAT.search(text[_sentence_start_offset(text, a) : a])
+    ):
         return True  # "that the name of saint may be synonymous": purpose or wish
     if w == "may" and head.pos_ == "VERB" and head.i > tok.i:
         lemma = head.lemma_.lower() or head.lower_
@@ -1059,7 +1072,7 @@ _NO_DOUBT_THAT = re.compile(
     re.IGNORECASE,
 )
 _SURE_THAT = re.compile(
-    r"(?<![\w'’])(?:i\s+am|i['’]m|we\s+are|we['’]re)\s+(?:(?:quite|very|absolutely)\s+)?"
+    r"(?<![\w'’])(?:i\s+am|i['’]?m|we\s+are|we['’]re)\s+(?:(?:quite|very|absolutely)\s+)?"
     r"(sure|certain|confident|convinced|positive)\s+"
     r"(?:that\b|(?=(?:i|you|he|she|it|we|they|the|my|our|your|his|her|their|this|these|"
     r"those|there|everyone|everybody|nobody|people)\b))",
@@ -1100,9 +1113,8 @@ def booster_spans(text: str, toks) -> list[tuple[int, int]]:
     parse (each form then uses a plain word pattern)."""
     out = []
     for m in _ADVERB_RE.finditer(text):
-        a, b = m.span()
-        if _adverb_counts(text, a, b, toks) and _asserted(text, a, b):
-            out.append((a, b))
+        if adverb_asserts(text, *m.span(), toks):
+            out.append(m.span())
     for m in _IT_IS_THAT.finditer(text):
         a, b = m.span(1)
         if m.group(2).lower() in {"certain", "obvious", "undeniable"}:
@@ -1119,6 +1131,11 @@ def booster_spans(text: str, toks) -> list[tuple[int, int]]:
         if _must_concludes(text, a, b, toks) and _asserted(text, a, b, perfect):
             out.append((a, b))
     return sorted(set(out))
+
+
+def adverb_asserts(text: str, a: int, b: int, toks) -> bool:
+    """The stance adverb at ``text[a:b]`` says how sure the writer is (form 1)."""
+    return _adverb_counts(text, a, b, toks) and _asserted(text, a, b)
 
 
 def _asserted(text: str, a: int, b: int, perfect: bool = False) -> bool:

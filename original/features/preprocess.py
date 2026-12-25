@@ -40,6 +40,7 @@ from . import part_overrides as _po
 from . import pdf_reflow as _reflow
 from . import quotes as _quotes
 from . import text_rules as _text_rules
+from . import typed_words as _typed_words
 from .matter import is_pdf_text, without_page_breaks
 from .matter import kept_ranges as _matter_kept_ranges
 
@@ -127,6 +128,8 @@ def _measured_body(
     body = without_page_breaks(body)
     if _ff.paragraph_breaks_enabled():
         body = _reflow.apply_ops(body, _para.paragraph_ops(body))
+    if _ff.text_v3():  # stray control characters and the like, one for one
+        body = _typed_words.straighten(body)
     return body
 
 
@@ -507,7 +510,7 @@ def quotation_spans(body: str) -> list[tuple[int, int]]:
     for m in _indent_blocks(body):
         a, b = m.span()
         body = body[:a] + re.sub(r"\S", " ", body[a:b]) + body[b:]
-    return _quotes.quote_spans(body)
+    return _quotes.typed_quote_spans(body)
 
 
 _NAME_V3 = "[" + _text_rules.UPPER + r"][\w'\u2019-]+"
@@ -677,6 +680,7 @@ def _source_sentences(citation_data: CitationData | None) -> list[int]:
     list of sources that the prose no longer has."""
     if citation_data is None or getattr(citation_data, "body", None) is None:
         return []
+    from .text_sources_v3 import text_reference_marks
     from .tier16 import _v3  # tier16 imports this module
 
     found = _v3(citation_data)
@@ -689,7 +693,7 @@ def _source_sentences(citation_data: CitationData | None) -> list[int]:
 
         if dialogue_speakers(citation_data.body)[0] >= _MIN_DIALOGUE_TAGS:
             return []
-    return list(found.source_starts)
+    return sorted({*found.source_starts, *text_reference_marks(citation_data.body)})
 
 
 def _clean_prose(

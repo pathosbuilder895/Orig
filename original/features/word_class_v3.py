@@ -27,6 +27,9 @@ from __future__ import annotations
 import re
 from collections import Counter
 
+from ..constants import FUNCTION_WORDS
+from . import misspelt_v3
+
 NOUN, VERB, ADJ, ADV = "NOUN", "VERB", "ADJ", "ADV"
 _CLASSES = (NOUN, VERB, ADJ, ADV)
 _KEY = "word_classes_v3"
@@ -57,7 +60,10 @@ _UNITS = tuple(
         "of course|no doubt|at all|at least|at most|at best|at worst|at first|at last|"
         "at once|after all|above all|in general|in particular|in vain|in full|in short|"
         "in brief|in secret|in private|in public|in common|for sure|for certain|for good|"
-        "for long|at large|of late|vice versa"
+        "for long|at large|of late|vice versa|"
+        # More prepositions of two words (Quirk et al. 1985, 9.10-9.11).
+        "instead of|because of|such as|due to|owing to|ahead of|outside of|inside of|"
+        "along with|together with|next to|except for|thanks to"
     ).split("|")
 )
 _UNITS_BY_FIRST: dict[str, list[tuple[str, ...]]] = {}
@@ -153,6 +159,14 @@ def _listed(word: str, lists, memo: dict[str, frozenset[str]]) -> frozenset[str]
         if not found and word.endswith("eth"):
             if word[:-3] in index["verb"] or word[:-2] in index["verb"]:
                 found.add(VERB)
+        if not found:
+            # "intresting", "beutiful": the class of the word meant, when every
+            # word one slip away has it.
+            # An s too many is no slip of the pen ("their emotionals"): left alone.
+            near = misspelt_v3.meant(word)
+            near = near if word[:-1] not in near or word[-1] != "s" else ()
+            offered = [_listed(w, lists, memo) for w in near]
+            found.update(frozenset.intersection(*offered) if offered else ())
         memo[word] = frozenset(found)
     return memo[word]
 
@@ -195,6 +209,26 @@ def _unit_words(doc) -> set[int]:
     return out
 
 
+_SO_STANDS_FOR_A_CLAUSE = frozenset(
+    """
+    do does did doing done think thinks thought say says said hope believe guess suppose if even
+    and ever is are was were not
+    """.split()
+)
+
+
+def _is_than(t) -> bool:
+    """ "More important then everyone else's": "then" written for "than", straight
+    after a comparative."""
+    doc, i = t.doc, t.i
+    if t.lower_ != "then" or i < 2 or i + 1 >= len(doc) or doc[i + 1].is_punct:
+        return False
+    before, further = doc[i - 1], doc[i - 2]
+    if before.tag_ in ("JJR", "RBR") or before.lower_ in ("rather", "other"):
+        return True
+    return before.pos_ in (ADJ, ADV) and further.lower_ in ("more", "less")
+
+
 def _joins_clauses(t) -> bool:
     """ "so" opening a clause ("so he left", "So, we went"): a conjunction, not
     the adverb of "so tall", "had so corrupted", "did so"."""
@@ -203,9 +237,15 @@ def _joins_clauses(t) -> bool:
     doc, i = t.doc, t.i
     before = doc[i - 1] if i > t.sent.start else None
     opens = before is None or before.is_punct or before.pos_ == "CCONJ"
-    if not opens or i + 1 >= len(doc):
+    if i + 1 >= len(doc):
         return False
     after = doc[i + 1]
+    if not opens:
+        # "took a copy of it so the scientist could look": after a whole clause,
+        # a subject right after "so" starts the next one ("if you do so you ..."
+        # and "I think so" stand for a clause and stay).
+        starts = after.lower_ in _PLURAL_SUBJECTS | _SINGULAR_SUBJECTS or after.lower_ == "the"
+        return starts and before.lower_ not in _SO_STANDS_FOR_A_CLAUSE
     if after.text == ",":
         return True
     return t.head.pos_ in ("VERB", "AUX") and t.head.i > i and after.i < t.head.i
@@ -264,6 +304,30 @@ def _is_verb_place(t) -> bool:
     return own_article and after.pos_ in ("ADP", "PART") and after.lower_ != "of"
 
 
+def _only_verb_of_short_sentence(t, lists, memo) -> bool:
+    """ "My bunkmate snored.", "The lantern flickers.": the parser joins the two
+    into one noun phrase and the sentence is left with no verb. The word is that
+    verb when it can be one, closes the sentence (an -ly adverb may follow),
+    comes straight after a singular noun with its article, and nothing else in
+    the sentence is a finite verb. "The car crashes." may be a fragment, but a
+    fragment that ends in a full stop is rarer than a short sentence."""
+    doc, i, sent = t.doc, t.i, t.sent
+    if t.dep_ != "ROOT" or i - sent.start < 2 or sent[-1].text not in (".", "!"):
+        return False
+    first = doc[sent.start]
+    if not (first.pos_ == "DET" or first.tag_ == "PRP$") or i - sent.start > 4:
+        return False
+    after = [u for u in doc[i + 1 : sent.end] if not u.is_punct]
+    if len(after) > 1 or (after and not after[0].lower_.endswith("ly")):
+        return False
+    if any(u.tag_ in _FINITE_TAGS or u.is_punct for u in doc[sent.start : i]):
+        return False
+    before = doc[i - 1]
+    if before.tag_ in ("NNS", "NNPS") or before.pos_ not in ("NOUN", "ADJ"):
+        return False
+    return NOUN in _listed(before.lower_, lists, memo) or not _listed(before.lower_, lists, memo)
+
+
 def _noun(t, listed) -> str | None:
     """The class of a word tagged NOUN."""
     low = t.lower_
@@ -285,6 +349,8 @@ def _noun(t, listed) -> str | None:
             is_not = not any(c.pos_ == "AUX" for c in t.children)  # "it is face down"
             if t.dep_ in ("relcl", "advcl") and subject and is_not:
                 return VERB
+    if ADJ in listed and VERB in listed and NOUN not in listed and t.dep_ == "acomp":
+        return ADJ  # "it is intresting"
     if listed and NOUN not in listed and VERB not in listed:
         if ADJ not in listed:
             return ADV
@@ -377,8 +443,10 @@ def _adjective(t, listed) -> str | None:
 def _adverb(t, listed) -> str | None:
     """The class of a word tagged ADV."""
     low, doc, i = t.lower_, t.doc, t.i
-    if low in _FUNCTION_WORDS or (low == "so" and _joins_clauses(t)):
+    if low in _FUNCTION_WORDS or (low == "so" and _joins_clauses(t)) or _is_than(t):
         return None
+    if not listed and misspelt_v3.meant(low) and misspelt_v3.meant(low) <= FUNCTION_WORDS:
+        return None  # "becuase"
     if low in _QUANTITY and t.dep_ in _ARGUMENTS and i + 1 < len(doc):
         if doc[i + 1].lower_ in ("than", "of"):  # "involves more than reading"
             return None
@@ -437,6 +505,13 @@ def word_classes(doc) -> list[str | None]:
         if lists is None or after_prefix:
             out[t.i] = t.pos_
         elif listed == {VERB} and low.endswith("eth"):
+            out[t.i] = VERB
+        elif (
+            t.pos_ == NOUN
+            and VERB in listed
+            and (t.tag_ == "NNS" or low.endswith("ed"))
+            and _only_verb_of_short_sentence(t, lists, memo)
+        ):
             out[t.i] = VERB
         else:
             out[t.i] = _BY_TAG[t.pos_](t, listed)

@@ -15,6 +15,7 @@ from collections import Counter
 
 from . import feature_flags as _ff
 from .tier1 import TextDoc
+from .typed_words import bare_contractions
 
 # ── Abbreviation dictionary (theological domain) ────────────────────────────
 # Maps abbreviation → full form.  Used by abbreviation_tendency.
@@ -332,8 +333,11 @@ _CONTRACTION_RE = re.compile(
 
 def contraction_spans(doc: TextDoc) -> list[Span]:
     """Contractions in ``doc.clean`` (FEATURE_SET=3). Straight or curly
-    apostrophe alike; possessives never."""
-    return [m.span() for m in _CONTRACTION_RE.finditer(doc.clean)]
+    apostrophe alike, or none ("dont", "thats"); possessives never."""
+    typed = {m.start(): m.span() for m in _CONTRACTION_RE.finditer(doc.clean)}
+    for c in bare_contractions(doc.clean):
+        typed.setdefault(c.start, (c.start, c.end))
+    return sorted(typed.values())
 
 
 # Sentence-initial conjunctions (Biber et al. 1999 §2.4.7 and §8.4, coordinators;
@@ -777,6 +781,88 @@ def _that_when(t) -> bool:
     )
 
 
+#: "something that you are good at": nothing else but a relative clause can
+#: follow these, whatever is broken inside it. ("Someone" is left out: "tell
+#: someone that it is late".)
+_ONLY_RELATIVE_AFTER = frozenset({"something", "anything", "everything", "nothing"})
+#: Verbs that take no object, so a clause ending in one has no gap for "that".
+_NO_OBJECT_VERBS = frozenset(
+    """
+    appear appeared appears arrive arrived arrives come comes came die died dies exist existed
+    exists go goes happen happened happens lie lies matter matters occur occurred occurs work
+    worked works
+    """.split()
+)
+
+
+#: Verbs with a person told and then the thing told.
+_TELLING_VERBS = frozenset(
+    """
+    tell tells told telling show shows showed shown showing teach teaches taught teaching
+    remind reminds reminded reminding inform informs informed informing convince convinces
+    convinced convincing warn warns warned warning persuade persuaded assure assures assured
+    notify notifies notified let lets
+    """.split()
+)
+
+
+def _forms(noun: str) -> set[str]:
+    return {noun, noun.removesuffix("s"), noun.removesuffix("ies") + "y"}
+
+
+def _that_on_broken_parse(t, sp) -> bool:
+    """A relative "that" the tagger took for a conjunction, or whose clause the
+    writer's own slips broke. Each case needs the noun it describes straight
+    before it and a subject of its own after it:
+
+    - the parse gives "that" the place of the clause's object ("a trait that
+      they choose", "the area that they are in") though it calls it a
+      conjunction, and the noun takes no content clause;
+    - the clause ends in its verb, with no object ("a side that the driver can
+      not see");
+    - "a goal that we can't reach it": the object said twice, once by "that";
+    - after "reason", "way", "time" and the like ("another reason that you
+      should join": Quirk et al. 1985, 17.18), and after "something"."""
+    if t.i == 0 or t.i + 1 >= len(sp) or t.is_sent_start:
+        return False
+    noun, clause = sp[t.i - 1], t.head
+    if t.dep_ in {"det", "expl"} or clause.i <= t.i or clause.pos_ not in {"VERB", "AUX"}:
+        return False
+    subject = next(
+        (c for c in clause.children if c.dep_ in {"nsubj", "nsubjpass", "expl"} and c.i != t.i),
+        None,
+    )
+    if subject is None or not t.i < subject.i < clause.i:
+        return False
+    if noun.head.lower_ in _TELLING_VERBS and noun.i > noun.head.i:
+        return False  # "tell the readers that you can switch": what they are told
+    if noun.lower_ in _ONLY_RELATIVE_AFTER:
+        return t.i < 2 or sp[t.i - 2].lower_ != "for"  # not "it was not for nothing that"
+    if noun.tag_ not in {"NN", "NNS"} or _forms(noun.lower_) & _CONTENT_CLAUSE_NOUNS:
+        return False
+    if any(c.lower_ in {"so", "such"} for c in noun.children):
+        return False  # "in such a way that ...": a result
+    if clause.dep_ in {"relcl", "acl"} and clause.head.i == noun.i:
+        if noun.lower_ in _ADVERBIAL_RELATIVE_NOUNS:
+            return True
+    after = [c for c in clause.children if c.i > clause.i and not c.is_punct]
+    objects = [c for c in after if c.dep_ in _OBJECT_DEPS]
+    if t.dep_ in {"dobj", "pobj"} and t.tag_ == "IN":
+        return not objects
+    if clause.dep_ != "relcl" or clause.head.i != noun.i:
+        return False
+    if t.tag_ == "WDT" and [c.lower_ for c in objects] in (["it"], ["them"]):
+        return True
+    return (
+        t.dep_ == "mark"
+        and not after
+        and clause.pos_ == "VERB"
+        and clause.lower_ not in _NO_OBJECT_VERBS
+        and any(c.dep_ in {"aux", "auxpass"} for c in clause.children)
+        and not any(c.dep_ in {"auxpass", "nsubjpass"} for c in clause.children)
+    )
+
+
 def _relative_spans(doc: TextDoc) -> tuple[list[Span], list[Span]]:
     sp = doc.spacy_doc
     if sp is None:
@@ -787,12 +873,20 @@ def _relative_spans(doc: TextDoc) -> tuple[list[Span], list[Span]]:
     for t in sp:
         low = t.lower_
         if low not in {"that", "which"} or t.tag_ != "WDT":
-            if low == "that" and (_gap_at_the_end(t) or _that_when(t) or _object_that(t)):
+            if low == "that" and (
+                _gap_at_the_end(t)
+                or _that_when(t)
+                or _object_that(t)
+                or _that_on_broken_parse(t, sp)
+            ):
                 that_spans.append((t.idx, t.idx + len(t.text)))
             continue
         if t.i == 0 or t.is_sent_start:
             continue
         prev = sp[t.i - 1]
+        if low == "that" and _that_on_broken_parse(t, sp):
+            that_spans.append((t.idx, t.idx + len(t.text)))
+            continue
         if prev.tag_ in {"IN", "TO"} or prev.pos_ == "ADP":
             continue  # "in which", "of that"
         if prev.lower_ in {"so", "such", "now", "except", "provided", "given"}:

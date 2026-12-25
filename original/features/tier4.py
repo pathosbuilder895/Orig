@@ -14,8 +14,9 @@ import re
 from collections import Counter
 
 from . import feature_flags as _ff
-from .quotes import quote_spans
+from .quotes import typed_quote_spans
 from .text_rules import GAP
+from .text_sources_v3 import text_reference
 from .tier1 import TextDoc
 
 # ── Helpers ──────────────────────────────────────────────────────────────────
@@ -185,7 +186,7 @@ def _is_reference(inner: str) -> bool:
     text = inner.strip().strip("_")
     if text.lower() == "return":  # e-text footnote back-link
         return True
-    if _URL.search(text):
+    if _URL.search(text) or text_reference(text):  # "(paragraph 3)", "(source 1)"
         return True
     words = [w for w in _WORD.findall(text) if not _ROMAN.match(w)]
     # No word of two or more letters: a list letter, number, year or sum.
@@ -290,7 +291,7 @@ def quote_rate(doc: TextDoc) -> float:
         # Counted before source quotations were removed (preprocess), over the
         # writer's own words. A bare text is counted as it stands.
         n = doc.quotation_count
-        return (len(quote_spans(doc.raw)) if n is None else n) / doc.word_count * 100
+        return (len(typed_quote_spans(doc.raw)) if n is None else n) / doc.word_count * 100
     # Count opening quotes (straight + smart)
     count = (
         _count_pattern(doc.raw, r'(?<!\w)"(?=\w)')  # straight opening "
