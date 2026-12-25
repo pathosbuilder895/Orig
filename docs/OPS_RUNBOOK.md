@@ -341,3 +341,20 @@ retrain/self-test discipline to `style_authorship_v1.joblib`.
 
 - Render free tier (demo service) sleeps after idle — first demo hit takes ~30 s. Warm it before a sales call.
 - The login throttle (10 failed attempts per 5 min, counted per IP and per email; `original/routers/_shared.py`) is in-memory: a restart clears it. That's acceptable for a pilot.
+
+## Recounting past papers
+
+Needed once after `FEATURE_SET=3` is turned on, and again whenever the repaired
+counting rules change (`original/features/text_rules.py`, `RULES_VERSION`). Take a
+backup first (run `original-pg-backup`). Then, in the Render Shell of
+`original-pilot` or as a one-off job on it:
+
+```bash
+python scripts/backfill_measurements.py --measurement fs3                          # reports only
+python scripts/backfill_measurements.py --measurement fs3 --apply --confirm fs3    # writes
+python scripts/backfill_measurements.py --measurement fs3 --apply --confirm fs3    # must say measured: 0
+```
+
+The first counts are never overwritten. A paper with no stored text cannot be
+recounted, and its student stays on the first counting. To go back, set
+`FEATURE_SET=1`.
