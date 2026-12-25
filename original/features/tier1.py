@@ -367,7 +367,7 @@ _SAME_FORM = frozenset(
 _NO_PASSIVE = frozenset(
     """
     agree appear be become belong come consist depend die differ disagree exist fall go happen
-    have lack look matter occur remain resemble rise seem sleep stay suit
+    arrive have lack look matter occur remain resemble rise seem sleep stay suit
     """.split()
 )
 _BE_OR_GET_PLAIN = frozenset({"be", "been", "being", "get", "gets", "got", "getting"})
@@ -411,6 +411,22 @@ def _irregular_participles() -> tuple[str, ...]:
     )
 
 
+#: Short past forms written as they sound; too short for the letter-by-letter
+#: comparison, which would also take "mant" for "meant".
+_SOUNDED_OUT = frozenset({"bilt", "helt", "tolt", "solt", "lade", "payed", "tought"})
+
+
+def _dropped_g_or_en(word: str) -> bool:
+    """ "givin", "eatin", "takin": "given" or "giving", so only what stands
+    around it can tell which."""
+    if not word.endswith("in") or _misspelt.is_known(word):
+        return False
+    from .word_forms import word_tables
+
+    tables = word_tables()
+    return tables is not None and word[:-2] + "en" in tables[0]["verb"]
+
+
 @lru_cache(maxsize=4096)
 def _slipped_participle(word: str) -> bool:
     """A misspelled word that can only be a participle: "cought" (caught),
@@ -420,8 +436,11 @@ def _slipped_participle(word: str) -> bool:
     if len(word) < 4 or not word.isalpha() or _misspelt.is_known(word):
         return False
     if word.endswith("d") and word[-2] not in "aeiou":
-        if word[:-1] in word_tables()[1]["verb"]:
-            return word[:-1] not in _NO_PASSIVE
+        for verb in (word[:-1], word[:-1] + word[-2]):  # "coverd", "kild"
+            if verb in word_tables()[1]["verb"]:
+                return verb not in _NO_PASSIVE
+    if word in _SOUNDED_OUT:
+        return True
     near = [w for w in _irregular_participles() if one_slip(word, w)]
     if len(word) < 6:  # short words have many neighbours: "ment", not "mant", "bvest"
         near = [w for w in near if w[:2] == word[:2] and (len(w) > len(word) or _swapped(word, w))]
@@ -475,6 +494,23 @@ def _doer_named(verb) -> bool:
     return any(c.dep_ in {"agent", "prep"} and c.lower_ == "by" for c in verb.children)
 
 
+def _was_given(aux, verb) -> bool:
+    """ "was givin to the winner", "was eatin by the dog", "has been provin many
+    times": given, eaten, proven; not "was givin me a ride" or "was eatin in the
+    kitchen"."""
+    if verb.i + 1 >= len(verb.doc):
+        return False
+    after = verb.doc[verb.i + 1]
+    if after.lower_ == "by" or (after.lower_ == "to" and verb.lower_ == "givin"):
+        return True
+    # To give and to prove take an object; with none after it, it is the subject.
+    return (
+        verb.lower_ in {"givin", "provin"}
+        and aux.lower_ in {"be", "been"}
+        and after.tag_[:2] not in {"NN", "PR", "DT", "IN", "WP", "WR"}
+    )
+
+
 def _is_passive(aux) -> bool:
     """The parse says ``aux`` + its head is a passive; the words must allow it.
     On broken grammar the parser says so of "something what is make you happy",
@@ -487,6 +523,8 @@ def _is_passive(aux) -> bool:
         return False  # "what I did was no looked": did not look
     if _feeling(word) and not _doer_named(verb):
         return False
+    if _dropped_g_or_en(word):
+        return _was_given(aux, verb)
     if _participle(word):
         return True
     # "their faces to be modify", "it can be pick": the ending is missing.
@@ -526,6 +564,11 @@ _NOT_LEFT_OFF = frozenset(
     live mean participate please prepare satisfy socialize study think try wait want work worry
     """.split()
 )
+#: After "are" and "were" a plain verb is as often "are arriving" or "decided"
+#: ("people are arrive at noon"); only with these is the passive the usual form.
+_AFTER_ARE = frozenset(
+    "suppose use allow ask force require expect assign encourage invite permit".split()
+)
 _PLAIN_HELPERS = frozenset({"are", "were", "be", "been", "being", "get", "gets", "got", "getting"})
 
 
@@ -550,6 +593,8 @@ def _ending_left_off(aux, verb) -> bool:
     }:
         return False
     if word in tables[0]["verb"] or word.endswith(("s", "ing", "ed")):
+        return False
+    if aux.lower_ in {"are", "were"} and word not in _AFTER_ARE:
         return False
     if aux.i and doc[aux.i - 1].lower_ in {"there", "to"} and aux.lower_ in {"are", "were"}:
         return False
@@ -591,6 +636,8 @@ def _by_its_words(aux):
     verb = doc[i]
     if _feeling(verb.lower_) and not _doer_named(verb):
         return None
+    if _dropped_g_or_en(verb.lower_):
+        return verb if _was_given(aux, verb) else None
     if _slipped_participle(verb.lower_) or _ending_left_off(aux, verb):
         return verb
     return None

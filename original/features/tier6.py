@@ -335,7 +335,11 @@ _CONTRACTION_RE = re.compile(
 #: "The vote should coun't more": a slip for "count", since no n't form can
 #: follow a modal verb.
 _NOT_A_CONTRACTION = re.compile(
-    r"\b(?:should|would|could|will|can|must|might)[ \t]+(?!not\b)\w+n['\u2019]t$", re.IGNORECASE
+    r"\b(?:should|would|could|will|can|must|might)[ \t]+"
+    # "If you can don't text and drive": a real one, the comma is missing
+    r"(?!not\b|(?:do|does|did|is|are|was|were|has|have|had|would|could|should|must|might|need|ca|wo|ai)n)"
+    r"\w+n['\u2019]t$",
+    re.IGNORECASE,
 )
 
 
@@ -813,7 +817,8 @@ _TELLING_VERBS = frozenset(
     tell tells told telling show shows showed shown showing teach teaches taught teaching
     remind reminds reminded reminding inform informs informed informing convince convinces
     convinced convincing warn warns warned warning persuade persuaded assure assures assured
-    notify notifies notified let lets
+    notify notifies notified let lets promise promises promised promising guarantee guarantees
+    guaranteed text texted bet
     """.split()
 )
 
@@ -921,6 +926,25 @@ def _result_or_cleft(t, sp) -> bool:
     )
 
 
+#: "if you use your phone that will cause problems": what the clause opens with.
+_OPENS_CONDITION = frozenset("if when whenever once".split())
+
+
+def _that_is_the_fact(clause, noun) -> bool:
+    """ "I told my mom that would be fun", "if you use your phone that will cause
+    problems": "that" is a pronoun for what was told or for the whole clause
+    before, though a noun happens to stand in front of it."""
+    verb = noun.head
+    if verb.pos_ not in {"VERB", "AUX"} or verb.i > noun.i or noun.tag_ not in {"NN", "NNS"}:
+        return False
+    if verb.lower_ in _TELLING_VERBS:
+        # "it shows a design that could work": there the noun is what is shown
+        return verb.lower_[:4] != "show" or any(c.dep_ == "poss" for c in noun.children)
+    if clause.dep_ != "ccomp" or noun.lower_ in _ONLY_RELATIVE_AFTER:
+        return False
+    return any(c.lower_ in _OPENS_CONDITION and c.i < verb.i for c in verb.children)
+
+
 def _that_as_subject(t, sp) -> bool:
     """ "It stopped the split that tore the town apart": "that" is the subject of
     the verb straight after it and describes the noun straight before it, but the
@@ -958,6 +982,8 @@ def _that_as_subject(t, sp) -> bool:
         return False  # "at the point that need ...": they need; "my home that's a dream"
     if t.i > 1 and sp[t.i - 2].tag_ == "PRP":
         return False  # "i thing that will be hard": I think
+    if _that_is_the_fact(clause, noun):
+        return False
     return verb.tag_ in {"VBD", "VBZ", "VBP", "MD"} and not any(
         w.lower_ in _POINTS_BACK for w in sp[t.i + 2 : t.i + 3]
     )
