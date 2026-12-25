@@ -16,6 +16,7 @@ from collections import Counter
 
 from . import feature_flags as _ff
 from .tier1 import TextDoc
+from .word_class_v3 import ADJ, ADV, NOUN, VERB, word_classes
 
 log = logging.getLogger(__name__)
 
@@ -455,16 +456,19 @@ def noun_verb_counts_v3(doc: TextDoc) -> tuple[int, int]:
     spacy_doc = doc.spacy_doc
     if spacy_doc is None:
         return 0, 0
-    nouns = verbs = 0
-    for t in spacy_doc:
-        low = t.text.lower()
-        if low in ARCHAIC_AUXILIARIES and (low != "art" or _beside_thou(t)):
-            continue
-        if low in ARCHAIC_VERBS or t.pos_ == "VERB":
-            verbs += 1
-        elif t.pos_ == "NOUN":
-            nouns += 1
-    return nouns, verbs
+    classes = [_noun_or_verb(t) for t in spacy_doc]
+    return classes.count(NOUN), classes.count(VERB)
+
+
+def _noun_or_verb(t) -> str | None:
+    """NOUN for a common noun, VERB for a lexical verb, None for the rest."""
+    low = t.text.lower()
+    if low in ARCHAIC_AUXILIARIES and (low != "art" or _beside_thou(t)):
+        return None
+    if low in ARCHAIC_VERBS:
+        return VERB
+    cls = word_classes(t.doc)[t.i]
+    return cls if cls in (NOUN, VERB) else None
 
 
 def _words_and(doc: TextDoc, keep) -> float | None:
@@ -481,11 +485,19 @@ def _words_and(doc: TextDoc, keep) -> float | None:
 
 def _is_descriptive(t) -> bool:
     low = t.text.lower()
-    if t.pos_ != "ADJ" or low in DETERMINER_LIKE_ADJECTIVES:
+    if word_classes(t.doc)[t.i] != ADJ or low in DETERMINER_LIKE_ADJECTIVES:
         return False
     if t.dep_ != "amod":
         return True
     return low not in SEMI_DETERMINERS and not (low == "little" and t.head.text.lower() == "bit")
+
+
+def _is_adverb(t) -> bool:
+    return (
+        word_classes(t.doc)[t.i] == ADV
+        and t.tag_ != "WRB"
+        and t.text.lower() not in LINKING_ADVERBS
+    )
 
 
 def _adjective_rate_v3(doc: TextDoc) -> float:
@@ -502,10 +514,7 @@ def _adverb_rate_v3(doc: TextDoc) -> float:
     "very", "often", "here") per 100 words. Linking adverbs ("however",
     "therefore") and question/relative adverbs ("when", "where", "how", "why",
     tag WRB, which open a clause) are left out."""
-    rate = _words_and(
-        doc,
-        lambda t: t.pos_ == "ADV" and t.tag_ != "WRB" and t.text.lower() not in LINKING_ADVERBS,
-    )
+    rate = _words_and(doc, _is_adverb)
     return 0.0 if rate is None else rate
 
 
