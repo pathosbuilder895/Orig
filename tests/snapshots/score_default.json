@@ -254,6 +254,7 @@
     "window_feature_variance_ratio": 0.4114772121
   },
   "fused_score": null,
+  "grammar_pairs_distance": null,
   "habit_reference": null,
   "habit_weights_action_preview": null,
   "habit_weights_applied": false,
@@ -410,6 +411,7 @@
     "confidence": 0.833921387,
     "rationale": "Deviation score 0.559 (primary verdict signal). 5 destructive interference features detected. Primary anomaly: Sentence-Length Dispersion."
   },
+  "small_words_distance": null,
   "student_id": "flagbi:alice",
   "style_authorship": null,
   "submission_id": "flagbi-sub-001",
@@ -432,5 +434,9 @@
   "typicality_source": null,
   "unmeasured_features": null,
   "writer_line_action": null,
-  "writer_line_z": null
+  "writer_line_z": null,
+  "writing_mixes_action_preview": null,
+  "writing_mixes_applied": false,
+  "writing_mixes_deviation_preview": null,
+  "writing_mixes_mode": null
 }

@@ -263,6 +263,7 @@ FLAG_OFF_VALUES: dict[str, str] = {
     "HABIT_WEIGHTS": "off",
     "LENGTH_MATCHED_SUBMISSION": "off",
     "PATTERN_DISTANCE": "off",
+    "WRITING_MIXES": "off",
     "RANK_REMEDIATION": "none",
     "AI_LIKELIHOOD_ENABLED": "0",
     "AI_LIKELIHOOD_SHADOW": "0",
@@ -781,6 +782,7 @@ UNIT_OFF_ARMS: dict[str, dict[str, Any]] = {
     "habit_weights": {"habit_weights": "off"},
     "length_matched_submission": {"length_matched_submission": "off"},
     "pattern_distance": {"pattern_distance": "off"},
+    "writing_mixes": {"writing_mixes": "off"},
     "authentic_fidelities": {"authentic_fidelities": None},
     "genre_stats": {"genre_stats": None},
     "tuned_action_thresholds": {"tuned_action_thresholds": None},
@@ -923,6 +925,17 @@ API_SHADOW_ARMS: dict[str, tuple[dict[str, str], dict[str, str], set[str]]] = {
             "pattern_action_preview",
         },
     ),
+    "WRITING_MIXES=shadow": (
+        {},
+        {"WRITING_MIXES": "shadow"},
+        {
+            "writing_mixes_mode",
+            "small_words_distance",
+            "grammar_pairs_distance",
+            "writing_mixes_deviation_preview",
+            "writing_mixes_action_preview",
+        },
+    ),
     "HABIT_WEIGHTS=shadow": (
         {},
         {"HABIT_WEIGHTS": "shadow"},
@@ -1059,6 +1072,15 @@ UNIT_ON_ARMS: dict[str, tuple[dict[str, Any], dict[str, Any], bool, set[str] | N
             "pattern_distance",
         },
         "",
+    ),
+    "WRITING_MIXES=on": (
+        {},
+        {"writing_mixes": "on"},
+        False,
+        None,
+        "the two distances are measured from the papers' text by the score route, "
+        "which this unit call does not go through; the informative arm is "
+        "test_api_on_arm_is_not_inert[WRITING_MIXES=on]",
     ),
     "HABIT_WEIGHTS=on": (
         {},
@@ -1273,6 +1295,18 @@ API_ON_ARMS: dict[str, tuple[dict[str, str], dict[str, str], set[str] | None, st
             "pattern_distance_applied",
             "pattern_distance_mode",
             "pattern_distance",
+        },
+        "",
+    ),
+    "WRITING_MIXES=on": (
+        {},
+        {"WRITING_MIXES": "on"},
+        {
+            "authorship.deviation_score",
+            "writing_mixes_applied",
+            "writing_mixes_mode",
+            "small_words_distance",
+            "grammar_pairs_distance",
         },
         "",
     ),

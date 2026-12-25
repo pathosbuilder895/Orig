@@ -609,6 +609,26 @@ def _score_submission(student_id: str, req: ScoreSubmissionRequest, force: bool,
                 "length-matched submission failed: scored without it"
             )
 
+    # ── Writing mixes (WRITING_MIXES, default off) ────────────────────────────
+    # How far this paper's balance of small everyday words and of grammar
+    # pairs sits from the student's past papers (quantum/writing_mixes.py).
+    # Read only when the flag is not "off": one light spaCy pass over this
+    # paper and each past paper, always by the default cleaning, so skipped when
+    # the reference has no formula for the measurement in force. None (too few or too short
+    # papers, no reference, or a failure here) scores exactly as flag-off.
+    _writing_mixes = None
+    if _scoring_config_env.writing_mixes != "off":
+        try:
+            from ..quantum import writing_mixes as _wm
+
+            _mix_ref = _wm.load_reference()
+            if _mix_ref is not None and plan.used in _mix_ref["bases"]:
+                _writing_mixes = _wm.mix_distances(
+                    _text, [s.text for s in state.samples if s.auth_weight > 0], _mix_ref
+                )
+        except Exception:
+            logging.getLogger(__name__).exception("writing mixes failed: scored without them")
+
     result = quantum_score(
         state=state,
         submission_vector=vec,
@@ -623,6 +643,7 @@ def _score_submission(student_id: str, req: ScoreSubmissionRequest, force: bool,
         length_matched_state=_length_state,
         leave_out=_leave_out,
         length_matched_submission=_length_submission,
+        writing_mixes=_writing_mixes,
     )
 
     # ── Habit weights audit line ──────────────────────────────────────────────
@@ -658,6 +679,23 @@ def _score_submission(student_id: str, req: ScoreSubmissionRequest, force: bool,
             result.recommendation.action,
             result.pattern_deviation_preview,
             result.pattern_action_preview,
+        )
+
+    # ── Writing mixes audit line ──────────────────────────────────────────────
+    # One INFO line per scoring call whenever WRITING_MIXES is not "off".
+    # small_words=None means the reading stepped aside. No student id.
+    if _scoring_config_env.writing_mixes != "off":
+        logging.getLogger(__name__).info(
+            "writing_mixes mode=%s applied=%d small_words=%s grammar_pairs=%s deviation=%.4f "
+            "action=%s deviation_preview=%s action_preview=%s",
+            _scoring_config_env.writing_mixes,
+            int(result.writing_mixes_applied),
+            result.small_words_distance,
+            result.grammar_pairs_distance,
+            result.authorship.deviation_score,
+            result.recommendation.action,
+            result.writing_mixes_deviation_preview,
+            result.writing_mixes_action_preview,
         )
 
     # ── Length-match audit line ───────────────────────────────────────────────
@@ -975,6 +1013,9 @@ def _score_submission(student_id: str, req: ScoreSubmissionRequest, force: bool,
         and not result.habit_weights_applied
         # Nor a mean of this paper's pieces. "on" only, as above.
         and not result.length_match_submission_applied
+        # Writing mixes: the fidelity itself is untouched, but its label below
+        # is the action, which a joined score decided.
+        and not result.writing_mixes_applied
     ):
         try:
             _repo().put_fidelity_score(
@@ -1134,6 +1175,11 @@ def _score_submission(student_id: str, req: ScoreSubmissionRequest, force: bool,
         response.pattern_distance = None
         response.pattern_deviation_preview = None
         response.pattern_action_preview = None
+        # And the writing mixes (WRITING_MIXES).
+        response.small_words_distance = None
+        response.grammar_pairs_distance = None
+        response.writing_mixes_deviation_preview = None
+        response.writing_mixes_action_preview = None
     if _rd_mode == "on" and _rule_d_obs is not None:
         try:
             _attach_rule_d(response, request, _rule_d_obs)
