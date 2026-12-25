@@ -2669,7 +2669,7 @@ def _sentence_has_splice(toks) -> bool:
     doc = toks[0].doc
     if _holds_speech(toks):
         return False  # dialogue (``_splice_at`` refuses every comma here too)
-    if _run_together(toks):
+    if _run_together(toks) or _splices_v3.opens_misspelt_subordinate(toks[0]):
         return False
     for dep in toks:
         if dep.head.i == dep.i or not (dep.dep_ in _CLAUSE_LINKS or _is_unmarked_clause(dep)):
@@ -2755,7 +2755,9 @@ def comma_splice_spans(doc: TextDoc) -> list[Span]:
     return [
         span
         for _, span, toks in parsed
-        if _sentence_has_splice(toks) or _splices_v3.spliced_by_word_order(toks)
+        if _sentence_has_splice(toks)
+        or not _run_together(toks)
+        and _splices_v3.spliced_by_word_order(toks)
     ]
 
 
