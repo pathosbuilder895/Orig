@@ -203,6 +203,25 @@ def _view(state: Any, measurement: str) -> Any:
     return view
 
 
+def standard_view(state: Any) -> Any:
+    """``state`` as the v1 measurement gives it. The report-only class readings
+    (``rule_d``, ``class_reading``) read v1 counts whatever a score uses: their
+    lines were set on them, and their stored rows hold one set of counts."""
+    vectors = getattr(state, "_standard_vectors", None)
+    if vectors is None:
+        return state
+    from .quantum.state import StudentState
+
+    view = StudentState(
+        student_id=state.student_id,
+        samples=[replace(s, vector=v) for s, v in zip(state.samples, vectors, strict=True)],
+        baseline_kappa=state.baseline_kappa,
+        kappa_log=list(state.kappa_log),
+    )
+    view._measurement_view = DEFAULT  # a rebuilt copy, so never saved
+    return view
+
+
 def _without_unmeasured(
     samples: list[Any], unmeasured: list[frozenset[str]]
 ) -> tuple[list[Any], np.ndarray | None]:

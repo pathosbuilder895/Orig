@@ -93,6 +93,24 @@ def test_pilot_turns_on_the_staff_only_explainability():
     assert env["PRELIMINARY_SCORE_ENABLED"]["value"] == "1"
 
 
+def test_pilot_runs_the_class_reading_and_the_repaired_counting():
+    # Owner decisions 2026-12-24 and 2026-12-25. New papers must be counted the way
+    # scores ask for, or one upload sends that student back to the first counting.
+    from original import class_reading
+    from original.features import feature_flags
+
+    env = {k: _env("original-pilot")[k]["value"] for k in (
+        "CLASS_READING", "FEATURE_SET", "UPLOAD_ALSO_MEASURE",
+    )}
+    assert env["CLASS_READING"] == "on"
+    with pytest.MonkeyPatch.context() as m:
+        for key, value in env.items():
+            m.setenv(key, value)
+        assert class_reading.mode() == "on"
+        assert feature_flags.requested_measurement() == "fs3"
+        assert feature_flags.upload_also_measure() == "fs3"
+
+
 def test_pilot_drift_gate_is_advisory_for_the_alpha():
     # A held baseline paper had no override; the alpha needs every approved
     # paper in (original/routers/_shared.py drift_gate_advisory).

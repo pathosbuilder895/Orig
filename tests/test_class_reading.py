@@ -481,7 +481,7 @@ def test_attach_is_for_staff_http_callers_only(monkeypatch):
     student = SimpleNamespace(state=SimpleNamespace(principal=SimpleNamespace(role="student")))
     for request, evidence in ((None, {}), (student, {}), (SimpleNamespace(), None)):
         resp = SimpleNamespace(evidence=evidence)
-        ss._attach_class_reading(resp, request, req, state, None, None, "v1", [], lambda: [])
+        ss._attach_class_reading(resp, request, req, state, None, None, [], lambda: [])
         assert resp.evidence == evidence
 
 
@@ -497,3 +497,38 @@ def test_approving_a_paper_prepares_its_profile_only_when_something_reads_it(
     monkeypatch.setenv(cr.FLAG, "shadow")
     _approve(live_client, "cr_on", _papers("mill", 1))
     assert len(store.get_rule_d_profiles("cr_on")) == 1
+
+
+def test_a_score_on_the_repaired_counts_reads_the_whole_class_the_same_way(klass, monkeypatch):
+    """FEATURE_SET=3 with only this student re-counted: rule D and the class reading keep
+    their v1 counts and every classmate, and the stored rows are not rewritten."""
+    from original import measurement
+    from original.features import feature_flags as ff
+    from original.features.pipeline import feature_vector
+    from original.repository import get_repository
+    from original.rule_d.core import MIN_PEER_PAPERS, MIN_PEER_STUDENTS
+
+    client, new = klass
+    assert MIN_PEER_STUDENTS <= 3 and MIN_PEER_PAPERS <= 6
+    monkeypatch.setenv("RULE_D_OBSERVATION", "on")
+    before = _score(client, "cr_alice", new, 1).json()
+    repo = get_repository()
+    ids = ("cr_alice", "cr_newman")
+    rows = {i: repo.get_rule_d_profiles(i) for i in ids}
+
+    def recount(state):
+        for s in state.samples:
+            with ff.measuring("fs3"):
+                s.extra_vectors = {"fs3": feature_vector(s.text)}
+            s.extra_vector_rules = measurement.rules_stamps(s.extra_vectors)
+            s.extra_unmeasured = {"fs3": measurement.unmeasured_of(s.text, "fs3")}
+
+    repo.update_state("cr_alice", recount)
+    monkeypatch.setenv("FEATURE_SET", "3")
+    after = _score(client, "cr_alice", new, 1).json()
+    assert after["measurement"]["used"] == "fs3"
+    assert after["evidence"][cr.EVIDENCE_KEY] == before["evidence"][cr.EVIDENCE_KEY]
+    assert after["evidence"][cr.EVIDENCE_KEY]["classmates"] == 3
+    assert after["rule_d"]["status"] == "observed"
+    assert after["rule_d"] == before["rule_d"]
+    assert {i: repo.get_rule_d_profiles(i) for i in ids} == rows

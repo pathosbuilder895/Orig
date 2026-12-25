@@ -14,10 +14,6 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 
-#: Files known to install whatever version is newest. ``render.yaml`` stays
-#: until the very last step of the plan: merging a change to it redeploys the
-#: pilot. Take it off this list in the commit that pins it.
-UNPINNED_ALLOWED = {"render.yaml"}
 _UNPINNED = re.compile(r"spacy(?:[\"',\s]+)download|spacy\.cli\.download")
 
 
@@ -42,11 +38,11 @@ def _installs_unpinned(text: str) -> bool:
     return any(_UNPINNED.search(line) for line in lines)
 
 
-def test_no_file_but_render_yaml_installs_an_unpinned_language_model():
+def test_no_file_installs_an_unpinned_language_model():
     unpinned = {
         str(p.relative_to(ROOT)) for p in _install_files() if _installs_unpinned(p.read_text())
     }
-    assert unpinned == UNPINNED_ALLOWED
+    assert unpinned == set()
 
 
 @pytest.mark.parametrize(

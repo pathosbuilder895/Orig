@@ -347,15 +347,35 @@ def _score_submission(student_id: str, req: ScoreSubmissionRequest, force: bool,
     # pure waste, and grows linearly with total tenant count on a multi-
     # tenant deployment. Filtering at the SQL layer instead is transparent to
     # every caller here: identical results, less work.
+    _stored_states_cache: list | None = None
     _all_states_cache: list | None = None
+
+    def _stored_states() -> list:
+        """The workspace's students as stored, for the readings that always use the
+        v1 counts: a classmate not yet measured the way this score is still counts."""
+        nonlocal _stored_states_cache
+        if _stored_states_cache is None:
+            _stored_states_cache = _repo().all_states(tenant_id=tenant_of(student_id))
+        return _stored_states_cache
 
     def _all_states() -> list:
         nonlocal _all_states_cache
         if _all_states_cache is None:
-            _all_states_cache = _repo().all_states(tenant_id=tenant_of(student_id))
+            _all_states_cache = _stored_states()
             if plan.used != _measurement.DEFAULT:
                 _all_states_cache = _measurement.states_measured_as(_all_states_cache, plan.used)
         return _all_states_cache
+
+    # Rule D and the class reading read v1 counts whatever the score uses; the new
+    # paper is then counted that way once, for both.
+    _standard_vec: Any = vec if plan.used == _measurement.DEFAULT else None
+
+    def _standard_vector() -> Any:
+        nonlocal _standard_vec
+        if _standard_vec is None:
+            with _ff.measuring(_measurement.DEFAULT):
+                _standard_vec = feature_vector(req.text)
+        return _standard_vec
 
     # ── Explicit null model (rank-and-null work, production wiring) ───────────
     # NULL_MODEL=impostor: pool authenticated baseline vectors from the
@@ -1046,9 +1066,15 @@ def _score_submission(student_id: str, req: ScoreSubmissionRequest, force: bool,
             _rule_d_repo = _repo()
             if others.copies:
                 _rule_d_repo = _on_file.KeepProfiles(_rule_d_repo, student_id)
-            _rule_d_obs = observe_for(
-                _rule_d_repo, state, _all_states(), req.text, vec, feature_vector
-            )
+            with _ff.measuring(_measurement.DEFAULT):
+                _rule_d_obs = observe_for(
+                    _rule_d_repo,
+                    _measurement.standard_view(state),
+                    _stored_states(),
+                    req.text,
+                    _standard_vector(),
+                    feature_vector,
+                )
             logging.getLogger(__name__).info(
                 "rule_d_observation mode=%s status=%s configuration=%s reads_less_like=%s classmates=%d",
                 _rd_mode,
@@ -1091,7 +1117,14 @@ def _score_submission(student_id: str, req: ScoreSubmissionRequest, force: bool,
     # CLASS_READING (report-only, staff-only, on by default): the paper against this
     # student's past papers and the class's. The score and the action are final here.
     _attach_class_reading(
-        response, request, req, state, sources, vec, plan.used, others.copies, _all_states
+        response,
+        request,
+        req,
+        _measurement.standard_view(state),
+        sources,
+        _standard_vector,
+        others.copies,
+        _stored_states,
     )
     # The habit reference reading is for staff only, like rule D.
     _hr_principal = getattr(getattr(request, "state", None), "principal", None)
@@ -1110,12 +1143,11 @@ def _score_submission(student_id: str, req: ScoreSubmissionRequest, force: bool,
     return response
 
 
-def _attach_class_reading(
-    response, request, req, state, sources, vector, measurement, copies, all_states
-):
+def _attach_class_reading(response, request, req, state, sources, vector, copies, all_states):
     """``evidence.class_reading`` (original/class_reading.py) under CLASS_READING.
     Off: nothing is read and nothing is added. ``shadow`` computes and logs only.
-    Never for a student session or an in-process caller; a failure leaves it out."""
+    Never for a student session or an in-process caller; a failure leaves it out.
+    ``state``, ``vector()`` and ``all_states()`` are the v1 counts, whatever the score used."""
     from .. import class_reading
 
     mode = class_reading.mode()
@@ -1135,9 +1167,9 @@ def _attach_class_reading(
             state=state,
             sources=sources,
             text=req.text,
-            vector=vector,
+            vector=vector(),
             assignment=req.assignment,
-            measurement=measurement,
+            measurement=_measurement.DEFAULT,
             peer_states=all_states(),
             sources_of=gate_sources,
             feature_fn=feature_vector,
