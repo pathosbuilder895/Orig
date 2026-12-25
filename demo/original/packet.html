@@ -7,9 +7,10 @@
 <link rel="stylesheet" href="../assets/type.css" />
 <script src="../assets/display-prefs.js"></script>
 <link rel="stylesheet" href="../bluebook/fonts.css" />
-<link rel="stylesheet" href="fonts.css?v=2026-12-24.1" />
-<link rel="stylesheet" href="../assets/tokens.css?v=2026-12-24.1" />
-<link rel="stylesheet" href="suite.css?v=2026-12-24.1" />
+<link rel="stylesheet" href="fonts.css?v=2026-12-25.1" />
+<link rel="stylesheet" href="../assets/tokens.css?v=2026-12-25.1" />
+<link rel="stylesheet" href="suite.css?v=2026-12-25.1" />
+<link rel="stylesheet" href="habit-examples.css?v=2026-12-25.1" />
 <style>
   *,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
   /* This page's own colours, on top of ../assets/tokens.css. */
@@ -150,7 +151,7 @@
   @media (max-width:760px){
     .body{padding:.4rem 1rem 1.5rem;}
     .paper{padding:1.6rem 1.3rem;}
-    .ex{grid-template-columns:1fr;}
+    .ex{grid-template-columns:minmax(0,1fr);}
     .ex-col+.ex-col{border-left:none;border-top:1px solid var(--rule);}
     .guide{grid-template-columns:1fr;}
     /* The sample list reads down the screen: each sample is one block, its number beside it, the
@@ -212,7 +213,7 @@
 <body>
 <div class="frame">
   <nav class="shell" data-audience="teacher" data-current="packet" aria-label="Original"></nav>
-  <script src="shell.js?v=2026-12-24.1"></script>
+  <script src="shell.js?v=2026-12-25.1"></script>
   <main class="body" id="live-main">
     <div class="wrap">
       <div class="chrome">
@@ -275,10 +276,11 @@
     </div>
   </main>
 </div>
-<script src="live.js?v=2026-12-24.1"></script>
-<script src="js/feature-data.js?v=2026-12-24.1"></script>
-<script src="js/evidence-view.js?v=2026-12-24.1"></script>
-<script src="js/evidence-cards.js?v=2026-12-24.1"></script>
+<script src="live.js?v=2026-12-25.1"></script>
+<script src="js/feature-data.js?v=2026-12-25.1"></script>
+<script src="js/evidence-view.js?v=2026-12-25.1"></script>
+<script src="js/habit-guide.js?v=2026-12-25.1"></script>
+<script src="js/evidence-cards.js?v=2026-12-25.1"></script>
 <script>
 (function(){
   'use strict';
@@ -482,8 +484,8 @@
     const ctx={papers:EC.papersOf(ev),thisSource:EV.thisSource(d.assignment,d.analysed_at)};
     const cards=split.quoted.length?split.quoted.map(f=>EC.card(f,ctx)).join('')
       :'<p class="none-line">None of the habits Original lists has sentences to quote; they are listed under Other patterns below.</p>';
-    const other=split.other.length?'<div class="sec-t other" id="p-other">Other patterns <span>no single sentence to quote</span></div>'+
-      '<p class="sec-lede">'+esc('Also on Original\u2019s list, but measured across the whole paper or not yet tied to sentences, so there is nothing to quote.')+'</p>'+EC.otherList(split.other,ctx):'';
+    const other=split.other.length?'<div class="sec-t other" id="p-other">Other patterns <span>seen across the whole paper</span></div>'+
+      '<p class="sec-lede">'+esc('Also on Original\u2019s list, but seen across the whole paper rather than in one sentence. Each has a passage that shows it.')+'</p>'+EC.otherList(split.other,ctx):'';
     return cards+other;
   }
   // The cards take the place of the numbers-only section, which says less.

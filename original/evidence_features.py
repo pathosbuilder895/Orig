@@ -50,6 +50,8 @@ _NOT_COMPARED = (
     "but not for the past papers themselves, which only hold a fixed stand-in value. "
     "So it is not compared: it is left out of the score, the top list and the counts."
 )
+#: The same under FEATURE_SET=3, in fewer words.
+_NOT_COMPARED_V3 = " Shown for this paper only: it is not compared and does not move the reading."
 
 # code -> (description, unit of the raw value or None)
 _MEASURED: dict[str, tuple[str, str | None]] = {
@@ -511,6 +513,79 @@ _COMPARISON_TEXT: dict[str, str] = {
 # in ``explainer.FEATURE_PLAIN_NAMES_V3``, their own name). v1 and
 # FEATURE_SET=2 read the tables above unchanged.
 _MEASURED_V3: dict[str, tuple[str, str | None]] = {
+    # 2026-12-25: plain words, and true to what FEATURE_SET=3 counts (words, not
+    # words and punctuation marks; per 100 words, not per sentence).
+    "type_token_ratio": (
+        "How varied the vocabulary is: how many of every 100 words in a row are different "
+        "words. Higher means more variety and less repeating.",
+        "distinct words per word",
+    ),
+    "hapax_legomena_rate": (
+        "How many of every 100 words in a row are used only once in those 100. Higher means "
+        "less repeating.",
+        "once-only words per word",
+    ),
+    "function_word_ratio": (
+        "The share of words that hold a sentence together rather than name something, such as "
+        "the, of, and, to, she or is.",
+        "small everyday words per word",
+    ),
+    "stop_word_ratio": (
+        "The share of words that are among the most common in English, such as a, is, at, not "
+        "or every.",
+        "very common words per word",
+    ),
+    "pronoun_reference_density": (
+        "How many words out of every 100 point back to someone or something, such as he, it, "
+        "their, this or those.",
+        "pointing words per 100 words",
+    ),
+    "lexical_chain_density": (
+        "How much neighbouring sentences share the same key words. Higher means each sentence "
+        "keeps more of the words of the one before it.",
+        "average overlap (share of shared words)",
+    ),
+    "char_trigram_entropy": (
+        "How varied the letter patterns are: every run of three letters, spaces included, is "
+        "counted across the paper. Higher means more variety. It follows spelling and word "
+        "choice, and nobody controls it on purpose.",
+        "bits",
+    ),
+    "punctuation_diversity": (
+        "How many kinds of punctuation marks the writer uses, and how evenly. Higher means a "
+        "wider mix; lower means mostly commas and full stops.",
+        "bits",
+    ),
+    "pos_bigram_entropy": (
+        "How varied the grammar is from one word to the next, such as an adjective then a noun. "
+        "Every pair of neighbouring words is counted by kind. Higher means more variety.",
+        "bits",
+    ),
+    "pos_trigram_entropy": (
+        "How varied the grammar is over three words in a row, such as in + the + noun. Higher "
+        "means more variety.",
+        "bits",
+    ),
+    "noun_verb_ratio": (
+        "How many nouns (names of things) there are for each verb (action). Names of people and "
+        "places are left out, and so are verbs that only help another one, such as has in has "
+        "gone. Higher means more nouns.",
+        "nouns per verb",
+    ),
+    "adjective_rate": (
+        "How many words out of every 100 describe a thing, such as small or old.",
+        "per 100 words",
+    ),
+    "adverb_rate": (
+        "How many words out of every 100 say how, when, where or how much, such as quickly, "
+        "soon or very.",
+        "per 100 words",
+    ),
+    "clause_depth_mean": (
+        "How deeply sentences nest, on average. A plain sentence is 1; a clause inside it makes "
+        "2 (“I know that she left”), and a clause inside that one makes 3.",
+        "levels",
+    ),
     "theological_register_score": (
         "How many words out of every 100 come from a fixed list of Christian theology words, "
         "such as grace or gospel. It follows the topic: a paper about God reads higher. The "
@@ -522,12 +597,11 @@ _MEASURED_V3: dict[str, tuple[str, str | None]] = {
         "Higher means more unusual words. Names and numbers are left out.",
         "share of words",
     ),
+    # Simpson's index over the paper's common nouns in dictionary form (Simpson 1949).
     "semantic_field_concentration": (
         "How often the same main nouns come back: the chance that two noun uses picked at "
-        "random are the same noun (Simpson's index over the paper's common nouns in "
-        "dictionary form, Simpson 1949). Higher means the paper keeps returning to a few "
-        "nouns; near 0 means a new noun almost every time. 0.5 (nothing to measure) under "
-        "20 nouns.",
+        "random are the same noun. Higher means the paper keeps returning to a few nouns; "
+        "near 0 means a new noun almost every time. Not measured under 20 nouns.",
         None,
     ),
     "structural_centrist_penalty": (
@@ -783,6 +857,27 @@ _COMPARISON_TEXT_V3: dict[str, str] = {
         "evidence, claim, none) is to the past papers' mix. Higher means more alike. The "
         "order of the steps is not measured."
     ),
+    "semantic_centroid_proximity": (
+        "How many main words this paper shares with the past papers. It follows the topic."
+    ),
+    "error_kl_divergence": (
+        "Whether the mix of mistakes (comma splices, doubled words, doubled punctuation) is the "
+        "same as in the past papers."
+    ),
+    "stumble_rate_consistency": (
+        "Whether mistakes (comma splices, doubled words, doubled punctuation) come as often as "
+        "in the past papers."
+    ),
+    "punctuation_error_ratio": (
+        "Whether doubled punctuation marks, such as !! or ,, come as often as in the past papers."
+    ),
+    "char_trigram_profile_divergence": (
+        "How different this paper's three-letter patterns are from the past papers'."
+    ),
+    "function_word_profile_divergence": (
+        "How different this paper's use of small everyday words (the, of, and) is from the past "
+        "papers'."
+    ),
 }
 
 
@@ -819,7 +914,7 @@ def _feature_info(v3: bool) -> dict[str, dict[str, str | None]]:
         out[code] = {"description": _OFF_UNIFORMITY, "unit": None, "kind": "off"}
     for code in NOT_COMPUTED_FOR_BASELINES:
         out[code] = {
-            "description": comparison[code] + _NOT_COMPARED,
+            "description": comparison[code] + (_NOT_COMPARED_V3 if v3 else _NOT_COMPARED),
             "unit": None,
             "kind": "not_compared",
         }
@@ -1027,6 +1122,9 @@ _PERCENT_V3: dict[str, str] = {
     "ibid_usage_rate": "of notes",
 }
 _UNIT_V3: dict[str, tuple[str, float | None, float | None]] = {
+    "pronoun_reference_density": ("pointing words per 100 words", None, None),
+    "adjective_rate": ("adjectives per 100 words", None, None),
+    "adverb_rate": ("adverbs per 100 words", None, None),
     "theological_register_score": ("theology words per 100 words", 15.0, 1.0),
     "discourse_marker_density": ("linking words per 100 words", None, None),
     "subordination_ratio": ("subordinate clauses per 100 words", None, None),

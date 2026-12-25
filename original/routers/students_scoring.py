@@ -1541,7 +1541,7 @@ def past_paper_examples(
     state = _repo().get(student_id)
     if state is None:
         raise HTTPException(status_code=404, detail=f"Student '{student_id}' not found")
-    if habit not in evidence.LOCATABLE:
+    if not evidence.can_show(habit):
         raise HTTPException(status_code=422, detail="Unknown habit")
     try:
         used, baselines = _past_papers_of(state)

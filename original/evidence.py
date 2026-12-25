@@ -55,6 +55,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
+from . import habit_examples as _examples
 from . import missing_marks as _missing_marks
 from .constants import (
     ACTION_THRESHOLDS,
@@ -140,11 +141,21 @@ ENGINE_SCALE_NOTE = (
 )
 
 
-def whole_text_note(code: str) -> str:
+#: The end of a whole-paper sentence, dropped beside an example.
+_NO_SENTENCE = " No single sentence shows it."
+#: Shown for the same habit when an example stands beside it.
+SHOWN_BY_EXAMPLE_NOTE = "The example shows places this habit reads."
+
+
+def whole_text_note(code: str, shown: bool = False) -> str:
     """The plain note for a measured habit with no located places: the
     whole-paper sentence when no single sentence can show it, else the
-    numbers-only note."""
-    return whole_paper_note(code) or NOT_POINTED_NOTE
+    numbers-only note. ``shown``: an example stands beside it, so neither may
+    say that nothing can be shown."""
+    whole = whole_paper_note(code)
+    if shown:
+        return whole.removesuffix(_NO_SENTENCE) if whole else SHOWN_BY_EXAMPLE_NOTE
+    return whole or NOT_POINTED_NOTE
 
 
 #: Why a quotable habit has no places in some paper, by design (not a mismatch).
@@ -2489,8 +2500,51 @@ def _name_and_description(code: str) -> tuple[str, str]:
     return name, description
 
 
+def can_show(habit: str) -> bool:
+    """Whether ``build_past_paper_examples`` has an example of ``habit``: it is
+    quoted sentence by sentence, or shown by a passage (habit_examples.py)."""
+    return habit in LOCATABLE or (_ff.text_v3() and habit in _examples.EXAMPLES)
+
+
+def _shown_by_a_passage(habit: str, baselines: Sequence[tuple[str, str]]) -> dict[str, Any]:
+    """The same answer for one habit that no counted sentence shows: a passage
+    from each past paper, with no family around it."""
+    name, description = _name_and_description(habit)
+    spec = _examples.EXAMPLES[habit]
+    feature: dict[str, Any] = {
+        "code": habit,
+        "name": name,
+        "description": description,
+        "unit": feature_info()[habit]["unit"],
+        "display": display_info(habit),
+        "what_is_marked": spec.what,
+        "kind": "whole_text",
+        "per_paper": [
+            {
+                "paper": label,
+                "value": None,
+                "count": None,
+                "examples": [],
+                "example": _examples.example_side(habit, text, label),
+            }
+            for label, text in baselines
+        ],
+    }
+    if spec.legend:
+        feature["legend"] = list(spec.legend)
+    return {
+        "family": "",
+        "habit": habit,
+        "families": [{"name": n, "habits": list(codes)} for n, codes in FAMILIES.items()],
+        "features": [feature],
+    }
+
+
 def build_past_paper_examples(habit: str, baselines: Sequence[tuple[str, str]]) -> dict[str, Any]:
-    """Every habit in ``habit``'s family, with real sentences from each past paper."""
+    """Every habit in ``habit``'s family, with real sentences from each past
+    paper; one habit alone when no counted sentence shows it."""
+    if habit not in LOCATABLE and can_show(habit):
+        return _shown_by_a_passage(habit, baselines)
     family = family_of(habit)
     if habit not in LOCATABLE or family is None:
         raise ValueError(f"{habit!r} is not a quotable habit")
@@ -3249,6 +3303,18 @@ def build_all_features(
             else:
                 entry["plain_note"] = OWN_SCORE_NOTE
             entry["note"] = whole_text_note(code)
+            not_measured = entry["unmeasured"]["past_papers"]
+            example = _examples.illustrate(
+                code,
+                submission_text,
+                baselines,
+                [None if gone else v for v, gone in zip(past, not_measured, strict=True)],
+                too_few=entry["unmeasured"]["this_paper"],
+            )
+            if example is not None:
+                entry["illustration"] = example
+                if any((example[k] or {}).get("passages") for k in ("this_paper", "past_paper")):
+                    entry["note"] = whole_text_note(code, shown=True)
         elif kind == "not_compared":
             # Past papers have no value for it (features/baseline_scope.py):
             # no past values, no difference, no size; listed last. This

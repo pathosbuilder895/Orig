@@ -464,6 +464,13 @@ class CitationsV3:
     #: Also a sentence that carries a source on without naming it ("she adds
     #: that", "the chorus states"), which is no citation (``carried_sources``).
     source_starts: tuple[int, ...] = ()
+    #: For the evidence page's examples only, never counted. ``sentences[k]`` is
+    #: the body range of the sentence a ``Citation`` calls ``k + 1``;
+    #: ``credited`` lists the credited sentences as (that number, quotes none of
+    #: the source's words); ``other_verb_at`` runs beside ``other_verbs``.
+    sentences: tuple[tuple[int, int], ...] = ()
+    credited: list[tuple[int, bool]] = field(default_factory=list)
+    other_verb_at: list[int] = field(default_factory=list)
 
     @property
     def signal_verbs(self) -> list[str]:
@@ -2425,6 +2432,7 @@ def citations_v3(body: str, full_text: str | None = None) -> CitationsV3:
     a_film = bool(_A_FILM.search(full_text))
     last_family = NOTE  # what an Ibid. in brackets stands for
     starts = [u[1] for u in units]
+    res.sentences = tuple((a0, a0 + len(sent)) for _, a0, sent, _ in units)
     marks: dict[int, list[int]] = {}
     for a, _b, n in markers:
         k = bisect_right(starts, a) - 1
@@ -2515,6 +2523,7 @@ def citations_v3(body: str, full_text: str | None = None) -> CitationsV3:
                     add("narrative", author, verb, True, None, denied)
                 else:
                     res.other_verbs.append((verb, denied))
+                    res.other_verb_at.append(k + 1)
                     speaks = speaks or author is None
             for t in src.about:
                 key = src.titles.get(t)
@@ -2686,7 +2695,9 @@ def citations_v3(body: str, full_text: str | None = None) -> CitationsV3:
         if own and (named_source or carried) and not in_quote:
             res.source_starts += (a0 + own.start(),)
         overlaps = any(a < a0 + len(sent) and a0 < b for a, b in spans)
-        if not (alone or in_quote or overlaps or _long_quotes(sent, src.titles)):
+        own_words = not (alone or in_quote or overlaps or _long_quotes(sent, src.titles))
+        res.credited.append((k + 1, own_words))
+        if own_words:
             res.paraphrase_sentences += 1
     # An Ibid. in brackets or alone in the text stands among the paper's own
     # brackets, so those are the citations it is a share of.

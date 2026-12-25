@@ -13,7 +13,7 @@
 (function (root) {
   'use strict';
 
-  function make(EV) {
+  function make(EV, GUIDE) {
     var num = function (v) { return typeof v === 'number' && isFinite(v) ? v : null; };
     var isObj = function (v) { return !!v && typeof v === 'object' && !Array.isArray(v); };
     function esc(s) {
@@ -125,7 +125,8 @@
       var html = '<div class="ex-break"><p class="ex-break-h">' + esc(EV.clean(b.label, '')) + (b.unit ? ' <span>(' + esc(b.unit) + ')</span>' : '') + '</p>' +
         '<div class="ex-break-wrap"><table class="ex-break-t"><thead><tr><th scope="col"></th>' +
         parts.map(function (p) { return '<th scope="col">' + esc(p) + '</th>'; }).join('') + '</tr></thead><tbody>' + rows + '</tbody></table></div>';
-      var cl = isObj(b.closing) ? b.closing : null;
+      // The example above the table already shows the closing sentences.
+      var cl = isObj(b.closing) && !isObj(f.illustration) ? b.closing : null;
       var q = function (list) { return (Array.isArray(list) ? list : []).filter(function (x) { return isObj(x) && typeof x.passage === 'string' && x.passage; }).slice(0, 3); };
       if (cl && (q(cl.this_paper).length || q(cl.past_papers).length)) {
         var side = function (list, base) {
@@ -139,6 +140,65 @@
       }
       return html + '</div>';
     }
+    // An example for a habit that no counted sentence shows (the server's
+    // `illustration`, original/habit_examples.py): passages from this paper and
+    // from its most typical past paper, the counted parts marked, and one line
+    // that says what is in them.
+    function passageHTML(x) {
+      var parts = (Array.isArray(x.parts) ? x.parts : []).filter(isObj);
+      var cut = x.clipped_end ? ' \u2026' : '';
+      var body = parts.map(function (q, i) {
+        var t = typeof q.t === 'string' ? esc(q.t) : '';
+        if (t && (q.k === 1 || q.k === 2)) t = '<mark class="' + (q.k === 2 ? 'k2' : 'k1') + (/[A-Za-z0-9]/.test(q.t) ? '' : ' tiny') + '">' + t + '</mark>';
+        // The cut mark belongs to the words, before the note about them.
+        if (i === parts.length - 1) t += cut;
+        return t + (typeof q.n === 'string' && q.n ? '<span class="hx-n">' + esc(q.n) + '</span>' : '');
+      }).join('');
+      var at = num(x.start) != null && num(x.end) != null ? ' title="' + esc('characters ' + x.start + ' to ' + x.end) + '"' : '';
+      var where = typeof x.lead === 'string' && x.lead ? '<span class="hx-w">' + esc(x.lead) + '</span>' : '';
+      return '<div class="hx-q' + (where ? ' led' : '') + '"' + at + '>' + where + (x.clipped_start ? '\u2026 ' : '') + body + '</div>';
+    }
+    // One paper's side of an example: its passages and the line under them, or
+    // why it has none.
+    function exampleSide(side, base) {
+      if (!isObj(side)) return '<p class="none-line">No passage could be shown for this paper.</p>';
+      var list = (Array.isArray(side.passages) ? side.passages : []).filter(isObj);
+      if (!list.length) return '<p class="none-line">' + esc(EV.clean(side.none, 'No passage could be shown for this paper.')) + '</p>';
+      return '<div class="hx-qs' + (base ? ' base' : '') + '">' + list.map(passageHTML).join('') + '</div>' +
+        (side.reading ? '<p class="hx-r">' + esc(EV.clean(side.reading, '')) + '</p>' : '');
+    }
+    function exampleHead(what, legend) {
+      var key = Array.isArray(legend) && legend.length
+        ? ' <span class="hx-key">' + legend.slice(0, 2).map(function (w, i) { return '<mark class="k' + (i + 1) + '">' + esc(w) + '</mark>'; }).join(' ') + '</span>' : '';
+      return '<p class="hx-h">Example <span>' + esc(EV.clean(what, '')) + '</span>' + key + '</p>';
+    }
+    // The made-up example (js/habit-guide.js) where the writing has none to show.
+    function madeUp(code, lead) {
+      return GUIDE && typeof GUIDE.sampleHTML === 'function' ? GUIDE.sampleHTML(code, lead) : '';
+    }
+    function about(code) {
+      return GUIDE && typeof GUIDE.aboutOf === 'function' ? GUIDE.aboutOf(code) : '';
+    }
+    // The example block of one habit, whatever kind it is: '' only when the card
+    // already quotes the habit's own sentences.
+    function exampleHTML(f, ctx) {
+      if (!isObj(f)) return '';
+      if (hasQuotes(f)) return '';
+      var x = isObj(f.illustration) ? f.illustration : null;
+      if (!x) return madeUp(f.code);
+      var papers = ctx && Array.isArray(ctx.papers) ? ctx.papers : [];
+      var some = function (s) { return isObj(s) && Array.isArray(s.passages) && s.passages.length > 0; };
+      var past = isObj(x.past_paper) && x.past_paper.paper ? EV.paperName(x.past_paper.paper, papers) : 'Past papers';
+      return '<div class="hx">' + exampleHead(x.what, x.legend) + '<div class="hx-cols">' +
+        '<div class="hx-col"><div class="ex-lbl this">This paper</div>' + exampleSide(x.this_paper, false) + '</div>' +
+        '<div class="hx-col"><div class="ex-lbl base">' + esc(past) + '</div>' + exampleSide(x.past_paper, true) + '</div></div></div>' +
+        (some(x.this_paper) || some(x.past_paper) ? '' : madeUp(f.code));
+    }
+    // A habit with too few places to compare: the places it did find, else its example.
+    function fewHTML(f, ctx) {
+      var c = { papers: ctx && Array.isArray(ctx.papers) ? ctx.papers : [], thisSource: (ctx && ctx.thisSource) || '' };
+      return hasQuotes(f) ? '<div class="ex">' + textCols(f, c) + '</div>' : exampleHTML(f, c);
+    }
     // The exact position behind a plain comparison, folded away (never a percent).
     function exactHTML(f) {
       if (EV.numbersOf(f).plain || EV.isNotCompared(f)) return '';
@@ -149,7 +209,7 @@
     // "What to notice": the plain sentence, then the numbers line. `whole` is
     // the server's whole-text note, kept only when the plain sentence is silent.
     function noticeHTML(f, ctx) {
-      var whole = f.kind === 'whole_text' ? EV.clean(f.note, '') : '';
+      var whole = f.kind === 'whole_text' && !isObj(f.illustration) ? EV.clean(f.note, '') : '';
       var plain = EV.noticeFor(f, ctx.papers);
       var keepWhole = whole && (!plain || EV.position(f) === 'none');
       // With no everyday unit the numbers line would only repeat the comparison
@@ -170,8 +230,9 @@
       var line = EV.differenceLine(f) || EV.oneLine(f);
       var name = noHead ? '' : '<b>' + esc(EV.clean(f.name, f.code)) + '</b>';
       return '<div class="ex" data-code="' + esc(f.code) + '">' +
-        '<div class="ex-h">' + name + '<span class="ex-diff">' + esc(line) + '</span></div>' +
-        (hasText(f) ? textCols(f, c) : numberCols(f, c)) +
+        '<div class="ex-h">' + name + '<span class="ex-diff">' + esc(line) + '</span>' +
+          (!noHead && typeof f.description === 'string' && f.description ? '<span class="ex-about">' + esc(EV.clean(f.description, '')) + '</span>' : '') + '</div>' +
+        (hasText(f) ? textCols(f, c) : numberCols(f, c)) + exampleHTML(f, c) +
         '<div class="ex-note">' + noticeHTML(f, c) + breakdownHTML(f, c) + '</div></div>';
     }
     // Original's own top list, each entry resolved to its full-list entry (the
@@ -203,7 +264,8 @@
         var why = f.kind === 'whole_text' && typeof f.note === 'string' ? EV.clean(f.note, '') : '';
         return '<li class="ex-other-row" data-code="' + esc(f.code) + '"><b>' + esc(EV.clean(f.name, f.code)) + '</b>' +
           (line ? '<span class="ex-other-line">' + esc(line) + '</span>' : '') +
-          (why ? '<span class="ex-other-why">' + esc(why) + '</span>' : '') + breakdownHTML(f, c) + exactHTML(f) + '</li>';
+          (typeof f.description === 'string' && f.description ? '<span class="ex-other-desc">' + esc(EV.clean(f.description, '')) + '</span>' : '') +
+          (why && !isObj(f.illustration) ? '<span class="ex-other-why">' + esc(why) + '</span>' : '') + exampleHTML(f, c) + breakdownHTML(f, c) + exactHTML(f) + '</li>';
       });
       return rows.length ? '<ul class="ex-other">' + rows.join('') + '</ul>' : '';
     }
@@ -255,9 +317,9 @@
       return isObj(ev) && Array.isArray(ev.baseline_papers) ? ev.baseline_papers.filter(isObj) : [];
     }
     var hasQuotes = function (f) { return isObj(f) && f.kind === 'located' && (quotes(f.this_paper, 'examples').length > 0 || quotes(f.past_papers, 'examples').length > 0); };
-    return { card: card, glanceHTML: glanceHTML, topList: topList, splitTop: splitTop, otherList: otherList, breakdownHTML: breakdownHTML, papersOf: papersOf, hasQuotes: hasQuotes, esc: esc };
+    return { exampleHTML: exampleHTML, fewHTML: fewHTML, exampleSide: exampleSide, exampleHead: exampleHead, madeUp: madeUp, about: about, card: card, glanceHTML: glanceHTML, topList: topList, splitTop: splitTop, otherList: otherList, breakdownHTML: breakdownHTML, papersOf: papersOf, hasQuotes: hasQuotes, esc: esc };
   }
 
   if (typeof module !== 'undefined' && module.exports) module.exports = make;
-  else root.EvidenceCards = make(root.EvidenceView);
+  else root.EvidenceCards = make(root.EvidenceView, root.HabitGuide);
 })(this);

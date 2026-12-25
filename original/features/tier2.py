@@ -1311,18 +1311,21 @@ def _thematic_progression_v3(doc: TextDoc) -> float:
 MIN_PARAGRAPHS = 2
 
 
-def paragraph_sentence_counts(doc: TextDoc) -> list[int]:
-    """Sentences in each prose paragraph (see the note above)."""
+def paragraph_sentences(doc: TextDoc) -> list[list[str]]:
+    """The sentences of each prose paragraph (see the note above)."""
     from .text_rules import _LIST_LINE, blocks, split_sentences
 
-    counts = []
-    for block in blocks(doc.raw):
-        if _LIST_LINE.match(block):
-            continue
-        n = len([s for s in split_sentences(" ".join(block.split())) if re.search(r"[A-Za-z]", s)])
-        if n:
-            counts.append(n)
-    return counts
+    found = (
+        [s for s in split_sentences(" ".join(block.split())) if re.search(r"[A-Za-z]", s)]
+        for block in blocks(doc.raw)
+        if not _LIST_LINE.match(block)
+    )
+    return [sentences for sentences in found if sentences]
+
+
+def paragraph_sentence_counts(doc: TextDoc) -> list[int]:
+    """How many sentences each prose paragraph has."""
+    return [len(sentences) for sentences in paragraph_sentences(doc)]
 
 
 def _avg_paragraph_length_v3(doc: TextDoc) -> float:
@@ -1480,21 +1483,27 @@ def linking_spans(doc: TextDoc) -> list[tuple[int, int]]:
 
 
 def _cohesion_device_ratio_v3(doc: TextDoc) -> float:
-    """Cohesive ties per word (Halliday & Hasan 1976): reference words
+    """Cohesive ties (``cohesion_ties_v3``) per word, at most 1."""
+    if not doc.word_count or doc.spacy_doc is None:
+        return 0.0
+    return min(len(cohesion_ties_v3(doc)) / doc.word_count, 1.0)
+
+
+def cohesion_ties_v3(doc: TextDoc) -> list[tuple[int, int]]:
+    """Where the cohesive ties are in ``doc.clean`` (Halliday & Hasan 1976): reference words
     (``reference_tokens``), linking words where they link, each use
     (``lexicon_v2`` FEATURE_SET=3 rule, ch. 5), and content words repeating
     one of the previous two sentences (by lemma; reiteration, ch. 6).
     Substitution and ellipsis are not counted. A linking phrase is one tie:
     the "this" of "because of this" and the "example" of "for example" are not
     counted a second time."""
-    if not doc.word_count:
-        return 0.0
     if doc.spacy_doc is None:
-        return 0.0
+        return []
     _share_parse(doc)
     links = linking_spans(doc)
     linked = {i for a, b in links for i in range(a, b)}
-    ties = len(links) + sum(1 for t in reference_tokens(doc) if t.idx not in linked)
+    ties = list(links)
+    ties += [(t.idx, t.idx + len(t)) for t in reference_tokens(doc) if t.idx not in linked]
     window: list[set[str]] = []
     for s in _sentence_spans(doc):
         if s is None:
@@ -1505,9 +1514,9 @@ def _cohesion_device_ratio_v3(doc: TextDoc) -> float:
             if t.pos_ in _CONTENT_POS and t.is_alpha and not t.is_stop and len(t) > 1:
                 lem = _lemma(t)
                 if lem in prev and lem not in _LIGHT_VERBS and t.idx not in linked:
-                    ties += 1
+                    ties.append((t.idx, t.idx + len(t)))
         window = (window + [_content_lemmas(s)])[-2:]
-    return min(ties / doc.word_count, 1.0)
+    return ties
 
 
 # ── Cache marker ratios to avoid re-computing ────────────────────────────────
