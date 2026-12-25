@@ -63,7 +63,7 @@ from . import carried_sources as _carried
 from . import citation_roster as _roster
 from . import feature_flags as _ff
 from .preprocess import _BACKMATTER_HEADING, CitationData, _indent_blocks
-from .quotes import quote_spans
+from .quotes import quote_spans, typed_quote_spans
 from .rarefaction import expected_different_share
 from .sources_v3 import doctrine_word
 from .text_rules import (
@@ -1995,7 +1995,14 @@ def _block_quote_spans(body: str) -> list[tuple[int, int]]:
     citation stands after the closing full stop, the place both styles give
     it only in a block quotation; an indented one needs only one of the two."""
     spans = [m.span() for m in _indent_blocks(body)]
-    for a, b in quote_spans(body, 41):
+    # The same reading of marks as the cleaner's (quotes.removals), so a long
+    # quotation that leaves the prose is always looked at here.
+    long_quotes = (
+        [(a, b) for a, b in typed_quote_spans(body) if len(body[a:b].split()) > 40]
+        if _ff.text_v3()
+        else quote_spans(body, 41)
+    )
+    for a, b in long_quotes:
         before = body[max(0, a - 3) : a]
         after = body[b : b + 60]
         cited = bool(_PAREN.search(after) and _paren_parts(after, set())) or bool(

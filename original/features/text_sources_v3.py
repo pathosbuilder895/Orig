@@ -469,7 +469,9 @@ def _authorities(text: str) -> list[tuple[int, int]]:
         if not _REPORTS.match(text, m.end()):
             continue
         before = _place(text, m.start(), 40)
-        if not re.search(r"\b(?:if|what|when|did|do|does|way|where|how)\s+$", before, re.I):
+        if not re.search(
+            r"\b(?:if|what|when|did|do|does|way|where|how|no|not|any|few)\s+$", before, re.I
+        ):
             out.append(m.span())
     return out
 
@@ -624,7 +626,9 @@ def phrases(doc, toks, a_story: bool, in_the_work) -> list[tuple[int, int, bool]
     out += [(a, b, True) for a, b in _carried_on(text, _ranges(doc), found, about)]
     out += [(a, b, True) for a, b in speakers(doc, toks, about, a_story, in_the_work)]
     out += [(a, b, False) for a, b in _authorities(text)]
-    return sorted(out)
+    # 'She yelled "studies show that ..."': someone else leans on it
+    quoted = quoted_ranges(text)
+    return sorted(p for p in out if not any(x < p[0] and p[1] < y for x, y in quoted))
 
 
 def _references(text: str) -> list[tuple[int, int]]:

@@ -345,6 +345,7 @@ _SHORT_FORMS = frozenset(
     ie eg est max min avg gov govt dept misc hr hrs yr yrs ft lb lbs oz mi km cm mm mph sq tel ext
     ff nn seq esp incl orig repr univ dist temp std ref refs def adj adv sing plur pl gk lat heb
     gr eng ger fr ital var par para lit dem ver abr assn bros mfg mt pt pts qt
+    kg mg ml kw tsp tbsp gal qtr mo wk wks sc amt acct lbf cu
     cent doz cwt lib cap ver vers mons mss ms marg cic
     """.split()
 )
@@ -355,6 +356,7 @@ _STATES = frozenset(
     Neb Nev Okla Ore Pa Penn Tenn Tex Va Vt Wash Wis Wyo
     """.split()
 )
+_NUMBER_THEN = re.compile(r"\d\s*$")
 _ROMAN = re.compile(r"(?:xl|l?x{0,3})(?:ix|iv|v?i{0,3})", re.I)
 #: "Oh! beloved ...", "Stop! stop!", "What? no": this short, it may only open one.
 _CRY_WORDS = 3
@@ -411,6 +413,10 @@ def _small_letter_end(text: str, m: re.Match) -> tuple[int, int] | None:
     elif before.isalpha():
         if len(before) < 2 or before.lower() in _SHORT_FORMS or first in _WEB:
             return None
+        if _NUMBER_THEN.search(text[max(0, m.start() - 30) : m.start() - len(before)]) and (
+            len(before) < 4
+        ):
+            return None  # "5 in. wide": a unit after its number
         if before in _STATES or _ROMAN.fullmatch(before):
             return None
     elif before.isdigit() and len(before) < 2:

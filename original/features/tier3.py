@@ -224,13 +224,22 @@ _ASKS = re.compile(
 )
 
 
+#: "What is the most important thing is that you try.": a statement after all.
+_ASKS_THEN_TELLS = re.compile(
+    r"\b(?:is|was|are)\s+(?:that|because|what|how|why|when|where|to|if)\b", re.IGNORECASE
+)
+
+
 def is_question(sentence: str) -> bool:
     """question_ratio's rule for one sentence, shared with original/evidence.py.
     FEATURE_SET=3: the mark may stand inside a closing quotation mark or have a
     stop typed after it ("at a young age?."), or be missing (``_ASKS``)."""
     if _ff.text_v3():
         s = sentence.strip()
-        return _ENDS_IN_QUESTION.search(s[-8:]) is not None or _ASKS.match(s) is not None
+        if _ENDS_IN_QUESTION.search(s[-8:]):
+            return True
+        asks = _ASKS.match(s)
+        return asks is not None and not _ASKS_THEN_TELLS.search(s, asks.end())
     return sentence.strip().endswith("?")
 
 
@@ -1263,9 +1272,9 @@ def assertion_spans(doc) -> list[tuple[int, int]]:
     text, toks = doc.clean, _tokens_by_offset(doc)
     out = _stance3.booster_spans(text, toks)
     for spelled, a, b, _ in _spell.each_respelled(text, _stance3._STANCE_ADVERBS):
-        # "definetly": one letter more at most, so that the words after it keep
-        # their places in the parse.
-        if len(spelled.text) - len(text) <= 1 and _stance3.adverb_asserts(
+        # "definetly", "defintly": two letters more at most, so that the words
+        # after it keep their places in the parse.
+        if len(spelled.text) - len(text) <= 2 and _stance3.adverb_asserts(
             spelled.text, a, b, spelled.tokens(toks)
         ):
             out.append(spelled.back(a, b))
