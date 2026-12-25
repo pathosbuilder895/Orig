@@ -56,7 +56,11 @@ import re
 #: thirty whole-paper habits follow their approved definitions.
 #: 9 since 2026-12-24 (docs/research/2026-12-24-quotes-and-cites-sources.md):
 #: every citation the finder reads marks its sentence as quoting or citing a source.
-RULES_VERSION = 9
+#: 10 since 2026-12-25 (docs/research/2026-12-25-seven-counting-slips.md): one
+#: paragraph finder for every habit, word classes checked against a dictionary,
+#: forms of common words are common, a source carried on by "he" or "the chorus"
+#: is a source, and quoted words are not the writer's own argument steps.
+RULES_VERSION = 10
 
 # Internal non-word separator. Do not manufacture a word, a grammatical
 # relation or punctuation across a removed passage. Never stored as user text.
