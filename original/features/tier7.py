@@ -21,6 +21,7 @@ from ..constants import FUNCTION_WORDS, HEDGE_WORDS
 from . import feature_flags as _ff
 from . import text_rules as _text_rules
 from .tier1 import STOP_WORDS_V3, TextDoc, _tokenize
+from .word_forms import base_forms
 
 # ── Word frequency table (lazy-loaded) ──────────────────────────────────────
 
@@ -323,11 +324,23 @@ def word_choice_places_v3(doc: TextDoc) -> list[tuple[str, int]]:
 _V3_I = re.compile(r"I(?:'\w+)?")
 
 
+#: Grammar words that are not the word their look-alikes come from: "mines" is
+#: not a form of "mine", nor "wills" of "will". The few here do have forms.
+_V3_NO_FORMS = V3_EXTRA_STOP - {"few", "near", "own", "like", "being", "do", "have"}
+
+
 def _v3_common(word: str) -> bool:
-    """Is the word on the list, or, for "horse's" and "they'd", the word its
-    ending hangs on?"""
+    """Is the word on the list, or a form of a word that is ("speaks", "woke",
+    "forgotten": ``word_forms``)? For "horse's" and "they'd" the question is
+    asked of the word the ending hangs on."""
     words = _common_words()
-    return word in words or ("'" in word and _V3_CLITIC.sub("", word) in words)
+    if word in words:
+        return True
+    if "'" in word:
+        word = _V3_CLITIC.sub("", word)
+        if word in words:
+            return True
+    return any(b in words and b not in _V3_NO_FORMS for b in base_forms(word))
 
 
 def frequency_exposure(doc: TextDoc) -> int:
@@ -352,6 +365,8 @@ def perplexity_proxy(doc: TextDoc) -> float:
     used words of English (``_common_words``, a published list), names and
     numbers left out: a lexical frequency profile (Laufer and Nation 1995) with
     the top 3,000 as "high-frequency vocabulary" (Schmitt and Schmitt 2014).
+    A form of a listed word counts as the word does (``word_forms``): "speaks" is
+    no rarer a choice than "speak".
     The old table holds 200 words with made-up counts and gives every other
     word one fixed score, so "dog" was as rare as "lemur".
     """
@@ -581,18 +596,20 @@ _V3_QUOTED_BLOCK = re.compile('\\s*["\u201c].*["\u201d]\\s*', re.DOTALL)
 
 
 def _v3_prose_blocks(text: str) -> list[str]:
-    """The writer's paragraphs. Left out besides headings
+    """The writer's paragraphs (``text_rules.paragraph_spans``, the split every
+    habit shares). This habit compares each with the next, so it leaves out what
+    would come between two of them. Left out besides headings
     (``text_rules.is_heading_block``): a short line all in capitals that ends in
     a full stop or a question mark ("BE YE HOLY, FOR I AM HOLY."), a table, and
     a quotation set off from the text. A block that opens in lower case where
     the one before broke off goes on with it: a heading or a quotation set in
     the middle of a sentence does not make two paragraphs."""
-    found = [b for b in re.split(r"\n(?:[ \t]*\n)+", text) if b.strip()]
+    found = [text[a:b] for a, b in _text_rules.paragraph_spans(text)]
     mixed = any(c.islower() for c in text)
     # preprocess leaves one space of an indent. Where most paragraphs open
     # with one, it marks a paragraph, not a quotation.
     indents = 2 * sum(b[0].isspace() for b in found) > len(found)
-    out: list[str] = []
+    out: list[list[str]] = []
     for block in found:
         if _text_rules.is_heading_block(block) or block.count("|") >= 2:
             continue
@@ -601,12 +618,11 @@ def _v3_prose_blocks(text: str) -> list[str]:
         set_off = all(line[:1].isspace() for line in block.splitlines() if line.strip())
         if set_off and not indents and _V3_QUOTED_BLOCK.fullmatch(block):
             continue
-        broke_off = out and re.search(r"[\w,\u2014-][_*]*\s*$", out[-1])
-        if broke_off and block.lstrip(" \t_*")[:1].islower():
-            out[-1] += "\n" + block
+        if out and _text_rules.goes_on(out[-1][-1], block):
+            out[-1].append(block)
         else:
-            out.append(block)
-    return out
+            out.append([block])
+    return ["\n".join(pieces) for pieces in out]
 
 
 def _v3_paragraph_words(doc: TextDoc) -> list[list[str]]:

@@ -285,3 +285,29 @@ def test_past_papers_alone_show_a_whole_paper_habit():
     assert out["habit"] == "noun_verb_ratio" and f["legend"] == ["noun", "verb"]
     assert f["per_paper"][0]["example"]["passages"]
     assert "legend" not in plain["features"][0]
+
+
+def test_the_marks_follow_counting_rules_10():
+    """Examples and counters read the same word classes, the same paragraphs and
+    the same argument steps (rules 10, docs/research/2026-12-25-seven-counting-slips.md)."""
+    from original.features import tier5
+    from original.features.tier1 import TextDoc
+
+    text = MADE["one_line"]
+    with ff.measuring("fs3"):
+        nouns, verbs = tier5.noun_verb_counts_v3(TextDoc(text))
+    side = _side("noun_verb_ratio", text)
+    assert (len(_marked(side)), len(_marked(side, 2))) == (nouns, verbs)
+
+    one_return = PLAIN.replace("\n\n", "\n")
+    size = _side("avg_paragraph_length", one_return)
+    assert size["reading"] == "3 paragraphs, 5.3 sentences each on average."
+    assert _side("transition_predictability", one_return)["passages"]
+    alone = _side("avg_paragraph_length", ONE_LINE)
+    assert alone["none"] == "This paper has too few paragraphs to show an average."
+
+    told = 'She said, "But we should stay." We sat by the lake. It was warm.'
+    # Quoting is a step (evidence); the "but" inside it is not the writer's contrast.
+    steps = _side("structural_centrist_penalty", told)["reading"]
+    assert "evidence (1)" in steps and "contrast" not in steps
+    assert "speaks" not in _marked(_side("perplexity_proxy", "He speaks to us often. " * 4))

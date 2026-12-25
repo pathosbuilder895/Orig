@@ -1577,14 +1577,16 @@ def _paragraph_openers(view: EngineView):
     """First sentence of each paragraph tier2.paragraph_topic_position counts,
     found in the prose string the paragraphs were split from (doc.raw)."""
     prose = view.prose.text
-    segments, pos = [], 0
-    for mt in re.finditer(r"\n\s*\n", prose):  # tier1._split_paragraphs's own split
-        segments.append((pos, mt.start()))
-        pos = mt.end()
-    segments.append((pos, len(prose)))
-    segments = [(a, b) for a, b in segments if prose[a:b].strip()]
     if _ff.text_v3():  # headings are not paragraphs (features/text_rules.py)
+        segments = _text_rules.paragraph_spans(prose)
         segments = [(a, b) for a, b in segments if not _text_rules.is_heading_block(prose[a:b])]
+    else:
+        segments, pos = [], 0
+        for mt in re.finditer(r"\n\s*\n", prose):  # tier1._split_paragraphs's own split
+            segments.append((pos, mt.start()))
+            pos = mt.end()
+        segments.append((pos, len(prose)))
+        segments = [(a, b) for a, b in segments if prose[a:b].strip()]
     paragraphs = view.doc.paragraphs
     if len(segments) != len(paragraphs):
         return "prose", None

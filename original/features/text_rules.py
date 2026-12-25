@@ -56,7 +56,11 @@ import re
 #: thirty whole-paper habits follow their approved definitions.
 #: 9 since 2026-12-24 (docs/research/2026-12-24-quotes-and-cites-sources.md):
 #: every citation the finder reads marks its sentence as quoting or citing a source.
-RULES_VERSION = 9
+#: 10 since 2026-12-25 (docs/research/2026-12-25-seven-counting-slips.md): one
+#: paragraph finder for every habit, word classes checked against a dictionary,
+#: forms of common words are common, a source carried on by "he" or "the chorus"
+#: is a source, and quoted words are not the writer's own argument steps.
+RULES_VERSION = 10
 
 # Internal non-word separator. Do not manufacture a word, a grammatical
 # relation or punctuation across a removed passage. Never stored as user text.
@@ -320,9 +324,200 @@ def is_heading_block(block: str) -> bool:
     return all(len(ln.split()) <= HEADING_MAX_WORDS and not _PROSE_END.search(ln) for ln in lines)
 
 
+# ── Paragraphs ───────────────────────────────────────────────────────────────
+# One finder, read by every FEATURE_SET=3 habit that looks at paragraphs, so a
+# paper has the same paragraphs whatever is counted in them. A habit may leave
+# some of them out for its own reason (a heading, a list item, a quotation set
+# off from the text), but none of them splits the paper for itself.
+#
+# A blank line ends a paragraph. A single line break ends one only where the
+# writer meant it to:
+#
+# * in a paper typed or pasted with one return after each paragraph, every line
+#   is a paragraph. Such a block holds a line of paragraph length
+#   (``paragraphs.MIN_LINE_WORDS`` words) and most of its longer lines end a
+#   sentence. The lines of a poem in it stay together (``_verse_runs``);
+# * in lines cut at a fixed width, a break says nothing by itself. Three things
+#   do: an indented line after the end of a sentence (when only some lines are
+#   indented), the start of a list, and a short title above the first full line.
+#
+# A list typed line under line is one piece, however many items it has; an item
+# as long as a paragraph is one of its own.
+#
+# A piece that opens in small letters where the one before it broke off in the
+# middle of a sentence is the rest of that paragraph, whatever stands between.
+_LIST_LINE = re.compile(r"^\s*(?:\(?\d{1,2}[.)]|\(?[a-zA-Z][.)]|[-*\u2022\u25aa\u25e6])\s+\S")
+_INDENTED = re.compile(r"^[ \t]+\S")
+_ENDS_SENTENCE = re.compile("[.!?:][\"'\u201d\u2019)\\]]*\\s*$")
+_BROKE_OFF = re.compile(r"[\w,\u2014-][_*]*\s*$")
+_VERSE_LINE_ENDS = re.compile("[,;:\u2014-][\"'\u201d\u2019)]*\\s*$")
+_VERSE_COMMA = re.compile(r"[,;][_*]*\s*$")
+_QUOTE_OPENS = re.compile("\\s*[\"'\u201c\u2018]")
+_ENDS_INITIAL = re.compile(r"\b[A-Z]\.\s*$")
+_VERSE_MIN_LINES = 4
+#: The end of a slice of a sentence ("How we", "It is to"), not of a title.
+_TITLE_UNFINISHED = re.compile(
+    r"\b(?:a|an|and|as|at|by|for|from|he|i|in|is|it|my|of|on|or|our|she|that|the|their|they"
+    r"|to|was|we|who|with|you)$",
+    re.I,
+)
+#: "Introduction", "2. The second study", "IV. Results".
+_TITLE_OPENS = re.compile(r"(?:(?:\d{1,2}(?:\.\d{1,2})*|[IVX]{1,5})[.)]?\s+)?[^\W\d_a-z]")
+#: A line set at a fixed width is at least about this many characters long.
+_FULL_LINE_CHARS = 55
+
+
+def goes_on(before: str, after: str) -> bool:
+    """``after`` carries on the sentence ``before`` broke off: it opens in small
+    letters, or both are short and ``before`` stops at a comma (two lines of
+    verse, "Dear Sam," and what follows, but not a quotation the first one leads
+    up to). ``before`` is the last piece alone, not all it was joined to."""
+    if _LIST_LINE.match(after) or is_heading_block(before):
+        return False
+    if after.lstrip(" \t_*")[:1].islower():
+        return _BROKE_OFF.search(before[-20:]) is not None
+    return (
+        _VERSE_COMMA.search(before[-20:]) is not None
+        and len(before.split()) <= HEADING_MAX_WORDS
+        and len(after.split()) <= HEADING_MAX_WORDS
+        and (_QUOTE_OPENS.match(after) is None or _QUOTE_OPENS.match(before) is not None)
+    )
+
+
+def _one_return_each(lines: list[str]) -> bool:
+    """Is each line of this block a paragraph, not a slice of one?"""
+    from .paragraphs import _SENT_END, MIN_LINE_WORDS
+
+    if not any(len(line.split()) >= MIN_LINE_WORDS for line in lines):
+        return False
+    long = [line for line in lines[:-1] if len(line.split()) > HEADING_MAX_WORDS]
+    return 2 * sum(1 for line in long if _SENT_END.search(line.strip())) >= len(long)
+
+
+def _verse_runs(lines: list[str]) -> set[int]:
+    """Lines that go on with the line before because both are lines of a poem:
+    four or more short lines in a row, at least half of which do not end a
+    sentence and at least one of which stops at a comma or the like. A title
+    block has no comma at its line ends, and turns of speech end sentences."""
+    out: set[int] = set()
+    i = 0
+    while i < len(lines):
+        j = i
+        while (
+            j < len(lines)
+            and len(lines[j].split()) <= HEADING_MAX_WORDS
+            and not _LIST_LINE.match(lines[j])
+        ):
+            j += 1
+        run = lines[i:j]
+        if len(run) >= _VERSE_MIN_LINES:
+            open_ends = sum(1 for line in run if not _ENDS_SENTENCE.search(line))
+            if 2 * open_ends >= len(run) and any(_VERSE_LINE_ENDS.search(line) for line in run):
+                out.update(range(i + 1, j))
+        i = max(j, i + 1)
+    return out
+
+
+def _breaks(lines: list[str]) -> list[int]:
+    """Which lines of a block (no blank line in it) open a new piece."""
+    from .paragraphs import MIN_LINE_WORDS
+
+    if len(lines) < 2:
+        return []
+    items = [bool(_LIST_LINE.match(line)) for line in lines]
+    if _one_return_each(lines):
+        joined = _verse_runs(lines)
+        joined.update(
+            i
+            for i in range(1, len(lines))
+            if items[i]
+            and items[i - 1]
+            and max(len(line.split()) for line in lines[i - 1 : i + 1]) < MIN_LINE_WORDS
+        )
+        return [i for i in range(1, len(lines)) if i not in joined]
+    out = []
+    width = max(len(line.rstrip()) for line in lines)
+    indented = [bool(_INDENTED.match(line)) for line in lines]
+    # The indents of a poem mark no paragraphs.
+    poem = max(len(line.strip()) for line in lines) < _FULL_LINE_CHARS and _verse_runs(lines)
+    marks = 0 < sum(indented) < len(lines) and not poem
+    listed = sum(items) >= 2
+    item_words = MIN_LINE_WORDS if not items[0] else 0  # since the last item began
+    for i in range(1, len(lines)):
+        prev = lines[i - 1]
+        item_words += len(prev.split())
+        ended = _ENDS_SENTENCE.search(prev) is not None
+        # "J. / B. Smith" and "Ibid. / 4." can fall that way by chance, so a
+        # list needs a second item and a first one that opens the block or
+        # follows the end of a sentence or a title ("Notes").
+        titled = i == 1 and is_heading_block(prev) and len(prev.strip()) < 0.5 * width
+        after_end = ended and not _ENDS_INITIAL.search(prev)
+        item = listed and items[i] and (after_end or items[i - 1] or titled)
+        long_enough = item_words >= MIN_LINE_WORDS
+        if item:
+            item_words = 0
+        opens = marks and indented[i] and not lines[i].lstrip()[:1].islower()
+        list_over = listed and items[i - 1] and ended
+        if long_enough if item else (ended and opens) or (list_over and not items[i]):
+            out.append(i)
+    # A title typed right above the text: it stops well short of the width,
+    # and the line under it is a full one.
+    for i in range(1, len(lines)):
+        title = lines[i - 1].strip()
+        if (
+            not is_heading_block(title)
+            or len(title) > 0.7 * width
+            or not (_TITLE_OPENS.match(title) and (title[0].isdigit() or title[0].isupper()))
+            or _TITLE_UNFINISHED.search(title)
+        ):
+            break
+        full = len(lines[i].rstrip())
+        if full >= max(_FULL_LINE_CHARS, 0.8 * width) and lines[i].lstrip()[:1].isupper():
+            out.append(i)
+            break
+    return sorted(set(out))
+
+
+def paragraph_spans(text: str) -> list[tuple[int, int]]:
+    """Every paragraph of ``text`` as (start, end), in order, headings and list
+    items among them. An indent stays with the line it opens."""
+    found: list[tuple[int, int]] = []
+    block: list[str] = []
+    starts: list[int] = []
+
+    def close() -> None:
+        if block:
+            cuts = [0, *_breaks(block), len(block)]
+            for a, b in zip(cuts, cuts[1:], strict=False):
+                found.append((starts[a], starts[b - 1] + len(block[b - 1].rstrip())))
+        block.clear()
+        starts.clear()
+
+    pos = 0
+    for line in text.split("\n"):
+        if line.strip():
+            block.append(line)
+            starts.append(pos)
+        else:
+            close()
+        pos += len(line) + 1
+    close()
+    out: list[tuple[int, int]] = []
+    last = ""
+    for a, b in found:
+        piece = text[a:b]
+        if out and goes_on(last, piece):
+            out[-1] = (out[-1][0], b)
+        else:
+            out.append((a, b))
+        last = piece
+    return out
+
+
 def blocks(text: str) -> list[str]:
-    """The text's blocks (split at blank lines), headings left out."""
-    return [b for b in re.split(r"\n\s*\n", text) if b.strip() and not is_heading_block(b)]
+    """The text's paragraphs (``paragraph_spans``), headings left out."""
+    found = (text[a:b] for a, b in paragraph_spans(text))
+    return [b for b in found if not is_heading_block(b)]
 
 
 def sentences_of(text: str) -> list[str]:
