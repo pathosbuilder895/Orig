@@ -1709,6 +1709,8 @@ def _authority_places(doc) -> list[tuple[int, int, bool]]:
         a, b = m.span()
         if not (_v2._at_sentence_start(text, a) or _v2._after_pause(text, a)):
             continue  # "administered according to the Gospel": in keeping with
+        if _text3.of_my_class(text, b):
+            continue
         source = _according_source(text, b, toks)
         if source:
             take(a, b, source == "named")  # "according to Dr. Pickering"
@@ -1746,7 +1748,9 @@ def _authority_places(doc) -> list[tuple[int, int, bool]]:
             if len(same) == 1 and a < x and y <= b and _PRONOUN_FIRST.match(text, a):
                 x = a  # "He also states": the author, known from the words before
             out[same[0]] = (x, y, True)
-    return sorted(out)
+    # "says Emma", a friend of the writer's, however her name was read
+    nobody = _text3.uncited(doc, toks)
+    return sorted(p for p in out if not any(x < p[1] and p[0] < y for x, y in nobody))
 
 
 # "according to" names a source only when what follows is one: a person or a
@@ -2128,6 +2132,8 @@ def _citing_sentences_v3(doc) -> list[int]:
         nobody = None if _told_in_first_person(doc) else _somebody_in_the_work
         about = _text3.on_a_text(doc, toks, nobody)
         of_the_text = _text3.sentences(doc, ranges, about)
+    # a friend's words, or words denied, with no source beside them
+    uncited = [] if story else [a for a, _ in _text3.uncited(doc, toks)]
     for i, (sent, where) in enumerate(zip(doc.sentences, ranges, strict=True)):
         # A removed quote may leave only "Smith says." The reporting
         # verb survives, and the existing named-speaker checks still apply.
@@ -2148,6 +2154,13 @@ def _citing_sentences_v3(doc) -> list[int]:
             or _JOINED_SENTENCES.search(sent)
             or _NOTE_NUMBER_FIRST.match(sent)
             or _src3.broken_sentence(sent)
+        ):
+            continue
+        if (
+            where
+            and not in_brackets
+            and any(where[0] <= a < where[1] for a in uncited)
+            and not any(where[0] <= a < where[1] for a, _ in appeals)
         ):
             continue
         if i in of_the_text:

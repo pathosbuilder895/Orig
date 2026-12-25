@@ -25,11 +25,20 @@ at one word and bounded, so the reading stays linear in the paper's length.
 from __future__ import annotations
 
 import re
-from bisect import bisect_right
+from bisect import bisect_left, bisect_right, insort
 from functools import lru_cache
 
-from .sources_v3 import doctrine_word, imagined_or_quoted, nearest_subject, quoted_ranges
+from .sources_v3 import (
+    about_a_thing,
+    doctrine_word,
+    hypothetical,
+    imagined_or_quoted,
+    nearest_subject,
+    quoted_ranges,
+    sentence_start,
+)
 from .text_rules import GAP
+from .tier16 import _PERSON_NOUN
 
 # ── Words, as students spell them ───────────────────────────────────────────
 
@@ -451,6 +460,8 @@ def _according(text: str) -> list[tuple[int, int, str]]:
                 break
             o = _NEXT_NOUN.match(text, o.end())
         noun = text_noun(o["noun"]) if o else None
+        if of_my_class(text, to.end()):
+            continue
         if (
             noun
             and (
@@ -467,6 +478,20 @@ def _according(text: str) -> list[tuple[int, int, str]]:
         elif (one := _ONE_NAME_NEXT.match(text, to.end())) and not doctrine_word(one.group(0)):
             out.append((m.start(), to.end() - 1, "one name"))
     return out
+
+
+_IN_MY_CLASS = re.compile(
+    r"\s*(?:\w{1,20}\s+){1,4}?(?:in|at|from)\s+(?:my|our)\s+(?:\w{1,20}\s+)?"
+    r"(?:class|classroom|school|grade|group|family|team|club|town|neighbou?rhood)\b"
+    r"(?!['\u2019]|\s+(?:news\w*|paper|site|website|book\w*|library|handbook|rules?|magazine)\b)",
+    re.IGNORECASE,
+)
+
+
+def of_my_class(text: str, at: int) -> bool:
+    """ "other authors in my class", after "according to": the writer's own
+    classmates."""
+    return _IN_MY_CLASS.match(text, at) is not None
 
 
 _SOME_OF_THEM = re.compile(r"^(?:some|many|most|several|few|other)\s+\w+s$", re.IGNORECASE)
@@ -519,6 +544,66 @@ def _name_span(subj):
     return lo, hi
 
 
+#: People of the writer's own life, by what they are to the writer.
+_KIN = (
+    r"(?i:(?:(?:best|close|good|old|new|little|big|older|younger|grand|step|god|great)[ -]?){0,2}"
+    r"(?:friend|buddy|bff|pal|classmate|roommate|teammate|boyfriend|girlfriend|neighbou?r|brother"
+    r"|sister|cousin|uncle|aunt|auntie|mom|mum|mother|dad|father|parent|son|daughter|nephew|niece"
+    r"|grandma|grandpa|husband|wife|teacher|coach|tutor|counselor|principal|boss|dog|cat)s?)"
+)
+_SOMEONE_NEAR = (
+    r"(?:(?i:\b(?:my|our)\s+(?:\w{1,12}\s+){0,2})"
+    + _KIN
+    # "a friend named Jake", "a girl in my class named Emma"
+    + r"|(?i:\b(?:a|one)\s+(?:\w{1,12}\s+)?(?:friend|classmate)(?:\s+of\s+mine)?)"
+    r"|(?i:\b(?:boy|girl|kid|guy|student|person|friend|someone)\s+(?:in|at|from|on)\s+(?:my|our)"
+    r"\s+(?:\w{1,12}\s+)?(?:class|school|grade|team|street|family|group)))"
+)
+_PLAIN_NAME = r"(?:(?:Dr|Mrs?|Ms|Miss)\.?\s+)?[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?"
+#: "my friend Jake", "My brother is called Marcus", "my friend's name is Emma".
+_INTRODUCED = re.compile(
+    _SOMEONE_NEAR
+    + r"(?:['\u2019]s)?(?:\s*,)?(?:\s+(?i:who|whose|is|was|are|were|name|names|named|called)){0,4}"
+    + r"\s+(?P<name>"
+    + _PLAIN_NAME
+    + r"(?:\s+and\s+[A-Z][a-z]+)?)"
+)
+#: "Jake is my friend", "Marcus, my brother,", "Emma, a girl in my class".
+_INTRODUCED_AFTER = re.compile(
+    r"\b(?P<name>"
+    + _PLAIN_NAME
+    + r")(?:\s*,|\s+(?:is|was))\s+(?:(?:also|one\s+of|a|the)\s+){0,2}"
+    + _SOMEONE_NEAR
+)
+
+
+def own_circle(text: str) -> frozenset[str]:
+    """The names the paper gives to friends, relatives, classmates and teachers
+    of the writer, wherever it introduces them. Their words cite nobody."""
+    return frozenset(
+        w
+        for rx in (_INTRODUCED, _INTRODUCED_AFTER)
+        for m in rx.finditer(text)
+        for w in _WORD.findall(m["name"])
+        if w[0].isupper() and w.lower() not in {"dr", "mr", "mrs", "ms", "miss"}
+    )
+
+
+#: "Nobody but Olsen claims", "I doubt that Olsen states", "a lie if Olsen said".
+_DOUBTED = re.compile(
+    r"(?:\b(?:nobody|no\s?one|none)\s+(?:but|except|besides|other\s+than)"
+    r"|\bdoubt(?:s|ed|ful)?(?:\s+(?:that|if|whether))?"
+    r"|\b(?:lie|false|untrue|not\s+true|n['\u2019]t\s+true)\s+(?:if|that|to\s+say(?:\s+that)?)"
+    r"|(?:n['\u2019]t|\bnot|\bnever)\s+(?:think|believe|say|mean)(?:\s+that)?)\s+$",
+    re.IGNORECASE,
+)
+
+
+def _doubted(text: str, name_at: int) -> bool:
+    """The writer denies or doubts that the name said it."""
+    return _DOUBTED.search(_place(text, name_at)) is not None
+
+
 def speakers(doc, toks, about_a_text: bool, a_story: bool, in_the_work) -> list[tuple[int, int]]:
     """ "NASA said it is a landform", "Dr. Huang explained that ...", "\"...\" Luke
     said": a body or a person by name with what they say. A person needs a
@@ -527,6 +612,7 @@ def speakers(doc, toks, about_a_text: bool, a_story: bool, in_the_work) -> list[
     if toks is None:
         return []
     text = doc.clean
+    circle = own_circle(text)
     out = []
     for tok in toks.values():
         said = _verb(tok.lower_) if tok.tag_ in {"VBZ", "VBD", "VBP"} else None
@@ -559,9 +645,11 @@ def speakers(doc, toks, about_a_text: bool, a_story: bool, in_the_work) -> list[
             or any(c.dep_ == "ccomp" for c in tok.children)
             or (a_body and re.match(r"\s+(?:it|so|this)\b", text[end : end + 8]) is not None)
         )
-        if not reports or imagined_or_quoted(text, tok.idx, tok):
+        if not reports or _doubted(text, first.idx) or imagined_or_quoted(text, tok.idx, tok):
             continue
         if not a_body:
+            if any(subj.doc[i].text in circle for i in range(lo, hi + 1)):
+                continue
             if (
                 a_story
                 or in_the_work(subj)
@@ -576,10 +664,11 @@ def speakers(doc, toks, about_a_text: bool, a_story: bool, in_the_work) -> list[
     return out
 
 
-#: Verbs of writing about what one has read: nobody's friend "states".
+#: Verbs of writing about what one has read: nobody's friend "states". Not
+#: "wrote": 'Emma wrote "I love you" on the wall'.
 _WRITING_VERBS = frozenset(
     "states stated claims claimed argues argued explains explained mentions mentioned writes "
-    "wrote suggests suggested notes noted concludes concluded".split()
+    "suggests suggested notes noted concludes concluded".split()
 )
 _NAME_WORDS = r"(?P<name>(?:(?:Dr|Mrs?|Ms|Prof)\.?\s+)?[A-Z][a-z]+(?:[ -][A-Z][a-z]+){0,3})"
 _SAYS = (
@@ -647,6 +736,77 @@ def _no_common_word(tok) -> bool:
     )
 
 
+#: '"I love her" to the friar', '"I love you" on the wall': spoken to somebody
+#: or written on something, not told to the reader.
+_TO_SOMEBODY = re.compile(
+    r"\s+(?:(?:to|at)\s+(?!(?:the|his|her|their|all)\s+(?:\w+\s+)?(?:readers?|audience|public)\b)"
+    r"(?:(?:the|his|her|my|our|a|their)\s+[a-z]+|me|him|us|them|[A-Z][a-z]+)\b"
+    r"|(?:on|in|across)\s+(?:the|his|her|my|our|a|their)\s+(?:\w+\s+)?"
+    r"(?:walls?|boards?|whiteboard|chalkboard|desks?|doors?|cards?|notes?|notebook|diary|sand"
+    r"|mirror|windows?|trees?|arm|hand|cast|locker|yearbook|sidewalk)\b)"
+)
+_QUOTATION = re.compile(r"[^\"\u201c\n]{0,40}[\"\u201c][^\"\u201c\u201d\n]{1,400}[\"\u201d][,.]?")
+
+
+def _named_quoting(text: str, frames: tuple[int, ...] = ()):
+    """(name's start, name, verb's start, verb, span, whether the quotation
+    came first) for every name with its verb right beside a quotation."""
+    # 'Walter states.' where a long quotation was taken out after the verb
+    cut = (
+        m
+        for f in frames
+        if (m := _NAME_THEN_VERB.search(text, max(0, f - 60), f + 12)) and m.start("verb") == f
+    )
+    for m in (*_NAME_THEN_QUOTE.finditer(text), *_QUOTE_THEN_NAME.finditer(text), *cut):
+        after = m.re is _QUOTE_THEN_NAME
+        n, v = ("name2", "verb2") if after and m["name2"] else ("name", "verb")
+        span = m.span("all") if after else m.span()
+        yield m.start(n), m[n], m.start(v), m[v].lower(), span, after
+
+
+def _cites_nobody(
+    text: str, at: int, name: str, verb_at: int, span, after: bool, toks, circle
+) -> bool:
+    """A name beside a quotation that is no source: one of the writer's own
+    people, words denied or imagined, or words said to somebody."""
+    if any(w in circle for w in _WORD.findall(name)):
+        return True
+    quote = _QUOTATION.match(text, span[1])
+    if _TO_SOMEBODY.match(text, quote.end() if quote else span[1]):
+        return True
+    # as ``imagined_or_quoted``, less its reading of the marks: the sentence is
+    # split inside such quotations, so ``phrases`` pairs them over the paper
+    tok = toks.get(verb_at)
+    return (
+        _doubted(text, at)
+        # '"... if you look," says Garvin': the "if" is the speaker's own
+        or not after
+        and hypothetical(tok, text, sentence_start(text, verb_at, tok), verb_at)
+        or about_a_thing(text, verb_at)
+    )
+
+
+def uncited(doc, toks) -> list[tuple[int, int]]:
+    """Every name with its verb that ``_cites_nobody`` refuses, for the rules
+    in ``tier3`` that read names their own way, so both habits agree."""
+    if toks is None:
+        return []
+    text = doc.clean
+    circle = own_circle(text)
+    out = [
+        span
+        for at, name, verb_at, _, span, after in _named_quoting(text, doc.quoted_frames)
+        if _cites_nobody(text, at, name, verb_at, span, after, toks, circle)
+    ]
+    if circle:
+        out += [
+            m.span()
+            for m in _NAME_THEN_VERB.finditer(text)
+            if any(w in circle for w in _WORD.findall(m["name"]))
+        ]
+    return out
+
+
 def _named_beside_a_quotation(
     text: str, toks, about_a_text: bool, in_the_work, frames: tuple[int, ...] = ()
 ):
@@ -656,22 +816,12 @@ def _named_beside_a_quotation(
     the full name somewhere else in the paper; "Jake said" does not do."""
     out = []
     surnames = {m[1] for m in _SURNAME.finditer(text)}
+    circle = own_circle(text)
     known: dict[str, bool] = {}
-    # 'Walter states.' where a long quotation was taken out after the verb
-    cut = (
-        m
-        for f in frames
-        if (m := _NAME_THEN_VERB.search(text, max(0, f - 60), f + 12)) and m.start("verb") == f
-    )
-    for m in (*_NAME_THEN_QUOTE.finditer(text), *_QUOTE_THEN_NAME.finditer(text), *cut):
-        after = m.re is _QUOTE_THEN_NAME
-        which = "2" if after and m["name2"] else ""
-        name, verb = m["name" + which], m["verb" + which].lower()
-        span = m.span("all") if after else m.span()
+    for at, name, verb_at, verb, span, after in _named_quoting(text, frames):
         words = [w for w in re.split(r"[\s-]+", name) if w]
         if doctrine_word(words[-1]) or any(w.lower().rstrip(".") in _NO_SURNAME for w in words):
             continue
-        at = m.start("name" + which)
         parts = [toks.get(at + w.start()) for w in re.finditer(r"[A-Za-z.]+", name)]
         last = parts[-1]
         if any(
@@ -693,6 +843,8 @@ def _named_beside_a_quotation(
             continue  # "Some people in Bogota state", and "the words of Olsen said"
         if after and re.match(r"\s*(?:to|that|if|whether)\b", text[span[1] : span[1] + 10]):
             continue
+        if _cites_nobody(text, at, name, verb_at, span, after, toks, circle):
+            continue
         if last.text not in known:  # asked once a name: it reads the whole paper
             if len(known) >= _MOST_NAMES:
                 break
@@ -703,7 +855,10 @@ def _named_beside_a_quotation(
         # '..." says Garvin': how an article gives a speaker, not how a friend's
         # words are told
         if not (
-            about_a_text or in_full or verb in _WRITING_VERBS or (after and m["verb"] == "says")
+            about_a_text
+            or in_full
+            or verb in _WRITING_VERBS
+            or (after and verb == "says" and verb_at < at)
         ):
             continue
         out.append(span)
@@ -735,24 +890,89 @@ def _mentions(text: str) -> list[tuple[int, str]]:
     return out
 
 
+#: Things that bear words of their own: "I saw a sign on the door. It says".
+_BEARS_WORDS = frozenset(
+    "sign shirt tshirt note letter label poster board screen phone message card sticker tattoo "
+    "face billboard banner mug hat receipt email envelope box package".split()
+)
+#: "In the beginning of the sentence it says": a place in the text.
+_IN_THE_TEXT = re.compile(
+    r"\b(?:in|at|on)\s+the\s+(?:\w{1,15}\s+){0,4}?"
+    r"(?:sentence|line|page|title|section|introduction|caption|text|story|book)\b"
+    # 'In "Cities Without Cars," it says'
+    r"|\bin\s+[\"\u201c](?=[A-Z][^\"\u201c\u201d\n]{2,90}[\"\u201d])",
+    re.IGNORECASE,
+)
+#: "it says it in the text": the text follows.
+_THEN_IN = re.compile(r"\s+(?:it\s+|right\s+)?in\s+(?:the\s+)?(?P<noun>[A-Za-z]{4,13})\b")
+#: "it says a lot about you": no claim.
+_A_LOT = re.compile(
+    r"\s+(?:a\s?lot|so\s+much|too\s+much|much|a\s+(?:great|good)\s+deal|nothing|everything"
+    r"|something)\b",
+    re.IGNORECASE,
+)
+
+
+class _Nouns:
+    """What "it", "he" and "they" may stand for besides the text: the subjects
+    before them, and things that bear words."""
+
+    def __init__(self, toks):
+        self.at: list[int] = []
+        self.kind: list[str] = []
+        for t in sorted(toks.values(), key=lambda t: t.i) if toks else ():
+            subject = t.dep_ in {"nsubj", "nsubjpass"}
+            a_message = t.lower_ == "text" and any(c.lower_ in {"a", "my"} for c in t.children)
+            if t.tag_ not in {"NN", "NNS"} or (text_noun(t.text) and not a_message) or not (
+                subject or a_message or t.lower_ in _BEARS_WORDS
+            ):  # fmt: skip
+                continue
+            person = _PERSON_NOUN.fullmatch(t.lower_) is not None
+            if person:
+                self.kind.append("they" if t.tag_ == "NNS" else "he")
+            elif t.tag_ == "NN":
+                bears = a_message or t.lower_ in _BEARS_WORDS
+                self.kind.append("sign" if bears else "it")
+            else:
+                continue
+            self.at.append(t.idx)
+
+    def between(self, who: str, a: int, b: int, quotes: bool) -> bool:
+        """A noun that ``who`` fits stands in text[a:b]. In a paper on a text
+        only a thing that bears words is quoted ('My shirt is old. It says "..."')."""
+        fits = {"it": {"sign"} if quotes else {"sign", "it"}, "they": {"they"}}.get(who, {"he"})
+        i, j = bisect_left(self.at, a), bisect_left(self.at, b)
+        return not fits.isdisjoint(self.kind[max(i, j - 20) : j])
+
+
 def _carried_on(
     text: str,
     sentences,
     found: list[tuple[int, int, str]],
     about_a_text: bool,
     frames: tuple[int, ...] = (),
+    toks=None,
 ):
     """ "It also states that ..." within two sentences of the text or author it
     means, with a that-clause or a quotation after it. "It says" and the words
     themselves need no text named so near in a paper on one. ``frames``: verbs
-    whose long quotation was taken out of the prose (``TextDoc.quoted_frames``)."""
+    whose long quotation was taken out of the prose (``TextDoc.quoted_frames``).
+    A noun the pronoun fits better, named since the text was, takes it ("The
+    sign is old. It says ...", "My brother is wrong. He says ...")."""
     starts = [a for a, _ in sentences]
     cut = frozenset(frames)
     named = {}
     for a, _, noun in found:
         named.setdefault(bisect_right(starts, a) - 1, noun)
     near: dict[int, set[str]] = {}
-    for at, noun in _mentions(text) if about_a_text else ():
+    pointed = _mentions(text)
+    texts = sorted(
+        [at for at, _ in pointed]
+        + [b for _, b, _ in found]
+        + [m.start() for m in _IN_THE_TEXT.finditer(text)]
+    )
+    nouns = _Nouns(toks)
+    for at, noun in pointed if about_a_text else ():
         near.setdefault(bisect_right(starts, at) - 1, set()).add(noun)
     out = []
     for k, (a, b) in enumerate(sentences):
@@ -782,9 +1002,21 @@ def _carried_on(
                 or (plainly and _REPORTS.match(text, m.end()))
             ):
                 continue
-            if _NOT_SAID.search(_place(text, m.start())):
+            if _NOT_SAID.search(_place(text, m.start())) or _A_LOT.match(text, m.end()):
+                continue
+            who = m["who"].lower()
+            since = sentences[max(0, k - (1 if who == "it" else 2))][0]
+            i = bisect_left(texts, m.start())
+            if i:  # what stands in one sentence with the text gives way to it
+                j = bisect_right(starts, texts[i - 1])
+                since = max(since, starts[j] if j < len(starts) else m.start())
+            place = _THEN_IN.match(text, m.end())
+            if place and text_noun(place["noun"]):
+                since = m.start()
+            if nouns.between(who, since, m.start(), quotes):
                 continue
             named.setdefault(k, noun)
+            insort(texts, m.end())
             out.append(m.span())
     return out
 
@@ -819,7 +1051,8 @@ def phrases(doc, toks, a_story: bool, in_the_work) -> list[tuple[int, int, bool]
     found += [f for f in _noun_phrases(text, toks) if f[0] not in ends]
     out = [(a, b, True) for a, b, _ in found]
     out += [
-        (a, b, True) for a, b in _carried_on(text, _ranges(doc), found, about, doc.quoted_frames)
+        (a, b, True)
+        for a, b in _carried_on(text, _ranges(doc), found, about, doc.quoted_frames, toks)
     ]
     out += [(a, b, True) for a, b in speakers(doc, toks, about, a_story, in_the_work)]
     if toks is not None and not a_story:
