@@ -168,8 +168,8 @@ def test_overlapping_hedge_spans_are_one(monkeypatch):
         # "I" and "I'm" are words, though they are capitals
         ("Today I think I'm tired.", 0, 5),
         # a capital that only opens a sentence is not a name. Outside the list:
-        # photosynthesis, feeds. On it: the, green, plant
-        ("Photosynthesis feeds the green plant.", 2, 5),
+        # photosynthesis. On it: the, green, plant, and feed, whose form is "feeds"
+        ("Photosynthesis feeds the green plant.", 1, 5),
         # a capital after an opening quotation mark opens a sentence too
         ('She said, "Lemurs eat fruit."', 1, 5),
         # numbers are not words

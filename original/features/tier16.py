@@ -72,6 +72,7 @@ from .text_rules import (
     LETTER,
     UPPER,
     is_heading_block,
+    paragraph_spans,
     split_sentences,
 )
 
@@ -1995,7 +1996,7 @@ def _block_quote_spans(body: str) -> list[tuple[int, int]]:
         )
         if _SPEECH_BEFORE_QUOTE.search(before) or cited:
             spans.append((a, b))
-    blocks = _line_blocks(body)
+    blocks = _paragraphs(body)
     long = [t for _, t in blocks if len(t.split()) >= 12]
     # Most long paragraphs indented: that is how this paper starts paragraphs.
     indents = 2 * sum(t.startswith(("    ", "\t")) for t in long) < len(long)
@@ -2030,8 +2031,15 @@ def _own_citation_start(block: str) -> int:
     return m.start() if m and _paren_parts(m.group(0), set()) else len(block)
 
 
+def _paragraphs(text: str) -> list[tuple[int, str]]:
+    """The paper's paragraphs as (start offset, text): the split every habit
+    shares, headings among them."""
+    return [(a, text[a:b]) for a, b in paragraph_spans(text)]
+
+
 def _line_blocks(text: str) -> list[tuple[int, str]]:
-    """Runs of consecutive non-blank lines, as (start offset, text). A linear
+    """Runs of consecutive non-blank lines, as (start offset, text), for the
+    entries of a list of sources, which are not paragraphs. A linear
     scan: a regex over a long whitespace-only line was quadratic."""
     out: list[tuple[int, str]] = []
     start = None
@@ -2322,7 +2330,7 @@ def citations_v3(body: str, full_text: str | None = None) -> CitationsV3:
         if not src.listed and name not in _NOT_AUTHORS and by_date:
             src.authors.setdefault(name, name)
     by_date = by_date or bool(_NAMED_YEAR.search(masked_body))
-    prose = [" ".join(t.split()) for _, t in _line_blocks(masked_body) if not is_heading_block(t)]
+    prose = [" ".join(t.split()) for _, t in _paragraphs(masked_body) if not is_heading_block(t)]
     for text in prose:
         _works_named(src, text)
     if not src.listed:
@@ -2363,7 +2371,7 @@ def citations_v3(body: str, full_text: str | None = None) -> CitationsV3:
         src, masked_body, [listed_as(name, masked_body[a:b]) for a, b, name in in_plays if name]
     )
 
-    blocks = [(a, text) for a, text in _line_blocks(masked_body) if not is_heading_block(text)]
+    blocks = [(a, text) for a, text in _paragraphs(masked_body) if not is_heading_block(text)]
     units: list[tuple[int, int, str, str]] = []  # block, start in body, sentence, read as
     for i, (b0, text) in enumerate(blocks):
         whole = [(x - b0, y - b0) for x, y in roster.protected if b0 <= x < b0 + len(text)]
