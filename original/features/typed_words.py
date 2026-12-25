@@ -160,6 +160,22 @@ _WEAK_WORDS = _set("just worth already being")
 _NOT_OWNED = _set("no something nothing somewhere someone alot anything everything")
 #: "its so hard", "its all worth it"; "its so-called friends", "its all-time high".
 _FILLS_ONLY = _set("so all")
+#: "its no big deal", "its no longer", but "its no phones rule".
+_NO_WHAT = _set(
+    "big longer good fun different doubt wonder secret surprise problem use way one more better "
+    "worse joke point need reason question such matter easy hard mistake accident coincidence "
+    "harm trouble place time game excuse help real small simple other"
+)
+#: "its no fun allowed policy", "its all you can eat buffet": the words between
+#: "its" and one of these describe what is owned.
+_OWNED_RULE = re.compile(
+    r"(?:[ \t]+[\w'\u2019-]+){1,4}?[ \t]+(?:rules?|polic(?:y|ies)|bans?|laws?|zones?|buffets?"
+    r"|programs?|campaigns?|deals)\b",
+    re.I,
+)
+#: "its so far unspent money", "its so often ignored bridge".
+_SO_ADVERBS = _set("far long often much well recently newly little")
+_AFTER_SO_FAR = _set("away from to that and but in out up behind ahead apart")
 _NAMED_SO = _set("called time star important powerful")
 _DEGREE = _set(
     "so very really more less most pretty quite almost even only still always often extremely "
@@ -229,6 +245,33 @@ def _only_describes(word: str) -> bool:
     return word in listed["adj"] and not any(word in listed[k] for k in ("noun", "verb", "adv"))
 
 
+@lru_cache(maxsize=8192)
+def _describes(word: str) -> bool:
+    """``word`` can stand between "its" and a noun: "mighty", "trusted"."""
+    from .word_forms import word_tables
+
+    if word in _CLAUSE_WORDS or word in _GOES_ON:
+        return False
+    tables = word_tables()
+    return word.endswith(("ed", "en", "ing")) or (tables is not None and word in tables[1]["adj"])
+
+
+def _after_all(text: str, end: int, after: str, third: str, opens: bool) -> int:
+    """ "its all good", "its all about the team", "its all gone", but "its all
+    volunteer force", "its all new design", "its all in one tool"."""
+    if after == "in" and third == "one":
+        return 0
+    if after in _WEAK_WORDS or after in _NOT_OWNED or after in _CLAUSE_WORDS or after == "one":
+        return 2
+    if after in {"online", "set"} or (after == "up" and third == "to"):
+        return 2
+    if after.endswith("ing") and third in _AFTER_ING | {""}:
+        return 2
+    if third == "" and (after in _ADJECTIVES or _describes(after)):
+        return 2  # "its all good."
+    return _predicate(text, end, opens, 1)
+
+
 def _predicate(text: str, pos: int, opens: bool, degrees: int = 2, alone: bool = False) -> int:
     """Do the words at ``pos`` complete "it is ..." and not "its ..."? 2 when
     nothing else fits, 1 when an old-fashioned "its" could ("its just claims",
@@ -238,9 +281,19 @@ def _predicate(text: str, pos: int, opens: bool, degrees: int = 2, alone: bool =
     if not word or (word == "like" and after in {"", "and", "on"}):
         return 0
     if word in _NOT_OWNED:
-        return 2 * (word != "no" or text[end : end + 1] != ".")  # "its No. 1 goal"
+        if word != "no":
+            return 2
+        return 2 * (after in _NO_WHAT and not _OWNED_RULE.match(text, end))
     if word in _FILLS_ONLY and after:
-        return 2 * (after not in _NAMED_SO)
+        if after in _NAMED_SO or _OWNED_RULE.match(text, end):
+            return 0
+        third = _next(text, after_end)[0]
+        if word == "all":
+            return _after_all(text, end, after, third, opens)
+        if after == "far":
+            return 2 * (third == "" or third in _AFTER_SO_FAR)
+        described = after in _SO_ADVERBS or after.endswith("ly")
+        return 2 * (not (described and third.endswith(("ed", "en"))))
     if word == "one" and after == "of":  # "its one of the best"
         return 2
     if word == "called":  # "its called a slate"
@@ -265,10 +318,14 @@ def _predicate(text: str, pos: int, opens: bool, degrees: int = 2, alone: bool =
             if word not in _ADJECTIVES and re.match(r"\s*,", text[end : end + 20]):
                 return 0  # "its dusty, narrow streets"
             return int(re.match(r"\s*(?:[.!?,;:)\"\u201d]|$)", text[end : end + 20]) is not None)
-        if after in {"and", "or"}:
+        if after in {"and", "or", "but"}:
             third = _next(text, after_end)[0]
             if third in _ADJECTIVES or _only_describes(third):
                 return _predicate(text, after_end, opens, 0)
+            if after == "but":  # "its hard but I like it", not "its small but mighty army"
+                if third in _DEGREE:
+                    return _predicate(text, after_end, opens, 1)
+                return 2 * (not _describes(third))
             return 2 * (third in _GOES_ON)
         return 2 * (after in _AFTER_ADJECTIVE)
     if word in _DEGREE:
@@ -277,6 +334,28 @@ def _predicate(text: str, pos: int, opens: bool, degrees: int = 2, alone: bool =
         return 2 * (after in _AFTER_PARTICIPLE)
     ing = word.endswith("ing") and len(word) > 4 and word not in _NOT_ING
     return int(opens and ing and after in _AFTER_ING)
+
+
+#: Verbs a clause can follow ("I realized its hard"), and what makes a past form
+#: a state ("when you get tired its easy to stop").
+_SAID = _set(
+    "said told thought knew felt believed realized realised noticed learned learnt heard saw "
+    "showed proved decided guessed hoped agreed argued claimed explained stated found understood "
+    "figured mentioned admitted assumed wished supposed happened ended started stopped worked"
+)
+_STATE_HELPERS = _set(
+    "am is are was were be been being get gets got getting feel feels felt im its youre theyre i'm "
+    "it's you're they're he's she's we're not so too very really"
+)
+
+
+def _takes_an_object(text: str, pos: int, prev: str) -> bool:
+    """ "The company improved its easy to use app": a past form straight before
+    "its" owns what follows."""
+    if prev in _SAID or not (prev.endswith("ed") and len(prev) > 4):
+        return False
+    before = text[max(0, pos - 80) : pos].rstrip()[: -len(prev)]
+    return _before(before, len(before)) not in _STATE_HELPERS
 
 
 def _look(text: str, m: re.Match, prev: str, following: str) -> tuple[Bare | None, bool]:
@@ -290,6 +369,10 @@ def _look(text: str, m: re.Match, prev: str, following: str) -> tuple[Bare | Non
         starts = prev == "" and text[:a].rstrip(" \t\n\"'\u201c\u2018")[-1:] in _SENTENCE_ENDS
         sure = _predicate(text, b, _opens_clause(prev), alone=starts)
         if prev in _POSSESSED_BY and not (prev in _PARTICLES and following in _NEVER_OWNED):
+            sure = 0
+        elif following == "all" and prev[:3] in {"gav", "giv"}:
+            sure = 0  # "the team gave its all for the win"
+        elif sure and following in _ADJECTIVES and _takes_an_object(text, a, prev):
             sure = 0
         return (Bare(a, b, "it") if sure else None), sure == 1
     if word == "whos":

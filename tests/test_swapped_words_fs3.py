@@ -198,6 +198,164 @@ def test_what_is_not_a_passive(text):
     assert places(text, "passive_voice_ratio") == []
 
 
+# ── Review of 2026-12-25: ordinary words that were marked, places lost ───────
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "I cleaned the garage because my mom begged me to.",
+        "She reminded us to but we forgot.",
+        "We ran the last mile because the coach pushed us to.",
+        "My mom kept asking us to.",
+        "My friends were telling me to.",
+        "He came to the meeting because he had an obligation to.",
+        "She never had any obligations to.",
+        "Every city we drove the car to.",
+        "The shelf I built it to.",
+        "The friends laugh a lot. I'd like them to.",
+        "The friends laugh a lot. I\u2019d like it to.",
+        "She'd love it to.",
+        "It wouldn't be quiet but he wouldn't like it to.",
+        "My dad does not like us to.",
+        "My teacher hates them to.",
+        "We were waiting for it to.",
+        "I have high hopes for them to.",
+        "It was his job to.",
+        "They wanted the whole team to.",
+        "We paid the driver to.",
+        "He dared me to.",
+        "We begged the guard to but he said no.",
+        "It is a big honor to.",
+        "They had no plans to.",
+    ],
+)
+def test_ordinary_to_after_an_object_is_never_marked(text):
+    assert "to" not in places(text, "additive_ratio")
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "I think you will like it to.",
+        "The cruise has cows and we have horses to.",
+        "Mars is a planet to.",
+        "We went to the farm to get milk and to see the animals to. It was fun.",
+        "They saw the crowd and they started to buy it to.",
+    ],
+)
+def test_to_for_too_after_a_verb_that_leaves_no_to(text):
+    assert places(text, "additive_ratio") == ["to"]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "The school dropped its no phones rule. I dont care.",
+        "I like the school and its no phones rule. I dont care.",
+        "The school ended its no fun allowed policy. I dont care.",
+        "The army sent its all volunteer force overseas. I dont care.",
+        "The band showed its all new design. I dont care.",
+        "The diner closed its all you can eat buffet. I dont care.",
+        "The school used its so far unspent money. I dont care.",
+        "The town fixed its so often ignored bridge. I dont care.",
+        "They crossed its harsh but useful land. I dont care.",
+        "They met its small but mighty army. I dont care.",
+        "The store sold its cheap but very useful tools. I dont care.",
+        "The company improved its easy to use app. I dont care.",
+        "The team gave its all for the win. I dont care.",
+    ],
+)
+def test_possessive_its_before_a_described_noun_is_never_marked(text):
+    assert its(text) == 0
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Its no big deal.",
+        "I fell but its no big deal to me.",
+        "Do not worry because its all good.",
+        "Come to the fair because its so fun.",
+        "I like the hike because its so much fun.",
+        "The moon is great but its so far away.",
+        "The hill is steep and its hard but fun to climb.",
+        "I run every day and its hard but I like it.",
+        "When you get tired its easy to stop.",
+        "I never realized its hard to swim.",
+        "The final choice is far away but in the end its all up to you.",
+    ],
+)
+def test_its_for_it_is_stays_marked(text):
+    assert its(text) == 1
+
+
+@pytest.mark.parametrize(
+    ("text", "want"),
+    [
+        ("The deer was kild by a car.", "was kild"),
+        ("The house was bilt by my uncle.", "was bilt"),
+        ("The meeting was helt in the gym.", "was helt"),
+        ("We were tolt to leave the room.", "were tolt"),
+        ("The prize was givin to the winner.", "was givin"),
+        ("The cake was eatin by the dog.", "was eatin"),
+        ("It has been provin many times.", "been provin"),
+    ],
+)
+def test_short_misspelled_participles(text, want):
+    assert places(text, "passive_voice_ratio") == [want]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "People are arrive at noon.",
+        "People are arrive by train.",
+        "We are believe in him.",
+        "They were decide to go.",
+        "Kids are eat in class.",
+        "The buses should be arrive at noon.",
+        "He was givin me a ride home.",
+        "The dog was eatin his food.",
+        "She was eatin in the kitchen.",
+    ],
+)
+def test_a_plain_or_running_verb_after_be_is_no_passive(text):
+    assert places(text, "passive_voice_ratio") == []
+
+
+def test_are_suppose_to_is_read_as_before():
+    text = "The players are suppose to rest. We do the jobs that we are assign to do."
+    assert places(text, "passive_voice_ratio") == ["are suppose", "are assign"]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "I told my mom that would be fun.",
+        "I promised my dad that will not happen.",
+        "I think if you use your phone that will cause problems.",
+        "When people skip lunch that makes them tired.",
+        "She told her friend that was a bad idea.",
+        "I assured my teacher that would never happen again.",
+    ],
+)
+def test_that_pointing_back_is_no_relative(text):
+    found = evidence.read_paper(text + FILLER, "that_which_ratio").places or ()
+    assert [p for p in found if p.start < len(text)] == []
+
+
+def test_a_thing_shown_keeps_its_relative():
+    text = "It shows progress in farming that could make life simple."
+    found = evidence.read_paper(text + FILLER, "that_which_ratio").places or ()
+    assert [p.start for p in found if p.start < len(text)] == [text.index("that")]
+
+
+def test_a_real_contraction_after_a_modal_verb_counts():
+    text = "If you can don't text and drive."
+    assert places(text, "contraction_rate") == ["don't"]
+
+
 # ── Other measurements, speed ────────────────────────────────────────────────
 
 

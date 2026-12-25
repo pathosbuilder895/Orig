@@ -1807,45 +1807,79 @@ def _link_v3(text: str, a: int, b: int, phrase: str, toks, purpose: str) -> bool
     return True
 
 
-#: Verbs a bare "to" can close ("if you want me to", "we asked them to"): the
-#: next verb is left out, so the "to" is no "too".
-_LEAVES_TO = frozenset(
+#: The verbs whose object can stand before "to" typed for "too" ("he likes it
+#: to", "we have horses to"). Only these: with any other verb the "to" may stand
+#: for a verb left out ("my mom begged me to") or belong to the verb itself.
+_TOO_AFTER = frozenset(
     """
-    advise allow allowed allows ask asked asks beg cause encourage expect expected expects force
-    forced forces get gets got help helped helps invite let lets like need needed needs order
-    permit prefer require required requires teach tell tells told train trust trusted want wanted
-    wants warn wish wished
+    am are be been being is was were build builds building built buy buys buying bought clean
+    cleaned eat eats eating ate enjoy enjoys enjoyed enjoying grow grows grew has have having had
+    like likes liked love loves loved play plays playing played save saves saving saved see sees
+    seeing saw watch watches watching watched wear wears wore win wins won
     """.split()
 )
-#: Verbs with a "to" of their own that can be left at the end ("who I gave it
-#: to", "compare the object to", "the place it takes them to").
-_SENDS_TO = frozenset(
-    """
-    add adapt apply assign attach attract belong bring brings brought compare compared connect
-    describe donate drawn drive drives dedicate explain explained expose expresses gave give gives
-    given giving hand happen introduce lead leads leave led link listen lose means mean move owe
-    paid pass pay paying put read refer relate respond return say send sends sent sell show showed
-    shows speak spoke stick take takes taking talk talked travel turn write wrote
-    """.split()
+#: After these a person can be asked to do something: "she likes us to".
+_WISHES = frozenset("like likes liked love loves loved have has had having".split())
+_WOULD = re.compile(
+    r"\b(?:i|you|he|she|it|we|they|who|that|there)['\u2019]?d\b|\b(?:id|youd|theyd|wud|woud)\b"
+    r"|\b(?:would|should|could|might)(?:n['\u2019]?t|['\u2019]?ve)?\b|['\u2019]d\b",
+    re.I,
 )
-#: Nouns with a "to" of their own ("somebody to pay attention to", "a chance to").
+#: Nouns with a "to" of their own ("somebody to pay attention to", "a chance to"),
+#: next to all that end like "obligation", "ability", "permission", "commitment".
 _NOUN_WITH_TO = frozenset(
     """
-    ability access addition answer attention chance chances close damage desire distance duty
-    entrance exposure guts harm heart key limit mind minds money need needs opportunity option path
-    permission power reason reasons relation response right rights risk road route similarity
-    solution strength time trip value way ways willpower
+    access addition agreement answer approach attempt authority call cause chance chances choice
+    claim close courage crime cue damage deal decision desire distance dream drive duty effort
+    entrance excuse freedom goal guide guts habit harm heart honor honour idea incentive instinct
+    intent invite job joy key kindness license limit link mandate mind minds mistake money motive
+    need needs neighbor neighbour nerve offer option oath order orders path plan pleasure power
+    pressure privilege promise reaction reason relief reply request resolve response right risk
+    road role room route rule shame sin skill skills solution space strength task tendency threat
+    ticket time trip turn urge value visit vow way willpower wish work
     """.split()
 )
+_ABSTRACT = re.compile(r"(?:[st]ion|ment|ity|ness|ance|ence|ency|ancy|ship)s?$")
 _OPENS_A_GAP = re.compile(
     r"\b(?:who|whom|whose|which|what|whatever|where|wherever|when|whenever|how|than|as|that"
-    r"|places?|someone|somebody|anyone|thing|things|person|people|not)\b",
+    r"|places?|someone|somebody|anyone|anybody|everyone|everybody|nobody|one|thing|things|person"
+    r"|people|not)\b",
     re.I,
 )
 _TYPED_TO = re.compile(
     r"\bto(?=[ \t]*(?:[.!?]|\n|$|but\s+(?:[a-z]+ly\s+)?(?:i|he|she|it|we|they|you)\b))", re.I
 )
 _ECHOES = frozenset({"am", "do", "did", "can", "does", "will"})
+
+
+def _is_plain_object(last) -> bool:
+    """The word before "to" ends the object of a verb that leaves no "to" open
+    ("likes it", "had other animals", "built a boat on the lake")."""
+    pronoun = last.lower_ in {"it", "them", "him", "her", "us", "me"}
+    if not pronoun and not (last.tag_ in {"NN", "NNS"} and last.pos_ == "NOUN"):
+        return False
+    verb = last
+    while verb.pos_ not in {"VERB", "AUX"}:
+        if verb.lower_ in {"for", "of"} and pronoun:
+            return False  # "high hopes for them to", "nice of him to"
+        up = verb.head
+        if up.i == last.i + 1:  # "to see the animals to.": read as "the animals to"
+            up = up.head
+        if up.i >= verb.i:
+            return False
+        verb = up
+    if verb.lower_ not in _TOO_AFTER or verb.dep_ == "relcl":
+        return False
+    if pronoun and last.lower_ != "it" and last.head.i == verb.i and verb.lower_ in _WISHES:
+        return False
+    subject = next((c for c in verb.children if c.dep_ in {"nsubj", "nsubjpass"}), None)
+    if subject is None:
+        return True
+    if verb.pos_ == "AUX" and subject.lower_ in {"it", "that", "this"}:
+        return False  # "it was his turn to"
+    left = subject.left_edge.i
+    # "every city we saw the car to": the noun before is where it went
+    return left == 0 or last.doc[left - 1].tag_ not in {"NN", "NNS"}
 
 
 def _to_for_too(text: str, toks) -> list[Span]:
@@ -1869,21 +1903,15 @@ def _to_for_too(text: str, toks) -> list[Span]:
             if words[-2] in _NOMINATIVE and len(words) <= 4 and not _OPENS_A_GAP.search(clause):
                 found.append((a, b))
             continue
-        if set(words) & (_SENDS_TO | _NOUN_WITH_TO) or _OPENS_A_GAP.search(clause):
+        if _OPENS_A_GAP.search(clause) or _WOULD.search(clause):
             continue
         if any(not _misspelt.is_known(w) for w in words if w.isalpha()):
             continue  # "you wnat them to": a verb nobody can read
-        would = {"would", "'d", "should"} & set(words)
-        owner = set(words) & _LEAVES_TO
-        if owner and (would or owner - {"like", "help", "helped", "helps"}):
+        if any(w in _NOUN_WITH_TO or w.removesuffix("s") in _NOUN_WITH_TO for w in words):
             continue
-        if last.lower_ in {"it", "them", "him", "her", "us", "me"} and last.dep_ in {
-            "dobj",
-            "pobj",
-        }:
-            found.append((a, b))
-        elif last.tag_ in {"NN", "NNS"} and last.pos_ == "NOUN":
-            found.append((a, b))
+        if any(_ABSTRACT.search(w) for w in words) or not _is_plain_object(last):
+            continue
+        found.append((a, b))
     return found
 
 
