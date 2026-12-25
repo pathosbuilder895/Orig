@@ -44,6 +44,11 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: "3.11.0"
+      # Starter has 512 MB. Each thread otherwise keeps its own store of freed
+      # memory; two stores cut the peak of a full class reading by about 75 MB
+      # (measured 2026-12-25: 498 MB without, 420 MB with, same requests).
+      - key: MALLOC_ARENA_MAX
+        value: "2"
       # ── Persistence: managed Postgres is authoritative from day one ──
       # The pilot never ran on SQLite in production, so there is nothing to
       # cut over: no disk, no REPO_SHADOW soak. Backups: Render's own daily

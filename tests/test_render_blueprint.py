@@ -93,6 +93,11 @@ def test_pilot_turns_on_the_staff_only_explainability():
     assert env["PRELIMINARY_SCORE_ENABLED"]["value"] == "1"
 
 
+def test_pilot_keeps_its_memory_down_on_starter():
+    assert SERVICES["original-pilot"]["plan"] == "starter"
+    assert _env("original-pilot")["MALLOC_ARENA_MAX"]["value"] == "2"
+
+
 def test_pilot_runs_the_class_reading_and_the_repaired_counting():
     # Owner decisions 2026-12-24 and 2026-12-25. New papers must be counted the way
     # scores ask for, or one upload sends that student back to the first counting.
