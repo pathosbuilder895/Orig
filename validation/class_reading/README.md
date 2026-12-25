@@ -123,6 +123,21 @@ the gain is too small to matter, so it was not built.
 
 A count of new words against a Good-Toulmin forecast added nothing in either case (build writers).
 
+## What keeps these results in place
+
+- `tests/test_evidence_class_reading_holds.py` runs in every pull request. It measures 26 real
+  people's texts from this repository with the real code and compares 286 readings with saved
+  ones (`guard_totals.json`). It fails if own papers cleared fall below 90%, others caught below
+  82%, or the readings drift by more than 0.10 on average, and it fails, as it should, when the
+  names are mixed up. Today: 94.9% and 87.7% (500 words). Those people were used to build the
+  reading, so this is an alarm and not evidence.
+- The same test turns check F's saved totals (`check_f_1000.csv`, numbers only) back into 95.1%
+  and 90.6% through the module's lines.
+- `python -m validation.class_reading.authors PAPERS.jsonl.gz` reruns check F from the papers
+  themselves (rerun 2026-12-24: 95.1% and 90.6%, the same). The papers are not in this repository.
+- When the score uses the repaired habit counts (`FEATURE_SET=3`), this reading still uses the
+  standard counts it was checked on.
+
 ## Build writers (used to choose the design and the lines, so flattering)
 
 One line, average of own cleared and others caught, by class size:

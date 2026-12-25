@@ -235,6 +235,7 @@ def run_existing(out: Path, workers: int | None) -> dict:
     (items 6, 7) describe this process, whose environment the workers inherit."""
     commit, dirty = _git_state()
     os.environ["RULE_D_OBSERVATION"] = "off"
+    os.environ["CLASS_READING"] = "off"
     workers = report.default_workers() if workers is None else workers
     result = report.run_harness(kinds=STUDY_KINDS, path="api", workers=workers)
     cells = report.build_cells(STUDY_KINDS)
@@ -727,6 +728,7 @@ def _prepare_environment() -> None:
     MATTER_SPLITTER_ENABLED and PARAGRAPH_BREAKS_ENABLED, while the live baseline
     route stores v1; any other measurement is refused."""
     os.environ["RULE_D_OBSERVATION"] = "off"
+    os.environ["CLASS_READING"] = "off"
     report._worker_init()
     measurement = feature_flags.requested_measurement()
     if measurement != MEASUREMENT:

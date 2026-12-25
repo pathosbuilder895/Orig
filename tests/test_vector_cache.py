@@ -267,6 +267,7 @@ class TestThroughLiveRoutes:
         # approved paper; this test pins the vector cache's one-extraction-per-text, so
         # rule D is off here.
         monkeypatch.setenv("RULE_D_OBSERVATION", "off")
+        monkeypatch.setenv("CLASS_READING", "off")
         monkeypatch.setattr(vector_cache, "semantic_backend", lambda: "tfidf")
         monkeypatch.setenv(vector_cache.ENV_VAR, str(tmp_path))
         restore, description = vector_cache.maybe_install_from_env()

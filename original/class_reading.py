@@ -100,8 +100,9 @@ TESTING_NOTE = (
 
 
 def mode() -> str:
-    """``CLASS_READING``: off unless set to exactly ``shadow`` or ``on``."""
-    raw = os.environ.get(FLAG, "off").strip().lower()
+    """``CLASS_READING``; unset means ``on`` (owner decision, 2026-12-24). A value
+    someone typed is never read as on: anything but a known word is ``off``."""
+    raw = os.environ.get(FLAG, "on").strip().lower()
     return raw if raw in MODES else "off"
 
 
@@ -336,8 +337,19 @@ def _approved_papers(state, sources, profiles_of, key: str, skip: str) -> list[P
     if not want:
         return []
     keep = dict(list(want.items())[-MAX_PAPERS:])
+    # A score made on another measurement hands over a view of the student; the
+    # standard vectors travel with it, and this reading always uses those.
+    vectors = getattr(state, "_standard_vectors", None)
+    standard = {
+        _sha(getattr(s, "text", None)): v for s, v in zip(samples, vectors or [], strict=False)
+    }
     return [
-        Paper(pack(p["char"]), pack(p["masked"]), p["vector"], *keep[p["sha"]])
+        Paper(
+            pack(p["char"]),
+            pack(p["masked"]),
+            standard.get(p["sha"], p["vector"]),
+            *keep[p["sha"]],
+        )
         for p in profiles_of(state)
         if p["sha"] in keep
     ]
@@ -361,13 +373,13 @@ def observe_for(
     ``peer_states`` is the same workspace's students; the tenant is checked again
     here and the student is left out, as rule D and classmates.py do."""
     from .classmates import _approved_flags, _sha, assignment_key
+    from .features.feature_flags import measuring
+    from .measurement import DEFAULT as STANDARD
     from .principal import tenant_of
     from .rule_d import textprofile
     from .rule_d.core import word_count
     from .rule_d.service import sync_profiles
 
-    if measurement != "v1":
-        return inconclusive("This reading works with the standard way of counting only."), None
     if word_count(text) < MIN_NEW_WORDS:
         return inconclusive(f"The paper needs at least {MIN_NEW_WORDS} words."), None
     key, skip = assignment_key(assignment), _sha(text)
@@ -423,6 +435,11 @@ def observe_for(
     mates = [_approved_papers(peer, src, profiles_of, key, "") for peer, src in found]
     rows.drop_erased()
     vecs = textprofile.vectorizers()
+    if measurement != STANDARD:
+        # The lines were set and checked on the standard habit counts, so the new
+        # paper is counted that way here too, one extra time.
+        with measuring(STANDARD):
+            vector = feature_fn(text)
     new = Paper(
         pack(vecs["char"].profile(text)),
         pack(vecs["masked"].profile(text)),

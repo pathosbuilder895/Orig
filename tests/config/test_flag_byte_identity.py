@@ -289,7 +289,7 @@ FLAG_OFF_VALUES: dict[str, str] = {
     # moves a score; off by default.
     "CLASSMATE_COMPARISON": "off",
     # The paper set against the class (original/class_reading.py): staff evidence only;
-    # never moves a score; off by default.
+    # never moves a score; on by default since 2026-12-24.
     "CLASS_READING": "off",
     # Measurement versions (features/feature_flags.py): off = the old measurement.
     "FEATURE_SET": "1",
@@ -473,6 +473,7 @@ DEFAULT_ON_FLAGS: dict[str, str] = {
     "EVIDENCE_PASSAGES_ENABLED": "0",
     "PRELIMINARY_SCORE_ENABLED": "0",
     "RULE_D_OBSERVATION": "off",
+    "CLASS_READING": "off",
 }
 
 
@@ -1929,14 +1930,15 @@ def test_every_scoring_config_field_has_an_off_arm():
 
 
 def test_default_on_flags_read_as_on(monkeypatch):
-    """The two report-only, staff-only flags that are on by default while testing."""
+    """The report-only, staff-only flags that are on by default while testing."""
+    from original import class_reading
     from original.evidence import evidence_enabled, preliminary_enabled
     from original.rule_d import mode
 
     for name in DEFAULT_ON_FLAGS:
         monkeypatch.delenv(name, raising=False)
     assert evidence_enabled() is True and preliminary_enabled() is True
-    assert mode() == "on"
+    assert mode() == "on" and class_reading.mode() == "on"
     assert set(DEFAULT_ON_FLAGS) <= set(FLAG_OFF_VALUES)
     for name, off in DEFAULT_ON_FLAGS.items():
         assert FLAG_OFF_VALUES[name] == off

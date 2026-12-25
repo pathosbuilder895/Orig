@@ -1,10 +1,11 @@
 """The paper set against the class (CLASS_READING).
 
 What these pin:
-* off by default, and off reads nothing and adds nothing; shadow only logs;
+* on by default for staff (owner decision, 2026-12-24); off reads nothing and adds nothing; shadow only logs;
 * the core tells a student's own paper from a classmate's on made-up writers,
   and a shift the whole class shares on an assignment does not count against it;
-* the floors say "can't tell yet" (classmates, past papers, words, measurement);
+* the floors say "can't tell yet" (classmates, past papers, words);
+* it always reads the standard habit counts, whatever the score uses;
 * only approved papers of the same workspace count, and never the paper itself;
 * staff only; a failure never fails scoring; the score and action do not move;
 * no classmate is named and no percentage is shown.
@@ -98,9 +99,9 @@ def test_a_less_like_answer_is_held_back_when_the_assignment_moved_the_class(mon
         assert block["assignment_check"]["classmates"] == 6
 
 
-def test_flag_is_off_unless_named_exactly(monkeypatch):
+def test_flag_is_on_by_default_and_a_typo_is_off(monkeypatch):
     monkeypatch.delenv(cr.FLAG, raising=False)
-    assert cr.mode() == "off"
+    assert cr.mode() == "on"
     for raw, want in (
         ("on", "on"),
         (" Shadow ", "shadow"),
@@ -224,19 +225,28 @@ class Repo:
     erased = None
 
 
-def _observe(state=None, peers=None, text=TEXT, assignment="Essay 3", measurement="v1", repo=None):
+def _observe(
+    state=None,
+    peers=None,
+    text=TEXT,
+    assignment="Essay 3",
+    measurement="v1",
+    repo=None,
+    vector=None,
+    feature_fn=lambda t: None,
+):
     peers = [_state(f"ws:p{i}") for i in range(cr.MIN_CLASSMATES)] if peers is None else peers
     return cr.observe_for(
         repo=repo or Repo(),
         state=state or _state("ws:me"),
         sources=None,
         text=text,
-        vector=np.full(FEATURE_DIM, 0.5),
+        vector=np.full(FEATURE_DIM, 0.5) if vector is None else vector,
         assignment=assignment,
         measurement=measurement,
         peer_states=peers,
         sources_of=lambda sid, samples: None,
-        feature_fn=lambda t: None,
+        feature_fn=feature_fn,
     )
 
 
@@ -287,7 +297,6 @@ def test_floors_say_cannot_tell_yet():
     peers = [_state(f"ws:p{i}") for i in range(cr.MIN_CLASSMATES)]
     for kw, words in (
         (dict(text="word " * (cr.MIN_NEW_WORDS - 1)), "at least 300 words"),
-        (dict(measurement="fs3"), "standard way of counting"),
         (dict(state=_state("ws:me", 2)), "they have 2"),
         (dict(peers=peers[1:]), f"found {cr.MIN_CLASSMATES - 1}"),
         (dict(peers=peers[1:] + [_state("other:p0")]), f"found {cr.MIN_CLASSMATES - 1}"),
@@ -298,6 +307,53 @@ def test_floors_say_cannot_tell_yet():
         block, total = _observe(**kw)
         assert block["status"] == "inconclusive" and total is None
         assert words in block["reason"], block["reason"]
+
+
+def test_a_score_on_other_counts_leaves_this_reading_as_it_was():
+    """Under FEATURE_SET=3 the students arrive as views holding the repaired counts.
+    The lines were checked on the standard counts, so those are what is read."""
+    from original.features import feature_flags as ff
+
+    seen = []
+
+    def count(text):
+        seen.append(ff.current_measurement())
+        return np.full(FEATURE_DIM, 0.5)
+
+    def view(state):
+        standard = [s.vector for s in state.samples]
+        for s in state.samples:
+            s.vector = np.full(FEATURE_DIM, 0.9)
+        state._standard_vectors = standard
+        return state
+
+    peers = [f"ws:p{i}" for i in range(cr.MIN_CLASSMATES)]
+    _, plain = _observe()
+    with ff.measuring("fs3"):
+        block, other = _observe(
+            state=view(_state("ws:me")),
+            peers=[view(_state(p)) for p in peers],
+            measurement="fs3",
+            vector=np.full(FEATURE_DIM, 0.1),
+            feature_fn=count,
+        )
+    assert block["status"] == "ready" and seen == ["v1"]
+    assert other == pytest.approx(plain, abs=1e-9)
+
+
+def test_the_measurement_view_carries_the_standard_vectors():
+    from dataclasses import replace
+
+    from original import measurement
+    from original.quantum.state import BaselineSample, StudentState
+
+    v1, fs2 = np.full(FEATURE_DIM, 0.2), np.full(FEATURE_DIM, 0.7)
+    s = BaselineSample(vector=v1, text="a paper", provenance="verified", auth_weight=1.0)
+    view = measurement._view(
+        StudentState(student_id="s", samples=[replace(s, extra_vectors={"fs2": fs2})]), "fs2"
+    )
+    assert view.samples[0].vector is not v1
+    assert np.array_equal(view._standard_vectors[0], v1)
 
 
 def test_the_paper_itself_never_counts_and_the_class_is_capped():
@@ -335,7 +391,7 @@ def klass(live_client, store_reset, monkeypatch):
 
 def test_route_off_shadow_on_and_student(klass, monkeypatch, caplog):
     client, new = klass
-    monkeypatch.delenv(cr.FLAG, raising=False)
+    monkeypatch.setenv(cr.FLAG, "off")
     off = _score(client, "cr_alice", new, 1).json()
     assert cr.EVIDENCE_KEY not in off["evidence"]
 
@@ -366,6 +422,47 @@ def test_route_off_shadow_on_and_student(klass, monkeypatch, caplog):
         assert not (r.json().get("evidence") or {}).get(cr.EVIDENCE_KEY)
 
 
+def test_route_reads_the_same_under_the_repaired_counts(
+    live_client, store_reset, monkeypatch, caplog
+):
+    """FEATURE_SET=3 changes the score's habit counts, never this reading."""
+    monkeypatch.setenv("RULE_D_OBSERVATION", "off")
+    monkeypatch.setenv(cr.FLAG, "on")
+    monkeypatch.setenv("UPLOAD_ALSO_MEASURE", "fs3")
+    monkeypatch.setattr(cr, "MIN_CLASSMATES", 3)
+    _approve(live_client, "cr_alice", _papers("mill", 3))
+    for a in ("newman", "emerson", "douglass"):
+        _approve(live_client, f"cr_{a}", _papers(a, 2))
+    new = _papers("mill", 1, offset=5000)[0]
+
+    def total():
+        caplog.clear()
+        with caplog.at_level("INFO"):
+            body = _score(live_client, "cr_alice", new, 1).json()
+        line = next(m for m in caplog.messages if m.startswith("class_reading "))
+        assert "status=ready classmates=3" in line
+        return body, line.split("total=")[1].split()[0]
+
+    plain, before = total()
+    monkeypatch.setenv("FEATURE_SET", "3")
+    repaired, after = total()
+    assert repaired["measurement"]["used"] == "fs3"
+    assert float(after) == pytest.approx(float(before), abs=0.002)
+    assert repaired["evidence"][cr.EVIDENCE_KEY] == plain["evidence"][cr.EVIDENCE_KEY]
+
+
+def test_erasing_the_student_leaves_no_row_when_the_paper_was_on_file():
+    from original.on_file import KeepProfiles
+
+    repo = Repo()
+    repo.rows["ws:me"] = {"x": {}}
+    kept = KeepProfiles(repo, "ws:me")
+    kept.delete_rule_d_profiles("ws:me", keep=set())
+    assert "ws:me" in repo.rows
+    kept.delete_rule_d_profiles("ws:me")
+    assert "ws:me" not in repo.rows
+
+
 def test_a_failure_never_fails_scoring(klass, monkeypatch):
     client, new = klass
     monkeypatch.setenv(cr.FLAG, "on")
@@ -394,7 +491,7 @@ def test_approving_a_paper_prepares_its_profile_only_when_something_reads_it(
     from original import store
 
     monkeypatch.setenv("RULE_D_OBSERVATION", "off")
-    monkeypatch.delenv(cr.FLAG, raising=False)
+    monkeypatch.setenv(cr.FLAG, "off")
     _approve(live_client, "cr_off", _papers("mill", 1))
     assert store.get_rule_d_profiles("cr_off") == {}
     monkeypatch.setenv(cr.FLAG, "shadow")

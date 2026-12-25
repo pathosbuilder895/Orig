@@ -152,6 +152,7 @@ def _canon(obj):
 @pytest.fixture
 def scored(live_client, store_reset, monkeypatch):
     monkeypatch.setenv("RULE_D_OBSERVATION", "off")
+    monkeypatch.setenv("CLASS_READING", "off")
     for i, t in enumerate(_papers("mill", 3)):
         r = live_client.post(
             "/students/hm_mill/baseline",

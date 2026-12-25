@@ -1088,7 +1088,7 @@ def _score_submission(student_id: str, req: ScoreSubmissionRequest, force: bool,
     # paper's differences classmates on the same assignment share. Stored vectors only;
     # evidence is attached for staff HTTP callers only, so a student never gets it.
     _attach_classmates(response, request, req, student_id, state, sources, vec, _all_states)
-    # CLASS_READING (report-only, staff-only, off by default): the paper against this
+    # CLASS_READING (report-only, staff-only, on by default): the paper against this
     # student's past papers and the class's. The score and the action are final here.
     _attach_class_reading(
         response, request, req, state, sources, vec, plan.used, others.copies, _all_states

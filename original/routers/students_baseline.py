@@ -174,7 +174,7 @@ def paper_opening(text: str, words: int = 8) -> str:
 def _sync_rule_d(student_id: str) -> None:
     """Rule D (RULE_D_OBSERVATION, report-only, on by default while testing):
     derive a new paper's statistics now so scoring does not have to. CLASS_READING
-    (off by default) reads the same rows. Both off: nothing is computed or stored. Reads the record as saved, so a paper added
+    (on by default too) reads the same rows. Both off: nothing is computed or stored. Reads the record as saved, so a paper added
     at the same moment keeps its row, and leaves no row for a student erased
     meanwhile."""
     from ..class_reading import mode as _class_reading_mode

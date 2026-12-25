@@ -107,6 +107,7 @@ def test_each_check_gives_its_own_reason_after_the_length_ones():
 def client(live_client, store_reset, monkeypatch):
     monkeypatch.setenv("MIN_BASELINE_SAMPLES", "3")
     monkeypatch.setenv("RULE_D_OBSERVATION", "off")
+    monkeypatch.setenv("CLASS_READING", "off")
     return live_client
 
 
