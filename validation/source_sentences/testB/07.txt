@@ -1,0 +1,31 @@
+Effect of Temperature on Catalase Activity in Potato Tissue
+
+Lab partners: Priya N., Sam K., Jordan Ellery (author)
+BIO 111, Section 6
+
+Introduction
+
+Catalase is an enzyme found in nearly all organisms that live in oxygen. It breaks hydrogen peroxide, a toxic byproduct of metabolism, into water and oxygen gas (Morales & Tate, 2018). Like other enzymes, catalase has a shape that depends on weak bonds, and those bonds are sensitive to heat. At low temperatures molecules collide less often and the reaction is slow. At high temperatures the protein unfolds and stops working. Previous work with potato found that catalase activity peaked near 35 °C and was almost gone by 70 °C (Ferreira, 2016). We hypothesized that oxygen production would increase from 5 °C to 35 °C and then decrease.
+
+Methods
+
+We followed the procedure in the BIO 111 lab manual (Department of Biology, 2026) with one change. Instead of the filter-paper disk method, we measured gas volume directly with an inverted graduated cylinder. Potato cores were cut to 2.0 g each and held in water baths at 5, 20, 35, 50, and 70 °C for ten minutes. Each core was then placed in a flask with 20 mL of 3% hydrogen peroxide at the same temperature. Oxygen volume was recorded after three minutes. We ran three trials at each temperature.
+
+Results
+
+Mean oxygen volume was 4.1 mL at 5 °C, 9.8 mL at 20 °C, 14.6 mL at 35 °C, 7.2 mL at 50 °C, and 0.5 mL at 70 °C. Trials at 50 °C varied the most, ranging from 4.9 to 9.6 mL. Trial 2 at 20 °C was repeated because the stopper came loose.
+
+Discussion
+
+The results supported our hypothesis. Activity rose with temperature up to 35 °C and dropped sharply after that. The peak agrees with Ferreira's value, though we tested only five temperatures, so the true optimum could be anywhere from about 25 to 45 °C. The near-zero reading at 70 °C is consistent with denaturation. Morales and Tate note that catalase loses its heme group when it unfolds, which would explain why the core did not recover any activity when we let it cool and tested it again.
+
+The spread at 50 °C was a surprise. One possibility is that the cores did not all reach the bath temperature in ten minutes. Potato conducts heat slowly, and the center of a thick core may have stayed cooler and kept more working enzyme. Another study using 5 mm slices reported much less variation at this temperature (Okonkwo et al., 2020), so thinner pieces might fix the problem.
+
+There were other sources of error. Some oxygen dissolved in the water of the cylinder, which would make all of our volumes a little low. We also used one potato for the first two trials and a different one for the third. Next time we would cut all of the cores from the same potato, use a data-logging gas sensor, and add temperatures at 30 and 40 °C to pin down the peak.
+
+References
+
+Department of Biology. (2026). BIO 111 laboratory manual (9th ed.).
+Ferreira, P. (2016). Thermal limits of plant catalase. Plant Enzymology, 11, 301-309.
+Morales, J., & Tate, R. (2018). Foundations of cell chemistry. Northfield Press.
+Okonkwo, C., Reyes, D., & Hill, M. (2020). Tissue thickness and enzyme assays. Teaching Biology, 45(2), 66-71.

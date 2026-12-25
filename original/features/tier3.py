@@ -1920,6 +1920,8 @@ _PAREN_REF = re.compile(
 )
 
 
+#: "[7] Peter Lansing, ...": the note itself, not a sentence of the paper.
+_NOTE_NUMBER_FIRST = re.compile(r"\[\d{1,3}\]")
 #: A quotation announced by where it comes from: "a line from Samuel Beckett:".
 _LINE_FROM = re.compile(
     r"\b(?:line|lines|words|saying|quote|quotation|verse|sentence|passage)\s+(?:from|by|of)\s+"
@@ -1938,6 +1940,13 @@ def _citing_sentences_v3(doc) -> list[int]:
     text = doc.clean
     toks = _tokens_by_offset(doc)
     appeals = [(a, b) for a, b, named in _authority_places(doc) if named]
+    story = _src3.reads_as_a_story(doc)
+    talk = _src3.dialogue_speakers(text)[0] >= _src3._MIN_DIALOGUE_TAGS
+    essay = bool(
+        not story
+        and (doc.source_marks or (appeals and not talk))
+        and not _told_in_first_person(doc)
+    )
     citing = []
     for i, (sent, where) in enumerate(zip(doc.sentences, _sentence_offsets(doc), strict=True)):
         # A removed quote may leave only "Smith says." The reporting
@@ -1945,10 +1954,19 @@ def _citing_sentences_v3(doc) -> list[int]:
         frames = doc.quoted_frames
         position = bisect.bisect_left(frames, where[0]) if where else len(frames)
         attributed = bool(where and position < len(frames) and frames[position] < where[1])
-        cited = bool(where and any(where[0] <= c < where[1] for c in doc.citation_cuts))
+        cited = bool(where and any(where[0] <= m < where[1] for m in doc.source_marks))
+        in_brackets = bool(where and any(where[0] <= c <= where[1] for c in doc.citation_cuts))
         if (
             (not attributed and not cited and len(_WORD_RE.findall(sent)) < 5)
+            # "Smith writes: "Home."": a word or two quoted, and nothing else
+            or (
+                cited
+                and not in_brackets
+                and len(_WORD_RE.findall(sent)) < 5
+                and _QUOTED.search(sent)
+            )
             or _JOINED_SENTENCES.search(sent)
+            or _NOTE_NUMBER_FIRST.match(sent)
             or _src3.broken_sentence(sent)
         ):
             continue
@@ -1957,8 +1975,15 @@ def _citing_sentences_v3(doc) -> list[int]:
             # a quotation that opens here and closes in a later sentence
             spans, still_open = _src3.quotation_spans(sent)
             quoted = still_open and len(sent[spans[-1][0] :].split()) >= 3
+        if (
+            cited
+            and not in_brackets
+            and not _PAGE_IN_BRACKETS.search(sent)
+            and _a_character_speaks(text, *where, toks)
+        ):
+            continue
         if cited:
-            citing.append(i)  # "(Rivera, 2019)" stood here
+            citing.append(i)  # "(Rivera, 2019)" or a note number stood here
             continue
         if quoted and _PAGE_IN_BRACKETS.search(sent):
             citing.append(i)  # a quotation with its page, "(56)" or "(Shelley 78)"
@@ -1982,9 +2007,128 @@ def _citing_sentences_v3(doc) -> list[int]:
         if quoted and _LINE_FROM.search(sent):
             citing.append(i)  # "a line from Samuel Beckett: “I can't go on.”"
             continue
-        if quoted and _has_quote_frame(text, a, b, toks):
+        if (
+            quoted
+            and _has_quote_frame(text, a, b, toks)
+            or (not story and _NAMED_PLACE_SAYS.search(sent))
+            or (quoted and essay and _said_by_name(text, a, b, toks))
+        ):
             citing.append(i)
     return citing
+
+
+#: "a website called Wild Explorers and it said", "In the article \"Wake Up
+#: Call\" by Dana Reese it says": a work named and what it says.
+_PLACE = (
+    r"(?:website|site|webpage|page|blog|article|book|textbook|encyclopedia|documentary|"
+    r"magazine|newspaper|report|pamphlet|video)"
+)
+_PLACE_SAYS = (
+    r"(?:also\s+)?(?:says?|said|states?|stated|explains?|explained|tells?|told|reports|reported)\b"
+)
+_NAMED_PLACE_SAYS = re.compile(
+    r"\b" + _PLACE + r"\b(?:[^.!?\"\u201c]|\.(?=\w)){0,40}"
+    r"(?:[\"\u201c][^\"\u201d]{2,80}[\"\u201d]|\b[A-Z][\w'\u2019-]+|"
+    r"(?<![\w-])[\w-]{1,60}\.(?:com|org|net|edu|gov)\b)"
+    r"[^.!?]{0,40}?\bit\s+"
+    + _PLACE_SAYS
+    # "The San Diego Zoo website says", "Our textbook says"
+    + r"|(?<![\w'\u2019-])(?:[A-Z][\w'\u2019-]{1,40}\s+(?:\w+\s+)?"
+    + _PLACE
+    + r"|\b(?:[Oo]ur|[Mm]y|[Tt]he)\s+(?:\w+\s+)?textbook)\s+"
+    + _PLACE_SAYS
+    # "a page on the Khan Academy site explained that"
+    + r"|\b"
+    + _PLACE
+    + r"\s+(?:on|from|by|in)\s+(?:the\s+)?[A-Z][^.!?,;]{2,40}\s"
+    + _PLACE_SAYS
+    + r"(?=\s+that\b)"
+)
+#: Past and present verbs that frame someone's quoted words.
+_SPOKEN_FRAMES = _QUOTE_FRAMES | frozenset(
+    "said says saying called calls wrote writes writing told described describes added explained "
+    "admitted admits asked asks answered replied recalled remembered warned stated argued noted "
+    "complained joked declared testified insisted".split()
+)
+
+
+def _said_by_name(text: str, a: int, b: int, toks) -> bool:
+    """text[a:b] quotes a speaker it names ("Councilman Rick Dombrowski told
+    residents that the branch \u201ccosts us ...\u201d", "\u201c...,\u201d said Horacio de la
+    Iglesia"). Only asked of a paper that is no story and cites a source
+    elsewhere: there a name with a quotation is a source, not a character."""
+    if toks is None:
+        return False
+    for m in _WORD_RE.finditer(text, a, b):
+        if m.group(0) not in _SPOKEN_FRAMES:
+            continue
+        tok = toks.get(m.start())
+        if tok is None or tok.pos_ != "VERB" or _src3.imagined_or_quoted(text, m.start(), tok):
+            continue
+        verb, subj = tok, _src3.nearest_subject(tok)
+        while subj is None and verb.dep_ in {"pcomp", "prep", "advcl", "xcomp", "conj", "ccomp"}:
+            verb = verb.head  # "Jesus ends the parable by saying"
+            subj = _src3.nearest_subject(verb)
+        subj = _titled_name(subj)
+        if subj is not None and subj.lower_ in _PERSON_PRONOUNS:
+            subj = _named_in_sentence(subj)  # "A reporter named Shepherd ... he described"
+        if (
+            subj is not None
+            and subj.pos_ == "PROPN"
+            and subj.text[:1].isupper()
+            and not _src3.people_or_doctrine(subj)
+            and not _acts_in_the_story(subj)
+        ):
+            return True
+    return False
+
+
+#: Speakers in Scripture: they act in the story told and are cited all the same.
+_SCRIPTURE_SPEAKERS = frozenset(
+    {"jesus", "christ", "god", "paul", "james", "john", "peter", "moses", "isaiah", "david"}
+)
+
+
+def _acts_in_the_story(subj) -> bool:
+    """A first name alone that somewhere in the paper does something other than
+    speak ("Maya finds a brass lantern ... \u201cThe lantern knows,\u201d Maya said"):
+    a character of the book under discussion, whose words cite no one."""
+    if not _bare_name(subj) or subj.lower_ in _SCRIPTURE_SPEAKERS:
+        return False
+    same = [t for t in subj.doc if t.text == subj.text]
+    if not all(_bare_name(t) for t in same):
+        return False  # "Frances Perkins" is named in full somewhere
+    return any(
+        t.dep_ == "nsubj"
+        and t.head.pos_ == "VERB"
+        and t.head.lower_ not in _SCHOLARLY_VERBS | _SPOKEN_FRAMES
+        for t in same
+    )
+
+
+def _a_character_speaks(text: str, a: int, b: int, toks) -> bool:
+    """text[a:b] reports the words of a character of the book discussed."""
+    for m in _WORD_RE.finditer(text, a, b):
+        tok = toks.get(m.start()) if toks is not None and m.group(0) in _SPOKEN_FRAMES else None
+        subj = _src3.nearest_subject(tok) if tok is not None and tok.pos_ == "VERB" else None
+        if subj is not None and _acts_in_the_story(subj):
+            return True
+    return False
+
+
+def _named_in_sentence(pron):
+    """The person named earlier in the pronoun's own sentence as a subject, or
+    None: "James is even more direct when he writes that"."""
+    for t in reversed(pron.sent[: max(0, pron.i - pron.sent.start)]):
+        if t.dep_ not in {"nsubj", "nsubjpass"}:
+            continue
+        if t.pos_ == "PROPN" and t.text[:1].isupper():
+            return t
+        if t.pos_ == "NOUN":  # "A reporter named William Shepherd"
+            return next(
+                (d for d in t.subtree if d.pos_ == "PROPN" and d.dep_ in {"oprd", "appos"}), None
+            )
+    return None
 
 
 #: "..., as Dante says, ...": a name dropped in passing inside the writer's
@@ -2028,7 +2172,8 @@ def _brings_in(text: str, a: int, s: int, quoted: bool, toks) -> bool:
     if tok is None:
         return True
     if not quoted and tok.pos_ == "VERB" and _src3.pronoun_speaker(tok):
-        return False
+        if _named_in_sentence(_src3.nearest_subject(tok)) is None:
+            return False
     return not _src3.reports_the_writer(tok)
 
 

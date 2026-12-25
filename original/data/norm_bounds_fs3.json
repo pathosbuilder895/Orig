@@ -200,15 +200,6 @@
       "p05": 0.688096,
       "p95": 0.944287
     },
-    "source_integration_style": {
-      "hi": 0.1155,
-      "lo": 0.0,
-      "n": 619,
-      "n_nonzero": 43,
-      "p05": 0.0,
-      "p95": 0.11,
-      "p95_over": "nonzero"
-    },
     "stress_entropy_bigram": {
       "hi": 0.9685,
       "lo": 0.7719,
@@ -292,12 +283,12 @@
     "corpus": "validation/corpus/ dev authors (validation/habit_accuracy/sample.py papers('dev'))",
     "date": "2026-12-24",
     "features_tree_dirty": false,
-    "git_sha": "aab8e8214edb2b200fb85381c440a735e2de4ff1",
+    "git_sha": "a5393b159dcd699b6c2abe0765458d76585baafe",
     "method": "lo = P05 x (1 - 0.05), floored at 0; hi = P95 x (1 + 0.05); papers below a habit's opportunity floor left out; a habit that reads 0 on most papers takes its P95 over its non-zero papers (ZERO_HEAVY); only habits whose fs3 value changed from v1 and whose old bounds misfit; a share by definition without an entry is read on 0 to 1 (norm_v3.SHARES_BY_DEFINITION) (scripts/calibrate_fs3_bounds.py)",
     "papers": 619,
-    "rules_version": 8,
+    "rules_version": 9,
     "script": "scripts/calibrate_fs3_bounds.py",
-    "source_digest": "1fee73018c64372b993b962af6ee142e66438942b01240293478019ed94e84ee",
+    "source_digest": "31d94d22d5b0322d925a36079475f5d2fa11f64a36ce351f7d4b98302461e08f",
     "spacy_model": "en_core_web_sm 3.8.0"
   },
   "schema": 1

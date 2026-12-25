@@ -682,7 +682,8 @@ _MEASURED_V3: dict[str, tuple[str, str | None]] = {
     "source_integration_style": (
         "Share of sentences that quote or name a source: a named person or work brought in "
         "(“Aristotle observes”, “according to Dr. Pickering”), a quotation with its speaker "
-        "named, or a scripture reference given with the words quoted or in parentheses. "
+        "named, a citation in brackets or a note number, or a scripture reference given with "
+        "the words quoted or in parentheses. "
         "Unnamed critics, a bare reference line and the characters talking in a story are "
         "not sources. 0 when nothing is quoted or cited. It counts how often sources are "
         "brought in, not what the writer does with them afterwards.",

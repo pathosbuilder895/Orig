@@ -1,0 +1,26 @@
+Running head: SLEEP AND SOCIAL MEDIA
+
+Priya Raman
+AP Psychology
+Mr. Ostrander
+
+Nighttime Social Media Use and Adolescent Sleep
+
+Most teenagers know that they do not sleep enough. What is less obvious is how much of the problem comes from the phone on the nightstand, as opposed to homework, sports, or an early first period. This paper looks at whether nighttime social media use causes poor sleep or is simply something that tired and anxious students do.
+
+The basic correlation is well established. In a survey of 1,840 high school students, Lindqvist and Moore (2019) found that those who checked social media after getting into bed slept an average of 48 minutes less than those who did not. A smaller study of ninth graders reported a similar gap (Okafor, 2021). Sleep loss of that size adds up to more than five hours over a school week.
+
+Three explanations are usually offered. The first is light. Screens give off blue wavelengths that can suppress melatonin, which delays the feeling of sleepiness. However, the effect may be smaller than people think; when Hartmann et al. (2020) had participants read on a dimmed tablet for an hour, they fell asleep only nine minutes later than participants reading a paper book. The second explanation is displacement, meaning that time spent scrolling is time not spent sleeping. The third is arousal. According to Okafor (2021), students described feeling "on call" for their friends, and one participant said that leaving a message unanswered felt "like walking out in the middle of a conversation" (p. 212).
+
+I find the third explanation the most convincing because it accounts for why other screen activities seem to do less damage. Watching a familiar show is also bright and also takes time. It does not talk back.
+
+The direction of causation remains a real problem. Anxious adolescents may sleep badly for reasons of their own and reach for the phone because they are already awake. Only an experiment can separate these possibilities. In one, Delacroix (2022) randomly assigned 96 teenagers to charge their phones outside the bedroom for four weeks. The phone-free group gained about 27 minutes of sleep per night, but nearly a third of them dropped out, and the ones who stayed were probably the least attached to their phones in the first place.
+
+Taken together, the evidence suggests that phones do cause some lost sleep, though not all of what the surveys show. Schools and parents who want to help would do better to focus on the social pressure to respond than on blue light glasses. A shared norm among friends that nobody is expected to answer after ten o'clock would cost nothing.
+
+References
+
+Delacroix, S. (2022). Bedroom phone removal and adolescent sleep: A randomized trial. Journal of Youth Health, 14(2), 88-101.
+Hartmann, L., Bose, R., & Tran, V. (2020). Dimmed displays and sleep onset. Sleep and Behavior, 9(4), 301-315.
+Lindqvist, A., & Moore, J. (2019). In-bed media use among high school students. Adolescent Studies Quarterly, 33(1), 17-34.
+Okafor, C. (2021). On call: Messaging norms and sleep in ninth grade. Youth and Media, 6(3), 205-220.

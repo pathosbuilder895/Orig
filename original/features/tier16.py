@@ -57,12 +57,14 @@ from bisect import bisect_left, bisect_right
 from collections import Counter
 from dataclasses import dataclass, field
 from difflib import get_close_matches
+from functools import lru_cache
 
 from . import citation_roster as _roster
 from . import feature_flags as _ff
 from .preprocess import _BACKMATTER_HEADING, CitationData, _indent_blocks
 from .quotes import quote_spans
 from .rarefaction import expected_different_share
+from .sources_v3 import doctrine_word
 from .text_rules import (
     _OPENS_A_SENTENCE,
     ABBREVIATIONS,
@@ -232,12 +234,23 @@ _BIBLE_BOOKS = (
     "Thessalonians|Thess|Timothy|Tim|Titus|Philemon|Phlm|Hebrews|Heb|James|Jas|Peter|"
     "Pet|Jude|Revelation|Rev"
 )
+#: The chapter in small Roman numerals, as older books print it: "Rom. v. 3".
+_ROMAN_CHAPTER = r"(?-i:[ivxlc]{1,7}\.\s*)"
 _SCRIPTURE_PART = re.compile(
-    r"(?:[1-3]\s?)?(?:" + _BIBLE_BOOKS + r")\.?\s+\d+:\d+(?:[-\u2013]\d+)?"
+    r"(?:[1-3]\s?)?(?:"
+    + _BIBLE_BOOKS
+    + r")\.?\s+(?:\d+:\d+|"
+    + _ROMAN_CHAPTER
+    + r"\d{1,3})(?:[-\u2013]\d+)?"
     r"(?:,\s*\d+(?:[-\u2013]\d+)?)*(?:,?\s+[A-Z]{2,5}\b)?"  # "Luke 10:29, KJV"
 )
-#: Chapter and verse alone, "(10:34-35)", in a paper that cites the Bible.
-_VERSE_ONLY_PART = re.compile(r"\d{1,3}:\d{1,3}(?:[-\u2013]\d{1,3})?(?:,\s*\d{1,3})*")
+#: Chapter and verse alone, "(10:34-35)", in a paper that cites the Bible. Not
+#: a poem's lines, "(l. 119)", "(ll. 81-82)", nor "about", "(c. 500)".
+_VERSE_ONLY_PART = re.compile(
+    r"(?:\d{1,3}:|(?!(?:ll?|c)\.)"
+    + _ROMAN_CHAPTER
+    + r")\d{1,3}(?:[-\u2013]\d{1,3})?(?:,\s*\d{1,3})*"
+)
 _CAP_WORD = "[" + UPPER + "][" + LETTER + r"'\u2019\-]+"
 _NAME = (
     r"(?:(?:de|del|della|di|da|du|la|le|van|von|der|den|el|al|bin|ibn)\s+)*"
@@ -444,6 +457,9 @@ class CitationsV3:
     #: citation of their own: "the site claims", "she argues", a second verb in
     #: a sentence.
     other_verbs: list[tuple[str, bool]] = field(default_factory=list)
+    #: Where in the body each sentence that credits a source starts, those
+    #: inside a set-off quotation left out (source_integration_style reads it).
+    source_starts: tuple[int, ...] = ()
 
     @property
     def signal_verbs(self) -> list[str]:
@@ -2211,8 +2227,19 @@ def _blot(m: re.Match) -> str:
     return "x" * len(m.group(0))
 
 
+_IMAGINED = re.compile(r"\W*(?:if|unless|suppose|imagine)\b", re.IGNORECASE)
+
+
+def _blank(m: re.Match) -> str:
+    return " " * len(m.group(0))
+
+
+@lru_cache(maxsize=16)
 def citations_v3(body: str, full_text: str | None = None) -> CitationsV3:
-    """Find every citation, note and block quotation in a paper's body."""
+    """Find every citation, note and block quotation in a paper's body.
+
+    Kept for the papers read last: one reading of a paper asks for it several
+    times. Read only; nothing changes the result."""
     full_text = body if full_text is None else full_text
     # Such a run holds no citation, and the patterns are slow on it.
     body = _ENDLESS.sub(_blot, body)
@@ -2390,6 +2417,7 @@ def citations_v3(body: str, full_text: str | None = None) -> CitationsV3:
     for k, (i, a0, sent, plain) in enumerate(units):
         in_quote = quoted_block[i]
         events: list[Citation] = []
+        told_about = 0  # "Nine Blocks is a memoir by ...": none of its words or views
 
         def add(kind, author, verb=None, named=False, fmt=None, denied=False, _at=(i, k, events)):
             block, number, into = _at
@@ -2481,6 +2509,7 @@ def citations_v3(body: str, full_text: str | None = None) -> CitationsV3:
                         and _TELLS_CONTENT.match(sent, at + len(t))
                     ):
                         add("narrative", key, None, True)
+                        told_about += 1
             verses = len(_VERSE.findall(outside))
             if verses:
                 res.formats[SCRIPTURE] += verses
@@ -2609,6 +2638,18 @@ def citations_v3(body: str, full_text: str | None = None) -> CitationsV3:
         if alone and not in_quote and not (i and quoted_block[i - 1]):
             continue
         res.credited_sentences += 1
+        # "The evidence suggests", "critics believe" name no one.
+        # "If Cinderella says" and "According to Christianity" cite no one either.
+        named_source = bool(refs) or (
+            sum(e.author is not None and not doctrine_word(e.author.title()) for e in events)
+            > told_about
+            and not _IMAGINED.match(sent)
+        )
+        # The first word that is the student's own: a sentence that is only a
+        # quotation and its page may leave the measured prose altogether.
+        own = _WORDS.search(_QUOTE_RUN.sub(_blank, _PAREN.sub(_blank, sent)))
+        if own and named_source and not in_quote:
+            res.source_starts += (a0 + own.start(),)
         overlaps = any(a < a0 + len(sent) and a0 < b for a, b in spans)
         if not (alone or in_quote or overlaps or _long_quotes(sent, src.titles)):
             res.paraphrase_sentences += 1

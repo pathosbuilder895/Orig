@@ -54,7 +54,9 @@ import re
 #: 8 since 2026-12-24 (docs/research/2026-12-24-every-habit-checked.md): sounds
 #: come from the CMU dictionary, one finder reads every citation, and about
 #: thirty whole-paper habits follow their approved definitions.
-RULES_VERSION = 8
+#: 9 since 2026-12-24 (docs/research/2026-12-24-quotes-and-cites-sources.md):
+#: every citation the finder reads marks its sentence as quoting or citing a source.
+RULES_VERSION = 9
 
 # Internal non-word separator. Do not manufacture a word, a grammatical
 # relation or punctuation across a removed passage. Never stored as user text.

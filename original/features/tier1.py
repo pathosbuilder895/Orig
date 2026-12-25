@@ -28,6 +28,7 @@ class TextDoc:
         quote_cuts: tuple[int, ...] = (),
         quotation_count: int | None = None,
         citation_cuts: tuple[int, ...] = (),
+        source_marks: tuple[int, ...] = (),
     ):
         # Reporting verbs in clean whose quotations were removed before parsing.
         self.quoted_frames = quoted_frames
@@ -37,6 +38,7 @@ class TextDoc:
         self.quotation_count = quotation_count
         # Places in clean where a citation in brackets was removed.
         self.citation_cuts = citation_cuts
+        self.source_marks = source_marks
         self.raw = text
         self.text = text  # alias — used by tension_arc via pipeline
         self.clean = _clean(text)
@@ -69,6 +71,7 @@ class TextDoc:
             quote_cuts=citation_data.quote_cuts,
             quotation_count=citation_data.quotation_count,
             citation_cuts=citation_data.citation_cuts,
+            source_marks=citation_data.source_marks,
         )
 
     @cached_property

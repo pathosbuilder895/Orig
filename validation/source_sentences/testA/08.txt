@@ -1,0 +1,25 @@
+Social Media Use and Anxiety in Adolescents
+
+Marcus Bell
+AP Psychology
+Dr. Nguyen
+
+Most teenagers in the United States have a smartphone, and most of them use it to go on social media every day. A Pew Research Center survey reported that 46% of teens say they are online "almost constantly" (Vogels et al., 2022). At the same time, anxiety among young people has been going up. The research on whether one causes the other is complicated.
+
+Some studies do support a link. Twenge and Campbell (2018) looked at survey data from over 40,000 children and found that those who spent seven or more hours a day on screens were more than twice as likely to have been diagnosed with anxiety as those who spent one hour. One explanation is social comparison. People post their best moments, so a person scrolling at home on a Friday night ends up comparing their real life to everybody else's highlights. Another explanation is sleep. If the phone is in bed with you, you sleep less, and poor sleep is strongly associated with anxiety.
+
+Experiments are more useful here than surveys because they can show cause and effect. Hunt and colleagues (2018) randomly assigned 143 college students to either limit Facebook, Instagram, and Snapchat to ten minutes each per day or keep using them normally. After three weeks, the limited group showed decreases in loneliness and depression. Interestingly, both groups had lower anxiety, which the authors suggested could be due to increased self-monitoring.
+
+Not everyone is convinced. Orben and Przybylski (2019) analyzed three very large data sets and concluded that technology use explains at most 0.4% of the variation in adolescent well-being. They famously compared the effect to that of eating potatoes. It has also been argued that the direction could be reversed, with anxious teens turning to social media because face-to-face interaction is harder for them (Coyne et al., 2020).
+
+There are limitations to all of this. Many studies depend on self-report, and people are terrible at guessing their own screen time. I guessed two hours a day, and my phone said four and a half. Also, "social media" covers a lot of different behaviors. Messaging your best friend is not the same as watching strangers for three hours, but a lot of surveys count them both as one number.
+
+Overall, the evidence suggests that heavy use is related to anxiety for some teens, but the effect is small on average and probably depends on how it is used. Future research should track actual phone data over time instead of asking people to remember. Until then, a reasonable approach would be to keep phones out of the bedroom and notice how you feel after you put them down.
+
+References
+
+Coyne, S. M., et al. (2020). Does time spent using social media impact mental health? Computers in Human Behavior, 104.
+Hunt, M. G., et al. (2018). No more FOMO. Journal of Social and Clinical Psychology, 37(10).
+Orben, A., & Przybylski, A. K. (2019). The association between adolescent well-being and digital technology use. Nature Human Behaviour, 3.
+Twenge, J. M., & Campbell, W. K. (2018). Associations between screen time and lower psychological well-being. Preventive Medicine Reports, 12.
+Vogels, E. A., et al. (2022). Teens, social media and technology 2022. Pew Research Center.

@@ -430,3 +430,15 @@ Same-length AUC 0.828 (0.830 before, `v1` 0.823).
 
 So the repairs make the explanations true; on these trials they do not help tell
 writers apart. All caveats above apply.
+
+
+## Re-derived 2026-12-24, counting rules 9 (calibration only, hold-out not run)
+
+Counting rules 9 repaired "quotes and cites sources"
+(`docs/research/2026-12-24-quotes-and-cites-sources.md`), and its bounds are now set
+from marked school papers. The cut points were derived a ninth time,
+`fs3-thresholds-2026-12-24-rules9`, design and rules unchanged: **0.467 / 0.694 /
+0.849** (the last was 0.850). fs3 flags 94.4% and 14.6% of honest papers, the same as
+`v1` by design, and 62.7% of other writers at worth a conversation or higher.
+Same-length AUC 0.828, as before. Only `derive` was run; the hold-out was not opened.
+All caveats above apply.

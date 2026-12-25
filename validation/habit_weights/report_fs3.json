@@ -13,17 +13,17 @@
     "off": {
       "all": {
         "n_honest": 182,
-        "honest_conversation_plus": 0.06043956043956044,
+        "honest_conversation_plus": 0.054945054945054944,
         "honest_monitor_plus": 0.8461538461538461,
         "n_other": 192,
-        "auc_other": 0.8837568681318682,
-        "other_caught_conversation_plus": 0.5572916666666666,
+        "auc_other": 0.884271978021978,
+        "other_caught_conversation_plus": 0.5416666666666666,
         "n_cross": 195,
-        "auc_cross": 0.9451958298112144,
-        "cross_caught_conversation_plus": 0.7846153846153846,
+        "auc_cross": 0.9456184840800226,
+        "cross_caught_conversation_plus": 0.7794871794871795,
         "n_ai": 195,
-        "auc_ai": 0.9469428007889547,
-        "ai_caught_conversation_plus": 0.8051282051282052
+        "auc_ai": 0.9471682163989856,
+        "ai_caught_conversation_plus": 0.7948717948717948
       },
       "theology_writers": {
         "n_honest": 20,
@@ -33,7 +33,7 @@
         "auc_other": 0.9047619047619048,
         "other_caught_conversation_plus": 0.7142857142857143,
         "n_cross": 24,
-        "auc_cross": 0.875,
+        "auc_cross": 0.8770833333333333,
         "cross_caught_conversation_plus": 0.625,
         "n_ai": 24,
         "auc_ai": 0.925,
@@ -46,13 +46,13 @@
         "honest_conversation_plus": 0.054945054945054944,
         "honest_monitor_plus": 0.8076923076923077,
         "n_other": 192,
-        "auc_other": 0.8920558608058609,
+        "auc_other": 0.8925709706959707,
         "other_caught_conversation_plus": 0.5208333333333334,
         "n_cross": 195,
-        "auc_cross": 0.9529444914060299,
+        "auc_cross": 0.9531980839673148,
         "cross_caught_conversation_plus": 0.7948717948717948,
         "n_ai": 195,
-        "auc_ai": 0.9550295857988166,
+        "auc_ai": 0.9549168779938011,
         "ai_caught_conversation_plus": 0.8
       },
       "theology_writers": {
@@ -74,15 +74,15 @@
       "all": {
         "n_honest": 182,
         "honest_conversation_plus": 0.06043956043956044,
-        "honest_monitor_plus": 0.8406593406593407,
+        "honest_monitor_plus": 0.8351648351648352,
         "n_other": 192,
-        "auc_other": 0.8727106227106227,
+        "auc_other": 0.8730540293040293,
         "other_caught_conversation_plus": 0.5208333333333334,
         "n_cross": 195,
-        "auc_cross": 0.9442096365173288,
+        "auc_cross": 0.9438433361510284,
         "cross_caught_conversation_plus": 0.7897435897435897,
         "n_ai": 195,
-        "auc_ai": 0.9450267681036911,
+        "auc_ai": 0.9450831220061989,
         "ai_caught_conversation_plus": 0.7897435897435897
       },
       "theology_writers": {
@@ -90,10 +90,10 @@
         "honest_conversation_plus": 0.0,
         "honest_monitor_plus": 0.9,
         "n_other": 21,
-        "auc_other": 0.9119047619047619,
+        "auc_other": 0.9095238095238095,
         "other_caught_conversation_plus": 0.6666666666666666,
         "n_cross": 24,
-        "auc_cross": 0.8916666666666667,
+        "auc_cross": 0.8895833333333333,
         "cross_caught_conversation_plus": 0.625,
         "n_ai": 24,
         "auc_ai": 0.93125,
@@ -106,13 +106,13 @@
         "honest_conversation_plus": 0.06043956043956044,
         "honest_monitor_plus": 0.8186813186813187,
         "n_other": 192,
-        "auc_other": 0.8827552655677655,
-        "other_caught_conversation_plus": 0.5104166666666666,
+        "auc_other": 0.8835851648351648,
+        "other_caught_conversation_plus": 0.5,
         "n_cross": 195,
-        "auc_cross": 0.9501267962806424,
+        "auc_cross": 0.9500986193293885,
         "cross_caught_conversation_plus": 0.8051282051282052,
         "n_ai": 195,
-        "auc_ai": 0.9536207382361228,
+        "auc_ai": 0.9537616229923922,
         "ai_caught_conversation_plus": 0.8
       },
       "theology_writers": {
@@ -134,15 +134,15 @@
       "all": {
         "n_honest": 182,
         "honest_conversation_plus": 0.04945054945054945,
-        "honest_monitor_plus": 0.8131868131868132,
+        "honest_monitor_plus": 0.8076923076923077,
         "n_other": 192,
-        "auc_other": 0.8827552655677655,
+        "auc_other": 0.8832989926739927,
         "other_caught_conversation_plus": 0.5104166666666666,
         "n_cross": 195,
-        "auc_cross": 0.9503803888419273,
+        "auc_cross": 0.950662158354466,
         "cross_caught_conversation_plus": 0.8102564102564103,
         "n_ai": 195,
-        "auc_ai": 0.954240631163708,
+        "auc_ai": 0.9542969850662159,
         "ai_caught_conversation_plus": 0.8
       },
       "theology_writers": {
@@ -156,7 +156,7 @@
         "auc_cross": 0.9145833333333333,
         "cross_caught_conversation_plus": 0.6666666666666666,
         "n_ai": 24,
-        "auc_ai": 0.9583333333333334,
+        "auc_ai": 0.9604166666666667,
         "ai_caught_conversation_plus": 0.5833333333333334
       }
     }
@@ -165,30 +165,30 @@
     "crowd": {
       "off": {
         "n_honest": 100,
-        "honest_conversation_plus": 0.07,
+        "honest_conversation_plus": 0.06,
         "honest_monitor_plus": 0.96,
         "n_other": 102,
-        "auc_other": 0.8632352941176471,
-        "other_caught_conversation_plus": 0.5490196078431373,
+        "auc_other": 0.8638235294117647,
+        "other_caught_conversation_plus": 0.5196078431372549,
         "n_cross": 102,
-        "auc_cross": 0.9258823529411765,
-        "cross_caught_conversation_plus": 0.7058823529411765,
+        "auc_cross": 0.926078431372549,
+        "cross_caught_conversation_plus": 0.696078431372549,
         "n_ai": 102,
-        "auc_ai": 0.9429411764705883,
-        "ai_caught_conversation_plus": 0.8235294117647058
+        "auc_ai": 0.9433333333333334,
+        "ai_caught_conversation_plus": 0.803921568627451
       },
       "on": {
         "n_honest": 100,
         "honest_conversation_plus": 0.06,
         "honest_monitor_plus": 0.93,
         "n_other": 102,
-        "auc_other": 0.870686274509804,
+        "auc_other": 0.8708823529411764,
         "other_caught_conversation_plus": 0.4803921568627451,
         "n_cross": 102,
-        "auc_cross": 0.9343137254901961,
+        "auc_cross": 0.9348039215686275,
         "cross_caught_conversation_plus": 0.7450980392156863,
         "n_ai": 102,
-        "auc_ai": 0.9523529411764706,
+        "auc_ai": 0.952156862745098,
         "ai_caught_conversation_plus": 0.8333333333333334
       },
       "quote_off": {
@@ -196,13 +196,13 @@
         "honest_conversation_plus": 0.07,
         "honest_monitor_plus": 0.94,
         "n_other": 102,
-        "auc_other": 0.847843137254902,
+        "auc_other": 0.8476470588235294,
         "other_caught_conversation_plus": 0.5,
         "n_cross": 102,
-        "auc_cross": 0.9236274509803921,
+        "auc_cross": 0.9227450980392157,
         "cross_caught_conversation_plus": 0.7254901960784313,
         "n_ai": 102,
-        "auc_ai": 0.9422549019607843,
+        "auc_ai": 0.9419607843137255,
         "ai_caught_conversation_plus": 0.8137254901960784
       },
       "quote_on": {
@@ -210,8 +210,8 @@
         "honest_conversation_plus": 0.07,
         "honest_monitor_plus": 0.92,
         "n_other": 102,
-        "auc_other": 0.8584313725490196,
-        "other_caught_conversation_plus": 0.46078431372549017,
+        "auc_other": 0.8582352941176471,
+        "other_caught_conversation_plus": 0.45098039215686275,
         "n_cross": 102,
         "auc_cross": 0.9325490196078431,
         "cross_caught_conversation_plus": 0.7745098039215687,
@@ -224,7 +224,7 @@
         "honest_conversation_plus": 0.06,
         "honest_monitor_plus": 0.92,
         "n_other": 102,
-        "auc_other": 0.8584313725490196,
+        "auc_other": 0.8588235294117647,
         "other_caught_conversation_plus": 0.46078431372549017,
         "n_cross": 102,
         "auc_cross": 0.9322549019607843,
@@ -240,13 +240,13 @@
         "honest_conversation_plus": 0.06451612903225806,
         "honest_monitor_plus": 0.6290322580645161,
         "n_other": 69,
-        "auc_other": 0.9095371669004207,
+        "auc_other": 0.9107059373539037,
         "other_caught_conversation_plus": 0.5217391304347826,
         "n_cross": 69,
         "auc_cross": 0.9794296400187004,
         "cross_caught_conversation_plus": 0.9565217391304348,
         "n_ai": 69,
-        "auc_ai": 0.9607293127629734,
+        "auc_ai": 0.9600280504908836,
         "ai_caught_conversation_plus": 0.8405797101449275
       },
       "on": {
@@ -254,10 +254,10 @@
         "honest_conversation_plus": 0.06451612903225806,
         "honest_monitor_plus": 0.5645161290322581,
         "n_other": 69,
-        "auc_other": 0.9247311827956989,
+        "auc_other": 0.9251986909770921,
         "other_caught_conversation_plus": 0.5362318840579711,
         "n_cross": 69,
-        "auc_cross": 0.9805984104721832,
+        "auc_cross": 0.9803646563814866,
         "cross_caught_conversation_plus": 0.927536231884058,
         "n_ai": 69,
         "auc_ai": 0.966573165030388,
@@ -266,15 +266,15 @@
       "quote_off": {
         "n_honest": 62,
         "honest_conversation_plus": 0.06451612903225806,
-        "honest_monitor_plus": 0.6612903225806451,
+        "honest_monitor_plus": 0.6451612903225806,
         "n_other": 69,
-        "auc_other": 0.906030855539972,
+        "auc_other": 0.9074333800841514,
         "other_caught_conversation_plus": 0.5072463768115942,
         "n_cross": 69,
         "auc_cross": 0.9780271154745208,
         "cross_caught_conversation_plus": 0.9420289855072463,
         "n_ai": 69,
-        "auc_ai": 0.9562879850397382,
+        "auc_ai": 0.956989247311828,
         "ai_caught_conversation_plus": 0.8260869565217391
       },
       "quote_on": {
@@ -282,21 +282,21 @@
         "honest_conversation_plus": 0.06451612903225806,
         "honest_monitor_plus": 0.6290322580645161,
         "n_other": 69,
-        "auc_other": 0.9212248714352501,
-        "other_caught_conversation_plus": 0.5362318840579711,
+        "auc_other": 0.9230949041608228,
+        "other_caught_conversation_plus": 0.5217391304347826,
         "n_cross": 69,
-        "auc_cross": 0.9801309022907901,
+        "auc_cross": 0.9803646563814866,
         "cross_caught_conversation_plus": 0.8985507246376812,
         "n_ai": 69,
-        "auc_ai": 0.9630668536699393,
+        "auc_ai": 0.9640018700327255,
         "ai_caught_conversation_plus": 0.8260869565217391
       },
       "quote_on_own": {
         "n_honest": 62,
         "honest_conversation_plus": 0.04838709677419355,
-        "honest_monitor_plus": 0.6129032258064516,
+        "honest_monitor_plus": 0.5967741935483871,
         "n_other": 69,
-        "auc_other": 0.9209911173445535,
+        "auc_other": 0.9223936418887331,
         "other_caught_conversation_plus": 0.5362318840579711,
         "n_cross": 69,
         "auc_cross": 0.9805984104721832,
@@ -315,7 +315,7 @@
         "auc_other": 0.9047619047619048,
         "other_caught_conversation_plus": 0.7142857142857143,
         "n_cross": 24,
-        "auc_cross": 0.875,
+        "auc_cross": 0.8770833333333333,
         "cross_caught_conversation_plus": 0.625,
         "n_ai": 24,
         "auc_ai": 0.925,
@@ -340,10 +340,10 @@
         "honest_conversation_plus": 0.0,
         "honest_monitor_plus": 0.9,
         "n_other": 21,
-        "auc_other": 0.9119047619047619,
+        "auc_other": 0.9095238095238095,
         "other_caught_conversation_plus": 0.6666666666666666,
         "n_cross": 24,
-        "auc_cross": 0.8916666666666667,
+        "auc_cross": 0.8895833333333333,
         "cross_caught_conversation_plus": 0.625,
         "n_ai": 24,
         "auc_ai": 0.93125,
@@ -374,51 +374,51 @@
         "auc_cross": 0.9145833333333333,
         "cross_caught_conversation_plus": 0.6666666666666666,
         "n_ai": 24,
-        "auc_ai": 0.9583333333333334,
+        "auc_ai": 0.9604166666666667,
         "ai_caught_conversation_plus": 0.5833333333333334
       }
     }
   },
   "intervals_95": {
     "on-off:auc_other": [
-      -0.002,
-      0.018
+      -0.0016,
+      0.0175
     ],
     "on-off:auc_cross": [
       0.001,
-      0.0154
+      0.0153
     ],
     "on-off:auc_ai": [
-      0.0016,
-      0.0147
+      0.0013,
+      0.014
     ],
     "on-off:honest_conversation_plus": [
-      -0.0167,
+      0.0,
       0.0
     ],
     "quote_on-quote_off:auc_other": [
-      -0.0004,
-      0.0203
+      0.0002,
+      0.021
     ],
     "quote_on-quote_off:auc_cross": [
-      -0.0009,
-      0.0134
+      -0.0008,
+      0.0137
     ],
     "quote_on-quote_off:auc_ai": [
-      0.0018,
-      0.0146
+      0.002,
+      0.0148
     ],
     "quote_on-quote_off:honest_conversation_plus": [
       0.0,
       0.0
     ],
     "quote_on_own-quote_off:auc_other": [
-      -0.0003,
-      0.0205
+      -0.0001,
+      0.0208
     ],
     "quote_on_own-quote_off:auc_cross": [
-      -0.0011,
-      0.0139
+      -0.0006,
+      0.0149
     ],
     "quote_on_own-quote_off:auc_ai": [
       0.0022,
@@ -429,16 +429,16 @@
       0.0
     ],
     "quote_on_own-quote_on:auc_other": [
-      -0.0015,
-      0.0015
+      -0.0019,
+      0.001
     ],
     "quote_on_own-quote_on:auc_cross": [
-      -0.0009,
-      0.0015
+      -0.0007,
+      0.0018
     ],
     "quote_on_own-quote_on:auc_ai": [
       -0.0005,
-      0.0017
+      0.0015
     ],
     "quote_on_own-quote_on:honest_conversation_plus": [
       -0.0275,
@@ -454,11 +454,11 @@
     "wire": true
   },
   "verdict_fs3_quote": {
-    "C1_same_source_gain_interval_above_0": false,
-    "C1_point_gain": 0.01,
+    "C1_same_source_gain_interval_above_0": true,
+    "C1_point_gain": 0.0105,
     "C2_ai_no_loss": true,
     "C3_honest_flags_not_up": true,
-    "verdict": "NO_HARM_NO_GAIN",
+    "verdict": "PASS",
     "wire": true
   },
   "quote_separate_reference_needed": false,
@@ -530,10 +530,6 @@
       0.512
     ],
     [
-      "source_integration_style",
-      0.563
-    ],
-    [
       "hedging_density",
       0.645
     ],
@@ -560,6 +556,10 @@
     [
       "clausula_type_consistency",
       0.713
+    ],
+    [
+      "appeal_to_authority_density",
+      0.736
     ]
   ],
   "mean_unmeasured_per_paper": 21.04

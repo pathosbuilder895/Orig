@@ -1,0 +1,31 @@
+Lab Report: Osmosis in Potato Cores
+Emma Lindgren (partners: Kai, Rosa)
+Biology, 4th hour
+
+Introduction
+
+Osmosis is the movement of water across a membrane. Our textbook (Biology: Living Systems, p. 142) defines it as "the diffusion of water through a selectively permeable membrane from an area of lower solute concentration to an area of higher solute concentration." Basically water goes to where there is more stuff dissolved. Cells depend on this. If a plant cell takes in water it gets stiff, and if it loses water it goes limp, which is why old celery bends.
+
+The purpose of this lab was to find out what concentration of salt is the same as the inside of a potato cell. Our hypothesis was that the potato would gain mass in distilled water and lose mass in anything saltier than 0.5%.
+
+Procedure
+
+We cut 15 cores with a cork borer and trimmed them to 3 cm. We blotted and weighed them in groups of three, then put each group in a cup with 100 mL of solution. The solutions were 0%, 0.5%, 1%, 2%, and 4% salt. After 24 hours we blotted them again and weighed them.
+
+Results
+
+The 0% group went up 11.2% in mass. The 0.5% group went up 3.9%. The 1% group went down 2.1%, the 2% group went down 9.4%, and the 4% group went down 14.8%. The cores from 4% were floppy and you could bend them almost in a circle. The ones from distilled water snapped.
+
+Discussion
+
+Our hypothesis was partly wrong. We thought 0.5% would be the balance point, but the potato still gained water there. When we graphed the data, the line crossed zero at around 0.8%. This is close to the 0.9% that is given for potato in the handout from Mr. Dietz. The chapter also points out that solutions with the same concentration as the cell are called isotonic, and that water still moves in them, just equally both ways. So at 0.8% the potato isn't doing nothing, it's only breaking even.
+
+The drop from 2% to 4% was smaller than we expected since the salt doubled. I looked this up, and a page on the Khan Academy site explained that when a plant cell loses enough water the membrane pulls away from the wall, which is called plasmolysis. After that there isn't as much water left to lose. That fits with how floppy the cores were.
+
+There were some sources of error. Rosa blotted harder than Kai did, so some cores might have had extra water on the outside. One core in the 1% cup broke and we weighed both pieces. We also ran out of time on day two and the last cup sat ten minutes longer.
+
+If we did it again I would test more concentrations between 0.5% and 1%, because that is where the answer is. I would also have the same person do all the blotting.
+
+Conclusion
+
+Potato cells have a solute concentration equal to about 0.8% salt. Water left the potato above that and entered it below that.

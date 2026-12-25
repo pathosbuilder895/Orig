@@ -1,0 +1,15 @@
+Why We Remember the Test Better Than the Textbook
+
+Most students I know study the same way. They open the chapter, drag a highlighter across the important lines, and read it again the night before the exam. It feels productive. The problem is that feeling productive and learning are two separate things, and memory research has a fairly clear opinion about which one highlighting delivers.
+
+The alternative is retrieval practice, which just means pulling information out of your head instead of putting it back in. In one classroom study, students who took three short quizzes on a passage remembered about 60 percent of it a week later, while students who reread the passage remembered closer to 40 percent (Harlow & Pruitt, 2011). The rereaders had actually predicted that they would do better. That gap between confidence and performance shows up again and again. Dunmore (2015) calls it "the fluency trap," because a page that is easy to read the second time tricks us into thinking we know what is on it.
+
+There are a few explanations for why testing works. One is effort. When recall is difficult, the memory seems to be strengthened more than when it is easy, and this is sometimes described as a desirable difficulty (Osei, 2008). Another explanation has to do with cues. Every time a person retrieves a fact, they build another path to it, so there are more ways to get back to it later. These two ideas do not really compete with each other, and both could be true at once.
+
+Not everyone is convinced that the effect is as large in real schools as it is in the lab. Laboratory studies tend to use word lists or short passages, and college courses involve ideas that connect to each other in complicated ways. A review of 48 classroom experiments found that the benefit shrank by nearly half when the final exam asked for application rather than facts (Whitcomb et al., 2019). Still, it did not disappear. Even the skeptics in that review recommended low-stakes quizzing over rereading.
+
+I tried this myself in the fall, which is not science but is at least honest. For the second unit in biology I made flashcards and forced myself to answer before flipping. It was miserable. I got half of them wrong for three days. My exam score went up eleven points, although I also slept more that week, so I can't say the cards did it alone.
+
+What interests me is why so few students change their habits once they hear about this. Part of it is that nobody likes being wrong, and retrieval practice makes you wrong a lot at the beginning. In a survey of 300 undergraduates, only one in ten named self-testing as their main strategy (Baptiste, 2017). Teachers might help by building the quizzes into class time and by making them worth almost nothing. If the stakes are low, a wrong answer becomes information instead of a judgment.
+
+Highlighting is not evil. It can help a reader choose what to study. But choosing is only the first step, and too many of us stop there, close the book, and trust a feeling that we have good reason to doubt.

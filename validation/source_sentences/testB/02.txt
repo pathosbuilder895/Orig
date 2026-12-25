@@ -1,0 +1,32 @@
+Phone Use Before Bed and Sleep Quality in College Students
+
+Devon Whitlock
+PSY 101: Introduction to Psychology
+Dr. Raman
+November 3, 2026
+
+Sleep is one of the first things college students give up. Between classes, jobs, and social lives, bedtime gets pushed later, and for many students the last hour of the day is spent looking at a phone. This paper reviews research on whether nighttime phone use harms sleep, considers two explanations for the link, and discusses what the findings mean for students.
+
+The basic relationship is well established. In a survey of 1,043 undergraduates, Pruitt and Vance (2019) found that students who used their phones for more than an hour in bed slept an average of 46 minutes less than students who did not. Similar patterns have been reported in high school samples (Lindqvist et al., 2017) and among working adults (Oyelaran, 2020). The size of the effect varies from study to study, but the direction almost never does.
+
+Why would a phone make it harder to sleep? One explanation is light. Screens give off blue light, which can suppress melatonin, the hormone that signals the body that it is night. Participants who read on a tablet for two hours before bed showed a delayed rise in melatonin compared with those who read a printed book (Hashimoto & Greer, 2015). However, the tablets in that experiment were set to full brightness, which is not how most people use a phone in a dark room.
+
+A second explanation focuses on content instead of light. According to Delacroix (2021), what matters is whether the activity is emotionally arousing. She had students either scroll social media or watch a nature video on the same device at the same brightness, and only the social media group took longer to fall asleep. Delacroix concluded that "the screen is less the problem than what is on it" (p. 218). This fits my own experience. I can fall asleep during a documentary, but a group chat argument will keep me up until two.
+
+There are limits to this research. Most of the studies are correlational, so it is possible that the arrow points the other way: students who already have trouble sleeping may pick up their phones because they are bored and awake. Pruitt and Vance acknowledge this possibility themselves. Self-reported sleep is also not very accurate. People tend to overestimate how long they slept, and few of the studies used wristbands or sleep labs to check.
+
+Even so, the practical advice is fairly simple. Students do not need to give up their phones altogether. Charging the phone across the room, turning off notifications after a certain hour, or switching to something calm would address both explanations at once. In one small intervention, students who kept their phones out of reach for two weeks fell asleep faster and rated their mood higher (Banerjee, 2022). Future research should test whether those gains last a whole semester, especially during finals, when habits tend to collapse.
+
+References
+
+Banerjee, S. (2022). Out of reach: A two-week phone relocation trial. Journal of College Health Practice, 14(1), 33-41.
+
+Delacroix, M. (2021). Content, not light: Arousal and sleep onset. Sleep and Behavior, 9(3), 207-221.
+
+Hashimoto, K., & Greer, L. (2015). Evening tablet use and melatonin. Chronobiology Reports, 22, 88-97.
+
+Lindqvist, A., Moe, T., & Farah, J. (2017). Adolescents, devices, and bedtime. Youth & Health, 40(2), 150-163.
+
+Oyelaran, B. (2020). Screens and shift work. Occupational Sleep Review, 6(4), 12-25.
+
+Pruitt, D., & Vance, C. (2019). In-bed phone use among undergraduates. American Journal of Student Wellness, 27(2), 71-84.

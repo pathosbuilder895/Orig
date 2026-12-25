@@ -1,0 +1,475 @@
+{
+ "cited__apa_gardens.txt": {
+  "yes": [
+   "Vance (2015) followed 200 children in six schools for a year.",
+   "Children who planted vegetables ate more of them at lunch (Vance, 2015, p. 31).",
+   "A second team found the same pattern in city schools (Moreno, Patel, & Singh, 2018).",
+   "Moreno et al. (2018) showed that the effect lasted into the next school year.",
+   "Vance (2015) warned that \"a garden nobody tends is only a patch of weeds\" (p. 44).",
+   "Schools with no paid garden teacher often gave up by the second spring (Department of Farm Education, 2020).",
+   "Lack of time was the main reason (Department of Farm Education, 2020; Okafor, 2017).",
+   "Okafor (2017) offers a careful budget for a small garden.",
+   "The yearly cost was about 900 dollars, less than one field trip (Okafor, 2017, pp. 5-6).",
+   "Moreno et al. (2018) concluded that schools should start small and add beds each year."
+  ],
+  "carried_on": [
+   "In that study, cooking the food mattered as much as growing it.",
+   "Parents gave tools and seeds in most of the towns he visited.",
+   "They do suggest that children eat what they grow."
+  ],
+  "arguable": [
+   {
+    "sentence": "The studies do not prove that gardens alone make children healthy.",
+    "why": "refers back to the cited studies as a group, but may be the writer's own assessment"
+   }
+  ]
+ },
+ "cited__apa_homework.txt": {
+  "yes": [
+   "Lindqvist (2012) demonstrated that homework raised test scores in high school.",
+   "Abel and Torres (2016) found that children under ten forgot most of the facts they practiced at home.",
+   "Abel and Torres also suggest that twenty minutes is enough at this age (2016, p. 9).",
+   "Pruitt (2020) points out that homework lets parents see what a child is learning.",
+   "Pruitt acknowledges that his own survey was small (p. 118).",
+   "Critics have suggested that only willing parents answered it (Lindqvist, 2021).",
+   "As Torres (2019) notes, teachers rarely agree on what it is for."
+  ],
+  "carried_on": [
+   "The same study did not demonstrate any gain in fourth grade.",
+   "They thought the children were simply tired."
+  ],
+  "arguable": []
+ },
+ "cited__lists_bike.txt": {
+  "yes": [],
+  "carried_on": [],
+  "arguable": [
+   {
+    "sentence": "My uncle says a bike will tell you what it needs if you look at it closely.",
+    "why": "a specific real person's words are given, but he is identified by relation and never named"
+   }
+  ]
+ },
+ "cited__lists_club.txt": {
+  "yes": [
+   "I asked the office about the room, and Mrs. Lind said that Tuesday is open."
+  ],
+  "carried_on": [],
+  "arguable": []
+ },
+ "cited__mixed_styles.txt": {
+  "yes": [
+   "Ingrid Solberg states that a bag is used for twelve minutes on average (Solberg 19).",
+   "Fish and birds eat the pieces (Dray, 2014).",
+   "Dray (2014) confirms that small pieces reach the fish we buy.",
+   "A diver from our own town wrote, \"I have never made a clean dive in this river\" (Tully 2).",
+   "Paper bags cost more, and the smallest shops feel it first.[1]",
+   "Paper also takes more water to make.[2]",
+   "Researchers have shown that a paper bag must be used three times to be the better choice (Kwan, 2016).",
+   "In Harwick, litter fell by a third in one summer (Solberg 88)."
+  ],
+  "carried_on": [
+   "According to the study, sales did not drop at all."
+  ],
+  "arguable": []
+ },
+ "cited__mla_sleep.txt": {
+  "yes": [
+   "Delia Rowan argues that the teenage brain runs on a later clock than the adult brain (12).",
+   "In The Tired Classroom, she compares two schools in the same town.",
+   "The school that opened at nine had fewer absences by winter (Rowan 45).",
+   "Rowan also describes a test in which tired students forgot half of a word list (51).",
+   "The students were not lazy, only short of sleep (52).",
+   "Tired drivers react slowly, and new drivers have little practice to fall back on. (Beck 8)",
+   "According to Beck, \"a tired teenager behind the wheel is a danger to everyone\" (9).",
+   "Owen Hale claims that a later start only moves bedtime later (77).",
+   "\"Students will use every extra hour to stay awake\" (Hale 78).",
+   "Hale admits that his numbers come from one small town (80).",
+   "Most of them noticed better moods within a month (\"Later Bells\" 3).",
+   "Breakfast came back too, because families had time to sit down (Beck 14; Rowan 60).",
+   "Rowan suggests that a trial like this should last at least two terms (91)."
+  ],
+  "carried_on": [
+   "He points to sports and jobs, which would also have to move."
+  ],
+  "arguable": [
+   {
+    "sentence": "A newer survey asked parents what they saw at home.",
+    "why": "introduces a source that is unnamed here and cited only in the next sentence"
+   }
+  ]
+ },
+ "cited__notes_canal.txt": {
+  "yes": [
+   "The canal opened in the spring of 1826.1",
+   "Coal that had cost a day's wages now cost an hour's.2",
+   "Mills opened along the water within five years, and each one needed workers.3",
+   "Agnes Thorley calls the canal \"the street on which the whole town was built.\"4",
+   "Many of them had never lived in a street before.5",
+   "Their houses were damp and crowded, and the water that brought work also brought fever.6",
+   "Lionel Marsh insists that the mill owners knew about the danger and did nothing.7",
+   "Letters from that year support him.8",
+   "Marsh replies that the hospital was never built.9",
+   "On this point the records are on his side, because no building appears on any map before 1870.10"
+  ],
+  "carried_on": [
+   "Her account rests on the toll books, which list every boat.",
+   "She notes the school they paid for and the hospital they planned."
+  ],
+  "arguable": [
+   {
+    "sentence": "Thorley is kinder to the owners.",
+    "why": "names a source and characterises her view, but gives none of its content"
+   }
+  ]
+ },
+ "cited__novel_page_only.txt": {
+  "yes": [
+   "Mrs. Dunn says that \"a child who will not talk has something to hide\" (17).",
+   "The doctor finds nothing wrong with her (22).",
+   "When he leaves, she draws a small bird on the back of his bill (24).",
+   "Ida believes that her brother is still alive, and she goes to the bank every evening (63).",
+   "Her father explains the walks as bad manners (65).",
+   "Here the reader knows more than the town does, because Calloway lets us see the wet shoes by the door (66).",
+   "Ida speaks once, and she says only \"you took your time\" (141).",
+   "Calloway ends the chapter with the river, not with the crowd (143)."
+  ],
+  "carried_on": [],
+  "arguable": [
+   {
+    "sentence": "Calloway uses that silence to show how quickly people fill a gap with their own fears.",
+    "why": "author named and a view credited to her, but it is the writer's interpretation with nothing quoted or cited"
+   },
+   {
+    "sentence": "I think the book asks its readers to listen better.",
+    "why": "a message credited to the book, but it is the writer's interpretation with nothing quoted or cited; source known from earlier"
+   }
+  ]
+ },
+ "cited__scripture_block.txt": {
+  "yes": [
+   "Romans 8:18 admits that the present sufferings are real.",
+   "All things work together for good to them that love God (Rom. 8:28).",
+   "John Aldous Crane argues that Paul means the opposite (Crane 40).",
+   "For Crane, the verse is about what God does with trouble, not about how to avoid it (41).",
+   "For I am persuaded, that neither death, nor life, nor angels, nor\n    principalities, nor powers, nor things present, nor things to come,\n    Nor height, nor depth, nor any other creature, shall be able to\n    separate us from the love of God, which is in Christ Jesus our Lord.\n    (Rom. 8:38-39)",
+   "Psalm 139:8 finds God even in the lowest place.",
+   "Crane notes that Paul knew the psalms by heart (55).",
+   "Jesus himself prayed one of them on the cross (Matt. 27:46)."
+  ],
+  "carried_on": [
+   "The chapter does not hide them, and neither should we.",
+   "The chapter then rises to its great ending:"
+  ],
+  "arguable": [
+   {
+    "sentence": "The psalms say the same thing in a different voice.",
+    "why": "names a work and says what it says, but only in general terms with no reference or quotation"
+   }
+  ]
+ },
+ "cited_blind2__01_mariner_poem_lines.txt": {
+  "yes": [
+   "The Mariner just says, \"With my cross-bow / I shot the Albatross\" (81-82).",
+   "Solène Aubry-Lachance points out that he never explains himself, not then and not years later (23).",
+   "She writes that \"the silence after the gun is louder than the gun\" (24), which is strange because it is a crossbow, but I see what she means.",
+   "They blame him, and when the fog clears they turn around and praise him for it (91-102).",
+   "Coleridge repeats words so the reader is stuck too: \"Day after day, day after day, / We stuck, nor breath nor motion\" (115-116).",
+   "The most famous lines say there is \"Water, water, every where, / Nor any drop to drink\" (121-122).",
+   "Whitcombe compares the sea here to a mirror and argues that the crew are dying of thirst in the middle of their own selfishness (Whitcombe 61).",
+   "Still, the dead bird is hung around the Mariner's neck \"instead of the cross\" (141), so somebody on that ship knew it was a sin.",
+   "He watches the water snakes in the moonlight, \"a spring of love\" comes out of his heart, and he blesses them without meaning to (284-285).",
+   "The bird falls off his neck a few lines later (288-291).",
+   "Aubry-Lachance claims that if he had planned the blessing it would not have counted (40).",
+   "Whitcombe is not so sure the spell is broken, because the Mariner still has to wander around and tell his tale forever (Whitcombe 70).",
+   "The ending gives the lesson almost too neatly: \"He prayeth best, who loveth best / All things both great and small\" (614-615).",
+   "Whitcombe says that even Coleridge got tired of this moral later on (9).",
+   "The wedding guest wakes up the next day \"a sadder and a wiser man\" (624), and all he did was listen."
+  ],
+  "carried_on": [],
+  "arguable": []
+ },
+ "cited_blind2__02_flu_town_footnotes.txt": {
+  "yes": [
+   "By Thanksgiving it had one doctor and 143 new graves.[1]",
+   "On October 4 the Corliss Courier told its readers that the sickness was \"only the old grippe with a new hat on.\"[2]",
+   "Historian Beatriz Quintão-Hale argues that he was more afraid of looking unpatriotic than he was of the flu.[3]",
+   "She calls the parade \"the most expensive two hours in the town's history.\"[4]",
+   "Ten days later the high school gym was full of cots.[5]",
+   "It closed the schools, the churches and both movie theaters, and it made spitting on the sidewalk a crime.[6]",
+   "The Board of Health minutes show that the whole vote took four minutes.[7]",
+   "Reverend Amos Tull held services in a barn, and the Courier reported that sixty people came.[8]",
+   "Two weeks later eleven of them were dead.[9]",
+   "Quintão-Hale believes they did, and she compares Corliss with Barlow, the next town up the river, which stayed open and lost almost twice as many people.[10]",
+   "He admits that the numbers look good, but he warns that Barlow also had a bigger mill and worse housing.[11]",
+   "In his view nobody can separate the closings from everything else that was going on that fall.[12]",
+   "On the last page she wrote, \"I have stopped asking how many and only ask who.\"[13]"
+  ],
+  "carried_on": [],
+  "arguable": [
+   {
+    "sentence": "Martin Feeney is more careful.",
+    "why": "names a source and characterises his view, but gives none of its content"
+   }
+  ]
+ },
+ "cited_blind2__03_microplastics_apa.txt": {
+  "yes": [
+   "Pieces under five millimeters are called microplastics (World Rivers Institute [WRI], 2020).",
+   "Most of the attention has gone to the ocean, but recent work suggests that rivers and lakes may be just as polluted (Nuñez-Ortega et al., 2019; Falk & Adeyinka, 2021).",
+   "Nuñez-Ortega et al. (2019) took samples at 14 sites and found plastic at every one of them.",
+   "The authors concluded that treatment plants were \"a doorway, not a wall\" (Nuñez-Ortega et al., 2019, p. 212).",
+   "A smaller project by college students in Ohio showed the same pattern, although it covered only three creeks (Brandt, n.d.).",
+   "Falk and Adeyinka (2021) washed 40 loads of laundry and reported that one fleece jacket can lose 1,900 fibers in a single wash.",
+   "Falk (2016) had claimed earlier that tires were the main source, so this was a change of mind.",
+   "The World Rivers Institute (2020) still puts tires first and clothing second.",
+   "Falk and Adeyinka (2021) did not prove that clothing is worse everywhere, and they acknowledged that their machines were all the same brand.",
+   "Fibers have turned up in the stomachs of perch and trout (Brandt, n.d.), and one lab found that trout fed on plastic grew more slowly (Øster-Lindahl, 2018).",
+   "Øster-Lindahl (2018) believes that the particles make the fish feel full when they are not.",
+   "There is no clear evidence yet of harm in people at normal levels (WRI, 2020).",
+   "A few countries have started to require them on new machines (WRI, 2020).",
+   "Øster-Lindahl (2018) suggests that waiting for perfect proof is a decision too."
+  ],
+  "carried_on": [
+   "They also found that the amount tripled just below the town's sewage plant."
+  ],
+  "arguable": []
+ },
+ "cited_blind2__04_kitchen_memoir_blockquotes.txt": {
+  "yes": [
+   "They keep shouting at her, as if deafness were a door they could knock down (12).",
+   "They all stopped and looked at me with such tender faces that I understood I was now the saddest person they knew, and I asked for more potatoes. (Bergström-Hale 31)",
+   "Okonkwo and Reyes argue that moments like this \"hand the pity back to the people who brought it\" (144).",
+   "They also point out that she almost never uses the word silence, except about other people (Okonkwo and Reyes 146).",
+   "In a review called \"Laughing Too Soon,\" Tomás Lindgren-Ruiz complains that the jokes \"arrive before the pain does\" (8).",
+   "Then the girl beside me turned her back while I was still talking, which is how you hang up on a deaf person, and I kept the line in my pocket for the rest of the year. (Bergström-Hale 87)",
+   "Okonkwo and Reyes say it is the only joke in the book that nobody hears (151).",
+   "By the end, Bergström-Hale is running her own restaurant, where the cooks sign to each other across the noise (203).",
+   "She writes that \"a kitchen was always going to be the place, because nobody can hear in there anyway\" (204)."
+  ],
+  "carried_on": [
+   "Later she describes a dinner with her relatives:",
+   "He insists that a reader has to be hurt first."
+  ],
+  "arguable": [
+   {
+    "sentence": "Everybody talked at once, which they had always done, and for the first time it did me no harm.",
+    "why": "inside a block quotation; the page is given only after its last sentence"
+   },
+   {
+    "sentence": "My uncle's mustache went up and down like a small animal trying to get out of a bag.",
+    "why": "inside a block quotation; the page is given only after its last sentence"
+   },
+   {
+    "sentence": "I laughed.",
+    "why": "inside a block quotation; the page is given only after its last sentence"
+   },
+   {
+    "sentence": "I had prepared a very good line about the teacher's shoes.",
+    "why": "inside a block quotation; the page is given only after its last sentence"
+   },
+   {
+    "sentence": "I had practiced it in the mirror with my hands and with my mouth.",
+    "why": "inside a block quotation; the page is given only after its last sentence"
+   }
+  ]
+ },
+ "cited_blind2__05_compost_proposal_lists.txt": {
+  "yes": [
+   "According to the website Green Schools Now, the average school throws out about 18,000 pounds of food a year.",
+   "The website of the Soil Helpers Club explains that worms and bacteria do most of the work for free.",
+   "Mr. Osei, our custodian, told us he does not want any, and we don't either.",
+   "The city's compost page, RotRight.example, says that rats come for meat, bread and cheese, so none of that would be allowed.",
+   "The Soil Helpers Club warns that a bin with too many apples will turn into slime, which is why step 4 matters.",
+   "On its blog, Green Schools Now reports that at one school in Vermont the students fought over whose turn it was to stir."
+  ],
+  "carried_on": [
+   "It also says that a lid with a lock will keep out raccoons."
+  ],
+  "arguable": []
+ },
+ "cited_blind2__06_backpack_law_apa.txt": {
+  "yes": [
+   "The Fourth Amendment protects people against \"unreasonable searches and seizures\" (U.S. Const. amend. IV).",
+   "In New Jersey v. T.L.O. (1985), a vice principal had searched a girl's purse for cigarettes and found a list of students who owed her money.",
+   "The justices ruled that school officials do not need a warrant (New Jersey v. T.L.O., 1985).",
+   "They said that a search only has to be reasonable \"under all the circumstances\" (New Jersey v. T.L.O., 1985, p. 341).",
+   "Legal scholar Imogen Achterberg (2014) argues that it \"means whatever the principal had for breakfast\" (p. 58).",
+   "She shows that out of 90 lower court cases in the next twenty years, the school won 71 (Achterberg, 2014).",
+   "Pell and Vance-Whitlock (2017) counted again and found that the school won even more often when the search was for drugs.",
+   "In Safford Unified School District v. Redding (2009), a thirteen-year-old was strip searched because another student claimed she had ibuprofen.",
+   "The majority opinion states that the suspicion \"failed to match the degree of intrusion\" (Safford Unified School District v. Redding, 2009, p. 375).",
+   "Pell and Vance-Whitlock (2017) suggest that this case changed the training of principals more than it changed lawsuits.",
+   "Our own handbook says that bags may be opened only for \"a specific and stated reason\" (Harrow County Schools, 2023, sec. 4.2).",
+   "Achterberg (2014) points out that most students never learn about rules like this one until after they need them.",
+   "Students do not \"shed their constitutional rights to freedom of speech or expression at the schoolhouse gate\" (Tinker v. Des Moines, 1969, p. 506), and a backpack should not be the exception."
+  ],
+  "carried_on": [],
+  "arguable": []
+ },
+ "cited_blind2__07_skatepark_websites.txt": {
+  "yes": [
+   "According to SafeWheels.example, most serious skateboard injuries happen when a car is involved.",
+   "The National Board Riders Association reports that 7 out of 10 skaters who end up in the hospital were hurt on a road or a sidewalk.",
+   "In an online article from the Lakeview Ledger, reporter Kwame Asante-Brown found that calls to the police went down by a third the year after Lakeview’s skate park opened.",
+   "A year later, Asante-Brown writes, the same neighbor was bringing the skaters lemonade.",
+   "BuildASkatepark.example says that a small concrete park costs about $200,000.",
+   "But the National Board Riders Association points out that a concrete park lasts 25 years with almost no repairs, while a baseball field needs new dirt every spring.",
+   "The State Parks Department gives grants for this, and its website states that towns under 20,000 people go to the front of the line.",
+   "SafeWheels.example admits that skating will never be risk free, but it also says that “the most dangerous place to learn is a parking lot.”"
+  ],
+  "carried_on": [
+   "The website claims that towns with a park see fewer crashes.",
+   "Before it was built, one neighbor had called it “a magnet for trouble.”"
+  ],
+  "arguable": []
+ },
+ "cited_blind2__08_energy_drinks_messy.txt": {
+  "yes": [
+   "Dr Renée Kaplan says one big can has as much as four cups of coffee (Kaplan, 12).",
+   "She also says kids under 12 shouldnt have any (pg 12)",
+   "The sugar is bad to One can has 54 grams (drinkfacts.example).",
+   "Kaplan tells about a boy named Jesse who is 14 and his heart was beating 160 times a minute and he was just sitting in math (Kaplan 31-32).",
+   "The American School Nurse Network thinks schools should ban them (asnn.example)",
+   "I asked our nurse Mrs Pruett and she said yes they should.",
+   "In the book it says \"the energy is borrowed and you pay it back by lunch\" (Kaplan p 40)",
+   "A article called Crash by J Ferrante-Diaz found that kids who drank them got lower scores on a quiz after 2 hours (Ferrante-Diaz).",
+   "drinkfacts.example says the same thing but with 3 hours",
+   "Kaplan says in some countrys stores wont sell them to kids at all (55)."
+  ],
+  "carried_on": [],
+  "arguable": []
+ },
+ "cited_blind2__09_endurance_no_citations.txt": {
+  "yes": [],
+  "carried_on": [],
+  "arguable": [
+   {
+    "sentence": "Shackleton told him that if they ran out of food, stowaways got eaten first.",
+    "why": "a named real person's words are given, but as a figure speaking inside a story the writer is telling"
+   }
+  ]
+ },
+ "cited_blind2__10_nine_blocks_page_only.txt": {
+  "yes": [
+   "He holds her hand at every corner, even the ones with no cars (p. 14).",
+   "He teaches her to count the blocks in Vietnamese, and each number gets a page to itself (pp. 16-24).",
+   "When a man on a porch yells at them to learn English, her grandfather tips his hat and says, \"Good morning to you also\" (p. 27).",
+   "Đặng draws the man with no face (p. 28).",
+   "She explains in the caption, \"I was ten, and I had started walking on the side with the cars\" (p. 62).",
+   "The next block goes by with almost no words at all (pp. 63-70).",
+   "He goes out alone in his slippers, and the family finds him at the school, waiting for her, on a Sunday (p. 88).",
+   "Her uncle says that a lock is not a plan (p. 91).",
+   "Đặng admits that she was angry at her grandfather, \"the way you are angry at weather\" (p. 93).",
+   "The last walk is only one block long, and all you see is their backs (p. 118).",
+   "The final page has the numbers one to nine in her grandfather's handwriting, copied from an old grocery list (p. 120).",
+   "In the afterword Đặng says that she \"still counts in his voice\" when she can't sleep (p. 122)."
+  ],
+  "carried_on": [],
+  "arguable": [
+   {
+    "sentence": "On page 62 there is a picture of only their two hands, and hers is on top.",
+    "why": "gives the page in running words, not in brackets, and describes a picture without quoting"
+   },
+   {
+    "sentence": "The book shows how long it can be when you are paying attention.",
+    "why": "a message credited to the book, but it is the writer's interpretation with nothing quoted or cited; source known from earlier"
+   }
+  ]
+ },
+ "cited_blind3__01_romeo_blame.txt": {
+  "yes": [
+   "He agrees to marry the two of them because he hopes it will turn \"your households' rancor to pure love\" (2.3.99).",
+   "A few lines later he tells Romeo, \"Wisely and slow. They stumble that run fast\" (2.3.101).",
+   "Ruth Castellano argues that the Friar \"gives advice he has no intention of taking\" (44).",
+   "Instead he hands her a vial and promises that she will look dead for \"two and forty hours\" (4.1.107).",
+   "Daniel Mbeki points out that every step of this plan depends on a single letter arriving on time (Mbeki 51).",
+   "It does not arrive, since Friar John gets shut up in a house because of the plague (5.2.5-12).",
+   "Mbeki believes that Shakespeare added this accident so the audience would forgive the Friar (52).",
+   "\"I dare no longer stay,\" he says (5.3.164).",
+   "Castellano calls this the most cowardly line in the play, and she notes that no character ever says so out loud (47).",
+   "At the end the Prince even says, \"We still have known thee for a holy man\" (5.3.280)."
+  ],
+  "carried_on": [],
+  "arguable": [
+   {
+    "sentence": "The Friar is not, and Shakespeare shows that a kind person can do a lot of damage by trying to fix things quietly.",
+    "why": "author named and a view credited to him, but it is the writer's interpretation with nothing quoted or cited"
+   }
+  ]
+ },
+ "cited_blind3__02_later_start_apa.txt": {
+  "yes": [
+   "Teenagers need between eight and ten hours of sleep a night (American Sleep Council, 2019).",
+   "Ferris (2018) explains that during puberty the body starts releasing melatonin later in the evening, so falling asleep before eleven is difficult for many students.",
+   "In fact, Ferris found that students who tried it mostly lay awake (p. 63).",
+   "Carvalho and Jensen (2021) studied nine districts that pushed back the first bell, and they reported that absences fell by about 12 percent.",
+   "The same study showed a smaller rise in first-period grades (Carvalho & Jensen, 2021).",
+   "According to a local news story, changing our bus schedule could cost $310,000 a year because the district would need more drivers (Ransome, 2022).",
+   "However, Ransome also notes that a neighboring district solved most of the busing problem by swapping the elementary and high school routes (2022)."
+  ],
+  "carried_on": [
+   "The authors caution that two of the nine districts also hired new counselors that year, so not all of the improvement can be credited to sleep."
+  ],
+  "arguable": []
+ },
+ "cited_blind3__03_giver_memory_mla.txt": {
+  "yes": [
+   "He is careful about words, and he stops to decide if he is \"frightened\" or just \"apprehensive\" (Lowry 4).",
+   "When he is chosen to be the Receiver of Memory, the Chief Elder tells him the training will involve pain (63).",
+   "The first memory he gets is a sled ride in the snow (81).",
+   "The Giver explains that the memories have to be kept by one person so everyone else doesn't have to suffer (Lowry 112).",
+   "But Simone Pratt says that it is \"a bargain nobody was asked about\" (14).",
+   "His father talks in a sweet voice the whole time, \"Bye-bye, little guy,\" and then puts the body down a chute (150).",
+   "Pratt argues that this is the real horror of Sameness, people can do terrible things with a friendly face (Pratt 16).",
+   "The Giver tells him that if he escapes, the memories will return to the people and they will have to deal with them (144)."
+  ],
+  "carried_on": [],
+  "arguable": [
+   {
+    "sentence": "The community gave up memory to be safe, but Lowry shows that without memory people can't really choose anything or love anyone.",
+    "why": "author named and a view credited to her, but it is the writer's interpretation with nothing quoted or cited"
+   }
+  ]
+ },
+ "cited_blind3__04_feeds_attention_apa.txt": {
+  "yes": [
+   "Abernathy (2020) argues that an endless stream removes every natural stopping point, so the viewer never has to decide to continue.",
+   "After an hour you have not chosen a single thing you watched, yet you feel as tired as if you had chosen all of them. (Abernathy, 2020, p. 41)",
+   "The best study I found followed 640 students for one school year (Haddad et al., 2023).",
+   "Haddad and her colleagues found that heavy users did worse on a test of sustained attention, even after family income and sleep were taken into account.",
+   "The researchers also point out that students who already had trouble focusing may be the ones who scroll the most, which would reverse the arrow of cause (Haddad et al., 2023).",
+   "Oyelaran (2022) takes that uncertainty much further.",
+   "He also believes that adults have a habit of calling any new pastime a disease (p. 214)."
+  ],
+  "carried_on": [
+   "She describes the swipe as a slot machine that pays out often enough to keep a person pulling.",
+   "In the most quoted passage of her book, she writes:",
+   "He contends that most screen research relies on teenagers guessing their own usage, and he shows that those guesses are often wrong by hours."
+  ],
+  "arguable": [
+   {
+    "sentence": "The feed does not ask for your attention in the way a novel or a film asks for it.",
+    "why": "inside a block quotation; the page is given only after its last sentence"
+   },
+   {
+    "sentence": "It takes a small piece, returns something bright, and takes another before you have noticed the first is gone.",
+    "why": "inside a block quotation; the page is given only after its last sentence"
+   }
+  ]
+ },
+ "cited_blind3__05_zoos_mla_careless.txt": {
+  "yes": [
+   "Paul Greer says that the California condor was down to only 27 birds before zoos helped breed them (Greer 8).",
+   "He also says the golden lion tamarin got saved the same way (Greer 9).",
+   "Greer claims that kids who visit zoos care more about nature when they grow up (Greer 10).",
+   "Nina Alvarez writes that many animals in small cages pace, chew the bars, or pull out there own feathers (Alvarez 33).",
+   "The World Animal Fund reports that an elephant in the wild can walk 30 miles in a day, and most zoo yards are smaller then a few football fields (\"Zoo Facts\").",
+   "Alvarez even found a zoo where a polar bear lived in a yard with no shade (57)."
+  ],
+  "carried_on": [
+   "She thinks this shows they are going crazy from being bored."
+  ],
+  "arguable": []
+ }
+}

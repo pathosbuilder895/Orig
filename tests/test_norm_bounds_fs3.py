@@ -103,6 +103,7 @@ def test_fs3_reads_v3_where_present(measurement):
         for code in NORM_BOUNDS:
             # 2026-12-24: a share by definition without an entry is read on 0 to 1.
             old = (0.0, 1.0) if code in norm_v3.SHARES_BY_DEFINITION else NORM_BOUNDS[code]
+            old = norm_v3.SET_BY_HAND.get(code, old)
             want = norm_v3.NORM_BOUNDS_V3.get(code, old)
             assert norm_v3.bounds(code) == want
             assert norm_v3.bounds_for(code, True) == want
@@ -362,6 +363,21 @@ def test_the_digest_follows_the_shares(monkeypatch):
     # A stored fs3 vector read on NORM_BOUNDS is stale once 0 to 1 is in force.
     digest = norm_v3.bounds_digest()
     monkeypatch.setattr(norm_v3, "SHARES_BY_DEFINITION", frozenset())
+    assert norm_v3.bounds_digest() != digest
+
+
+def test_quotes_and_cites_is_scaled_from_school_papers(monkeypatch):
+    # The corpus hardly cites, so its percentiles read any citing school paper as 1.0.
+    code = "source_integration_style"
+    assert norm_v3.SET_BY_HAND == {code: (0.0, 0.5)}
+    assert code not in norm_v3.NORM_BOUNDS_V3 and code not in norm_v3.SHARES_BY_DEFINITION
+    with ff.measuring("fs3"):
+        assert norm_v3.bounds(code) == norm_v3.bounds_for(code, True) == (0.0, 0.5)
+        assert pipeline._normalise(0.25, code) == 0.5
+    with ff.measuring("v1"):
+        assert norm_v3.bounds(code) == NORM_BOUNDS[code]
+    digest = norm_v3.bounds_digest()
+    monkeypatch.setattr(norm_v3, "SET_BY_HAND", {})
     assert norm_v3.bounds_digest() != digest
 
 
