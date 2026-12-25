@@ -283,12 +283,12 @@
     "corpus": "validation/corpus/ dev authors (validation/habit_accuracy/sample.py papers('dev'))",
     "date": "2026-12-25",
     "features_tree_dirty": false,
-    "git_sha": "e20341191d00f02d0c09bbf149dad5b237e39823",
+    "git_sha": "4601438b63dbf0948990277d785174dfceaa2300",
     "method": "lo = P05 x (1 - 0.05), floored at 0; hi = P95 x (1 + 0.05); papers below a habit's opportunity floor left out; a habit that reads 0 on most papers takes its P95 over its non-zero papers (ZERO_HEAVY); only habits whose fs3 value changed from v1 and whose old bounds misfit; a share by definition without an entry is read on 0 to 1 (norm_v3.SHARES_BY_DEFINITION) (scripts/calibrate_fs3_bounds.py)",
     "papers": 619,
     "rules_version": 10,
     "script": "scripts/calibrate_fs3_bounds.py",
-    "source_digest": "78448c8f777129ed9ad93facd88caa87638b3ab6b0b9decedbbea0e1d77ca1b5",
+    "source_digest": "95c43fba5d5e727f858bcaba21c25125fae66b92cbb27eca17f7240bf9512e99",
     "spacy_model": "en_core_web_sm 3.8.0"
   },
   "schema": 1

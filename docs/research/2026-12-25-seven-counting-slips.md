@@ -28,6 +28,18 @@ The share of right words missed did not get worse (recall within 1 point everywh
   their plain form is not on the 3,000-word list.
 - "sings as well as he does" loses its "well".
 - Numbered prose paragraphs ("3. Jesus Christ was ...") are still left out of paragraph length.
+  A paper made only of them, or with one paragraph, is marked as not measured on that habit.
+
+## What an independent review found
+
+A second reader went through the change before it was offered for merging. The standard counts
+were identical on 21 papers and all 2,716 quoted places it checked were exact. It found three
+faults in the new code, all repaired (`tests/test_fs3_rules10_review.py`):
+
+- A numbered heading typed right above its paragraph ("1. Section title") took the paragraph out
+  of the paragraph length, and the habit then read the whole paper's sentence count.
+- Measuring a paper took about 35% longer, because long word lists were searched one by one.
+- After a failed start of the language model, common words could stay miscounted until a restart.
 
 Tests: `tests/test_word_class_v3.py`, `test_carried_sources_fs3.py`,
 `test_steps_in_quotations_fs3.py`, `test_habit_rules_fs3_one_paragraph_finder.py`.

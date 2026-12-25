@@ -448,8 +448,8 @@ All caveats above apply.
 Counting rules 10 fixed seven counting slips
 (`docs/research/2026-12-25-seven-counting-slips.md`), and the bounds were rebuilt. The cut
 points were derived a tenth time, `fs3-thresholds-2026-12-25-rules10`, design and rules
-unchanged: **0.474 / 0.691 / 0.845**. fs3 flags the same share of honest papers as `v1` by
-design, and 63.4% of other writers at worth a conversation or higher (62.7% before).
-Same-length AUC 0.826 (0.828 before), so the fixes make the counts right without a measurable
+unchanged: **0.474 / 0.692 / 0.848**. fs3 flags the same share of honest papers as `v1` by
+design, and 63.5% of other writers at worth a conversation or higher (62.7% before).
+Same-length AUC 0.824 (0.828 before), so the fixes make the counts right without a measurable
 change in telling writers apart. Only `derive` was run; the hold-out was not opened. All
 caveats above apply.

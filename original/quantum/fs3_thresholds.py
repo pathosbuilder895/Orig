@@ -21,12 +21,12 @@ from __future__ import annotations
 
 from ..features.feature_flags import is_text_v3
 
-#: monitor from 0.474, schedule_conversation from 0.691, escalate from 0.845
+#: monitor from 0.474, schedule_conversation from 0.692, escalate from 0.848
 #: (re-derived 2026-12-25 on calibration only, after counting rules 10; the
 #: hold-out was NOT run for these, its last test was of 0.484, 0.682 and 0.835 on
 #: 2026-12-10. Earlier sets are in
 #: validation/fs3_thresholds/README.md).
-FS3_ACTION_THRESHOLDS = {"no_action": 0.474, "monitor": 0.691, "escalate": 0.845}
+FS3_ACTION_THRESHOLDS = {"no_action": 0.474, "monitor": 0.692, "escalate": 0.848}
 
 #: What the cut points were derived on (2026-12-25): the counting rules
 #: (``text_rules.RULES_VERSION``) and the bounds (``norm_v3.bounds_digest()``).
