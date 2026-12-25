@@ -29,6 +29,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import warnings
 from contextlib import contextmanager
 from dataclasses import replace
 from pathlib import Path
@@ -58,10 +59,62 @@ PILOT = {
 #: Set by research or test environments; removed in workers so the product's own
 #: defaults (three approved past papers, SQLite store) hold.
 UNSET = ("MIN_BASELINE_SAMPLES", "REPO_BACKEND", "REPO_SHADOW", "ORIGINAL_ENV")
+_OFF = frozenset({"", "0", "off", "false", "no"})
+#: Other product switches that can change a score or an action, with the values
+#: that mean their default. Set to anything else, the run refuses unless
+#: ``--allow-env``; set at all, the value is recorded in ``settings["env"]``.
+#: SECRET_KEY is left out on purpose: it only keys the fidelity projection, and
+#: its value must never be written anywhere.
+GUARDED = {
+    **{
+        k: _OFF
+        for k in (
+            "LENGTH_MATCHED_BASELINE",
+            "LENGTH_MATCHED_SUBMISSION",
+            "OPPORTUNITY_MASK",
+            "CHARACTERISTIC_WEIGHTS",
+            "TOPIC_VARIANCE_INFLATION",
+            "BAYESIAN_PRIOR_ENABLED",
+            "COHORT_PRIOR_FALLBACK",
+            "GENRE_RESOLVER_V2",
+            "GENRE_INVARIANT_WEIGHTS_ENABLED",
+            "MATTER_SPLITTER_ENABLED",
+            "PARAGRAPH_BREAKS_ENABLED",
+            "QUOTE_STRIP_ENABLED",
+            "CLASS_READING_ACTION",
+            "LENGTH_ADAPTIVE_WEIGHTS",
+            "AMPLITUDE_SCORING_ENABLED",
+            "RANK_REMEDIATION",
+            "WRITER_LINE",
+            "TYPICALITY_POOLED_CALIBRATION",
+            "IDENTITY_AXIS",
+            "HABIT_REFERENCE_PATH",
+            "PATTERN_DISTANCE_PATH",
+        )
+    },
+    "LLR_ACTION_MODE": frozenset({"", "gate"}),
+    "PRIOR_WEIGHT": frozenset({"", "3", "3.0"}),
+}
+#: BLAS on macOS raises floating-point flags in matmul on finite input (checked:
+#: rho finite, max |rho| about 0.05, tr(rho @ rho) equal to sum(rho * rho.T) to
+#: 1e-16). Silenced in this scorer only, never in the product.
+_SPURIOUS = r"(divide by zero|overflow|invalid value) encountered in matmul"
+
+
+def _quiet_matmul() -> None:
+    warnings.filterwarnings("ignore", message=_SPURIOUS, category=RuntimeWarning)
+
+
+def caller_env() -> tuple[dict, list]:
+    """(guarded flags set in the environment, those set to a non-default value)."""
+    seen = {k: os.environ[k] for k in GUARDED if k in os.environ}
+    odd = sorted(k for k, v in seen.items() if v.strip().lower() not in GUARDED[k])
+    return seen, odd
 
 
 def hid(writer: str) -> str:
-    return hashlib.sha256(writer.encode()).hexdigest()[:12]
+    """Salted with SEED: blog ids are a small numeric space a bare hash would reveal."""
+    return hashlib.sha256(f"{SEED}:id:{writer}".encode()).hexdigest()[:12]
 
 
 def _h(s: str) -> str:
@@ -100,6 +153,7 @@ def _init_worker(db_dir: str) -> None:
     """One app and one temporary SQLite file per process, set before any import."""
     global _CLIENT
     logging.disable(logging.INFO)  # one line per request otherwise
+    _quiet_matmul()
     for k in UNSET:
         os.environ.pop(k, None)
     os.environ["ORIGINAL_DB"] = str(Path(db_dir) / f"rw90_{os.getpid()}.db")
@@ -135,12 +189,13 @@ def _score(job: tuple) -> dict:
                 out["error"] = r.status_code
                 return out
             body = r.json()
+            action = body["recommendation"]["action"]
+            deviation = (body.get("authorship") or {}).get("deviation_score")
+            used = (body.get("measurement") or {}).get("used", "v1")
     except Exception as exc:  # machinery, never a rate; no message (it may quote text)
         out["error"] = f"exception:{type(exc).__name__}"
         return out
-    out["action"] = body["recommendation"]["action"]
-    out["deviation_score"] = (body.get("authorship") or {}).get("deviation_score")
-    out["measurement_used"] = (body.get("measurement") or {}).get("used", "v1")
+    out.update(action=action, deviation_score=deviation, measurement_used=used)
     if out["measurement_used"] != "fs3":
         out["error"] = f"not_fs3:{out['measurement_used']}"
     return out
@@ -154,9 +209,12 @@ def _measure(item: tuple) -> tuple:
     from validation.class_reading.run import measure
 
     doc_id, text = item
-    with measuring(DEFAULT):
-        paper = measure(text)
-    return doc_id, replace(paper, words=word_count(text))
+    try:
+        with measuring(DEFAULT):
+            paper = measure(text)
+        return doc_id, replace(paper, words=word_count(text))
+    except Exception as exc:  # the type only: a message may quote the paper
+        return doc_id, f"exception:{type(exc).__name__}"
 
 
 # ── main side ────────────────────────────────────────────────────────────────
@@ -166,12 +224,23 @@ def class_reading(trial: Trial, papers: dict, ordered: dict) -> tuple:
     """(total, verdict) as the product reads it; "inconclusive" below its floors."""
     from original import class_reading as cr
 
+    used = [trial.new, *trial.past, *(d for w in trial.mates for d in ordered[w][:PAST_MAX])]
+    failed = [papers[d] for d in used if isinstance(papers[d], str)]
+    if failed:
+        return None, failed[0]
+    new = papers[trial.new]
     past = [papers[d] for d in trial.past]
     mates = [[papers[d] for d in ordered[w][:PAST_MAX]] for w in trial.mates]
-    r = cr.read(papers[trial.new], past, mates)
+    with warnings.catch_warnings():
+        _quiet_matmul()
+        r = cr.read(new, past, mates)
     if not math.isfinite(r.total):
         return None, "not_finite"
-    if len(mates) < cr.MIN_CLASSMATES or len(past) < cr.MIN_PAST_PAPERS:
+    if (
+        new.words < cr.MIN_NEW_WORDS
+        or len(mates) < cr.MIN_CLASSMATES
+        or len(past) < cr.MIN_PAST_PAPERS
+    ):
         return r.total, "inconclusive"
     return r.total, cr.verdict(r.total, len(mates), r.words)
 
@@ -182,7 +251,9 @@ def _pool(jobs: int, db_dir: str):
 
 def score_trials(docs: list[Doc], *, jobs: int = 4, seed: str = SEED, log=sys.stderr) -> list:
     by_id = {d.doc_id: d for d in docs}
-    trials = build_trials(docs, seed=seed, past_min=PAST_MIN, past_max=PAST_MAX)
+    trials = build_trials(
+        docs, seed=seed, past_min=PAST_MIN, past_max=PAST_MAX, classmates=CLASSMATES
+    )
     ordered = collections.defaultdict(list)
     for d in sorted(docs, key=lambda d: _h(seed + d.doc_id)):
         ordered[d.writer].append(d.doc_id)
@@ -246,15 +317,21 @@ def summary(records: list[dict]) -> dict:
     return out
 
 
+def _git(*args: str) -> str:
+    return subprocess.run(
+        ["git", *args],
+        capture_output=True,
+        text=True,
+        check=True,
+        cwd=Path(__file__).resolve().parent,
+    ).stdout.strip()
+
+
 def _commit() -> str | None:
+    """HEAD, with "-dirty" when the working tree has changes."""
     try:
-        return subprocess.run(
-            ["git", "rev-parse", "HEAD"],
-            capture_output=True,
-            text=True,
-            check=True,
-            cwd=Path(__file__).resolve().parent,
-        ).stdout.strip()
+        head = _git("rev-parse", "HEAD")
+        return head + ("-dirty" if _git("status", "--porcelain") else "")
     except (OSError, subprocess.CalledProcessError):
         return None
 
@@ -291,7 +368,15 @@ def main(argv: list[str] | None = None, *, docs: list[Doc] | None = None) -> dic
     p.add_argument("--out", required=True)
     p.add_argument("--writers", type=int, help="use only the first N writers (hash order)")
     p.add_argument("--jobs", type=int, default=4)
+    p.add_argument(
+        "--allow-env",
+        action="store_true",
+        help="run even when another score-changing switch is set to a non-default value",
+    )
     args = p.parse_args(argv)
+    env, odd = caller_env()
+    if odd and not args.allow_env:
+        raise SystemExit(f"refusing: non-default product switches set: {', '.join(odd)}")
 
     start = time.monotonic()
     if docs is None:
@@ -299,7 +384,14 @@ def main(argv: list[str] | None = None, *, docs: list[Doc] | None = None) -> dic
     docs = pick_writers(docs, args.writers)
     records = score_trials(docs, jobs=args.jobs)
     report = {
-        "settings": {**PILOT, "seed": SEED, "past_max": PAST_MAX, "classmates": CLASSMATES},
+        "settings": {
+            **PILOT,
+            "seed": SEED,
+            "past_max": PAST_MAX,
+            "classmates": CLASSMATES,
+            "env": env,
+            "allow_env": args.allow_env,
+        },
         "commit": _commit(),
         "split": args.split if args.corpus == "blogs" else None,
         "corpus": args.corpus,
