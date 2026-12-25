@@ -741,7 +741,8 @@ def _no_common_word(tok) -> bool:
 #: '"I love her" to the friar', '"I love you" on the wall': spoken to somebody
 #: or written on something, not told to the reader.
 _TO_SOMEBODY = re.compile(
-    r"\s+(?:(?:to|at)\s+(?!(?:the|his|her|their|all)\s+(?:\w+\s+)?(?:readers?|audience|public)\b)"
+    r"\s+(?:(?:to|at)\s+(?!(?:the|his|her|their|all)\s+(?:\w+\s+)?(?:readers?|audience|public"
+    r"|crowds?|nation|country|world|press|people)\b|Congress\b|America)"
     r"(?:(?:the|his|her|my|our|a|their)\s+[a-z]+|me|him|us|them|[A-Z][a-z]+)\b"
     r"|(?:on|in|across)\s+(?:the|his|her|my|our|a|their)\s+(?:\w+\s+)?"
     r"(?:walls?|boards?|whiteboard|chalkboard|desks?|doors?|cards?|notes?|notebook|diary|sand"
@@ -774,7 +775,9 @@ def _cites_nobody(
     if any(w in circle for w in _WORD.findall(name)):
         return True
     quote = _QUOTATION.match(text, span[1])
-    if _TO_SOMEBODY.match(text, quote.end() if quote else span[1]):
+    # "Dr. Olsen said \"...\" to her students": a title or a full name is cited
+    one_name = len(_WORD.findall(name)) == 1
+    if one_name and _TO_SOMEBODY.match(text, quote.end() if quote else span[1]):
         return True
     # as ``imagined_or_quoted``, less its reading of the marks: the sentence is
     # split inside such quotations, so ``phrases`` pairs them over the paper

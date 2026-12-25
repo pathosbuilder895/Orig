@@ -223,7 +223,7 @@ def _finite_at(toks, k: int, end: int) -> int | None:
 
 
 def _verb_of_ing_subject(toks, k: int, end: int) -> int | None:
-    """ "Not using a car makes us even", "Driving is fun": the verb whose subject
+    """ "Baking bread makes a mess", "Driving is fun": the verb whose subject
     is the -ing clause or word that opens at ``k``."""
     first = k + (k + 1 < end and toks[k].lower_ == "not")
     if first >= end or toks[first].tag_ != "VBG" or toks[first].lower_ in _KNOWING:
@@ -409,7 +409,7 @@ def _another_clause_after_and(toks, k: int, end: int) -> bool:
             after = _noun_phrase_end(toks, j + 1, end)
             if after is not None and toks[j].head.pos_ in ("NOUN", "PROPN"):
                 if toks[after - 1].dep_ == "conj" and toks[after - 1].head.i == toks[j].head.i:
-                    continue  # "makes teenagers and young adults think"
+                    continue  # "makes bakers and young farmers think"
             near = toks[after : min(after + 6, end)] if after is not None else ()
             if any(t.tag_ in _FINITE for t in near):
                 return True  # "and the mix of humor and warmth is great"

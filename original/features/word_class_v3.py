@@ -218,7 +218,7 @@ _SO_STANDS_FOR_A_CLAUSE = frozenset(
 
 
 def _is_than(t) -> bool:
-    """ "More important then everyone else's": "then" written for "than", straight
+    """ "More useful then my sister's": "then" written for "than", straight
     after a comparative."""
     doc, i = t.doc, t.i
     if t.lower_ != "then" or i < 2 or i + 1 >= len(doc) or doc[i + 1].is_punct:
@@ -241,7 +241,7 @@ def _joins_clauses(t) -> bool:
         return False
     after = doc[i + 1]
     if not opens:
-        # "took a copy of it so the scientist could look": after a whole clause,
+        # "took a slice of it so the baker could taste": after a whole clause,
         # a subject right after "so" starts the next one ("if you do so you ..."
         # and "I think so" stand for a clause and stay).
         starts = after.lower_ in _PLURAL_SUBJECTS | _SINGULAR_SUBJECTS or after.lower_ == "the"

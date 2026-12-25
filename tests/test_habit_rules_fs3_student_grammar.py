@@ -232,7 +232,7 @@ def test_passive(text):
         ("If you like horses then join our club!", 1),
         ("Hope to see you there soon!", 0),
         ("Want to be a nurse one day.", 0),
-        ("Not be better for them.", 0),
+        ("Not be safer for boats.", 0),
         ("With the pool so near, why drive to the lake.", 0),
     ],
 )
@@ -272,7 +272,7 @@ def test_latin_ending(word, counts):
         ("First we ate and then we slept.", "then", "ADV"),
         ("She saved the file so the teacher could read it.", "so", None),
         ("The hill was so steep.", "so", "ADV"),
-        ("It is a very dangerouse road.", "dangerouse", "ADJ"),
+        ("That was one dangerouse road.", "dangerouse", "ADJ"),
         ("We were definitley late for class.", "definitley", "ADV"),
     ],
 )

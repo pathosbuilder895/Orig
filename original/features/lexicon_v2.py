@@ -288,7 +288,7 @@ def _is_hedge(text: str, a: int, b: int, word: str, tags) -> bool:
         and _ff.text_v3()
         and _I_ALSO.search(text[max(0, a - 24) : a])
     ):
-        return True  # "I also think that many students work"
+        return True  # "I also think that many bakers sing"
     if w in HEDGE_VERBS_V2:
         if w == "doubt":
             return _prev_word(text, a) not in {"no", "without", "beyond"}
@@ -1358,7 +1358,7 @@ def _link_v3(text: str, a: int, b: int, phrase: str, toks, purpose: str) -> bool
         if (
             (
                 prv in _BUT_EXCEPT_BEFORE
-                # "it sounds cool and all but when you think about it"
+                # "it looks nice and all but when you open it"
                 and not (prv == "all" and _finite_clause_follows(text, b, toks))
             )
             or re.search(r"\bno\s+\w+\s+$", text[max(0, a - 30) : a])
@@ -1417,7 +1417,7 @@ def _link_v3(text: str, a: int, b: int, phrase: str, toks, purpose: str) -> bool
         if tok is not None:
             joined = _but_joins_clauses(tok, own_subject=purpose == "transition")
             if joined is not True and _finite_clause_follows(text, b, toks):
-                # "it sounds cool but when you think about it ...": a clause with
+                # "it looks nice but when you open it ...": a clause with
                 # its own subject follows, whatever the parse hung "but" on.
                 return True
             if joined is not None:
@@ -1792,7 +1792,7 @@ def _link_v3(text: str, a: int, b: int, phrase: str, toks, purpose: str) -> bool
         # "The fish lost their homes too.": the additive "too" closes its
         # clause or is set off (Halliday & Hasan 1976, 5.4); "too late" and
         # "too much, too soon" are degree.
-        # "there is the science too because it helps": the clause ends before
+        # "there is the garden too because it helps": the clause ends before
         # its reason just as it does before a full stop.
         closes = nch in {".", "!", "?", ";", ","} or nxt in {"because", "but", "and", "so"}
         return not start and closes and prv not in {"not", "far", "all"}
@@ -1871,7 +1871,7 @@ def _is_plain_object(last) -> bool:
         if verb.lower_ in {"for", "of"} and pronoun:
             return False  # "high hopes for them to", "nice of him to"
         up = verb.head
-        if up.i == last.i + 1:  # "to see the animals to.": read as "the animals to"
+        if up.i == last.i + 1:  # "to see the old boats to.": read as "the boats to"
             up = up.head
         if up.i >= verb.i:
             return False
@@ -1891,7 +1891,7 @@ def _is_plain_object(last) -> bool:
 
 
 def _to_for_too(text: str, toks) -> list[Span]:
-    """ "He likes it to.", "I know you will and you do to.", "Mars is a planet
+    """ "He likes it to.", "She sings and he does to.", "Mars is a planet
     to.": "to" at the very end of a clause where nothing before it can own a
     "to", so "too" was meant. Everything doubtful is left out."""
     found: list[Span] = []

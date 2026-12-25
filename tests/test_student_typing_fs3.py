@@ -40,7 +40,7 @@ def found(text: str) -> list[str]:
         ("They think its a good idea.", ["its"]),
         ("I like it because its really easy to use.", ["its"]),
         ("Its important that we vote.", ["Its"]),
-        ("We had to take over its going to break.", ["its"]),
+        ("We had to start over its going to break.", ["its"]),
         ("Lets look at the map. So lets go.", ["Lets", "lets"]),
         ("If were going to win we need help.", ["were"]),
         ("The team lost and id like a rematch.", ["id"]),
@@ -126,7 +126,7 @@ def test_control_characters_are_read_as_the_marks_they_were():
     [
         ("They fed the horses.The boat was full.", 2),
         ("We went home in 1950.After that it rained.", 2),
-        ("Why waste the money? or take the risk?", 2),
+        ("Why paint the fence? or mow the grass?", 2),
         ("The trip was long. it took a week. then we slept.", 3),
         ("Is school too long?. Many people think so.", 2),
         ('Come and join the crew."The trips were fun for me" said Sam.', 2),

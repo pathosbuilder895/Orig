@@ -495,7 +495,7 @@ def _doer_named(verb) -> bool:
 
 
 def _was_given(aux, verb) -> bool:
-    """ "was givin to the winner", "was eatin by the dog", "has been provin many
+    """ "was givin to the winner", "was eatin by the dog", "has been provin a few
     times": given, eaten, proven; not "was givin me a ride" or "was eatin in the
     kitchen"."""
     if verb.i + 1 >= len(verb.doc):
@@ -513,14 +513,14 @@ def _was_given(aux, verb) -> bool:
 
 def _is_passive(aux) -> bool:
     """The parse says ``aux`` + its head is a passive; the words must allow it.
-    On broken grammar the parser says so of "something what is make you happy",
-    "I would prefer to be disagree" and "we got rid of it"."""
+    On broken grammar the parser says so of "something what is make them calm",
+    "I would like to be agree" and "we got rid of it"."""
     verb = aux.head
     word = verb.lower_
     if word == "rid":
         return False
     if aux.doc[verb.i - 1].lower_ == "no" and word.removesuffix("ed") in _NO_PASSIVE:
-        return False  # "what I did was no looked": did not look
+        return False  # "what he did was no listened": did not look
     if _feeling(word) and not _doer_named(verb):
         return False
     if _dropped_g_or_en(word):
@@ -573,7 +573,7 @@ _PLAIN_HELPERS = frozenset({"are", "were", "be", "been", "being", "get", "gets",
 
 
 def _ending_left_off(aux, verb) -> bool:
-    """ "should be allow to use it", "they are ask for money", "it can be use
+    """ "should be allow to paint it", "they are ask for money", "it can be use
     for art": the plain verb where only a participle fits. A verb that is also
     a noun needs "can be" before it or "by" after it."""
     from .word_forms import word_tables

@@ -981,7 +981,7 @@ def _that_as_subject(t, sp) -> bool:
     if noun.tag_ == "NN" and (verb.tag_ == "VBP" or verb.lower_ in {"'s", "\u2019s"}):
         return False  # "at the point that need ...": they need; "my home that's a dream"
     if t.i > 1 and sp[t.i - 2].tag_ == "PRP":
-        return False  # "i thing that will be hard": I think
+        return False  # "i thing that will be slow": I think
     if _that_is_the_fact(clause, noun):
         return False
     return verb.tag_ in {"VBD", "VBZ", "VBP", "MD"} and not any(

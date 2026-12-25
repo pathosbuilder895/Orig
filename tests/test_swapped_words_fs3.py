@@ -34,7 +34,7 @@ def its(text: str) -> int:
 @pytest.mark.parametrize(
     "text",
     [
-        "The barn is cold but trust me its all worth it.",
+        "The barn is cold but to me its all worth it.",
         "I want to keep the garden because its so green in the spring.",
         "The bridge is old and its no good for trucks.",
         "We play the drum and its kind of like a storm.",
@@ -184,12 +184,12 @@ def test_passive_with_a_slip_in_the_participle(text, want):
         "The boy was bumed because the game was over.",
         "You should not be embarresed if you fall.",
         "The people were dissapointed.",
-        "Now if am rght then you owe me a drink.",
+        "Now if am rght we win the game.",
         "The road is verry long and the hills are mant.",
         "All we have to do is remember to lock the gate.",
         "There can be change if we all vote.",
-        "That is something that is make you happy.",
-        "I want to be doctor in the city.",
+        "That is a song that is make them calm.",
+        "He wants to be baker in the town.",
         "People can be mean when they are tired.",
         "It's ruind people's lives.",
     ],
@@ -240,8 +240,8 @@ def test_ordinary_to_after_an_object_is_never_marked(text):
         "I think you will like it to.",
         "The cruise has cows and we have horses to.",
         "Mars is a planet to.",
-        "We went to the farm to get milk and to see the animals to. It was fun.",
-        "They saw the crowd and they started to buy it to.",
+        "We went to the farm to get milk and to see the old boats to. It was fun.",
+        "They saw the crowd and they went home to buy it to.",
     ],
 )
 def test_to_for_too_after_a_verb_that_leaves_no_to(text):
@@ -299,7 +299,7 @@ def test_its_for_it_is_stays_marked(text):
         ("We were tolt to leave the room.", "were tolt"),
         ("The prize was givin to the winner.", "was givin"),
         ("The cake was eatin by the dog.", "was eatin"),
-        ("It has been provin many times.", "been provin"),
+        ("That has been provin twice.", "been provin"),
     ],
 )
 def test_short_misspelled_participles(text, want):
@@ -360,7 +360,7 @@ def test_a_real_contraction_after_a_modal_verb_counts():
 
 
 def test_v1_does_not_see_any_of_this():
-    text = "My sister plays it to. The thief was cought. Trust me its all worth it."
+    text = "My sister plays it to. The thief was cought. To me its all worth it."
     with ff.measuring("v1"):
         for habit in ("additive_ratio", "contraction_rate"):
             read = evidence.read_paper(text, habit)

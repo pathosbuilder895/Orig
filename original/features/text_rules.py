@@ -331,7 +331,7 @@ def _protect(text: str) -> str:
 # a wrong split shows a teacher half a sentence.
 #
 # * no space after the mark ("the cowboys.The boat", 'so far?"The ...');
-# * a small letter after it ("why waste the money? or take the risk?", "It is a
+# * a small letter after it ("why paint the fence? or mow the grass?", "It is a
 #   good idea. it helps"), unless a speech tag, a title or a short form may go on.
 _GLUED = re.compile('(?<![.!?])[.!?]++(["\u201c\u201d]?)(?=[' + UPPER + "])")
 _SMALL = re.compile(r"(?<![.!?])([.!?]++)\s+(?=[a-z])")

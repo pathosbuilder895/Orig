@@ -1091,7 +1091,7 @@ def _hedge_here(text: str, a: int, b: int, toks) -> bool:
     before = _words_before(text, a, 3)
     after = _words_after(text, b, 3)
     if w in {"could", "might", "may"} and after[:1] == ["of"]:
-        after = ["have", *after[1:]]  # "that could of been a life form"
+        after = ["have", *after[1:]]  # "that could of been a boat"
     prev = before[-1] if before else ""
     nxt = after[0] if after else ""
     if w in _DROPPED_HEDGES:
@@ -1329,7 +1329,7 @@ def claim_spans(doc) -> list[tuple[int, int]]:
 
 
 #: "In conclusion the plan works", "That is why I agree", "The conclusion is
-#: that ...", "That right there shows that ...", "This explains how ...": what
+#: that ...", "That right there proves that ...", "This explains how ...": what
 #: the paper has come to, with or without the comma.
 _CLOSING_CLAIM = re.compile(
     r"(?:(?<=[.!?]\s)|(?<=[.!?][\"\u201d\x94]\s)|(?<=\n)|^)\s{0,4}(?:(?:so|and|but),?\s{1,4})?"
@@ -3128,9 +3128,9 @@ def _fronted_command(sentence: str) -> bool:
         return False  # "To argue the latter would, however, be vain"
     dont = next((c for c in verb.children if c.dep_ == "aux"), None)
     if dont is None and any(c.dep_ == "neg" and c.lower_ != "never" for c in verb.children):
-        return False  # "Not be better for them."
+        return False  # "Not be safer for boats."
     if dont is not None:
-        # "So, these so called experts sometimes don't know": they do have a subject
+        # "So, these so called pilots sometimes don't land": they do have a subject
         lead = verb.doc[dont.i - 1] if dont.i else None
         while (
             lead is not None and lead.i > 0 and lead.pos_ in {"ADV", "PUNCT"} and lead.text != ","

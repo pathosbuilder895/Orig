@@ -258,3 +258,17 @@ def test_a_teacher_by_name_is_somebody_who_knows(before):
     told = "My teacher Mrs. Alvarez says that kids listen better after they run around."
     authority, source = _both(before + told + AFTER)
     assert authority and source
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        'Martin Luther King said "I have a dream" to the crowd.',
+        'President Lincoln said "we must end the war" to Congress.',
+        'Lincoln said "we must end the war" to the nation.',
+        'Dr. Olsen said "sleep helps the brain" in her notes.',
+    ],
+)
+def test_words_said_to_the_public_are_cited(sentence):
+    authority, source = _both(ON_AN_ARTICLE + sentence + AFTER)
+    assert authority and source

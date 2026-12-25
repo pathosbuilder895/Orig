@@ -27,7 +27,7 @@ marked by the reader or called arguable, leaving out "possible unclear pronoun",
 program and the readers mean different things.
 
 After the last check, more places it had shown were repaired ("could of been", "I also think",
-"participating", "there is the science too because"). Those essays now read 87%, but that
+"participating", "there is the garden too because"). Those essays now read 87%, but that
 number is not a test, because the rules have seen them. In 300 other student essays, all 18
 newly counted places outside "Latinate words" were read, and 17 were right.
 

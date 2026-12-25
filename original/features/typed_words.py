@@ -145,7 +145,7 @@ _POSSESSED_BY = _set(
     "made making find finds finding found lose loses lost losing take takes took taking doubt "
     "oppose torn quit"
 )
-#: "to take over its going to signal": the little word belongs to the verb before.
+#: "to start over its going to ring": the little word belongs to the verb before.
 _PARTICLES = _set("over around through behind about")
 _NEVER_OWNED = _set("going gonna been not a an the supposed")
 _CLAUSE_WORDS = _set(

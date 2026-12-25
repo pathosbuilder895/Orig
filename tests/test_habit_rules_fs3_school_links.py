@@ -74,7 +74,7 @@ def test_links_in_school_essays(text, family, words):
         ("I believe that our school needs a garden.", []),
         ("In my opinion the rule is unfair.", []),
         ("The rule is old.\n\nIn conclusion we should drop it.", ["In conclusion"]),
-        ("Lunch is short. That right there shows that we rush.", ["That right there shows"]),
+        ("Lunch is short. That right there proves that we rush.", ["That right there proves"]),
         ("Lunch is short. This explains how kids get sick.", ["This explains"]),
         ("Lunch is short. That is why kids rush.", ["That is why"]),
         ("The coach said, “I agree with the rule.”", []),
@@ -226,15 +226,15 @@ def test_places_an_unread_set_of_student_essays_showed():
     assert marked("modal_verb_ratio", modals) == ["might", "can", "can"]
     nouns = "The can is red. The might of nations ended. Their will is strong."
     assert marked("modal_verb_ratio", nouns) == []
-    could = "Tribes could of lived there. That could of been a face."
+    could = "Farmers could of slept there. That could of been a barn."
     assert marked("hedging_density", could) == ["could"]  # the first was able to
-    assert marked("hedging_density", "I also think that many students work.") == ["think"]
+    assert marked("hedging_density", "I also think that many bakers sing.") == ["think"]
     assert marked("claim_density", "I would agree with this plan.") == ["I would agree"]
     assert marked("causal_ratio", "Use it correctly\n\nConsecuently, the technology grows.") == [
         "Consecuently"
     ]
-    assert marked("additive_ratio", "In America, al So, I joined the program.") == ["al So"]
-    assert marked("additive_ratio", "There is the science too because it helps.") == ["too"]
+    assert marked("additive_ratio", "In winter, al So, I joined the choir.") == ["al So"]
+    assert marked("additive_ratio", "There is the garden too because it helps.") == ["too"]
     assert marked("additive_ratio", "It was far too small.") == []
 
 
