@@ -77,6 +77,13 @@ def test_word_cut_short_drop_and_near_copy(blogs):
     assert max(docs, key=lambda d: len(d.text)).text.split() == long.split()[:600]
 
 
+@pytest.mark.parametrize("age,group", [(17, "teen"), (18, "adult")])
+def test_age_boundary(tmp_path, age, group):
+    name = _name(True, "dev")
+    _blog(tmp_path, name, age, _posts(name))
+    assert {d.group for d in corpora.load_blogs(tmp_path, "dev")} == {group}
+
+
 def test_writer_needs_four_usable_posts(tmp_path):
     name = _name(True, "dev")
     _blog(tmp_path, name, 30, [*_posts(name, 3), _post("short", 100)])

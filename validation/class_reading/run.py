@@ -60,9 +60,9 @@ def _runs(t: str) -> set:
     return {tuple(w[i : i + 5]) for i in range(len(w) - 4)}
 
 
-def writer_papers(path: Path) -> list[dict]:
-    """One blogger's usable posts: 300 words or more, prose, no near copies."""
-    name, _, age = path.name.split(".")[:3]
+def usable_posts(path: Path) -> list[tuple[str, str]]:
+    """(id, cleaned text) of each usable post: 300 words or more, prose, no near copies."""
+    name = path.name.split(".")[0]
     kept, seen = [], []
     text = path.read_text(encoding="latin-1")
     for k, raw in enumerate(re.findall(r"<post>(.*?)</post>", text, re.S)):
@@ -77,6 +77,13 @@ def writer_papers(path: Path) -> list[dict]:
             continue
         seen.append(runs)
         kept.append((f"{name}_{k}", t))
+    return kept
+
+
+def writer_papers(path: Path) -> list[dict]:
+    """One blogger's usable posts, if there are enough, hash-ordered and cut."""
+    name, _, age = path.name.split(".")[:3]
+    kept = usable_posts(path)
     if len(kept) < PAST + 1:
         return []
     kept.sort(key=lambda x: _h(x[0]))

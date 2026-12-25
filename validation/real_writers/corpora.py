@@ -11,7 +11,7 @@ import hashlib
 import re
 from pathlib import Path
 
-from validation.class_reading.run import COMMON, _clean, _runs, part_of
+from validation.class_reading.run import part_of, usable_posts
 
 from .trials import Doc
 
@@ -30,25 +30,6 @@ def _split_of(writer: str) -> str:
     return "dev" if b < 50 else "holdout"
 
 
-def _usable_posts(path: Path) -> list[tuple[int, str]]:
-    """The usable-post rule of ``class_reading.run.writer_papers``, uncapped."""
-    kept, seen = [], []
-    text = path.read_text(encoding="latin-1")
-    for k, raw in enumerate(re.findall(r"<post>(.*?)</post>", text, re.S)):
-        t = _clean(raw)
-        low = [x.lower().strip('.,!?;:"') for x in t.split()]
-        if len(low) < MIN_WORDS or sum(x in COMMON for x in low) < 0.30 * len(low):
-            continue
-        if len(set(low)) < 0.25 * len(low):
-            continue
-        runs = _runs(t)
-        if any(len(runs & o) > 0.10 * min(len(runs), len(o)) for o in seen):
-            continue
-        seen.append(runs)
-        kept.append((k, _cut(t)))
-    return kept
-
-
 def load_blogs(blogs_dir: Path, split: str) -> list[Doc]:
     if split not in ("dev", "holdout"):
         raise ValueError(f"split must be 'dev' or 'holdout', not {split!r}")
@@ -61,11 +42,11 @@ def load_blogs(blogs_dir: Path, split: str) -> list[Doc]:
         writer = "b" + name
         if part_of(writer) != "unused" or _split_of(writer) != split:
             continue
-        posts = _usable_posts(path)
+        posts = usable_posts(path)
         if len(posts) < MIN_POSTS:
             continue
         group = "teen" if int(age) < 18 else "adult"
-        docs += [Doc(writer, group, f"{name}_{k}", t) for k, t in posts]
+        docs += [Doc(writer, group, i, _cut(t)) for i, t in posts]
     return docs
 
 
