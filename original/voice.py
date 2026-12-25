@@ -472,6 +472,20 @@ def project_inconclusive_result() -> dict[str, Any]:
     }
 
 
+def project_no_sentences_result() -> dict[str, Any]:
+    """The result when the piece itself has no full sentences to compare (a poem,
+    a list). Says so, instead of blaming the writing on file."""
+    return {
+        "headline": "Not enough full sentences to compare.",
+        "summary": (
+            "Original compares pieces written in full sentences, and this one, such as a "
+            "poem or a list, has too few of them. " + NOT_ADDED_LINE
+        ),
+        "steady": [],
+        "review_opportunity": False,
+    }
+
+
 def project_submission_result(layer7: Any, name: str) -> dict[str, Any]:
     """Project a raw Layer-7 scoring result into the student's supportive view.
 

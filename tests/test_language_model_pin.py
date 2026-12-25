@@ -19,12 +19,11 @@ WHEEL = (
     f"en_core_web_sm-{EN_CORE_WEB_SM_VERSION}/"
     f"en_core_web_sm-{EN_CORE_WEB_SM_VERSION}-py3-none-any.whl"
 )
-# render.yaml is left out on purpose: merging a change to it redeploys the
-# pilot by itself, so its pin ships as its own pull request. Add it here then.
 INSTALLERS = [
     *sorted((REPO_ROOT / ".github" / "workflows").glob("*.yml")),
     REPO_ROOT / "Dockerfile.demo",
     REPO_ROOT / "start.sh",
+    REPO_ROOT / "render.yaml",
 ]
 
 

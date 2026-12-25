@@ -131,4 +131,6 @@ def observe_for(
         ensure_pieces(repo, state, claimed, feature_fn)
         for p in with_text:
             ensure_pieces(repo, p, peer_profiles[p.student_id], feature_fn)
+    if callable(vector):  # counted only once the floors are met
+        vector = vector()
     return core.observe(text, vector, claimed, peer_profiles)

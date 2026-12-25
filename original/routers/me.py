@@ -144,7 +144,12 @@ def my_work(request: Request, body: VoiceSubmitRequest):
             ),
         )
     except HTTPException as exc:
-        if isinstance(exc.detail, dict) and exc.detail.get("code") == "already_on_file":
+        if exc.status_code >= 500:
+            raise  # paused, not "no writing on file"
+        code = exc.detail.get("code") if isinstance(exc.detail, dict) else None
+        if code == "insufficient_prose":
+            return VoiceSubmitResult(**voice_mod.project_no_sentences_result())
+        if code == "already_on_file":
             # The piece is on file itself, and too little other writing is.
             return VoiceSubmitResult(**voice_mod.project_inconclusive_result())
         # No student record, or no writing on file yet: nothing to compare with.

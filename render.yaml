@@ -23,7 +23,9 @@ services:
     # The pinned lock of requirements-pilot.txt: demo deps + LTI crypto + the
     # Postgres stack + sentry-sdk. Full requirements.txt pulls PyTorch and
     # will not fit Starter — do not "upgrade" this.
-    buildCommand: pip install -r requirements-pilot.lock.txt && python -m spacy download en_core_web_sm
+    # The language model is fixed at 3.8.0, the version every count was checked on
+    # (tests/test_language_model_pinned.py).
+    buildCommand: pip install -r requirements-pilot.lock.txt && pip install https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl
 
     # Schema first: every deploy migrates the database before the new code
     # takes traffic. A failed migration fails the deploy; the old version
@@ -42,6 +44,11 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: "3.11.0"
+      # Starter has 512 MB. Each thread otherwise keeps its own store of freed
+      # memory; two stores cut the peak of a full class reading by about 75 MB
+      # (measured 2026-12-25: 498 MB without, 420 MB with, same requests).
+      - key: MALLOC_ARENA_MAX
+        value: "2"
       # ── Persistence: managed Postgres is authoritative from day one ──
       # The pilot never ran on SQLite in production, so there is nothing to
       # cut over: no disk, no REPO_SHADOW soak. Backups: Render's own daily
@@ -115,6 +122,22 @@ services:
       # action; students never see it. To turn off: RULE_D_OBSERVATION=off.
       - key: RULE_D_OBSERVATION
         value: "on"
+      # The class reading (original/class_reading.py, owner decision 2026-12-24):
+      # is the paper closer to this student's past papers than classmates' are?
+      # Report-only, staff-only, on by default in code; stated here. Off:
+      # CLASS_READING=off ("1" also means off).
+      - key: CLASS_READING
+        value: "on"
+      # The repaired habit counting (owner decision 2026-12-25). A student is
+      # read this way only when every past paper carries it, otherwise with the
+      # first counting, so nothing breaks before the recount. Papers already on
+      # file are recounted by hand (docs/OPS_RUNBOOK.md, "Recounting past
+      # papers"); new ones are counted both ways as they are added. To go back,
+      # set FEATURE_SET to "1": the first counts are never overwritten.
+      - key: FEATURE_SET
+        value: "3"
+      - key: UPLOAD_ALSO_MEASURE
+        value: fs3
       # run.py --demo would otherwise setdefault NULL_MODEL=impostor, and with
       # the default LLR_ACTION_MODE=gate that can move a recommended action
       # once Original is on. Not validated on real student writing, so the
