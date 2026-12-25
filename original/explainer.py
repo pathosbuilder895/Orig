@@ -146,8 +146,8 @@ FEATURE_PLAIN_NAMES: dict[str, str] = {
 #: counts. v1 and FEATURE_SET=2 keep ``FEATURE_PLAIN_NAMES`` exactly.
 FEATURE_PLAIN_NAMES_V3: dict[str, str] = {
     "theological_register_score": "theology words per 100 words",
-    "perplexity_proxy": "word rarity against the 200 most common words",
-    "article_omission_rate": "singular nouns without a, an or the",
+    "perplexity_proxy": "words outside the 3,000 most common",
+    "article_omission_rate": "likely missing a, an, the",
     "semantic_field_concentration": "how often the same main nouns come back",
     "structural_centrist_penalty": "share of sentences that signal an argument step",
     "argument_sequence_likelihood": "mix of argument steps compared with past papers",
@@ -163,10 +163,10 @@ FEATURE_PLAIN_NAMES_V3: dict[str, str] = {
     "citation_style_consistency": "share of citations in one format",
     "vocabulary_introduction_rate": "how early new words appear",
     "filler_hedge_cluster_rate": "softening words piled together",
-    "clausulae_consistency": "ending on the same kind of syllable",
+    "clausulae_consistency": "sentences ending on a beat",
     "semantic_field_dispersion": "spread of words across sentences",
-    "catastrophe_index": "mix of open and closed paragraph endings",
-    "clausula_type_consistency": "same rhythm at sentence ends",
+    "catastrophe_index": "paragraphs that end open",
+    "clausula_type_consistency": "same kind of word at sentence ends",
     "clausula_shape_preference": "light or heavy sentence endings",
     "error_topology_consistency": "where comma splices fall",
     "comma_splice_rate": "comma splice frequency",
@@ -174,19 +174,23 @@ FEATURE_PLAIN_NAMES_V3: dict[str, str] = {
     # 2026-12-23: true of the repaired counters only, so v1 keeps its own names.
     "repetition_gap_entropy": "how bunched-up repeated words are",
     "paraphrase_density": "credited ideas not in quotation marks",
+    # 2026-12-24: the habit was turned round, and is counted per 100 words now.
+    "citation_position_pref": "naming sources in the sentence",
+    "subordination_ratio": "subordinate clauses per 100 words",
 }
 
 #: What each of those habits counts under FEATURE_SET=3, for the ones whose
 #: words live only here (``evidence_features._MEASURED_V3`` has the others).
+#: For teachers of primary and secondary school: one or two short sentences,
+#: which way is higher, and when it is not measured.
 FEATURE_DESCRIPTIONS_V3: dict[str, str] = {
     "passive_voice_ratio": (
         "Passive verbs per sentence, found from the grammar of each sentence, so “was thrown”"
         " counts and “was tired” does not."
     ),
     "sentence_opener_variety": (
-        "How evenly sentences spread over eleven kinds of opening, such as a noun, a pronoun,"
-        " a name, “In the morning”, “When”, “But” or a question. Not measured under 8 "
-        "sentences."
+        "Pick any eight sentences: how many start with a different first word, on average? "
+        "Higher means more different first words. Not measured under 8 sentences."
     ),
     "appeal_to_authority_density": (
         "Phrases that lean on an outside source (“according to”, “Calvin argues”) per 100 "
@@ -197,46 +201,48 @@ FEATURE_DESCRIPTIONS_V3: dict[str, str] = {
         " “which” after a comma is left out. Not measured under 5 such clauses."
     ),
     "citation_style_consistency": (
-        "Share of the paper’s citations in its most used format. Near 1 means one format. It "
-        "can miss a mix when the formats look alike."
+        "The share of citations in the format the paper uses most, such as (Smith 45), (Smith, "
+        "2019) or a footnote. All in one format reads 100%, a mix reads lower. Not measured "
+        "under 3 citations."
     ),
     "filler_hedge_cluster_rate": (
-        "Whether softening words such as perhaps and may pile up in one place. The paper is cut "
-        "into equal pieces and the softening words in each are compared. Higher means more "
-        "piled up."
+        "Not compared under this measurement: most papers have too few softening words to show "
+        "whether the writer piles them together."
     ),
     "clausulae_consistency": (
-        "How alike the last syllables of sentences are: all stressed or all unstressed both "
-        "score high. Stress is worked out from spelling rules."
+        "The share of sentences whose last syllable is a strong beat, as in “we went home” but "
+        "not “we saw the garden”. Not measured under 8 sentences."
     ),
     "semantic_field_dispersion": (
         "Not compared under this measurement: it is meant to show how far sentences spread "
         "over different words, but it did not agree well enough with a separate count of that."
     ),
     "catastrophe_index": (
-        "Whether some paragraphs end open (a question, a trailing dash, or a last sentence "
-        "that starts with But or However) while others close. It is 0 when every paragraph "
-        "closes, and also 0 when every one is left open."
+        "The share of paragraphs that end open: on a question, trailing off, or on a sentence "
+        "that starts with But or However. Not measured under 3 paragraphs of two or more "
+        "sentences."
     ),
     "clausula_type_consistency": (
-        "How often sentences end on the same one of four beat patterns. Stress is worked out "
-        "from spelling rules. Not measured under 3 sentences."
+        "How often sentences end on the same kind of word: a small word such as “it”, or a "
+        "longer word with its strong beat at the end, near the end or earlier. Higher means "
+        "more alike. Not measured under 8 sentences."
     ),
     "clausula_shape_preference": (
-        "Share of stressed syllables among the last four of each sentence. Higher means "
-        "heavier endings. Stress is worked out from spelling rules."
+        "How many of the last four syllables of a sentence are strong beats, on average. "
+        "Higher means heavier endings. Not measured under 8 sentences."
     ),
     "error_topology_consistency": (
-        "Whether comma splices fall in the same part of a paragraph (start, middle or end). "
-        "Most papers have too few to measure."
+        "Not compared under this measurement: almost no paper has enough comma splices to show "
+        "where in a paragraph they fall."
     ),
     "comma_splice_rate": (
-        "Sentences where only a comma joins two full clauses, per 100 sentences, found from "
-        "the grammar of the sentence. Scaled so 30 or more reads as 1."
+        "Sentences where only a comma joins two full sentences, for every 100 sentences. The "
+        "count stops at 30."
     ),
     "ibid_usage_rate": (
-        "Of the paper’s notes, the share that use ibid., op. cit. or loc. cit. Not measured "
-        "when there are too few notes."
+        "Of the paper’s notes, the share that say ibid., idem, op. cit. or loc. cit. instead "
+        "of naming the source again. If ibid. is used in brackets, the brackets count as the "
+        "notes. Not measured under 3."
     ),
 }
 

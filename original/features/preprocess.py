@@ -149,6 +149,14 @@ _PAREN_CITATION = re.compile(
     re.UNICODE,
 )
 
+# FEATURE_SET=3: the same bracket with any accented capital or letter in the
+# name: "(Müller, 2019)", "(Åberg & García, 2020)".
+_CAP_WORD_V3 = "[" + _text_rules.UPPER + "][" + _text_rules.LETTER + r"\-]{1,25}"
+_PAREN_CITATION_V3 = re.compile(
+    r"\(" + _CAP_WORD_V3 + r"(?:\s+(?:and|&|et\s+al\.?)\s+" + _CAP_WORD_V3 + r")*,?\s+\d{4}"
+    r"(?:,\s*(?:pp?\.\s*)?\d+(?:[\u2013\-]\d+)?)?\)"
+)
+
 # SBL / Turabian inline short-title footnote marker: superscript integers
 # attached to end of word/punctuation.
 _FOOTNOTE_SUPERSCRIPT = re.compile(
@@ -501,21 +509,30 @@ def quotation_spans(body: str) -> list[tuple[int, int]]:
     return _quotes.quote_spans(body)
 
 
+_NAME_V3 = "[" + _text_rules.UPPER + r"][\w'\u2019-]+"
 # "Smith (2020)", "Smith and Jones (2020)": a source cited by name.
 _NAME_THEN_YEAR = re.compile(
-    r"\b([A-Z][\w'\u2019-]+)(?:\s+et\s+al\.?|\s+(?:and|&)\s+([A-Z][\w'\u2019-]+))?"
+    r"\b(" + _NAME_V3 + r")(?:\s+et\s+al\.?|\s+(?:and|&)\s+(" + _NAME_V3 + r"))?"
     r"\s*\((?:1[5-9]|20)\d\d[a-z]?(?:,[^()\n]*)?\)"
 )
+# Read under FEATURE_SET=3 only (here and in tier16). The marks around the heading
+# stay on its line: \W would run over line ends, read a long run of blank lines
+# again from each of them, and take the "[" of a "[1] Smith" below the heading.
 _LIST_OF_SOURCES = re.compile(
-    r"^\W*(?:works?\s+(?:cited|referenced|consulted)|references?(?:\s+list)?|"
+    r"^[^\w\n]*(?:works?\s+(?:cited|referenced|consulted)|references?(?:\s+list)?|"
     r"(?:selected\s+|annotated\s+)?bibliography|literature\s+cited|"
-    r"sources?(?:\s+(?:cited|consulted|used))?)\W*$",
+    r"sources?(?:\s+(?:cited|consulted|used))?)[^\w\n]*$",
     re.IGNORECASE | re.MULTILINE,
 )
 # An entry opens with the surname: "Smith, John." or "Smith, J., & Jones, K."
-_ENTRY = re.compile(r"^[^\w\n]*(?:\d{1,3}[.)\]]*\s+)?([A-Z][\w'\u2019-]+),\s+([A-Z][^\n]*)", re.M)
+_ENTRY = re.compile(
+    r"^[^\w\n]*(?:\d{1,3}[.)\]]*\s+)?(" + _NAME_V3 + r"),\s+([" + _text_rules.UPPER + r"][^\n]*)",
+    re.M,
+)
 _ENTRY_AUTHORS_END = re.compile(r"[\"\u201c(]|\.\s+[A-Z][a-z]|\d")
-_CO_AUTHOR = re.compile(r"(?:\band|&)\s+(?:[A-Z][\w.]*\s+)*([A-Z][\w'\u2019-]+)")
+_CO_AUTHOR = re.compile(
+    r"(?:\band|&)\s+(?:[" + _text_rules.UPPER + r"][\w.]*\s+)*(" + _NAME_V3 + r")"
+)
 
 
 def cited_names(body: str, full_text: str) -> frozenset[str]:
@@ -583,7 +600,7 @@ def prose_edits_v3(
                 cuts += [len(s) - 1 for s in befores if s.endswith((":", ","))]
             yield ops
             body = _reflow.apply_ops(body, ops)
-    skippers = (_PAREN_CITATION, _SCRIPTURE_PAREN, _footnote_re())
+    skippers = (_PAREN_CITATION_V3, _SCRIPTURE_PAREN, _footnote_re())
     removed = _quotes.removals(body, skippers, names=names, strip=_ff.quote_strip_enabled())
     if removed:
         ops = [
@@ -688,7 +705,7 @@ def _clean_prose(
             prose = _reflow.apply_ops(prose, edits)
         # Track only these places through the same whitespace edits as the
         # prose and TextDoc.clean. Never insert markers in the text.
-        for pattern, repl in ((r" {2,}", " "), (r"\s+(?=[.,;:!?])", "")):
+        for pattern, repl in ((r" {2,}", " "), (r"(?<!\s)\s+(?=[.,;:!?])", "")):
             track([(m.start(), m.end(), repl) for m in re.finditer(pattern, prose)])
             prose = re.sub(pattern, repl, prose)
         if (frames or cuts or cites) and citation_data is not None:

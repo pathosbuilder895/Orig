@@ -71,6 +71,17 @@ stays from P05 of all papers (0). With fewer than 20 non-zero papers
 (MIN_NONZERO) that P95 would rest on one paper, so the habit gets no fs3
 bounds and keeps NORM_BOUNDS (decision too_few_nonzero).
 
+A sixth rule was added on 2026-12-24: SHARES_BY_DEFINITION
+(``original/features/norm_v3.py`` holds the list, so there is one). Nine habits
+are shares whose ends the definition gives: 0 when no source is named in its
+sentence, 1 when every one is. For them the "old" bounds of every rule above are
+0 and 1, not NORM_BOUNDS, which was set for what v1 counted under the same name
+(paraphrase_density was a rate per 100 words, signal_verb_entropy bits). So when
+too few papers can calibrate one (MIN_PAPERS, MIN_NONZERO), or its percentiles
+fit 0 to 1 already, it gets no entry in the JSON and norm_v3 reads it on 0 to 1.
+The corpus cites almost nothing, so for the citation habits that is the rule,
+not the exception.
+
 Deterministic: papers are read in sorted order, raw values are cached on disk
 keyed by the text, the measurement and a digest of the feature code, so a
 re-run after a code change re-measures and a re-run without one is quick.
@@ -106,6 +117,7 @@ from original.constants import (  # noqa: E402
     TIER17_CODES,
     TIER18_CODES,
 )
+from original.features.norm_v3 import SHARE_BOUNDS, SHARES_BY_DEFINITION  # noqa: E402
 
 OUT_JSON = ROOT / "original" / "data" / "norm_bounds_fs3.json"
 DEFAULT_CACHE = Path(tempfile.gettempdir()) / "original_fs3_bounds_cache"
@@ -281,6 +293,12 @@ def misfit_flags(p05: float, p95: float, lo: float, hi: float) -> list[str]:
 _TIGHT = frozenset({"LO_TOO_TIGHT", "HI_TOO_TIGHT"})
 
 
+def old_bounds(code: str) -> tuple[float, float]:
+    """What fs3 reads the habit on when the table has no entry for it (rule
+    SHARES_BY_DEFINITION)."""
+    return SHARE_BOUNDS if code in SHARES_BY_DEFINITION else NORM_BOUNDS[code]
+
+
 def analyse(v1: list[dict], v3: list[dict]) -> list[dict]:
     from original.features import feature_flags as ff
     from original.features.opportunity import OPPORTUNITY_FEATURES, SET_ASIDE_V3
@@ -290,7 +308,7 @@ def analyse(v1: list[dict], v3: list[dict]) -> list[dict]:
     rows = []
     for code in CODES:
         if code in SET_ASIDE_V3:
-            lo, hi = NORM_BOUNDS[code]
+            lo, hi = old_bounds(code)
             rows.append(
                 {
                     "code": code,
@@ -313,7 +331,7 @@ def analyse(v1: list[dict], v3: list[dict]) -> list[dict]:
         ]
         a = np.array([v1[i]["raw"][code] for i in keep])
         b = np.array([v3[i]["raw"][code] for i in keep])
-        lo, hi = NORM_BOUNDS[code]
+        lo, hi = old_bounds(code)
         row: dict = {
             "code": code,
             "n": len(keep),
@@ -484,7 +502,8 @@ def table_json(rows: list[dict], n_papers: int, date: str) -> dict:
             f"hi = P{P_HI:02d} x (1 + {MARGIN}); papers below a habit's opportunity "
             "floor left out; a habit that reads 0 on most papers takes its "
             f"P{P_HI:02d} over its non-zero papers (ZERO_HEAVY); only habits whose fs3 "
-            "value changed from v1 and whose old bounds misfit "
+            "value changed from v1 and whose old bounds misfit; a share by definition "
+            "without an entry is read on 0 to 1 (norm_v3.SHARES_BY_DEFINITION) "
             "(scripts/calibrate_fs3_bounds.py)",
             "script": "scripts/calibrate_fs3_bounds.py",
             "git_sha": sha,

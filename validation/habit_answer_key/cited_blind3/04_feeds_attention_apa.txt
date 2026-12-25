@@ -1,0 +1,20 @@
+Fifteen Seconds at a Time
+Marcus Ilagan
+English 12: Research Essay
+
+Every generation gets told that its favorite gadget is rotting its brain. Radio, television and video games each took a turn, and now the accused is the short video feed. I wanted to know whether the worry is any better founded this time, and my answer is a cautious yes.
+
+The case for concern starts with how the feeds are built. Abernathy (2020) argues that an endless stream removes every natural stopping point, so the viewer never has to decide to continue. She describes the swipe as a slot machine that pays out often enough to keep a person pulling. In the most quoted passage of her book, she writes:
+
+    The feed does not ask for your attention in the way a novel or a film asks for it. It takes a small piece, returns something bright, and takes another before you have noticed the first is gone. After an hour you have not chosen a single thing you watched, yet you feel as tired as if you had chosen all of them. (Abernathy, 2020, p. 41)
+
+Feelings are not evidence, however. The best study I found followed 640 students for one school year (Haddad et al., 2023). Haddad and her colleagues found that heavy users did worse on a test of sustained attention, even after family income and sleep were taken into account. The gap was modest, about the size of losing one hour of sleep. The researchers also point out that students who already had trouble focusing may be the ones who scroll the most, which would reverse the arrow of cause (Haddad et al., 2023).
+
+Oyelaran (2022) takes that uncertainty much further. He contends that most screen research relies on teenagers guessing their own usage, and he shows that those guesses are often wrong by hours. He also believes that adults have a habit of calling any new pastime a disease (p. 214). I find the first point convincing and the second one only partly so. A bad history of panics does not prove that this particular alarm is false.
+
+So what should a student do with a debate that is not finished? My suggestion is modest. Put a stopping point back where the app removed it, whether that is a timer, a charger in another room or a friend who will complain. If the researchers turn out to be wrong, we will have lost very little, and if they are right we will have kept something that is hard to get back.
+
+References
+Abernathy, J. (2020). The scattered mind. Copperline Books.
+Haddad, R., Lin, S., & Moreau, T. (2023). Short video use and sustained attention in adolescents. Youth Psychology Quarterly, 31(1), 5-22.
+Oyelaran, F. (2022). Against the panic: Screens and the evidence. Digital Culture Review, 9(4), 210-226.

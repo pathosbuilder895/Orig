@@ -173,8 +173,8 @@ def test_parsed_roles():
 
 def test_missing_capability_and_sparse_text(monkeypatch):
     monkeypatch.setattr(tier5, "_nlp", "unavailable")
-    monkeypatch.setattr(tier7, "_FREQ_LOADED", True)
-    monkeypatch.setattr(tier7, "_WORD_FREQS", {})
+    # fs3 reads its own published word list since 2026-12-24, not _WORD_FREQS.
+    monkeypatch.setattr(tier7, "_COMMON_WORDS", frozenset())
     _, absent = pipeline.extract_raw_and_unmeasured(BODY)
     assert {
         "noun_verb_ratio",

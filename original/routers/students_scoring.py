@@ -1297,6 +1297,7 @@ def _attach_staff_explainability(
         range_counts,
         range_detail,
         thin_baseline_block,
+        too_few_cases,
     )
     from ..paper_profile import build_paper_profiles, paper_profile_enabled
 
@@ -1326,8 +1327,12 @@ def _attach_staff_explainability(
             # chance rate is 2/(n+1)); the displayed counts follow
             # BASELINE_INTERVALS when it is on, and equal the reading's own
             # counts when it is off.
-            detail = range_detail(result.feature_vector, counted_vectors)
-            outside, compared = range_counts(result.feature_vector, counted_vectors)
+            rows = getattr(state, "_unmeasured_rows", None)
+            if rows is not None:
+                rows = rows[[i for i, s in enumerate(state.samples) if s.auth_weight > 0]]
+            left_out = too_few_cases(text, rows)
+            detail = range_detail(result.feature_vector, counted_vectors, left_out=left_out)
+            outside, compared = range_counts(result.feature_vector, counted_vectors, left_out)
         except Exception:
             logging.getLogger(__name__).exception("range counts failed; omitted")
             detail = None

@@ -1,0 +1,23 @@
+Whose Backpack Is It? Student Searches and the Fourth Amendment
+Joaquín Whitaker
+American Government, Dr. Lindholm
+
+Last spring a hall monitor at our school opened a student's backpack because it "looked heavy." Nothing was in it but library books. The student asked me afterwards if that was even legal. The answer is complicated, and it starts with a purse in New Jersey.
+
+The Fourth Amendment protects people against "unreasonable searches and seizures" (U.S. Const. amend. IV). Police usually need a warrant or probable cause. In New Jersey v. T.L.O. (1985), a vice principal had searched a girl's purse for cigarettes and found a list of students who owed her money. The justices ruled that school officials do not need a warrant (New Jersey v. T.L.O., 1985). They said that a search only has to be reasonable "under all the circumstances" (New Jersey v. T.L.O., 1985, p. 341).
+
+Reasonable is a slippery word. Legal scholar Imogen Achterberg (2014) argues that it "means whatever the principal had for breakfast" (p. 58). She shows that out of 90 lower court cases in the next twenty years, the school won 71 (Achterberg, 2014). Pell and Vance-Whitlock (2017) counted again and found that the school won even more often when the search was for drugs.
+
+There are limits, though. In Safford Unified School District v. Redding (2009), a thirteen-year-old was strip searched because another student claimed she had ibuprofen. The majority opinion states that the suspicion "failed to match the degree of intrusion" (Safford Unified School District v. Redding, 2009, p. 375). Pell and Vance-Whitlock (2017) suggest that this case changed the training of principals more than it changed lawsuits.
+
+So was the backpack search legal? A search has to be justified at the start, and "heavy" is not a suspicion of anything. Our own handbook says that bags may be opened only for "a specific and stated reason" (Harrow County Schools, 2023, sec. 4.2). Achterberg (2014) points out that most students never learn about rules like this one until after they need them. Students do not "shed their constitutional rights to freedom of speech or expression at the schoolhouse gate" (Tinker v. Des Moines, 1969, p. 506), and a backpack should not be the exception. I think the monitor should have asked first.
+
+References
+
+Achterberg, I. (2014). The reasonable principal: Searches after T.L.O. Education Law Quarterly, 19(1), 44-71.
+Harrow County Schools. (2023). Student and family handbook.
+New Jersey v. T.L.O., 469 U.S. 325 (1985).
+Pell, R., & Vance-Whitlock, J. (2017). Counting school searches. Law and Classroom, 8(3), 12-30.
+Safford Unified School District v. Redding, 557 U.S. 364 (2009).
+Tinker v. Des Moines Independent Community School District, 393 U.S. 503 (1969).
+U.S. Const. amend. IV.

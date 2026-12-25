@@ -96,7 +96,7 @@ from .features import nothing_to_measure as _nothing
 from .features import paragraphs as _para
 from .features import pdf_reflow as _reflow
 from .features import preprocess as _pp
-from .features import prosodic, tier1, tier2, tier3, tier4, tier6
+from .features import prosodic, tier1, tier2, tier3, tier4, tier6, tier7
 from .features import text_rules as _text_rules
 from .features.baseline_scope import NOT_COMPARED_WORDS
 from .features.tier1 import TextDoc, _tokenize
@@ -465,10 +465,31 @@ def thin_baseline_block(papers: int, compared: int | None) -> dict[str, Any]:
     }
 
 
+def too_few_cases(text: str, past_unmeasured: Any = None) -> frozenset[str]:
+    """FEATURE_SET=3: the habits with too few cases to compare, on this paper or
+    on all but one of its past papers (``past_unmeasured``: a papers x habits
+    array, True = not measured). The score leaves them out, so the reading and
+    its counts do too. Empty under any other measurement, whose score counts
+    their stand-ins."""
+    if not _ff.text_v3():
+        return frozenset()
+    out = _nothing.unmeasured_codes(text)
+    if past_unmeasured is not None and len(past_unmeasured) > 1:
+        out |= {
+            code
+            for code, flags in zip(
+                ALL_FEATURE_CODES, zip(*past_unmeasured, strict=True), strict=True
+            )
+            if sum(1 for unmeasured in flags if not unmeasured) < 2
+        }
+    return frozenset(out)
+
+
 def range_detail(
     submission_vector: Any,
     baseline_vectors: Sequence[Any],
     habit_weights: Mapping[str, float] | None = None,
+    left_out: frozenset[str] = frozenset(),
 ) -> dict[str, Any] | None:
     """How this paper's measured habits sit against the range of its past
     papers, for the reading (``reading_verdict``). ``None`` without a past paper.
@@ -479,7 +500,8 @@ def range_detail(
     small step look huge); a habit at least ``FAR_OUTSIDE`` widths outside is
     "far outside". ``habit_weights`` (habit code -> weight, missing habits 1.0)
     is where a per-habit weight plugs in; until one is measured every habit
-    counts 1.0. Returns ``outside``, ``compared``, ``n_past``, ``far`` (codes,
+    counts 1.0. ``left_out`` habits are not compared (``too_few_cases``).
+    Returns ``outside``, ``compared``, ``n_past``, ``far`` (codes,
     furthest first), ``far_weight`` (their weights summed) and ``far_tiers``
     (how many different tiers they come from)."""
     past_rows = [_as_row(v) for v in baseline_vectors]
@@ -491,7 +513,7 @@ def range_detail(
     outside = compared = 0
     far: list[tuple[float, str]] = []
     for d, code in enumerate(ALL_FEATURE_CODES):
-        if info[code]["kind"] != "measured":
+        if info[code]["kind"] != "measured" or code in left_out:
             continue
         compared += 1
         past = [row[d] for row in past_rows]
@@ -970,7 +992,9 @@ def reading_verdict(
 
 
 def range_counts(
-    submission_vector: Any, baseline_vectors: Sequence[Any]
+    submission_vector: Any,
+    baseline_vectors: Sequence[Any],
+    left_out: frozenset[str] = frozenset(),
 ) -> tuple[int | None, int | None]:
     """``(outside, compared)``: how many measured habits of this paper sit
     outside the lowest-to-highest range of its past papers, and how many
@@ -987,7 +1011,7 @@ def range_counts(
     intervals = baseline_intervals_enabled()
     outside = compared = 0
     for d, code in enumerate(ALL_FEATURE_CODES):
-        if info[code]["kind"] != "measured":
+        if info[code]["kind"] != "measured" or code in left_out:
             continue
         compared += 1
         past = [row[d] for row in past_rows]
@@ -2546,6 +2570,10 @@ def build_evidence(
         build_feature_evidence(f, submission_text, baselines, rank=i + 1, max_examples=max_examples)
         for i, f in enumerate(list(destructive_features)[:top_n])
     ]
+    if _ff.text_v3():
+        past_unmeasured = [_nothing.unmeasured_codes(text) for _, text in baselines]
+        for f in features:
+            _drop_unmeasured_past(f, [f["code"] in u for u in past_unmeasured])
     out: dict[str, Any] = {
         "measured": {
             "this_paper": measured_coverage(submission_text),
@@ -2631,12 +2659,12 @@ PLAIN_UNREADABLE_NOTE = (
     "Compared in words only: a paper sits at an end of the range Original expects for "
     "this habit, where its value in plain units is not kept."
 )
-#: Under FEATURE_SET=3, for a habit a paper gave nothing to measure (fewer
-#: opportunities than its floor, features/opportunity.py): the engine sets it
-#: to the middle of its scale, which is not a value in plain units.
+#: Under FEATURE_SET=3, for a habit a paper gave too little to measure (fewer
+#: opportunities than its floor, features/opportunity.py): the engine leaves
+#: that paper out of this habit, so there is no value in plain units for it.
 NOTHING_TO_MEASURE_NOTE = (
-    "Compared in words only: at least one paper gave this habit nothing to measure, so "
-    "Original sets it to the middle of its range there and it has no value in plain units."
+    "At least one paper had too few cases of this habit to measure, so Original leaves "
+    "that paper out of the comparison for it."
 )
 #: For a habit whose extractor returns a score of its own, with no everyday unit.
 OWN_SCORE_NOTE = "Original measures this as a score of its own, with no everyday unit."
@@ -2834,8 +2862,22 @@ def _doc_of(text: str) -> TextDoc:
 def _arc_quarters(doc: TextDoc) -> list[float] | None:
     """Average words per sentence in each quarter of the paper, exactly as
     prosodic._arc_resolution_score splits it (the last quarter takes the
-    remainder). None under ARC_MIN_SENTENCES, where the extractor returns 0.5."""
+    remainder). None under ARC_MIN_SENTENCES, where the extractor returns 0.5.
+
+    FEATURE_SET=3: the last part is the extractor's own last quarter
+    (``prosodic.last_quarter_size``), the rest is shown in three parts as equal
+    as can be, and the floor is the extractor's 12 sentences."""
     sents = doc.whole_sentences
+    if _ff.text_v3():
+        n = len(sents)
+        if n < prosodic._ARC_MIN_SENTENCES:
+            return None
+        counts = [prosodic.sentence_words_v3(x) for x in sents]
+        head = n - prosodic.last_quarter_size(n)
+        first = (head + 2) // 3  # what is left over goes to the earliest parts
+        second = first + (head + 1) // 3
+        thirds = [counts[:first], counts[first:second], counts[second:head], counts[head:]]
+        return [round(sum(part) / len(part), 1) for part in thirds]
     if len(sents) < ARC_MIN_SENTENCES:
         return None
     lengths = [len(_tokenize(x)) for x in sents]
@@ -2847,8 +2889,12 @@ def _arc_quarters(doc: TextDoc) -> list[float] | None:
 def _vocab_tenths(doc: TextDoc) -> list[float] | None:
     """Share of the paper's distinct words already used at the end of each
     tenth of the text, as tier7.vocabulary_introduction_rate counts them. None
-    under VOCAB_MIN_WORDS, where the extractor returns 0.5."""
+    under VOCAB_MIN_WORDS, where the extractor returns 0.5. Under fs3 these are
+    the extractor's own ten numbers, so they average to the habit's value."""
     words = doc.lower_words
+    if _ff.text_v3():
+        tenths = tier7.introduction_tenths_v3(words)
+        return None if tenths is None else [round(t, 4) for t in tenths]
     if len(words) < VOCAB_MIN_WORDS:
         return None
     size = max(1, len(words) // 10)
@@ -2870,15 +2916,22 @@ _BREAKDOWNS: dict[str, dict[str, Any]] = {
         "unit": "words per sentence",
         "style": "unit",
         "too_short": "Too short to measure (under 8 sentences).",
+        "too_short_v3": "Too short to measure (under 12 sentences).",
         "compute": _arc_quarters,
     },
     "vocabulary_introduction_rate": {
         "kind": "tenths",
         "label": "Share of the paper's different words already used, tenth by tenth",
+        "label_v3": (
+            "Share of the different words in 250 words in a row that are already used, "
+            "tenth by tenth, averaged over the paper (a shorter paper is read whole)"
+        ),
         "parts": [f"{10 * (i + 1)}%" for i in range(10)],
         "unit": "of the paper's different words",
+        "unit_v3": "of the different words in the stretch",
         "style": "percent",
         "too_short": "Too short to measure (under 20 words).",
+        "too_short_v3": "Too short to measure (100 words or fewer).",
         "compute": _vocab_tenths,
     },
 }
@@ -2916,7 +2969,9 @@ def build_breakdown(
     spec = _BREAKDOWNS.get(code)
     if spec is None:
         return None
-    out = {k: v for k, v in spec.items() if k != "compute"}
+    out = {k: v for k, v in spec.items() if k != "compute" and not k.endswith("_v3")}
+    if _ff.text_v3():
+        out.update({k[:-3]: v for k, v in spec.items() if k.endswith("_v3")})
     out["this_paper"] = spec["compute"](_doc_of(submission_text))
     out["past_papers"] = [
         {"paper": label, "values": spec["compute"](_doc_of(text))} for label, text in baselines
@@ -2968,6 +3023,24 @@ def _cases(
         "this_paper": code in this_unmeasured,
         "past_papers": [code in u for u in past_unmeasured],
     }
+
+
+def _drop_unmeasured_past(entry: dict[str, Any], past_flags: Sequence[bool]) -> None:
+    """FEATURE_SET=3: a past paper that gave this habit too little to measure is
+    left out of the score's average and range, so its stand-in is no reading of
+    the writer: its value is sent as None and the range covers the others. Other
+    measurements still count the stand-in, so they are left exactly as they were."""
+    if not _ff.text_v3() or not any(past_flags):
+        return
+    for block in (entry.get("engine_scale"), entry.get("plain")):
+        papers = block.get("past_papers") if isinstance(block, dict) else None
+        if not papers:
+            continue
+        for paper, unmeasured in zip(papers, past_flags, strict=True):
+            if unmeasured:
+                paper["value"] = None
+        kept = [p["value"] for p in papers if p["value"] is not None]
+        block["past_range"] = [min(kept), max(kept)] if kept else None
 
 
 def _none_anywhere(
@@ -3197,6 +3270,8 @@ def build_all_features(
             entry["locatable"] = False
             entries.append(((2, 0.0, d), entry))
             continue
+        if kind != "off":  # a set-aside habit is listed as switched off, with its reason
+            _drop_unmeasured_past(entry, entry["unmeasured"]["past_papers"])
         entry["kind"] = kind
         entry["locatable"] = kind == "located"
         if score_sizes is None:

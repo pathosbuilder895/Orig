@@ -182,7 +182,9 @@ _V3_FEATURES: dict[str, OpportunityFeature] = {
     "citation_density_cv": OpportunityFeature(
         _v3_citations("citation_density_cv"), 0.0, floor=tier16.V3_MIN_CITATIONS
     ),
-    "paraphrase_density": OpportunityFeature(_v3_citations("paraphrase_density"), 0.0),
+    "paraphrase_density": OpportunityFeature(
+        _v3_citations("paraphrase_density"), 0.0, floor=tier16.V3_MIN_CITATIONS
+    ),
     "ibid_usage_rate": OpportunityFeature(
         _v3_citations("ibid_usage_rate"), 0.0, floor=tier16.V3_MIN_NOTES
     ),
@@ -192,7 +194,9 @@ _V3_FEATURES: dict[str, OpportunityFeature] = {
         floor=tier6.MIN_CITATIONS,
     ),
     # Distribution habits (tier7).
-    "burstiness": OpportunityFeature(lambda d, _c: tier7.burstiness_opportunities(d), 1.0, 3),
+    "burstiness": OpportunityFeature(
+        lambda d, _c: tier7.burstiness_opportunities(d), 1.0, tier7.V3_MIN_SENTENCES
+    ),
     "repetition_gap_entropy": OpportunityFeature(
         lambda d, _c: tier7.repetition_opportunities(d), 0.0, tier7.V3_MIN_REPEATED_WORDS
     ),
@@ -200,10 +204,12 @@ _V3_FEATURES: dict[str, OpportunityFeature] = {
         lambda d, _c: tier7.transition_opportunities(d), 0.5
     ),
     "filler_hedge_cluster_rate": OpportunityFeature(
-        lambda d, _c: tier7.hedge_opportunities(d), 0.0, tier7.V3_MIN_HEDGES
+        lambda d, _c: tier7.hedge_opportunities(d), 0.0, tier7.V3_MIN_HEDGED_SENTENCES
     ),
     # Structure.
-    "list_marker_preference": OpportunityFeature(lambda d, _c: sum(tier6.list_item_counts(d)), 0.0),
+    "list_marker_preference": OpportunityFeature(
+        lambda d, _c: sum(tier6.list_item_counts(d)), 0.0, floor=tier6.MIN_LIST_ITEMS
+    ),
     "sentence_opener_variety": OpportunityFeature(
         lambda d, _c: tier2_mod.opener_opportunities(d), 0.0, tier2_mod.MIN_OPENER_SENTENCES
     ),
@@ -265,19 +271,27 @@ _V3_FEATURES.update(
             lambda d, _c: len(prosodic.breath_groups_v3(d)), 0.5, prosodic._BREATH_MIN_GROUPS
         ),
         "mean_sentence_length": OpportunityFeature(_whole_sentences, 0.0),
-        "arc_resolution_score": OpportunityFeature(_whole_sentences, 0.5, 8),
+        "arc_resolution_score": OpportunityFeature(
+            _whole_sentences, 0.5, prosodic._ARC_MIN_SENTENCES
+        ),
         "metric_flatness_score": OpportunityFeature(
             lambda d, _c: len(prosodic.paragraph_stress_densities(d)),
             0.5,
             prosodic._FLATNESS_MIN_PARAGRAPHS,
         ),
         "clausula_type_consistency": OpportunityFeature(
-            lambda d, _c: len(_rhythm_counts(d)), 0.5, 3
+            lambda d, _c: len(prosodic.closing_words_v3(d)), 0.5, prosodic.MIN_ENDINGS
         ),
         "clausula_shape_preference": OpportunityFeature(
-            lambda d, _c: sum(n >= 4 for n in _rhythm_counts(d)), 0.5, 2
+            lambda d, _c: sum(
+                len(prosodic.sentence_stress_v3(s)) >= 4 for s in prosodic.closing_words_v3(d)
+            ),
+            0.5,
+            prosodic.MIN_ENDINGS,
         ),
-        "clausulae_consistency": OpportunityFeature(lambda d, _c: len(_rhythm_counts(d)), 0.5, 2),
+        "clausulae_consistency": OpportunityFeature(
+            lambda d, _c: len(prosodic.closing_words_v3(d)), 0.5, prosodic.MIN_ENDINGS
+        ),
         "breath_group_variance": OpportunityFeature(
             lambda d, _c: sum(
                 bool(s) for s, ok in zip(prosodic.rhythm_sentences(d), d.whole, strict=True) if ok
@@ -289,9 +303,13 @@ _V3_FEATURES.update(
         "stress_entropy_bigram": OpportunityFeature(
             lambda d, _c: sum(max(0, n - 1) for n in _rhythm_counts(d)), 0.5
         ),
-        "vowel_sonority_ratio": OpportunityFeature(_words, 0.5),
+        "vowel_sonority_ratio": OpportunityFeature(
+            lambda d, _c: _words(d, _c) if prosodic.sounds_available() else 0, 0.5
+        ),
         "latinate_ratio": OpportunityFeature(_words, 0.5),
-        "perplexity_proxy": OpportunityFeature(lambda d, _c: tier7.frequency_exposure(d), 0.0),
+        "perplexity_proxy": OpportunityFeature(
+            lambda d, _c: tier7.frequency_exposure(d), 0.0, tier7.V3_MIN_WORD_CHOICES
+        ),
     }
 )
 for _code in (
@@ -322,15 +340,24 @@ for _code in BASE_FEATURE_CODES:
 #: sentence length grows with the mean length, and the part that does not is
 #: "Mix of short and long" (``burstiness``, under fs3 a coefficient of
 #: variation of the same lengths), so comparing both counts one habit twice.
-#: The other six (2026-12-23) still failed a check on counting rules 5, and
-#: the owner had approved dropping each one
-#: (docs/research/2026-12-23-habits-no-longer-compared.md):
-#: ``breath_group_variance`` repeats the mix of
-#: sentence lengths, ``metric_flatness_score`` and ``semantic_field_dispersion``
-#: disagree with the reference count of what they are named for,
-#: ``chiasmus_rate`` fires on ordinary sentence pairs and misses real mirrored
-#: ones, ``list_marker_preference`` and ``citation_density_cv`` miss common
-#: forms and almost no paper has enough lists or citations to measure.
+#: The other six (2026-12-23) failed a check on counting rules 5, and the owner
+#: had approved dropping each one
+#: (docs/research/2026-12-23-habits-no-longer-compared.md). The counters were
+#: repaired on 2026-12-24, and these reasons still hold for them:
+#: ``breath_group_variance`` repeats the mix of sentence lengths;
+#: ``metric_flatness_score`` is mostly chance in a paper of ordinary length;
+#: ``semantic_field_dispersion`` disagrees with the reference count of what it is
+#: named for; mirrored words (``chiasmus_rate``) are so rare that almost every
+#: paper reads 0; the assignment decides whether there is a list
+#: (``list_marker_preference``), and with the few citations most papers have,
+#: whether they bunch (``citation_density_cv``) is mostly chance.
+#: Since 2026-12-24 (docs/research/2026-12-24-every-habit-checked.md) four more:
+#: bunched comma splices (``error_topology_consistency``: no paper of 444 held
+#: the four splices it needs), piled-up softening words
+#: (``filler_hedge_cluster_rate``: about 1 paper in 5 has enough), the kind of
+#: ending (``conclusion_strategy_score``: one chance per paper and four possible
+#: values), and missing articles (``article_omission_rate``: finds under half of
+#: them, and mostly marks students who are learning English).
 #: They all stay in ALL_FEATURE_CODES (the order of the vector never changes),
 #: and v1 and FEATURE_SET=2 compare them as before.
 SET_ASIDE_V3: frozenset[str] = frozenset(
@@ -342,6 +369,10 @@ SET_ASIDE_V3: frozenset[str] = frozenset(
         "list_marker_preference",
         "metric_flatness_score",
         "semantic_field_dispersion",
+        "article_omission_rate",
+        "conclusion_strategy_score",
+        "error_topology_consistency",
+        "filler_hedge_cluster_rate",
     }
 )
 

@@ -5,8 +5,10 @@ under a name that says exactly that. Under FEATURE_SET unset, 1 or 2 every
 value, name and evidence output stays as it was.
 
     theological_register_score   theology words per 100 words (computation unchanged)
-    perplexity_proxy             word rarity against the 200 most common words
-    article_omission_rate        singular nouns without a, an or the
+    perplexity_proxy             words outside the 3,000 most common (until 2026-12-24 word
+                                 rarity against the 200 most common words)
+    article_omission_rate        likely missing a, an, the (until 2026-12-24 singular nouns
+                                 without a, an or the)
     semantic_field_concentration how often the same main nouns come back (Simpson 1949)
     structural_centrist_penalty  share of sentences that signal an argument step
     argument_sequence_likelihood mix of argument steps compared with past papers
@@ -56,6 +58,9 @@ RENAMED = (
 #: Renamed 2026-12-23: the new name is true of the repaired counter only.
 RENAMED_WITH_FS3_WORDS = ("repetition_gap_entropy", "paraphrase_density")
 
+#: Renamed 2026-12-24 with their definitions: turned round, counted per 100 words.
+RENAMED_2026_12_24 = ("citation_position_pref", "subordination_ratio")
+
 
 def _fs3(fn, text: str):
     with ff.measuring("fs3"):
@@ -76,7 +81,7 @@ def test_renamed_set_is_the_eight_and_the_habits_reworded_for_v1():
     # 2026-12-22: 19 live names now say what the v1 counter counts, so each of
     # those habits keeps a name of its own under fs3 as well.
     assert set(FEATURE_PLAIN_NAMES_V3) == (
-        set(RENAMED) | set(RENAMED_WITH_FS3_WORDS) | set(REWORDED_HABITS)
+        set(RENAMED) | set(RENAMED_WITH_FS3_WORDS) | set(RENAMED_2026_12_24) | set(REWORDED_HABITS)
     )
 
 
@@ -140,7 +145,7 @@ def test_explainer_reasons_use_the_measurement_names():
     with ff.measuring("fs3"):
         v3 = explainer.explain(result)["top_reasons"]
     assert any("words outside the 200 most common" in r for r in v1)
-    assert any("word rarity against the 200 most common words" in r for r in v3)
+    assert any("words outside the 3,000 most common" in r for r in v3)
 
 
 def test_display_under_fs3_and_v1():
@@ -230,17 +235,24 @@ def test_theology_words_per_100_words():
         assert tier3.theological_register_score(doc) == pytest.approx(2 / doc.word_count / 0.15)
 
 
-# ── 2. Word rarity against the 200 most common words ─────────────────────────
+# ── 2. Words outside the most common ─────────────────────────────────────────
 
 
-def test_word_rarity_scores_listed_words_by_frequency_and_others_at_fifteen():
+def test_uncommon_words_are_a_share_and_v1_keeps_its_table():
+    """Since 2026-12-24 fs3 reads a published list of about 3,000 words and
+    reports a share (approved 2026-12-18). The bundled 200-word table, with
+    made-up counts and one fixed score for every other word, is v1's alone."""
     tier7._load_word_freqs()
     assert len(tier7._WORD_FREQS) == 200
     with ff.measuring("fs3"):
         doc = TextDoc("The the zygote.")
         assert doc.lower_words == ["the", "the", "zygote"]
+        # read from 100 words up (2026-12-24): one word in three of 120
+        long = TextDoc("The the zygote. " * 40)
+        assert tier7.perplexity_proxy(long) == pytest.approx(1 / 3)
+    with ff.measuring("v1"):
         expected = (-2 * tier7._WORD_FREQS["the"] + 15.0) / 3
-        assert tier7.perplexity_proxy(doc) == pytest.approx(expected)
+        assert tier7.perplexity_proxy(TextDoc("The the zygote.")) == pytest.approx(expected)
 
 
 # ── 3. Singular nouns without a, an or the ───────────────────────────────────
@@ -258,9 +270,12 @@ def test_singular_nouns_without_an_article():
         doc = TextDoc(ARTICLES)
         bare, eligible = prosodic.article_noun_sites(doc)
         assert [doc.clean[a:b] for a, b in bare] == ["dog", "car", "hat"]
-        # 17 singular nouns; "man" is on the mass-noun list.
-        assert eligible == 16
-        assert prosodic._article_omission_rate(doc) == pytest.approx(3 / 16)
+        # 17 singular nouns head a phrase, "man" among them. (Until 2026-12-24
+        # "man" was left out as a mass noun; the approved unit is every
+        # singular common noun heading a phrase, so it is read, and "man"
+        # without an article is simply never marked.)
+        assert eligible == 17
+        assert prosodic._article_omission_rate(doc) == pytest.approx(3 / 17)
 
 
 # ── 4. How often the same main nouns come back ───────────────────────────────
@@ -459,23 +474,26 @@ def test_recounted_habits_keep_their_name_and_get_fs3_words(code):
         assert (v1_name, v1_text) == ev._descriptions()[code]
     with ff.measuring("fs3"):
         name, text = ev.describe(code)
-        # Reworded for v1 on 2026-12-22, or renamed under fs3 on 2026-12-23,
+        # Reworded for v1 on 2026-12-22, or renamed under fs3 later,
         # so its fs3 name is a different one.
-        renamed = REWORDED_HABITS | set(RENAMED_WITH_FS3_WORDS)
+        renamed = REWORDED_HABITS | set(RENAMED_WITH_FS3_WORDS) | set(RENAMED_2026_12_24)
         assert (name == v1_name) is (code not in renamed)
         assert text == feature_info()[code]["description"] != v1_text
 
 
 def test_the_2026_12_23_names_are_true_of_the_counters_that_carry_them():
     """Each new name against its counter, so an untrue one fails here."""
-    quoted = 'According to Smith, "the rain fell for nine days." We went home after that.'
-    unquoted = "According to Smith the rain fell for nine days. We went home after that."
+    # Three times each: since 2026-12-24 the habit is a share of the crediting
+    # sentences and is not read from fewer than three of them.
+    quoted = 'According to Smith, "the rain fell for nine days." We went home after that. ' * 3
+    unquoted = "According to Smith the rain fell for nine days. We went home after that. " * 3
     with ff.measuring("fs3"):
         assert ev.plain_name("paraphrase_density") == "Credited ideas not in quotation marks"
         assert ev.plain_name("repetition_gap_entropy") == "How bunched-up repeated words are"
-        assert extract_raw_features(unquoted)["paraphrase_density"] > 0
+        assert extract_raw_features(unquoted)["paraphrase_density"] == 1
         assert extract_raw_features(quoted)["paraphrase_density"] == 0
-        assert display_info("paraphrase_density")["unit"].startswith("sentences crediting")
+        # A share since 2026-12-24, not a rate per 100 words.
+        assert display_info("paraphrase_density")["of"] == "of sentences that credit a source"
     with ff.measuring("v1"):
         # The live counter counts both, so it does not get that name.
         assert extract_raw_features(quoted)["paraphrase_density"] > 0

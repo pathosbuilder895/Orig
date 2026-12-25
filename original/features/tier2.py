@@ -16,6 +16,7 @@ from collections import Counter
 
 from ..constants import DISCOURSE_MARKERS, FUNCTION_WORDS, STOP_WORDS, TRANSITION_PHRASES
 from . import feature_flags as _ff
+from .rarefaction import expected_different_share
 from .tier1 import TextDoc, _tokenize
 
 # ── Helpers ──────────────────────────────────────────────────────────────────
@@ -807,7 +808,13 @@ def _lemma(tok) -> str:
     """Lower-case base form. The shared pipeline runs without its lemmatizer,
     so its rule lemmatizer is asked directly (``rule_lemmatize`` returns the
     lemma and sets nothing on the token, so other habits reading the same
-    parse see no difference)."""
+    parse see no difference). A plural that opens a sentence and was read as a
+    name ("Dogs need walks. A dog ...") takes the form the paper uses in the
+    middle of its sentences."""
+    if tok.tag_ in {"NNP", "NNPS"} and tok.is_sent_start:
+        common = _common_noun_elsewhere(tok)
+        if common is not None:
+            return common
     if tok.lemma_:
         return tok.lemma_.lower()
     global _lemmatizer
@@ -826,6 +833,39 @@ def _lemma(tok) -> str:
         except Exception:  # pragma: no cover - defensive
             pass
     return tok.lower_
+
+
+def _common_noun_elsewhere(tok) -> str | None:
+    """The lemma of a sentence-opening "name" that the paper also uses as a
+    common noun, in the same form ("dogs") or in the singular ("dog")."""
+    low = tok.lower_
+    singular = {low[:-1]} if low.endswith("s") and not low.endswith("ss") else set()
+    if low.endswith("es"):
+        singular.add(low[:-2])
+    if low.endswith("ies"):
+        singular.add(low[:-3] + "y")
+    same_form, in_singular = _common_nouns(tok.doc)
+    places = [in_singular[s] for s in singular if s in in_singular]
+    if low in same_form:
+        places.append(same_form[low])
+    return _lemma(tok.doc[min(places)]) if places else None
+
+
+def _common_nouns(parsed) -> tuple[dict[str, int], dict[str, int]]:
+    """Where each small-letter common noun of the paper is first used: any form
+    (NN or NNS), and the singular (NN). Made once for each parse and kept with
+    it: a paper whose every sentence opens with a name asks this every time."""
+    key = "original_common_nouns"
+    if key not in parsed.user_data:
+        same_form: dict[str, int] = {}
+        in_singular: dict[str, int] = {}
+        for t in parsed:
+            if t.tag_ in {"NN", "NNS"} and t.text == t.lower_:
+                same_form.setdefault(t.text, t.i)
+                if t.tag_ == "NN":
+                    in_singular.setdefault(t.text, t.i)
+        parsed.user_data[key] = (same_form, in_singular)
+    return parsed.user_data[key]
 
 
 def _content_lemmas(span) -> set[str]:
@@ -956,13 +996,97 @@ MIN_THEMATIC_PAIRS = 5
 _SUBJECT_DEPS = frozenset({"nsubj", "nsubjpass", "csubj", "csubjpass"})
 
 
+_CLAUSE_SUBJECTS = _SUBJECT_DEPS | {"expl"}
+_FINITE_TAGS = frozenset({"VBZ", "VBP", "VBD", "MD"})
+
+
+def _full_clause(verb) -> bool:
+    """A finite verb with its own subject before it, in a clause that no
+    joining word opens ("because", "when", "which")."""
+    before = [c for c in verb.children if c.i < verb.i]
+    finite = verb.tag_ in _FINITE_TAGS or any(
+        c.dep_ in {"aux", "auxpass"} and c.tag_ in _FINITE_TAGS for c in before
+    )
+    return (
+        finite
+        and any(c.dep_ in _CLAUSE_SUBJECTS for c in before)
+        and not any(c.dep_ == "mark" or c.tag_ in {"WRB", "WDT", "WP"} for c in before)
+    )
+
+
+def _main_verb(sent):
+    """The verb of the sentence's first main clause. The parser roots "This is
+    not just a view; hiding it can do harm" at the later verb; the opening
+    still ends at the first one. A parse rooted at a word that is not a verb
+    takes the first full clause; a sentence with none (a fragment) keeps its
+    root."""
+    root = sent.root
+    if root.pos_ in {"VERB", "AUX"}:
+        best = root
+        todo = [root]
+        while todo:
+            for c in todo.pop().children:
+                if (
+                    c.dep_ in {"ccomp", "parataxis", "conj"}
+                    and sent.start <= c.i < best.i
+                    # "Think about this; have you ever ..." opens on a command
+                    and (_full_clause(c) or (c.i == sent.start and c.tag_ == "VB"))
+                ):
+                    best = c
+                    todo.append(c)
+        return best
+    for t in sent:
+        if t.pos_ in {"VERB", "AUX"} and _full_clause(t):
+            return t
+    # "The dog barked at us." read as "the dog (that was) barked"
+    misread = [c for c in root.children if c.dep_ == "acl" and c.tag_ == "VBD" and c.i > root.i]
+    return misread[0] if misread else root
+
+
+def _subjects(verb) -> list:
+    """The verb's subject (see ``_main_verb`` for the misread noun)."""
+    if verb.dep_ == "acl" and verb.tag_ == "VBD":
+        return [verb.head]
+    return [c for c in verb.children if c.dep_ in _SUBJECT_DEPS]
+
+
+def _cleft_end(sent, verb) -> int:
+    """ "It is because of this law that prices fell": the words between "it
+    is" and "that" are the opening (Halliday 1985's predicated theme). Returns
+    where "that" stands, or the verb's own place when there is no such frame.
+    "It is important that" (an adjective) and "It is said that" have none."""
+    subj = [c for c in verb.children if c.dep_ in _CLAUSE_SUBJECTS and c.i < verb.i]
+    if verb.lower_ not in {"is", "was", "'s", "\u2019s"} or not subj or subj[0].lower_ != "it":
+        return verb.i
+    k = verb.i + 1
+    while k < sent.end and sent.doc[k].pos_ == "ADV":
+        k += 1
+    if k >= sent.end or sent.doc[k].pos_ not in {"SCONJ", "ADP", "DET", "NOUN", "PROPN"}:
+        return verb.i
+    for t in sent.doc[k + 1 : min(sent.end, k + 20)]:
+        if t.lower_ == "that" and t.tag_ in {"IN", "WDT"}:
+            return t.i
+        if t.tag_ in _FINITE_TAGS or t.text in {",", ";", ":"}:
+            break
+    return verb.i
+
+
+_AMOUNTS = frozenset({"lot", "lots", "number", "couple", "handful", "plenty", "most", "all",
+                      "some", "many", "few", "several", "none", "both", "each"})  # fmt: skip
+
+
 def _theme_tokens(sent) -> list:
     """The sentence's theme: everything before its main verb (a fronted
     phrase or clause and the subject, Halliday 1985's marked and unmarked
     theme), plus the whole subject when part of it follows the verb."""
-    root = sent.root
-    out = [t for t in sent if t.i < root.i]
-    subj = [c for c in root.children if c.dep_ in _SUBJECT_DEPS]
+    root = _main_verb(sent)
+    end = _cleft_end(sent, root)
+    if root.pos_ not in {"VERB", "AUX"}:
+        end = root.i + 1  # a fragment ("My own view of winter.") opens on its noun
+        if root.lower_ in _AMOUNTS and end + 1 < sent.end and sent.doc[end].lower_ == "of":
+            end += 2  # "A lot of these": an amount opens on what it counts
+    out = [t for t in sent if t.i < end]
+    subj = _subjects(root)
     if subj:
         seen = {t.i for t in out}
         out += [t for t in subj[0].subtree if t.i not in seen]
@@ -971,7 +1095,7 @@ def _theme_tokens(sent) -> list:
 
 def _rheme_tokens(sent) -> list:
     """The sentence's rheme: what comes after its main verb."""
-    root = sent.root
+    root = _main_verb(sent)
     return [t for t in sent if t.i > root.i]
 
 
@@ -979,44 +1103,176 @@ def _plural(tok) -> bool:
     return tok.tag_ in {"NNS", "NNPS"}
 
 
+#: "This morning", "these days", "at that time": a date, not the last sentence.
+_TIME_NOUNS = frozenset(
+    {"time", "moment", "day", "night", "morning", "afternoon", "evening", "week", "weekend",
+     "month", "year", "semester", "season", "spring", "summer", "fall", "autumn", "winter",
+     "decade", "century", "era", "period"}
+)  # fmt: skip
+#: "This essay argues": the writer's own paper.
+_OWN_TEXT = frozenset({"essay", "paper", "report", "project", "assignment", "writing"})
+#: Where a noun stands for a thing "it" can take up (not "first-time buyers").
+_THING_DEPS = frozenset({"dobj", "pobj", "attr", "conj", "appos", "nsubj", "nsubjpass", "dative"})
+
+
+def _inside_a_longer_subject(noun, verb) -> bool:
+    """ "The use of this data": the noun only describes another one, and the
+    sentence is about the use. "All of these things", "most of this work" are
+    about the things."""
+    cur = noun
+    while cur.head.i != cur.i:
+        cur = cur.head
+        if cur.dep_ in _SUBJECT_DEPS and cur.head == verb:
+            return cur.pos_ in {"NOUN", "PROPN"}
+    return False
+
+
+def _subject_names(verb) -> set[str]:
+    """What a sentence is about: its subject's head noun, and in "several of
+    these ideas" the ideas."""
+    out = set()
+    for s in _subjects(verb):
+        out.add(_lemma(s))
+        if s.pos_ not in {"NOUN", "PROPN"}:
+            out |= {_lemma(o) for p in s.children if p.lower_ == "of" for o in p.children}
+    return out
+
+
+def _points_back(tok, verb, a_subject: set[str], a_rheme: set[str]) -> bool:
+    """``tok`` (this, that, these, those, such) in a sentence's opening takes
+    up what was just said: "In spite of this,", "For this reason,", "All of
+    these things ...", "Such a view ..." (Francis 1994). Not a date ("this
+    morning"), the writer's own paper, "those who", "such as", a noun already
+    named in the same sentence, or the first sentence's own subject again."""
+    nxt = tok.nbor(1) if tok.i + 1 < len(tok.doc) else None
+    if tok.lower_ == "such":
+        if tok.dep_ not in {"amod", "predet", "det"} or (nxt is not None and nxt.lower_ == "as"):
+            return False
+    elif tok.lower_ not in _DEMONSTRATIVES or tok.tag_ != "DT" or tok.dep_ == "mark":
+        return False
+    if tok.dep_ not in {"det", "predet", "amod"}:
+        # "those who", "that of": points forward
+        return not (
+            tok.lower_ in {"those", "that"}
+            and nxt is not None
+            and (nxt.tag_ in {"WP", "WDT", "VBN", "VBG"} or nxt.lower_ in {"of", "in", "with"})
+        )
+    noun = tok.head
+    lem = _lemma(noun)
+    if tok.lower_ == "those" and any(c.dep_ == "relcl" for c in noun.children):
+        return False  # "those students who study"
+    if lem in _TIME_NOUNS or (lem in _OWN_TEXT and lem not in a_rheme):
+        return False
+    if any(_lemma(t) == lem for t in tok.doc[tok.sent.start : tok.i]):
+        return False  # "While glass shows through the bars, those bars ..."
+    if _inside_a_longer_subject(noun, verb):
+        return False
+    return lem not in a_subject or lem in a_rheme
+
+
+#: Endings that make another form of the same word ("medicine" / "medical",
+#: "argue" / "argument"), longest first. What is left must be five letters or
+#: more, so short look-alikes ("general" / "generous" aside) stay apart.
+_FORM_ENDINGS = (
+    "ational", "ization", "ations", "ation", "ition", "ically", "ical", "ment", "ness", "ance",
+    "ence", "able", "ible", "ity", "ial", "ion", "ive", "ful", "ist", "ism", "ine", "ing", "al",
+    "ic", "ly", "er", "or", "ed", "e", "y",
+)  # fmt: skip
+
+
+def _word_forms(lemmas: set[str]) -> set[str]:
+    """The lemmas cut to what their other forms share."""
+    out = set()
+    for w in lemmas:
+        if w == "datum":
+            w = "data"  # "data" is read as a plural in one place and not in another
+        for end in _FORM_ENDINGS:
+            if w.endswith(end) and len(w) - len(end) >= 5:
+                w = w[: -len(end)]
+                break
+        out.add(w)
+    return out
+
+
+#: Word beginnings also written apart ("sub-groups", "sub groups", "subgroups").
+_SPLIT_BEGINNINGS = frozenset({"sub", "non", "anti", "multi", "micro", "pre", "post", "co"})
+
+
+def _joined_words(tokens) -> set[str]:
+    """ "sub-groups" and "sub groups" written as the one word "subgroup"."""
+    out = set()
+    for t in tokens:
+        if t.lower_ in _SPLIT_BEGINNINGS and t.i + 1 < len(t.doc):
+            nxt = t.nbor(1)
+            if nxt.text == "-" and t.i + 2 < len(t.doc):
+                nxt = t.nbor(2)
+            if nxt.is_alpha:
+                word = t.lower_ + _lemma(nxt)
+                out |= {word, word + "s"}  # "Subgroups" read as a name keeps its "s"
+    return out
+
+
+def _part_of_a_name(tok) -> bool:
+    """A word inside a longer name ("Access" in "the Access Gateway"): the
+    name is not about access."""
+    return tok.pos_ == "PROPN" and tok.dep_ == "compound" and tok.head.pos_ == "PROPN"
+
+
+def _points_forward(it) -> bool:
+    """ "As strange as it sounds, ...": "it" is what the sentence goes on to say."""
+    verb = it.head
+    return verb.lower_ in {"sounds", "sounded", "seems", "seemed", "appears", "appeared"} and any(
+        c.dep_ == "mark" and c.lower_ in {"as", "though"} for c in verb.children
+    )
+
+
 def _picks_up(a, b) -> bool:
     """Does sentence ``b`` start from what sentence ``a`` ended with (simple
     linear progression, Danes 1974)? Yes when ``b``'s theme
-    * repeats a content word (by lemma) of ``a``'s rheme; or
-    * has a demonstrative subject summing ``a`` up: "This ...", "These
-      ideas ...", "That body ...", "Such a view ..." (Francis 1994,
-      encapsulating labels); or
-    * is "it" while ``a``'s subject cannot be what it points to and
-      ``a``'s rheme holds a singular noun that can (a pronoun is read as the
-      previous subject when it can be: Grosz, Joshi & Weinstein 1995).
+    * repeats a content word (in any form) of ``a``'s rheme; or
+    * has a demonstrative summing ``a`` up, as its subject or inside an
+      opening phrase or clause: "This ...", "For this reason, ...", "Such a
+      view ..." (``_points_back``); or
+    * opens on "it" (as its subject, or in "While it is ...") while ``a``'s
+      subject cannot be what it points to and ``a``'s rheme holds a singular
+      noun that can (a pronoun is read as the previous subject when it can be:
+      Grosz, Joshi & Weinstein 1995).
     "he", "she" and "they" are read as keeping the same theme (a person or a
     group already being talked about), not as a pick-up."""
     theme = _theme_tokens(b)
     if not theme:
         return False
     rheme = _rheme_tokens(a)
-    if _content_lemmas(theme) & _content_lemmas(rheme):
+    a_rheme = _content_lemmas(rheme)
+    names = _content_lemmas([t for t in theme if _part_of_a_name(t)])
+    names -= _content_lemmas([t for t in theme if not _part_of_a_name(t)])
+    names -= _content_lemmas([t for t in rheme if t.pos_ == "PROPN"])
+    opening = (_content_lemmas(theme) - names) | _joined_words(theme)
+    if _word_forms(opening) & _word_forms(a_rheme | _joined_words(rheme)):
         return True
-    subj = [t for t in theme if t.dep_ in _SUBJECT_DEPS and t.head == b.root]
-    if not subj:
+    verb = _main_verb(b)
+    a_subj = _subjects(_main_verb(a))
+    a_subject = _subject_names(_main_verb(a))
+    if any(_points_back(t, verb, a_subject, a_rheme) for t in theme):
+        return True
+    named = [t for t in theme if t.pos_ in {"NOUN", "PROPN", "PRON"}]
+    head = min(named, key=lambda t: t.i) if named else None
+    if head is None or head.lower_ != "it" or head.dep_ not in _SUBJECT_DEPS:
         return False
-    head = subj[0]
-    if head.lower_ in _DEMONSTRATIVES and head.tag_ == "DT":
-        return True  # "This shows ...", "That certainly would ..."
-    if any(
-        c.dep_ in {"det", "predet", "amod"} and c.lower_ in _DEMONSTRATIVES | {"such"}
-        for c in head.children
+    if _expletive_it(head) or _points_forward(head) or _cleft_end(b, head.head) != head.head.i:
+        return False
+    if a_subj and (
+        (a_subj[0].pos_ in {"NOUN", "PROPN"} and not _plural(a_subj[0]))
+        or a_subj[0].lower_ in {"it", "this", "that"}
     ):
-        return True  # "This understanding ...", "That body ...", "Such a view ..."
-    if head.lower_ == "it" and not _expletive_it(head):
-        a_subj = [c for c in a.root.children if c.dep_ in _SUBJECT_DEPS]
-        if a_subj and (
-            (a_subj[0].pos_ in {"NOUN", "PROPN"} and not _plural(a_subj[0]))
-            or a_subj[0].lower_ in {"it", "this", "that"}
-        ):
-            return False  # "it" is read as the previous subject
-        return any(t.pos_ == "NOUN" and not _plural(t) for t in rheme)
-    return False
+        return False  # "it" is read as the previous subject
+    return any(
+        t.pos_ == "NOUN"
+        and not _plural(t)
+        and t.dep_ in _THING_DEPS
+        and t.lower_ not in _TIME_NOUNS
+        for t in rheme
+    )
 
 
 def thematic_pairs(doc: TextDoc) -> list[tuple]:
@@ -1109,11 +1365,18 @@ def _avg_paragraph_length_v3(doc: TextDoc) -> float:
     return sum(counts) / len(counts)
 
 
-# sentence_opener_variety: how each sentence begins, sorted into the kinds of
-# opening a writing teacher names (sentence-combining and "vary your
-# openers" handbooks: Strong 1973; Christensen 1967 on free modifiers in
-# initial position). Variety = Shannon entropy of the kinds over its
-# maximum (Pielou 1966 evenness).
+# sentence_opener_variety: how many different words the writer starts sentences
+# with. The number is the expected count of different first words among
+# ``MIN_OPENER_SENTENCES`` sentences drawn at random from the paper, as a share
+# of that many sentences (rarefaction, Hurlbert 1971). A plain "different first
+# words / sentences" falls as a paper gets longer, because every long paper
+# comes back to "The" and "I"; drawing the same number of sentences from every
+# paper keeps short and long papers comparable. Until 2026-12-24 fs3 read the
+# spread over the eleven kinds of opening below, which called ten sentences
+# starting "The", "My", "Every", "A" the same opening and depended on the parser.
+#
+# ``opener_kind`` sorts one opening into the kinds a writing teacher names
+# (Strong 1973; Christensen 1967). No habit is scored from it now.
 OPENER_KINDS = (
     "article_noun",  # The dog ..., A man ..., My dog ..., Many people ...
     "pronoun",  # I ..., We ..., He ..., This is ...
@@ -1127,19 +1390,33 @@ OPENER_KINDS = (
     "question",  # Why ...?, Did ...?
     "verb",  # Consider ..., Remember ... (command)
 )
-#: Opening variety is read only with this many sentences.
+#: Opening variety is read only with this many sentences, and is the expected
+#: number of different first words among this many.
 MIN_OPENER_SENTENCES = 8
 _COORDINATORS = frozenset({"and", "but", "or", "nor", "yet", "so", "for"})
+#: A word as typed: inner apostrophes and hyphens stay in it ("don't",
+#: "well-known"); a number is a word ("20 students").
+_FIRST_WORD = re.compile(r"[^\W_]+(?:['\u2019\-][^\W_]+)*")
 
 
-def _opener_kinds(doc: TextDoc) -> list[str]:
-    return [k for s in _sentence_spans(doc) if s is not None and (k := opener_kind(s))]
+def first_words(doc: TextDoc) -> list[str]:
+    """The first word of each sentence, lower case, quotation marks and other
+    marks skipped. A sentence that opens with a removed quotation is left out:
+    its first word is the source's, not the writer's."""
+    from .text_rules import GAP
+
+    out = []
+    for s in doc.sentences:
+        m = _FIRST_WORD.search(s)
+        if m and GAP not in s[: m.start()]:
+            out.append(m.group(0).lower().replace("\u2019", "'"))
+    return out
 
 
 def opener_opportunities(doc: TextDoc) -> int:
-    """Sentences whose opening kind is read (opportunity mask; floor
-    ``MIN_OPENER_SENTENCES``). 0 without spaCy, where the habit reads 0.0."""
-    return 0 if doc.spacy_doc is None else len(_opener_kinds(doc))
+    """Sentences whose first word is read (opportunity mask; floor
+    ``MIN_OPENER_SENTENCES``)."""
+    return len(first_words(doc))
 
 
 def _opens_time_phrase(t) -> bool:
@@ -1208,22 +1485,28 @@ def opener_kind(sent) -> str | None:
 
 
 def _sentence_opener_variety_v3(doc: TextDoc) -> float:
-    """Evenness of the opening kinds (``opener_kind``) over all sentences:
-    entropy / log2(number of kinds). 0.0 (no reading) under
-    ``MIN_OPENER_SENTENCES`` sentences."""
-    if doc.spacy_doc is None:
+    """Expected number of different first words among ``MIN_OPENER_SENTENCES``
+    sentences of the paper, divided by that number: 1.0 when every sentence
+    starts with its own word, 1/8 when all start with the same one
+    (``rarefaction``). 0.0 (no reading) under ``MIN_OPENER_SENTENCES``."""
+    firsts, k = first_words(doc), MIN_OPENER_SENTENCES
+    if len(firsts) < k:
         return 0.0
-    kinds = _opener_kinds(doc)
-    if len(kinds) < MIN_OPENER_SENTENCES:
-        return 0.0
-    counts = Counter(kinds)
-    n = len(kinds)
-    h = -sum((c / n) * math.log2(c / n) for c in counts.values())
-    # Miller (1955) correction: a short paper cannot show every kind it uses,
-    # so the plain entropy of a sample reads low; add (kinds seen - 1) / 2n
-    # (in nats), so variety does not simply grow with paper length.
-    h += (len(counts) - 1) / (2 * n * math.log(2))
-    return max(0.0, min(h / math.log2(len(OPENER_KINDS)), 1.0))
+    return expected_different_share(firsts, k)
+
+
+def linking_spans(doc: TextDoc) -> list[tuple[int, int]]:
+    """Every linking word or phrase in a linking use, once: the four families'
+    markers plus the transitions that belong to no family ("for example", "in
+    fact", "in other words"), which Halliday & Hasan 1976 (5.4) also count as
+    conjunction."""
+    from .lexicon_v2 import marker_uses_v3, transition_spans_v3
+
+    out = [span for _, _, span in marker_uses_v3(doc.clean)]
+    for a, b in transition_spans_v3(doc):
+        if not any(a < d and c < b for c, d in out):
+            out.append((a, b))
+    return sorted(out)
 
 
 def _cohesion_device_ratio_v3(doc: TextDoc) -> float:
@@ -1231,16 +1514,17 @@ def _cohesion_device_ratio_v3(doc: TextDoc) -> float:
     (``reference_tokens``), linking words where they link, each use
     (``lexicon_v2`` FEATURE_SET=3 rule, ch. 5), and content words repeating
     one of the previous two sentences (by lemma; reiteration, ch. 6).
-    Substitution and ellipsis are not counted."""
+    Substitution and ellipsis are not counted. A linking phrase is one tie:
+    the "this" of "because of this" and the "example" of "for example" are not
+    counted a second time."""
     if not doc.word_count:
         return 0.0
     if doc.spacy_doc is None:
         return 0.0
-    from .lexicon_v2 import DISCOURSE_MARKERS_V3, _occurrences_v3
-
     _share_parse(doc)
-    ties = len(reference_tokens(doc))
-    ties += len(_occurrences_v3(doc.clean, DISCOURSE_MARKERS_V3, "marker"))
+    links = linking_spans(doc)
+    linked = {i for a, b in links for i in range(a, b)}
+    ties = len(links) + sum(1 for t in reference_tokens(doc) if t.idx not in linked)
     window: list[set[str]] = []
     for s in _sentence_spans(doc):
         if s is None:
@@ -1250,7 +1534,7 @@ def _cohesion_device_ratio_v3(doc: TextDoc) -> float:
         for t in s:
             if t.pos_ in _CONTENT_POS and t.is_alpha and not t.is_stop and len(t) > 1:
                 lem = _lemma(t)
-                if lem in prev and lem not in _LIGHT_VERBS:
+                if lem in prev and lem not in _LIGHT_VERBS and t.idx not in linked:
                     ties += 1
         window = (window + [_content_lemmas(s)])[-2:]
     return min(ties / doc.word_count, 1.0)

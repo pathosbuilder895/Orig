@@ -204,6 +204,11 @@ def test_the_set_aside_habits_are_never_compared_under_fs3_and_always_under_v1()
                 "list_marker_preference",
                 "metric_flatness_score",
                 "semantic_field_dispersion",
+                # 2026-12-24: could not be made reliable
+                "article_omission_rate",
+                "conclusion_strategy_score",
+                "error_topology_consistency",
+                "filler_hedge_cluster_rate",
             }
         )
         == SET_ASIDE_V3

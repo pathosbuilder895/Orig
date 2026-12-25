@@ -411,3 +411,22 @@ The seventh derivation, `fs3-thresholds-2026-12-24-rules7`, design and rules
 unchanged, gave the same three cut points: **0.467 / 0.679 / 0.834**. Same-length
 AUC 0.830 as before. Only `derive` was run; the hold-out was not opened again.
 All caveats above apply.
+
+
+## Re-derived 2026-12-24, counting rules 8 (calibration only, hold-out not run)
+
+Counting rules 8 repaired many of the whole-paper habits and the citation
+habits, and four more habits stopped being compared
+(`docs/research/2026-12-24-every-habit-checked.md`). The bounds were rebuilt.
+The cut points were derived an eighth time, `fs3-thresholds-2026-12-24-rules8`,
+design and rules unchanged. Only `derive` was run; the hold-out was not opened.
+
+**Cut points** (same 12 calibration authors, 178 honest and 932 other-writer
+same-length trials): monitor **0.467** (unchanged), worth a conversation
+**0.694** (was 0.679), very differently **0.850** (was 0.834). fs3 flags 94.4%
+and 14.6% of honest papers, the same as `v1` by design, and 62.7% of other
+writers at worth a conversation or higher (63.5% before, `v1` 60.7%).
+Same-length AUC 0.828 (0.830 before, `v1` 0.823).
+
+So the repairs make the explanations true; on these trials they do not help tell
+writers apart. All caveats above apply.

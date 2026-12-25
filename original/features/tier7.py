@@ -9,17 +9,18 @@ AI is prompted to "write like" a specific person.
 No new dependencies beyond a precomputed word-frequency table.
 """
 
-import bisect
 import json
 import math
 import os
 import re
 from collections import Counter
 
+import numpy as np
+
 from ..constants import FUNCTION_WORDS, HEDGE_WORDS
 from . import feature_flags as _ff
 from . import text_rules as _text_rules
-from .tier1 import TextDoc, _tokenize
+from .tier1 import STOP_WORDS_V3, TextDoc, _tokenize
 
 # ── Word frequency table (lazy-loaded) ──────────────────────────────────────
 
@@ -46,6 +47,27 @@ def _load_word_freqs():
     except (FileNotFoundError, json.JSONDecodeError):
         pass  # graceful degradation — perplexity_proxy will use fallback
     _FREQ_LOADED = True
+
+
+#: FEATURE_SET=3: the published list ``perplexity_proxy`` reads (None until
+#: loaded; empty when the file is missing, and the habit is then unmeasured).
+_COMMON_WORDS: frozenset[str] | None = None
+
+
+def _common_words() -> frozenset[str]:
+    """The about 3,000 most used words of English (``data/common_words_en_v1.json``:
+    wordfreq 3.1.1, every word used at least about 32 times per million words)."""
+    global _COMMON_WORDS
+    if _COMMON_WORDS is None:
+        path = os.path.join(
+            os.path.dirname(os.path.dirname(__file__)), "data", "common_words_en_v1.json"
+        )
+        try:
+            with open(path, encoding="utf-8") as f:
+                _COMMON_WORDS = frozenset(json.load(f)["words"])
+        except (OSError, ValueError, KeyError):
+            _COMMON_WORDS = frozenset()
+    return _COMMON_WORDS
 
 
 # ── FEATURE_SET=3 helpers ────────────────────────────────────────────────────
@@ -92,13 +114,22 @@ _V3_WORD = re.compile(r"\b\w+(?:['\u2019]\w+)?\b")
 #: paragraphs whose vocabulary carries over (FEATURE_SET=3). One-sentence
 #: paragraphs are real paragraphs and are kept.
 V3_MIN_PARAGRAPH_WORDS = 5
-#: Words that carry no topic but are missing from ``constants.FUNCTION_WORDS``
-#: (quantifiers, negation, common adverbs). Left out, with the function
-#: words, of the content words the FEATURE_SET=3 vocabulary habits compare.
-V3_EXTRA_STOP = frozenset(
+#: Grammar words, which are never key words: ``tier1.STOP_WORDS_V3`` (the list
+#: "Use of very common words" reads) and the rest of the closed classes
+#: (prepositions, pronouns, conjunctions, forms of be, have and do, quantifiers:
+#: Biber et al. 1999, sec. 2.4), spelled out. Until 2026-12-24 "under",
+#: "himself", "being", "cannot", "never" and "nothing" were read as key words.
+V3_EXTRA_STOP = STOP_WORDS_V3 | frozenset(
     "not all any more most less many much such some very also only even just then here "
     "every each own same other few no still now too well one none both either neither "
-    "another upon unto thus therefore hence why".split()
+    "another upon unto thus therefore hence why "
+    "above below beneath beside besides near inside outside throughout via per despite "
+    "underneath amid amidst amongst alongside "
+    "oneself yourselves someone somebody something anyone anybody anything everyone "
+    "everybody everything nobody nothing whoever whomever whatever whichever thee thou "
+    "thy thine thyself ye "
+    "though whereas whenever wherever whereby wherein lest albeit else "
+    "done doing cannot ever".split()
 )
 
 
@@ -111,43 +142,57 @@ def _v3_content(word: str, min_len: int) -> bool:
     if "'" in word:
         # "didn't" and "it's" are "did" and "it" with a tail, not topic words.
         base = _V3_NEGATED.get(word) or _V3_CLITIC.sub("", word)
-        if base in FUNCTION_WORDS or base in V3_EXTRA_STOP or word.endswith("n't"):
+        if base in V3_EXTRA_STOP or word.endswith("n't"):
             return False
-    return len(word) >= min_len and word not in FUNCTION_WORDS and word not in V3_EXTRA_STOP
+    return len(word) >= min_len and word not in V3_EXTRA_STOP
 
 
-#: Hedge clustering: hedges are counted in consecutive windows of this many words.
-V3_HEDGE_WINDOW_WORDS = 100
-#: Fewest hedges, and fewest windows, the clustering reading is made from.
-V3_MIN_HEDGES = 5
-V3_MIN_HEDGE_WINDOWS = 3
+def _v3_key_word(word: str, lemmas: dict[str, str], min_len: int) -> str | None:
+    """The dictionary form a content word is counted under, or None for a word
+    that is not one. "God's" is "god", as "gods" is. The length asked for is
+    that of the dictionary form, so every use of a word counts or none does:
+    until 2026-12-24 "sees" counted (four letters) and "see" did not, and the
+    gap between two uses ran over the uses in between."""
+    if not _v3_content(word, 1):
+        return None
+    base = _V3_CLITIC.sub("", word)
+    form = lemmas.get(base, base)
+    return form if len(form) >= min_len else None
+
+
+#: Fewest sentences ``burstiness`` is read from (approved 2026-12-18: a spread
+#: of three or four numbers is mostly chance).
+V3_MIN_SENTENCES = 5
+#: Fewest sentences with a softening word ``filler_hedge_cluster_rate`` is read
+#: from.
+V3_MIN_HEDGED_SENTENCES = 5
 #: Fewest repeated content words the repetition-spacing reading is made from.
 V3_MIN_REPEATED_WORDS = 5
-#: Vocabulary introduction and repetition spacing are read on consecutive
-#: pieces of this many words and averaged (FEATURE_SET=3): both grow with
-#: the amount of text they are read on (r 0.39 and 0.37 with log paper
-#: length on 432 papers, 2026-12-10), so a 300-word paper and a 1,200-word
-#: one by the same writer read differently by length alone. A last piece
-#: shorter than this is dropped.
+#: Vocabulary introduction and repetition spacing are read on every stretch of
+#: this many words in a row and averaged (FEATURE_SET=3): both change with the
+#: amount of text they are read on, so a 300-word paper and a 1,200-word one by
+#: the same writer would read differently by length alone. Every stretch, one
+#: starting at each word, is the moving window of Covington and McFall (2010).
+#: Back-to-back pieces (until 2026-12-24) left up to 249 closing words unread,
+#: and the reading hung on where the cuts fell: with the first 50 words left out
+#: the order of 104 papers was nearly unrelated for the vocabulary habit (rank
+#: agreement 0.43).
 V3_WINDOW_WORDS = 250
-#: With no full piece, a paper of more than this many words is read whole;
+#: With no full stretch, a paper of more than this many words is read whole;
 #: a shorter one is not read at all.
 V3_MIN_WHOLE_WORDS = 100
+#: Fewest words ``perplexity_proxy`` is read from: in a shorter paper one
+#: uncommon word more or less moves the share by over a point.
+V3_MIN_WORD_CHOICES = 100
 
 
-def _v3_windows(words: list[str]) -> list[list[str]]:
-    """Consecutive pieces of ``V3_WINDOW_WORDS`` words (a shorter last piece
-    dropped); the whole text when it has no full piece but more than
-    ``V3_MIN_WHOLE_WORDS`` words; otherwise none."""
-    n = len(words)
+def _v3_stretches(n: int) -> tuple[int, int]:
+    """(how many stretches, words in each) for a paper of ``n`` words: every
+    run of ``V3_WINDOW_WORDS`` words; the whole paper when it is shorter but
+    has more than ``V3_MIN_WHOLE_WORDS``; otherwise none."""
     if n >= V3_WINDOW_WORDS:
-        return [
-            words[i : i + V3_WINDOW_WORDS]
-            for i in range(0, n - V3_WINDOW_WORDS + 1, V3_WINDOW_WORDS)
-        ]
-    if n > V3_MIN_WHOLE_WORDS:
-        return [words]
-    return []
+        return n - V3_WINDOW_WORDS + 1, V3_WINDOW_WORDS
+    return (1, n) if n > V3_MIN_WHOLE_WORDS else (0, 0)
 
 
 # ── Helpers ──────────────────────────────────────────────────────────────────
@@ -185,11 +230,11 @@ def burstiness(doc: TextDoc) -> float:
     of words per sentence, which does not change when every sentence grows
     by the same factor, so it measures how mixed the lengths are and not how
     long they are (variance / mean rose with the average length). Fewer than
-    3 sentences: the neutral 1.0, as before.
+    ``V3_MIN_SENTENCES`` sentences: the neutral 1.0.
     """
     if _ff.text_v3():
         lengths = _v3_sentence_lengths(doc)
-        if len(lengths) < 3:
+        if len(lengths) < V3_MIN_SENTENCES:
             return 1.0
         mean = sum(lengths) / len(lengths)
         sd = math.sqrt(sum((n - mean) ** 2 for n in lengths) / len(lengths))
@@ -205,7 +250,85 @@ def burstiness(doc: TextDoc) -> float:
     return variance / mean
 
 
+_V3_OPENING_MARKS = "\"'\u201c\u2018(["
+
+
+def _v3_opens(sent: str, at: int) -> bool:
+    """Does the capital at ``sent[at]`` only open the sentence or a quotation?
+    It does at the start, after a colon, and after an opening mark (a straight
+    ' only when a space stands before it: the one in "it's" opens nothing)."""
+    i = at
+    while i and sent[i - 1] in _V3_OPENING_MARKS:
+        i -= 1
+    if not i:
+        return True
+    marks = sent[i:at]
+    space = sent[i - 1].isspace()
+    return (space and (marks[:1] == "'" or sent[i - 2 : i - 1] == ":")) or any(
+        c != "'" for c in marks
+    )
+
+
+def _v3_all_capitals(found: list[tuple[str, bool, int]]) -> bool:
+    """Is this paper typed in capitals, or In Title Case Throughout? More than
+    half of the words inside its sentences are capitalised, small grammar words
+    left out (title case leaves those small)."""
+    inner = [w for w, opens, _ in found if not opens and w.lower() not in STOP_WORDS_V3]
+    return 2 * sum(1 for w in inner if w[0].isupper()) > len(inner)
+
+
+def _v3_word_choices(doc: TextDoc) -> list[str]:
+    """The words ``perplexity_proxy`` reads: every word of the paper's
+    sentences, lower-cased, names left out. A capital inside a sentence is a
+    name ("I" is not). A capital that opens a sentence or a quotation is a
+    name only when the parse says so or the paper writes that word with a
+    capital inside a sentence too, and never when the paper also writes it
+    small. In a paper typed all in capitals or in title case a capital says
+    nothing, so every word is read, names too."""
+    parsed = doc.spacy_doc
+    tagged = {t.idx for t in parsed if t.pos_ == "PROPN"} if parsed is not None else set()
+    small = {w for w in doc.words if w[0].islower()}
+    found: list[tuple[str, bool, int]] = []
+    cursor = 0
+    for sent in doc.sentences:
+        start = doc.clean.find(sent, cursor)
+        if start < 0:  # pragma: no cover - a sentence is a slice of clean
+            continue
+        cursor = start + len(sent)
+        for m in _text_rules._TOKEN.finditer(sent):
+            if _text_rules.is_word(m.group(0)):
+                word = _text_rules.straight(m.group(0))
+                opens = word[0].isupper() and _v3_opens(sent, m.start())
+                found.append((word, opens, start + m.start()))
+    if _v3_all_capitals(found):
+        return [w.lower() for w, _, _ in found]
+    inner = {w for w, opens, _ in found if not opens and w[0].isupper() and not _V3_I.fullmatch(w)}
+    out = []
+    for word, opens, at in found:
+        if word[0].isupper() and not _V3_I.fullmatch(word):
+            if not opens:
+                continue
+            if (at in tagged or word in inner) and word.lower() not in small:
+                continue
+        out.append(word.lower())
+    return out
+
+
+#: "I", "I'm", "I've": a capital, but no name.
+_V3_I = re.compile(r"I(?:'\w+)?")
+
+
+def _v3_common(word: str) -> bool:
+    """Is the word on the list, or, for "horse's" and "they'd", the word its
+    ending hangs on?"""
+    words = _common_words()
+    return word in words or ("'" in word and _V3_CLITIC.sub("", word) in words)
+
+
 def frequency_exposure(doc: TextDoc) -> int:
+    """Words ``perplexity_proxy`` reads (0 when its word list is missing)."""
+    if _ff.text_v3():
+        return len(_v3_word_choices(doc)) if _common_words() else 0
     _load_word_freqs()
     return doc.word_count if _WORD_FREQS else 0
 
@@ -219,14 +342,24 @@ def perplexity_proxy(doc: TextDoc) -> float:
     (more human-like).
 
     Returns the mean negative log2 probability (higher = more surprising).
+
+    FEATURE_SET=3: the share of words that are not among the about 3,000 most
+    used words of English (``_common_words``, a published list), names and
+    numbers left out: a lexical frequency profile (Laufer and Nation 1995) with
+    the top 3,000 as "high-frequency vocabulary" (Schmitt and Schmitt 2014).
+    The old table holds 200 words with made-up counts and gives every other
+    word one fixed score, so "dog" was as rare as "lemur".
     """
+    if _ff.text_v3():
+        words = _v3_word_choices(doc)
+        if len(words) < V3_MIN_WORD_CHOICES or not _common_words():
+            return 0.0  # masked by frequency_exposure
+        return sum(1 for w in words if not _v3_common(w)) / len(words)
     _load_word_freqs()
     if not doc.lower_words:
         return 0.0
 
     if not _WORD_FREQS:
-        if _ff.text_v3():
-            return 0.0  # masked by frequency_exposure, never switch methods
         # Fallback: use hapax-based estimate when no frequency table available
         freq = Counter(doc.lower_words)
         total = len(doc.lower_words)
@@ -251,21 +384,18 @@ def repetition_gap_entropy(doc: TextDoc) -> float:
     Humans repeat words in clustered, topic-driven bursts (lower entropy).
     LLMs space repetitions more uniformly (higher entropy).
 
-    FEATURE_SET=3: whether repeats come in bunches or evenly spaced, measured
-    directly and independently of paper length. The paper is read in pieces
-    of ``V3_WINDOW_WORDS`` words (``_v3_windows``) and the pieces' values are
-    averaged; within a piece, each gap between two uses of
-    the same content word (dictionary form, four letters or more, not a
-    function word) is divided by that word's average spacing over the paper
-    (words in the piece / its uses), the normalised recurrence interval of
-    Altmann, Pierrehumbert and Motter (2009); the value is the coefficient of
-    variation of all those normalised gaps (Ortuno et al. 2002): about 1 when
-    repeats fall at random, above 1 when they come in bunches, below 1 when
-    they are evenly spaced. A piece with fewer than 5 repeated words is left
-    out; with no piece left: 0.0, as before. (The unbinned entropy counted
-    distinct gap sizes, so it mostly grew with length; measured over the
-    whole paper the coefficient of variation still did, since longer papers
-    hold longer gaps between topics.)
+    FEATURE_SET=3: whether repeats come in bunches or evenly spaced. In every
+    stretch of ``V3_WINDOW_WORDS`` words (``_v3_stretches``), each gap between
+    two uses of the same content word (dictionary form, four letters or more,
+    not a grammar word) is divided by that word's average spacing there (words
+    in the stretch / its uses), the normalised recurrence interval of Altmann,
+    Pierrehumbert and Motter (2009); the stretch's value is the coefficient of
+    variation of all those gaps (Ortuno et al. 2002), and the habit is the
+    mean over the stretches. 0 when repeats are evenly spaced, higher when they
+    come in bunches. The same words in shuffled order read about 0.75, not 1:
+    most words come back only once or twice in 250 words. A stretch with fewer
+    than 5 repeated words is left out; with none left: 0.0. (The unbinned
+    entropy counted distinct gap sizes, so it mostly grew with length.)
     """
     if _ff.text_v3():
         return _repetition_spacing_v3(doc)
@@ -301,50 +431,54 @@ def repetition_gap_entropy(doc: TextDoc) -> float:
     return entropy
 
 
-def _repetition_positions(words: list[str], lemmas: dict[str, str]) -> dict[str, list[int]]:
-    """Positions of each content word (by dictionary form) in ``words``."""
-    positions: dict[str, list[int]] = {}
-    for i, w in enumerate(words):
-        if _v3_content(w, 4):
-            positions.setdefault(lemmas.get(w, w), []).append(i)
-    return positions
+def _repetition_words(doc: TextDoc) -> tuple[int, list[tuple[int, str]]]:
+    """How many words the paper has, and the place and dictionary form of each
+    content word of four letters or more. A removed quotation does not end a
+    stretch: its words are left out and the writer's words run on, so distances
+    are counted in the words the writer wrote."""
+    lemmas = _v3_lemma_map(doc)
+    # "_slowly_", plain-text italics, is the word "slowly".
+    text = doc.clean.replace(_text_rules.GAP, " ").replace("_", " ")
+    words = [_text_rules.straight(t).lower() for t in _tokenize(text) if _text_rules.is_word(t)]
+    keys = ((i, _v3_key_word(w, lemmas, 4)) for i, w in enumerate(words))
+    return len(words), [(i, key) for i, key in keys if key is not None]
 
 
-def _repetition_cv(words: list[str], lemmas: dict[str, str]) -> float | None:
-    """Coefficient of variation of the normalised gaps in one piece, or None
+def _repeated_in_stretches(doc: TextDoc) -> list[tuple[int, list[list[int]]]]:
+    """For each stretch: its length, and the places of each content word used
+    at least twice in it."""
+    n, content = _repetition_words(doc)
+    count, size = _v3_stretches(n)
+    out = []
+    first = last = 0
+    for start in range(count):
+        while first < len(content) and content[first][0] < start:
+            first += 1
+        while last < len(content) and content[last][0] < start + size:
+            last += 1
+        places: dict[str, list[int]] = {}
+        for i, w in content[first:last]:
+            places.setdefault(w, []).append(i)
+        out.append((size, [p for p in places.values() if len(p) >= 2]))
+    return out
+
+
+def _repetition_cv(size: int, repeated: list[list[int]]) -> float | None:
+    """Coefficient of variation of the normalised gaps in one stretch, or None
     with fewer than ``V3_MIN_REPEATED_WORDS`` repeated content words."""
-    n = len(words)
-    gaps: list[float] = []
-    repeated = 0
-    for pos_list in _repetition_positions(words, lemmas).values():
-        if len(pos_list) >= 2:
-            repeated += 1
-            scale = len(pos_list) / n
-            gaps.extend((b - a) * scale for a, b in zip(pos_list, pos_list[1:], strict=False))
-    if repeated < V3_MIN_REPEATED_WORDS:
+    if len(repeated) < V3_MIN_REPEATED_WORDS:
         return None
+    gaps = [
+        (b - a) * len(places) / size
+        for places in repeated
+        for a, b in zip(places, places[1:], strict=False)
+    ]
     mean = sum(gaps) / len(gaps)
-    sd = math.sqrt(sum((g - mean) ** 2 for g in gaps) / len(gaps))
-    return sd / mean
-
-
-def _repetition_windows(doc: TextDoc) -> list[list[str]]:
-    """Pieces of the writer's own words. A removed quotation does not end a
-    piece: its words are left out and the writer's words run on, so distances
-    are counted in the words the writer wrote. (Ending the piece there threw
-    away every stretch of 100 words or fewer between two quotations, and all
-    of a paper that quotes often.)"""
-    text = doc.clean.replace(_text_rules.GAP, " ")
-    return _v3_windows(
-        [_text_rules.straight(t).lower() for t in _tokenize(text) if _text_rules.is_word(t)]
-    )
+    return math.sqrt(sum((g - mean) ** 2 for g in gaps) / len(gaps)) / mean
 
 
 def _repetition_spacing_v3(doc: TextDoc) -> float:
-    lemmas = _v3_lemma_map(doc)
-    values = [
-        v for v in (_repetition_cv(w, lemmas) for w in _repetition_windows(doc)) if v is not None
-    ]
+    values = [v for s in _repeated_in_stretches(doc) if (v := _repetition_cv(*s)) is not None]
     if not values:
         return 0.0
     return sum(values) / len(values)
@@ -353,19 +487,12 @@ def _repetition_spacing_v3(doc: TextDoc) -> float:
 def repetition_opportunities(doc: TextDoc) -> int:
     """Content words used at least twice: what ``repetition_gap_entropy``
     reads under FEATURE_SET=3 (it needs ``V3_MIN_REPEATED_WORDS``). Under
-    FEATURE_SET=3 that is per piece (``_v3_windows``), so the count is the
-    largest over the pieces (0 when there is no piece): it reaches the
-    minimum exactly when some piece is read."""
-    lemmas = _v3_lemma_map(doc)
+    FEATURE_SET=3 that is per stretch (``_v3_stretches``), so the count is the
+    largest over them (0 when there is none): it reaches the minimum exactly
+    when some stretch is read."""
     if _ff.text_v3():
-        return max(
-            (
-                sum(1 for p in _repetition_positions(w, lemmas).values() if len(p) >= 2)
-                for w in _repetition_windows(doc)
-            ),
-            default=0,
-        )
-    seen = Counter(lemmas.get(w, w) for w in doc.lower_words if _v3_content(w, 4))
+        return max((len(repeated) for _, repeated in _repeated_in_stretches(doc)), default=0)
+    seen = Counter(key for _, key in _repetition_words(doc)[1])
     return sum(1 for c in seen.values() if c >= 2)
 
 
@@ -394,7 +521,8 @@ def transition_predictability(doc: TextDoc) -> float:
     FEATURE_SET=3: words are put in dictionary form first ("argued" and
     "argues" are one word), and blocks under ``V3_MIN_PARAGRAPH_WORDS`` words
     (headings, numerals such as "IV.") are not paragraphs, so
-    a heading no longer splits two paragraphs into two unrelated pairs.
+    a heading no longer splits two paragraphs into two unrelated pairs. Nor do
+    a table or a quotation set off from the text (``_v3_prose_blocks``).
     Lexical cohesion by reiteration (Halliday and Hasan 1976) between
     neighbouring paragraphs. Fewer than two paragraphs: the neutral 0.5.
     """
@@ -437,13 +565,52 @@ def transition_predictability(doc: TextDoc) -> float:
     return sum(similarities) / len(similarities)
 
 
+#: "two", "first": numerals carry no topic (approved definition, 2026-12-18).
+_V3_NUMERALS = frozenset(
+    "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen "
+    "sixteen seventeen eighteen nineteen twenty thirty forty fifty sixty seventy eighty ninety "
+    "hundred thousand million billion first second third fourth fifth sixth seventh eighth ninth "
+    "tenth".split()
+)
+_V3_QUOTED_BLOCK = re.compile('\\s*["\u201c].*["\u201d]\\s*', re.DOTALL)
+
+
+def _v3_prose_blocks(text: str) -> list[str]:
+    """The writer's paragraphs. Left out besides headings
+    (``text_rules.is_heading_block``): a short line all in capitals that ends in
+    a full stop or a question mark ("BE YE HOLY, FOR I AM HOLY."), a table, and
+    a quotation set off from the text. A block that opens in lower case where
+    the one before broke off goes on with it: a heading or a quotation set in
+    the middle of a sentence does not make two paragraphs."""
+    found = [b for b in re.split(r"\n(?:[ \t]*\n)+", text) if b.strip()]
+    mixed = any(c.islower() for c in text)
+    # preprocess leaves one space of an indent. Where most paragraphs open
+    # with one, it marks a paragraph, not a quotation.
+    indents = 2 * sum(b[0].isspace() for b in found) > len(found)
+    out: list[str] = []
+    for block in found:
+        if _text_rules.is_heading_block(block) or block.count("|") >= 2:
+            continue
+        if mixed and block.isupper() and len(block.split()) <= _text_rules.HEADING_MAX_WORDS:
+            continue
+        set_off = all(line[:1].isspace() for line in block.splitlines() if line.strip())
+        if set_off and not indents and _V3_QUOTED_BLOCK.fullmatch(block):
+            continue
+        broke_off = out and re.search(r"[\w,\u2014-][_*]*\s*$", out[-1])
+        if broke_off and block.lstrip(" \t_*")[:1].islower():
+            out[-1] += "\n" + block
+        else:
+            out.append(block)
+    return out
+
+
 def _v3_paragraph_words(doc: TextDoc) -> list[list[str]]:
     out = []
-    for para in doc.paragraphs:
+    for block in _v3_prose_blocks(doc.raw):
+        text = block.replace(_text_rules.GAP, " ").replace("_", " ")
         words = [
             _text_rules.straight(t).lower()
-            for sent in para
-            for t in _text_rules.tokenize(sent)
+            for t in _text_rules.tokenize(text)
             if _text_rules.is_word(t)
         ]
         if len(words) >= V3_MIN_PARAGRAPH_WORDS:
@@ -454,7 +621,11 @@ def _v3_paragraph_words(doc: TextDoc) -> list[list[str]]:
 def _transition_bags(doc: TextDoc) -> list[Counter]:
     lemmas = _v3_lemma_map(doc)
     return [
-        Counter(lemmas.get(w, w) for w in words if _v3_content(w, 3))
+        Counter(
+            key
+            for w in words
+            if w not in _V3_NUMERALS and (key := _v3_key_word(w, lemmas, 3)) is not None
+        )
         for words in _v3_paragraph_words(doc)
     ]
 
@@ -492,21 +663,47 @@ def vocabulary_introduction_rate(doc: TextDoc) -> float:
     Humans front-load vocabulary (higher AUC); LLMs introduce new words more
     uniformly through the text (lower AUC).
 
-    FEATURE_SET=3: the same curve, read on each piece of ``V3_WINDOW_WORDS``
-    words (``_v3_windows``) and averaged. Over the whole paper the curve
-    flattened as papers grew (r 0.39 with log length): a long paper keeps
-    bringing in new words long after a short one has ended. No piece (100
+    FEATURE_SET=3: the same curve, read on every stretch of
+    ``V3_WINDOW_WORDS`` words (``_v3_stretches``) and averaged. Over the whole
+    paper the curve flattened as papers grew: a long paper keeps bringing in
+    new words long after a short one has ended. 0.55 when every word is new,
+    1.0 when all the different words come in the first tenth. No stretch (100
     words or fewer): 0.5, as for a too-short text before.
     """
     if _ff.text_v3():
-        windows = _v3_windows(doc.lower_words)
-        if not windows:
-            return 0.5
-        return sum(_introduction_auc(w) for w in windows) / len(windows)
+        return _introduction_v3(doc.lower_words)
     words = doc.lower_words
     if len(words) < 20:
         return 0.5  # insufficient text
     return _introduction_auc(words)
+
+
+def _introduction_v3(words: list[str]) -> float:
+    """The average of ``introduction_tenths_v3`` (0.5 when there is none)."""
+    tenths = introduction_tenths_v3(words)
+    return 0.5 if tenths is None else sum(tenths) / 10
+
+
+def introduction_tenths_v3(words: list[str]) -> list[float] | None:
+    """At the end of each tenth of a stretch, the share of the stretch's
+    different words already used, averaged over the stretches; None when the
+    paper is too short for one. The evidence page shows these ten numbers."""
+    count, size = _v3_stretches(len(words))
+    if not count:
+        return None
+    # Where each word was last used before (-1: never). A word is new in the
+    # stretch that starts at s when that place is before s.
+    seen: dict[str, int] = {}
+    before = np.empty(len(words), dtype=np.int64)
+    for i, w in enumerate(words):
+        before[i] = seen.get(w, -1)
+        seen[w] = i
+    tenth = np.arange(size) * 10 // size
+    total = np.zeros(10)
+    for s in range(count):
+        new = before[s : s + size] < s
+        total += np.bincount(tenth[new], minlength=10).cumsum() / int(new.sum())
+    return (total / count).tolist()
 
 
 def _introduction_auc(words: list[str]) -> float:
@@ -573,21 +770,20 @@ def filler_hedge_cluster_rate(doc: TextDoc) -> float:
     High Gini = clustered hedging (human-like).
     Low Gini = uniform hedging (LLM-like).
 
-    FEATURE_SET=3: the paper is cut into windows of
-    ``V3_HEDGE_WINDOW_WORDS`` words and the hedges are counted in each. The
-    hedges are the ones "Use of hedging words" counts under FEATURE_SET=3
-    (``tier3.hedge_spans``), so the two habits never disagree about what a
-    hedge is. The index of
-    dispersion D = variance / mean of those counts is 1 when hedges fall at
-    random, above 1 when they bunch in some windows and below 1 when they are
-    spread evenly (Fisher's index of dispersion). Reported as D / (1 + D), so
-    the value stays in 0-1: 0.5 random, above 0.5 bunched, below 0.5 even.
-    With fewer than ``V3_MIN_HEDGES`` hedges or ``V3_MIN_HEDGE_WINDOWS``
-    windows there is nothing to measure: 0.0, as before. (A Gini of 2-5 gaps
-    sat near 0.5 for random placement and could not tell the cases apart.)
+    FEATURE_SET=3: softening words piled together: of the sentences that hold
+    a softening word, the share that hold two or more ("it may perhaps seem"),
+    the strings of hedges of Martin-Martin (2008). The words are the ones "Use
+    of hedging words" counts under FEATURE_SET=3 (``tier3.hedge_spans``), so
+    the two habits never disagree about what a hedge is; a phrase of several
+    words is one. Fewer than ``V3_MIN_HEDGED_SENTENCES`` such sentences: 0.0,
+    nothing to measure. (Until 2026-12-24 this compared counts in 100-word
+    pieces, which no reader could mark by hand.)
     """
     if _ff.text_v3():
-        return _hedge_dispersion_v3(doc)
+        per_sentence = _hedges_per_sentence(doc)
+        if len(per_sentence) < V3_MIN_HEDGED_SENTENCES:
+            return 0.0
+        return sum(1 for n in per_sentence if n >= 2) / len(per_sentence)
     hedge_positions = _hedge_positions(doc)
     if len(hedge_positions) < 3:
         return 0.0  # too few hedges to measure clustering
@@ -599,47 +795,44 @@ def filler_hedge_cluster_rate(doc: TextDoc) -> float:
     return _gini_coefficient(gaps)
 
 
-def _hedge_window_counts(doc: TextDoc) -> list[int] | None:
-    """Hedges per window of ``V3_HEDGE_WINDOW_WORDS`` words (the last window
-    takes the remainder), or None when there is too little to measure."""
+def _hedges_per_sentence(doc: TextDoc) -> list[int]:
+    """How many softening words each sentence that has one holds. Overlapping
+    finds are one softening phrase."""
     from .tier3 import hedge_spans
 
-    starts = [m.start() for m in _V3_WORD.finditer(doc.clean)]
-    n_windows = len(starts) // V3_HEDGE_WINDOW_WORDS
-    spans = hedge_spans(doc)
-    if n_windows < V3_MIN_HEDGE_WINDOWS or len(spans) < V3_MIN_HEDGES:
-        return None
-    counts = [0] * n_windows
-    for a, _ in spans:
-        word_index = max(0, bisect.bisect_right(starts, a) - 1)
-        counts[min(word_index // V3_HEDGE_WINDOW_WORDS, n_windows - 1)] += 1
-    return counts
-
-
-def _hedge_dispersion_v3(doc: TextDoc) -> float:
-    counts = _hedge_window_counts(doc)
-    if counts is None:
-        return 0.0
-    mean = sum(counts) / len(counts)
-    dispersion = sum((c - mean) ** 2 for c in counts) / len(counts) / mean
-    return dispersion / (1.0 + dispersion)
+    spans: list[tuple[int, int]] = []
+    for a, b in sorted(hedge_spans(doc)):
+        if spans and a < spans[-1][1]:
+            spans[-1] = (spans[-1][0], max(b, spans[-1][1]))
+        else:
+            spans.append((a, b))
+    counts = []
+    cursor = 0
+    for sent in doc.sentences:
+        start = doc.clean.find(sent, cursor)
+        if start < 0:  # pragma: no cover - a sentence is a slice of clean
+            continue
+        cursor = start + len(sent)
+        counts.append(sum(1 for a, _ in spans if start <= a < cursor))
+    return [n for n in counts if n]
 
 
 def hedge_opportunities(doc: TextDoc) -> int:
-    """Hedges ``filler_hedge_cluster_rate`` reads under FEATURE_SET=3 (it
-    needs ``V3_MIN_HEDGES`` and at least ``V3_MIN_HEDGE_WINDOWS`` windows;
-    0 is returned when the paper is shorter than that). The hedges are
-    ``tier3.hedge_spans``, which is the FEATURE_SET=2 finder unless
-    FEATURE_SET=3 is on."""
+    """Sentences with a softening word, which ``filler_hedge_cluster_rate``
+    divides by under FEATURE_SET=3 (it needs ``V3_MIN_HEDGED_SENTENCES``).
+    Elsewhere the hedges of ``lexicon_v2``, as before."""
+    if _ff.text_v3():
+        return len(_hedges_per_sentence(doc))
     from .tier3 import hedge_spans
 
-    if len(_V3_WORD.findall(doc.clean)) // V3_HEDGE_WINDOW_WORDS < V3_MIN_HEDGE_WINDOWS:
+    if len(_V3_WORD.findall(doc.clean)) < 300:
         return 0
     return len(hedge_spans(doc))
 
 
 def burstiness_opportunities(doc: TextDoc) -> int:
-    """Sentences ``burstiness`` reads under FEATURE_SET=3 (it needs 3)."""
+    """Sentences ``burstiness`` reads under FEATURE_SET=3 (it needs
+    ``V3_MIN_SENTENCES``)."""
     return len(_v3_sentence_lengths(doc))
 
 

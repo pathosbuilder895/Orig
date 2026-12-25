@@ -231,10 +231,24 @@ def _tier7(text: str, measurement: str = "fs3") -> dict[str, float]:
 
 # ── Hand-worked values for every fixture paper (FEATURE_SET=3) ───────────────
 #
+# 2026-12-24: four values changed with the definitions the owner approved on
+# 2026-12-18 (definition registry), so their hand values were worked out again:
+# verb strength on the published three levels (fact 1, statement 0.5, guess 0)
+# instead of an invented table; same source as Simpson's index instead of the
+# share of repeats; position as named in the sentence or not instead of
+# start, middle and end; paraphrase as a share of the crediting sentences
+# instead of a rate per 100 words.
+#
+# Three more changed the same day, second round: verb variety is the expected
+# number of different verbs in 5 drawn at random, / 5, instead of entropy in
+# bits; position is turned round (named in the sentence 1, not 0); a block
+# quotation is counted without its own citation.
+#
 # Neutral values mean "nothing to measure" (needs the opportunity mask):
 # entropy 0.0 and assertiveness 0.5 below 5 signal verbs, loyalty 0.5 below 3
 # named citations, position 0.5 below 3 citations, density CV 0.0 below 3
-# citations or 3 paragraphs, ibid 0.0 below 3 notes.
+# citations or 3 paragraphs, paraphrase 0.0 below 3 crediting sentences, ibid
+# 0.0 below 3 notes.
 
 HAND = {
     # MLA. Signal phrases: According to Walker / As Carskadon notes / Walker
@@ -242,14 +256,14 @@ HAND = {
     # "(45)" is the same citation as its signal phrase. 6 citations, all at
     # the start of their sentence, 2 per paragraph.
     "MLA": {
-        "signal_verb_entropy": math.log2(5),  # note argue find suggest observe, once each
-        "signal_verb_assertiveness": (0.45 + 0.75 + 0.85 + 0.25 + 0.50) / 5,  # 0.56
-        "source_loyalty_index": (6 - 3) / 6,  # walker x3, carskadon x2, owens
+        "signal_verb_entropy": 1.0,  # note argue find suggest observe: 5 different in 5
+        "signal_verb_assertiveness": (0.5 + 0.5 + 1 + 0 + 0.5) / 5,
+        "source_loyalty_index": (3 * 2 + 2 * 1) / (6 * 5),  # walker x3, carskadon x2, owens
         "block_quote_rate": 0.0,
         "citation_density_cv": 0.0,  # 2, 2, 2
         "ibid_usage_rate": 0.0,  # no notes: neutral
-        "citation_position_pref": 0.0,
-        "paraphrase_density": 6 / 112 * 100,  # 6 crediting sentences, no quotation
+        "citation_position_pref": 1.0,
+        "paraphrase_density": 6 / 6,  # 6 crediting sentences, no quotation
     },
     # APA. (Lee & Park, 2019) end; (Garcia, 2020, p. 14) end; Garcia (2020)
     # found / Lee and Park (2019) argue / a study by Nolan (2021) confirms,
@@ -257,36 +271,36 @@ HAND = {
     "APA": {
         "signal_verb_entropy": 0.0,  # 3 signal verbs: under 5, neutral
         "signal_verb_assertiveness": 0.5,
-        "source_loyalty_index": (8 - 4) / 8,  # lee garcia garcia lee nolan brooks nolan garcia
+        "source_loyalty_index": (3 * 2 + 2 + 2) / (8 * 7),  # garcia x3, lee x2, nolan x2, brooks
         "block_quote_rate": 0.0,
         "citation_density_cv": math.sqrt(((2 - 8 / 3) ** 2 + 2 * (3 - 8 / 3) ** 2) / 3) / (8 / 3),
         "ibid_usage_rate": 0.0,
-        "citation_position_pref": 5 / 8,  # five at the end, three at the start
-        "paraphrase_density": 7 / 81 * 100,
+        "citation_position_pref": 3 / 8,  # three named, five in brackets only
+        "paraphrase_density": 7 / 7,
     },
     # Chicago notes 1-6: Eisenstein; Ibid.; Pettegree; Eisenstein (short
     # form); Ibid.; Ibid. Every note number follows the full stop.
     "CHICAGO": {
         "signal_verb_entropy": 0.0,
         "signal_verb_assertiveness": 0.5,
-        "source_loyalty_index": (6 - 2) / 6,  # eisenstein x5, pettegree
+        "source_loyalty_index": 5 * 4 / (6 * 5),  # eisenstein x5, pettegree
         "block_quote_rate": 0.0,
         "citation_density_cv": math.sqrt(((3 - 2) ** 2 + 0 + (1 - 2) ** 2) / 3) / 2,  # 3, 2, 1
         "ibid_usage_rate": 3 / 6,
-        "citation_position_pref": 1.0,
-        "paraphrase_density": 6 / 78 * 100,
+        "citation_position_pref": 1 / 6,  # "Eisenstein called it ...4" names its source
+        "paraphrase_density": 6 / 6,
     },
-    # An indented 4-line quotation of 54 words (with its "(Lincoln 2)"),
+    # An indented 4-line quotation of 52 words (its "(Lincoln 2)" left out),
     # introduced by a colon; then "White argues that ... (White 104)".
     "BLOCK": {
         "signal_verb_entropy": 0.0,
         "signal_verb_assertiveness": 0.5,
         "source_loyalty_index": 0.5,  # 2 named citations: neutral
-        "block_quote_rate": 54 / (53 + 54) * 1000,
+        "block_quote_rate": 52 / (53 + 52) * 1000,
         "citation_density_cv": 0.0,  # 2 citations: neutral
         "ibid_usage_rate": 0.0,
         "citation_position_pref": 0.5,  # 2 citations: neutral
-        "paraphrase_density": 1 / 53 * 100,  # White's sentence; the quotation is quoting
+        "paraphrase_density": 0.0,  # 2 crediting sentences: neutral
     },
     # A story: one long line of dialogue, no sources. Nothing is a citation
     # and the dialogue is not a block quotation.
@@ -314,25 +328,27 @@ HAND = {
     # Seminary: three scripture references (end) and five past-tense signal
     # phrases (start): argued, insisted, maintained, wrote, concluded.
     "SEMINARY": {
-        "signal_verb_entropy": math.log2(5),
-        "signal_verb_assertiveness": (0.75 + 0.68 + 0.70 + 0.45 + 0.55) / 5,
-        "source_loyalty_index": (8 - 4) / 8,  # bible x3, augustine x2, calvin x2, barth
+        "signal_verb_entropy": 1.0,  # 5 different in 5
+        "signal_verb_assertiveness": 0.5,  # five statements of the source's own
+        "source_loyalty_index": (3 * 2 + 2 + 2)
+        / (8 * 7),  # bible x3, augustine x2, calvin x2, barth
         "block_quote_rate": 0.0,
         "citation_density_cv": 0.0,  # 2 paragraphs: neutral
         "ibid_usage_rate": 0.0,
-        "citation_position_pref": 3 / 8,
-        "paraphrase_density": 7 / 79 * 100,
+        "citation_position_pref": 5 / 8,
+        "paraphrase_density": 7 / 7,
     },
-    # MLA, one author returned to: Aristotle x4, Aquinas, Miller; all at the end.
+    # MLA, one author returned to: Aristotle x4, Aquinas, Miller. Two sentences
+    # name the source of their bracket (Aristotle describes, Aquinas follows).
     "LOYAL": {
         "signal_verb_entropy": 0.0,
         "signal_verb_assertiveness": 0.5,
-        "source_loyalty_index": (6 - 3) / 6,
+        "source_loyalty_index": 4 * 3 / (6 * 5),
         "block_quote_rate": 0.0,
         "citation_density_cv": 0.0,  # 2 paragraphs: neutral
         "ibid_usage_rate": 0.0,
-        "citation_position_pref": 1.0,
-        "paraphrase_density": 6 / 52 * 100,
+        "citation_position_pref": 2 / 6,
+        "paraphrase_density": 6 / 6,
     },
     # All three citations in the first of three paragraphs.
     "BUNCHED": {
@@ -342,8 +358,8 @@ HAND = {
         "block_quote_rate": 0.0,
         "citation_density_cv": math.sqrt(2),  # 3, 0, 0
         "ibid_usage_rate": 0.0,
-        "citation_position_pref": 1.0,
-        "paraphrase_density": 3 / 87 * 100,
+        "citation_position_pref": 0.0,
+        "paraphrase_density": 3 / 3,
     },
 }
 FIXTURES = {name: globals()[name] for name in HAND}
@@ -365,11 +381,10 @@ def test_fs3_values_inside_norm_bounds_or_documented(name):
     got = _tier16(FIXTURES[name])
     for code, value in got.items():
         lo, hi = NORM_BOUNDS[code]
-        if code in ("block_quote_rate", "ibid_usage_rate", "paraphrase_density"):
-            # Known: a heavy quoter passes 200 per 1000 words, an Ibid.-heavy
-            # paper passes 0.4 and a densely cited paper passes 3 credited
-            # sentences per 100 words; they clip at the top of their bounds
-            # (reported, bounds not changed).
+        if code in ("block_quote_rate", "ibid_usage_rate"):
+            # Known: a heavy quoter passes 200 per 1000 words and an
+            # Ibid.-heavy paper passes 0.4; they clip at the top of their
+            # bounds (reported, bounds not changed).
             assert value >= lo
         else:
             assert lo <= value <= hi, (name, code, value)
@@ -377,27 +392,22 @@ def test_fs3_values_inside_norm_bounds_or_documented(name):
 
 # ── The reference on the same papers (same units only) ───────────────────────
 
+#: Where the reference (rewritten 2026-12-24) and the hand count still differ.
+#: Four older entries were dropped that day: the new reference reads MLA, BLOCK
+#: and CHICAGO source loyalty as the hand count does, and abstains on APA's verbs.
 _REFERENCE_FAULTS = {
-    ("MLA", "signal_verb_entropy"): "reference drops the verb of 'As Carskadon notes'",
-    (
-        "MLA",
-        "source_loyalty_index",
-    ): "reference takes the title in '(\"Adolescent Sleep\" 15)' as an author",
+    ("MLA", "signal_verb_entropy"): "reference drops the verb of 'Walker argues', so has 4",
     ("APA", "source_loyalty_index"): (
-        "reference misses 'Lee and Park (2019) argue', counts '(2019)' as a citation and "
-        "reads '(Brooks, 2018; Nolan, 2021)' as one"
+        "reference takes 'Lee and Park (2019) argue' for two sources, Lee and Park"
     ),
     (
         "LOYAL",
         "source_loyalty_index",
-    ): "reference counts 'Aristotle describes ... (Aristotle 1115a)' twice",
+    ): "reference misses the brackets with a Bekker number, '(Aristotle 1115a)'",
     (
         "SEMINARY",
         "source_loyalty_index",
-    ): "reference splits '(Rom. 3:23)' at 'Rom.' and loses scripture",
-    ("APA", "signal_verb_entropy"): "reference reads 2 verbs, the engine needs 5 to read entropy",
-    ("CHICAGO", "source_loyalty_index"): "reference has no author for a note number",
-    ("BLOCK", "source_loyalty_index"): "reference counts 'White argues ... (White 104)' twice",
+    ): "reference reads Romans and Ephesians as two sources, the key the Bible as one",
 }
 
 
@@ -466,7 +476,9 @@ def test_fs3_numbers_are_not_note_numbers():
         "In 1776 the colonies had 20,000 men under arms.12 Read John 3:16 and Psalm 23 "
         "again. The vote was 52-48.\n"
     )
-    assert _cites(text).citations == []
+    # "John 3:16" names a verse, so it is a Bible citation (approved families,
+    # 2026-12-18; tier6 always counted it); no number is a note.
+    assert [c.kind for c in _cites(text).citations] == ["scripture"]
 
 
 def test_fs3_note_numbers_need_a_running_sequence():
@@ -514,10 +526,12 @@ def test_fs3_ibid_read_from_notes_section():
     assert _tier16(CHICAGO)["ibid_usage_rate"] == pytest.approx(0.5)
 
 
-def test_fs3_end_citation_reads_one():
-    """v1 measured characters, so '... (Smith 45).' read about 0.8, never 1."""
-    assert _tier16(LOYAL)["citation_position_pref"] == 1.0
-    assert _tier16(LOYAL, "v1")["citation_position_pref"] < 0.8
+def test_fs3_bracketed_citations_read_zero():
+    """v1 measured characters, so '... (Smith, 2010).' read about 0.8, never 1.
+    BUNCHED has every source in brackets only (LOYAL names two of its own): 0
+    since 2026-12-24, when the habit became the share named in the sentence."""
+    assert _tier16(BUNCHED)["citation_position_pref"] == 0.0
+    assert _tier16(BUNCHED, "v1")["citation_position_pref"] < 0.95
 
 
 # ── Fallbacks and opportunity counts ─────────────────────────────────────────
@@ -621,8 +635,9 @@ def _sentences(lengths: list[int]) -> str:
 def test_fs3_burstiness_is_scale_free():
     """Coefficient of variation: doubling every sentence leaves it unchanged
     (variance / mean doubled)."""
-    short, long = _sentences([4, 8, 12]), _sentences([8, 16, 24])
-    cv = math.sqrt(32 / 3) / 8  # lengths 4, 8, 12: sd 3.266, mean 8
+    # Five sentences: no reading under five since 2026-12-24 (approved rule).
+    short, long = _sentences([4, 8, 12, 8, 8]), _sentences([8, 16, 24, 16, 16])
+    cv = math.sqrt(32 / 5) / 8  # mean 8, squared gaps 16 + 0 + 16 + 0 + 0
     with ff.measuring("fs3"):
         assert tier7.burstiness(TextDoc(short)) == pytest.approx(cv)
         assert tier7.burstiness(TextDoc(long)) == pytest.approx(cv)
@@ -686,16 +701,24 @@ def test_fs3_repetition_spacing_neutral_below_five_repeated_words():
 
 
 def test_fs3_repetition_spacing_does_not_grow_with_length():
-    """The same spacing pattern stretched over a paper four times as long
-    reads the same: gaps are measured against each word's average spacing.
-    (The v1 unbinned entropy counted distinct gap sizes, which grow with
-    length in real prose: rho 0.92 with word count on the dev papers.)"""
-    unit = {w: [10 + k + 75 * j for j in range(5)] for k, w in enumerate(_REPEATED)}
-    short = _place(400, unit)
-    long = _place(1600, {w: [p * 4 for p in ps] for w, ps in unit.items()})
+    """A pattern that comes round every 250 words reads the same over 500
+    words and over 2,000. (Until 2026-12-24 this stretched the gaps instead,
+    which only read the same because each paper was cut into back-to-back
+    pieces that happened to hold the same few gaps; every stretch of 250 words
+    is read now. The v1 unbinned entropy counted distinct gap sizes, which
+    grow with length in real prose: rho 0.92 with word count.)"""
+
+    def paper(rounds: int) -> str:
+        gaps = (0, 3, 6, 90)
+        return _place(
+            250 * rounds,
+            {w: [250 * r + 12 * k + g for r in range(rounds) for g in gaps]
+             for k, w in enumerate(_REPEATED)},
+        )  # fmt: skip
+
     with ff.measuring("fs3"):
-        assert tier7.repetition_gap_entropy(TextDoc(short)) == pytest.approx(
-            tier7.repetition_gap_entropy(TextDoc(long))
+        assert tier7.repetition_gap_entropy(TextDoc(paper(2))) == pytest.approx(
+            tier7.repetition_gap_entropy(TextDoc(paper(8))), rel=0.01
         )
 
 
@@ -739,16 +762,17 @@ def _hedge_paper(hedged_sentences: set[int], n_sentences: int = 50) -> str:
 
 
 @needs_spacy
-def test_fs3_hedges_bunched_vs_spread():
-    # 500 words = 5 windows of 100. Bunched: 6 hedges in the first window
-    # -> counts 6,0,0,0,0, D = 5.76 / 1.2 = 4.8, reported 4.8 / 5.8.
-    # Spread: counts 1,1,1,1,2 -> D = 0.16 / 1.2, reported D / (1 + D).
+def test_fs3_hedges_piled_in_one_sentence():
+    """The habit is softening words piled into one sentence (approved
+    2026-12-18). Until 2026-12-24 it compared counts in 100-word pieces, so six
+    softened sentences in a row read as piled up though no sentence held two."""
     bunched = _hedge_paper({0, 1, 2, 3, 4, 5})
     spread = _hedge_paper({0, 10, 20, 30, 40, 45})
+    piled = bunched + " Perhaps the farmer might sell corn. It may perhaps rain."
     with ff.measuring("fs3"):
-        assert tier7.filler_hedge_cluster_rate(TextDoc(bunched)) == pytest.approx(4.8 / 5.8)
-        d = 0.16 / 1.2
-        assert tier7.filler_hedge_cluster_rate(TextDoc(spread)) == pytest.approx(d / (1 + d))
+        assert tier7.filler_hedge_cluster_rate(TextDoc(bunched)) == 0.0
+        assert tier7.filler_hedge_cluster_rate(TextDoc(spread)) == 0.0
+        assert tier7.filler_hedge_cluster_rate(TextDoc(piled)) == pytest.approx(2 / 8)
 
 
 @needs_spacy

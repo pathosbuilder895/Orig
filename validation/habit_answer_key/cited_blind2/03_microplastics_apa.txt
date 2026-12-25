@@ -1,0 +1,22 @@
+Small Pieces: Microplastics in Fresh Water
+Ingrid Castellanos
+AP Environmental Science
+
+Plastic does not disappear. It breaks into smaller and smaller pieces until it can pass through a filter, a fish, or a person. Pieces under five millimeters are called microplastics (World Rivers Institute [WRI], 2020). Most of the attention has gone to the ocean, but recent work suggests that rivers and lakes may be just as polluted (Nuñez-Ortega et al., 2019; Falk & Adeyinka, 2021). This paper reviews what is known about microplastics in fresh water and argues that washing machines deserve more blame than they get.
+
+The best-known freshwater study was done on the Tamsin River. Nuñez-Ortega et al. (2019) took samples at 14 sites and found plastic at every one of them. They also found that the amount tripled just below the town's sewage plant. The authors concluded that treatment plants were "a doorway, not a wall" (Nuñez-Ortega et al., 2019, p. 212). A smaller project by college students in Ohio showed the same pattern, although it covered only three creeks (Brandt, n.d.).
+
+Where does all of it come from? Falk and Adeyinka (2021) washed 40 loads of laundry and reported that one fleece jacket can lose 1,900 fibers in a single wash. Falk (2016) had claimed earlier that tires were the main source, so this was a change of mind. The World Rivers Institute (2020) still puts tires first and clothing second. Falk and Adeyinka (2021) did not prove that clothing is worse everywhere, and they acknowledged that their machines were all the same brand. Even so, clothing is the one source a family can do something about.
+
+The health question is much less clear. Fibers have turned up in the stomachs of perch and trout (Brandt, n.d.), and one lab found that trout fed on plastic grew more slowly (Øster-Lindahl, 2018). Øster-Lindahl (2018) believes that the particles make the fish feel full when they are not. There is no clear evidence yet of harm in people at normal levels (WRI, 2020). That does not mean there is no harm.
+
+Filters for washing machines already exist, and they cost about as much as a pair of shoes. A few countries have started to require them on new machines (WRI, 2020). Øster-Lindahl (2018) suggests that waiting for perfect proof is a decision too. I agree with her. We know where the fibers come from, we know where they end up, and we know how to catch a lot of them.
+
+References
+
+Brandt, C. (n.d.). Three creeks: A student survey. Retrieved from threecreeks.example
+Falk, D. (2016). What tires leave behind. Journal of Road and Water, 11(2), 40-58.
+Falk, D., & Adeyinka, S. (2021). Fibers in the wash. Household Science Review, 6(1), 3-19.
+Nuñez-Ortega, L., Shah, P., & Mori, K. (2019). Plastic below the plant. Freshwater Letters, 30(4), 201-220.
+Øster-Lindahl, M. (2018). Full on nothing: Trout and plastic. Nordic Fish Biology, 14(3), 77-90.
+World Rivers Institute. (2020). State of the rivers. Author.

@@ -4,9 +4,12 @@ in four FEATURE_SET=3 habits.
 * subordination_ratio: dependent clauses per 100 words, not per sentence
   (per sentence it restated sentence length, r 0.73).
 * vocabulary_introduction_rate and repetition_gap_entropy: read on
-  consecutive 250-word pieces and averaged (whole-paper readings grew with
-  paper length, r 0.39 and 0.37 with log length).
-* filler_hedge_cluster_rate: bunching is read on the same hedges "Use of
+  stretches of 250 words and averaged (whole-paper readings grew with paper
+  length, r 0.39 and 0.37 with log length). Since 2026-12-24 every stretch of
+  250 words is read, not back-to-back pieces: those left up to 249 closing
+  words unread, and ten words added at the top re-cut every piece.
+* filler_hedge_cluster_rate: softening words piled into one sentence, read on
+  the same hedges "Use of
   hedging words" counts under fs3 (``tier3.hedge_spans``).
 
 With FEATURE_SET unset, 1 or 2 every value is what it was.
@@ -52,28 +55,26 @@ def _text(words: list[str]) -> str:
 _REPEATED = ["river", "stone", "garden", "window", "letter"]
 
 
-# ── the pieces ───────────────────────────────────────────────────────────────
+# ── the stretches ────────────────────────────────────────────────────────────
 
 
 @pytest.mark.parametrize(
-    "n, sizes",
+    "n, want",
     [
-        (0, []),
-        (100, []),  # 100 words or fewer: not read
-        (101, [101]),  # no full piece: the whole text
-        (249, [249]),
-        (250, [250]),
-        (499, [250]),  # the short last piece is dropped
-        (500, [250, 250]),
-        (760, [250, 250, 250]),
+        (0, (0, 0)),
+        (100, (0, 0)),  # 100 words or fewer: not read
+        (101, (1, 101)),  # no full stretch: the whole text
+        (249, (1, 249)),
+        (250, (1, 250)),
+        (251, (2, 250)),  # words 1-250 and 2-251
+        (499, (250, 250)),  # the last stretch ends at the last word
+        (760, (511, 250)),
     ],
 )
-def test_windows(n, sizes):
-    words = _filler(n)
-    pieces = tier7._v3_windows(words)
-    assert [len(p) for p in pieces] == sizes
-    if pieces:
-        assert sum(pieces, []) == words[: sum(sizes)]  # consecutive, in order
+def test_stretches(n, want):
+    assert tier7._v3_stretches(n) == want
+    count, size = want
+    assert count == 0 or count - 1 + size == n
 
 
 # ── subordination_ratio ──────────────────────────────────────────────────────
@@ -153,31 +154,31 @@ def test_vocab_short_paper_is_read_whole():
         )
 
 
-def test_vocab_last_partial_piece_dropped():
+def test_vocab_last_words_are_read():
+    """249 closing words that bring only new words lower the reading. (They
+    were left out until 2026-12-24.)"""
     unit = _unit()
-    one = _vocab(unit)
-    assert _vocab(unit + _filler(249, start=1000)) == pytest.approx(one)
+    assert _vocab(unit + _filler(249, start=1000)) < _vocab(unit)
 
 
 def test_vocab_does_not_grow_with_length():
-    """The same pattern repeated with fresh words in each piece reads the
-    same whatever the paper's length. Over the whole paper it fell with
-    length: the longer paper keeps bringing in new words."""
-    pieces = [[f"{w}{k}" for w in _unit()] for k in "abcd"]
-    short = pieces[0]
+    """The same pattern repeated with fresh words in each 250 reads the same
+    whatever the paper's length. Over the whole paper it fell with length: the
+    longer paper keeps bringing in new words."""
+    pieces = [[f"{w}{k}" for w in _unit()] for k in "abcdefgh"]
+    short = sum(pieces[:2], [])
     long = sum(pieces, [])
-    assert _vocab(long) == pytest.approx(_vocab(short))
+    assert _vocab(long) == pytest.approx(_vocab(short), rel=0.01)
     assert _vocab(long, "v1") < _vocab(short, "v1")  # the old reading moved
 
 
-def test_vocab_pieces_are_averaged():
-    front = _unit()  # front-loaded
-    even = _filler(250, start=2000)  # every word new: a straight line
-    with ff.measuring("fs3"):
-        a = tier7._introduction_auc([w.lower() for w in front])
-        b = tier7._introduction_auc(even)
-    assert a > b
-    assert _vocab(front + even) == pytest.approx((a + b) / 2)
+def test_vocab_stretches_are_averaged():
+    """251 words: the mean of words 1-250 and words 2-251."""
+    words = _unit() + ["zebra"]
+    a = tier7._introduction_auc(words[:250])
+    b = tier7._introduction_auc(words[1:])
+    assert a != b
+    assert _vocab(words) == pytest.approx((a + b) / 2)
 
 
 @pytest.mark.parametrize("measurement", ["v1", "fs2"])
@@ -214,36 +215,41 @@ def _rep(words: list[str], measurement: str = "fs3") -> float:
         return tier7.repetition_gap_entropy(TextDoc(_text(words)))
 
 
-def test_repetition_pieces_are_averaged():
-    even, bunched = _even_piece(0), _bunched_piece(1000)
-    assert _rep(even) == pytest.approx(0.0, abs=1e-9)
-    b = _rep(bunched)
-    assert b > 1.0
-    assert _rep(even + bunched) == pytest.approx(b / 2)
+def test_repetition_stretches_are_averaged():
+    """251 words: the mean of words 1-250 and words 2-251."""
+    bunched = _bunched_piece(0)
+    bunched[0] = "river"  # one more use, in the first stretch only
+    words = bunched + ["zoqaru"]
+    a, b = _rep(words[:250]), _rep(words[1:])
+    assert a != pytest.approx(b)
+    assert _rep(words) == pytest.approx((a + b) / 2)
+    assert _rep(_even_piece(0)) == pytest.approx(0.0, abs=1e-9)
 
 
 def test_repetition_does_not_grow_with_length():
-    one = _bunched_piece(0)
-    four = sum((_bunched_piece(1000 * k) for k in range(4)), [])
-    assert _rep(four) == pytest.approx(_rep(one))
+    two = _bunched_piece(0) + _bunched_piece(1000)
+    eight = sum((_bunched_piece(1000 * k) for k in range(8)), [])
+    assert _rep(eight) == pytest.approx(_rep(two), rel=0.01)
 
 
-def test_repetition_piece_below_five_repeats_left_out():
-    sparse = _place(
-        _filler(250, start=5000), {w: [10 + k, 200 + k] for k, w in enumerate(_REPEATED[:4])}
+def test_repetition_stretch_below_five_repeats_left_out():
+    """Words 1-250 hold five repeated words, words 2-251 only four (the first
+    "river" is gone): only the first stretch is read."""
+    words = _place(
+        _filler(251, start=5000),
+        {"river": [0, 100], **{w: [10 + k, 200 + k] for k, w in enumerate(_REPEATED[1:])}},
     )
-    bunched = _bunched_piece(0)
-    assert _rep(bunched + sparse) == pytest.approx(_rep(bunched))
+    assert _rep(words) == pytest.approx(_rep(words[:250]))
     with ff.measuring("fs3"):
-        assert tier7.repetition_opportunities(TextDoc(_text(bunched + sparse))) == 5
-        doc = TextDoc(_text(sparse))
+        assert tier7.repetition_opportunities(TextDoc(_text(words))) == 5
+        doc = TextDoc(_text(words[1:]))
         assert tier7.repetition_gap_entropy(doc) == 0.0
         assert tier7.repetition_opportunities(doc) == 4
 
 
 def test_repetition_opportunities_is_the_best_piece():
-    """Two pieces, each with 4 repeated words but 8 over the paper: no piece
-    is read, so the count stays below the floor."""
+    """Two halves, each with 4 repeated words but 8 over the paper: no stretch
+    holds more than 4, so the count stays below the floor."""
     a = _place(_filler(250), {w: [10 + k, 200 + k] for k, w in enumerate(_REPEATED[:4])})
     others = ["meadow", "candle", "harbor", "pillar"]
     b = _place(_filler(250, start=600), {w: [10 + k, 200 + k] for k, w in enumerate(others)})
@@ -308,31 +314,33 @@ def _hedge_paper(hedged: set[int], n_sentences: int = 50) -> str:
 
 
 @needs_spacy
-def test_hedge_bunching_uses_the_fs3_hedge_count():
+def test_piled_hedges_use_the_fs3_hedge_count():
     """ "some fifty years" is a hedge (an approximator) to the fs3 "Use of
-    hedging words" count and not to the fs2 finder: bunching reads it too."""
+    hedging words" count and not to the fs2 finder: this habit reads it too.
+    One in each of six sentences, so none is piled (counted per sentence since
+    2026-12-24, no longer per 100 words)."""
     text = _hedge_paper({0, 1, 2, 3, 4, 5})
     with ff.measuring("fs3"):
         doc = TextDoc(text)
         assert len(lexicon_v2.hedge_spans(doc)) == 0
         assert len(tier3.hedge_spans(doc)) == 6
         assert tier7.hedge_opportunities(doc) == 6
-        assert tier7._hedge_window_counts(doc) == [6, 0, 0, 0, 0]
-        assert tier7.filler_hedge_cluster_rate(doc) == pytest.approx(4.8 / 5.8)
+        assert tier7._hedges_per_sentence(doc) == [1] * 6
+        assert tier7.filler_hedge_cluster_rate(doc) == 0.0
 
 
-def test_hedge_bunching_reads_tier3_spans(monkeypatch):
+def test_piled_hedges_read_tier3_spans(monkeypatch):
     calls = []
 
     def fake(doc):
         calls.append(doc)
-        return [(0, 3)] * 5
+        return [(0, 3), (4, 10)]  # two in the first sentence
 
     monkeypatch.setattr(tier3, "hedge_spans", fake)
     with ff.measuring("fs3"):
         doc = TextDoc(_hedge_paper(set()))
-        assert tier7.hedge_opportunities(doc) == 5
-        assert tier7._hedge_window_counts(doc) == [5, 0, 0, 0, 0]
+        assert tier7.hedge_opportunities(doc) == 1
+        assert tier7._hedges_per_sentence(doc) == [2]
     assert calls == [doc, doc]
 
 
