@@ -14,7 +14,8 @@ import re
 from collections import Counter
 
 from . import feature_flags as _ff
-from .tier1 import TextDoc
+from . import misspelt_v3 as _misspelt
+from .tier1 import TextDoc, one_slip
 from .typed_words import bare_contractions
 
 # ── Abbreviation dictionary (theological domain) ────────────────────────────
@@ -331,10 +332,21 @@ _CONTRACTION_RE = re.compile(
 )
 
 
+#: "The vote should coun't more": a slip for "count", since no n't form can
+#: follow a modal verb.
+_NOT_A_CONTRACTION = re.compile(
+    r"\b(?:should|would|could|will|can|must|might)[ \t]+(?!not\b)\w+n['\u2019]t$", re.IGNORECASE
+)
+
+
 def contraction_spans(doc: TextDoc) -> list[Span]:
     """Contractions in ``doc.clean`` (FEATURE_SET=3). Straight or curly
     apostrophe alike, or none ("dont", "thats"); possessives never."""
-    typed = {m.start(): m.span() for m in _CONTRACTION_RE.finditer(doc.clean)}
+    typed = {
+        m.start(): m.span()
+        for m in _CONTRACTION_RE.finditer(doc.clean)
+        if not _NOT_A_CONTRACTION.search(doc.clean, max(0, m.start() - 12), m.end())
+    }
     for c in bare_contractions(doc.clean):
         typed.setdefault(c.start, (c.start, c.end))
     return sorted(typed.values())
@@ -863,6 +875,141 @@ def _that_on_broken_parse(t, sp) -> bool:
     )
 
 
+#: "that is why", "that's how": "that" points back, whatever noun stands before.
+_POINTS_BACK = frozenset("why how because when where what who if the all".split())
+#: "something happened that was funny": the noun is the subject of these.
+_HAPPENED = frozenset("happen happens happened occur occurs occured occurred come came".split())
+#: "the evidence that they came up with": the preposition a relative leaves behind.
+_LEFT_BEHIND = frozenset("about at by for from in into of on to upon with".split())
+#: "the idea that we should move on": the little word belongs to the verb.
+_VERB_ON = frozenset(
+    """
+    carry carries carried carrying come comes came coming fit fits get gets got getting give gives
+    gave go goes went going gone hold holds held keep keeps kept live lives lived move moves moved
+    moving pass passes passed passing
+    """.split()
+)
+
+
+def _names_a_thing(tok) -> bool:
+    """A noun, or "something" and the like, misspelled or not."""
+    if tok.tag_ in {"NN", "NNS"}:
+        return True
+    word = tok.lower_
+    return word in _ONLY_RELATIVE_AFTER or (
+        not _misspelt.is_known(word) and any(one_slip(word, w) for w in _ONLY_RELATIVE_AFTER)
+    )
+
+
+def _result_or_cleft(t, sp) -> bool:
+    """ "one of so happy a crew that all agree", "so caught up in work that we
+    forget", "such a storm that we stayed", "it was not for nothing that he
+    left": not "so many things that I like", where "so" only counts them."""
+    if sp[t.i - 1].lower_ == "nothing" and t.i > 1 and sp[t.i - 2].lower_ == "for":
+        return True
+    first = t.i
+    while first > max(0, t.i - 7) and not sp[first].is_sent_start:
+        first -= 1
+    return any(
+        sp[k].lower_ == "such"
+        or (
+            sp[k].lower_ == "so"
+            and sp[k + 1].tag_[:2] in {"JJ", "RB", "VB"}
+            and sp[k + 1].lower_ not in {"many", "much", "few", "little"}
+        )
+        for k in range(first, t.i)
+    )
+
+
+def _that_as_subject(t, sp) -> bool:
+    """ "It stopped the split that tore the town apart": "that" is the subject of
+    the verb straight after it and describes the noun straight before it, but the
+    parse hangs its clause on an earlier verb ("the split" and all). Also
+    "something happened that was funny", where one verb stands between."""
+    if t.i == 0 or t.i + 1 >= len(sp) or t.is_sent_start:
+        return False
+    clause, noun, verb = t.head, sp[t.i - 1], sp[t.i + 1]
+    if (
+        t.dep_ not in {"nsubj", "nsubjpass"}
+        or clause.i <= t.i
+        or clause.pos_
+        not in {
+            "VERB",
+            "AUX",
+        }
+    ):
+        return False
+    if verb.i != clause.i and verb.head.i != clause.i:
+        return False
+    if noun.tag_ in {"VBD", "VBZ", "VBP", "VBN"} and noun.lower_ in _HAPPENED:
+        things = [c for c in noun.children if c.dep_ == "nsubj" and c.i < noun.i]
+        return t.tag_ == "WDT" and any(
+            _names_a_thing(c) and c.lower_ not in {"what", "it"} for c in things
+        )
+    if not _names_a_thing(noun) or noun.lower_ in {"self", "selves"}:
+        return False
+    if _forms(noun.lower_) & _CONTENT_CLAUSE_NOUNS:
+        return False  # "a high chance that could be a hill": that it could
+    if clause.dep_ == "relcl" and clause.head.i == noun.i:
+        return t.tag_ == "IN" and verb.pos_ in {"VERB", "AUX"}  # "problems that blocking us"
+    if t.tag_ != "WDT" or clause.dep_ not in {"acl", "ccomp"} or clause.head.i > t.i:
+        return False
+    if noun.tag_ == "NN" and (verb.tag_ == "VBP" or verb.lower_ in {"'s", "\u2019s"}):
+        return False  # "at the point that need ...": they need; "my home that's a dream"
+    if t.i > 1 and sp[t.i - 2].tag_ == "PRP":
+        return False  # "i thing that will be hard": I think
+    return verb.tag_ in {"VBD", "VBZ", "VBP", "MD"} and not any(
+        w.lower_ in _POINTS_BACK for w in sp[t.i + 2 : t.i + 3]
+    )
+
+
+def _that_as_object(t, sp) -> bool:
+    """ "goals that we would like to reach", "somthing that you like": the parse
+    makes "that" the object of a verb after it, but calls it a conjunction or
+    hangs the clause on an earlier verb."""
+    if t.i == 0 or t.is_sent_start or t.dep_ != "dobj" or t.head.i <= t.i:
+        return False
+    noun, clause = sp[t.i - 1], t.head
+    if not _names_a_thing(noun) or _forms(noun.lower_) & _CONTENT_CLAUSE_NOUNS:
+        return False
+    if _result_or_cleft(t, sp):
+        return False
+    if noun.head.lower_ in _TELLING_VERBS and noun.i > noun.head.i:
+        return False
+    if any(c.i > clause.i and c.dep_ in _OBJECT_DEPS for c in clause.children):
+        return False
+    while clause.dep_ == "xcomp" and clause.head.i > t.i:
+        clause = clause.head
+    return any(c.dep_ in {"nsubj", "nsubjpass"} and t.i < c.i < clause.i for c in clause.children)
+
+
+def _that_left_a_preposition(t, sp) -> bool:
+    """ "the evidence that they came up with": the clause closes on a preposition
+    whose object is "that", so it describes the noun even after a noun that can
+    take a content clause."""
+    if t.i == 0 or t.is_sent_start or t.dep_ in {"det", "nsubj", "nsubjpass"}:
+        return False
+    noun, clause = sp[t.i - 1], t.head
+    if t.dep_ == "pobj":
+        while clause.i > t.i and clause.pos_ not in {"VERB", "AUX"} and clause.head.i != clause.i:
+            clause = clause.head
+    if not _names_a_thing(noun) or clause.i <= t.i or clause.dep_ not in {"acl", "relcl"}:
+        return False
+    if clause.head.i != noun.i or _result_or_cleft(t, sp):
+        return False
+    if not any(c.dep_ in {"nsubj", "nsubjpass"} and t.i < c.i < clause.i for c in clause.children):
+        return False
+    last = next((x for x in sp[clause.i + 1 :] if x.is_punct or x.is_space), None)
+    left = sp[(last.i if last is not None else len(sp)) - 1]
+    if left.lower_ not in _LEFT_BEHIND or left.tag_ not in {"IN", "TO"}:
+        return False
+    if left.lower_ in {"on", "in", "by"} and left.head.lower_ in _VERB_ON:
+        return False
+    if any(c.dep_ in {"pobj", "pcomp"} and c.i > left.i for c in left.children):
+        return False
+    return left.i - clause.i <= 4
+
+
 def _relative_spans(doc: TextDoc) -> tuple[list[Span], list[Span]]:
     sp = doc.spacy_doc
     if sp is None:
@@ -878,13 +1025,26 @@ def _relative_spans(doc: TextDoc) -> tuple[list[Span], list[Span]]:
                 or _that_when(t)
                 or _object_that(t)
                 or _that_on_broken_parse(t, sp)
+                or _that_as_subject(t, sp)
+                or _that_as_object(t, sp)
+                or _that_left_a_preposition(t, sp)
             ):
                 that_spans.append((t.idx, t.idx + len(t.text)))
             continue
         if t.i == 0 or t.is_sent_start:
             continue
         prev = sp[t.i - 1]
-        if low == "that" and _that_on_broken_parse(t, sp):
+        if low == "that" and t.head.tag_ == "JJ" and t.head.i == t.i + 1:
+            continue  # "to hide something that big"
+        if low == "that" and t.i + 2 < len(sp) and sp[t.i + 1].lower_ == "is":
+            if sp[t.i + 2].lower_ in {"why", "how", "because"}:
+                continue  # "The roads were icy that is why ..."
+        if low == "that" and (
+            _that_on_broken_parse(t, sp)
+            or _that_as_subject(t, sp)
+            or _that_as_object(t, sp)
+            or _that_left_a_preposition(t, sp)
+        ):
             that_spans.append((t.idx, t.idx + len(t.text)))
             continue
         if prev.tag_ in {"IN", "TO"} or prev.pos_ == "ADP":
