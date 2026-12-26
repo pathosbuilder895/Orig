@@ -301,6 +301,78 @@ def quotation_spans(text: str) -> tuple[list[tuple[int, int]], bool]:
     return spans, bool(kind)
 
 
+#: Short forms that open on an apostrophe: "'tis", "rock 'n' roll", "get 'em".
+_CLIPPED = (
+    r"(?:tis|twas|twere|twill|em|til|till|cause|cuz|cos|coz|bout|round|n|neath|gainst|tween"
+    r"|nuff|nother|ere|er|im|allo|ello)\b"
+)
+_CURLY_TO_STRAIGHT = str.maketrans("\u201c\u201d", '""')
+#: Where a single quotation mark opens, where one closes, and a blank line.
+_SINGLE_MARKS = re.compile(
+    r"(?P<open>(?<![^\s(\[{\u2014\u2013\-\"\u201c])['\u2018](?=[^\W\d_])(?!" + _CLIPPED + r"))"
+    r"|(?P<close>(?<=[\w.,;:!?\u2026)])['\u2019](?!\w))"
+    r"|(?P<gap>\n[ \t]*\n)",
+    re.IGNORECASE,
+)
+#: An ending that is an apostrophe as often as a mark: "the dogs' bowl", "goin' home".
+_OWNER_OR_CLIPPED = re.compile(r"(?:s|\bn|in|\bo|\bth|\ban)['\u2019]$", re.IGNORECASE)
+_STOP_INSIDE = re.compile(r"[.!?]\s")
+#: A single mark that closes this far on closes something else.
+_MAX_SINGLE_WORDS = 60
+
+
+def _single_ranges(text: str) -> list[tuple[int, int]]:
+    """Quotations in single marks. "The dogs' bowl" ends on the same character
+    as a quotation, so such an ending counts only when nothing clearer follows
+    and what it closes is a few words with no pause."""
+    out: list[tuple[int, int]] = []
+    start: int | None = None
+    unsure: int | None = None
+
+    def close_unsure() -> None:
+        if start is not None and unsure is not None:
+            inside = text[start + 1 : unsure - 1]
+            if len(inside.split()) <= 5 and not re.search(r"[.,;:!?]", inside):
+                out.append((start, unsure))
+
+    for m in _SINGLE_MARKS.finditer(text):
+        if m.lastgroup != "close":  # a new quotation, or a new paragraph
+            close_unsure()
+            start, unsure = (m.start() if m.lastgroup == "open" else None), None
+            continue
+        if start is None:
+            continue
+        inside = text[start + 1 : m.start()]
+        if _OWNER_OR_CLIPPED.search(text, max(0, m.end() - 4), m.end()) and (
+            re.match(r"\s+\w", text[m.end() : m.end() + 4]) or _STOP_INSIDE.search(inside)
+        ):
+            unsure = unsure or m.end()
+            continue
+        if len(inside.split()) <= _MAX_SINGLE_WORDS:
+            out.append((start, m.end()))
+        start = unsure = None
+    close_unsure()
+    return out
+
+
+def quoted_ranges(text: str) -> list[tuple[int, int]]:
+    """Where the quotations of a whole paper stand, marks included, in order.
+
+    For asking whose words these are, so a mark that never closes hides
+    nothing: double marks are read by ``quotes.quote_spans``, which needs an
+    opening and a closing mark with no other mark and no blank line between
+    them (a line break is fine), once as typed and once with curly marks read
+    as straight ones (a quotation may open on one kind and close on the
+    other). Single marks: ``_single_ranges``."""
+    from .quotes import quote_spans, typed_quote_spans
+
+    found = typed_quote_spans(text)
+    for a, b in (*quote_spans(text.translate(_CURLY_TO_STRAIGHT)), *_single_ranges(text)):
+        if not any(a < y and x < b for x, y in found):
+            found.append((a, b))
+    return sorted(found)
+
+
 # ── Round 5: reporting verbs that report no cited source ─────────────────────
 # Hyland (1999, "Academic attribution") and Swales (1990, ch. 7): a citation
 # brings in someone's claim as evidence. These verbs bring in no claim, or no

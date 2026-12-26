@@ -24,9 +24,12 @@ from ..constants import (
 )
 from . import feature_flags as _ff
 from . import lexicon_v2 as _v2
+from . import link_spellings as _spell
+from . import misspelt_v3 as _misspelt
 from . import sources_v3 as _src3
 from . import stance_v3 as _stance3
 from . import text_rules as _text_rules
+from . import text_sources_v3 as _text3
 from .tier1 import TextDoc, _tokenize
 
 # ── Helpers ──────────────────────────────────────────────────────────────────
@@ -205,11 +208,46 @@ def claim_density(doc: TextDoc) -> float:
     return _per_100(_count_phrases(doc.clean, CLAIM_MARKERS), doc.word_count)
 
 
+_ENDS_IN_QUESTION = re.compile("\\?[.!?\"'\u201d\u2019]*$")
+
+#: A question typed without its mark: a question word or not, then the verb
+#: before its subject ("How can this be helpful to schools."). "Should you ..."
+#: may be an if, and "Don't you go ..." an order.
+_ASKS = re.compile(
+    r"(?:(?:and|but|so|or|then|well|now)\s+)?(?:"
+    r"(?:what|why|how|who|where|when)\s+(?:is|are|do|does|did|can|could|would|should|will|was"
+    r"|were)\s+(?:the|a|you|we|it|they|this|that|i|he|she|people|there|your|our|these)\b"
+    r"|(?:do|does|did|is|isn['\u2019]?t|are|can|would|wouldn['\u2019]?t|will|have)"
+    r"\s+(?:you|we|it|they|this|i|he|she)\s+(?!really\s+is\b)"
+    r"|don['\u2019]?t\s+you\s+(?!go\b|dare\b|ever\b|let\b))",
+    re.IGNORECASE,
+)
+
+
+#: "What is the most important thing is that you try.": a statement after all.
+_ASKS_THEN_TELLS = re.compile(
+    r"\b(?:is|was|are)\s+(?:that|because|what|how|why|when|where|to|if)\b", re.IGNORECASE
+)
+
+
+def is_question(sentence: str) -> bool:
+    """question_ratio's rule for one sentence, shared with original/evidence.py.
+    FEATURE_SET=3: the mark may stand inside a closing quotation mark or have a
+    stop typed after it ("at a young age?."), or be missing (``_ASKS``)."""
+    if _ff.text_v3():
+        s = sentence.strip()
+        if _ENDS_IN_QUESTION.search(s[-8:]):
+            return True
+        asks = _ASKS.match(s)
+        return asks is not None and not _ASKS_THEN_TELLS.search(s, asks.end())
+    return sentence.strip().endswith("?")
+
+
 def question_ratio(doc: TextDoc) -> float:
     """Interrogative sentences / total sentences."""
     if not doc.sentence_count:
         return 0.0
-    questions = sum(1 for s in doc.sentences if s.strip().endswith("?"))
+    questions = sum(1 for s in doc.sentences if is_question(s))
     return questions / doc.sentence_count
 
 
@@ -326,8 +364,10 @@ def _roman_numeral(text: str, a: int, b: int) -> bool:
 def pronoun_spans(doc: TextDoc, first_only: bool = False) -> list[tuple[int, int]]:
     """Use one denominator and evidence filter for personal pronoun choices."""
     from .text_rules import _TOKEN
+    from .typed_words import bare_contractions
 
     out = []
+    joined = {c.start: c.pronoun for c in bare_contractions(doc.clean) if c.pronoun}
     for m in _TOKEN.finditer(doc.clean):
         w = m.group().lower()
         head = _PRONOUN_CONTRACTION.match(w)
@@ -335,6 +375,9 @@ def pronoun_spans(doc: TextDoc, first_only: bool = False) -> list[tuple[int, int
             w = head.group(1)  # "I'm", "we've", "they'll": the pronoun is still there
             if w == "let" and not _LETS_SOMEONE.match(doc.clean, m.end()):
                 w = "us"  # "let's" is "let us"; in "it let's me rest" it is "lets"
+        if m.start() in joined:
+            w = joined[m.start()]  # "im", "theyre", "lets" typed without the apostrophe
+            head = True
         if w not in PERSONAL_PRONOUNS or (first_only and w not in FIRST_PERSON):
             continue
         if w == "i" and not head and _roman_numeral(doc.clean, *m.span()):
@@ -921,7 +964,8 @@ def hedge_spans(doc) -> list[tuple[int, int]]:
         return _v2.hedge_spans(doc)
     text = doc.clean
     toks = _tokens_by_offset(doc)
-    out = [(a, b) for a, b in _v2.hedge_spans(doc) if _hedge_here(text, a, b, toks)]
+    listed = _v2.hedge_spans(doc)
+    out = [(a, b) for a, b in listed if _hedge_here(text, a, b, toks)]
     if toks is not None:  # "may at first appear strange": appear + adjective (Hyland)
         taken = {a for a, _ in out}
         for tok in doc.spacy_doc:
@@ -942,7 +986,7 @@ def hedge_spans(doc) -> list[tuple[int, int]]:
     # a story it is how someone looked.
     seemed = [
         (a, b)
-        for a, b in _v2.hedge_spans(doc)
+        for a, b in listed
         if text[a:b].lower() == "seemed"
         and re.match(r"\s+to\s+(?!(?:me|us|him|her|them|myself|the|a|an)\b)[a-z]", text[b:])
         and not any(a == x for x, _ in out)
@@ -955,7 +999,23 @@ def hedge_spans(doc) -> list[tuple[int, int]]:
     ):
         out += seemed
     # Third round (features/stance_v3.py): senses that are not epistemic.
-    return sorted((a, b) for a, b in out if not _stance3.hedge_rejected(text, a, b, toks))
+    out = [(a, b) for a, b in out if not _stance3.hedge_rejected(text, a, b, toks)]
+    return sorted(out + _misspelled_hedges(text, toks))
+
+
+def _misspelled_hedges(text: str, toks) -> list[tuple[int, int]]:
+    """ "probally", "mabey", "I belive": judged by the same rules, spelled right."""
+    out = []
+    for spelled, a, b, word in _spell.each_respelled(text, _v2.HEDGE_ADVERBS_V2 | {"believe"}):
+        fixed, there = spelled.text, spelled.tokens(toks)
+        # The parser cannot tell what a misspelled word is: an adverb is one.
+        if (
+            _v2._is_hedge(fixed, a, b, word, {a: ("RB", "ADV")})
+            and _hedge_here(fixed, a, b, there)
+            and not _stance3.hedge_rejected(fixed, a, b, there)
+        ):
+            out.append(spelled.back(a, b))
+    return out
 
 
 #: What happens to someone unasked: "may be hurt" cannot be a permission.
@@ -1006,6 +1066,21 @@ _MAY_DOUBTED = re.compile(r",?\s+(?:not\s+)?(?:perhaps|possibly|conceivably)\b",
 _DOUBT_BEFORE = re.compile(r"\b(?:perhaps|possibly|conceivably),?\s+$", re.IGNORECASE)
 
 
+#: Subjects a student gives a clause, with or without the apostrophe.
+_CLAUSE_PRONOUNS = frozenset(
+    {"i", "we", "you", "he", "she", "it", "they", "there", "this", "these", "those", "im", "its",
+     "thats", "theyre", "youre", "theres", "ive", "i'm", "it's", "that's", "they're", "you're",
+     "there's", "he's", "she's", "we're", "i've", "we've", "everyone", "everybody", "people",
+     "i\u2019m", "it\u2019s", "that\u2019s", "they\u2019re", "you\u2019re", "there\u2019s",
+     "he\u2019s", "she\u2019s", "we\u2019re", "i\u2019ve", "we\u2019ve"}
+)  # fmt: skip
+
+
+def _own_subject_after(verb, tok) -> bool:
+    """``verb`` heads a clause after ``tok`` with a subject of its own."""
+    return any(c.dep_ in _SUBJECT_DEPS and c.i > tok.i for c in verb.children)
+
+
 def _hedge_here(text: str, a: int, b: int, toks) -> bool:
     w = text[a:b].lower().replace("’", "'")
     tok = toks.get(a) if toks is not None else None
@@ -1015,6 +1090,8 @@ def _hedge_here(text: str, a: int, b: int, toks) -> bool:
         return True  # Hyland's phrases ("in my view", "it is possible that")
     before = _words_before(text, a, 3)
     after = _words_after(text, b, 3)
+    if w in {"could", "might", "may"} and after[:1] == ["of"]:
+        after = ["have", *after[1:]]  # "that could of been a boat"
     prev = before[-1] if before else ""
     nxt = after[0] if after else ""
     if w in _DROPPED_HEDGES:
@@ -1066,6 +1143,8 @@ def _hedge_here(text: str, a: int, b: int, toks) -> bool:
         # that seems impossible. Some readers might say") says nothing here.
         start = max(text.rfind(end, 0, a) + 1 for end in (". ", "! ", "? ", "\n"))
         wider = _words_before(text[start:], a - start, 5)
+        if _stance3.CONTENT_NOUN_THAT.search(text[start:a]):
+            return True  # "the fact that there may not be life out there"
         if w == "may" and tok is not None and tok.head.lower_ in _HARMED:
             return True  # "They may be hurt by oil": a possibility, not a permission
         reported = not _that_for_a_purpose(text, a, toks) and (
@@ -1119,8 +1198,23 @@ def _hedge_here(text: str, a: int, b: int, toks) -> bool:
             return True  # "will likely"
         return nxt in {"that", "to", "whether", "if"}  # "it is possible that"
     if w in {"feel", "felt"}:
+        if nxt == "like" and len(after) > 1:
+            # "I feel like we should": as "I feel that"; not "felt like a king"
+            return after[1] in _CLAUSE_PRONOUNS or any(
+                c.dep_ in {"ccomp", "advcl"} and c.i > tok.i + 1 and _own_subject_after(c, tok)
+                for c in (tok.children if tok is not None else ())
+            )
         if tok is not None:  # Hyland: "I feel that ...": a clause follows
-            return nxt == "that" or any(c.dep_ == "ccomp" for c in tok.children)
+            if nxt == "that":
+                return True
+            follows = tok.doc[tok.i + 1] if tok.i + 1 < len(tok.doc) else None
+            if follows is not None and follows.dep_ in {"acomp", "advmod"} | (
+                {"oprd"} if follows.pos_ == "ADJ" else set()
+            ):
+                return False  # "I feel very sad, and I told her": how someone is
+            if follows is not None and follows.pos_ == "ADV" and nxt in _DEGREE_BEFORE | {"really"}:
+                return False
+            return any(c.dep_ == "ccomp" for c in tok.children)
         return nxt == "that"  # not "I felt a degree of freedom", "I felt cold"
     if w == "rather":  # Hyland: "rather" softens only a following adjective or adverb
         return (
@@ -1175,7 +1269,16 @@ def assertion_spans(doc) -> list[tuple[int, int]]:
     if not _ff.text_v3():
         return _v2.assertion_spans(doc)
     # Eighth round (features/stance_v3.py): a whitelist of unmistakable forms.
-    return _stance3.booster_spans(doc.clean, _tokens_by_offset(doc))
+    text, toks = doc.clean, _tokens_by_offset(doc)
+    out = _stance3.booster_spans(text, toks)
+    for spelled, a, b, _ in _spell.each_respelled(text, _stance3._STANCE_ADVERBS):
+        # "definetly", "defintly": two letters more at most, so that the words
+        # after it keep their places in the parse.
+        if len(spelled.text) - len(text) <= 2 and _stance3.adverb_asserts(
+            spelled.text, a, b, spelled.tokens(toks)
+        ):
+            out.append(spelled.back(a, b))
+    return sorted(out)
 
 
 def _epistemic_counts_v3(doc) -> tuple[int, int]:
@@ -1192,22 +1295,71 @@ _THUS_DEGREE = frozenset({"far", "much", "early", "long", "little", "soon", "lat
 
 def claim_spans(doc) -> list[tuple[int, int]]:
     """Claim markers claim_density counts under FEATURE_SET=3."""
-    text = doc.clean
-    toks = _tokens_by_offset(doc)
+    spelled = _spell.respell(doc.clean)
+    text = spelled.text
+    toks = spelled.tokens(_tokens_by_offset(doc))
     out = [
         (a, b)
         for a, b, p in _v2._longest_first(text, CLAIM_MARKERS)
         if _claim_here(text, a, b, p, toks)
     ]
+
+    quoted = _src3.quoted_ranges(doc.clean)
+
+    def add(a: int, b: int) -> None:
+        at = spelled.back(a, b)[0]
+        if not any(a < d and c < b for c, d in out) and not any(c <= at < d for c, d in quoted):
+            out.append((a, b))
+
     for m in _CLAIM_FRAME.finditer(text):
         a, b = m.span()
-        if any(a < d and c < b for c, d in out):
-            continue
         if _introduces_clause(text, b, toks) and not _src3.imagined_or_quoted(
-            text, a, toks.get(a) if toks is not None else None
+            doc.clean, spelled.back(a, b)[0], toks.get(a) if toks is not None else None
         ):
-            out.append((a, b))
-    return sorted(out)
+            add(a, b)
+    for m in _CLOSING_CLAIM.finditer(text):
+        add(*m.span(m.lastindex))
+    for m in _TAKES_A_SIDE.finditer(text):
+        a, b = m.span()
+        if not _NOT_CLAIMED_BEFORE.search(text[max(0, a - 20) : a]) and not _sentence_is_question(
+            text, b
+        ):
+            add(a, b)
+    return sorted(spelled.back(a, b) for a, b in out)
+
+
+#: "In conclusion the plan works", "That is why I agree", "The conclusion is
+#: that ...", "That right there proves that ...", "This explains how ...": what
+#: the paper has come to, with or without the comma.
+_CLOSING_CLAIM = re.compile(
+    r"(?:(?<=[.!?]\s)|(?<=[.!?][\"\u201d\x94]\s)|(?<=\n)|^)\s{0,4}(?:(?:so|and|but),?\s{1,4})?"
+    r"((?:in\s+conclusion|to\s+conclude|all\s+in\s+all)(?!\s+(?:to|of)\b)"
+    r"|for\s+(?:(?:all|both)\s+(?:of\s+)?)?these\s+reasons?"
+    r"|(?:the|my)\s+conclusion\s+is(?!\s+(?:not|in|at|on)\b)"
+    r"|that\s+(?:(?:right\s+there|alone|just|also|really|clearly)\s+)?(?:shows?|proves?|"
+    r"demonstrates?|suggests?|means?)(?=\s+(?:that|how|why|you|we|they|it|there|the|i)\b)"
+    r"|(?:this|that)\s+(?:(?:just|also|really|clearly)\s+)?(?:explains?|shows?|proves?)"
+    r"(?=\s+(?:how|why)\b))(?![\w'\u2019])"
+    r"|(?<![\w'\u2019])(?<!perhaps\s)(?<!maybe\s)(?<!probably\s)(?<!\bon\s)"
+    r"((?:that\s+is|that['\u2019]?s|this\s+is)\s+why)(?=\s+[a-z])",
+    re.IGNORECASE,
+)
+#: "I agree with the plan because ...", "I disagree": the writer takes a side.
+#: "I think", "I believe" and "in my opinion" are left out: they are counted as
+#: softening words, and the hand key reads them as opinion, not as claim markers
+#: (validation/habit_answer_key, 2026-12-22).
+_TAKES_A_SIDE = re.compile(
+    r"(?<![\w'\u2019])i\s+(?:(?:strongly|completely|totally|fully|definitely|also|still|really|would|have\s+to|do|"
+    r"do\s+not|don['\u2019]?t)\s+){0,2}(?:agree|disagree)"
+    r"(?=\s+(?:with|that|because)\b|\s*[.,])",
+    re.IGNORECASE,
+)
+#: Before "I agree": a question, a condition or a time, where no side is taken.
+_NOT_CLAIMED_BEFORE = re.compile(
+    r"\b(?:what|which|how|than|as|when|whenever|if|where|who|until|before|while|unless|whether|"
+    r"do|did|should|would|can|things?|everything|anything|something)\s+$",
+    re.IGNORECASE,
+)
 
 
 #: The same announcing frames as the marker list ("this shows", "the evidence
@@ -1520,6 +1672,16 @@ def _thing_before_verb(subj, verb) -> bool:
     )
 
 
+def _somebody_in_the_work(subj) -> bool:
+    """A character of the book discussed, or somebody the writer knows."""
+    return _acts_in_the_story(subj) or (
+        _bare_name(subj) and _character_of_the_work(subj.doc, subj.text)
+    )
+
+
+_PRONOUN_FIRST = re.compile(r"(?:it|he|she|they)\b", re.IGNORECASE)
+
+
 def _authority_places(doc) -> list[tuple[int, int, bool]]:
     """(start, end, named) for every appeal; ``named`` is True when the
     source is a named one (a person, a named work, a quoted page), which is
@@ -1547,6 +1709,8 @@ def _authority_places(doc) -> list[tuple[int, int, bool]]:
         a, b = m.span()
         if not (_v2._at_sentence_start(text, a) or _v2._after_pause(text, a)):
             continue  # "administered according to the Gospel": in keeping with
+        if _text3.of_my_class(text, b):
+            continue
         source = _according_source(text, b, toks)
         if source:
             take(a, b, source == "named")  # "according to Dr. Pickering"
@@ -1573,7 +1737,20 @@ def _authority_places(doc) -> list[tuple[int, int, bool]]:
             continue
         if how:
             take(a, b, how == "named")
-    return sorted(out)
+    # school writing: "the author claims", "in paragraph 5 it says", "NASA said"
+    a_story = _src3.reads_as_a_story(doc) or _told_in_first_person(doc)
+    for a, b, named in _text3.phrases(doc, toks, a_story, _somebody_in_the_work):
+        same = [i for i, (x, y, _) in enumerate(out) if x < b and a < y]
+        if not same:
+            take(a, b, named)
+        elif named:  # "the author stated": the text the paper is on, so named
+            x, y, _ = out[same[0]]
+            if len(same) == 1 and a < x and y <= b and _PRONOUN_FIRST.match(text, a):
+                x = a  # "He also states": the author, known from the words before
+            out[same[0]] = (x, y, True)
+    # "says Emma", a friend of the writer's, however her name was read
+    nobody = _text3.uncited(doc, toks)
+    return sorted(p for p in out if not any(x < p[1] and p[0] < y for x, y in nobody))
 
 
 # "according to" names a source only when what follows is one: a person or a
@@ -1948,7 +2125,16 @@ def _citing_sentences_v3(doc) -> list[int]:
         and not _told_in_first_person(doc)
     )
     citing = []
-    for i, (sent, where) in enumerate(zip(doc.sentences, _sentence_offsets(doc), strict=True)):
+    ranges = _sentence_offsets(doc)
+    # school writing: "..." (Source 1), or the words of the text it is on
+    of_the_text: set[int] = set()
+    if not story:
+        nobody = None if _told_in_first_person(doc) else _somebody_in_the_work
+        about = _text3.on_a_text(doc, toks, nobody)
+        of_the_text = _text3.sentences(doc, ranges, about)
+    # a friend's words, or words denied, with no source beside them
+    uncited = [] if story else [a for a, _ in _text3.uncited(doc, toks)]
+    for i, (sent, where) in enumerate(zip(doc.sentences, ranges, strict=True)):
         # A removed quote may leave only "Smith says." The reporting
         # verb survives, and the existing named-speaker checks still apply.
         frames = doc.quoted_frames
@@ -1969,6 +2155,16 @@ def _citing_sentences_v3(doc) -> list[int]:
             or _NOTE_NUMBER_FIRST.match(sent)
             or _src3.broken_sentence(sent)
         ):
+            continue
+        if (
+            where
+            and not in_brackets
+            and any(where[0] <= a < where[1] for a in uncited)
+            and not any(where[0] <= a < where[1] for a, _ in appeals)
+        ):
+            continue
+        if i in of_the_text:
+            citing.append(i)
             continue
         quoted = attributed or any(len(q.split()) >= 3 for q in _QUOTED.findall(sent))
         if not quoted and _ff.text_v3():
@@ -2033,7 +2229,8 @@ _NAMED_PLACE_SAYS = re.compile(
     r"[^.!?]{0,40}?\bit\s+"
     + _PLACE_SAYS
     # "The San Diego Zoo website says", "Our textbook says"
-    + r"|(?<![\w'\u2019-])(?:[A-Z][\w'\u2019-]{1,40}\s+(?:\w+\s+)?"
+    + r"|(?<![\w'\u2019-])(?:(?!(?:If|When|What|How|Why|Does|Did|My|This|That|The)\b)"
+    r"[A-Z][\w'\u2019-]{1,40}\s+(?:\w+\s+)?"
     + _PLACE
     + r"|\b(?:[Oo]ur|[Mm]y|[Tt]he)\s+(?:\w+\s+)?textbook)\s+"
     + _PLACE_SAYS
@@ -2622,14 +2819,14 @@ _CONTRAST_START = (
     "however", "nevertheless", "nonetheless", "yet", "but", "although", "though",
     "even though", "while", "whilst", "whereas", "despite", "in spite of", "granted",
     "admittedly", "notwithstanding", "on the other hand", "in contrast", "by contrast",
-    "conversely", "on the contrary", "even so", "all the same",
+    "conversely", "on the contrary", "even so", "all the same", "then again",
 )  # fmt: skip
 _CONTRAST_START_RE = re.compile(
     r"^(?:and\s*,?\s+)?("
     + "|".join(
         re.escape(p).replace(r"\ ", r"\s+") for p in sorted(_CONTRAST_START, key=len, reverse=True)
     )
-    + r"|still(?=\s*,)|instead(?=\s*,))(?![\w'])",
+    + r"|still(?=\s*,)|instead(?=\s*,|\s+(?:i|we|you|he|she|it|they|there)\s))(?![\w'])",
     re.IGNORECASE,
 )
 _CONTRAST_SET_OFF = re.compile(
@@ -2662,7 +2859,64 @@ _WHILE_PAST_STATE = frozenset(
 )
 
 
+#: Someone else's view, brought in to be answered (Swales 1990; Hyland 2005 on
+#: engaging the reader's objections). With "may / might / could" the frame alone
+#: says so; without it ("many people believe") only a contrast after it does.
+_OTHERS = (
+    r"(?:(?:some|many|most|other|a\s+lot\s+of|lots\s+of|several|certain|these|those|the\s+other)"
+    r"\s+(?:\w+\s+)?(?:people|students?|kids|teachers?|parents|readers?|citizens|voters|drivers|"
+    r"scientists|critics|opponents|individuals|americans|others|adults|teens|teenagers|folks|ones)"
+    r"|some|many|others|people|critics|opponents|skeptics|someone|somebody|one|you)"
+    r"(?:\s+(?:out\s+there|who\s+\w+(?:\s+\w+){0,4}))?"
+)
+_SAY_OR_THINK = (
+    r"(?:say|think|argue|believe|claim|disagree|feel|object|complain|wonder|suggest|point\s+out|"
+    r"assume|not\s+(?:agree|think|like|believe)|oppose|state|contend|thing)"
+)
+_LEAD = r"^(?:(?:now|so|and|also|first(?:ly)?|well|of\s+course|sure|yes)\s*,?\s+)?"
+_OBJECTION_MODAL = re.compile(
+    _LEAD
+    + _OTHERS
+    + r"\s+(?:(?:may|might|could|would|will)\s+(?:(?:also|even|still|then|just|try\s+to)\s+)?)"
+    + _SAY_OR_THINK
+    + r"\b(?!\s+(?:of|about\s+how|to\s+(?:your|him|her|them|my|the))\b)",
+    re.IGNORECASE,
+)
+_OBJECTION_PLAIN = re.compile(
+    _LEAD
+    + r"(?:"
+    + _OTHERS
+    + r"\s+(?:(?:also|even|still|just|always|often|do)\s+)?"
+    + r"(?:say|think|argue|believe|claim|disagree|feel|complain|assume|thing)"
+    + r"|(?:we\s+(?:all\s+)?|i\s+(?:do\s+|can\s+|fully\s+|totally\s+)?|everyone\s+|you\s+may\s+)"
+    + r"(?:know|understand|get|realize|see|admit|agree|relize)s?"
+    + r"|(?:it|this|that|they)\s+(?:may|might)\s+(?:not\s+)?(?:sound|seem|look|be|appear|have)"
+    + r"|it\s*(?:is|['\u2019]?s)\s+true|there\s+(?:may|might)\s+be|yes|sure"
+    + r")\b",
+    re.IGNORECASE,
+)
+#: The turn that answers it, later in the same sentence, with a clause after it.
+_TURN = re.compile(
+    r"[,;\s](?:but|however|yet)\s*,?\s+(?!(?:also|only|rather|not\s+only|for|to|of|in|a|an)\b)[a-z]",
+    re.IGNORECASE,
+)
+
+
+def _concedes(s: str) -> bool:
+    """The sentence opens with someone else's view or a point given up, then
+    answers it: "Some might say it costs too much.", "I know it is hard, but we
+    can do it."."""
+    if _OBJECTION_MODAL.match(s):
+        return not s.rstrip("\"'\u201d\u2019) ").endswith("?")
+    m = _OBJECTION_PLAIN.match(s)
+    if m is None:
+        return False
+    turn = _TURN.search(s, m.end())
+    return turn is not None and not re.search(r"\bnot\s+(?:only|just)\b", s[: turn.start()], re.I)
+
+
 def _opens_with_contrast_v3(sentence: str) -> bool:
+    sentence = _spell.respell(sentence).text
     if not re.search(r"[.!?:;][\"'”’)\]_*]*\s*$", sentence) or _JOINED_SENTENCES.search(sentence):
         return False  # a fragment or two sentences joined: not one whole sentence
     s = sentence.lstrip(" \"'\u201c\u2018([\u2014-")
@@ -2692,7 +2946,9 @@ def _opens_with_contrast_v3(sentence: str) -> bool:
         return True
     head10 = s[: words[min(len(words), 10) - 1].end()] if words else ""
     but = re.search(r",\s+but\b", head10, re.IGNORECASE)
-    return bool(but and _CONCESSION_CUES.search(s[: but.start()]))  # "X may be ..., but"
+    if but and _CONCESSION_CUES.search(s[: but.start()]):  # "X may be ..., but"
+        return True
+    return _concedes(s)
 
 
 # ── Commands to the reader ───────────────────────────────────────────────────
@@ -2748,6 +3004,8 @@ def _opening_verb(sentence: str) -> tuple[bool, str]:
         return True, toks[0].tag_  # "Please come visit us": the parser calls "come" a helper
     if verb.tag_ != "VB" or verb.dep_ not in _IMPERATIVE_HEAD_DEPS:
         return False, toks[0].tag_
+    if not _is_verb_word(verb.lower_):
+        return False, toks[0].tag_  # "NASAs plan ...": a word no list holds as a verb
     after = [t for t in toks[i + 1 : i + 3] if not t.is_punct]
     if after and after[0].lower_.endswith(("self", "selves")):
         after = after[1:]  # "Swinburne himself might ...": look past the reflexive
@@ -2755,6 +3013,8 @@ def _opening_verb(sentence: str) -> tuple[bool, str]:
         return False, toks[0].tag_  # "Love is patient": a noun subject and its verb
     # "Let us go", "Let the pamphlet be bought": spaCy can give "let" the
     # subject of the verb after it; the command is "let", so that is allowed.
+    if verb.lower_ in _WISHES and after and after[0].lower_ == "to":
+        return False, toks[0].tag_  # "Hope to see you there": the "I" is left out
     has_subject = any(c.dep_ in _SUBJECT_DEPS for c in verb.children)
     return verb.lower_ == "let" or not has_subject, toks[0].tag_
 
@@ -2765,6 +3025,33 @@ def _opening_verb(sentence: str) -> tuple[bool, str]:
 _FRONTED_DEPS = frozenset(
     {"advmod", "cc", "prep", "advcl", "npadvmod", "intj", "punct", "aux", "neg", "dep"}
 )
+
+
+#: Before "to", a plain statement with its "I" left out, not a command.
+_WISHES = frozenset({"hope", "want", "need", "wish"})
+
+
+def _is_verb_word(word: str) -> bool:
+    """A verb the word lists hold, or a misspelling of one ("beleive")."""
+    from .prosodic import _base_words
+
+    lists = _base_words()
+    return lists is None or word in lists[0] or any(w in lists[0] for w in _misspelt.meant(word))
+
+
+def _joined_to_condition(verb) -> bool:
+    """ "If you like adventure then join us": right after "then" or the comma
+    that closes an "if" or "when" clause, a plain verb with no subject of its
+    own is a command, though the tagger calls it a present tense."""
+    first, before = verb.doc[0], verb.doc[verb.i - 1]
+    if first.lower_ not in {"if", "when"} and not (
+        first.pos_ in {"ADV", "CCONJ"} and verb.doc[1].lower_ in {"if", "when"}
+    ):
+        return False
+    return before.lower_ in {"then", ",", "please"} and any(
+        c.dep_ == "advcl" and c.i < verb.i and any(g.dep_ in _SUBJECT_DEPS for g in c.children)
+        for c in verb.children
+    )
 
 
 def _command_after_if(parsed) -> bool:
@@ -2811,16 +3098,23 @@ def _fronted_command(sentence: str) -> bool:
     # thank the people who helped"): with no subject it is still a command
     if verb.tag_ not in {"VB", "VBP"} or verb.i == 0:
         return False
+    if not _is_verb_word(verb.lower_):
+        return False  # "When youvote for a senator ..."
     if verb.tag_ == "VBP" and (
         verb.pos_ == "AUX"
         or any(t.pos_ not in {"ADV", "CCONJ", "INTJ", "PUNCT"} for t in verb.doc[: verb.i])
+        and not _joined_to_condition(verb)
     ):
         return False  # "Of this nature are all such causes": the subject follows
     if verb.i + 1 < len(verb.doc) and verb.doc[verb.i + 1].tag_ in _FINITE_TAGS:
         return False
     for c in verb.children:
         if c.dep_ in _SUBJECT_DEPS and verb.lower_ != "let":
+            if c.i > verb.i and c.lower_.endswith("self"):
+                continue  # "Always be yourself."
             return False
+        if c.i < verb.i and c.tag_ == "WRB":
+            return False  # "With that in mind, why ruin the air": a question
         if c.dep_ in {"aux", "auxpass"} and c.lower_ != "do":
             return False
         if c.i < verb.i and c.dep_ not in _FRONTED_DEPS:
@@ -2832,6 +3126,20 @@ def _fronted_command(sentence: str) -> bool:
     prior = next((t for t in reversed(verb.doc[: verb.i]) if t.pos_ not in {"ADV", "PUNCT"}), None)
     if prior is not None and prior.tag_ == "MD":
         return False  # "To argue the latter would, however, be vain"
+    dont = next((c for c in verb.children if c.dep_ == "aux"), None)
+    if dont is None and any(c.dep_ == "neg" and c.lower_ != "never" for c in verb.children):
+        return False  # "Not be safer for boats."
+    if dont is not None:
+        # "So, these so called pilots sometimes don't land": they do have a subject
+        lead = verb.doc[dont.i - 1] if dont.i else None
+        while (
+            lead is not None and lead.i > 0 and lead.pos_ in {"ADV", "PUNCT"} and lead.text != ","
+        ):
+            lead = verb.doc[lead.i - 1]
+        if lead is not None and lead.pos_ in {"NOUN", "PROPN", "PRON", "NUM", "X"}:
+            return False
+    if before.is_alpha and before.pos_ == "ADV" and not _misspelt.is_known(before.lower_):
+        return False  # "5 pepole choose": the subject, misspelled
     return before.pos_ not in {"NOUN", "PROPN", "PRON", "NUM", "DET"}
 
 

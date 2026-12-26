@@ -59,10 +59,11 @@ from dataclasses import dataclass, field
 from difflib import get_close_matches
 from functools import lru_cache
 
+from . import carried_sources as _carried
 from . import citation_roster as _roster
 from . import feature_flags as _ff
 from .preprocess import _BACKMATTER_HEADING, CitationData, _indent_blocks
-from .quotes import quote_spans
+from .quotes import quote_spans, typed_quote_spans
 from .rarefaction import expected_different_share
 from .sources_v3 import doctrine_word
 from .text_rules import (
@@ -71,6 +72,7 @@ from .text_rules import (
     LETTER,
     UPPER,
     is_heading_block,
+    paragraph_spans,
     split_sentences,
 )
 
@@ -459,6 +461,8 @@ class CitationsV3:
     other_verbs: list[tuple[str, bool]] = field(default_factory=list)
     #: Where in the body each sentence that credits a source starts, those
     #: inside a set-off quotation left out (source_integration_style reads it).
+    #: Also a sentence that carries a source on without naming it ("she adds
+    #: that", "the chorus states"), which is no citation (``carried_sources``).
     source_starts: tuple[int, ...] = ()
     #: For the evidence page's examples only, never counted. ``sentences[k]`` is
     #: the body range of the sentence a ``Citation`` calls ``k + 1``;
@@ -1168,6 +1172,9 @@ def _on_a_site(tok, sites: set[str]) -> str | None:
     return None
 
 
+_ITS_IN_A_ROW = 50
+
+
 class _Antecedents:
     """Does "he", "she", "they" or "it" before a citing verb stand for a source?
 
@@ -1315,8 +1322,12 @@ class _Antecedents:
                 embedded = True
         return False if embedded and any(t.dep_ == "ROOT" for t in tokens) else None
 
-    def _text(self, pron) -> bool:
-        """ "It" is the text that was the subject just before."""
+    def _text(self, pron, back: int = 0) -> bool:
+        """ "It" is the text that was the subject just before. ``back``: how many
+        sentences opening with "it" were followed already; past
+        ``_ITS_IN_A_ROW`` nothing is claimed, so no text can exhaust the stack."""
+        if back > _ITS_IN_A_ROW:
+            return False
         now = [t for t in self.sentences[-1] if t.i < pron.i]
         before = list(self.sentences[-2]) if len(self.sentences) > 1 else []
         for tokens in (now, before):
@@ -1349,7 +1360,7 @@ class _Antecedents:
                 if low == "it" and tokens is before:
                     return len(self.sentences) > 2 and _Antecedents(
                         self.src, self.sentences[:-1], self.bracketed[:-1], self.names
-                    )._text(tok)
+                    )._text(tok, back + 1)
                 if tok.text == _READ_AS_VERSE or low in self.src.whole:
                     return True
                 if tok.pos_ == "PROPN":
@@ -1991,7 +2002,14 @@ def _block_quote_spans(body: str) -> list[tuple[int, int]]:
     citation stands after the closing full stop, the place both styles give
     it only in a block quotation; an indented one needs only one of the two."""
     spans = [m.span() for m in _indent_blocks(body)]
-    for a, b in quote_spans(body, 41):
+    # The same reading of marks as the cleaner's (quotes.removals), so a long
+    # quotation that leaves the prose is always looked at here.
+    long_quotes = (
+        [(a, b) for a, b in typed_quote_spans(body) if len(body[a:b].split()) > 40]
+        if _ff.text_v3()
+        else quote_spans(body, 41)
+    )
+    for a, b in long_quotes:
         before = body[max(0, a - 3) : a]
         after = body[b : b + 60]
         cited = bool(_PAREN.search(after) and _paren_parts(after, set())) or bool(
@@ -1999,7 +2017,7 @@ def _block_quote_spans(body: str) -> list[tuple[int, int]]:
         )
         if _SPEECH_BEFORE_QUOTE.search(before) or cited:
             spans.append((a, b))
-    blocks = _line_blocks(body)
+    blocks = _paragraphs(body)
     long = [t for _, t in blocks if len(t.split()) >= 12]
     # Most long paragraphs indented: that is how this paper starts paragraphs.
     indents = 2 * sum(t.startswith(("    ", "\t")) for t in long) < len(long)
@@ -2034,8 +2052,15 @@ def _own_citation_start(block: str) -> int:
     return m.start() if m and _paren_parts(m.group(0), set()) else len(block)
 
 
+def _paragraphs(text: str) -> list[tuple[int, str]]:
+    """The paper's paragraphs as (start offset, text): the split every habit
+    shares, headings among them."""
+    return [(a, text[a:b]) for a, b in paragraph_spans(text)]
+
+
 def _line_blocks(text: str) -> list[tuple[int, str]]:
-    """Runs of consecutive non-blank lines, as (start offset, text). A linear
+    """Runs of consecutive non-blank lines, as (start offset, text), for the
+    entries of a list of sources, which are not paragraphs. A linear
     scan: a regex over a long whitespace-only line was quadratic."""
     out: list[tuple[int, str]] = []
     start = None
@@ -2326,7 +2351,7 @@ def citations_v3(body: str, full_text: str | None = None) -> CitationsV3:
         if not src.listed and name not in _NOT_AUTHORS and by_date:
             src.authors.setdefault(name, name)
     by_date = by_date or bool(_NAMED_YEAR.search(masked_body))
-    prose = [" ".join(t.split()) for _, t in _line_blocks(masked_body) if not is_heading_block(t)]
+    prose = [" ".join(t.split()) for _, t in _paragraphs(masked_body) if not is_heading_block(t)]
     for text in prose:
         _works_named(src, text)
     if not src.listed:
@@ -2367,7 +2392,7 @@ def citations_v3(body: str, full_text: str | None = None) -> CitationsV3:
         src, masked_body, [listed_as(name, masked_body[a:b]) for a, b, name in in_plays if name]
     )
 
-    blocks = [(a, text) for a, text in _line_blocks(masked_body) if not is_heading_block(text)]
+    blocks = [(a, text) for a, text in _paragraphs(masked_body) if not is_heading_block(text)]
     units: list[tuple[int, int, str, str]] = []  # block, start in body, sentence, read as
     for i, (b0, text) in enumerate(blocks):
         whole = [(x - b0, y - b0) for x, y in roster.protected if b0 <= x < b0 + len(text)]
@@ -2408,6 +2433,12 @@ def citations_v3(body: str, full_text: str | None = None) -> CitationsV3:
             paragraph_of.append(None)
     res.paragraphs_counted = counted + 1
 
+    # Who a later "she says" may mean: the maker of a work the paper names, and,
+    # unless it is on a novel or a play whose people talk, anyone it has cited.
+    on_fiction = (src.fiction and not src.poem) or bool(_STORY_TALK.search(masked_body))
+    makers = _carried.makers(masked_body, on_fiction)
+    on_a_poem = _carried.talks_of_a_poem(masked_body)
+
     last_author = src.only  # the source a page alone points to
     cited: list[str] = []  # every source named or cited so far, in order
     holy_book = "bible"  # the book a bare "(2:155)" belongs to
@@ -2436,6 +2467,7 @@ def citations_v3(body: str, full_text: str | None = None) -> CitationsV3:
         # Sources the sentence itself names, in order. Not inside a block
         # quotation: those are the source's own words.
         named: list[str] = []
+        refers = None
         if not in_quote:
             outside = _PAREN.sub(lambda m: " " * len(m.group(0)), sent)
             for a, b in _long_quotes(sent):  # names inside a quotation are its own
@@ -2475,7 +2507,6 @@ def citations_v3(body: str, full_text: str | None = None) -> CitationsV3:
             after = next(
                 (q for q in range(k + 1, len(units)) if not quoted_block[units[q][0]]), len(units)
             )
-            refers = None
             if k in with_pronoun and plain in parses:
                 before = range(first_of[i], k + 1)
                 refers = _Antecedents(
@@ -2634,11 +2665,29 @@ def citations_v3(body: str, full_text: str | None = None) -> CitationsV3:
             else:
                 add(role, author, named=author is not None and author in named, fmt=fmt)
 
+        carried = False
+        if not in_quote and plain in parses:
+
+            def stands_for(pron, refers=refers, events=events) -> bool:
+                if refers is None:
+                    return False
+                here = {e.author for e in events if e.author and e.verb}
+                if on_fiction:
+                    only = _Antecedents(src, refers.sentences, refers.bracketed, frozenset())
+                    return only(pron, makers)
+                return refers(pron, makers | here)
+
+            carried = _carried.carries_a_source(
+                parses[plain], plain, _VERB_FORMS, stands_for, on_a_poem, bool(res.citations)
+            )
+
         for name in [*named, *(e.author for e in events)]:
             if name and name != "bible":
                 last_author = name
                 cited.append(name)
         if not events:
+            if carried and (first := _WORDS.search(_QUOTE_RUN.sub(_blank, sent))):
+                res.source_starts += (a0 + first.start(),)
             continue
         res.citations.extend(events)
         # A bracket on a line of its own is metadata, unless it closes the
@@ -2657,7 +2706,7 @@ def citations_v3(body: str, full_text: str | None = None) -> CitationsV3:
         # The first word that is the student's own: a sentence that is only a
         # quotation and its page may leave the measured prose altogether.
         own = _WORDS.search(_QUOTE_RUN.sub(_blank, _PAREN.sub(_blank, sent)))
-        if own and named_source and not in_quote:
+        if own and (named_source or carried) and not in_quote:
             res.source_starts += (a0 + own.start(),)
         overlaps = any(a < a0 + len(sent) and a0 < b for a, b in spans)
         own_words = not (alone or in_quote or overlaps or _long_quotes(sent, src.titles))

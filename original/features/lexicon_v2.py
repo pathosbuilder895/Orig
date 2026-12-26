@@ -48,7 +48,10 @@ from collections.abc import Iterable
 
 from ..constants import ASSERTION_WORDS, DISCOURSE_MARKERS, MODAL_VERBS, TRANSITION_PHRASES
 from . import feature_flags as _ff
+from . import link_spellings as _spell
+from . import misspelt_v3 as _misspelt
 from . import text_rules as _text_rules
+from .typed_words import bare_contractions
 
 _OLD_TOKEN = re.compile(r"\b\w+(?:'\w+)?\b")
 
@@ -93,6 +96,10 @@ _APPEAR = frozenset({"appear", "appears", "appeared"})
 _TEND = frozenset({"tend", "tends", "tended"})
 _FIRST_PERSON_COGNITION = frozenset(
     {"think", "believe", "feel", "felt", "suspect", "guess", "doubt"}
+)
+_I_ALSO = re.compile(
+    r"\b(?:i|we)\s+(?:also|still|really|personally|honestly|do|just|would\s+also)\s+$",
+    re.IGNORECASE,
 )
 _WOULD_EPISTEMIC = frozenset(
     {"seem", "appear", "suggest", "indicate", "argue", "guess", "think", "imagine", "say", "expect"}
@@ -276,6 +283,12 @@ def _is_hedge(text: str, a: int, b: int, word: str, tags) -> bool:
         return _next_word(text, b) == "to"
     if w in _FIRST_PERSON_COGNITION and _prev_word(text, a) in {"i", "we"}:
         return True
+    if (
+        w in {"think", "believe", "feel"}
+        and _ff.text_v3()
+        and _I_ALSO.search(text[max(0, a - 24) : a])
+    ):
+        return True  # "I also think that many bakers sing"
     if w in HEDGE_VERBS_V2:
         if w == "doubt":
             return _prev_word(text, a) not in {"no", "without", "beyond"}
@@ -301,8 +314,13 @@ def modal_spans(doc) -> list[Span]:
     tags = _tags(doc)
     out = []
     v3 = _ff.text_v3()
+    # "wouldnt", "cant", "youll": the apostrophe left out, the modal still there
+    joined = {c.start for c in bare_contractions(text) if c.modal} if v3 else frozenset()
     token = _text_rules._TOKEN if v3 else _OLD_TOKEN
     for m in token.finditer(text):
+        if m.start() in joined:
+            out.append(m.span())
+            continue
         word = _text_rules.straight(m.group(0)) if v3 else m.group(0)
         if v3 and word.lower().endswith(("'d", "'ll")) and tags is not None:
             # "we'd be", "they'll see": would and will, joined to the pronoun
@@ -314,10 +332,15 @@ def modal_spans(doc) -> list[Span]:
             if tags.get(mark, ("", ""))[0] == "MD" and not had:
                 out.append(m.span())
             continue
+        if v3 and word.lower().endswith("'ve"):
+            word = word[:-3]  # "should've" holds "should"
         is_word = _text_rules.is_word(word) if v3 else word.isalpha()
         if not is_word or word.lower() not in MODAL_VERBS:
             continue
         a, b = m.span()
+        if v3 and _surely_modal(text, a, b, word.lower()):
+            out.append((a, b))
+            continue
         if _prev_word(text, a) in _DETERMINERS:
             continue  # "the can", "her will": nouns, whatever the tagger says
         if tags is not None:
@@ -331,6 +354,25 @@ def modal_spans(doc) -> list[Span]:
             continue
         out.append((a, b))
     return out
+
+
+#: "of" typed for "have", as it sounds: "might of been", "should of told".
+_OF_FOR_HAVE = re.compile(
+    r"\s+of\s+(?:been|had|done|gone|made|got|known|seen|taken|said|told|not|[a-z]{3,}ed)\b"
+)
+
+
+def _surely_modal(text: str, a: int, b: int, word: str) -> bool:
+    """Places a student's spelling hides from the tagger: "there might of been
+    life", "their can be reasons", "we can built things"."""
+    prev = _prev_word(text, a)
+    if word in {"might", "could", "should", "would", "must"} and _OF_FOR_HAVE.match(text, b):
+        return prev not in _DETERMINERS
+    if word in {"can", "could", "might", "should", "would"}:
+        if prev in {"i", "you", "he", "she", "we", "they"}:
+            return text[a - 1 : a] == " " and text[a - 2 : a - 1].isalpha()
+        return prev in {"their", "there"} and _next_word(text, b) in {"be", "have"}
+    return False
 
 
 #: Modal words that are also nouns: "the will of the people", "a need",
@@ -490,9 +532,18 @@ def _first_markers(text: str) -> list[tuple[str, str, Span]]:
 # ("Then is He"), is "in that case" (causal); "And then I may ..." adds a
 # point. See the comments at each rule.
 #
+# 2026-12-25 (real school essays): misspelled links are read as the word meant
+# (``link_spellings``); "so" and "but" link two clauses with no comma before
+# them ("it was late so we left"); "then" links the next step with no "and"
+# ("I learn it first then I show him"), never after a condition or a comparison;
+# "firstly ... lastly" and "that's why" are listed; and "in conclusion" and its
+# like are links of no family, not steps in time.
+#
 # Word classes come from the paper's own spaCy parse (the shared pipeline Tier
 # 5 runs). Without spaCy the rules fall back to word position only and are
 # conservative: a use they cannot tell apart is not counted.
+
+CLOSING = "closing"
 
 LINK_EXTRA_V3: dict[str, str] = {
     "as well as": "additive",
@@ -509,12 +560,31 @@ LINK_EXTRA_V3: dict[str, str] = {
     "afterwards": "temporal",
     "meanwhile": "temporal",
     "in the end": "temporal",
-    "to sum up": "temporal",
     "too": "additive",
     "still": "adversative",
     # Opening a sentence only (Andrew's decision of 2026-12-22).
     "later": "temporal",
     "plus": "additive",
+    # 2026-12-25, common in school essays: steps named with -ly, and "that is
+    # why" as it is mostly written.
+    "firstly": "temporal",
+    "secondly": "temporal",
+    "thirdly": "temporal",
+    "lastly": "temporal",
+    "last": "temporal",  # "Last, ..." and "Last but not least" only
+    "that's why": "causal",
+    "thats why": "causal",
+    "this is why": "causal",
+    "which is why": "causal",
+    # Closing the paper is not a step in time: a linking phrase of its own kind,
+    # in none of the four families.
+    "in conclusion": CLOSING,
+    "in summary": CLOSING,
+    "to summarize": CLOSING,
+    # Opening a sentence only, as most school essays close.
+    "overall": CLOSING,
+    "in that case": "causal",
+    "to sum up": "temporal",  # pinned by a hand key (tests/..._links2.py)
 }
 #: Marker list under FEATURE_SET=3: the old list (same order) plus the additions.
 DISCOURSE_MARKERS_V3: dict[str, str] = {**DISCOURSE_MARKERS, **LINK_EXTRA_V3}
@@ -711,6 +781,97 @@ def _so_that_provided(text: str, b: int) -> bool:
     return False
 
 
+#: Before a "so" with no comma: a pro-form ("I think so we ..."), "even so",
+#: "why so", "not so", or "just so you know".
+_SO_AFTER_NOT = frozenset(
+    {"its", "it's", "thats", "that's", "im", "i'm", "youre", "you're", "theyre", "they're",
+     "he's", "she's", "hes", "shes", "we're", "isn't", "isnt", "wasn't", "don't", "dont",
+     "think", "hope", "believe", "suppose", "guess", "say", "says", "said", "told", "not",
+     "even", "ever", "why", "how", "if", "more", "less", "quite", "is", "was", "are", "were",
+     "be", "am", "been", "being", "as", "than", "that", "a"}
+)  # fmt: skip
+#: Words that open a clause right after "so".
+_SO_CLAUSE_OPENERS = frozenset(
+    {"i", "we", "you", "he", "she", "it", "they", "there", "this", "these", "those", "when",
+     "if", "once", "because", "since", "after", "before", "while", "now", "im", "its", "thats",
+     "theyre", "youre", "ive", "theres", "dont"}
+)  # fmt: skip
+_SO_SUBJECTS = frozenset({"i", "we", "he", "she", "they", "im", "ive", "thats", "theyre", "youre",
+                          "theres", "i'm", "it's", "that's", "they're", "you're", "there's",
+                          "he's", "she's", "we're", "i've", "we've"})  # fmt: skip
+
+
+def _so_joins_clauses(text: str, a: int, b: int, toks, prv: str) -> bool:
+    """ "it was late so we left", "I set an alarm so I can get up": "so" between two
+    clauses with no comma, a result or a purpose (Quirk et al. 1985, 15.48-49).
+    The word before is no pro-form's and a clause with its own subject and verb
+    follows, which a degree word ("so late that") never has."""
+    if prv in _SO_AFTER_NOT or not (prv or text[max(0, a - 6) : a].rstrip()[-1:].isdigit()):
+        return False
+    nxt = _word_after(text, b)
+    if prv == "just" and nxt == "you" and re.match(r"\s*you\s+know\b", text[b:], re.I):
+        return False
+    if re.match(
+        r"\s*(?:they|people)\s+(?:say|said)\b|\s*(?:it|he|she)\s+(?:seems|says)\b", text[b:], re.I
+    ):
+        return False  # "the most important thing so they say": a pro-form
+    if nxt in _SO_SUBJECTS:
+        return True
+    if nxt in {"when", "if", "once", "now"}:
+        m = re.match(r"[\s,]*[A-Za-z]+(?:\s+that\b)?", text[b:])
+        return _finite_clause_follows(text, b + m.end(), toks)
+    return _finite_clause_follows(text, b, toks)
+
+
+_WHY_NOT_A_LINK = frozenset(
+    {"perhaps", "maybe", "probably", "possibly", "if", "on", "of", "about", "think", "say",
+     "said", "know", "see", "not"}
+)  # fmt: skip
+#: Before "then" these make it a time of its own ("by then", "until then") or,
+#: with a comparison, a misspelled "than" ("better then he was").
+_THEN_AFTER_NOT = frozenset(
+    {"by", "until", "till", "since", "back", "even", "just", "than", "from", "every", "now",
+     "only", "right", "before", "other", "rather", "more", "less", "better", "worse"}
+)  # fmt: skip
+_THEN_CONDITION = re.compile(
+    r"\b(?:if|unless|when|whenever|whether|since|because|suppose|supposing|until|"
+    r"every\s*time|as\s+long\s+as|in\s+case)\b"
+    r"|\b(?:more|less|better|worse|rather|other|different|[a-z]{2,}er)\s+(?:[\w'’]+\s+){0,3}$",
+    re.IGNORECASE,
+)
+
+
+def _then_next_clause(text: str, a: int, b: int, toks, prv: str) -> bool:
+    """ "I learn it myself first then I show my brother", "They unload, then they
+    play": "then" between two clauses of a sentence with no "and": the next step.
+    Not after a condition or a time clause ("when it rains then we stay": "in that
+    case"), nor after a comparison, where a student's "then" is "than"."""
+    if prv in _THEN_AFTER_NOT or _prev_char(text, a) not in "," and not prv:
+        return False
+    if _THEN_CONDITION.search(_clause_prefix(text, a)):
+        return False
+    nxt = _word_after(text, b)
+    if nxt in _CLAUSE_SUBORDINATORS:
+        return False
+    return _next_char(text, b) != "," and _finite_clause_follows(text, b, toks)
+
+
+def _then_next_deed(text: str, a: int, b: int, toks) -> bool:
+    """ "He then decided to go", "she goes to work, then comes home": "then"
+    straight before the finite verb it belongs to, after that verb's subject or
+    after a comma. Not in the second half of a condition ("if so, he then ...")."""
+    verb, before = _tok_after(text, b, toks), _tok_before(text, a, toks)
+    if verb is None or before is None or _next_char(text, b) == ",":
+        return False
+    if verb.tag_ not in {"VBD", "VBZ", "VBP"} or verb.pos_ != "VERB":
+        return False
+    if _THEN_CONDITION.search(_clause_prefix(text, a)):
+        return False
+    if _prev_char(text, a) == ",":
+        return verb.dep_ in {"conj", "ROOT", "dep"}
+    return before.dep_ in _SUBJECT_DEPS and before.head.i == verb.i
+
+
 def _tok_after(text: str, b: int, toks):
     """The spaCy token of the first word after ``b``, skipping spaces and commas."""
     if toks is None:
@@ -794,7 +955,28 @@ def _finite_clause_follows(text: str, b: int, toks) -> bool:
         if head.dep_ in _SUBJECT_DEPS or head.dep_ not in _NP_INNER_DEPS or head.head is head:
             break
         head = head.head
-    return head.dep_ in _SUBJECT_DEPS and head.head.i > t.i and _finite(head.head)
+    if head.dep_ in _SUBJECT_DEPS and head.head.i > t.i and _finite(head.head):
+        return True
+    return _pronoun_and_verb(t)
+
+
+def _pronoun_and_verb(t) -> bool:
+    """A subject pronoun and its verb stand at ``t``, read word by word, for a
+    long unpunctuated sentence where the parse hangs them on something else:
+    "but when you think about it", "so its alright" (it's)."""
+    if t.i + 1 >= len(t.doc):
+        return False
+    after = t.doc[t.i + 1]
+    word = t.lower_
+    if word == "its":  # "its" typed for "it's": no thing owned follows
+        later = t.doc[t.i + 2] if t.i + 2 < len(t.doc) else None
+        thing = later is not None and later.pos_ in {"NOUN", "PROPN", "ADJ"}
+        return after.lower_ in {"a", "an", "the", "not", "so", "really", "just", "very", "too"} or (
+            after.pos_ in {"ADJ", "ADV", "INTJ"} and not thing
+        )
+    if word in {"i", "we", "he", "she", "they"}:
+        return after.pos_ in {"VERB", "AUX", "ADV"}
+    return word in {"you", "it", "there"} and after.tag_ in _FINITE_TAGS - {"VB"}
 
 
 #: After a sentence-opening "Then", a speaker or hearer as subject in the
@@ -1068,16 +1250,20 @@ def _link_v3(text: str, a: int, b: int, phrase: str, toks, purpose: str) -> bool
             return False  # "he cried, and so did I": "so" stands for the verb
         if nxt == "only" or re.match(r"\s*,\s*and\s+so\b", text[b:], re.IGNORECASE):
             return False  # "So, and so only, ...": manner
-        if not _linked_pause(text, a) or nxt in _SO_NOT_LINKING:
+        if nxt in _SO_NOT_LINKING:
             return False
+        if not _linked_pause(text, a) and not _so_joins_clauses(text, a, b, toks, prv):
+            return False  # "it was late so we left" joins two clauses with no comma
         if re.match(r"\s*[A-Za-z]+\s+an?\b", text[b:]):
             return False  # "so prostitute an attempt": degree
         if nch in ".!?;:)" or (nch == "," and not start):
             return False  # "it was so; ...": a pro-form
         if re.match(r"(?:(?:and|but|for) )?(?:just |even )?as\b", _clause_prefix(text, a)):
             return False  # "(and) as ..., so ...": a comparison
-        if re.match(r"\s*[A-Za-z]+\s*,?\s+(?:that|as)\b", text[b:], re.IGNORECASE):
-            return False  # "so wide, that ...": degree
+        if nxt not in _SO_CLAUSE_OPENERS and re.match(
+            r"\s*[A-Za-z]+\s*,?\s+(?:that|as)\b", text[b:], re.IGNORECASE
+        ):
+            return False  # "so wide, that ...": degree; "So when that happened" links
         if nxt_tok is not None and nch != ",":
             # A comparative cannot follow a degree "so" ("so fewer drivers would
             # mean", "so later start times help"): there "so" is the link.
@@ -1127,7 +1313,9 @@ def _link_v3(text: str, a: int, b: int, phrase: str, toks, purpose: str) -> bool
             return _time_adverb_links(text, a, b, toks, prv, start)
         if _prev_char(text, a) == "," and nch == ",":
             return "causal"  # inferential ", then,": "Grace, then, is ..."
-        return False
+        if _then_next_deed(text, a, b, toks):
+            return True
+        return _then_next_clause(text, a, b, toks, prv)
 
     if p in _ORDINAL_LINKS:
         m_then = re.match(r"\s*,?\s*(?:and\s+)?then\b", text[b:], re.IGNORECASE)
@@ -1167,7 +1355,14 @@ def _link_v3(text: str, a: int, b: int, phrase: str, toks, purpose: str) -> bool
         return not nxt.endswith("ing")  # "yet trembling": still
 
     if p == "but":
-        if prv in _BUT_EXCEPT_BEFORE or re.search(r"\bno\s+\w+\s+$", text[max(0, a - 30) : a]):
+        if (
+            (
+                prv in _BUT_EXCEPT_BEFORE
+                # "it looks nice and all but when you open it"
+                and not (prv == "all" and _finite_clause_follows(text, b, toks))
+            )
+            or re.search(r"\bno\s+\w+\s+$", text[max(0, a - 30) : a])
+        ):
             return False  # "nothing but", "cannot but", "no hand but His"
         if re.search(r"\b(?:not|n't)\s+(?:know|doubt)\s+$", text[max(0, a - 20) : a], re.I):
             return False  # "I do not know but ...": that
@@ -1221,6 +1416,10 @@ def _link_v3(text: str, a: int, b: int, phrase: str, toks, purpose: str) -> bool
             return _finite_clause_follows(text, b, toks)
         if tok is not None:
             joined = _but_joins_clauses(tok, own_subject=purpose == "transition")
+            if joined is not True and _finite_clause_follows(text, b, toks):
+                # "it looks nice but when you open it ...": a clause with
+                # its own subject follows, whatever the parse hung "but" on.
+                return True
             if joined is not None:
                 return joined
         prev = _prev_char(text, a)
@@ -1559,6 +1758,20 @@ def _link_v3(text: str, a: int, b: int, phrase: str, toks, purpose: str) -> bool
             return False
         return start or pause or prv in _AUX_WORDS | {"and", "but", "or", "it"}
 
+    if p in {"firstly", "secondly", "thirdly", "lastly"}:
+        return start or _linked_pause(text, a)
+
+    if p == "last":
+        # "Last, the picture ...", "Last but not least, ..."; not "Last year"
+        return start and (
+            nch == "," or re.match(r"\s*,?\s*but\s+not\s+least\b", text[b:], re.I) is not None
+        )
+
+    if p in {"that's why", "thats why", "this is why", "which is why"}:
+        # "That's why we left.": not "He said that's why.", nor a guess at the
+        # reason ("Perhaps this is why he listens")
+        return (nch.isalpha() or nch == ",") and prv not in _WHY_NOT_A_LINK
+
     if p == "later":
         # "Later, we ate.", "Later that day we slept.": what came next. "Later
         # botanists agreed" describes a noun.
@@ -1567,6 +1780,11 @@ def _link_v3(text: str, a: int, b: int, phrase: str, toks, purpose: str) -> bool
             return start and tok.dep_ != "amod" and tok.tag_ != "JJ" and not noun
         return start and (nch == "," or nxt in _SUBJECT_WORDS)
 
+    if p in {"overall", "in that case"}:
+        # "Overall, phones help.", "In that case we need no help."; not "The
+        # overall score", "Overall scores rose", "in that case of water".
+        return start and (nch == "," or nxt in _CLAUSE_START)
+
     if p == "plus":
         return start and (nch == "," or nxt in _SUBJECT_WORDS)  # not "Plus signs ..."
 
@@ -1574,7 +1792,10 @@ def _link_v3(text: str, a: int, b: int, phrase: str, toks, purpose: str) -> bool
         # "The fish lost their homes too.": the additive "too" closes its
         # clause or is set off (Halliday & Hasan 1976, 5.4); "too late" and
         # "too much, too soon" are degree.
-        return not start and (nch in {".", "!", "?", ";", ","}) and prv not in {"not", "far", "all"}
+        # "there is the garden too because it helps": the clause ends before
+        # its reason just as it does before a full stop.
+        closes = nch in {".", "!", "?", ";", ","} or nxt in {"because", "but", "and", "so"}
+        return not start and closes and prv not in {"not", "far", "all"}
 
     if p == "still":
         return start and nch == ","  # "Still, I go": Quirk et al. 1985, 8.137
@@ -1594,24 +1815,138 @@ def _link_v3(text: str, a: int, b: int, phrase: str, toks, purpose: str) -> bool
     return True
 
 
+#: The verbs whose object can stand before "to" typed for "too" ("he likes it
+#: to", "we have horses to"). Only these: with any other verb the "to" may stand
+#: for a verb left out ("my mom begged me to") or belong to the verb itself.
+_TOO_AFTER = frozenset(
+    """
+    am are be been being is was were build builds building built buy buys buying bought clean
+    cleaned eat eats eating ate enjoy enjoys enjoyed enjoying grow grows grew has have having had
+    like likes liked love loves loved play plays playing played save saves saving saved see sees
+    seeing saw watch watches watching watched wear wears wore win wins won
+    """.split()
+)
+#: After these a person can be asked to do something: "she likes us to".
+_WISHES = frozenset("like likes liked love loves loved have has had having".split())
+_WOULD = re.compile(
+    r"\b(?:i|you|he|she|it|we|they|who|that|there)['\u2019]?d\b|\b(?:id|youd|theyd|wud|woud)\b"
+    r"|\b(?:would|should|could|might)(?:n['\u2019]?t|['\u2019]?ve)?\b|['\u2019]d\b",
+    re.I,
+)
+#: Nouns with a "to" of their own ("somebody to pay attention to", "a chance to"),
+#: next to all that end like "obligation", "ability", "permission", "commitment".
+_NOUN_WITH_TO = frozenset(
+    """
+    access addition agreement answer approach attempt authority call cause chance chances choice
+    claim close courage crime cue damage deal decision desire distance dream drive duty effort
+    entrance excuse freedom goal guide guts habit harm heart honor honour idea incentive instinct
+    intent invite job joy key kindness license limit link mandate mind minds mistake money motive
+    need needs neighbor neighbour nerve offer option oath order orders path plan pleasure power
+    pressure privilege promise reaction reason relief reply request resolve response right risk
+    road role room route rule shame sin skill skills solution space strength task tendency threat
+    ticket time trip turn urge value visit vow way willpower wish work
+    """.split()
+)
+_ABSTRACT = re.compile(r"(?:[st]ion|ment|ity|ness|ance|ence|ency|ancy|ship)s?$")
+_OPENS_A_GAP = re.compile(
+    r"\b(?:who|whom|whose|which|what|whatever|where|wherever|when|whenever|how|than|as|that"
+    r"|places?|someone|somebody|anyone|anybody|everyone|everybody|nobody|one|thing|things|person"
+    r"|people|not)\b",
+    re.I,
+)
+_TYPED_TO = re.compile(
+    r"\bto(?=[ \t]*(?:[.!?]|\n|$|but\s+(?:[a-z]+ly\s+)?(?:i|he|she|it|we|they|you)\b))", re.I
+)
+_ECHOES = frozenset({"am", "do", "did", "can", "does", "will"})
+
+
+def _is_plain_object(last) -> bool:
+    """The word before "to" ends the object of a verb that leaves no "to" open
+    ("likes it", "had other animals", "built a boat on the lake")."""
+    pronoun = last.lower_ in {"it", "them", "him", "her", "us", "me"}
+    if not pronoun and not (last.tag_ in {"NN", "NNS"} and last.pos_ == "NOUN"):
+        return False
+    verb = last
+    while verb.pos_ not in {"VERB", "AUX"}:
+        if verb.lower_ in {"for", "of"} and pronoun:
+            return False  # "high hopes for them to", "nice of him to"
+        up = verb.head
+        if up.i == last.i + 1:  # "to see the old boats to.": read as "the boats to"
+            up = up.head
+        if up.i >= verb.i:
+            return False
+        verb = up
+    if verb.lower_ not in _TOO_AFTER or verb.dep_ == "relcl":
+        return False
+    if pronoun and last.lower_ != "it" and last.head.i == verb.i and verb.lower_ in _WISHES:
+        return False
+    subject = next((c for c in verb.children if c.dep_ in {"nsubj", "nsubjpass"}), None)
+    if subject is None:
+        return True
+    if verb.pos_ == "AUX" and subject.lower_ in {"it", "that", "this"}:
+        return False  # "it was his turn to"
+    left = subject.left_edge.i
+    # "every city we saw the car to": the noun before is where it went
+    return left == 0 or last.doc[left - 1].tag_ not in {"NN", "NNS"}
+
+
+def _to_for_too(text: str, toks) -> list[Span]:
+    """ "He likes it to.", "She sings and he does to.", "Mars is a planet
+    to.": "to" at the very end of a clause where nothing before it can own a
+    "to", so "too" was meant. Everything doubtful is left out."""
+    found: list[Span] = []
+    if toks is None:
+        return found
+    for m in _TYPED_TO.finditer(text):
+        a, b = m.span()
+        near = text[max(0, a - 200) : a]
+        clause = re.split(r"[.!?;,:\n]|\b(?:and|but|so|because)\b", near)[-1]
+        words = re.findall(r"[a-z'\u2019]+", clause.lower())
+        if len(words) < 2 or not text[a - 1].isspace():
+            continue
+        last = _tok_before(text, a, toks)
+        if last is None or last.lower_ != words[-1]:
+            continue
+        if last.lower_ in _ECHOES:  # "I am to!", "you can to."
+            if words[-2] in _NOMINATIVE and len(words) <= 4 and not _OPENS_A_GAP.search(clause):
+                found.append((a, b))
+            continue
+        if _OPENS_A_GAP.search(clause) or _WOULD.search(clause):
+            continue
+        if any(not _misspelt.is_known(w) for w in words if w.isalpha()):
+            continue  # "you wnat them to": a verb nobody can read
+        if any(w in _NOUN_WITH_TO or w.removesuffix("s") in _NOUN_WITH_TO for w in words):
+            continue
+        if any(_ABSTRACT.search(w) for w in words) or not _is_plain_object(last):
+            continue
+        found.append((a, b))
+    return found
+
+
 def _occurrences_v3(
     text: str, phrases: Iterable[str], purpose: str
 ) -> list[tuple[int, int, str, str | None]]:
     """Whole-word matches, longest phrase first. A match that overlaps one
     already seen is skipped, whether or not that one linked, so a word inside
     a longer phrase ("well" in "as well as") is never counted on its own."""
-    toks = _tokens_at(_parse(text))
+    spelled = _spell.respell(text)
+    toks = spelled.tokens(_tokens_at(_parse(text)))
+    text = spelled.text  # "becuase" reads as "because"; places go back to the paper's own
     seen = bytearray(len(text))
     taken: list[tuple[int, int, str]] = []
     for phrase in sorted(phrases, key=lambda p: (-len(p), p)):
-        for m in _pattern(phrase).finditer(text):
-            a, b = m.span()
+        places = [m.span() for m in _pattern(phrase).finditer(text)]
+        if phrase == "too":
+            places = sorted(places + _to_for_too(text, toks))
+        for a, b in places:
             if any(seen[a:b]):
                 continue
             seen[a:b] = b"\x01" * (b - a)
             linked = _link_v3(text, a, b, phrase, toks, purpose)
             if linked:
-                taken.append((a, b, phrase, linked if isinstance(linked, str) else None))
+                taken.append(
+                    (*spelled.back(a, b), phrase, linked if isinstance(linked, str) else None)
+                )
     return sorted(taken)
 
 

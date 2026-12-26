@@ -64,7 +64,7 @@ value near 0.033, so hi was 0.0034 and any paper with one appeal read 1.0
 (a yes/no flag, and a huge z against a past-paper spread of 0). MIN_PAPERS
 counts measured papers, zeros included, so it did not catch this. A
 non-negative habit is zero-heavy when P95 is below its smallest non-zero
-value, or when fewer than 10% of its measured papers are non-zero
+value, or when fewer than 20% of its measured papers are non-zero
 (ZERO_HEAVY_SHARE); its upper percentile is then taken over the non-zero
 papers only (P95 of those), for the misfit flags and for hi alike, and lo
 stays from P05 of all papers (0). With fewer than 20 non-zero papers
@@ -146,7 +146,11 @@ NARROW_SPREAD = 0.40  # SPREAD_TOO_NARROW: P05..P95 under this share of hi - lo
 MIN_PAPERS = 100
 #: ZERO_HEAVY (rule 5 below): non-zero on fewer than this share of measured
 #: papers, or P95 below the smallest non-zero value.
-ZERO_HEAVY_SHARE = 0.10
+#: 0.10 until 2026-12-25. Counting rules 11 find outside sources in 12% of the
+#: papers and comma splices in 11%, just past it, so their P95 fell back among
+#: the lowest non-zero papers and halved a scale a school paper already fills.
+#: Any share from 0.13 to 0.20 gives the same bounds.
+ZERO_HEAVY_SHARE = 0.20
 #: A zero-heavy habit needs this many non-zero papers for fs3 bounds.
 MIN_NONZERO = 20
 

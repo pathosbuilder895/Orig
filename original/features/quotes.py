@@ -172,6 +172,64 @@ def quote_spans(body: str, min_words: int = 1) -> list[tuple[int, int]]:
     return [(a, b) for a, b, _ in _spans(body) if _words(body[a:b]) >= min_words]
 
 
+# ── FEATURE_SET=3: marks typed with a stray or a missing space ───────────────
+#
+# '" Thousands of surfers were waiting."', 'cowboys."The boat trips were fun"',
+# 'with"form shadows"'. ``_INLINE`` reads a straight mark by the space beside it,
+# so it passes over these. They are read by turns, inside one line and only
+# between the quotations ``_INLINE`` found: a mark that can open, then the next
+# that can close. An unpaired mark is left alone, and inches (5'10") never open.
+_CLOSES_AFTER = frozenset(" \t\n.,;:!?)]}" + _DASHES)
+
+
+def _can_open(body: str, i: int) -> bool:
+    if body[i] == _RQ:
+        return False
+    before, after = body[i - 1 : i], body[i + 1 : i + 2]
+    if body[i] == _LQ or not before or before in " \t\n([{" + _DASHES:
+        return after not in ("", "\n")
+    return not before.isdigit() and after not in _CLOSES_AFTER and after != ""
+
+
+def _can_close(body: str, i: int) -> bool:
+    if body[i] == _LQ:
+        return False
+    before, after = body[i - 1 : i], body[i + 1 : i + 2]
+    # A mark with a space before it and a word right after it opens another one.
+    return body[i] == _RQ or not (before.isspace() and after and after not in _CLOSES_AFTER)
+
+
+def typed_quote_spans(body: str) -> list[tuple[int, int]]:
+    """``quote_spans`` and the quotations whose marks were typed carelessly."""
+    spans = quote_spans(body)
+    marks = [i for i, c in enumerate(body) if c in _QUOTE_CHARS]
+    taken = iter([*spans, (len(body), len(body))])
+    a, b = next(taken)
+    found: list[tuple[int, int]] = []
+    opened: int | None = None
+    for i in marks:
+        while i >= b and b < len(body):
+            a, b = next(taken)
+            opened = None  # no pair reaches across a quotation already read
+        if a <= i < b:
+            continue
+        if opened is not None and "\n" in body[opened:i]:
+            opened = None
+        if opened is None:
+            opened = i if _can_open(body, i) else None
+        elif _can_close(body, i):
+            # 'occurs."This ...': the mark may as well close a lost quotation, so
+            # a long stretch after one is not taken for a source's words.
+            glued = body[opened - 1 : opened] in tuple(_TERMINAL)
+            said = _words(body[opened + 1 : i])
+            if said and not (glued and said > 40):
+                found.append((opened, i + 1))
+            opened = None
+        else:
+            opened = i
+    return sorted(spans + found)
+
+
 def has_marks(text: str) -> bool:
     """Cheap check: does the text hold a double quotation mark at all?"""
     return any(c in text for c in _QUOTE_CHARS)
@@ -375,7 +433,7 @@ def removals(
     ever), a source's words (``_source_use``), and with QUOTE_STRIP_ENABLED
     (``strip``) every one of ``MIN_QUOTE_WORDS`` words or more."""
     out = []
-    for a, b in quote_spans(body):
+    for a, b in typed_quote_spans(body):
         n = _words(body[a:b])
         if not (
             n > 40 or (strip and n >= MIN_QUOTE_WORDS) or _source_use(body, a, b, skippers, names)

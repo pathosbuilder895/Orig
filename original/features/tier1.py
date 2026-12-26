@@ -8,10 +8,11 @@ in its natural unit. Normalization to [0,1] happens in pipeline.py.
 
 import re
 from bisect import bisect_left
-from functools import cached_property
+from functools import cached_property, lru_cache
 
 from ..constants import FUNCTION_WORDS, MODAL_VERBS, PASSIVE_PATTERNS, STOP_WORDS
 from . import feature_flags as _ff
+from . import misspelt_v3 as _misspelt
 from . import text_rules as _text_rules
 
 # ── TextDoc: lightweight NLP container ──────────────────────────────────────
@@ -306,7 +307,21 @@ def function_word_ratio(doc: TextDoc) -> float:
 
 #: "were gone", "is come", "was born": participles of verbs nobody can do to
 #: the subject, or a fixed way of stating a fact; no hidden doer is implied.
-_STATE_PARTICIPLES = frozenset({"gone", "come", "become", "risen", "arrived", "fallen", "born"})
+_STATE_PARTICIPLES = frozenset(
+    {
+        "gone",
+        "come",
+        "become",
+        "risen",
+        "arrived",
+        "fallen",
+        "born",
+        "came",
+        "went",
+        "became",
+        "been",
+    }
+)
 
 
 #: The helper of a passive is a form of "be" or "get" (Quirk et al. 1985,
@@ -331,9 +346,306 @@ def _finished_or_begun(aux) -> bool:
     )
 
 
+#: How somebody feels or is ("I was bored", "he got scared"): a state, not
+#: something done to them, unless the doer is named ("was scared by the dog").
+#: The parse calls the same words now a verb, now an adjective.
+_FEELINGS = frozenset(
+    """
+    amazed annoyed ashamed bored bummed concerned confused depressed disappointed
+    embarrassed excited exhausted frustrated interested pleased satisfied scared
+    shocked stressed surprised thrilled tired upset worried
+    """.split()
+)
+#: Verbs whose participle is spelled like the plain verb ("was put", "got hit").
+_SAME_FORM = frozenset(
+    """
+    beat beset bet bid broadcast burst cast cost cut fit forecast hit hurt knit let offset put quit
+    read reread reset run rerun overrun set shed shut slit split spread sweat thrust upset
+    """.split()
+)
+#: Verbs nothing can be the passive subject of (Quirk et al. 1985, 3.67).
+_NO_PASSIVE = frozenset(
+    """
+    agree appear be become belong come consist depend die differ disagree exist fall go happen
+    arrive have lack look matter occur remain resemble rise seem sleep stay suit
+    """.split()
+)
+_BE_OR_GET_PLAIN = frozenset({"be", "been", "being", "get", "gets", "got", "getting"})
+#: A word of degree before the participle makes it a describing word ("is so
+#: advanced", "was more organized").
+_DEGREE = frozenset({"very", "so", "too", "more", "most", "less", "least", "as", "well", "how"})
+
+
+def one_slip(word: str, right: str) -> bool:
+    """One letter missing, extra or changed, or two neighbours swapped."""
+    if word[:1] != right[:1] or abs(len(word) - len(right)) > 1 or word == right:
+        return False
+    i = 0
+    while i < min(len(word), len(right)) and word[i] == right[i]:
+        i += 1
+    a, b = word[i:], right[i:]
+    return a[1:] == b or a == b[1:] or a[1:] == b[1:] or (a[:2] == b[:2][::-1] and a[2:] == b[2:])
+
+
+def _swapped(word: str, right: str) -> bool:
+    return sorted(word) == sorted(right)
+
+
+@lru_cache(maxsize=1)
+def _irregular_participles() -> tuple[str, ...]:
+    """ "caught", "built", "hidden": past forms that do not end in -ed, long
+    enough to know again when misspelled. Not those of verbs with no passive."""
+    from .word_forms import word_tables
+
+    tables = word_tables()
+    if tables is None:
+        return ()
+    return tuple(
+        w
+        for w, bases in tables[0]["verb"].items()
+        if len(w) >= 5
+        and w.endswith(("t", "n", "d"))
+        and not w.endswith("ed")
+        and w not in _STATE_PARTICIPLES
+        and not _NO_PASSIVE & set(bases)
+    )
+
+
+#: Short past forms written as they sound; too short for the letter-by-letter
+#: comparison, which would also take "mant" for "meant".
+_SOUNDED_OUT = frozenset({"bilt", "helt", "tolt", "solt", "lade", "payed", "tought"})
+
+
+def _dropped_g_or_en(word: str) -> bool:
+    """ "givin", "eatin", "takin": "given" or "giving", so only what stands
+    around it can tell which."""
+    if not word.endswith("in") or _misspelt.is_known(word):
+        return False
+    from .word_forms import word_tables
+
+    tables = word_tables()
+    return tables is not None and word[:-2] + "en" in tables[0]["verb"]
+
+
+@lru_cache(maxsize=4096)
+def _slipped_participle(word: str) -> bool:
+    """A misspelled word that can only be a participle: "cought" (caught),
+    "ment" (meant), "coverd" (covered)."""
+    from .word_forms import word_tables
+
+    if len(word) < 4 or not word.isalpha() or _misspelt.is_known(word):
+        return False
+    if word.endswith("d") and word[-2] not in "aeiou":
+        for verb in (word[:-1], word[:-1] + word[-2]):  # "coverd", "kild"
+            if verb in word_tables()[1]["verb"]:
+                return verb not in _NO_PASSIVE
+    if word in _SOUNDED_OUT:
+        return True
+    near = [w for w in _irregular_participles() if one_slip(word, w)]
+    if len(word) < 6:  # short words have many neighbours: "ment", not "mant", "bvest"
+        near = [w for w in near if w[:2] == word[:2] and (len(w) > len(word) or _swapped(word, w))]
+    return bool(near)
+
+
+def _participle(word: str) -> bool:
+    """``word`` can be the participle of a passive by its spelling: "written",
+    "asked", "put", a past form used as one ("was broke"), or a misspelled word
+    that may stand for one. Not a plain verb ("is make"), an -s or -ing form."""
+    from .word_forms import word_tables
+
+    tables = word_tables()
+    if tables is None or word in _SAME_FORM:
+        return True
+    irregular, words = tables[0]["verb"], tables[1]["verb"]
+    if word.endswith("ing"):
+        return False
+    if word in irregular:
+        return not word.endswith("s")  # "does"
+    if word.endswith("ed"):
+        return word not in words  # "need", "proceed"
+    offered = _misspelt.meant(word)
+    if offered:
+        return any(w.endswith("ed") or w in irregular or w in _SAME_FORM for w in offered)
+    # Two slips or more: only an ending of a participle tells ("reffered",
+    # not "is waht", "is goin", "am rght").
+    return not _misspelt.is_known(word) and (
+        word.endswith(("ed", "en")) or _slipped_participle(word)
+    )
+
+
+_DOUBLED = re.compile(r"(.)\1")
+
+
+@lru_cache(maxsize=4096)
+def _feeling(word: str) -> bool:
+    if word in _FEELINGS or any(w in _FEELINGS for w in _misspelt.meant(word)):
+        return True
+    if not word.endswith("d") or _misspelt.is_known(word):
+        return False
+    # "dissapointed", "bumed", "embarresed": doubled letters are what goes wrong
+    single = _DOUBLED.sub(r"\1", word)
+    return any(
+        single == right or (len(right) >= 8 and one_slip(single, right))
+        for right in (_DOUBLED.sub(r"\1", w) for w in _FEELINGS)
+    )
+
+
+def _doer_named(verb) -> bool:
+    return any(c.dep_ in {"agent", "prep"} and c.lower_ == "by" for c in verb.children)
+
+
+def _was_given(aux, verb) -> bool:
+    """ "was givin to the winner", "was eatin by the dog", "has been provin a few
+    times": given, eaten, proven; not "was givin me a ride" or "was eatin in the
+    kitchen"."""
+    if verb.i + 1 >= len(verb.doc):
+        return False
+    after = verb.doc[verb.i + 1]
+    if after.lower_ == "by" or (after.lower_ == "to" and verb.lower_ == "givin"):
+        return True
+    # To give and to prove take an object; with none after it, it is the subject.
+    return (
+        verb.lower_ in {"givin", "provin"}
+        and aux.lower_ in {"be", "been"}
+        and after.tag_[:2] not in {"NN", "PR", "DT", "IN", "WP", "WR"}
+    )
+
+
+def _is_passive(aux) -> bool:
+    """The parse says ``aux`` + its head is a passive; the words must allow it.
+    On broken grammar the parser says so of "something what is make them calm",
+    "I would like to be agree" and "we got rid of it"."""
+    verb = aux.head
+    word = verb.lower_
+    if word == "rid":
+        return False
+    if aux.doc[verb.i - 1].lower_ == "no" and word.removesuffix("ed") in _NO_PASSIVE:
+        return False  # "what he did was no listened": did not look
+    if _feeling(word) and not _doer_named(verb):
+        return False
+    if _dropped_g_or_en(word):
+        return _was_given(aux, verb)
+    if _participle(word):
+        return True
+    # "their faces to be modify", "it can be pick": the ending is missing.
+    if aux.lower_ not in _BE_OR_GET_PLAIN or word in _NO_PASSIVE or word.endswith(("s", "ing")):
+        return False
+    return any(c.tag_ in {"MD", "TO"} and c.i < aux.i for c in verb.children) and not any(
+        c.dep_ in {"dobj", "ccomp", "xcomp"} for c in verb.children
+    )
+
+
+def _passive_as_description(verb) -> bool:
+    """ "The nation would be fractured": the parser calls the participle a
+    describing word. It is a passive when a modal or "get" comes before it or
+    "by" and the doer after it, and no word of degree marks a quality."""
+    be = verb.head
+    if verb.dep_ != "acomp" or be.lower_ not in _PASSIVE_HELPERS or not 0 < verb.i - be.i <= 3:
+        return False
+    word = verb.lower_
+    if verb.tag_ != "VBN" or word in _STATE_PARTICIPLES or word == "rid" or _feeling(word):
+        return False
+    if not _participle(word) or any(c.lower_ in _DEGREE for c in verb.children):
+        return False
+    doc = verb.doc
+    by = _doer_named(verb) or (verb.i + 1 < len(doc) and doc[verb.i + 1].lower_ == "by")
+    return by or be.lower_[:3] in {"get", "got"} or any(c.tag_ == "MD" for c in be.children)
+
+
+#: What can follow "should be allow" when the ending -ed is missing.
+_AFTER_PARTICIPLE = frozenset(
+    "to by for in into on with as at from because and or when if out".split()
+)
+#: Verbs whose plain form after "be" is another slip ("being socialize with
+#: people": socializing), or whose participle tells how somebody is.
+_NOT_LEFT_OFF = frozenset(
+    """
+    benefit communicate compete confuse determine graduate interact interest involve learn listen
+    live mean participate please prepare satisfy socialize study think try wait want work worry
+    """.split()
+)
+#: After "are" and "were" a plain verb is as often "are arriving" or "decided"
+#: ("people are arrive at noon"); only with these is the passive the usual form.
+_AFTER_ARE = frozenset(
+    "suppose use allow ask force require expect assign encourage invite permit".split()
+)
+_PLAIN_HELPERS = frozenset({"are", "were", "be", "been", "being", "get", "gets", "got", "getting"})
+
+
+def _ending_left_off(aux, verb) -> bool:
+    """ "should be allow to paint it", "they are ask for money", "it can be use
+    for art": the plain verb where only a participle fits. A verb that is also
+    a noun needs "can be" before it or "by" after it."""
+    from .word_forms import word_tables
+
+    tables = word_tables()
+    word, doc = verb.lower_, verb.doc
+    if tables is None or word not in tables[1]["verb"] or verb.i + 1 >= len(doc):
+        return False
+    after = doc[verb.i + 1]
+    if word in _NO_PASSIVE | _SAME_FORM | _NOT_LEFT_OFF or verb.tag_ not in {
+        "VB",
+        "VBP",
+        "VBN",
+        "VBD",
+        "NN",
+        "JJ",
+    }:
+        return False
+    if word in tables[0]["verb"] or word.endswith(("s", "ing", "ed")):
+        return False
+    if aux.lower_ in {"are", "were"} and word not in _AFTER_ARE:
+        return False
+    if aux.i and doc[aux.i - 1].lower_ in {"there", "to"} and aux.lower_ in {"are", "were"}:
+        return False
+    if any(c.dep_ in {"dobj", "ccomp"} and c.i > verb.i for c in verb.children):
+        return False
+    if after.lower_ not in _AFTER_PARTICIPLE and not (after.is_punct and after.text in ".,!?;"):
+        return False
+    if word in tables[1]["adj"]:
+        return False  # "be mean when"
+    other = any(word in tables[1][kind] for kind in ("noun", "adv"))
+    if not other:
+        return aux.lower_ in _PLAIN_HELPERS and verb.tag_ != "NN"
+    modal = aux.lower_ == "be" and any(doc[k].tag_ == "MD" for k in range(max(0, aux.i - 2), aux.i))
+    there = any(doc[k].lower_ in {"there", "their", "it"} for k in range(max(0, aux.i - 4), aux.i))
+    if after.lower_ == "by":
+        return verb.tag_ in {"VB", "VBP"} and not there
+    return modal and verb.tag_ == "VB" and not there
+
+
+def _by_its_words(aux):
+    """The participle after ``aux`` that the parse does not see, because it is
+    misspelled ("was cought") or lost its ending ("should be allow to")."""
+    if aux.lower_ not in _PASSIVE_HELPERS or aux.pos_ not in {"AUX", "VERB"}:
+        return None
+    if aux.lower_ in {"'s", "\u2019s", "s"}:
+        return None  # "it's ruind people's lives": has
+    doc, i = aux.doc, aux.i + 1
+    while (
+        i < len(doc)
+        and i <= aux.i + 2
+        and doc[i].tag_ == "RB"
+        and _misspelt.is_known(doc[i].lower_)
+    ):
+        if doc[i].lower_ in _DEGREE:
+            return None
+        i += 1
+    if i >= len(doc):
+        return None
+    verb = doc[i]
+    if _feeling(verb.lower_) and not _doer_named(verb):
+        return None
+    if _dropped_g_or_en(verb.lower_):
+        return verb if _was_given(aux, verb) else None
+    if _slipped_participle(verb.lower_) or _ending_left_off(aux, verb):
+        return verb
+    return None
+
+
 def passive_spans(doc: TextDoc) -> list[tuple[int, int]]:
     """Every passive verb ("were written"), by the parse. Do not infer voice
-    from spelling."""
+    from spelling alone."""
     parsed = doc.spacy_doc
     if parsed is None:
         return []
@@ -344,21 +656,30 @@ def passive_spans(doc: TextDoc) -> list[tuple[int, int]]:
         if start < 0:
             continue
         cursor = start + len(sent)
-        if _text_rules.GAP in sent:
+        # Something was taken out inside the sentence, so its grammar cannot be
+        # trusted. A citation taken out before or after it does no harm.
+        if _text_rules.GAP in sent.strip(_text_rules.GAP + " \n\t.,"):
             continue
         span = parsed.char_span(start, cursor, alignment_mode="contract")
         for t in span or ():
+            lost = _by_its_words(t)
+            if lost is not None and lost.idx < cursor:
+                hits.append((t.idx, lost.idx + len(lost.text)))
+                continue
+            if _passive_as_description(t):
+                hits.append((t.head.idx, t.idx + len(t.text)))
+                continue
             if t.head.lower_ in _STATE_PARTICIPLES:
                 continue
             # A dash can stay glued to the word: "our sloop—the Amanda—was passed".
             if t.lower_.strip("\u2014\u2013-") not in _PASSIVE_HELPERS:
                 continue
             if t.dep_ in {"auxpass", "aux:pass"} and t.head.pos_ == "VERB":
-                if _finished_or_begun(t):
+                if _finished_or_begun(t) or not _is_passive(t):
                     continue
                 if start <= t.idx < t.head.idx < cursor:
                     hits.append((t.idx, t.head.idx + len(t.head.text)))
-    return hits
+    return sorted(set(hits))
 
 
 def passive_voice_ratio(doc: TextDoc) -> float:

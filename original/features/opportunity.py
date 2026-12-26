@@ -159,6 +159,10 @@ def _rhythm_counts(doc: TextDoc) -> list[int]:
 #: is always at least one, so it is never a placeholder and is not registered.
 _V3_FEATURES: dict[str, OpportunityFeature] = {
     "paragraph_topic_position": OpportunityFeature(_paragraphs_counted, 0.5),
+    # A paper with one paragraph (or only list items) has no average.
+    "avg_paragraph_length": OpportunityFeature(
+        lambda d, _c: len(tier2_mod.paragraph_sentence_counts(d)), 0.0, tier2_mod.MIN_PARAGRAPHS
+    ),
     # That vs. which (habit audit 2026-12-10): a share read off one to four
     # relative clauses is noise, so it needs five "that" + "which" clauses.
     "that_which_ratio": OpportunityFeature(

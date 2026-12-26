@@ -435,13 +435,9 @@ def _ties(p: Paper) -> Found:
 def _nouns_and_verbs(p: Paper) -> Found:
     marks = []
     for t in p.doc.spacy_doc:  # tier5.noun_verb_counts_v3, token by token
-        low = t.text.lower()
-        if low in tier5.ARCHAIC_AUXILIARIES and (low != "art" or tier5._beside_thou(t)):
-            continue
-        if low in tier5.ARCHAIC_VERBS or t.pos_ == "VERB":
-            marks.append(Mark(t.idx, t.idx + len(t), 2))
-        elif t.pos_ == "NOUN":
-            marks.append(Mark(t.idx, t.idx + len(t), 1))
+        kind = tier5._noun_or_verb(t)
+        if kind is not None:
+            marks.append(Mark(t.idx, t.idx + len(t), 2 if kind == tier5.VERB else 1))
     nouns = [m.a for m in marks if m.kind == 1]
     verbs = [m.a for m in marks if m.kind == 2]
     if not nouns or not verbs:
@@ -855,18 +851,8 @@ def _paper_ending(p: Paper) -> Found:
 def _paragraphs(p: Paper) -> list[tuple[int, int, int]]:
     """(start, end of its first sentence, sentences) of every paragraph the
     counter reads; [] when one cannot be placed (fail closed)."""
-    paragraphs = [
-        found
-        for block in text_rules.blocks(p.doc.raw)
-        for para in tier2._split_block(block)
-        if (found := [s for s in text_rules.split_sentences(para) if re.search(r"[A-Za-z]", s)])
-    ]
-    if [len(x) for x in paragraphs] != tier2.paragraph_sentence_counts(
-        p.doc
-    ):  # pragma: no cover - fail closed
-        return []
     out, cursor = [], 0
-    for para in paragraphs:
+    for para in tier2.paragraph_sentences(p.doc):
         first = " ".join(para[0].split())
         at = p.clean.find(first, cursor)
         if at < 0:  # pragma: no cover - fail closed
@@ -1197,7 +1183,7 @@ def _paragraph_words(p: Paper) -> Found:
     if len(blocks) != len(bags):  # pragma: no cover - fail closed
         return Found()
     if len(blocks) < 2:
-        return Found(none="This habit needs a blank line between paragraphs, and found none here.")
+        return Found(none="This paper has too few paragraphs to compare one with the next.")
 
     def alike(a: Counter, b: Counter) -> float:
         dot = sum(a[k] * b[k] for k in a.keys() & b.keys())
@@ -1240,6 +1226,8 @@ def _paragraph_words(p: Paper) -> Found:
 
 
 def _paragraph_size(p: Paper) -> Found:
+    if len(tier2.paragraph_sentences(p.doc)) < tier2.MIN_PARAGRAPHS:
+        return Found(none="This paper has too few paragraphs to show an average.")
     paragraphs = _paragraphs(p)
     if not paragraphs:  # pragma: no cover - fail closed
         return Found()
@@ -1286,8 +1274,9 @@ _STEP_NAMES = {
 
 def _argument_steps(p: Paper) -> Found:
     story = sources_v3.reads_as_a_story(p.doc)
+    quoted = sources_v3.quoted_ranges(p.clean)
     steps = [
-        (s.start_char, s.end_char, tier9.tag_move_v3(s, story))
+        (s.start_char, s.end_char, tier9.tag_move_v3(s, story, quoted))
         for s in p.sentence_spans
         if s is not None and len(s)
     ]
@@ -1610,7 +1599,7 @@ EXAMPLES: dict[str, Example] = {
     "adverb_rate": Example(
         "Marked: adverbs, words that say how, when, where or how much.",
         _word_class(
-            tier5._is_plain_adverb, "are adverbs", "This paper has no adverbs.", "is an adverb"
+            tier5._is_adverb, "are adverbs", "This paper has no adverbs.", "is an adverb"
         ),
     ),
     "subordination_ratio": Example(
@@ -1628,8 +1617,8 @@ EXAMPLES: dict[str, Example] = {
         "words.", _short_and_long
     ),
     "perplexity_proxy": Example(
-        "Marked: words outside the 3,000 most common in English. Forms such as woke or speaks "
-        "count as their own words.", _uncommon_words
+        "Marked: words outside the 3,000 most common in English. A form such as woke or speaks "
+        "counts as the word it comes from.", _uncommon_words
     ),
     "repetition_gap_entropy": Example(
         "Marked: the key word this paper repeats most, where one use follows "

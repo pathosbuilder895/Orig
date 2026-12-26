@@ -69,6 +69,8 @@ _KEPT_MARKS = (
 _KEPT_ANSWERS = (
     ("original.features.tier3", "_opening_verb"),
     ("original.features.tier3", "_fronted_command"),
+    ("original.features.word_forms", "word_tables"),
+    ("original.features.word_forms", "base_forms"),
     ("original.features.nothing_to_measure", "unmeasured_codes"),
     ("original.evidence", "_paper_values"),
     ("original.evidence", "_light_raw"),

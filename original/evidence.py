@@ -99,6 +99,7 @@ from .features import pdf_reflow as _reflow
 from .features import preprocess as _pp
 from .features import prosodic, tier1, tier2, tier3, tier4, tier6, tier7
 from .features import text_rules as _text_rules
+from .features import typed_words as _typed_words
 from .features.baseline_scope import NOT_COMPARED_WORDS
 from .features.tier1 import TextDoc, _tokenize
 
@@ -1198,6 +1199,8 @@ def engine_view(text: str) -> EngineView | None:
     m = _drop(m, _matter.LONE_PAGE_MARK)  # a stored page marker is not measured
     if _ff.paragraph_breaks_enabled():  # a Word-style paste: line breaks as paragraphs
         m = _apply_ops(m, _para.paragraph_ops(m.text))
+    if _ff.text_v3():
+        m = Mapped(_typed_words.straighten(m.text), m.origin)
     body = m
     if _ff.text_v3():
         for edits in _pp.prose_edits_v3(m.text, _pp.cited_names(m.text, text)):
@@ -1375,11 +1378,19 @@ def _chars(*needles):
     return locate
 
 
+def _whole_marks(text: str, a: int, b: int) -> tuple[int, int]:
+    """A quotation in marks typed as two single ones (''so'') with both."""
+    if text[a - 1 : a + 1] == "''" and text[b - 1 : b + 1] == "''":
+        return a - 1, b + 1
+    return a, b
+
+
 def _quote_marks(view: EngineView):
     if _ff.text_v3():
         # A source's words are not measured, so these are places in the stored
         # text: each quotation whole, with its marks.
-        return "original", [view.body.span(a, b) for a, b in _pp.quotation_spans(view.body.text)]
+        spans = [view.body.span(a, b) for a, b in _pp.quotation_spans(view.body.text)]
+        return "original", [_whole_marks(view.original, a, b) for a, b in spans]
     spans = [mt.span() for mt in re.finditer(r'(?<!\w)"(?=\w)', view.prose.text)]
     return "prose", sorted(spans + _str_count(view.prose.text, "\u201c"))
 
@@ -1577,14 +1588,16 @@ def _paragraph_openers(view: EngineView):
     """First sentence of each paragraph tier2.paragraph_topic_position counts,
     found in the prose string the paragraphs were split from (doc.raw)."""
     prose = view.prose.text
-    segments, pos = [], 0
-    for mt in re.finditer(r"\n\s*\n", prose):  # tier1._split_paragraphs's own split
-        segments.append((pos, mt.start()))
-        pos = mt.end()
-    segments.append((pos, len(prose)))
-    segments = [(a, b) for a, b in segments if prose[a:b].strip()]
     if _ff.text_v3():  # headings are not paragraphs (features/text_rules.py)
+        segments = _text_rules.paragraph_spans(prose)
         segments = [(a, b) for a, b in segments if not _text_rules.is_heading_block(prose[a:b])]
+    else:
+        segments, pos = [], 0
+        for mt in re.finditer(r"\n\s*\n", prose):  # tier1._split_paragraphs's own split
+            segments.append((pos, mt.start()))
+            pos = mt.end()
+        segments.append((pos, len(prose)))
+        segments = [(a, b) for a, b in segments if prose[a:b].strip()]
     paragraphs = view.doc.paragraphs
     if len(segments) != len(paragraphs):
         return "prose", None
@@ -1762,7 +1775,7 @@ LOCATABLE: dict[str, Locatable] = {
             "question_ratio",
             "question",
             "share of sentences",
-            _sentences_where(lambda s: s.strip().endswith("?")),
+            _sentences_where(tier3.is_question),
             _per_sentence,
             tier3.question_ratio,
         ),

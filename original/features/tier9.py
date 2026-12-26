@@ -179,7 +179,9 @@ def extract_tier9_standalone(doc: TextDoc) -> dict[str, float]:
 #                this is why / this shows / it is clear that / the main verb
 #                carries should, must or ought (not a guess: "he must be tired")
 #   N none of these
-# (first that applies, in that order). The value is the share of sentences
+# (first that applies, in that order). Words inside quotation marks are someone
+# else's and signal nothing; quoting a source is still evidence, by the words
+# around the quotation. The value is the share of sentences
 # that signal an argument step: tagged anything but N. An earlier fs3 rule
 # read how predictable the order of steps was (1 minus the conditional
 # entropy of the next step), but with about 70% of sentences carrying no cue
@@ -462,11 +464,11 @@ def _so_concludes(t, sent) -> bool:
     return paused or not any(c.lower_ in _PURPOSE_MODALS for c in verb.children)
 
 
-def _this_shows(sent) -> bool:
+def _this_shows(sent, own) -> bool:
     """ "This may explain why ...", "These examples show ...", "These many
     examples I have given demonstrate ...": what was just said is made to prove
     a point. Not "This sign means stop"."""
-    for t in sent:
+    for t in own:
         if t.lower_ not in _POINT_VERBS or t.pos_ not in {"VERB", "AUX", "NOUN"}:
             continue
         for s in t.children:
@@ -481,12 +483,12 @@ def _this_shows(sent) -> bool:
     return False
 
 
-def _names_a_source(sent) -> bool:
+def _names_a_source(sent, own) -> bool:
     """ "Butler describes how ...", "Scholarship asserts that ...", "Figure 1
     shows ...": a named or cited source, a reporting verb, and what it reports
     (Swales 1990, ch. 7). Not a guess or a wish about someone ("if Smith
     argues"), and not a person's doing ("Lee shows kindness")."""
-    for t in sent:
+    for t in own:
         w = t.lower_
         past = w in _REPORTS_PAST and t.tag_ == "VBD"
         if not (past or (w in _REPORTS_NOW and t.tag_ in {"VBZ", "VBP"})):
@@ -538,14 +540,17 @@ def _someone_talking(sent) -> bool:
     return False
 
 
-def _states_a_duty(sent) -> bool:
+def _states_a_duty(sent, own) -> bool:
     """The main verb carries should, must or ought, and "must" is not a guess
     ("He must be tired by now", ``stance_v3``'s rule for a conclusion) or one
     of two facts told about someone ("The driver must cross a desert and is
     often alone")."""
     from .stance_v3 import _must_concludes
 
-    kids = list(sent.root.children)
+    ids = {t.i for t in own}
+    if sent.root.i not in ids:
+        return False  # the sentence's verb stands inside a quotation
+    kids = [c for c in sent.root.children if c.i in ids]
     told_as_fact = any(
         c.dep_ == "conj" and c.tag_ == "VBZ" and not any(g.dep_ in _SUBJECTS for g in c.children)
         for c in kids
@@ -562,38 +567,70 @@ def _states_a_duty(sent) -> bool:
     return False
 
 
-def tag_move_v3(sent, story: bool = False) -> str:
+#: "I asked myself, "Why am I here?"", "My question is, "...?"": the writer asks.
+_OWN_QUESTION = re.compile(
+    r"\b(?:[Mm]y|[Oo]ur)\s+(?:\w+\s+){0,3}questions?\b"
+    r"|\bI\s+(?:\w+\s+)?(?:asked?\s+myself|wonder(?:ed)?)\b"
+)
+
+
+def _hide(text: str, start: int, quoted: list[tuple[int, int]]) -> str:
+    """``text`` (from ``start`` in the paper) with every letter that stands
+    inside a quotation made an "x", so no cue can match there."""
+    for a, b in quoted:
+        lo, hi = max(a - start, 0), min(b - start, len(text))
+        if lo < hi:
+            text = text[:lo] + re.sub(r"[^\W_]|\?", "x", text[lo:hi]) + text[hi:]
+    return text
+
+
+def tag_move_v3(sent, story: bool = False, quoted: list[tuple[int, int]] | None = None) -> str:
     """One sentence span's argument step (see the note above). ``story``: the
-    paper reads as a story, so its quotations are dialogue."""
+    paper reads as a story, so its quotations are dialogue. ``quoted``: the
+    paper's quotations (``sources_v3.quoted_ranges``); the words in them are
+    someone else's, so they signal no step of the writer's."""
+    if quoted is None:
+        from .sources_v3 import quoted_ranges
+
+        quoted = quoted_ranges(sent.doc.text)
+    quoted = [(a, b) for a, b in quoted if a < sent.end_char and sent.start_char < b]
     text = sent.text.strip()
-    if text.rstrip("\"'”’)").endswith("?"):
+    if quoted:
+        own_text = _hide(sent.text, sent.start_char, quoted).strip()
+        own = [t for t in sent if not any(a <= t.idx < b for a, b in quoted)]
+    else:
+        own_text, own = text, list(sent)
+    ends_on = own_text if not _OWN_QUESTION.search(own_text) else text
+    if ends_on.rstrip("\"'\u201d\u2019)").endswith("?"):
         return "Q"
-    if _CONTRAST_PHRASES.search(text) or any(_contrast_token(t) for t in sent):
+    if _CONTRAST_PHRASES.search(own_text) or any(_contrast_token(t) for t in own):
         return "K"
-    if _CONCLUDE_PHRASES.search(text) or any(
-        _conclude_token(t, sent) or _so_concludes(t, sent) for t in sent
+    if _CONCLUDE_PHRASES.search(own_text) or any(
+        _conclude_token(t, sent) or _so_concludes(t, sent) for t in own
     ):
         return "R"
-    if _EVIDENCE.search(text):
+    if _EVIDENCE.search(own_text):
         return "E"
     if not story:
-        quoted = _LONG_QUOTATION.search(text) or _QUOTED_SOURCE.search(text)
-        if (quoted and not _someone_talking(sent)) or _names_a_source(sent):
+        # Quoting is itself the evidence step, so this reads the whole sentence.
+        cited = _LONG_QUOTATION.search(text) or _QUOTED_SOURCE.search(text)
+        if (cited and not _someone_talking(sent)) or _names_a_source(sent, own):
             return "E"
-    if _CLAIM.search(text) or _this_shows(sent) or _states_a_duty(sent):
+    if _CLAIM.search(own_text) or _this_shows(sent, own) or _states_a_duty(sent, own):
         return "C"
     return "N"
 
 
 def move_sequence_v3(doc: TextDoc) -> list[str]:
     """The step of each sentence (FEATURE_SET=3); [] without spaCy."""
-    from .sources_v3 import reads_as_a_story
+    from .sources_v3 import quoted_ranges, reads_as_a_story
     from .tier2 import _sentence_spans
 
     if doc.spacy_doc is None:
         return []
     story = reads_as_a_story(doc)
-    return [tag_move_v3(s, story) for s in _sentence_spans(doc) if s is not None and len(s)]
+    quoted = quoted_ranges(doc.spacy_doc.text)
+    return [tag_move_v3(s, story, quoted) for s in _sentence_spans(doc) if s is not None and len(s)]
 
 
 def move_opportunities(doc: TextDoc) -> int:

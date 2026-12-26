@@ -261,6 +261,12 @@ AUC gain +0.008, interval includes zero). `fs3+quote`: PASS this time (+0.011), 
 borderline result that has now fallen on both sides, so read it as no clear gain.
 Numbers in `report_fs3.json`. It stays off by default.
 
+### Re-run 2026-12-25, seven counting slips fixed (counting rules 10)
+
+The same study on the rebuilt reference. `fs3`: **NO_HARM_NO_GAIN** again (same-source
+AUC 0.883 to 0.888, gain -0.004 to +0.015; AI papers 0.948 to 0.954). `fs3+quote`: the
+same verdict (gain -0.005 to +0.016). Numbers in `report_fs3.json`. It stays off by default.
+
 ## Re-running
 
 ```bash
