@@ -1,0 +1,676 @@
+{
+ "student_writing": false,
+ "writers": "build",
+ "auc_grid": {
+  "letters+shapes+habits | raw": 0.894,
+  "letters+shapes+habits | class": 0.9165,
+  "letters+shapes+habits | grid": 0.9173,
+  "letters+shapes+small_words+habits | raw": 0.9032,
+  "letters+shapes+small_words+habits | class": 0.9168,
+  "letters+shapes+small_words+habits | grid": 0.918,
+  "letters+shapes | raw": 0.8467,
+  "letters+shapes | class": 0.8987,
+  "letters+shapes | grid": 0.9007,
+  "letters+shapes+small_words | raw": 0.8773,
+  "letters+shapes+small_words | class": 0.9024,
+  "letters+shapes+small_words | grid": 0.9006
+ },
+ "floor_options": {
+  "none": 0.6471,
+  "p10": 0.5882,
+  "p20": 0.5833
+ },
+ "floor_choice": "none",
+ "choice": {
+  "combo": "letters+shapes+small_words+habits",
+  "reading": "grid",
+  "scale": {
+   "letters": [
+    0.22532391468502608,
+    0.04883969815343206
+   ],
+   "shapes": [
+    0.3683137744151528,
+    0.05554175516241555
+   ],
+   "small_words": [
+    0.05154691977492452,
+    0.1354327448731885
+   ],
+   "habits": [
+    0.1587889708736632,
+    0.30204467790513223
+   ],
+   "surface": [
+    0.16840907953375522,
+    0.3393185981606005
+   ],
+   "discourse": [
+    0.1611305416433992,
+    0.3898739634642478
+   ],
+   "rhetoric": [
+    0.1424867210935975,
+    0.34694953723514843
+   ]
+  },
+  "floor": null,
+  "side_mean": [
+   1.6156184153610822,
+   1.6891672389392123
+  ],
+  "cut_like": 0.8390927926111239,
+  "cut_different": -0.18536636431810477
+ },
+ "same": {
+  "writers": 34,
+  "channels": {
+   "letters": {
+    "raw": 0.989,
+    "class": 0.992,
+    "grid": 0.991
+   },
+   "shapes": {
+    "raw": 0.949,
+    "class": 0.966,
+    "grid": 0.973
+   },
+   "small_words": {
+    "raw": 0.941,
+    "class": 0.938,
+    "grid": 0.936
+   },
+   "habits": {
+    "raw": 0.963,
+    "class": 0.965,
+    "grid": 0.966
+   },
+   "surface": {
+    "raw": 0.942,
+    "class": 0.94,
+    "grid": 0.942
+   },
+   "discourse": {
+    "raw": 0.857,
+    "class": 0.846,
+    "grid": 0.85
+   },
+   "rhetoric": {
+    "raw": 0.888,
+    "class": 0.877,
+    "grid": 0.881
+   }
+  },
+  "arms": {
+   "funnel": {
+    "auc": 0.993,
+    "auc95": [
+     0.985,
+     0.999
+    ],
+    "catch_at_5": 0.99
+   },
+   "today": {
+    "auc": 0.876,
+    "auc95": [
+     0.835,
+     0.909
+    ],
+    "catch_at_5": 0.51
+   },
+   "pattern": {
+    "auc": 0.949,
+    "auc95": [
+     0.928,
+     0.968
+    ],
+    "catch_at_5": 0.74
+   }
+  },
+  "gain_over_today": {
+   "auc": 0.118,
+   "ci95": [
+    0.086,
+    0.156
+   ]
+  },
+  "gain_over_pattern": {
+   "auc": 0.044,
+   "ci95": [
+    0.029,
+    0.061
+   ]
+  },
+  "today_flagged_at_product_cut": {
+   "own": 0.0149,
+   "other": 0.3382
+  },
+  "funnel": {
+   "own": {
+    "n": 202,
+    "like": {
+     "count": 199,
+     "rate": 0.9851,
+     "wilson95": [
+      0.9573,
+      0.9949
+     ]
+    },
+    "cant_tell": {
+     "count": 3,
+     "rate": 0.0149,
+     "wilson95": [
+      0.0051,
+      0.0427
+     ]
+    },
+    "different": {
+     "count": 0,
+     "rate": 0.0,
+     "wilson95": [
+      -0.0,
+      0.0187
+     ]
+    }
+   },
+   "other": {
+    "n": 204,
+    "like": {
+     "count": 45,
+     "rate": 0.2206,
+     "wilson95": [
+      0.1691,
+      0.2824
+     ]
+    },
+    "cant_tell": {
+     "count": 81,
+     "rate": 0.3971,
+     "wilson95": [
+      0.3324,
+      0.4655
+     ]
+    },
+    "different": {
+     "count": 78,
+     "rate": 0.3824,
+     "wilson95": [
+      0.3184,
+      0.4506
+     ]
+    }
+   }
+  },
+  "funnel_author_in_class": {
+   "own": {
+    "n": 202,
+    "like": {
+     "count": 199,
+     "rate": 0.9851,
+     "wilson95": [
+      0.9573,
+      0.9949
+     ]
+    },
+    "cant_tell": {
+     "count": 3,
+     "rate": 0.0149,
+     "wilson95": [
+      0.0051,
+      0.0427
+     ]
+    },
+    "different": {
+     "count": 0,
+     "rate": 0.0,
+     "wilson95": [
+      -0.0,
+      0.0187
+     ]
+    }
+   },
+   "other": {
+    "n": 204,
+    "like": {
+     "count": 38,
+     "rate": 0.1863,
+     "wilson95": [
+      0.1388,
+      0.2453
+     ]
+    },
+    "cant_tell": {
+     "count": 84,
+     "rate": 0.4118,
+     "wilson95": [
+      0.3465,
+      0.4803
+     ]
+    },
+    "different": {
+     "count": 82,
+     "rate": 0.402,
+     "wilson95": [
+      0.3371,
+      0.4705
+     ]
+    }
+   }
+  }
+ },
+ "other_theme": {
+  "writers": 34,
+  "channels": {
+   "letters": {
+    "raw": 0.835,
+    "class": 0.879,
+    "grid": 0.888
+   },
+   "shapes": {
+    "raw": 0.805,
+    "class": 0.849,
+    "grid": 0.859
+   },
+   "small_words": {
+    "raw": 0.841,
+    "class": 0.829,
+    "grid": 0.834
+   },
+   "habits": {
+    "raw": 0.871,
+    "class": 0.867,
+    "grid": 0.872
+   },
+   "surface": {
+    "raw": 0.839,
+    "class": 0.826,
+    "grid": 0.836
+   },
+   "discourse": {
+    "raw": 0.773,
+    "class": 0.783,
+    "grid": 0.787
+   },
+   "rhetoric": {
+    "raw": 0.742,
+    "class": 0.733,
+    "grid": 0.738
+   }
+  },
+  "arms": {
+   "funnel": {
+    "auc": 0.918,
+    "auc95": [
+     0.888,
+     0.947
+    ],
+    "catch_at_5": 0.647
+   },
+   "today": {
+    "auc": 0.734,
+    "auc95": [
+     0.662,
+     0.799
+    ],
+    "catch_at_5": 0.27
+   },
+   "pattern": {
+    "auc": 0.852,
+    "auc95": [
+     0.793,
+     0.903
+    ],
+    "catch_at_5": 0.466
+   }
+  },
+  "gain_over_today": {
+   "auc": 0.184,
+   "ci95": [
+    0.13,
+    0.246
+   ]
+  },
+  "gain_over_pattern": {
+   "auc": 0.066,
+   "ci95": [
+    0.031,
+    0.107
+   ]
+  },
+  "today_flagged_at_product_cut": {
+   "own": 0.0941,
+   "other": 0.3431
+  },
+  "funnel": {
+   "own": {
+    "n": 202,
+    "like": {
+     "count": 145,
+     "rate": 0.7178,
+     "wilson95": [
+      0.6521,
+      0.7754
+     ]
+    },
+    "cant_tell": {
+     "count": 47,
+     "rate": 0.2327,
+     "wilson95": [
+      0.1797,
+      0.2956
+     ]
+    },
+    "different": {
+     "count": 10,
+     "rate": 0.0495,
+     "wilson95": [
+      0.0271,
+      0.0887
+     ]
+    }
+   },
+   "other": {
+    "n": 204,
+    "like": {
+     "count": 21,
+     "rate": 0.1029,
+     "wilson95": [
+      0.0683,
+      0.1522
+     ]
+    },
+    "cant_tell": {
+     "count": 51,
+     "rate": 0.25,
+     "wilson95": [
+      0.1956,
+      0.3137
+     ]
+    },
+    "different": {
+     "count": 132,
+     "rate": 0.6471,
+     "wilson95": [
+      0.5793,
+      0.7094
+     ]
+    }
+   }
+  },
+  "funnel_author_in_class": {
+   "own": {
+    "n": 202,
+    "like": {
+     "count": 145,
+     "rate": 0.7178,
+     "wilson95": [
+      0.6521,
+      0.7754
+     ]
+    },
+    "cant_tell": {
+     "count": 47,
+     "rate": 0.2327,
+     "wilson95": [
+      0.1797,
+      0.2956
+     ]
+    },
+    "different": {
+     "count": 10,
+     "rate": 0.0495,
+     "wilson95": [
+      0.0271,
+      0.0887
+     ]
+    }
+   },
+   "other": {
+    "n": 204,
+    "like": {
+     "count": 16,
+     "rate": 0.0784,
+     "wilson95": [
+      0.0489,
+      0.1236
+     ]
+    },
+    "cant_tell": {
+     "count": 54,
+     "rate": 0.2647,
+     "wilson95": [
+      0.2089,
+      0.3292
+     ]
+    },
+    "different": {
+     "count": 134,
+     "rate": 0.6569,
+     "wilson95": [
+      0.5894,
+      0.7186
+     ]
+    }
+   }
+  }
+ },
+ "hard": {
+  "writers": 34,
+  "channels": {
+   "letters": {
+    "raw": 0.592,
+    "class": 0.609,
+    "grid": 0.634
+   },
+   "shapes": {
+    "raw": 0.762,
+    "class": 0.798,
+    "grid": 0.809
+   },
+   "small_words": {
+    "raw": 0.773,
+    "class": 0.762,
+    "grid": 0.762
+   },
+   "habits": {
+    "raw": 0.835,
+    "class": 0.833,
+    "grid": 0.835
+   },
+   "surface": {
+    "raw": 0.804,
+    "class": 0.798,
+    "grid": 0.799
+   },
+   "discourse": {
+    "raw": 0.728,
+    "class": 0.723,
+    "grid": 0.729
+   },
+   "rhetoric": {
+    "raw": 0.732,
+    "class": 0.721,
+    "grid": 0.725
+   }
+  },
+  "arms": {
+   "funnel": {
+    "auc": 0.822,
+    "auc95": [
+     0.756,
+     0.882
+    ],
+    "catch_at_5": 0.382
+   },
+   "today": {
+    "auc": 0.721,
+    "auc95": [
+     0.645,
+     0.788
+    ],
+    "catch_at_5": 0.27
+   },
+   "pattern": {
+    "auc": 0.809,
+    "auc95": [
+     0.74,
+     0.87
+    ],
+    "catch_at_5": 0.377
+   }
+  },
+  "gain_over_today": {
+   "auc": 0.1,
+   "ci95": [
+    0.038,
+    0.162
+   ]
+  },
+  "gain_over_pattern": {
+   "auc": 0.013,
+   "ci95": [
+    -0.037,
+    0.059
+   ]
+  },
+  "today_flagged_at_product_cut": {
+   "own": 0.0941,
+   "other": 0.3382
+  },
+  "funnel": {
+   "own": {
+    "n": 202,
+    "like": {
+     "count": 145,
+     "rate": 0.7178,
+     "wilson95": [
+      0.6521,
+      0.7754
+     ]
+    },
+    "cant_tell": {
+     "count": 47,
+     "rate": 0.2327,
+     "wilson95": [
+      0.1797,
+      0.2956
+     ]
+    },
+    "different": {
+     "count": 10,
+     "rate": 0.0495,
+     "wilson95": [
+      0.0271,
+      0.0887
+     ]
+    }
+   },
+   "other": {
+    "n": 204,
+    "like": {
+     "count": 45,
+     "rate": 0.2206,
+     "wilson95": [
+      0.1691,
+      0.2824
+     ]
+    },
+    "cant_tell": {
+     "count": 81,
+     "rate": 0.3971,
+     "wilson95": [
+      0.3324,
+      0.4655
+     ]
+    },
+    "different": {
+     "count": 78,
+     "rate": 0.3824,
+     "wilson95": [
+      0.3184,
+      0.4506
+     ]
+    }
+   }
+  },
+  "funnel_author_in_class": {
+   "own": {
+    "n": 202,
+    "like": {
+     "count": 145,
+     "rate": 0.7178,
+     "wilson95": [
+      0.6521,
+      0.7754
+     ]
+    },
+    "cant_tell": {
+     "count": 47,
+     "rate": 0.2327,
+     "wilson95": [
+      0.1797,
+      0.2956
+     ]
+    },
+    "different": {
+     "count": 10,
+     "rate": 0.0495,
+     "wilson95": [
+      0.0271,
+      0.0887
+     ]
+    }
+   },
+   "other": {
+    "n": 204,
+    "like": {
+     "count": 38,
+     "rate": 0.1863,
+     "wilson95": [
+      0.1388,
+      0.2453
+     ]
+    },
+    "cant_tell": {
+     "count": 84,
+     "rate": 0.4118,
+     "wilson95": [
+      0.3465,
+      0.4803
+     ]
+    },
+    "different": {
+     "count": 82,
+     "rate": 0.402,
+     "wilson95": [
+      0.3371,
+      0.4705
+     ]
+    }
+   }
+  }
+ },
+ "theme_cost": {
+  "funnel": {
+   "auc": 0.075,
+   "ci95": [
+    0.048,
+    0.103
+   ]
+  },
+  "today": {
+   "auc": 0.142,
+   "ci95": [
+    0.09,
+    0.198
+   ]
+  },
+  "pattern": {
+   "auc": 0.097,
+   "ci95": [
+    0.054,
+    0.15
+   ]
+  }
+ }
+}
