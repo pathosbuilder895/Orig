@@ -185,6 +185,12 @@ def main(argv=None) -> dict:
     p.add_argument("--out", required=True)
     p.add_argument("--jobs", type=int, default=8)
     p.add_argument(
+        "--past",
+        type=int,
+        default=pelic.N_PAST,
+        help="past papers per student (students with at least one more text only)",
+    )
+    p.add_argument(
         "--teacher-adds",
         action="store_true",
         help='answer the near-copy question for past papers with "add", as a teacher would',
@@ -196,7 +202,7 @@ def main(argv=None) -> dict:
     start = time.monotonic()
     texts, load_counts = pelic.load_texts(Path(args.pelic_dir))
     texts, copy_counts = pelic.drop_near_copies(texts)
-    trials, trial_counts = pelic.build_trials(texts)
+    trials, trial_counts = pelic.build_trials(texts, args.past)
     by_id = {t.answer_id: t for t in texts}
     records = score(trials, by_id, args.jobs, choice="add" if args.teacher_adds else None)
     report = {
@@ -205,6 +211,7 @@ def main(argv=None) -> dict:
             "salt": pelic.SALT,
             "env": env,
             "near_copy_choice": "add" if args.teacher_adds else None,
+            "past": args.past,
         },
         "commit": _commit(),
         "counts": {

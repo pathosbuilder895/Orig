@@ -144,7 +144,7 @@ def _by_section(texts: list[Text]) -> dict[str, dict[str, list[Text]]]:
     return out
 
 
-def build_trials(texts: list[Text]) -> tuple[list[PTrial], dict]:
+def build_trials(texts: list[Text], n_past: int = N_PAST) -> tuple[list[PTrial], dict]:
     """One own and one other trial per taking-part student per open (half 0)
     section; half 1 gives counts only. A student seen in half 0 is left out of
     half 1."""
@@ -159,9 +159,9 @@ def build_trials(texts: list[Text]) -> tuple[list[PTrial], dict]:
         mates_of = {w: ts for w, ts in sec.items() if len(ts) >= MATE_MIN}
         for w in sorted(sec):
             ts = sec[w]
-            if len(ts) < MIN_TEXTS:
+            if len(ts) < max(MIN_TEXTS, n_past + 1):
                 continue
-            past, new = ts[:N_PAST], ts[-1]
+            past, new = ts[:n_past], ts[-1]
             pool = sorted((o for o in mates_of if o != w), key=lambda o: _h(f"{SALT}:o:{w}:{o}"))
             if not pool:
                 continue
