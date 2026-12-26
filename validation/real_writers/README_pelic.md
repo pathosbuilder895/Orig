@@ -1,0 +1,57 @@
+# PELIC writing classes: rules fixed before any result
+
+Written on 2026-12-26, before the first scored run. Nothing here was changed after
+seeing a number.
+
+**Data.** PELIC, the Pittsburgh English Language Institute Corpus (Juffs, Han and
+Naismith, CC BY-NC-ND 4.0, github.com/ELI-Data-Mining-Group/PELIC-dataset).
+University students learning English, intermediate to advanced, writing for real
+classes. The files are kept outside the repository (`--pelic-dir`). Nothing in
+the repository holds their text: only counts, rates and salted hashed ids.
+
+**Texts.** Writing classes only (`class_id` w), first version of each answer,
+300 words or more (whitespace words), one text per question per student (the
+earliest). Each text is used whole up to its first 1,500 words. Near copies
+(65% or more of the shorter text's three-word runs shared, the product's own
+`original/near_copies.py`): within a student the later one is dropped; one shared
+by two students is dropped from both. Candidate pairs come from three-word runs
+found in at most 50 texts, then the full share is checked.
+
+**Class.** One real class section (`course_id`). A student takes part when that
+section holds 4 or more of their texts. Past papers: their first 3 by date. New
+paper: their last by date. Ties by a salted hash of the answer id.
+
+**Trials.** Own: the student's new paper against their 3 past papers. Other: one
+classmate's text (classmate chosen by hash among the section's students with 2 or
+more texts), against the same 3 past papers: their text on the same question as
+the student's new paper when the chosen classmate has one (classmates with one are
+preferred), else that classmate's last text. Each trial records which.
+
+**Classmates for the class reading.** Every other student of the section with 2
+or more texts, their first 5 by date, without the claimed student and the true
+writer. No assignment is named, so the class reading never centres on an
+assignment or holds a reading back.
+
+**Split.** sha256("pelic-v1:" + section id) mod 2. Half 0 is open and scored.
+Half 1 stays closed: counts only, no scoring. A student seen in half 0 is left out
+of half 1.
+
+**Settings.** The pilot path of `validation/real_writers/run.py` (`PILOT`: repaired
+counting fs3, `NULL_MODEL` none, drift gate advisory, habit weights and pattern
+distance in shadow), on the branch with main 54250482 (counting rules 11) merged
+in. Nothing is tuned.
+
+**Three readings, all from one scoring call per trial.**
+1. Today's action. Flagged = schedule_conversation or escalate.
+2. `CLASS_READING_ACTION=on` with the coded `verdict` rule: the product's
+   `action_rule` and `move_action` applied to today's action when the class
+   reading is ready (8 or more classmates and its other floors); otherwise
+   today's action stands.
+3. The class reading alone: reads like, can't tell, reads less like.
+
+**Reported for each:** own papers not flagged, other writers' papers flagged, 95%
+interval resampling students (2,000 resamples), trials, refusals, how many
+trials had 8 or more classmates. Split by: same question or not, 8 or more
+classmates or fewer, new paper under 500 words or longer, course level.
+
+**Pass for the switch:** both rates 90% or more.

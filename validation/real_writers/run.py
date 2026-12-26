@@ -167,7 +167,13 @@ def _init_worker(db_dir: str) -> None:
 def _score(job: tuple) -> dict:
     """job: (index, past texts, new text). Returns the route's part of a record."""
     i, past, new = job
-    out = {"action": None, "deviation_score": None, "measurement_used": None, "error": None}
+    out = {
+        "action": None,
+        "deviation_score": None,
+        "measurement_used": None,
+        "catastrophic": None,
+        "error": None,
+    }
     try:
         with pilot_env():
             _check_pilot()
@@ -192,10 +198,16 @@ def _score(job: tuple) -> dict:
             action = body["recommendation"]["action"]
             deviation = (body.get("authorship") or {}).get("deviation_score")
             used = (body.get("measurement") or {}).get("used", "v1")
+            authorship = body.get("authorship") or {}
+            catastrophic = bool(
+                body.get("catastrophic_drift", authorship.get("catastrophic_drift", False))
+            )
     except Exception as exc:  # machinery, never a rate; no message (it may quote text)
         out["error"] = f"exception:{type(exc).__name__}"
         return out
-    out.update(action=action, deviation_score=deviation, measurement_used=used)
+    out.update(
+        action=action, deviation_score=deviation, measurement_used=used, catastrophic=catastrophic
+    )
     if out["measurement_used"] != "fs3":
         out["error"] = f"not_fs3:{out['measurement_used']}"
     return out
