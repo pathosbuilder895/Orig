@@ -55,7 +55,7 @@ def test_verdict_rule_follows_the_two_lines():
     n, w = cr.MIN_CLASSMATES, cr.LINE_WORDS[0]
     assert cr.action_rule(LESS_LIKE, n, w, 0.0) is True
     assert cr.action_rule(LIKE, n, w, 0.0) is False
-    assert cr.action_rule(BETWEEN, n, w, 0.0) is None
+    assert cr.action_rule(BETWEEN, n, w, 0.0) is False  # can't tell is not flagged
 
 
 def test_line_rule(monkeypatch):
@@ -118,6 +118,14 @@ def test_action_for_needs_a_real_reading():
     }
     still = cr.action_for(_ready(), BETWEEN, 500, "monitor", 0.0, False)
     assert still == {"rule": "verdict", "from": "monitor", "to": "monitor", "applied": False}
+    down = cr.action_for(_ready(), BETWEEN, 500, "schedule_conversation", 0.0, False)
+    assert down["to"] == "monitor" and down["applied"]  # can't tell lowers it too
+    kept = cr.action_for(_ready(), BETWEEN, 500, "escalate", 0.0, False)
+    assert kept["to"] == "escalate" and not kept["applied"]
+    drift = cr.action_for(_ready(), BETWEEN, 500, "schedule_conversation", 0.0, True)
+    assert drift["to"] == "schedule_conversation"
+    few = cr.action_for(cr.inconclusive("few", 7), LESS_LIKE, 500, "monitor", 0.0, False)
+    assert few is None  # fewer than 8 classmates change nothing
     # Held back because the assignment moved the class: no opinion, nothing moves.
     held = cr.action_for(_ready(held=True), LESS_LIKE, 500, "no_action", 0.0, False)
     assert held["applied"] is False and held["to"] == "no_action"

@@ -86,12 +86,13 @@ LINE_RISE = 0.36
 LINE_WORDS = (500, 4000)
 
 # CLASS_READING_ACTION (off by default, exactly ``on`` turns it on): the reading may
-# move the recommended action. PLACEHOLDERS until the dev study
-# (validation/real_writers/results/dev_blogs_2026-12-25.json) sets them: "verdict"
-# reads the two lines above ("reads less like" flagged, "reads like" not, "can't tell"
-# no opinion); "line" flags a paper when total - ACTION_K * deviation_score is below
-# ACTION_LINE. The "line" rule uses the raw deviation_score (0 to 1, not standardized),
-# so ACTION_K is on that scale. Not validated on student writing.
+# move the recommended action. "verdict" (the rule in use) reads the two lines above:
+# "reads less like" flagged, "reads like" and "can't tell" not flagged; a "less like"
+# held back because the assignment moved the class has no opinion. It has no fitted
+# number: refitting a line or adding deviation_score did no better on PELIC writing
+# classes (validation/real_writers/README_pelic.md). "line" (not used) flags a paper
+# when total - ACTION_K * deviation_score is below ACTION_LINE, on the raw
+# deviation_score scale (0 to 1). Tested on adult English learners' class writing only.
 ACTION_FLAG = "CLASS_READING_ACTION"
 ACTION_RULES = ("verdict", "line")
 ACTION_RULE = "verdict"
@@ -110,7 +111,8 @@ check_rule(ACTION_RULE)
 
 SUMMARIES = {
     "like": "Set against the class, this paper reads like this student’s past papers.",
-    "cant_tell": "Set against the class, this paper sits in between, so Original can’t tell.",
+    "cant_tell": "Set against the class, this paper sits in between, so Original can’t tell "
+    "either way. That is not a sign the student wrote it.",
     "less_like": "Set against the class, this paper reads less like this student’s past papers "
     "than their own work usually does.",
     "held": "This assignment changed how much of the class writes, so Original can’t tell.",
@@ -307,8 +309,10 @@ def action_mode() -> str:
 def action_rule(total: float, classmates: int, words: float, deviation_score: float) -> bool | None:
     """True = flagged, False = not flagged, None = no opinion, by ``ACTION_RULE``."""
     if ACTION_RULE == "verdict":
-        answer = verdict(total, classmates, words)
-        return True if answer == "less_like" else False if answer == "like" else None
+        # "Can't tell" is not flagged: on PELIC writing classes (open half, one section
+        # left out at a time) flagging only "reads less like" cleared 85% of own papers
+        # and caught 86% of other writers' papers (validation/real_writers/README_pelic.md).
+        return verdict(total, classmates, words) == "less_like"
     if ACTION_RULE == "line":
         if ACTION_LINE is None:
             return None
