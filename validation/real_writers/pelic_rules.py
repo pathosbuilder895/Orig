@@ -123,14 +123,17 @@ def run(records, words_for):
         return {k: m[k] for k in ("own", "other", "meets_goal")}
 
     out = {name: {s: report(f, s) for s in ("ready", "all")} for name, f in results.items()}
-    m, sd = statistics.mean(r["deviation_score"] for r in ready), statistics.pstdev(
-        r["deviation_score"] for r in ready
+    m, sd = (
+        statistics.mean(r["deviation_score"] for r in ready),
+        statistics.pstdev(r["deviation_score"] for r in ready),
     )
     out["auc_ready"] = {
         "class_total": auc(ready, lambda r: -r["class_total"]),
         "today_deviation": auc(ready, lambda r: r["deviation_score"]),
         **{
-            f"c_k{k}": auc(ready, lambda r, k=k: -(r["class_total"] - k * (r["deviation_score"] - m) / sd))
+            f"c_k{k}": auc(
+                ready, lambda r, k=k: -(r["class_total"] - k * (r["deviation_score"] - m) / sd)
+            )
             for k in KS
         },
     }
@@ -214,8 +217,11 @@ def diagnostics(records, texts, trials, question_stem, qtype):
             "days_median": statistics.median(x["days"] for x in rs),
             "days_over_60_share": sum(x["days"] > 60 for x in rs) / len(rs),
             "same_question_type_share": sum(x["same_type"] for x in rs) / len(rs),
-            "prompt_or_shared_runs_median": round(statistics.median(x["prompt_share"] for x in rs), 3),
-            "prompt_or_shared_runs_over_10pct_share": sum(x["prompt_share"] > 0.10 for x in rs) / len(rs),
+            "prompt_or_shared_runs_median": round(
+                statistics.median(x["prompt_share"] for x in rs), 3
+            ),
+            "prompt_or_shared_runs_over_10pct_share": sum(x["prompt_share"] > 0.10 for x in rs)
+            / len(rs),
             "length_ratio_median": round(statistics.median(x["length_ratio"] for x in rs), 2),
             "new_shorter_by_half_share": sum(x["length_ratio"] < 0.67 for x in rs) / len(rs),
             "new_longer_by_half_share": sum(x["length_ratio"] > 1.5 for x in rs) / len(rs),
@@ -245,9 +251,13 @@ def more_past(base, more):
         out[name] = {
             "today": {k: metrics(rs)[k] for k in ("own", "other")},
             "rule_a_ready": {k: metrics(ra)[k] for k in ("own", "other")},
-            "class_reading": dict(collections.Counter((r["kind"], r["class_verdict"]) for r in rs).items()),
+            "class_reading": dict(
+                collections.Counter((r["kind"], r["class_verdict"]) for r in rs).items()
+            ),
         }
-        out[name]["class_reading"] = {f"{k[0]}:{k[1]}": v for k, v in out[name]["class_reading"].items()}
+        out[name]["class_reading"] = {
+            f"{k[0]}:{k[1]}": v for k, v in out[name]["class_reading"].items()
+        }
     return out
 
 
