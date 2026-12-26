@@ -63,9 +63,10 @@
     </a>
     <ul class="nav-links">
       <li><a href="#flattening">Premise</a></li>
-      <li><a href="#method">Method</a></li>
+      <li><a href="#help">How It Helps</a></li>
       <li><a href="#collections">Collections</a></li>
-      <li><a href="#tension">Tension Arc</a></li>
+      <li><a href="#rhythm">Rhythm</a></li>
+      <li><a href="#paper">What You See</a></li>
       <li><a href="#demo">Demonstration</a></li>
     </ul>
   </nav>
@@ -73,12 +74,13 @@
   <main id="top">
 
     <!-- ─── Act 0: Cold open ─────────────────────────────────────────── -->
-    <!-- Images on this page come from the live suite's folder (demo/original/assets/)
-         at Andrew's direction, 2026-10-11. None has a licence on record; see
-         demo/original/assets/CREDITS.md and ADR-011. The design's light "engraved"
-         hero stays off: its plate printed a false 1822 engraver credit. -->
-    <section class="cold-open" data-screen-label="00 Cold open">
-      <img class="hero-bg" src="original/assets/radcliffe-interior.avif" alt="">
+    <!-- The October 2026 opening, brought back at Andrew's direction (2026-12-24).
+         Images come from the live suite's folder (demo/original/assets/). None has
+         a licence on record; see its CREDITS.md and ADR-011. The engraving is
+         AI-made, so it is decoration only: empty alt, no caption, and the false
+         1822 engraver credit once printed under it has been removed. -->
+    <section class="cold-open engraved" data-screen-label="00 Cold open">
+      <img class="hero-bg" src="original/assets/radcliffe-garden-engraving.jpg" alt="">
       <div class="hero-cin" aria-hidden="true"></div>
       <div class="hero-glow" aria-hidden="true"></div>
       <div class="epigraph">
@@ -150,7 +152,7 @@
 
     <!-- ─── Ruin: full-bleed photo section ──────────────────────────── -->
     <section class="act ruin-act" id="ruin" data-screen-label="01b Ruin">
-      <img class="ruin-bg" src="original/assets/all-souls-engraving-wide.jpg" alt="">
+      <img class="ruin-bg" src="original/assets/st-andrews-ruins.jpg" alt="The ruins of St Andrews Cathedral">
       <div class="ruin-tint"></div>
       <div class="ruin reveal">
         <div class="ruin-q">Do we walk into ruin?</div>
@@ -192,7 +194,7 @@
             <p class="lede">
               Because these habits are stable over time and run through every
               paragraph, they can be measured: Original uses
-              <strong>ninety-seven</strong> of them.
+              <strong>ninety</strong> of them.
             </p>
             <p class="lede">
               Together they sketch how one person tends to write. A sketch, not
@@ -214,187 +216,112 @@
       </div>
     </section>
 
-    <!-- ─── Act III: Method: seven families / 109 features ───────────── -->
-    <!-- The seven cards are families of the 18 code tiers (original/constants.py),
-         counted over the 97 measured by default (90 compared, 7 comparison
-         measurements shown for information only):
-           I   T1 + the two profile divergences   11     V   T5                 7
-           II  T2, T9, T10                         17     VI  T6, T7            12
-           III T3, T15, T16                        25     VII T8, T12 (κ), T13  11
-           IV  T4, T11, T14                        14
-         T17 keystroke (never collected, NORTH_STAR rule 6) and T18 uniformity
-         (not yet validated) make up the 12 features that are switched off. -->
-    <section class="act tiers-act" id="method" data-screen-label="03 Method">
+    <!-- ─── Act III: How it helps the teacher ────────────────────────── -->
+    <!-- Every card names something the teacher pages do today: habits in order
+         and quoted sentences (writing-state.html, evidence.html), the packet
+         (packet.html), Can't tell (original/evidence.py), approvals and undo
+         (baseline.html). Check them here when those pages change. The counts in
+         the fold-out follow original/constants.py and features/baseline_scope.py. -->
+    <section class="act tiers-act" id="help" data-screen-label="03 How it helps">
       <div class="container">
         <div class="act-eyebrow reveal">
           <span class="num">III</span>
-          <span>The method</span>
+          <span>How it helps</span>
         </div>
 
-        <div class="tier-count-row">
-          <div class="tier-count-display reveal">
-            90<span class="small">habits</span>
-          </div>
-          <div>
-            <h3 class="display reveal" style="margin-bottom:1rem">
-              Seven families of <em>quiet evidence.</em>
-            </h3>
-            <p class="lede reveal">
-              Original defines <strong>109 stylometric features</strong> across
-              eighteen tiers, from the surface (sentence length, vocabulary
-              range) to the idiosyncratic (how often <em>you</em> reach for a
-              dash). Ninety are compared with a student's own past papers.
-              Seven more are shown for information only. The other twelve are
-              switched off:
-              six keystroke-timing features, because Original collects no
-              keystroke data, and six uniformity measures that have not passed
-              validation.
-            </p>
-          </div>
+        <div class="help-head">
+          <h2 class="display reveal">
+            You notice when a paper sounds different.<br>
+            <em>Original helps you see why.</em>
+          </h2>
+          <p class="lede reveal">
+            You know how your students write. What you don't have is an evening
+            to lay each new paper beside the old ones and compare them line by
+            line. Original does that reading, then shows you what it found.
+          </p>
         </div>
 
         <div class="tier-grid reveal-stagger">
           <div class="tier-card">
-            <div class="t-count">11</div>
-            <div class="t-num">FAMILY · I</div>
-            <div class="t-name">Surface stylometrics</div>
+            <div class="t-name">Know where to look first</div>
             <div class="t-body">
-              Sentence length, vocabulary range, type-token ratio, hapax legomena.
-              The first <em>sediment</em> of voice.
+              A long paper has a lot in it. Original puts the habits that moved most at the top, so you start with what matters <em>in this paper.</em>
             </div>
-            <div class="t-viz"><svg viewBox="0 0 240 40" preserveAspectRatio="none" width="100%" height="100%">
-              <path d="M0 32 L20 14 L40 26 L60 8 L80 22 L100 18 L120 28 L140 12 L160 20 L180 6 L200 24 L220 16 L240 22" stroke="rgba(201,160,40,0.7)" stroke-width="1" fill="none"></path>
+            <div class="t-viz" aria-hidden="true"><svg viewBox="0 0 240 40" width="100%" height="100%">
+              <line x1="0" y1="6" x2="200" y2="6" stroke="rgba(201,160,40,0.75)" stroke-width="4"></line><line x1="0" y1="17" x2="130" y2="17" stroke="rgba(201,160,40,0.75)" stroke-width="4"></line><line x1="0" y1="28" x2="70" y2="28" stroke="rgba(245,239,224,0.4)" stroke-width="4"></line><line x1="0" y1="39" x2="40" y2="39" stroke="rgba(245,239,224,0.4)" stroke-width="4"></line>
             </svg></div>
           </div>
 
           <div class="tier-card">
-            <div class="t-count">17</div>
-            <div class="t-num">FAMILY · II</div>
-            <div class="t-name">Discourse structure</div>
+            <div class="t-name">See it in their own sentences</div>
             <div class="t-body">
-              Paragraph rhythm, argument chaining, semicolon density, transition habit.
-              How a paragraph <em>thinks aloud.</em>
+              Where a habit can be quoted, you read it: sentences from the new paper beside sentences from the student's earlier ones. <em>You can judge it for yourself.</em>
             </div>
-            <div class="t-viz"><svg viewBox="0 0 240 40" preserveAspectRatio="none" width="100%" height="100%">
-              <g stroke="rgba(245,239,224,0.45)" stroke-width="1">
-                <line x1="0" y1="34" x2="40" y2="34"></line>
-                <line x1="50" y1="22" x2="100" y2="22"></line>
-                <line x1="110" y1="28" x2="150" y2="28"></line>
-                <line x1="160" y1="12" x2="240" y2="12"></line>
-              </g>
+            <div class="t-viz" aria-hidden="true"><svg viewBox="0 0 240 40" width="100%" height="100%">
+              <line x1="0" y1="8" x2="100" y2="8" stroke="rgba(245,239,224,0.4)" stroke-width="2"></line><line x1="0" y1="20" x2="40" y2="20" stroke="rgba(245,239,224,0.4)" stroke-width="2"></line><line x1="44" y1="20" x2="86" y2="20" stroke="rgba(201,160,40,0.75)" stroke-width="3"></line><line x1="0" y1="32" x2="92" y2="32" stroke="rgba(245,239,224,0.4)" stroke-width="2"></line><line x1="140" y1="8" x2="240" y2="8" stroke="rgba(245,239,224,0.4)" stroke-width="2"></line><line x1="140" y1="20" x2="170" y2="20" stroke="rgba(201,160,40,0.75)" stroke-width="3"></line><line x1="174" y1="20" x2="226" y2="20" stroke="rgba(245,239,224,0.4)" stroke-width="2"></line><line x1="140" y1="32" x2="232" y2="32" stroke="rgba(245,239,224,0.4)" stroke-width="2"></line>
             </svg></div>
           </div>
 
           <div class="tier-card">
-            <div class="t-count">25</div>
-            <div class="t-num">FAMILY · III</div>
-            <div class="t-name">Rhetorical register</div>
+            <div class="t-name">See what stayed the same</div>
             <div class="t-body">
-              Formality, hedging, Latinate weight, and how sources are brought in.
-              The <em>weight</em> a writer chooses against the page.
+              You see the habits that still read like them too, not only the ones that changed. It keeps one odd sentence <em>in proportion.</em>
             </div>
-            <div class="t-viz"><svg viewBox="0 0 240 40" preserveAspectRatio="none" width="100%" height="100%">
-              <g fill="rgba(201,160,40,0.4)">
-                <rect x="0" y="22" width="14" height="14"></rect>
-                <rect x="20" y="14" width="14" height="22"></rect>
-                <rect x="40" y="18" width="14" height="18"></rect>
-                <rect x="60" y="8" width="14" height="28"></rect>
-                <rect x="80" y="20" width="14" height="16"></rect>
-                <rect x="100" y="12" width="14" height="24"></rect>
-                <rect x="120" y="24" width="14" height="12"></rect>
-                <rect x="140" y="16" width="14" height="20"></rect>
-                <rect x="160" y="10" width="14" height="26"></rect>
-                <rect x="180" y="20" width="14" height="16"></rect>
-                <rect x="200" y="14" width="14" height="22"></rect>
-                <rect x="220" y="18" width="14" height="18"></rect>
-              </g>
+            <div class="t-viz" aria-hidden="true"><svg viewBox="0 0 240 40" width="100%" height="100%">
+              <path d="M4 21 l6 6 l11 -13" fill="none" stroke="rgba(245,239,224,0.4)" stroke-width="2"></path><path d="M52 21 l6 6 l11 -13" fill="none" stroke="rgba(245,239,224,0.4)" stroke-width="2"></path><path d="M100 21 l6 6 l11 -13" fill="none" stroke="rgba(245,239,224,0.4)" stroke-width="2"></path><path d="M196 21 l6 6 l11 -13" fill="none" stroke="rgba(245,239,224,0.4)" stroke-width="2"></path><circle cx="157" cy="20" r="8" fill="none" stroke="rgba(201,160,40,0.75)" stroke-width="2"></circle>
             </svg></div>
           </div>
 
           <div class="tier-card">
-            <div class="t-count">14</div>
-            <div class="t-num">FAMILY · IV</div>
-            <div class="t-name">Character &amp; punctuation</div>
+            <div class="t-name">Say it in plain words</div>
             <div class="t-body">
-              The em-dash, the Oxford comma, the late capital. The <em>typographic
-              tells</em> a writer never thinks to suppress.
+              Each difference is explained the way you would say it across a desk: <em>these sentences are much longer than usual.</em> No statistics needed to follow it, or to share it.
             </div>
-            <div class="t-viz"><svg viewBox="0 0 240 40" preserveAspectRatio="xMidYMid meet" width="100%" height="100%">
-              <g fill="rgba(245,239,224,0.5)" font-family="JetBrains Mono" font-size="14">
-                <text x="0" y="28">,</text><text x="20" y="28">.</text><text x="38" y="28">;</text>
-                <text x="56" y="28">&#8212;</text><text x="84" y="28">"</text><text x="106" y="28">"</text>
-                <text x="128" y="28">'</text><text x="146" y="28">:</text><text x="166" y="28">?</text>
-                <text x="186" y="28">!</text><text x="206" y="28">…</text><text x="226" y="28">/</text>
-              </g>
+            <div class="t-viz" aria-hidden="true"><svg viewBox="0 0 240 40" width="100%" height="100%">
+              <path d="M2 2 H150 V28 H34 L22 38 V28 H2 Z" fill="none" stroke="rgba(245,239,224,0.4)" stroke-width="1.5"></path><line x1="16" y1="11" x2="134" y2="11" stroke="rgba(201,160,40,0.75)" stroke-width="2"></line><line x1="16" y1="20" x2="96" y2="20" stroke="rgba(201,160,40,0.75)" stroke-width="2"></line>
             </svg></div>
           </div>
 
           <div class="tier-card">
-            <div class="t-count">7</div>
-            <div class="t-num">FAMILY · V</div>
-            <div class="t-name">POS &amp; syntax</div>
+            <div class="t-name">Walk into the conversation ready</div>
             <div class="t-body">
-              Part-of-speech n-gram entropy, dependency depth, clause embedding.
-              The <em>scaffold</em> beneath the sentence.
+              Print a short packet: what differed, what it was compared with, and good ways to open. You begin with <em>&ldquo;tell me about this paper,&rdquo;</em> not an accusation.
             </div>
-            <div class="t-viz"><svg viewBox="0 0 240 40" preserveAspectRatio="none" width="100%" height="100%">
-              <g fill="none" stroke="rgba(201,160,40,0.55)" stroke-width="1">
-                <path d="M20 36 L60 12 L100 28 L140 8 L180 24 L220 16"></path>
-                <circle cx="20" cy="36" r="2"></circle>
-                <circle cx="60" cy="12" r="2"></circle>
-                <circle cx="100" cy="28" r="2"></circle>
-                <circle cx="140" cy="8" r="2"></circle>
-                <circle cx="180" cy="24" r="2"></circle>
-                <circle cx="220" cy="16" r="2"></circle>
-              </g>
+            <div class="t-viz" aria-hidden="true"><svg viewBox="0 0 240 40" width="100%" height="100%">
+              <rect x="2" y="1" width="60" height="38" fill="none" stroke="rgba(245,239,224,0.4)" stroke-width="1.5"></rect><line x1="10" y1="10" x2="54" y2="10" stroke="rgba(201,160,40,0.75)" stroke-width="2"></line><line x1="10" y1="18" x2="54" y2="18" stroke="rgba(245,239,224,0.4)" stroke-width="2"></line><line x1="10" y1="26" x2="40" y2="26" stroke="rgba(245,239,224,0.4)" stroke-width="2"></line><path d="M84 20 H226 M216 12 L226 20 L216 28" fill="none" stroke="rgba(201,160,40,0.75)" stroke-width="1.5"></path>
             </svg></div>
           </div>
 
           <div class="tier-card">
-            <div class="t-count">12</div>
-            <div class="t-num">FAMILY · VI</div>
-            <div class="t-name">Idiosyncratic patterns</div>
+            <div class="t-name">Get a straight answer</div>
             <div class="t-body">
-              The phrase you wear out. The conjunction you avoid. The number you
-              prefer to write as a word. <em>Unconscious property.</em>
+              When a paper is short or there is little past writing to go on, Original says so and tells you what would help. <em>You know when to wait for more writing.</em>
             </div>
-            <div class="t-viz"><svg viewBox="0 0 240 40" preserveAspectRatio="xMidYMid meet" width="100%" height="100%">
-              <g stroke="rgba(245,239,224,0.4)" stroke-width="0.8" fill="none">
-                <circle cx="40" cy="20" r="14"></circle>
-                <circle cx="40" cy="20" r="9"></circle>
-                <circle cx="40" cy="20" r="4"></circle>
-                <circle cx="120" cy="20" r="16"></circle>
-                <circle cx="120" cy="20" r="11"></circle>
-                <circle cx="120" cy="20" r="6"></circle>
-                <circle cx="200" cy="20" r="14"></circle>
-                <circle cx="200" cy="20" r="9"></circle>
-                <circle cx="200" cy="20" r="4"></circle>
-              </g>
+            <div class="t-viz" aria-hidden="true"><svg viewBox="0 0 240 40" width="100%" height="100%">
+              <line x1="0" y1="20" x2="80" y2="20" stroke="rgba(201,160,40,0.75)" stroke-width="3"></line><line x1="88" y1="20" x2="240" y2="20" stroke="rgba(245,239,224,0.4)" stroke-width="2" stroke-dasharray="5 7"></line>
             </svg></div>
           </div>
 
           <div class="tier-card">
-            <div class="t-count">11</div>
-            <div class="t-num">FAMILY · VII</div>
-            <div class="t-name">Cadence &amp; tension</div>
+            <div class="t-name">Stay in charge</div>
             <div class="t-body">
-              Stress patterns, breath groups, clausulae, and the tension arc κ.
-              The <em>music</em> under the argument.
+              You approve papers for a student's baseline, and you can take them out again. Original never changes a grade and never decides what happened. <em>You know the student; it only did the reading.</em>
             </div>
-            <div class="t-viz"><svg viewBox="0 0 240 40" preserveAspectRatio="xMidYMid meet" width="100%" height="100%">
-              <defs>
-                <linearGradient id="vAuth" x1="0" x2="1">
-                  <stop offset="0" stop-color="rgba(201,160,40,0.1)"></stop>
-                  <stop offset=".5" stop-color="rgba(201,160,40,0.6)"></stop>
-                  <stop offset="1" stop-color="rgba(201,160,40,0.1)"></stop>
-                </linearGradient>
-              </defs>
-              <rect x="0" y="18" width="240" height="4" fill="url(#vAuth)"></rect>
-              <circle cx="160" cy="20" r="6" fill="none" stroke="rgba(245,239,224,0.7)"></circle>
-              <circle cx="160" cy="20" r="2" fill="rgba(201,160,40,0.85)"></circle>
+            <div class="t-viz" aria-hidden="true"><svg viewBox="0 0 240 40" width="100%" height="100%">
+              <rect x="2" y="10" width="38" height="20" rx="10" fill="none" stroke="rgba(201,160,40,0.75)" stroke-width="1.5"></rect><circle cx="30" cy="20" r="6" fill="rgba(201,160,40,0.75)"></circle><rect x="60" y="10" width="38" height="20" rx="10" fill="none" stroke="rgba(201,160,40,0.75)" stroke-width="1.5"></rect><circle cx="88" cy="20" r="6" fill="rgba(201,160,40,0.75)"></circle><rect x="118" y="10" width="38" height="20" rx="10" fill="none" stroke="rgba(245,239,224,0.4)" stroke-width="1.5"></rect><circle cx="128" cy="20" r="6" fill="rgba(245,239,224,0.4)"></circle>
             </svg></div>
           </div>
         </div>
+
+        <details class="help-more reveal">
+          <summary>What does it actually compare?</summary>
+          <p>Ninety writing habits, each set against the same student's past
+          papers on file: sentence length, word choice, punctuation, how paragraphs
+          connect, how claims are softened or pressed, how sources are brought
+          in. It never records typing. A separate note, also in testing, uses
+          classmates' papers as a reference for how much writing varies in the
+          class.</p>
+        </details>
       </div>
     </section>
 
@@ -430,8 +357,8 @@
               comparison. With only a few pieces it is not reliable, and in
               testing so far it has raised too many false alarms on small
               baselines; that is why Original is off by default and still in
-              testing. <strong>Zero student setup</strong>: they just write,
-              the way they always have.
+              testing. <strong>Little for students to learn</strong>:
+              they set a password, sign in and write.
             </p>
           </div>
           <div class="bb-visual reveal">
@@ -456,69 +383,65 @@
       </div>
     </section>
 
-    <!-- ─── Act IV: Tension Arc κ ────────────────────────────────────── -->
-    <section class="act tension-act" id="tension" data-screen-label="04 Tension Arc">
+    <!-- ─── Act IV: The rhythm (mix of short and long sentences) ─────── -->
+    <!-- Replaces the tension arc on 2026-12-24: the teacher pages label that
+         measurement "Loose ends (not working)", so the public page must not
+         promise it. The habit here is `burstiness`, "Mix of short and long
+         sentences". The two lines are invented sentence lengths, in words:
+         past [7, 31, 12, 5, 27, 18, 4, 34, 11, 22, 6, 29, 9, 24]
+         new  [16, 18, 15, 17, 19, 16, 18, 17, 15, 18, 16, 17, 19, 16] -->
+    <section class="act rhythm-act" id="rhythm" data-screen-label="04 Rhythm">
       <div class="container">
         <div class="act-eyebrow reveal">
           <span class="num">IV</span>
-          <span>The tension arc</span>
+          <span>The rhythm</span>
         </div>
 
-        <div class="tension-header">
-          <h2 class="display reveal">
-            What a real writer<br>
-            <em>cannot help building.</em>
-          </h2>
-          <div class="kappa-glyph reveal" data-magnetic="">κ</div>
+        <h2 class="display reveal">
+          Some sentences run long.<br>
+          <em>Some stop short.</em>
+        </h2>
+        <div class="hr-gold reveal"></div>
+        <p class="lede reveal" style="max-width: 60ch;">
+          Read a page aloud and you can hear it. One student writes a long,
+          winding sentence and then a very short one. Another keeps them all
+          about the same. Original measures that mix in a new paper and in the
+          student's past papers, so you can see a change you may only have
+          sensed.
+        </p>
+
+        <div class="rhythm-viz reveal" role="img" aria-label="Fictional example. In the past paper, sentence lengths jump between 4 and 34 words. In the new paper, every sentence is 15 to 19 words long.">
+          <div class="rhythm-top" aria-hidden="true"><span>longer sentences</span><span class="fictional-tag">Fictional example</span></div>
+          <svg viewBox="0 0 1200 300" preserveAspectRatio="none" aria-hidden="true">
+            <path class="past" d="M20 228 C64 228 64 51 109 51 C153 51 153 191 198 191 C243 191 243 243 288 243 C332 243 332 80 377 80 C421 80 421 147 466 147 C510 147 510 250 555 250 C600 250 600 28 645 28 C689 28 689 199 734 199 C778 199 778 117 823 117 C867 117 867 236 912 236 C957 236 957 65 1002 65 C1046 65 1046 213 1091 213 C1135 213 1135 102 1180 102"></path>
+            <path class="past dot" d="M20 228 h0.01 M109 51 h0.01 M198 191 h0.01 M288 243 h0.01 M377 80 h0.01 M466 147 h0.01 M555 250 h0.01 M645 28 h0.01 M734 199 h0.01 M823 117 h0.01 M912 236 h0.01 M1002 65 h0.01 M1091 213 h0.01 M1180 102 h0.01"></path>
+            <path class="new" d="M20 162 C64 162 64 147 109 147 C153 147 153 169 198 169 C243 169 243 154 288 154 C332 154 332 139 377 139 C421 139 421 162 466 162 C510 162 510 147 555 147 C600 147 600 154 645 154 C689 154 689 169 734 169 C778 169 778 147 823 147 C867 147 867 162 912 162 C957 162 957 154 1002 154 C1046 154 1046 139 1091 139 C1135 139 1135 162 1180 162"></path>
+            <path class="new dot" d="M20 162 h0.01 M109 147 h0.01 M198 169 h0.01 M288 154 h0.01 M377 139 h0.01 M466 162 h0.01 M555 147 h0.01 M645 154 h0.01 M734 169 h0.01 M823 147 h0.01 M912 162 h0.01 M1002 154 h0.01 M1091 139 h0.01 M1180 162 h0.01"></path>
+          </svg>
+          <div class="rhythm-axis" aria-hidden="true"><span>first sentence</span><span>last sentence</span></div>
         </div>
 
-        <div class="reveal" style="margin-bottom: 3rem">
-          <p class="lede" style="max-width: 64ch;">
-            Beneath the surface features, Original measures one deeper signal
-            borrowed from catastrophe theory: the <strong>tension arc</strong>,
-            κ = σ(ρ) · (1 − μ(ρ)). It describes the unresolved tension that
-            runs across an argument: the writer's instinct to
-            <em>not yet say it</em>, to build, defer, dwell, and only then resolve.
-            It is one feature among ninety-seven, and not a test for machine writing.
-          </p>
-        </div>
-
-        <div class="tension-viz reveal" data-magnetic="">
-          <span class="fictional-tag">Illustrative curve</span>
-          <canvas id="tension-canvas"></canvas>
-          <div class="tension-hover" id="tension-hover"></div>
-          <div class="tension-axis">
-            <span>¶ 01 &nbsp;exposition</span>
-            <span>complication</span>
-            <span>climax</span>
-            <span>¶ 24 &nbsp;resolution</span>
-          </div>
-        </div>
-
-        <div class="tension-legend reveal-stagger">
-          <div class="item">
-            <div class="lbl">κ · baseline (ghost)</div>
-            <div class="val"><em>this writer's habit.</em></div>
+        <div class="rhythm-legend reveal-stagger">
+          <div class="item past">
+            <div class="val">A past paper</div>
             <div class="desc">
-              Averaged over the student's approved writing. The shape of
-              tension this writer tends to build.
+              The pale line. A four-word sentence sits right beside one of
+              thirty-four. This student likes the contrast.
+            </div>
+          </div>
+          <div class="item new">
+            <div class="val">The new paper</div>
+            <div class="desc">
+              The gold line. Every sentence is about the same length, so the
+              page sounds even. That is worth a second look.
             </div>
           </div>
           <div class="item">
-            <div class="lbl">κ · new piece (gold)</div>
-            <div class="val"><em>this piece's arc.</em></div>
+            <div class="val">A good place to start</div>
             <div class="desc">
-              The new piece's tension, paragraph by paragraph. How far it
-              sits from the baseline is one of the inputs to the comparison.
-            </div>
-          </div>
-          <div class="item">
-            <div class="lbl">what it cannot do</div>
-            <div class="val"><em>it does not judge honesty.</em></div>
-            <div class="desc">
-              A different arc can come from a different genre, a different
-              assignment or heavy revision. It is a reason to look closer,
-              never proof.
+              Now you have something real to ask about: &ldquo;Your sentences
+              sound different here. How did you write this one?&rdquo; It may be
+              a new topic, careful revising, or a story worth hearing.
             </div>
           </div>
         </div>
@@ -559,10 +482,10 @@
                 </div>
               </div>
               <div class="diag-row">
-                <div class="diag-lbl">Narrative tension κ</div>
+                <div class="diag-lbl">Dashes per 100 words</div>
                 <div class="diag-bars">
-                  <div class="diag-bar"><span class="fill base" style="width:64%"></span><span class="tag">baseline 0.61</span></div>
-                  <div class="diag-bar"><span class="fill dev" style="width:24%"></span><span class="tag">this paper 0.22</span></div>
+                  <div class="diag-bar"><span class="fill base" style="width:64%"></span><span class="tag">baseline 1.6</span></div>
+                  <div class="diag-bar"><span class="fill dev" style="width:8%"></span><span class="tag">this paper 0.2</span></div>
                 </div>
               </div>
               <div class="diag-note">A difference is a reason for a conversation, never evidence. Testing phase: not yet validated on real student writing.</div>
@@ -614,13 +537,13 @@
               </p>
               <p class="lede">
                 The teacher approves pieces of the student's own writing,
-                <strong>five or more</strong> to start. From these, Original
+                at least <strong>three</strong> to start, and five or more is better. From these, Original
                 builds the student's baseline: the usual value and the usual
                 spread of each feature.
               </p>
               <p class="lede">
                 Every later piece is compared with that baseline, so each
-                student is measured only against themselves, and an unusual
+                student is measured mainly against themselves, and an unusual
                 style is not by itself a reason for concern. A piece can still
                 read differently for good reasons: the student learned
                 something, changed genre, revised heavily, used permitted help
@@ -633,11 +556,42 @@
       </div>
     </section>
 
+    <!-- ─── Act V·b: What the teacher sees ───────────────────────────── -->
+    <!-- A picture of the fictional demo's Writing State page
+         (demo/prototypes/navy/original-quantum.html), not live data. Retake it
+         when that page changes. The phone gets a crop it can read. -->
+    <section class="act ops-act" id="paper" data-screen-label="05a What you see">
+      <div class="container">
+        <div class="act-eyebrow reveal">
+          <span class="num">V·b</span>
+          <span>What you see</span>
+        </div>
+        <h2 class="display reveal">
+          The whole paper on one page.<br>
+          <em>The differences, and what they rest on.</em>
+        </h2>
+        <div class="hr-gold reveal"></div>
+        <p class="lede reveal" style="max-width: 60ch;">
+          One student, one paper: what reads differently, what still reads like
+          them, and what to do next. Choose a habit to see what
+          changed, with the student's own sentences wherever it can be quoted.
+        </p>
+        <a class="ops-preview reveal" href="original/assets/writing-state-demo.jpg">
+          <picture>
+            <source media="(max-width: 700px)" srcset="original/assets/writing-state-demo-phone.jpg" width="965" height="870">
+            <img src="original/assets/writing-state-demo.jpg" width="2040" height="1290" loading="lazy" alt="Original's page for one paper. It says the paper reads differently in several habits and is worth a conversation, lists five habits that look different and three that held steady, and offers buttons to see it side by side or prepare a conversation packet. Choose the picture to see it full size.">
+          </picture>
+        </a>
+        <div class="ops-preview-foot reveal">
+          <span class="fictional-tag">Fictional example: the student, the paper and the numbers are invented</span>
+        </div>
+      </div>
+    </section>
+
     <!-- ─── Parallax photo break ─────────────────────────────────────── -->
     <section class="act" style="padding: 0; min-height: 0;" data-screen-label="05b Photo break">
       <div class="parallax-figure">
-        <img class="parallax-bg" src="original/assets/st-andrews-quad.jpg" alt="A graduation procession crossing a college quadrangle in St Andrews, seen from above">
-        <span class="caption">St Andrews, Scotland</span>
+        <img class="parallax-bg" src="original/assets/all-souls-engraving-wide.jpg" alt="">
       </div>
     </section>
 
@@ -710,7 +664,7 @@
     <section class="act notnot-act" id="notnot" data-screen-label="06b What it is not" style="padding-top:5rem;padding-bottom:5rem;">
       <div class="container">
         <div class="notnot">
-          <div class="nn reveal"><div class="nn-x">✕</div><b>Doesn’t label writing as machine-made.</b><span>Every comparison is with the student’s own teacher-approved writing.</span></div>
+          <div class="nn reveal"><div class="nn-x">✕</div><b>Doesn’t label writing as machine-made.</b><span>The main comparison is with the student’s own past writing.</span></div>
           <div class="nn reveal"><div class="nn-x">✕</div><b>Not surveillance.</b><span>No camera, no screen recording, no keystroke biometrics. Only writing a teacher approves builds a baseline.</span></div>
           <div class="nn reveal"><div class="nn-x">✕</div><b>Not a verdict.</b><span>The teacher decides. A difference is a reason to talk with the student, never proof, and “can’t tell yet” is an honest answer.</span></div>
           <div class="nn reveal"><div class="nn-x">✕</div><b>Not a corrector.</b><span>Nothing rewrites or fixes a student’s work. The aim is a stronger writer, not a corrected one.</span></div>
@@ -721,7 +675,7 @@
             <div class="pr"><div class="pr-n">Typed</div><div class="pr-t">Collections sessions arrive typed, timed and sealed, ready to read, grade and export.</div></div>
             <div class="pr"><div class="pr-n">Optional</div><div class="pr-t">Original stays off unless it is switched on for a workspace. Collections works fully without it.</div></div>
             <div class="pr"><div class="pr-n">Approved</div><div class="pr-t">Only writing you approve becomes reference writing, and any approval can be undone.</div></div>
-            <div class="pr"><div class="pr-n">Honest</div><div class="pr-t">No scores, no accusations, ever.</div></div>
+            <div class="pr"><div class="pr-n">Honest</div><div class="pr-t">Any number you see is a distance from their usual writing, never a grade. No accusations, ever.</div></div>
           </div>
         </div>
       </div>
@@ -746,11 +700,12 @@
           </div>
         </div>
         <div>
-          <h5>The Method</h5>
+          <h5>Original</h5>
           <ul>
             <li><a href="#habits">Writing habits</a></li>
-            <li><a href="#method">The features</a></li>
-            <li><a href="#tension">Tension arc κ</a></li>
+            <li><a href="#help">How it helps</a></li>
+            <li><a href="#paper">What you see</a></li>
+            <li><a href="#rhythm">The rhythm</a></li>
             <li><a href="#baseline">The baseline</a></li>
           </ul>
         </div>
@@ -768,7 +723,7 @@
         <div>
           <h5>For Writers</h5>
           <ul>
-            <li><a href="#method">What we measure</a></li>
+            <li><a href="#habits">What we measure</a></li>
             <li><a href="#baseline">Compared with yourself</a></li>
             <li><a href="#demo">Try it on your writing</a></li>
           </ul>
@@ -785,7 +740,6 @@
   <!-- ─── Scripts ──────────────────────────────────────────────────────── -->
   <script src="js/cursor.js"></script>
   <script src="js/fingerprint.js"></script>
-  <script src="js/tension-arc.js"></script>
   <script src="js/live-demo.js"></script>
   <script src="js/scenes.js"></script>
 
@@ -795,11 +749,6 @@
       // Main fingerprint
       const fpCanvas = document.getElementById('fp-canvas');
       if (fpCanvas) window.Fingerprint(fpCanvas);
-
-      // Tension arc
-      const tCanvas = document.getElementById('tension-canvas');
-      const tHover  = document.getElementById('tension-hover');
-      if (tCanvas) window.TensionArc(tCanvas, tHover);
 
       // Live demo
       const demoRoot = document.getElementById('demo-root');
