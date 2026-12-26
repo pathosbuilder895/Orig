@@ -634,13 +634,14 @@ _MEASURED_V3: dict[str, tuple[str, str | None]] = {
     "counter_argument_ratio": (
         "Share of sentences that open with a contrast or concession: a contrast word at the "
         "start (however, but, although), one set off by commas in the first six words (The "
-        "plan, however, failed), or giving ground before answering (Some may complain at "
-        "first, but …). A plain “X, but Y” in the middle of a sentence is not counted.",
+        "plan, however, failed), or giving ground or the other side (Some people might say "
+        "…; I know it is hard, but …). A plain “X, but Y” in the middle of a sentence is not "
+        "counted.",
         None,
     ),
     "claim_density": (
-        "Claim and conclusion phrases (therefore, thus, I argue, this shows, in conclusion, "
-        "…) per 100 words.",
+        "Phrases that announce a claim or a conclusion (therefore, this shows, in conclusion, "
+        "that is why, I argue, I agree, …) per 100 words.",
         "claim phrases per 100 words",
     ),
     "parenthetical_rate": (

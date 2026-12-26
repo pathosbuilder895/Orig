@@ -453,3 +453,15 @@ design, and 63.5% of other writers at worth a conversation or higher (62.7% befo
 Same-length AUC 0.824 (0.828 before), so the fixes make the counts right without a measurable
 change in telling writers apart. Only `derive` was run; the hold-out was not opened. All
 caveats above apply.
+
+## Re-derived 2026-12-25, counting rules 11 (calibration only, hold-out not run)
+
+Counting rules 11 read words, links, sources and quotation marks as school students type them
+(`docs/research/2026-12-25-student-essays.md`), and the bounds were rebuilt
+(zero-heavy share 0.20 instead of 0.10, which touches outside sources and comma splices only). The cut points
+were derived an eleventh time, `fs3-thresholds-2026-12-25-rules11`, design and rules
+unchanged: **0.480 / 0.695 / 0.846**. fs3 flags the same share of honest papers as `v1` by
+design, and 62.5% of other writers at worth a conversation or higher. Same-length AUC 0.826
+(`v1` 0.823). A second round of the same repairs moved two bounds (outside sources, comma
+splices); derived again on them, the cut points and these rates came out the same. Only
+`derive` was run; the hold-out was not opened. All caveats above apply.

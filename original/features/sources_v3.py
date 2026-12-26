@@ -364,9 +364,9 @@ def quoted_ranges(text: str) -> list[tuple[int, int]]:
     them (a line break is fine), once as typed and once with curly marks read
     as straight ones (a quotation may open on one kind and close on the
     other). Single marks: ``_single_ranges``."""
-    from .quotes import quote_spans
+    from .quotes import quote_spans, typed_quote_spans
 
-    found = quote_spans(text)
+    found = typed_quote_spans(text)
     for a, b in (*quote_spans(text.translate(_CURLY_TO_STRAIGHT)), *_single_ranges(text)):
         if not any(a < y and x < b for x, y in found):
             found.append((a, b))

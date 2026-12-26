@@ -30,6 +30,7 @@ treated as missing and measured again by ``scripts/backfill_measurements.py``.
 from __future__ import annotations
 
 import re
+from bisect import bisect_left
 
 #: Version of every FEATURE_SET=3 rule: this module's text handling AND the
 #: fs3 habit rules in every features module (tier1-tier10, tier16, prosodic,
@@ -60,7 +61,10 @@ import re
 #: paragraph finder for every habit, word classes checked against a dictionary,
 #: forms of common words are common, a source carried on by "he" or "the chorus"
 #: is a source, and quoted words are not the writer's own argument steps.
-RULES_VERSION = 10
+#: 11 since 2026-12-25 (docs/research/2026-12-25-student-essays.md): words, links,
+#: sources and quotation marks as school students type them, found by hand-marking
+#: 36 real student essays.
+RULES_VERSION = 11
 
 # Internal non-word separator. Do not manufacture a word, a grammatical
 # relation or punctuation across a removed passage. Never stored as user text.
@@ -261,6 +265,8 @@ _LETTER_LABEL = re.compile(
     re.IGNORECASE,
 )
 _DOT = "\x00"
+#: "9 p. m.", and the page or part a number follows ("Par. 2").
+_HOUR = re.compile(r"\b[ap]\. ?m\.(?=\s+[a-z\d])|\b[Pp]aras?\.(?=\s*\d)|\b[Pp]ar\.(?=\s*\d)")
 
 #: A sentence ends at . ! or ?, optionally followed by closing quotes or
 #: brackets, then space, then something that can start a sentence (an accented
@@ -290,11 +296,138 @@ def _keep_initial(m: re.Match) -> str:
     return m.group(1) + _DOT
 
 
+#: Short forms that are also an everyday word, a first name or a common last
+#: word ("the answer is no.", "my friend Josh.", "cows, pigs, etc."): before one
+#: of the small words a sentence opens with, the stop ends the sentence.
+_ALSO_WORDS = frozenset(
+    """
+    no etc ex num sam dan pet tit mar gal jude phil tim mic matt josh inc co ltd corp ave jr sr
+    jan feb apr aug sept sep oct nov dec
+    """.split()
+)
+_NEXT_CAPITAL = re.compile(r"\s+([A-Z][a-z']*)\b(?!\.)")
+_NUMBER_WORDS = frozenset({"one", "two", "three", "first", "second"})
+
+
+def _keep_short_form(m: re.Match) -> str:
+    word = m.group(1)
+    if word.lower() in _ALSO_WORDS:
+        after = _NEXT_CAPITAL.match(m.string, m.end())
+        opener = after.group(1).lower() if after else ""
+        if opener in _OPENS_A_SENTENCE and opener not in _NUMBER_WORDS:
+            return m.group(0)
+    return word + _DOT
+
+
 def _protect(text: str) -> str:
     text = _DOTTED.sub(lambda m: m.group(0).replace(".", _DOT), text)
-    text = _ABBREV.sub(lambda m: m.group(1) + _DOT, text)
+    text = _ABBREV.sub(_keep_short_form, text)
+    text = _HOUR.sub(lambda m: m.group(0).replace(".", _DOT), text)
     text = _PAGE_MARK.sub(lambda m: m.group(1) + _DOT, text)
     return _INITIAL.sub(_keep_initial, text)
+
+
+# Sentence ends as students type them. Each rule needs more than the mark, since
+# a wrong split shows a teacher half a sentence.
+#
+# * no space after the mark ("the cowboys.The boat", 'so far?"The ...');
+# * a small letter after it ("why paint the fence? or mow the grass?", "It is a
+#   good idea. it helps"), unless a speech tag, a title or a short form may go on.
+_GLUED = re.compile('(?<![.!?])[.!?]++(["\u201c\u201d]?)(?=[' + UPPER + "])")
+_SMALL = re.compile(r"(?<![.!?])([.!?]++)\s+(?=[a-z])")
+_CAPITAL_WORD = re.compile("[" + UPPER + r"][\w'\u2019]*")
+_SMALL_WORDS = re.compile(r"([a-z][\w'\u2019]*)(?:\s+([a-z]+))?")
+_WORD_BEFORE = re.compile("([^\\W\\d_]+(?:['\u2019][^\\W\\d_]+)?|\\d+|[)\"\u201d])$")
+_WEB = frozenset("com org net edu gov io co uk html htm php pdf doc docx jpg png js".split())
+#: More short forms a small letter follows ("approx. five", "gov. control").
+_SHORT_FORMS = frozenset(
+    """
+    ie eg est max min avg gov govt dept misc hr hrs yr yrs ft lb lbs oz mi km cm mm mph sq tel ext
+    ff nn seq esp incl orig repr univ dist temp std ref refs def adj adv sing plur pl gk lat heb
+    gr eng ger fr ital var par para lit dem ver abr assn bros mfg mt pt pts qt
+    kg mg ml kw tsp tbsp gal qtr mo wk wks sc amt acct lbf cu
+    cent doz cwt lib cap ver vers mons mss ms marg cic
+    """.split()
+)
+#: States, only when typed with a capital ("Tuskegee, Ala.", "a big mass.").
+_STATES = frozenset(
+    """
+    Ala Ariz Ark Calif Cal Colo Conn Del Fla Ga Ill Ind Kan Ky La Mass Md Mich Minn Miss Mo Mont
+    Neb Nev Okla Ore Pa Penn Tenn Tex Va Vt Wash Wis Wyo
+    """.split()
+)
+_NUMBER_THEN = re.compile(r"\d\s*$")
+_ROMAN = re.compile(r"(?:xl|l?x{0,3})(?:ix|iv|v?i{0,3})", re.I)
+#: "Oh! beloved ...", "Stop! stop!", "What? no": this short, it may only open one.
+_CRY_WORDS = 3
+_ASK_WORDS = 2
+_TAG_VERBS = frozenset(
+    """
+    said says say asked asks ask wondered wonders thought thinks replied yelled shouted cried
+    exclaimed whispered answered screamed called muttered added
+    """.split()
+)
+_MARKS_AND_QUOTES = re.compile('[.!?"\u201c\u201d]')
+_AFTER_A_TITLE = frozenset("is was are were and has have had of in or".split())
+
+
+def _glued_end(text: str, m: re.Match, marks: list[int]) -> tuple[int, int] | None:
+    """Where 'cowboys.The' or 'cowboys."The' breaks in two, or None. ``marks``:
+    where the straight double marks of the text stand."""
+    word = _WORD_BEFORE.search(text[max(0, m.start() - 30) : m.start()])
+    if word is None:
+        return None
+    before = word.group()
+    after = _CAPITAL_WORD.match(text, m.end()).group()
+    if before in _QUOTES_AND_BRACKET and m.group().startswith(".."):
+        return None  # '"...The Internet makes': what the quotation leaves out
+    if before.isalpha() and (len(before) < 2 or not (before[-1].islower() or before.isupper())):
+        return None
+    if after.lower() in _WEB or (len(after) == 1 and after not in "AI"):
+        return None
+    token = text[max(0, m.start() - 60) : m.start()].rsplit(None, 1)[-1]
+    if "@" in token or "//" in token or token.lower().startswith("www"):
+        return None
+    mark = m.group(1)
+    opens = mark == "\u201c" or (mark == '"' and bisect_left(marks, m.start(1)) % 2 == 0)
+    cut = m.start(1) if opens else m.end()
+    return cut, cut
+
+
+def _small_letter_end(text: str, m: re.Match) -> tuple[int, int] | None:
+    """Where a sentence ends before a small letter, or None."""
+    marks = m.group(1)
+    word = _WORD_BEFORE.search(text[max(0, m.start() - 30) : m.start()])
+    if word is None or set(marks) == {"."} and len(marks) > 1:
+        return None
+    before = word.group()
+    first, second = _SMALL_WORDS.match(text, m.end()).groups()
+    if first in _TAG_VERBS or second in _TAG_VERBS and first in {"i", "he", "she", "they", "we"}:
+        return None
+    if set(marks) != {"."}:
+        if before[0].isupper() and first in _AFTER_A_TITLE:
+            return None  # "Jeopardy! is on"
+        said = _MARKS_AND_QUOTES.split(text[max(0, m.start() - 60) : m.start()])[-1]
+        if len(said.split()) < (_ASK_WORDS if "?" in marks else _CRY_WORDS):
+            return None
+    elif before.isalpha():
+        if len(before) < 2 or before.lower() in _SHORT_FORMS or first in _WEB:
+            return None
+        if _NUMBER_THEN.search(text[max(0, m.start() - 30) : m.start() - len(before)]) and (
+            len(before) < 4
+        ):
+            return None  # "5 in. wide": a unit after its number
+        if before in _STATES or _ROMAN.fullmatch(before):
+            return None
+    elif before.isdigit() and len(before) < 2:
+        return None
+    if len(first) == 1 and first not in "aiu":
+        return None
+    return m.end(1), m.end()
+
+
+_QUOTES_AND_BRACKET = frozenset(')"\u201c\u201d')
+_ONLY_A_LABEL = re.compile(r"\W*(?:\d{1,2}|[A-Za-z])[.)]\s*$")
 
 
 def split_sentences(text: str) -> list[str]:
@@ -304,7 +437,18 @@ def split_sentences(text: str) -> list[str]:
     stripped, so callers can find it again in the text.
     """
     protected = _protect(text)
-    pieces = _SPLIT.split(protected)
+    cuts = [m.span() for m in _SPLIT.finditer(protected)]
+    marks = [i for i, c in enumerate(protected) if c == '"']
+    cuts += [c for m in _GLUED.finditer(protected) if (c := _glued_end(protected, m, marks))]
+    cuts += [c for m in _SMALL.finditer(protected) if (c := _small_letter_end(protected, m))]
+    pieces = []
+    start = 0
+    for a, b in sorted(set(cuts)):
+        if _ONLY_A_LABEL.match(protected[start : min(a, start + 12)]) and a - start <= 12:
+            continue  # "1. The first reason": the number belongs to its sentence
+        pieces.append(protected[start:a])
+        start = b
+    pieces.append(protected[start:])
     return [p.replace(_DOT, ".").strip() for p in pieces if p.strip()]
 
 

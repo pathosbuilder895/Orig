@@ -50,6 +50,8 @@ from pathlib import Path
 import numpy as np
 
 from . import feature_flags as _ff
+from . import misspelt_v3 as _misspelt
+from . import splices_v3 as _splices_v3
 from . import text_rules as _text_rules
 from .tier1 import FUNCTION_POS, TextDoc, _tokenize
 
@@ -2667,7 +2669,7 @@ def _sentence_has_splice(toks) -> bool:
     doc = toks[0].doc
     if _holds_speech(toks):
         return False  # dialogue (``_splice_at`` refuses every comma here too)
-    if _run_together(toks):
+    if _run_together(toks) or _splices_v3.opens_misspelt_subordinate(toks[0]):
         return False
     for dep in toks:
         if dep.head.i == dep.i or not (dep.dep_ in _CLAUSE_LINKS or _is_unmarked_clause(dep)):
@@ -2732,8 +2734,9 @@ _MAX_SPLICE_TOKENS = 150
 _FUNCTION_POS = frozenset({"ADP", "DET", "PRON", "ADV", "CCONJ", "SCONJ", "AUX", "PART"})
 
 
-def _run_together(toks) -> bool:
-    for prev, t in zip(toks, toks[1:], strict=False):
+def _run_together(toks) -> int | None:
+    """Where in ``toks`` the second piece opens; None for a whole sentence."""
+    for k, (prev, t) in enumerate(zip(toks, toks[1:], strict=False), 1):
         if (
             t.text.istitle()
             and t.text != "I"
@@ -2741,16 +2744,25 @@ def _run_together(toks) -> bool:
             and prev.is_alpha
             and not prev.text[:1].isupper()
         ):
-            return True
-    return False
+            return k
+    return None
 
 
 def comma_splice_spans(doc: TextDoc) -> list[Span]:
-    """fs3: spans (in ``doc.clean``) of the sentences holding a comma splice."""
+    """fs3: spans (in ``doc.clean``) of the sentences holding a comma splice.
+
+    The word order is read up to a capital inside the sentence: what stands
+    before it is one piece, whether text was removed there or the student
+    typed the capital ("the car, it is quick when They are late")."""
     parsed = _parsed_sentences(doc)
     if parsed is None:
         return []
-    return [span for _, span, toks in parsed if _sentence_has_splice(toks)]
+    return [
+        span
+        for _, span, toks in parsed
+        if _sentence_has_splice(toks)
+        or _splices_v3.spliced_by_word_order(toks[: _run_together(toks)])
+    ]
 
 
 # ── Polysyndeton (fs3) ───────────────────────────────────────────────────────
@@ -3639,6 +3651,13 @@ def _nominal_bases(word: str) -> list[str]:
 
 
 def _is_nominalization(word: str, lists) -> bool:
+    offered = _misspelt.meant(word.lower())
+    if offered:  # "goverment", "oppertunity", "differnce": the word meant decides
+        return all(o not in _CONCRETE_NOUNS and _built_from_base(o, lists) for o in offered)
+    return _built_from_base(word, lists)
+
+
+def _built_from_base(word: str, lists) -> bool:
     w = _singular(word.lower())
     m = _NOMINAL_SUFFIX.search(w)
     if w in _NOT_NOMINALIZATIONS or m is None or m.start() < 3:
@@ -3803,6 +3822,15 @@ def _uninflected(low: str) -> list[str]:
         if lists is None or low[:-2] not in lists[0] or low[:-1] in lists[0]:
             out.append(low[:-1])
         out.append(low[:-2])
+    if low.endswith("ing") and len(low) > 7:
+        # "participating" is participate as "participated" is; "commenting" is
+        # comment. "evening" and "living" have no such verb with a suffix.
+        lists = _base_words()
+        if lists is None or low[:-3] not in lists[0]:
+            out.append(low[:-3] + "e")
+        out.append(low[:-3])
+    if low.endswith("ly") and len(low) > 6:
+        out.append(low[:-2])  # "technically" is technical, "consciously" conscious
     return out
 
 
@@ -3839,6 +3867,18 @@ def _adjectives() -> frozenset[str]:
 
 
 def _is_latinate_v3(low: str) -> bool:
+    if _latinate_by_ending(low):
+        return True
+    # "differnce", "experiance": misspelled, with the ending on the word meant.
+    if low.endswith(("er", "ers", "or", "ors")):
+        return False  # "manufactors", "sanctifier": built with another ending
+    offered = _misspelt.meant(low)
+    return bool(offered) and all(
+        _latinate_by_ending(o) and o not in _NAMES_WITH_ENDING for o in offered
+    )
+
+
+def _latinate_by_ending(low: str) -> bool:
     for form in _uninflected(low):
         m = _LATINATE_V3.search(form)
         if m is None:
@@ -4261,6 +4301,12 @@ def sounds_available() -> bool:
     on no words, so every habit of sound has nothing to measure: reading a whole
     paper by the spelling rules would be a different measurement."""
     return bool(_pronunciation_lines())
+
+
+def pronunciations(word: str) -> tuple[str, ...]:
+    """The dictionary's codes for a word of ASCII letters, or () when it holds
+    no such word."""
+    return _listed(word)
 
 
 @lru_cache(maxsize=4096)

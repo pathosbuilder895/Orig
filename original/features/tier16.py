@@ -63,7 +63,7 @@ from . import carried_sources as _carried
 from . import citation_roster as _roster
 from . import feature_flags as _ff
 from .preprocess import _BACKMATTER_HEADING, CitationData, _indent_blocks
-from .quotes import quote_spans
+from .quotes import quote_spans, typed_quote_spans
 from .rarefaction import expected_different_share
 from .sources_v3 import doctrine_word
 from .text_rules import (
@@ -1172,6 +1172,9 @@ def _on_a_site(tok, sites: set[str]) -> str | None:
     return None
 
 
+_ITS_IN_A_ROW = 50
+
+
 class _Antecedents:
     """Does "he", "she", "they" or "it" before a citing verb stand for a source?
 
@@ -1319,8 +1322,12 @@ class _Antecedents:
                 embedded = True
         return False if embedded and any(t.dep_ == "ROOT" for t in tokens) else None
 
-    def _text(self, pron) -> bool:
-        """ "It" is the text that was the subject just before."""
+    def _text(self, pron, back: int = 0) -> bool:
+        """ "It" is the text that was the subject just before. ``back``: how many
+        sentences opening with "it" were followed already; past
+        ``_ITS_IN_A_ROW`` nothing is claimed, so no text can exhaust the stack."""
+        if back > _ITS_IN_A_ROW:
+            return False
         now = [t for t in self.sentences[-1] if t.i < pron.i]
         before = list(self.sentences[-2]) if len(self.sentences) > 1 else []
         for tokens in (now, before):
@@ -1353,7 +1360,7 @@ class _Antecedents:
                 if low == "it" and tokens is before:
                     return len(self.sentences) > 2 and _Antecedents(
                         self.src, self.sentences[:-1], self.bracketed[:-1], self.names
-                    )._text(tok)
+                    )._text(tok, back + 1)
                 if tok.text == _READ_AS_VERSE or low in self.src.whole:
                     return True
                 if tok.pos_ == "PROPN":
@@ -1995,7 +2002,14 @@ def _block_quote_spans(body: str) -> list[tuple[int, int]]:
     citation stands after the closing full stop, the place both styles give
     it only in a block quotation; an indented one needs only one of the two."""
     spans = [m.span() for m in _indent_blocks(body)]
-    for a, b in quote_spans(body, 41):
+    # The same reading of marks as the cleaner's (quotes.removals), so a long
+    # quotation that leaves the prose is always looked at here.
+    long_quotes = (
+        [(a, b) for a, b in typed_quote_spans(body) if len(body[a:b].split()) > 40]
+        if _ff.text_v3()
+        else quote_spans(body, 41)
+    )
+    for a, b in long_quotes:
         before = body[max(0, a - 3) : a]
         after = body[b : b + 60]
         cited = bool(_PAREN.search(after) and _paren_parts(after, set())) or bool(
