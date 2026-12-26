@@ -1216,7 +1216,14 @@ def _class_reading_action(result, request, req, view, sources, vector, copies, a
     mode = class_reading.mode()
     if class_reading.action_mode() != "on" or mode == "off" or not _staff_http(request):
         return None
-    read = _read_class(mode, req, view(), sources, vector, copies, all_states)
+    try:
+        state = view()
+    except Exception as exc:
+        logging.getLogger(__name__).warning(
+            "class reading view failed (%s); action unchanged", type(exc).__name__
+        )
+        return None
+    read = _read_class(mode, req, state, sources, vector, copies, all_states)
     record = None
     if read is not None:
         block, total, words = read

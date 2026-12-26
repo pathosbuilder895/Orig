@@ -111,12 +111,15 @@ check_rule(ACTION_RULE)
 
 SUMMARIES = {
     "like": "Set against the class, this paper reads like this student’s past papers.",
-    "cant_tell": "Set against the class, this paper sits in between, so Original can’t tell "
-    "either way. That is not a sign the student wrote it.",
+    "cant_tell": "Set against the class, this paper sits in between, so Original can’t tell.",
     "less_like": "Set against the class, this paper reads less like this student’s past papers "
     "than their own work usually does.",
     "held": "This assignment changed how much of the class writes, so Original can’t tell.",
 }
+
+# Added to a "can't tell" summary only while CLASS_READING_ACTION is on, where "can't
+# tell" lowers schedule_conversation and so must not read as a clearance.
+NOT_A_CLEARANCE = " That is not a sign the student wrote it."
 
 TESTING_NOTE = (
     "Testing phase: not validated on student writing. Classmates are counted, never named. "
@@ -345,7 +348,7 @@ def action_for(
     has no opinion, so it never moves the action."""
     if block.get("status") != "ready" or total is None:
         return None
-    held = block.get("summary") == SUMMARIES["held"]
+    held = str(block.get("summary", "")).startswith(SUMMARIES["held"])
     flagged = (
         None
         if held
@@ -554,7 +557,8 @@ def observe(
         {
             "status": "ready",
             "reading": reading,
-            "summary": SUMMARIES["held" if held else reading],
+            "summary": SUMMARIES["held" if held else reading]
+            + (NOT_A_CLEARANCE if reading == "cant_tell" and action_mode() == "on" else ""),
             "assignment_check": {
                 "classmates": len(r.own_totals),
                 "unlike_themselves": unlike,

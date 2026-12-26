@@ -416,3 +416,15 @@ def test_on_with_a_real_class_reading(live_client, store_reset, monkeypatch):
         "applied": after != before,
     }
     assert on["recommendation"]["action"] == after
+
+
+def test_a_held_reading_stays_held_with_the_switch_wording():
+    block = {**_ready(held=True), "summary": cr.SUMMARIES["held"] + cr.NOT_A_CLEARANCE}
+    out = cr.action_for(block, LESS_LIKE, 500, "monitor", 0.0, False)
+    assert out["to"] == "monitor" and not out["applied"]
+
+
+def test_the_cant_tell_summary_is_unchanged_with_the_switch_off():
+    assert cr.SUMMARIES["cant_tell"] == (
+        "Set against the class, this paper sits in between, so Original can’t tell."
+    )
