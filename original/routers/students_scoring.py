@@ -625,6 +625,21 @@ def _score_submission(student_id: str, req: ScoreSubmissionRequest, force: bool,
         length_matched_submission=_length_submission,
     )
 
+    # ── Class reading action (CLASS_READING_ACTION, default off) ──────────────
+    # Under "on" only: the paper set against the class may move the action, so it is
+    # read here, before any line, row, notice or response carries the action. Off:
+    # nothing is read here and nothing changes.
+    _class_pre = _class_reading_action(
+        result,
+        request,
+        req,
+        lambda: _measurement.standard_view(state),
+        sources,
+        _standard_vector,
+        others.copies,
+        _stored_states,
+    )
+
     # ── Habit weights audit line ──────────────────────────────────────────────
     # One INFO line per scoring call whenever HABIT_WEIGHTS is not "off": the
     # live and "on" deviation and action, and where the paper sits on the
@@ -1115,7 +1130,8 @@ def _score_submission(student_id: str, req: ScoreSubmissionRequest, force: bool,
     # evidence is attached for staff HTTP callers only, so a student never gets it.
     _attach_classmates(response, request, req, student_id, state, sources, vec, _all_states)
     # CLASS_READING (report-only, staff-only, on by default): the paper against this
-    # student's past papers and the class's. The score and the action are final here.
+    # student's past papers and the class's. The score and the action are final here
+    # (under CLASS_READING_ACTION=on the class was read above and may have moved it).
     _attach_class_reading(
         response,
         request,
@@ -1125,6 +1141,7 @@ def _score_submission(student_id: str, req: ScoreSubmissionRequest, force: bool,
         _standard_vector,
         others.copies,
         _stored_states,
+        pre=_class_pre,
     )
     # The habit reference reading is for staff only, like rule D.
     _hr_principal = getattr(getattr(request, "state", None), "principal", None)
@@ -1143,26 +1160,24 @@ def _score_submission(student_id: str, req: ScoreSubmissionRequest, force: bool,
     return response
 
 
-def _attach_class_reading(response, request, req, state, sources, vector, copies, all_states):
-    """``evidence.class_reading`` (original/class_reading.py) under CLASS_READING.
-    Off: nothing is read and nothing is added. ``shadow`` computes and logs only.
-    Never for a student session or an in-process caller; a failure leaves it out.
-    ``state``, ``vector`` (called once needed) and ``all_states()`` are the v1 counts, whatever the score used."""
+def _staff_http(request) -> bool:
+    """A staff HTTP caller: never a student session, never in-process (``/me/work``)."""
+    if request is None:
+        return False
+    principal = getattr(getattr(request, "state", None), "principal", None)
+    return getattr(principal, "role", None) != "student"
+
+
+def _read_class(mode, req, state, sources, vector, copies, all_states):
+    """(block, total, words) from ``class_reading.observe``, logged once; None on failure.
+    ``state``, ``vector`` (called once needed) and ``all_states()`` are the v1 counts."""
     from .. import class_reading
 
-    mode = class_reading.mode()
-    if mode == "off" or request is None:
-        return
-    if mode == "on" and not isinstance(response.evidence, dict):
-        return  # nowhere to show it
-    principal = getattr(getattr(request, "state", None), "principal", None)
-    if getattr(principal, "role", None) == "student":
-        return
     try:
         from ..approved_papers import gate_sources
 
         repo = _on_file.KeepProfiles(_repo(), state.student_id) if copies else _repo()
-        block, total = class_reading.observe_for(
+        block, total, words = class_reading.observe(
             repo=repo,
             state=state,
             sources=sources,
@@ -1183,10 +1198,85 @@ def _attach_class_reading(response, request, req, state, sources, vector, copies
             "-" if total is None else round(total, 3),
             block.get("reading", "-"),
         )
-        if mode == "on":
-            response.evidence[class_reading.EVIDENCE_KEY] = block
+        return block, total, words
     except Exception:
         logging.getLogger(__name__).exception("class reading failed; omitted")
+        return None
+
+
+def _class_reading_action(result, request, req, view, sources, vector, copies, all_states):
+    """CLASS_READING_ACTION=on (and CLASS_READING not off): read the class before the
+    action is stored, logged or sent, and move ``result.recommendation`` by
+    ``class_reading.action_for``. ``view()`` gives the v1 state, built only once the
+    switches say to read. Returns None when not read at all (switch off, a student
+    session or an in-process caller), else ``{"read": ..., "record": ...}`` for
+    ``_attach_class_reading`` and the response. A failure leaves the action alone."""
+    from .. import class_reading
+
+    mode = class_reading.mode()
+    if class_reading.action_mode() != "on" or mode == "off" or not _staff_http(request):
+        return None
+    try:
+        state = view()
+    except Exception as exc:
+        logging.getLogger(__name__).warning(
+            "class reading view failed (%s); action unchanged", type(exc).__name__
+        )
+        return None
+    read = _read_class(mode, req, state, sources, vector, copies, all_states)
+    record = None
+    if read is not None:
+        block, total, words = read
+        try:
+            record = class_reading.action_for(
+                block,
+                total,
+                words,
+                result.recommendation.action,
+                result.authorship.deviation_score,
+                bool(getattr(result, "catastrophic_drift", False)),
+            )
+        except Exception as exc:
+            logging.getLogger(__name__).warning(
+                "class reading action failed (%s); action unchanged", type(exc).__name__
+            )
+            record = None
+        if record is not None and record["applied"]:
+            result.recommendation = dataclasses.replace(result.recommendation, action=record["to"])
+    return {"read": read, "record": record}
+
+
+def _attach_class_reading(
+    response, request, req, state, sources, vector, copies, all_states, pre=None
+):
+    """``evidence.class_reading`` (original/class_reading.py) under CLASS_READING.
+    Off: nothing is read and nothing is added. ``shadow`` computes and logs only.
+    Never for a student session or an in-process caller; a failure leaves it out.
+    ``state``, ``vector`` (called once needed) and ``all_states()`` are the v1 counts, whatever the score used.
+    ``pre`` is ``_class_reading_action``'s result: the class was read already, so it is
+    not read again, and the action record joins ``recommendation``."""
+    from .. import class_reading
+
+    if pre is not None:
+        if pre["record"] is not None:
+            response.recommendation.class_reading_action = pre["record"]
+        if (
+            class_reading.mode() == "on"
+            and pre["read"] is not None
+            and isinstance(response.evidence, dict)
+        ):
+            response.evidence[class_reading.EVIDENCE_KEY] = pre["read"][0]
+        return
+    mode = class_reading.mode()
+    if mode == "off" or request is None:
+        return
+    if mode == "on" and not isinstance(response.evidence, dict):
+        return  # nowhere to show it
+    if not _staff_http(request):
+        return
+    read = _read_class(mode, req, state, sources, vector, copies, all_states)
+    if read is not None and mode == "on":
+        response.evidence[class_reading.EVIDENCE_KEY] = read[0]
 
 
 def _attach_classmates(response, request, req, student_id, state, sources, vector, all_states):

@@ -1,0 +1,114 @@
+{
+ "all": {
+  "today": {
+   "own": {
+    "n": 89,
+    "n_refused": 0,
+    "rate": 0.8876404494382022,
+    "interval": [
+     0.8222222222222222,
+     0.9444444444444444
+    ]
+   },
+   "other": {
+    "n": 89,
+    "n_refused": 0,
+    "rate": 0.3595505617977528,
+    "interval": [
+     0.26666666666666666,
+     0.45555555555555555
+    ]
+   }
+  },
+  "switch": {
+   "own": {
+    "n": 89,
+    "n_refused": 0,
+    "rate": 0.8314606741573034,
+    "interval": [
+     0.75,
+     0.9052786377708978
+    ]
+   },
+   "other": {
+    "n": 89,
+    "n_refused": 0,
+    "rate": 0.5730337078651685,
+    "interval": [
+     0.47058823529411764,
+     0.6704545454545454
+    ]
+   }
+  },
+  "switch_meets_90_90": false,
+  "own_left_alone_change": -0.05617977528089879,
+  "own_left_alone_change_interval": [
+   -0.13953488372093026,
+   0.022471910112359498
+  ],
+  "other_caught_gain": 0.2134831460674157,
+  "other_caught_gain_interval": [
+   0.11490987460815044,
+   0.3076923076923077
+  ],
+  "better_than_today": false,
+  "auc_class_total": 0.8507764171190506,
+  "auc_today_deviation": 0.7512940285317511
+ },
+ "classmates_8_or_more": {
+  "today": {
+   "own": {
+    "n": 65,
+    "n_refused": 0,
+    "rate": 0.8769230769230769,
+    "interval": [
+     0.7941176470588235,
+     0.9523809523809523
+    ]
+   },
+   "other": {
+    "n": 44,
+    "n_refused": 0,
+    "rate": 0.4318181818181818,
+    "interval": [
+     0.2925880758807588,
+     0.5777777777777777
+    ]
+   }
+  },
+  "switch": {
+   "own": {
+    "n": 65,
+    "n_refused": 0,
+    "rate": 0.8,
+    "interval": [
+     0.6984126984126984,
+     0.8870967741935484
+    ]
+   },
+   "other": {
+    "n": 44,
+    "n_refused": 0,
+    "rate": 0.8636363636363636,
+    "interval": [
+     0.7555555555555555,
+     0.9545454545454546
+    ]
+   }
+  },
+  "switch_meets_90_90": false,
+  "own_left_alone_change": -0.07692307692307687,
+  "own_left_alone_change_interval": [
+   -0.1875,
+   0.03125
+  ],
+  "other_caught_gain": 0.4318181818181818,
+  "other_caught_gain_interval": [
+   0.25991025641025645,
+   0.5962499999999995
+  ],
+  "better_than_today": false,
+  "auc_class_total": 0.9181818181818182,
+  "auc_today_deviation": 0.8031468531468532
+ }
+}
