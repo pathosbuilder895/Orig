@@ -84,7 +84,6 @@ GUARDED = {
             "CLASS_READING_ACTION",
             "LENGTH_ADAPTIVE_WEIGHTS",
             "AMPLITUDE_SCORING_ENABLED",
-            "RANK_REMEDIATION",
             "WRITER_LINE",
             "TYPICALITY_POOLED_CALIBRATION",
             "IDENTITY_AXIS",
@@ -92,6 +91,8 @@ GUARDED = {
             "PATTERN_DISTANCE_PATH",
         )
     },
+    # state.py: only "shrinkage" turns it on; "none" is the documented default.
+    "RANK_REMEDIATION": _OFF | {"none"},
     "LLR_ACTION_MODE": frozenset({"", "gate"}),
     "PRIOR_WEIGHT": frozenset({"", "3", "3.0"}),
 }

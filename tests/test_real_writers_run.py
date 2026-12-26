@@ -21,6 +21,16 @@ TOPICS = [
     "engine piston valve wrench garage bolt gear clutch tire diesel hood axle",
     "violin concert melody rehearsal bow string audience tempo chord stage piano",
 ]
+
+
+@pytest.fixture(autouse=True)
+def _clean_product_switches(monkeypatch):
+    """Start every test with no guarded switch set: another test in the same process
+    (validation/benchmark/reproducibility.py) may pin some of them in os.environ."""
+    for key in rw.GUARDED:
+        monkeypatch.delenv(key, raising=False)
+
+
 VERBS = "watched carried noticed dropped finished followed opened raised turned found".split()
 
 
@@ -130,3 +140,15 @@ def test_writer_ids_are_salted():
     import hashlib
 
     assert rw.hid("b123") != hashlib.sha256(b"b123").hexdigest()[:12]
+
+
+@pytest.mark.parametrize("value", ["none", "None ", "0", ""])
+def test_rank_remediation_none_is_its_default(monkeypatch, value):
+    monkeypatch.setenv("RANK_REMEDIATION", value)
+    seen, odd = rw.caller_env()
+    assert seen == {"RANK_REMEDIATION": value} and odd == []
+
+
+def test_rank_remediation_shrinkage_is_refused(monkeypatch):
+    monkeypatch.setenv("RANK_REMEDIATION", "shrinkage")
+    assert rw.caller_env()[1] == ["RANK_REMEDIATION"]
