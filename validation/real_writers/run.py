@@ -165,8 +165,12 @@ def _init_worker(db_dir: str) -> None:
 
 
 def _score(job: tuple) -> dict:
-    """job: (index, past texts, new text). Returns the route's part of a record."""
-    i, past, new = job
+    """job: (index, past texts, new text[, near-copy choice]). Returns the route's
+    part of a record. The choice is the teacher's answer when a past paper shares
+    30% to 65% of another's three-word runs ("add"); without it the route asks
+    (409), which is recorded as a refusal."""
+    i, past, new = job[:3]
+    choice = job[3] if len(job) > 3 else None
     out = {
         "action": None,
         "deviation_score": None,
@@ -185,6 +189,7 @@ def _score(job: tuple) -> dict:
                         "text": text,
                         "provenance": "verified",
                         "submitted_at": f"2026-01-{1 + j:02d}",
+                        **({"near_copy": choice} if choice else {}),
                     },
                 )
                 if r.status_code != 200:

@@ -55,3 +55,14 @@ trials had 8 or more classmates. Split by: same question or not, 8 or more
 classmates or fewer, new paper under 500 words or longer, course level.
 
 **Pass for the switch:** both rates 90% or more.
+
+## Added after the first run (2026-12-26): the teacher's near-copy answer
+
+The first run (`results/pelic_half0_2026-12-26.json`) had 82 of 186 trials
+refused with 409: adding a past paper that shares 30% to 65% of another past
+paper's three-word runs makes the product ask the teacher (`near_copy_gate`),
+and the scorer gave no answer. PELIC students often reuse their own sentences
+from one answer to the next. A second run, `--teacher-adds`
+(`results/pelic_half0_teacher_adds_2026-12-26.json`), answers that question with
+"add", as a teacher keeping both papers would. Every other rule above is
+unchanged, and the first run stays the headline for "as the pilot is today".

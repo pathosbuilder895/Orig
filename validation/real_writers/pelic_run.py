@@ -77,10 +77,11 @@ def switch_action(action, total, verdict, classmates, words, deviation, catastro
     return to, True
 
 
-def score(trials, by_id, jobs, log=sys.stderr) -> list[dict]:
+def score(trials, by_id, jobs, log=sys.stderr, choice=None) -> list[dict]:
     need = sorted({d for t in trials for d in (t.new, *t.past, *(x for m in t.mates for x in m))})
     jobs_in = [
-        (i, [by_id[d].text for d in t.past], by_id[t.new].text) for i, t in enumerate(trials)
+        (i, [by_id[d].text for d in t.past], by_id[t.new].text, choice)
+        for i, t in enumerate(trials)
     ]
     routed: list = [None] * len(trials)
     with tempfile.TemporaryDirectory(prefix="pelic-db-") as db_dir, _pool(jobs, db_dir) as pool:
@@ -183,6 +184,11 @@ def main(argv=None) -> dict:
     p.add_argument("--pelic-dir", required=True)
     p.add_argument("--out", required=True)
     p.add_argument("--jobs", type=int, default=8)
+    p.add_argument(
+        "--teacher-adds",
+        action="store_true",
+        help='answer the near-copy question for past papers with "add", as a teacher would',
+    )
     args = p.parse_args(argv)
     env, odd = caller_env()
     if odd:
@@ -192,9 +198,14 @@ def main(argv=None) -> dict:
     texts, copy_counts = pelic.drop_near_copies(texts)
     trials, trial_counts = pelic.build_trials(texts)
     by_id = {t.answer_id: t for t in texts}
-    records = score(trials, by_id, args.jobs)
+    records = score(trials, by_id, args.jobs, choice="add" if args.teacher_adds else None)
     report = {
-        "settings": {**PILOT, "salt": pelic.SALT, "env": env},
+        "settings": {
+            **PILOT,
+            "salt": pelic.SALT,
+            "env": env,
+            "near_copy_choice": "add" if args.teacher_adds else None,
+        },
         "commit": _commit(),
         "counts": {
             **load_counts,
