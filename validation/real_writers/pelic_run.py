@@ -128,6 +128,7 @@ def score(trials, by_id, jobs, log=sys.stderr, choice=None) -> list[dict]:
                 "measurement_used": out["measurement_used"],
                 "class_total": total,
                 "class_verdict": verdict,
+                "class_words": words,
                 "error": err,
             }
         )
@@ -185,6 +186,13 @@ def main(argv=None) -> dict:
     p.add_argument("--out", required=True)
     p.add_argument("--jobs", type=int, default=8)
     p.add_argument(
+        "--half",
+        type=int,
+        choices=(0, 1),
+        default=0,
+        help="1 opens the closed half: run it once only (README_pelic.md)",
+    )
+    p.add_argument(
         "--past",
         type=int,
         default=pelic.N_PAST,
@@ -202,7 +210,7 @@ def main(argv=None) -> dict:
     start = time.monotonic()
     texts, load_counts = pelic.load_texts(Path(args.pelic_dir))
     texts, copy_counts = pelic.drop_near_copies(texts)
-    trials, trial_counts = pelic.build_trials(texts, args.past)
+    trials, trial_counts = pelic.build_trials(texts, args.past, args.half)
     by_id = {t.answer_id: t for t in texts}
     records = score(trials, by_id, args.jobs, choice="add" if args.teacher_adds else None)
     report = {
@@ -212,6 +220,7 @@ def main(argv=None) -> dict:
             "env": env,
             "near_copy_choice": "add" if args.teacher_adds else None,
             "past": args.past,
+            "half": args.half,
         },
         "commit": _commit(),
         "counts": {

@@ -102,3 +102,19 @@ def test_closed_half_is_counted_never_trialled_and_drops_students_seen_open():
     trials, counts = pelic.build_trials(texts)
     assert {t.section for t in trials} == {s0}
     assert counts["students_half1_closed"] == 2  # a was seen in the open half
+
+
+def test_opening_the_closed_half_leaves_out_students_seen_open():
+    s0 = _section_open()
+    s1 = next(s for s in (f"c{i}" for i in range(100)) if pelic.half_of(s) == 1)
+    texts = []
+    for sec, writers in ((s0, ("a", "b")), (s1, ("a", "c", "d"))):
+        for w in writers:
+            for j in range(4):
+                text = essay(f"{sec}{w}{j}")
+                texts.append(_t(f"{sec}{w}{j}", w, text, f"2006-0{j + 1}-01", f"{sec}q{j}", sec))
+    trials, _ = pelic.build_trials(texts, half=1)
+    assert {t.section for t in trials} == {s1}
+    everyone = {t.claimed for t in trials} | {t.true_writer for t in trials}
+    assert "a" not in everyone and all(len(m) == 4 for t in trials for m in t.mates)
+    assert {t.claimed for t in trials} == {"c", "d"}

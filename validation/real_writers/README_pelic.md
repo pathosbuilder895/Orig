@@ -66,3 +66,34 @@ from one answer to the next. A second run, `--teacher-adds`
 (`results/pelic_half0_teacher_adds_2026-12-26.json`), answers that question with
 "add", as a teacher keeping both papers would. Every other rule above is
 unchanged, and the first run stays the headline for "as the pilot is today".
+
+## The rule chosen on the open half, and the closed half's single run
+
+Written on 2026-12-26 before the closed half was opened.
+
+**Rule chosen** (open half only, one section left out at a time, results in
+`results/pelic_half0_rules_2026-12-26.json`): the class reading decides alone,
+with no fitted number. With a ready reading (8 or more classmates and the other
+floors), "reads less like" raises `no_action`/`monitor` to
+`schedule_conversation`; "reads like" and "can't tell" lower
+`schedule_conversation` to `monitor`. `escalate` and catastrophic drift never
+move; below the floors nothing changes. This is `CLASS_READING_ACTION=on` as
+coded (`original/class_reading.py`, `action_rule` with `ACTION_RULE="verdict"`).
+On the open half, scored as implemented
+(`results/pelic_half0_rule_a_2026-12-26.json`): own papers left alone 83.9% vs
+81.7% today, other writers caught 76.3% vs 26.9% (all trials); 85.4% and 86.3%
+with 8 or more classmates. No own paper was at `escalate`.
+
+**Closed half, run once.** Half 1 sections, students seen in half 0 left out
+entirely, 3 past papers, the rule as implemented, the same pilot settings, the
+near-copy question answered "add" (`--teacher-adds --half 1`). Nothing is changed
+after it runs, whatever comes out. Read with `pelic_compare.py`, on all trials
+and on trials with 8 or more classmates:
+
+- **Better than today** when other writers' papers caught rises with the 95%
+  interval of the gain (paired, resampling students, 2,000 resamples) above 0,
+  and own papers left alone falls by no more than 5 points.
+- **The 90/90 goal** (both rates 90% or more under the switch) is reported
+  separately, pass or fail.
+- Also reported: today's flag and the switch with intervals, AUC of the class
+  total and of today's deviation score, refusals, and the same split tables.
