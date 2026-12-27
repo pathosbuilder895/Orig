@@ -45,3 +45,11 @@ test('the answer is words, with no percentage and no guess when the server canno
   assert.match(RT.result({ status: 'ready', reading: 'odd' }, { esc }), /Can’t tell yet/);
   assert.equal(RT.result(null, { esc }), '');
 });
+
+test('a refusal names the paper by its title, and long papers are not offered', () => {
+  const t = ['This paper', '“Essay 2”', 'The pasted paper'];
+  assert.equal(RT.named('Paper 2 has 50 words. Paper 1 is fine.', t), '“Essay 2” has 50 words. Paper 1 is fine.');
+  assert.equal(RT.named('Papers 1 and 3 are almost the same.', t), 'This paper and The pasted paper are almost the same.');
+  assert.equal(RT.named('Papers 1 and 9 are almost the same.', t), 'Papers 1 and 9 are almost the same.');
+  assert.deepEqual(RT.earlier([{ assignment: 'Long', text: words('x', 2001) }], '', { ...offer, max_words_each: 2000 }), []);
+});

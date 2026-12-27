@@ -2199,7 +2199,7 @@
       picks.forEach(i=>{ i.disabled=!i.checked&&extra>=max; });
       $('rt-text').disabled=!pasted()&&picked>=max;
       $('rt-go').textContent=RT.button(1+extra);
-      if(!$('rt-out').hidden){ $('rt-out').hidden=true; } // the answer was for the papers chosen before
+      ++rtSeq; $('rt-out').hidden=true; $('rt-msg').textContent=''; $('rt-go').disabled=false; // any answer, shown or on its way, was for the papers chosen before
     };
     picks.forEach(i=>i.addEventListener('change',sync));
     $('rt-text').addEventListener('input',sync);
@@ -2208,7 +2208,7 @@
   async function readTogether(picks,t){
     const RT=window.ReadTogether, go=$('rt-go'), m=$('rt-msg'), out=$('rt-out');
     const say=(text,bad)=>{ m.textContent=text; m.classList.toggle('err',!!bad); };
-    const more=picks.filter(i=>i.checked).map(i=>rtPapers[+i.dataset.i].text), pasted=$('rt-text').value.trim();
+    const chosen=picks.filter(i=>i.checked).map(i=>rtPapers[+i.dataset.i]), more=chosen.map(p=>p.text), pasted=$('rt-text').value.trim();
     if(pasted){
       const words=RT.count(pasted);
       if(words<t.min_words_each){ say(RT.tooShort(words,t),true); $('rt-text').focus(); return; }
@@ -2222,7 +2222,7 @@
     go.disabled=false;
     const d=res.data, said=d&&(typeof d.detail==='string'?d.detail:d.detail&&d.detail.message);
     if(!res.ok||!d||typeof d.status!=='string'){
-      say(res.status===422&&typeof said==='string'?said:'The papers could not be read together just now. Try again.',true);
+      say(res.status===422&&typeof said==='string'?RT.named(said,['This paper'].concat(chosen.map(p=>'“'+p.title+'”'),pasted?['The pasted paper']:[])):'The papers could not be read together just now. Try again.',true);
       return;
     }
     say(''); out.innerHTML=RT.result(d,{esc:esc}); out.hidden=false; out.focus();

@@ -2,7 +2,7 @@
  *
  * The offer shows on Writing State only when the server sent evidence.class_reading.together,
  * which it does for a short paper with the switch on. The reading itself is
- * POST /students/{id}/read-together, which stores nothing and changes no score.
+ * POST /students/{id}/read-together, which stores no paper and changes no score.
  * Words only: classmates are counted, never named, and no percentage is shown.
  *
  *   ReadTogether.offer(ev)               the offer {words, max_papers, min_words_each}, or null
@@ -10,6 +10,7 @@
  *   ReadTogether.form(offer, papers, o)  the picker's inner HTML (o: {esc, who, date})
  *   ReadTogether.button(n)               the button's words for n papers in all
  *   ReadTogether.tooShort(words, offer)  the line for a pasted paper that is too short
+ *   ReadTogether.named(text, titles)     the server's words with "Paper 2" as that paper's title
  *   ReadTogether.result(block, o)        the answer's inner HTML (o: {esc}) */
 (function (root) {
   'use strict';
@@ -32,7 +33,7 @@
     (Array.isArray(entries) ? entries : []).slice().reverse().forEach(function (e) {
       if (!isObj(e) || typeof e.text !== 'string' || out.length >= LIST_MAX) return;
       var key = same(e.text), words = count(e.text);
-      if (seen[key] || words < o.min_words_each) return;
+      if (seen[key] || words < o.min_words_each || words > (n(o.max_words_each) || Infinity)) return;
       seen[key] = true;
       out.push({ title: typeof e.assignment === 'string' && e.assignment ? e.assignment : 'Untitled paper', at: e.timestamp, words: words, text: e.text });
     });
@@ -58,6 +59,11 @@
 
   function tooShort(words, t) { return 'The pasted paper has ' + words + ' words. It needs at least ' + t.min_words_each + '.'; }
 
+  function named(text, titles) {
+    return String(text).replace(/^Papers (\d) and (\d)\b/, function (m, a, b) { return titles[a - 1] && titles[b - 1] ? titles[a - 1] + ' and ' + titles[b - 1] : m; })
+      .replace(/^Paper (\d)\b/, function (m, a) { return titles[a - 1] || m; });
+  }
+
   function button(all) { return all > 1 ? 'Read ' + all + ' papers together' : 'Read papers together'; }
 
   function closer(v, of) {
@@ -82,7 +88,7 @@
       }).join('') + '</ul></details>' : '') + note;
   }
 
-  var api = { offer: offer, earlier: earlier, form: form, button: button, result: result, count: count, tooShort: tooShort };
+  var api = { offer: offer, earlier: earlier, form: form, button: button, result: result, count: count, tooShort: tooShort, named: named };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.ReadTogether = api;
 })(this);

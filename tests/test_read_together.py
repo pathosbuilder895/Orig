@@ -4,9 +4,9 @@ What these pin:
 * off by default: the score response is unchanged and the route says it is off;
 * on: one paper under 500 words never answers "less like" by itself, it leans, and
   carries the offer; a longer paper's block is untouched;
-* the route reads the papers as one text against the same past papers and class, keeps
-  every new paper out of the past papers, stores nothing, and is staff only;
-* too short, almost the same, or too many papers are refused in plain words;
+* the route reads the papers as one text against the same past papers and class, cuts
+  each paper's list of sources, stores nothing, and is staff only;
+* too short, too long, almost the same, already on file or too many papers are refused;
 * no classmate is named and no percentage is shown.
 """
 
@@ -39,6 +39,7 @@ def test_only_exactly_on_and_only_beside_the_class_reading(monkeypatch):
 @pytest.mark.parametrize("reading", ["like", "cant_tell", "less_like"])
 def test_one_short_paper_never_reads_less_like_by_itself(reading):
     block = {"status": "ready", "reading": reading, "summary": cr.SUMMARIES[reading]}
+    block["classmates"] = 9
     out = cr.with_short_rule(block, SHORT)
     assert out["together"]["words"] == 320 and out["together"]["max_papers"] == 3
     if reading == "less_like":
@@ -51,10 +52,29 @@ def test_one_short_paper_never_reads_less_like_by_itself(reading):
 
 
 def test_the_offer_shows_only_where_more_writing_can_help():
-    waiting = cr.inconclusive("The paper needs at least 300 words.")
+    waiting = cr.inconclusive("The paper needs at least 300 words.", cr.MIN_CLASSMATES)
     assert "together" in cr.with_short_rule(waiting, "word " * 250)
     # Long enough, but the class or the past papers are missing: more papers do not help.
     assert "together" not in cr.with_short_rule(cr.inconclusive("No class."), SHORT)
+    assert "together" not in cr.with_short_rule(cr.inconclusive("No class.", 1), "word " * 250)
+    # Too short for the route itself.
+    assert "together" not in cr.with_short_rule(waiting, "word " * 150)
+    # The assignment moved the whole class: a joined reading could not hold that back.
+    held = {"status": "ready", "reading": "cant_tell", "summary": "S", "classmates": 9}
+    assert "together" in cr.with_short_rule(held, SHORT)
+    held["assignment_check"] = {"moved_class": True}
+    assert "together" not in cr.with_short_rule(held, SHORT)
+
+
+def test_a_short_paper_hears_first_what_else_is_missing(monkeypatch):
+    text = "alpha " * 250
+    monkeypatch.setenv(cr.FLAG, "on")
+    monkeypatch.setenv(cr.TOGETHER_FLAG, "off")
+    assert "300 words" in _observe(text=text, state=_state("ws:me", 1))[0]["reason"]
+    monkeypatch.setenv(cr.TOGETHER_FLAG, "on")
+    assert "past papers" in _observe(text=text, state=_state("ws:me", 1))[0]["reason"]
+    block, _ = _observe(text=text)
+    assert "300 words" in block["reason"] and "together" in cr.with_short_rule(block, text)
 
 
 def test_papers_are_read_as_one_text(monkeypatch):
@@ -136,10 +156,26 @@ def test_route_reads_and_stores_nothing(klass, caplog):
     assert lines and "papers=3" in lines[0] and "rt_" not in lines[0]
 
 
-def test_a_new_paper_already_on_file_is_not_its_own_past_paper(klass):
-    on_file = _papers("mill", 3)[2]
-    block = _post(klass, [_new(1)[0], on_file]).json()
-    assert block["status"] == "inconclusive" and "they have 2" in block["reason"]
+def test_a_paper_already_on_file_is_refused_in_any_place(klass):
+    on_file, new = _papers("mill", 3)[2], _new(1)[0]
+    for texts, which in (([new, on_file], 2), ([on_file, new], 1)):
+        r = _post(klass, texts)
+        assert r.status_code == 422
+        assert f"Paper {which} is already one of this student" in r.json()["detail"]
+
+
+def test_a_list_of_sources_never_hides_the_papers_after_it(klass, monkeypatch):
+    from original.routers import students_scoring as route
+
+    seen, real = [], route.feature_vector
+    monkeypatch.setattr(route, "feature_vector", lambda t: seen.append(t) or real(t))
+    new = _new(3)
+    plain = _post(klass, new).json()
+    listed = _post(klass, [t + "\n\nWorks Cited\n\nSmith, A. A Book. 1999." for t in new]).json()
+    assert listed == plain and listed["words"] == sum(map(word_count, new))
+    assert seen and all("Works Cited" not in t for t in seen)
+    r = _post(klass, [new[0], "Notes\n\n" + new[1]])
+    assert r.status_code == 422 and "Paper 2 has 0 words" in r.json()["detail"]
 
 
 def test_refusals_say_why(klass):
@@ -148,6 +184,9 @@ def test_refusals_say_why(klass):
     assert r.status_code == 422 and "Paper 2 has 50 words" in r.json()["detail"]
     r = _post(klass, [one, one + " The end."])
     assert r.status_code == 422 and "almost the same" in r.json()["detail"]
+    for long in ("word " * 2001, "w" * 300 + " " + "wordword " * 2500):
+        r = _post(klass, [one, long])
+        assert r.status_code == 422 and "Paper 2 is too long" in r.json()["detail"]
     assert _post(klass, [one]).status_code == 422
     assert _post(klass, _new(4)).status_code == 422
     assert _post(klass, [one, two], sid="rt_nobody").status_code == 404

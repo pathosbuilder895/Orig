@@ -1195,7 +1195,8 @@ def _attach_class_reading(response, request, req, state, sources, vector, copies
 @router.post("/students/{student_id}/read-together")
 def read_together(student_id: str, req: ReadTogetherRequest, request: Request):
     """Two or three of a student's new papers read as one against their past papers and
-    the class (READ_TOGETHER, staff only). Stores nothing and changes no score."""
+    the class (READ_TOGETHER, staff only). Stores no paper, score or reading. The page
+    puts each paper's title where a refusal says "Paper 2"."""
     from .. import class_reading
     from ..near_copies import SAME_PAPER, shared_share, word_runs
     from ..rule_d.core import word_count
@@ -1208,14 +1209,25 @@ def read_together(student_id: str, req: ReadTogetherRequest, request: Request):
         )
     _throttle_score(request)
     for i, text in enumerate(req.texts, 1):
+        if (
+            len(text) > class_reading.MAX_TOGETHER_CHARS
+            or word_count(text) > class_reading.MAX_TOGETHER_WORDS
+        ):
+            raise HTTPException(
+                status_code=422,
+                detail=f"Paper {i} is too long to read this way. This is for short papers, up "
+                f"to {class_reading.MAX_TOGETHER_WORDS} words each. Analyze it by itself.",
+            )
+    bodies = [class_reading.paper_body(t) for t in req.texts]
+    for i, text in enumerate(bodies, 1):
         have = word_count(text)
         if have < class_reading.MIN_TOGETHER_WORDS:
             raise HTTPException(
                 status_code=422,
-                detail=f"Paper {i} has {have} words. Each paper needs at least "
-                f"{class_reading.MIN_TOGETHER_WORDS}.",
+                detail=f"Paper {i} has {have} words, not counting its list of sources. Each "
+                f"paper needs at least {class_reading.MIN_TOGETHER_WORDS}.",
             )
-    runs = [word_runs(t) for t in req.texts]
+    runs = [word_runs(t) for t in bodies]
     for j in range(1, len(runs)):
         for i in range(j):
             if shared_share(runs[i], runs[j]) >= SAME_PAPER:
@@ -1224,19 +1236,23 @@ def read_together(student_id: str, req: ReadTogetherRequest, request: Request):
                     detail=f"Papers {i + 1} and {j + 1} are almost the same, so they count as "
                     "one. Add a different paper.",
                 )
+    state = _repo().get(student_id)
+    for i, text in enumerate(req.texts, 1):
+        # The student's own past paper would pull the whole answer toward "like".
+        if state is not None and _on_file.leave_out_copies(state, None, text).copies:
+            raise HTTPException(
+                status_code=422,
+                detail=f"Paper {i} is already one of this student’s past papers. Add only new papers.",
+            )
     _, others, _ = _state_to_compare(student_id, req.texts[0])
-    state, sources = others.state, others.sources
-    for text in req.texts[1:]:  # a new paper already on file is never its own past paper
-        more = _on_file.leave_out_copies(state, sources, text)
-        if more.copies:
-            state, sources = more.state, gate_sources(student_id, more.state.samples)
+    state = others.state
     with _ff.measuring(_measurement.DEFAULT):
-        joined = "\n\n".join(req.texts)
+        joined = "\n\n".join(bodies)
         block, total = class_reading.observe_together(
-            req.texts,
+            bodies,
             repo=_on_file.KeepProfiles(_repo(), student_id),
             state=_measurement.standard_view(state),
-            sources=sources,
+            sources=others.sources,
             vector=lambda: feature_vector(joined),
             measurement=_measurement.DEFAULT,
             peer_states=_repo().all_states(tenant_id=tenant_of(student_id)),

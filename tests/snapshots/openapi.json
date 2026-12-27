@@ -10948,7 +10948,7 @@
     },
     "/students/{student_id}/read-together": {
       "post": {
-        "description": "Two or three of a student's new papers read as one against their past papers and\nthe class (READ_TOGETHER, staff only). Stores nothing and changes no score.",
+        "description": "Two or three of a student's new papers read as one against their past papers and\nthe class (READ_TOGETHER, staff only). Stores no paper, score or reading. The page\nputs each paper's title where a refusal says \"Paper 2\".",
         "operationId": "read_together_students__student_id__read_together_post",
         "parameters": [
           {
