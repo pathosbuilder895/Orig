@@ -292,6 +292,7 @@ VERSIONED = (
     "js/evidence-cards.js",
     "js/paper-profile.js",
     "js/paper-reader.js",
+    "js/read-together.js",
     "js/tier-panel.js",
     "js/habit-families.js",
     "suite.css",
@@ -4588,3 +4589,14 @@ def test_evidence_page_loads_the_class_reading_script_and_keeps_it_hidden_until_
     assert "if(!CR||!CR.has(ev)) return;" in page
     js = (SUITE / "js" / "class-reading.js").read_text(encoding="utf-8")
     assert "%" not in js.split("*/", 1)[1]
+
+
+def test_writing_state_reads_short_papers_together_only_when_offered():
+    page = (SUITE / "writing-state.html").read_text(encoding="utf-8")
+    assert '<script src="js/read-together.js?v=' in page
+    assert '<div id="rt" hidden>' in page
+    assert "const t=RT&&S.sentText?RT.offer(S.result&&S.result.evidence):null;" in page
+    assert "if(!t){ box.hidden=true;" in page
+    assert '"js/read-together.js"' in Path(__file__).read_text(encoding="utf-8")
+    code = (SUITE / "js" / "read-together.js").read_text(encoding="utf-8")
+    assert "%" not in code

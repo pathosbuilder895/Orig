@@ -112,6 +112,14 @@ class AddSampleRequest(BaseModel):
         return _discard_keystroke_derived(self)
 
 
+class ReadTogetherRequest(BaseModel):
+    """Two or three of one student's new papers, to be read as one."""
+
+    texts: list[Annotated[str, StringConstraints(max_length=200000)]] = Field(
+        ..., min_length=2, max_length=3, description="The papers' text, one entry per paper"
+    )
+
+
 class ScoreSubmissionRequest(BaseModel):
     """Score a new submission against a student's current baseline."""
 

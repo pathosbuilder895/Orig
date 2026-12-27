@@ -252,6 +252,25 @@
   /* On a phone the card scrolls sideways instead of squeezing each paper's column to one letter. */
   @media (max-width:760px){.pp-table{min-width:36rem;}}
   .pp-table .pp-pl+.pp-pl{margin-top:.35rem;}
+  /* Short papers read as one (js/read-together.js). */
+  .rt-card{padding:1rem 1.2rem;margin-top:.5rem;}
+  .rt-lede,.rt-sum{font-size:1rem;color:var(--cream);line-height:1.55;margin-bottom:.8rem;}
+  .rt-pick{border:0;padding:0;margin:0 0 .7rem;min-width:0;}
+  .rt-pick legend{font-size:.88rem;color:var(--dim);margin-bottom:.3rem;padding:0;}
+  .rt-row{display:flex;align-items:center;gap:.7rem;min-height:44px;padding:.35rem 0;border-bottom:1px solid var(--line-soft);cursor:pointer;}
+  .rt-row input{width:1.15rem;height:1.15rem;flex:none;accent-color:var(--gold);}
+  .rt-row:has(input:disabled){opacity:.5;cursor:default;}
+  .rt-t{flex:1;min-width:0;overflow-wrap:anywhere;}
+  .rt-w{font-size:.88rem;color:var(--dim);}
+  .rt-paste summary,.rt-why summary{cursor:pointer;color:var(--gold-2);font-size:.95rem;min-height:44px;display:flex;align-items:center;}
+  .rt-paste summary::before,.rt-why summary::before{content:'+';margin-right:.5rem;}
+  .rt-paste[open] summary::before,.rt-why[open] summary::before{content:'\2212';}
+  .rt-hint{font-size:.88rem;color:var(--dim);line-height:1.55;margin:.4rem 0;}
+  .rt-go{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;margin-top:.7rem;}
+  #rt-out{margin-top:1rem;padding-top:1rem;border-top:1px solid var(--line-soft);}
+  #rt-out:focus{outline:none;}
+  .rt-ans{font-family:var(--display);font-size:1.4rem;color:var(--cream);margin-bottom:.3rem;}
+  .rt-why ul{padding-left:1.1rem;font-size:.95rem;line-height:1.55;}
   /* Parts of this paper (paper_profile.parts): what was set aside and what was measured, with the teacher's control. */
   .ppp-card{padding:1rem 1.2rem;margin-top:.5rem;}
   .ppp-lede{font-size:.92rem;color:var(--dim);line-height:1.55;margin-bottom:.6rem;}
@@ -727,6 +746,12 @@
           </div>
         </div>
 
+        <!-- Short papers read as one (READ_TOGETHER, js/read-together.js): only when the server offered it -->
+        <div id="rt" hidden>
+          <div class="sec-h"><b>Read short papers together</b><span>more writing gives a surer answer</span></div>
+          <div class="card rt-card" id="rt-body"></div>
+        </div>
+
         <div class="hero-evi solo" id="hero-evi" role="region" aria-labelledby="evi-name">
           <div class="evi-head">
             <span class="evi-sw"></span><b id="evi-name"></b><span class="evi-flag" id="evi-flag" hidden>OUTSIDE USUAL RANGE</span>
@@ -889,6 +914,7 @@
 <script src="js/habit-guide.js?v=2026-12-25.1"></script>
 <script src="js/evidence-cards.js?v=2026-12-25.1"></script>
 <script src="js/paper-profile.js?v=2026-12-25.1"></script>
+<script src="js/read-together.js?v=2026-12-25.1"></script>
 <script src="js/paper-reader.js?v=2026-12-25.1"></script>
 <script src="js/habit-families.js?v=2026-12-25.1"></script>
 <script src="js/tier-panel.js?v=2026-12-25.1"></script>
@@ -2151,9 +2177,55 @@
     const PP=window.PaperProfile;
     const ev=S.result&&S.result.evidence;
     renderParts();
+    renderTogether();
     if(!PP||!PP.has(ev)){ box.hidden=true; $('pp-body').innerHTML=''; return; }
     $('pp-body').innerHTML=PP.table(ev.paper_profile,{tableClass:'pp-table',noteClass:'pp-note'});
     box.hidden=false;
+  }
+  // Read short papers together (teacher only, READ_TOGETHER): the picker, then the server's
+  // answer in place. Only for the text this page sent, as with the parts below.
+  let rtPapers=[], rtSeq=0;
+  function renderTogether(){
+    const RT=window.ReadTogether, box=$('rt'); if(!box) return;
+    const t=RT&&S.sentText?RT.offer(S.result&&S.result.evidence):null;
+    ++rtSeq;
+    if(!t){ box.hidden=true; $('rt-body').innerHTML=''; return; }
+    rtPapers=RT.earlier(readPortfolio(),S.sentText,t);
+    $('rt-body').innerHTML=RT.form(t,rtPapers,{esc:esc,who:who(),date:at=>{ const d=new Date(at); return isNaN(d)?'':d.toLocaleDateString(undefined,{month:'short',day:'numeric'}); }});
+    box.hidden=false;
+    const max=t.max_papers-1, picks=[...$('rt-body').querySelectorAll('.rt-row input')], pasted=()=>$('rt-text').value.trim();
+    const sync=()=>{
+      const picked=picks.filter(i=>i.checked).length, extra=picked+(pasted()?1:0);
+      picks.forEach(i=>{ i.disabled=!i.checked&&extra>=max; });
+      $('rt-text').disabled=!pasted()&&picked>=max;
+      $('rt-go').textContent=RT.button(1+extra);
+      if(!$('rt-out').hidden){ $('rt-out').hidden=true; } // the answer was for the papers chosen before
+    };
+    picks.forEach(i=>i.addEventListener('change',sync));
+    $('rt-text').addEventListener('input',sync);
+    $('rt-go').addEventListener('click',()=>readTogether(picks,t));
+  }
+  async function readTogether(picks,t){
+    const RT=window.ReadTogether, go=$('rt-go'), m=$('rt-msg'), out=$('rt-out');
+    const say=(text,bad)=>{ m.textContent=text; m.classList.toggle('err',!!bad); };
+    const more=picks.filter(i=>i.checked).map(i=>rtPapers[+i.dataset.i].text), pasted=$('rt-text').value.trim();
+    if(pasted){
+      const words=RT.count(pasted);
+      if(words<t.min_words_each){ say(RT.tooShort(words,t),true); $('rt-text').focus(); return; }
+      more.push(pasted);
+    }
+    if(!more.length){ say('Choose or paste at least one more paper.',true); return; }
+    const my=++rtSeq;
+    go.disabled=true; out.hidden=true; say('Reading '+(more.length+1)+' papers. This takes a few seconds.');
+    const res=await Live.api('/students/'+encodeURIComponent(S.id)+'/read-together',{method:'POST',body:{texts:[S.sentText].concat(more)}});
+    if(my!==rtSeq) return;
+    go.disabled=false;
+    const d=res.data, said=d&&(typeof d.detail==='string'?d.detail:d.detail&&d.detail.message);
+    if(!res.ok||!d||typeof d.status!=='string'){
+      say(res.status===422&&typeof said==='string'?said:'The papers could not be read together just now. Try again.',true);
+      return;
+    }
+    say(''); out.innerHTML=RT.result(d,{esc:esc}); out.hidden=false; out.focus();
   }
   // Parts of this paper (teacher only, paper_profile.parts): only when the server
   // listed them (MATTER_SPLITTER_ENABLED and PAPER_PROFILE_ENABLED). Each part's
