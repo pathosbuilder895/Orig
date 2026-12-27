@@ -212,6 +212,7 @@ GENERIC_ROUTES: list[tuple[str, str]] = [
     ("POST", "/students/{student_id}/baseline/upload-batch"),
     ("POST", "/students/{student_id}/formation"),
     ("POST", "/students/{student_id}/formation/advance"),
+    ("POST", "/students/{student_id}/read-together"),
     ("POST", "/students/{student_id}/request-baseline"),
     ("POST", "/students/{student_id}/score"),
     ("POST", "/students/{student_id}/score/blend"),
@@ -386,6 +387,7 @@ FLAT_ID_ROUTES: list[tuple[str, str]] = [
     ("POST", "/students/{student_id}/score/blend"),
     ("POST", "/students/{student_id}/formation"),
     ("POST", "/students/{student_id}/formation/advance"),
+    ("POST", "/students/{student_id}/read-together"),
     ("POST", "/students/{student_id}/request-baseline"),
     ("DELETE", "/students/{student_id}"),
 ]
@@ -399,6 +401,7 @@ FLAT_ID_JSON_BODIES: dict[str, dict] = {
     "/students/{student_id}/baseline": {"text": "word " * 150},
     "/students/{student_id}/score": {"text": "word " * 150},
     "/students/{student_id}/score/blend": {"text": "word " * 150},
+    "/students/{student_id}/read-together": {"texts": ["word " * 250, "other " * 250]},
     "/students/{student_id}/request-baseline": {"student_email": "x@x.edu", "student_name": "X"},
 }
 
