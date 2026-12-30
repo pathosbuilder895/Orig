@@ -182,7 +182,7 @@ test('an exam whose writing check was off offers no comparison', async ({ browse
   await page.goto('/original/submissions.html')
   await page.locator('#deep-queue > summary').click()
   const row = page.locator('.q-item').filter({ hasText: examTitle })
-  await expect(row.getByText('Writing check was off for this exam')).toBeVisible({ timeout: 30_000 })
+  await expect(row.getByText('Writing check was off for this collection')).toBeVisible({ timeout: 30_000 })
   await expect(page.getByRole('link', { name: 'Analyse against baseline' })).toHaveCount(0)
 
   await page.goto(COLLECTIONS_HOME)
