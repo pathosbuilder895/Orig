@@ -1,0 +1,3905 @@
+{
+ "student_writing": false,
+ "results": {
+  "final|500|3": {
+   "same|1|funnel": {
+    "own": [
+     20,
+     402
+    ],
+    "own_rate": 0.0498,
+    "own_ci": [
+     0.0274,
+     0.0771
+    ],
+    "own_wilson": [
+     0.0324,
+     0.0756
+    ],
+    "own_writers": 67,
+    "other": [
+     1558,
+     2412
+    ],
+    "catch": 0.6459,
+    "catch_ci": [
+     0.6182,
+     0.677
+    ],
+    "other_writers": 67,
+    "auc": 0.925
+   },
+   "same|1|no_letters": {
+    "own": [
+     21,
+     402
+    ],
+    "own_rate": 0.0522,
+    "own_ci": [
+     0.0299,
+     0.0771
+    ],
+    "own_wilson": [
+     0.0344,
+     0.0785
+    ],
+    "own_writers": 67,
+    "other": [
+     1277,
+     2412
+    ],
+    "catch": 0.5294,
+    "catch_ci": [
+     0.4983,
+     0.5614
+    ],
+    "other_writers": 67,
+    "auc": 0.886
+   },
+   "same|2|funnel": {
+    "own": [
+     22,
+     402
+    ],
+    "own_rate": 0.0547,
+    "own_ci": [
+     0.0274,
+     0.0896
+    ],
+    "own_wilson": [
+     0.0364,
+     0.0815
+    ],
+    "own_writers": 67,
+    "other": [
+     1911,
+     2412
+    ],
+    "catch": 0.7923,
+    "catch_ci": [
+     0.7662,
+     0.8205
+    ],
+    "other_writers": 67,
+    "auc": 0.963
+   },
+   "same|2|no_letters": {
+    "own": [
+     21,
+     402
+    ],
+    "own_rate": 0.0522,
+    "own_ci": [
+     0.0274,
+     0.0821
+    ],
+    "own_wilson": [
+     0.0344,
+     0.0785
+    ],
+    "own_writers": 67,
+    "other": [
+     1671,
+     2412
+    ],
+    "catch": 0.6928,
+    "catch_ci": [
+     0.6625,
+     0.7255
+    ],
+    "other_writers": 67,
+    "auc": 0.937
+   },
+   "same|3|funnel": {
+    "own": [
+     8,
+     134
+    ],
+    "own_rate": 0.0597,
+    "own_ci": [
+     0.0224,
+     0.1045
+    ],
+    "own_wilson": [
+     0.0306,
+     0.1134
+    ],
+    "own_writers": 67,
+    "other": [
+     724,
+     804
+    ],
+    "catch": 0.9005,
+    "catch_ci": [
+     0.8806,
+     0.9204
+    ],
+    "other_writers": 67,
+    "auc": 0.977
+   },
+   "same|3|no_letters": {
+    "own": [
+     8,
+     134
+    ],
+    "own_rate": 0.0597,
+    "own_ci": [
+     0.0224,
+     0.097
+    ],
+    "own_wilson": [
+     0.0306,
+     0.1134
+    ],
+    "own_writers": 67,
+    "other": [
+     663,
+     804
+    ],
+    "catch": 0.8246,
+    "catch_ci": [
+     0.796,
+     0.8545
+    ],
+    "other_writers": 67,
+    "auc": 0.957
+   },
+   "different|1|funnel": {
+    "own": [
+     5,
+     86
+    ],
+    "own_rate": 0.0581,
+    "own_ci": [
+     0.0222,
+     0.1
+    ],
+    "own_wilson": [
+     0.0251,
+     0.129
+    ],
+    "own_writers": 15,
+    "other": [
+     181,
+     540
+    ],
+    "catch": 0.3352,
+    "catch_ci": [
+     0.2704,
+     0.4185
+    ],
+    "other_writers": 15,
+    "auc": 0.811
+   },
+   "different|1|no_letters": {
+    "own": [
+     6,
+     86
+    ],
+    "own_rate": 0.0698,
+    "own_ci": [
+     0.0233,
+     0.1222
+    ],
+    "own_wilson": [
+     0.0324,
+     0.144
+    ],
+    "own_writers": 15,
+    "other": [
+     149,
+     540
+    ],
+    "catch": 0.2759,
+    "catch_ci": [
+     0.2166,
+     0.3574
+    ],
+    "other_writers": 15,
+    "auc": 0.781
+   },
+   "different|2|funnel": {
+    "own": [
+     6,
+     84
+    ],
+    "own_rate": 0.0714,
+    "own_ci": [
+     0.0,
+     0.1548
+    ],
+    "own_wilson": [
+     0.0331,
+     0.1472
+    ],
+    "own_writers": 14,
+    "other": [
+     259,
+     540
+    ],
+    "catch": 0.4796,
+    "catch_ci": [
+     0.4092,
+     0.563
+    ],
+    "other_writers": 15,
+    "auc": 0.855
+   },
+   "different|2|no_letters": {
+    "own": [
+     5,
+     84
+    ],
+    "own_rate": 0.0595,
+    "own_ci": [
+     0.0119,
+     0.119
+    ],
+    "own_wilson": [
+     0.0257,
+     0.1319
+    ],
+    "own_writers": 14,
+    "other": [
+     247,
+     540
+    ],
+    "catch": 0.4574,
+    "catch_ci": [
+     0.3889,
+     0.5426
+    ],
+    "other_writers": 15,
+    "auc": 0.82
+   },
+   "different|3|funnel": {
+    "own": [
+     2,
+     28
+    ],
+    "own_rate": 0.0714,
+    "own_ci": [
+     0.0,
+     0.1786
+    ],
+    "own_wilson": [
+     0.0198,
+     0.2265
+    ],
+    "own_writers": 14,
+    "other": [
+     104,
+     180
+    ],
+    "catch": 0.5778,
+    "catch_ci": [
+     0.5111,
+     0.6556
+    ],
+    "other_writers": 15,
+    "auc": 0.886
+   },
+   "different|3|no_letters": {
+    "own": [
+     2,
+     28
+    ],
+    "own_rate": 0.0714,
+    "own_ci": [
+     0.0,
+     0.1786
+    ],
+    "own_wilson": [
+     0.0198,
+     0.2265
+    ],
+    "own_writers": 14,
+    "other": [
+     100,
+     180
+    ],
+    "catch": 0.5556,
+    "catch_ci": [
+     0.5,
+     0.6222
+    ],
+    "other_writers": 15,
+    "auc": 0.852
+   },
+   "mixed|1|funnel": {
+    "own": [
+     6,
+     90
+    ],
+    "own_rate": 0.0667,
+    "own_ci": [
+     0.0222,
+     0.1222
+    ],
+    "own_wilson": [
+     0.0309,
+     0.1379
+    ],
+    "own_writers": 15,
+    "other": [
+     169,
+     540
+    ],
+    "catch": 0.313,
+    "catch_ci": [
+     0.263,
+     0.3778
+    ],
+    "other_writers": 15,
+    "auc": 0.835
+   },
+   "mixed|1|no_letters": {
+    "own": [
+     5,
+     90
+    ],
+    "own_rate": 0.0556,
+    "own_ci": [
+     0.0111,
+     0.1111
+    ],
+    "own_wilson": [
+     0.024,
+     0.1235
+    ],
+    "own_writers": 15,
+    "other": [
+     166,
+     540
+    ],
+    "catch": 0.3074,
+    "catch_ci": [
+     0.2648,
+     0.3611
+    ],
+    "other_writers": 15,
+    "auc": 0.803
+   },
+   "mixed|2|funnel": {
+    "own": [
+     7,
+     90
+    ],
+    "own_rate": 0.0778,
+    "own_ci": [
+     0.0,
+     0.1778
+    ],
+    "own_wilson": [
+     0.0382,
+     0.1519
+    ],
+    "own_writers": 15,
+    "other": [
+     318,
+     540
+    ],
+    "catch": 0.5889,
+    "catch_ci": [
+     0.5315,
+     0.6463
+    ],
+    "other_writers": 15,
+    "auc": 0.898
+   },
+   "mixed|2|no_letters": {
+    "own": [
+     5,
+     90
+    ],
+    "own_rate": 0.0556,
+    "own_ci": [
+     0.0,
+     0.1444
+    ],
+    "own_wilson": [
+     0.024,
+     0.1235
+    ],
+    "own_writers": 15,
+    "other": [
+     287,
+     540
+    ],
+    "catch": 0.5315,
+    "catch_ci": [
+     0.4778,
+     0.5926
+    ],
+    "other_writers": 15,
+    "auc": 0.865
+   },
+   "mixed|3|funnel": {
+    "own": [
+     3,
+     30
+    ],
+    "own_rate": 0.1,
+    "own_ci": [
+     0.0,
+     0.2
+    ],
+    "own_wilson": [
+     0.0346,
+     0.2562
+    ],
+    "own_writers": 15,
+    "other": [
+     115,
+     180
+    ],
+    "catch": 0.6389,
+    "catch_ci": [
+     0.5556,
+     0.7222
+    ],
+    "other_writers": 15,
+    "auc": 0.928
+   },
+   "mixed|3|no_letters": {
+    "own": [
+     3,
+     30
+    ],
+    "own_rate": 0.1,
+    "own_ci": [
+     0.0,
+     0.2667
+    ],
+    "own_wilson": [
+     0.0346,
+     0.2562
+    ],
+    "own_writers": 15,
+    "other": [
+     111,
+     180
+    ],
+    "catch": 0.6167,
+    "catch_ci": [
+     0.5333,
+     0.7056
+    ],
+    "other_writers": 15,
+    "auc": 0.899
+   },
+   "impostor|1|funnel": {
+    "own": [
+     5,
+     86
+    ],
+    "own_rate": 0.0581,
+    "own_ci": [
+     0.0222,
+     0.1
+    ],
+    "own_wilson": [
+     0.0251,
+     0.129
+    ],
+    "own_writers": 15,
+    "other": [
+     220,
+     2412
+    ],
+    "catch": 0.0912,
+    "catch_ci": [
+     0.0721,
+     0.112
+    ],
+    "other_writers": 67,
+    "auc": 0.604
+   },
+   "impostor|1|no_letters": {
+    "own": [
+     6,
+     86
+    ],
+    "own_rate": 0.0698,
+    "own_ci": [
+     0.0233,
+     0.1222
+    ],
+    "own_wilson": [
+     0.0324,
+     0.144
+    ],
+    "own_writers": 15,
+    "other": [
+     261,
+     2412
+    ],
+    "catch": 0.1082,
+    "catch_ci": [
+     0.0879,
+     0.1289
+    ],
+    "other_writers": 67,
+    "auc": 0.629
+   },
+   "impostor|2|funnel": {
+    "own": [
+     6,
+     84
+    ],
+    "own_rate": 0.0714,
+    "own_ci": [
+     0.0,
+     0.1548
+    ],
+    "own_wilson": [
+     0.0331,
+     0.1472
+    ],
+    "own_writers": 14,
+    "other": [
+     322,
+     2412
+    ],
+    "catch": 0.1335,
+    "catch_ci": [
+     0.1032,
+     0.1654
+    ],
+    "other_writers": 67,
+    "auc": 0.595
+   },
+   "impostor|2|no_letters": {
+    "own": [
+     5,
+     84
+    ],
+    "own_rate": 0.0595,
+    "own_ci": [
+     0.0119,
+     0.119
+    ],
+    "own_wilson": [
+     0.0257,
+     0.1319
+    ],
+    "own_writers": 14,
+    "other": [
+     498,
+     2412
+    ],
+    "catch": 0.2065,
+    "catch_ci": [
+     0.1725,
+     0.2409
+    ],
+    "other_writers": 67,
+    "auc": 0.635
+   },
+   "impostor|3|funnel": {
+    "own": [
+     2,
+     28
+    ],
+    "own_rate": 0.0714,
+    "own_ci": [
+     0.0,
+     0.1786
+    ],
+    "own_wilson": [
+     0.0198,
+     0.2265
+    ],
+    "own_writers": 14,
+    "other": [
+     148,
+     804
+    ],
+    "catch": 0.1841,
+    "catch_ci": [
+     0.1455,
+     0.2226
+    ],
+    "other_writers": 67,
+    "auc": 0.6
+   },
+   "impostor|3|no_letters": {
+    "own": [
+     2,
+     28
+    ],
+    "own_rate": 0.0714,
+    "own_ci": [
+     0.0,
+     0.1786
+    ],
+    "own_wilson": [
+     0.0198,
+     0.2265
+    ],
+    "own_writers": 14,
+    "other": [
+     236,
+     804
+    ],
+    "catch": 0.2935,
+    "catch_ci": [
+     0.2488,
+     0.3371
+    ],
+    "other_writers": 67,
+    "auc": 0.644
+   }
+  },
+  "final|500|5": {
+   "same|1|funnel": {
+    "own": [
+     21,
+     402
+    ],
+    "own_rate": 0.0522,
+    "own_ci": [
+     0.0298,
+     0.0796
+    ],
+    "own_wilson": [
+     0.0344,
+     0.0785
+    ],
+    "own_writers": 67,
+    "other": [
+     1688,
+     2412
+    ],
+    "catch": 0.6998,
+    "catch_ci": [
+     0.6733,
+     0.7293
+    ],
+    "other_writers": 67,
+    "auc": 0.941
+   },
+   "same|1|no_letters": {
+    "own": [
+     21,
+     402
+    ],
+    "own_rate": 0.0522,
+    "own_ci": [
+     0.0274,
+     0.0771
+    ],
+    "own_wilson": [
+     0.0344,
+     0.0785
+    ],
+    "own_writers": 67,
+    "other": [
+     1205,
+     2412
+    ],
+    "catch": 0.4996,
+    "catch_ci": [
+     0.4672,
+     0.5357
+    ],
+    "other_writers": 67,
+    "auc": 0.904
+   },
+   "same|2|funnel": {
+    "own": [
+     22,
+     402
+    ],
+    "own_rate": 0.0547,
+    "own_ci": [
+     0.0299,
+     0.0821
+    ],
+    "own_wilson": [
+     0.0364,
+     0.0815
+    ],
+    "own_writers": 67,
+    "other": [
+     2095,
+     2412
+    ],
+    "catch": 0.8686,
+    "catch_ci": [
+     0.8483,
+     0.8893
+    ],
+    "other_writers": 67,
+    "auc": 0.976
+   },
+   "same|2|no_letters": {
+    "own": [
+     21,
+     402
+    ],
+    "own_rate": 0.0522,
+    "own_ci": [
+     0.0274,
+     0.0796
+    ],
+    "own_wilson": [
+     0.0344,
+     0.0785
+    ],
+    "own_writers": 67,
+    "other": [
+     1799,
+     2412
+    ],
+    "catch": 0.7459,
+    "catch_ci": [
+     0.7189,
+     0.7761
+    ],
+    "other_writers": 67,
+    "auc": 0.953
+   },
+   "same|3|funnel": {
+    "own": [
+     8,
+     134
+    ],
+    "own_rate": 0.0597,
+    "own_ci": [
+     0.0224,
+     0.1045
+    ],
+    "own_wilson": [
+     0.0306,
+     0.1134
+    ],
+    "own_writers": 67,
+    "other": [
+     756,
+     804
+    ],
+    "catch": 0.9403,
+    "catch_ci": [
+     0.9241,
+     0.9565
+    ],
+    "other_writers": 67,
+    "auc": 0.987
+   },
+   "same|3|no_letters": {
+    "own": [
+     8,
+     134
+    ],
+    "own_rate": 0.0597,
+    "own_ci": [
+     0.0224,
+     0.1119
+    ],
+    "own_wilson": [
+     0.0306,
+     0.1134
+    ],
+    "own_writers": 67,
+    "other": [
+     692,
+     804
+    ],
+    "catch": 0.8607,
+    "catch_ci": [
+     0.8346,
+     0.8881
+    ],
+    "other_writers": 67,
+    "auc": 0.972
+   },
+   "different|1|funnel": {
+    "own": [
+     7,
+     86
+    ],
+    "own_rate": 0.0814,
+    "own_ci": [
+     0.0116,
+     0.1628
+    ],
+    "own_wilson": [
+     0.04,
+     0.1586
+    ],
+    "own_writers": 15,
+    "other": [
+     257,
+     540
+    ],
+    "catch": 0.4759,
+    "catch_ci": [
+     0.4074,
+     0.5611
+    ],
+    "other_writers": 15,
+    "auc": 0.844
+   },
+   "different|1|no_letters": {
+    "own": [
+     5,
+     86
+    ],
+    "own_rate": 0.0581,
+    "own_ci": [
+     0.0116,
+     0.1111
+    ],
+    "own_wilson": [
+     0.0251,
+     0.129
+    ],
+    "own_writers": 15,
+    "other": [
+     247,
+     540
+    ],
+    "catch": 0.4574,
+    "catch_ci": [
+     0.3926,
+     0.5408
+    ],
+    "other_writers": 15,
+    "auc": 0.815
+   },
+   "different|2|funnel": {
+    "own": [
+     7,
+     84
+    ],
+    "own_rate": 0.0833,
+    "own_ci": [
+     0.0119,
+     0.1667
+    ],
+    "own_wilson": [
+     0.041,
+     0.1622
+    ],
+    "own_writers": 14,
+    "other": [
+     309,
+     540
+    ],
+    "catch": 0.5722,
+    "catch_ci": [
+     0.5074,
+     0.6482
+    ],
+    "other_writers": 15,
+    "auc": 0.882
+   },
+   "different|2|no_letters": {
+    "own": [
+     6,
+     84
+    ],
+    "own_rate": 0.0714,
+    "own_ci": [
+     0.0119,
+     0.1429
+    ],
+    "own_wilson": [
+     0.0331,
+     0.1472
+    ],
+    "own_writers": 14,
+    "other": [
+     296,
+     540
+    ],
+    "catch": 0.5481,
+    "catch_ci": [
+     0.4778,
+     0.6315
+    ],
+    "other_writers": 15,
+    "auc": 0.859
+   },
+   "different|3|funnel": {
+    "own": [
+     2,
+     28
+    ],
+    "own_rate": 0.0714,
+    "own_ci": [
+     0.0,
+     0.1786
+    ],
+    "own_wilson": [
+     0.0198,
+     0.2265
+    ],
+    "own_writers": 14,
+    "other": [
+     119,
+     180
+    ],
+    "catch": 0.6611,
+    "catch_ci": [
+     0.5889,
+     0.7333
+    ],
+    "other_writers": 15,
+    "auc": 0.903
+   },
+   "different|3|no_letters": {
+    "own": [
+     2,
+     28
+    ],
+    "own_rate": 0.0714,
+    "own_ci": [
+     0.0,
+     0.1786
+    ],
+    "own_wilson": [
+     0.0198,
+     0.2265
+    ],
+    "own_writers": 14,
+    "other": [
+     128,
+     180
+    ],
+    "catch": 0.7111,
+    "catch_ci": [
+     0.6389,
+     0.7889
+    ],
+    "other_writers": 15,
+    "auc": 0.888
+   },
+   "mixed|1|funnel": {
+    "own": [
+     6,
+     90
+    ],
+    "own_rate": 0.0667,
+    "own_ci": [
+     0.0222,
+     0.1222
+    ],
+    "own_wilson": [
+     0.0309,
+     0.1379
+    ],
+    "own_writers": 15,
+    "other": [
+     203,
+     540
+    ],
+    "catch": 0.3759,
+    "catch_ci": [
+     0.3296,
+     0.4204
+    ],
+    "other_writers": 15,
+    "auc": 0.862
+   },
+   "mixed|1|no_letters": {
+    "own": [
+     5,
+     90
+    ],
+    "own_rate": 0.0556,
+    "own_ci": [
+     0.0222,
+     0.1
+    ],
+    "own_wilson": [
+     0.024,
+     0.1235
+    ],
+    "own_writers": 15,
+    "other": [
+     189,
+     540
+    ],
+    "catch": 0.35,
+    "catch_ci": [
+     0.3093,
+     0.3944
+    ],
+    "other_writers": 15,
+    "auc": 0.84
+   },
+   "mixed|2|funnel": {
+    "own": [
+     6,
+     90
+    ],
+    "own_rate": 0.0667,
+    "own_ci": [
+     0.0111,
+     0.1333
+    ],
+    "own_wilson": [
+     0.0309,
+     0.1379
+    ],
+    "own_writers": 15,
+    "other": [
+     362,
+     540
+    ],
+    "catch": 0.6704,
+    "catch_ci": [
+     0.6111,
+     0.7333
+    ],
+    "other_writers": 15,
+    "auc": 0.919
+   },
+   "mixed|2|no_letters": {
+    "own": [
+     5,
+     90
+    ],
+    "own_rate": 0.0556,
+    "own_ci": [
+     0.0111,
+     0.1111
+    ],
+    "own_wilson": [
+     0.024,
+     0.1235
+    ],
+    "own_writers": 15,
+    "other": [
+     342,
+     540
+    ],
+    "catch": 0.6333,
+    "catch_ci": [
+     0.587,
+     0.6852
+    ],
+    "other_writers": 15,
+    "auc": 0.897
+   },
+   "mixed|3|funnel": {
+    "own": [
+     2,
+     30
+    ],
+    "own_rate": 0.0667,
+    "own_ci": [
+     0.0,
+     0.1667
+    ],
+    "own_wilson": [
+     0.0185,
+     0.2132
+    ],
+    "own_writers": 15,
+    "other": [
+     128,
+     180
+    ],
+    "catch": 0.7111,
+    "catch_ci": [
+     0.6333,
+     0.7889
+    ],
+    "other_writers": 15,
+    "auc": 0.944
+   },
+   "mixed|3|no_letters": {
+    "own": [
+     2,
+     30
+    ],
+    "own_rate": 0.0667,
+    "own_ci": [
+     0.0,
+     0.1667
+    ],
+    "own_wilson": [
+     0.0185,
+     0.2132
+    ],
+    "own_writers": 15,
+    "other": [
+     128,
+     180
+    ],
+    "catch": 0.7111,
+    "catch_ci": [
+     0.6444,
+     0.7778
+    ],
+    "other_writers": 15,
+    "auc": 0.925
+   },
+   "impostor|1|funnel": {
+    "own": [
+     7,
+     86
+    ],
+    "own_rate": 0.0814,
+    "own_ci": [
+     0.0116,
+     0.1628
+    ],
+    "own_wilson": [
+     0.04,
+     0.1586
+    ],
+    "own_writers": 15,
+    "other": [
+     321,
+     2412
+    ],
+    "catch": 0.1331,
+    "catch_ci": [
+     0.1066,
+     0.1605
+    ],
+    "other_writers": 67,
+    "auc": 0.632
+   },
+   "impostor|1|no_letters": {
+    "own": [
+     5,
+     86
+    ],
+    "own_rate": 0.0581,
+    "own_ci": [
+     0.0116,
+     0.1111
+    ],
+    "own_wilson": [
+     0.0251,
+     0.129
+    ],
+    "own_writers": 15,
+    "other": [
+     465,
+     2412
+    ],
+    "catch": 0.1928,
+    "catch_ci": [
+     0.1584,
+     0.2264
+    ],
+    "other_writers": 67,
+    "auc": 0.657
+   },
+   "impostor|2|funnel": {
+    "own": [
+     7,
+     84
+    ],
+    "own_rate": 0.0833,
+    "own_ci": [
+     0.0119,
+     0.1667
+    ],
+    "own_wilson": [
+     0.041,
+     0.1622
+    ],
+    "own_writers": 14,
+    "other": [
+     374,
+     2412
+    ],
+    "catch": 0.1551,
+    "catch_ci": [
+     0.1227,
+     0.1891
+    ],
+    "other_writers": 67,
+    "auc": 0.634
+   },
+   "impostor|2|no_letters": {
+    "own": [
+     6,
+     84
+    ],
+    "own_rate": 0.0714,
+    "own_ci": [
+     0.0119,
+     0.1429
+    ],
+    "own_wilson": [
+     0.0331,
+     0.1472
+    ],
+    "own_writers": 14,
+    "other": [
+     570,
+     2412
+    ],
+    "catch": 0.2363,
+    "catch_ci": [
+     0.1965,
+     0.2778
+    ],
+    "other_writers": 67,
+    "auc": 0.67
+   },
+   "impostor|3|funnel": {
+    "own": [
+     2,
+     28
+    ],
+    "own_rate": 0.0714,
+    "own_ci": [
+     0.0,
+     0.1786
+    ],
+    "own_wilson": [
+     0.0198,
+     0.2265
+    ],
+    "own_writers": 14,
+    "other": [
+     161,
+     804
+    ],
+    "catch": 0.2002,
+    "catch_ci": [
+     0.1555,
+     0.2488
+    ],
+    "other_writers": 67,
+    "auc": 0.64
+   },
+   "impostor|3|no_letters": {
+    "own": [
+     2,
+     28
+    ],
+    "own_rate": 0.0714,
+    "own_ci": [
+     0.0,
+     0.1786
+    ],
+    "own_wilson": [
+     0.0198,
+     0.2265
+    ],
+    "own_writers": 14,
+    "other": [
+     282,
+     804
+    ],
+    "catch": 0.3507,
+    "catch_ci": [
+     0.2972,
+     0.4067
+    ],
+    "other_writers": 67,
+    "auc": 0.681
+   }
+  },
+  "final|1000|3": {
+   "same|1|funnel": {
+    "own": [
+     21,
+     402
+    ],
+    "own_rate": 0.0522,
+    "own_ci": [
+     0.0249,
+     0.0846
+    ],
+    "own_wilson": [
+     0.0344,
+     0.0785
+    ],
+    "own_writers": 67,
+    "other": [
+     1884,
+     2412
+    ],
+    "catch": 0.7811,
+    "catch_ci": [
+     0.7558,
+     0.8064
+    ],
+    "other_writers": 67,
+    "auc": 0.962
+   },
+   "same|1|no_letters": {
+    "own": [
+     22,
+     402
+    ],
+    "own_rate": 0.0547,
+    "own_ci": [
+     0.0299,
+     0.0821
+    ],
+    "own_wilson": [
+     0.0364,
+     0.0815
+    ],
+    "own_writers": 67,
+    "other": [
+     1635,
+     2412
+    ],
+    "catch": 0.6779,
+    "catch_ci": [
+     0.6472,
+     0.7094
+    ],
+    "other_writers": 67,
+    "auc": 0.943
+   },
+   "same|2|funnel": {
+    "own": [
+     22,
+     402
+    ],
+    "own_rate": 0.0547,
+    "own_ci": [
+     0.0199,
+     0.0995
+    ],
+    "own_wilson": [
+     0.0364,
+     0.0815
+    ],
+    "own_writers": 67,
+    "other": [
+     2219,
+     2412
+    ],
+    "catch": 0.92,
+    "catch_ci": [
+     0.9046,
+     0.9353
+    ],
+    "other_writers": 67,
+    "auc": 0.985
+   },
+   "same|2|no_letters": {
+    "own": [
+     22,
+     402
+    ],
+    "own_rate": 0.0547,
+    "own_ci": [
+     0.0199,
+     0.0995
+    ],
+    "own_wilson": [
+     0.0364,
+     0.0815
+    ],
+    "own_writers": 67,
+    "other": [
+     2061,
+     2412
+    ],
+    "catch": 0.8545,
+    "catch_ci": [
+     0.835,
+     0.874
+    ],
+    "other_writers": 67,
+    "auc": 0.972
+   },
+   "same|3|funnel": {
+    "own": [
+     8,
+     134
+    ],
+    "own_rate": 0.0597,
+    "own_ci": [
+     0.0149,
+     0.1119
+    ],
+    "own_wilson": [
+     0.0306,
+     0.1134
+    ],
+    "own_writers": 67,
+    "other": [
+     763,
+     804
+    ],
+    "catch": 0.949,
+    "catch_ci": [
+     0.9353,
+     0.9639
+    ],
+    "other_writers": 67,
+    "auc": 0.991
+   },
+   "same|3|no_letters": {
+    "own": [
+     8,
+     134
+    ],
+    "own_rate": 0.0597,
+    "own_ci": [
+     0.0224,
+     0.1119
+    ],
+    "own_wilson": [
+     0.0306,
+     0.1134
+    ],
+    "own_writers": 67,
+    "other": [
+     727,
+     804
+    ],
+    "catch": 0.9042,
+    "catch_ci": [
+     0.8831,
+     0.9241
+    ],
+    "other_writers": 67,
+    "auc": 0.982
+   },
+   "different|1|funnel": {
+    "own": [
+     5,
+     86
+    ],
+    "own_rate": 0.0581,
+    "own_ci": [
+     0.0,
+     0.1222
+    ],
+    "own_wilson": [
+     0.0251,
+     0.129
+    ],
+    "own_writers": 15,
+    "other": [
+     269,
+     540
+    ],
+    "catch": 0.4981,
+    "catch_ci": [
+     0.4167,
+     0.5889
+    ],
+    "other_writers": 15,
+    "auc": 0.896
+   },
+   "different|1|no_letters": {
+    "own": [
+     5,
+     86
+    ],
+    "own_rate": 0.0581,
+    "own_ci": [
+     0.0116,
+     0.1111
+    ],
+    "own_wilson": [
+     0.0251,
+     0.129
+    ],
+    "own_writers": 15,
+    "other": [
+     274,
+     540
+    ],
+    "catch": 0.5074,
+    "catch_ci": [
+     0.4407,
+     0.5907
+    ],
+    "other_writers": 15,
+    "auc": 0.882
+   },
+   "different|2|funnel": {
+    "own": [
+     5,
+     84
+    ],
+    "own_rate": 0.0595,
+    "own_ci": [
+     0.0,
+     0.1429
+    ],
+    "own_wilson": [
+     0.0257,
+     0.1319
+    ],
+    "own_writers": 14,
+    "other": [
+     413,
+     540
+    ],
+    "catch": 0.7648,
+    "catch_ci": [
+     0.7,
+     0.8315
+    ],
+    "other_writers": 15,
+    "auc": 0.934
+   },
+   "different|2|no_letters": {
+    "own": [
+     5,
+     84
+    ],
+    "own_rate": 0.0595,
+    "own_ci": [
+     0.0,
+     0.1429
+    ],
+    "own_wilson": [
+     0.0257,
+     0.1319
+    ],
+    "own_writers": 14,
+    "other": [
+     399,
+     540
+    ],
+    "catch": 0.7389,
+    "catch_ci": [
+     0.6852,
+     0.7981
+    ],
+    "other_writers": 15,
+    "auc": 0.929
+   },
+   "different|3|funnel": {
+    "own": [
+     2,
+     28
+    ],
+    "own_rate": 0.0714,
+    "own_ci": [
+     0.0,
+     0.1786
+    ],
+    "own_wilson": [
+     0.0198,
+     0.2265
+    ],
+    "own_writers": 14,
+    "other": [
+     154,
+     180
+    ],
+    "catch": 0.8556,
+    "catch_ci": [
+     0.8056,
+     0.9056
+    ],
+    "other_writers": 15,
+    "auc": 0.956
+   },
+   "different|3|no_letters": {
+    "own": [
+     3,
+     28
+    ],
+    "own_rate": 0.1071,
+    "own_ci": [
+     0.0,
+     0.2857
+    ],
+    "own_wilson": [
+     0.0371,
+     0.272
+    ],
+    "own_writers": 14,
+    "other": [
+     157,
+     180
+    ],
+    "catch": 0.8722,
+    "catch_ci": [
+     0.8278,
+     0.9167
+    ],
+    "other_writers": 15,
+    "auc": 0.952
+   },
+   "mixed|1|funnel": {
+    "own": [
+     5,
+     90
+    ],
+    "own_rate": 0.0556,
+    "own_ci": [
+     0.0111,
+     0.1111
+    ],
+    "own_wilson": [
+     0.024,
+     0.1235
+    ],
+    "own_writers": 15,
+    "other": [
+     368,
+     540
+    ],
+    "catch": 0.6815,
+    "catch_ci": [
+     0.637,
+     0.7222
+    ],
+    "other_writers": 15,
+    "auc": 0.932
+   },
+   "mixed|1|no_letters": {
+    "own": [
+     5,
+     90
+    ],
+    "own_rate": 0.0556,
+    "own_ci": [
+     0.0111,
+     0.1111
+    ],
+    "own_wilson": [
+     0.024,
+     0.1235
+    ],
+    "own_writers": 15,
+    "other": [
+     307,
+     540
+    ],
+    "catch": 0.5685,
+    "catch_ci": [
+     0.5185,
+     0.6185
+    ],
+    "other_writers": 15,
+    "auc": 0.907
+   },
+   "mixed|2|funnel": {
+    "own": [
+     6,
+     90
+    ],
+    "own_rate": 0.0667,
+    "own_ci": [
+     0.0,
+     0.1667
+    ],
+    "own_wilson": [
+     0.0309,
+     0.1379
+    ],
+    "own_writers": 15,
+    "other": [
+     458,
+     540
+    ],
+    "catch": 0.8481,
+    "catch_ci": [
+     0.7926,
+     0.8945
+    ],
+    "other_writers": 15,
+    "auc": 0.972
+   },
+   "mixed|2|no_letters": {
+    "own": [
+     5,
+     90
+    ],
+    "own_rate": 0.0556,
+    "own_ci": [
+     0.0,
+     0.1447
+    ],
+    "own_wilson": [
+     0.024,
+     0.1235
+    ],
+    "own_writers": 15,
+    "other": [
+     444,
+     540
+    ],
+    "catch": 0.8222,
+    "catch_ci": [
+     0.7741,
+     0.8667
+    ],
+    "other_writers": 15,
+    "auc": 0.956
+   },
+   "mixed|3|funnel": {
+    "own": [
+     3,
+     30
+    ],
+    "own_rate": 0.1,
+    "own_ci": [
+     0.0,
+     0.2667
+    ],
+    "own_wilson": [
+     0.0346,
+     0.2562
+    ],
+    "own_writers": 15,
+    "other": [
+     163,
+     180
+    ],
+    "catch": 0.9056,
+    "catch_ci": [
+     0.8556,
+     0.9444
+    ],
+    "other_writers": 15,
+    "auc": 0.984
+   },
+   "mixed|3|no_letters": {
+    "own": [
+     3,
+     30
+    ],
+    "own_rate": 0.1,
+    "own_ci": [
+     0.0,
+     0.2667
+    ],
+    "own_wilson": [
+     0.0346,
+     0.2562
+    ],
+    "own_writers": 15,
+    "other": [
+     161,
+     180
+    ],
+    "catch": 0.8944,
+    "catch_ci": [
+     0.85,
+     0.9333
+    ],
+    "other_writers": 15,
+    "auc": 0.974
+   },
+   "impostor|1|funnel": {
+    "own": [
+     5,
+     86
+    ],
+    "own_rate": 0.0581,
+    "own_ci": [
+     0.0,
+     0.1222
+    ],
+    "own_wilson": [
+     0.0251,
+     0.129
+    ],
+    "own_writers": 15,
+    "other": [
+     347,
+     2412
+    ],
+    "catch": 0.1439,
+    "catch_ci": [
+     0.1128,
+     0.175
+    ],
+    "other_writers": 67,
+    "auc": 0.699
+   },
+   "impostor|1|no_letters": {
+    "own": [
+     5,
+     86
+    ],
+    "own_rate": 0.0581,
+    "own_ci": [
+     0.0116,
+     0.1111
+    ],
+    "own_wilson": [
+     0.0251,
+     0.129
+    ],
+    "own_writers": 15,
+    "other": [
+     504,
+     2412
+    ],
+    "catch": 0.209,
+    "catch_ci": [
+     0.1737,
+     0.2446
+    ],
+    "other_writers": 67,
+    "auc": 0.724
+   },
+   "impostor|2|funnel": {
+    "own": [
+     5,
+     84
+    ],
+    "own_rate": 0.0595,
+    "own_ci": [
+     0.0,
+     0.1429
+    ],
+    "own_wilson": [
+     0.0257,
+     0.1319
+    ],
+    "own_writers": 14,
+    "other": [
+     701,
+     2412
+    ],
+    "catch": 0.2906,
+    "catch_ci": [
+     0.2446,
+     0.3396
+    ],
+    "other_writers": 67,
+    "auc": 0.707
+   },
+   "impostor|2|no_letters": {
+    "own": [
+     5,
+     84
+    ],
+    "own_rate": 0.0595,
+    "own_ci": [
+     0.0,
+     0.1429
+    ],
+    "own_wilson": [
+     0.0257,
+     0.1319
+    ],
+    "own_writers": 14,
+    "other": [
+     867,
+     2412
+    ],
+    "catch": 0.3595,
+    "catch_ci": [
+     0.3134,
+     0.4071
+    ],
+    "other_writers": 67,
+    "auc": 0.755
+   },
+   "impostor|3|funnel": {
+    "own": [
+     2,
+     28
+    ],
+    "own_rate": 0.0714,
+    "own_ci": [
+     0.0,
+     0.1786
+    ],
+    "own_wilson": [
+     0.0198,
+     0.2265
+    ],
+    "own_writers": 14,
+    "other": [
+     282,
+     804
+    ],
+    "catch": 0.3507,
+    "catch_ci": [
+     0.296,
+     0.408
+    ],
+    "other_writers": 67,
+    "auc": 0.713
+   },
+   "impostor|3|no_letters": {
+    "own": [
+     3,
+     28
+    ],
+    "own_rate": 0.1071,
+    "own_ci": [
+     0.0,
+     0.2857
+    ],
+    "own_wilson": [
+     0.0371,
+     0.272
+    ],
+    "own_writers": 14,
+    "other": [
+     414,
+     804
+    ],
+    "catch": 0.5149,
+    "catch_ci": [
+     0.4639,
+     0.5672
+    ],
+    "other_writers": 67,
+    "auc": 0.772
+   }
+  },
+  "final|1000|5": {
+   "same|1|funnel": {
+    "own": [
+     21,
+     402
+    ],
+    "own_rate": 0.0522,
+    "own_ci": [
+     0.0249,
+     0.0821
+    ],
+    "own_wilson": [
+     0.0344,
+     0.0785
+    ],
+    "own_writers": 67,
+    "other": [
+     2045,
+     2412
+    ],
+    "catch": 0.8478,
+    "catch_ci": [
+     0.8296,
+     0.8665
+    ],
+    "other_writers": 67,
+    "auc": 0.973
+   },
+   "same|1|no_letters": {
+    "own": [
+     22,
+     402
+    ],
+    "own_rate": 0.0547,
+    "own_ci": [
+     0.0323,
+     0.0796
+    ],
+    "own_wilson": [
+     0.0364,
+     0.0815
+    ],
+    "own_writers": 67,
+    "other": [
+     1803,
+     2412
+    ],
+    "catch": 0.7475,
+    "catch_ci": [
+     0.7231,
+     0.7736
+    ],
+    "other_writers": 67,
+    "auc": 0.957
+   },
+   "same|2|funnel": {
+    "own": [
+     22,
+     402
+    ],
+    "own_rate": 0.0547,
+    "own_ci": [
+     0.0224,
+     0.0945
+    ],
+    "own_wilson": [
+     0.0364,
+     0.0815
+    ],
+    "own_writers": 67,
+    "other": [
+     2286,
+     2412
+    ],
+    "catch": 0.9478,
+    "catch_ci": [
+     0.9349,
+     0.9606
+    ],
+    "other_writers": 67,
+    "auc": 0.992
+   },
+   "same|2|no_letters": {
+    "own": [
+     22,
+     402
+    ],
+    "own_rate": 0.0547,
+    "own_ci": [
+     0.0249,
+     0.0896
+    ],
+    "own_wilson": [
+     0.0364,
+     0.0815
+    ],
+    "own_writers": 67,
+    "other": [
+     2180,
+     2412
+    ],
+    "catch": 0.9038,
+    "catch_ci": [
+     0.886,
+     0.9216
+    ],
+    "other_writers": 67,
+    "auc": 0.982
+   },
+   "same|3|funnel": {
+    "own": [
+     8,
+     134
+    ],
+    "own_rate": 0.0597,
+    "own_ci": [
+     0.0224,
+     0.1119
+    ],
+    "own_wilson": [
+     0.0306,
+     0.1134
+    ],
+    "own_writers": 67,
+    "other": [
+     790,
+     804
+    ],
+    "catch": 0.9826,
+    "catch_ci": [
+     0.9726,
+     0.9913
+    ],
+    "other_writers": 67,
+    "auc": 0.996
+   },
+   "same|3|no_letters": {
+    "own": [
+     8,
+     134
+    ],
+    "own_rate": 0.0597,
+    "own_ci": [
+     0.0224,
+     0.1119
+    ],
+    "own_wilson": [
+     0.0306,
+     0.1134
+    ],
+    "own_writers": 67,
+    "other": [
+     753,
+     804
+    ],
+    "catch": 0.9366,
+    "catch_ci": [
+     0.9192,
+     0.954
+    ],
+    "other_writers": 67,
+    "auc": 0.99
+   },
+   "different|1|funnel": {
+    "own": [
+     5,
+     86
+    ],
+    "own_rate": 0.0581,
+    "own_ci": [
+     0.0,
+     0.1343
+    ],
+    "own_wilson": [
+     0.0251,
+     0.129
+    ],
+    "own_writers": 15,
+    "other": [
+     337,
+     540
+    ],
+    "catch": 0.6241,
+    "catch_ci": [
+     0.5426,
+     0.7111
+    ],
+    "other_writers": 15,
+    "auc": 0.911
+   },
+   "different|1|no_letters": {
+    "own": [
+     5,
+     86
+    ],
+    "own_rate": 0.0581,
+    "own_ci": [
+     0.0116,
+     0.1163
+    ],
+    "own_wilson": [
+     0.0251,
+     0.129
+    ],
+    "own_writers": 15,
+    "other": [
+     339,
+     540
+    ],
+    "catch": 0.6278,
+    "catch_ci": [
+     0.55,
+     0.7148
+    ],
+    "other_writers": 15,
+    "auc": 0.897
+   },
+   "different|2|funnel": {
+    "own": [
+     5,
+     84
+    ],
+    "own_rate": 0.0595,
+    "own_ci": [
+     0.0,
+     0.119
+    ],
+    "own_wilson": [
+     0.0257,
+     0.1319
+    ],
+    "own_writers": 14,
+    "other": [
+     431,
+     540
+    ],
+    "catch": 0.7981,
+    "catch_ci": [
+     0.737,
+     0.8556
+    ],
+    "other_writers": 15,
+    "auc": 0.944
+   },
+   "different|2|no_letters": {
+    "own": [
+     7,
+     84
+    ],
+    "own_rate": 0.0833,
+    "own_ci": [
+     0.0119,
+     0.1905
+    ],
+    "own_wilson": [
+     0.041,
+     0.1622
+    ],
+    "own_writers": 14,
+    "other": [
+     428,
+     540
+    ],
+    "catch": 0.7926,
+    "catch_ci": [
+     0.7444,
+     0.8444
+    ],
+    "other_writers": 15,
+    "auc": 0.939
+   },
+   "different|3|funnel": {
+    "own": [
+     3,
+     28
+    ],
+    "own_rate": 0.1071,
+    "own_ci": [
+     0.0,
+     0.2857
+    ],
+    "own_wilson": [
+     0.0371,
+     0.272
+    ],
+    "own_writers": 14,
+    "other": [
+     154,
+     180
+    ],
+    "catch": 0.8556,
+    "catch_ci": [
+     0.8056,
+     0.9056
+    ],
+    "other_writers": 15,
+    "auc": 0.956
+   },
+   "different|3|no_letters": {
+    "own": [
+     2,
+     28
+    ],
+    "own_rate": 0.0714,
+    "own_ci": [
+     0.0,
+     0.2143
+    ],
+    "own_wilson": [
+     0.0198,
+     0.2265
+    ],
+    "own_writers": 14,
+    "other": [
+     154,
+     180
+    ],
+    "catch": 0.8556,
+    "catch_ci": [
+     0.8056,
+     0.9
+    ],
+    "other_writers": 15,
+    "auc": 0.955
+   },
+   "mixed|1|funnel": {
+    "own": [
+     6,
+     90
+    ],
+    "own_rate": 0.0667,
+    "own_ci": [
+     0.0222,
+     0.1222
+    ],
+    "own_wilson": [
+     0.0309,
+     0.1379
+    ],
+    "own_writers": 15,
+    "other": [
+     354,
+     540
+    ],
+    "catch": 0.6556,
+    "catch_ci": [
+     0.6,
+     0.713
+    ],
+    "other_writers": 15,
+    "auc": 0.94
+   },
+   "mixed|1|no_letters": {
+    "own": [
+     5,
+     90
+    ],
+    "own_rate": 0.0556,
+    "own_ci": [
+     0.0222,
+     0.1
+    ],
+    "own_wilson": [
+     0.024,
+     0.1235
+    ],
+    "own_writers": 15,
+    "other": [
+     311,
+     540
+    ],
+    "catch": 0.5759,
+    "catch_ci": [
+     0.5259,
+     0.6333
+    ],
+    "other_writers": 15,
+    "auc": 0.919
+   },
+   "mixed|2|funnel": {
+    "own": [
+     6,
+     90
+    ],
+    "own_rate": 0.0667,
+    "own_ci": [
+     0.0111,
+     0.1444
+    ],
+    "own_wilson": [
+     0.0309,
+     0.1379
+    ],
+    "own_writers": 15,
+    "other": [
+     477,
+     540
+    ],
+    "catch": 0.8833,
+    "catch_ci": [
+     0.8352,
+     0.9222
+    ],
+    "other_writers": 15,
+    "auc": 0.974
+   },
+   "mixed|2|no_letters": {
+    "own": [
+     6,
+     90
+    ],
+    "own_rate": 0.0667,
+    "own_ci": [
+     0.0333,
+     0.1111
+    ],
+    "own_wilson": [
+     0.0309,
+     0.1379
+    ],
+    "own_writers": 15,
+    "other": [
+     447,
+     540
+    ],
+    "catch": 0.8278,
+    "catch_ci": [
+     0.7778,
+     0.8759
+    ],
+    "other_writers": 15,
+    "auc": 0.963
+   },
+   "mixed|3|funnel": {
+    "own": [
+     3,
+     30
+    ],
+    "own_rate": 0.1,
+    "own_ci": [
+     0.0,
+     0.2
+    ],
+    "own_wilson": [
+     0.0346,
+     0.2562
+    ],
+    "own_writers": 15,
+    "other": [
+     171,
+     180
+    ],
+    "catch": 0.95,
+    "catch_ci": [
+     0.9222,
+     0.9778
+    ],
+    "other_writers": 15,
+    "auc": 0.988
+   },
+   "mixed|3|no_letters": {
+    "own": [
+     2,
+     30
+    ],
+    "own_rate": 0.0667,
+    "own_ci": [
+     0.0,
+     0.1667
+    ],
+    "own_wilson": [
+     0.0185,
+     0.2132
+    ],
+    "own_writers": 15,
+    "other": [
+     165,
+     180
+    ],
+    "catch": 0.9167,
+    "catch_ci": [
+     0.8833,
+     0.9444
+    ],
+    "other_writers": 15,
+    "auc": 0.981
+   },
+   "impostor|1|funnel": {
+    "own": [
+     5,
+     86
+    ],
+    "own_rate": 0.0581,
+    "own_ci": [
+     0.0,
+     0.1343
+    ],
+    "own_wilson": [
+     0.0251,
+     0.129
+    ],
+    "own_writers": 15,
+    "other": [
+     449,
+     2412
+    ],
+    "catch": 0.1862,
+    "catch_ci": [
+     0.1472,
+     0.226
+    ],
+    "other_writers": 67,
+    "auc": 0.718
+   },
+   "impostor|1|no_letters": {
+    "own": [
+     5,
+     86
+    ],
+    "own_rate": 0.0581,
+    "own_ci": [
+     0.0116,
+     0.1163
+    ],
+    "own_wilson": [
+     0.0251,
+     0.129
+    ],
+    "own_writers": 15,
+    "other": [
+     652,
+     2412
+    ],
+    "catch": 0.2703,
+    "catch_ci": [
+     0.2284,
+     0.3138
+    ],
+    "other_writers": 67,
+    "auc": 0.741
+   },
+   "impostor|2|funnel": {
+    "own": [
+     5,
+     84
+    ],
+    "own_rate": 0.0595,
+    "own_ci": [
+     0.0,
+     0.119
+    ],
+    "own_wilson": [
+     0.0257,
+     0.1319
+    ],
+    "own_writers": 14,
+    "other": [
+     717,
+     2412
+    ],
+    "catch": 0.2973,
+    "catch_ci": [
+     0.2438,
+     0.3491
+    ],
+    "other_writers": 67,
+    "auc": 0.728
+   },
+   "impostor|2|no_letters": {
+    "own": [
+     7,
+     84
+    ],
+    "own_rate": 0.0833,
+    "own_ci": [
+     0.0119,
+     0.1905
+    ],
+    "own_wilson": [
+     0.041,
+     0.1622
+    ],
+    "own_writers": 14,
+    "other": [
+     987,
+     2412
+    ],
+    "catch": 0.4092,
+    "catch_ci": [
+     0.3574,
+     0.461
+    ],
+    "other_writers": 67,
+    "auc": 0.774
+   },
+   "impostor|3|funnel": {
+    "own": [
+     3,
+     28
+    ],
+    "own_rate": 0.1071,
+    "own_ci": [
+     0.0,
+     0.2857
+    ],
+    "own_wilson": [
+     0.0371,
+     0.272
+    ],
+    "own_writers": 14,
+    "other": [
+     310,
+     804
+    ],
+    "catch": 0.3856,
+    "catch_ci": [
+     0.3259,
+     0.4453
+    ],
+    "other_writers": 67,
+    "auc": 0.733
+   },
+   "impostor|3|no_letters": {
+    "own": [
+     2,
+     28
+    ],
+    "own_rate": 0.0714,
+    "own_ci": [
+     0.0,
+     0.2143
+    ],
+    "own_wilson": [
+     0.0198,
+     0.2265
+    ],
+    "own_writers": 14,
+    "other": [
+     383,
+     804
+    ],
+    "catch": 0.4764,
+    "catch_ci": [
+     0.4216,
+     0.5311
+    ],
+    "other_writers": 67,
+    "auc": 0.793
+   }
+  },
+  "final|2000|3": {
+   "same|1|funnel": {
+    "own": [
+     22,
+     402
+    ],
+    "own_rate": 0.0547,
+    "own_ci": [
+     0.0299,
+     0.0821
+    ],
+    "own_wilson": [
+     0.0364,
+     0.0815
+    ],
+    "own_writers": 67,
+    "other": [
+     2202,
+     2412
+    ],
+    "catch": 0.9129,
+    "catch_ci": [
+     0.8951,
+     0.9287
+    ],
+    "other_writers": 67,
+    "auc": 0.987
+   },
+   "same|1|no_letters": {
+    "own": [
+     21,
+     402
+    ],
+    "own_rate": 0.0522,
+    "own_ci": [
+     0.0274,
+     0.0796
+    ],
+    "own_wilson": [
+     0.0344,
+     0.0785
+    ],
+    "own_writers": 67,
+    "other": [
+     2095,
+     2412
+    ],
+    "catch": 0.8686,
+    "catch_ci": [
+     0.8462,
+     0.8893
+    ],
+    "other_writers": 67,
+    "auc": 0.977
+   },
+   "same|2|funnel": {
+    "own": [
+     22,
+     402
+    ],
+    "own_rate": 0.0547,
+    "own_ci": [
+     0.0249,
+     0.0871
+    ],
+    "own_wilson": [
+     0.0364,
+     0.0815
+    ],
+    "own_writers": 67,
+    "other": [
+     2352,
+     2412
+    ],
+    "catch": 0.9751,
+    "catch_ci": [
+     0.9639,
+     0.9847
+    ],
+    "other_writers": 67,
+    "auc": 0.996
+   },
+   "same|2|no_letters": {
+    "own": [
+     23,
+     402
+    ],
+    "own_rate": 0.0572,
+    "own_ci": [
+     0.0249,
+     0.0945
+    ],
+    "own_wilson": [
+     0.0384,
+     0.0844
+    ],
+    "own_writers": 67,
+    "other": [
+     2262,
+     2412
+    ],
+    "catch": 0.9378,
+    "catch_ci": [
+     0.9183,
+     0.9552
+    ],
+    "other_writers": 67,
+    "auc": 0.99
+   },
+   "same|3|funnel": {
+    "own": [
+     8,
+     134
+    ],
+    "own_rate": 0.0597,
+    "own_ci": [
+     0.0149,
+     0.1119
+    ],
+    "own_wilson": [
+     0.0306,
+     0.1134
+    ],
+    "own_writers": 67,
+    "other": [
+     796,
+     804
+    ],
+    "catch": 0.99,
+    "catch_ci": [
+     0.9813,
+     0.9963
+    ],
+    "other_writers": 67,
+    "auc": 0.998
+   },
+   "same|3|no_letters": {
+    "own": [
+     8,
+     134
+    ],
+    "own_rate": 0.0597,
+    "own_ci": [
+     0.0149,
+     0.1119
+    ],
+    "own_wilson": [
+     0.0306,
+     0.1134
+    ],
+    "own_writers": 67,
+    "other": [
+     776,
+     804
+    ],
+    "catch": 0.9652,
+    "catch_ci": [
+     0.9465,
+     0.9801
+    ],
+    "other_writers": 67,
+    "auc": 0.994
+   },
+   "different|1|funnel": {
+    "own": [
+     5,
+     86
+    ],
+    "own_rate": 0.0581,
+    "own_ci": [
+     0.0,
+     0.1341
+    ],
+    "own_wilson": [
+     0.0251,
+     0.129
+    ],
+    "own_writers": 15,
+    "other": [
+     364,
+     540
+    ],
+    "catch": 0.6741,
+    "catch_ci": [
+     0.5926,
+     0.7556
+    ],
+    "other_writers": 15,
+    "auc": 0.927
+   },
+   "different|1|no_letters": {
+    "own": [
+     5,
+     86
+    ],
+    "own_rate": 0.0581,
+    "own_ci": [
+     0.0,
+     0.1341
+    ],
+    "own_wilson": [
+     0.0251,
+     0.129
+    ],
+    "own_writers": 15,
+    "other": [
+     308,
+     540
+    ],
+    "catch": 0.5704,
+    "catch_ci": [
+     0.4888,
+     0.6648
+    ],
+    "other_writers": 15,
+    "auc": 0.914
+   },
+   "different|2|funnel": {
+    "own": [
+     7,
+     84
+    ],
+    "own_rate": 0.0833,
+    "own_ci": [
+     0.0,
+     0.1786
+    ],
+    "own_wilson": [
+     0.041,
+     0.1622
+    ],
+    "own_writers": 14,
+    "other": [
+     423,
+     540
+    ],
+    "catch": 0.7833,
+    "catch_ci": [
+     0.7093,
+     0.8611
+    ],
+    "other_writers": 15,
+    "auc": 0.955
+   },
+   "different|2|no_letters": {
+    "own": [
+     4,
+     84
+    ],
+    "own_rate": 0.0476,
+    "own_ci": [
+     0.0,
+     0.119
+    ],
+    "own_wilson": [
+     0.0187,
+     0.1161
+    ],
+    "own_writers": 14,
+    "other": [
+     418,
+     540
+    ],
+    "catch": 0.7741,
+    "catch_ci": [
+     0.7111,
+     0.8371
+    ],
+    "other_writers": 15,
+    "auc": 0.949
+   },
+   "different|3|funnel": {
+    "own": [
+     3,
+     28
+    ],
+    "own_rate": 0.1071,
+    "own_ci": [
+     0.0,
+     0.2857
+    ],
+    "own_wilson": [
+     0.0371,
+     0.272
+    ],
+    "own_writers": 14,
+    "other": [
+     153,
+     180
+    ],
+    "catch": 0.85,
+    "catch_ci": [
+     0.7833,
+     0.9111
+    ],
+    "other_writers": 15,
+    "auc": 0.965
+   },
+   "different|3|no_letters": {
+    "own": [
+     3,
+     28
+    ],
+    "own_rate": 0.1071,
+    "own_ci": [
+     0.0,
+     0.2857
+    ],
+    "own_wilson": [
+     0.0371,
+     0.272
+    ],
+    "own_writers": 14,
+    "other": [
+     150,
+     180
+    ],
+    "catch": 0.8333,
+    "catch_ci": [
+     0.7722,
+     0.8944
+    ],
+    "other_writers": 15,
+    "auc": 0.962
+   },
+   "mixed|1|funnel": {
+    "own": [
+     6,
+     90
+    ],
+    "own_rate": 0.0667,
+    "own_ci": [
+     0.0,
+     0.1444
+    ],
+    "own_wilson": [
+     0.0309,
+     0.1379
+    ],
+    "own_writers": 15,
+    "other": [
+     407,
+     540
+    ],
+    "catch": 0.7537,
+    "catch_ci": [
+     0.7037,
+     0.8019
+    ],
+    "other_writers": 15,
+    "auc": 0.958
+   },
+   "mixed|1|no_letters": {
+    "own": [
+     6,
+     90
+    ],
+    "own_rate": 0.0667,
+    "own_ci": [
+     0.0,
+     0.1444
+    ],
+    "own_wilson": [
+     0.0309,
+     0.1379
+    ],
+    "own_writers": 15,
+    "other": [
+     365,
+     540
+    ],
+    "catch": 0.6759,
+    "catch_ci": [
+     0.6167,
+     0.7315
+    ],
+    "other_writers": 15,
+    "auc": 0.94
+   },
+   "mixed|2|funnel": {
+    "own": [
+     6,
+     90
+    ],
+    "own_rate": 0.0667,
+    "own_ci": [
+     0.0111,
+     0.1444
+    ],
+    "own_wilson": [
+     0.0309,
+     0.1379
+    ],
+    "own_writers": 15,
+    "other": [
+     466,
+     540
+    ],
+    "catch": 0.863,
+    "catch_ci": [
+     0.813,
+     0.9074
+    ],
+    "other_writers": 15,
+    "auc": 0.979
+   },
+   "mixed|2|no_letters": {
+    "own": [
+     7,
+     90
+    ],
+    "own_rate": 0.0778,
+    "own_ci": [
+     0.0111,
+     0.1556
+    ],
+    "own_wilson": [
+     0.0382,
+     0.1519
+    ],
+    "own_writers": 15,
+    "other": [
+     414,
+     540
+    ],
+    "catch": 0.7667,
+    "catch_ci": [
+     0.7074,
+     0.8222
+    ],
+    "other_writers": 15,
+    "auc": 0.965
+   },
+   "mixed|3|funnel": {
+    "own": [
+     3,
+     30
+    ],
+    "own_rate": 0.1,
+    "own_ci": [
+     0.0,
+     0.2
+    ],
+    "own_wilson": [
+     0.0346,
+     0.2562
+    ],
+    "own_writers": 15,
+    "other": [
+     160,
+     180
+    ],
+    "catch": 0.8889,
+    "catch_ci": [
+     0.8389,
+     0.9333
+    ],
+    "other_writers": 15,
+    "auc": 0.986
+   },
+   "mixed|3|no_letters": {
+    "own": [
+     2,
+     30
+    ],
+    "own_rate": 0.0667,
+    "own_ci": [
+     0.0,
+     0.1667
+    ],
+    "own_wilson": [
+     0.0185,
+     0.2132
+    ],
+    "own_writers": 15,
+    "other": [
+     148,
+     180
+    ],
+    "catch": 0.8222,
+    "catch_ci": [
+     0.7556,
+     0.8833
+    ],
+    "other_writers": 15,
+    "auc": 0.975
+   },
+   "impostor|1|funnel": {
+    "own": [
+     5,
+     86
+    ],
+    "own_rate": 0.0581,
+    "own_ci": [
+     0.0,
+     0.1341
+    ],
+    "own_wilson": [
+     0.0251,
+     0.129
+    ],
+    "own_writers": 15,
+    "other": [
+     572,
+     2412
+    ],
+    "catch": 0.2371,
+    "catch_ci": [
+     0.1949,
+     0.279
+    ],
+    "other_writers": 67,
+    "auc": 0.761
+   },
+   "impostor|1|no_letters": {
+    "own": [
+     5,
+     86
+    ],
+    "own_rate": 0.0581,
+    "own_ci": [
+     0.0,
+     0.1341
+    ],
+    "own_wilson": [
+     0.0251,
+     0.129
+    ],
+    "own_writers": 15,
+    "other": [
+     605,
+     2412
+    ],
+    "catch": 0.2508,
+    "catch_ci": [
+     0.204,
+     0.2956
+    ],
+    "other_writers": 67,
+    "auc": 0.788
+   },
+   "impostor|2|funnel": {
+    "own": [
+     7,
+     84
+    ],
+    "own_rate": 0.0833,
+    "own_ci": [
+     0.0,
+     0.1786
+    ],
+    "own_wilson": [
+     0.041,
+     0.1622
+    ],
+    "own_writers": 14,
+    "other": [
+     719,
+     2412
+    ],
+    "catch": 0.2981,
+    "catch_ci": [
+     0.2442,
+     0.3524
+    ],
+    "other_writers": 67,
+    "auc": 0.775
+   },
+   "impostor|2|no_letters": {
+    "own": [
+     4,
+     84
+    ],
+    "own_rate": 0.0476,
+    "own_ci": [
+     0.0,
+     0.119
+    ],
+    "own_wilson": [
+     0.0187,
+     0.1161
+    ],
+    "own_writers": 14,
+    "other": [
+     894,
+     2412
+    ],
+    "catch": 0.3706,
+    "catch_ci": [
+     0.3163,
+     0.4258
+    ],
+    "other_writers": 67,
+    "auc": 0.815
+   },
+   "impostor|3|funnel": {
+    "own": [
+     3,
+     28
+    ],
+    "own_rate": 0.1071,
+    "own_ci": [
+     0.0,
+     0.2857
+    ],
+    "own_wilson": [
+     0.0371,
+     0.272
+    ],
+    "own_writers": 14,
+    "other": [
+     295,
+     804
+    ],
+    "catch": 0.3669,
+    "catch_ci": [
+     0.3072,
+     0.4279
+    ],
+    "other_writers": 67,
+    "auc": 0.782
+   },
+   "impostor|3|no_letters": {
+    "own": [
+     3,
+     28
+    ],
+    "own_rate": 0.1071,
+    "own_ci": [
+     0.0,
+     0.2857
+    ],
+    "own_wilson": [
+     0.0371,
+     0.272
+    ],
+    "own_writers": 14,
+    "other": [
+     372,
+     804
+    ],
+    "catch": 0.4627,
+    "catch_ci": [
+     0.4017,
+     0.5224
+    ],
+    "other_writers": 67,
+    "auc": 0.825
+   }
+  },
+  "final|2000|5": {
+   "same|1|funnel": {
+    "own": [
+     20,
+     387
+    ],
+    "own_rate": 0.0517,
+    "own_ci": [
+     0.0281,
+     0.0781
+    ],
+    "own_wilson": [
+     0.0337,
+     0.0785
+    ],
+    "own_writers": 67,
+    "other": [
+     2296,
+     2412
+    ],
+    "catch": 0.9519,
+    "catch_ci": [
+     0.9395,
+     0.9631
+    ],
+    "other_writers": 67,
+    "auc": 0.991
+   },
+   "same|1|no_letters": {
+    "own": [
+     20,
+     387
+    ],
+    "own_rate": 0.0517,
+    "own_ci": [
+     0.026,
+     0.0812
+    ],
+    "own_wilson": [
+     0.0337,
+     0.0785
+    ],
+    "own_writers": 67,
+    "other": [
+     2212,
+     2412
+    ],
+    "catch": 0.9171,
+    "catch_ci": [
+     0.8984,
+     0.9333
+    ],
+    "other_writers": 67,
+    "auc": 0.985
+   },
+   "same|2|funnel": {
+    "own": [
+     21,
+     372
+    ],
+    "own_rate": 0.0565,
+    "own_ci": [
+     0.0246,
+     0.0958
+    ],
+    "own_wilson": [
+     0.0372,
+     0.0848
+    ],
+    "own_writers": 67,
+    "other": [
+     2389,
+     2412
+    ],
+    "catch": 0.9905,
+    "catch_ci": [
+     0.9838,
+     0.9959
+    ],
+    "other_writers": 67,
+    "auc": 0.998
+   },
+   "same|2|no_letters": {
+    "own": [
+     22,
+     372
+    ],
+    "own_rate": 0.0591,
+    "own_ci": [
+     0.0188,
+     0.1108
+    ],
+    "own_wilson": [
+     0.0394,
+     0.0879
+    ],
+    "own_writers": 67,
+    "other": [
+     2319,
+     2412
+    ],
+    "catch": 0.9614,
+    "catch_ci": [
+     0.9482,
+     0.9739
+    ],
+    "other_writers": 67,
+    "auc": 0.994
+   },
+   "same|3|funnel": {
+    "own": [
+     7,
+     119
+    ],
+    "own_rate": 0.0588,
+    "own_ci": [
+     0.0085,
+     0.125
+    ],
+    "own_wilson": [
+     0.0288,
+     0.1165
+    ],
+    "own_writers": 60,
+    "other": [
+     801,
+     804
+    ],
+    "catch": 0.9963,
+    "catch_ci": [
+     0.9913,
+     1.0
+    ],
+    "other_writers": 67,
+    "auc": 0.999
+   },
+   "same|3|no_letters": {
+    "own": [
+     7,
+     119
+    ],
+    "own_rate": 0.0588,
+    "own_ci": [
+     0.0167,
+     0.1167
+    ],
+    "own_wilson": [
+     0.0288,
+     0.1165
+    ],
+    "own_writers": 60,
+    "other": [
+     788,
+     804
+    ],
+    "catch": 0.9801,
+    "catch_ci": [
+     0.9689,
+     0.99
+    ],
+    "other_writers": 67,
+    "auc": 0.997
+   },
+   "different|1|funnel": {
+    "own": [
+     6,
+     86
+    ],
+    "own_rate": 0.0698,
+    "own_ci": [
+     0.0116,
+     0.1512
+    ],
+    "own_wilson": [
+     0.0324,
+     0.144
+    ],
+    "own_writers": 15,
+    "other": [
+     323,
+     540
+    ],
+    "catch": 0.5981,
+    "catch_ci": [
+     0.5111,
+     0.6926
+    ],
+    "other_writers": 15,
+    "auc": 0.927
+   },
+   "different|1|no_letters": {
+    "own": [
+     6,
+     86
+    ],
+    "own_rate": 0.0698,
+    "own_ci": [
+     0.0,
+     0.1538
+    ],
+    "own_wilson": [
+     0.0324,
+     0.144
+    ],
+    "own_writers": 15,
+    "other": [
+     316,
+     540
+    ],
+    "catch": 0.5852,
+    "catch_ci": [
+     0.5074,
+     0.6759
+    ],
+    "other_writers": 15,
+    "auc": 0.912
+   },
+   "different|2|funnel": {
+    "own": [
+     5,
+     84
+    ],
+    "own_rate": 0.0595,
+    "own_ci": [
+     0.0,
+     0.1548
+    ],
+    "own_wilson": [
+     0.0257,
+     0.1319
+    ],
+    "own_writers": 14,
+    "other": [
+     408,
+     540
+    ],
+    "catch": 0.7556,
+    "catch_ci": [
+     0.674,
+     0.837
+    ],
+    "other_writers": 15,
+    "auc": 0.952
+   },
+   "different|2|no_letters": {
+    "own": [
+     6,
+     84
+    ],
+    "own_rate": 0.0714,
+    "own_ci": [
+     0.0,
+     0.1548
+    ],
+    "own_wilson": [
+     0.0331,
+     0.1472
+    ],
+    "own_writers": 14,
+    "other": [
+     380,
+     540
+    ],
+    "catch": 0.7037,
+    "catch_ci": [
+     0.6278,
+     0.7852
+    ],
+    "other_writers": 15,
+    "auc": 0.943
+   },
+   "different|3|funnel": {
+    "own": [
+     3,
+     28
+    ],
+    "own_rate": 0.1071,
+    "own_ci": [
+     0.0,
+     0.2857
+    ],
+    "own_wilson": [
+     0.0371,
+     0.272
+    ],
+    "own_writers": 14,
+    "other": [
+     155,
+     180
+    ],
+    "catch": 0.8611,
+    "catch_ci": [
+     0.8056,
+     0.9111
+    ],
+    "other_writers": 15,
+    "auc": 0.963
+   },
+   "different|3|no_letters": {
+    "own": [
+     2,
+     28
+    ],
+    "own_rate": 0.0714,
+    "own_ci": [
+     0.0,
+     0.1786
+    ],
+    "own_wilson": [
+     0.0198,
+     0.2265
+    ],
+    "own_writers": 14,
+    "other": [
+     150,
+     180
+    ],
+    "catch": 0.8333,
+    "catch_ci": [
+     0.7722,
+     0.8944
+    ],
+    "other_writers": 15,
+    "auc": 0.958
+   },
+   "mixed|1|funnel": {
+    "own": [
+     5,
+     90
+    ],
+    "own_rate": 0.0556,
+    "own_ci": [
+     0.0,
+     0.1333
+    ],
+    "own_wilson": [
+     0.024,
+     0.1235
+    ],
+    "own_writers": 15,
+    "other": [
+     492,
+     540
+    ],
+    "catch": 0.9111,
+    "catch_ci": [
+     0.8722,
+     0.9463
+    ],
+    "other_writers": 15,
+    "auc": 0.978
+   },
+   "mixed|1|no_letters": {
+    "own": [
+     8,
+     90
+    ],
+    "own_rate": 0.0889,
+    "own_ci": [
+     0.0111,
+     0.1889
+    ],
+    "own_wilson": [
+     0.0457,
+     0.1657
+    ],
+    "own_writers": 15,
+    "other": [
+     456,
+     540
+    ],
+    "catch": 0.8444,
+    "catch_ci": [
+     0.8,
+     0.8926
+    ],
+    "other_writers": 15,
+    "auc": 0.964
+   },
+   "mixed|2|funnel": {
+    "own": [
+     7,
+     90
+    ],
+    "own_rate": 0.0778,
+    "own_ci": [
+     0.0,
+     0.1667
+    ],
+    "own_wilson": [
+     0.0382,
+     0.1519
+    ],
+    "own_writers": 15,
+    "other": [
+     527,
+     540
+    ],
+    "catch": 0.9759,
+    "catch_ci": [
+     0.9593,
+     0.9907
+    ],
+    "other_writers": 15,
+    "auc": 0.993
+   },
+   "mixed|2|no_letters": {
+    "own": [
+     6,
+     90
+    ],
+    "own_rate": 0.0667,
+    "own_ci": [
+     0.0,
+     0.1444
+    ],
+    "own_wilson": [
+     0.0309,
+     0.1379
+    ],
+    "own_writers": 15,
+    "other": [
+     502,
+     540
+    ],
+    "catch": 0.9296,
+    "catch_ci": [
+     0.8981,
+     0.9593
+    ],
+    "other_writers": 15,
+    "auc": 0.986
+   },
+   "mixed|3|funnel": {
+    "own": [
+     3,
+     30
+    ],
+    "own_rate": 0.1,
+    "own_ci": [
+     0.0,
+     0.2667
+    ],
+    "own_wilson": [
+     0.0346,
+     0.2562
+    ],
+    "own_writers": 15,
+    "other": [
+     180,
+     180
+    ],
+    "catch": 1.0,
+    "catch_ci": [
+     1.0,
+     1.0
+    ],
+    "other_writers": 15,
+    "auc": 0.996
+   },
+   "mixed|3|no_letters": {
+    "own": [
+     3,
+     30
+    ],
+    "own_rate": 0.1,
+    "own_ci": [
+     0.0,
+     0.2667
+    ],
+    "own_wilson": [
+     0.0346,
+     0.2562
+    ],
+    "own_writers": 15,
+    "other": [
+     178,
+     180
+    ],
+    "catch": 0.9889,
+    "catch_ci": [
+     0.9722,
+     1.0
+    ],
+    "other_writers": 15,
+    "auc": 0.992
+   },
+   "impostor|1|funnel": {
+    "own": [
+     6,
+     86
+    ],
+    "own_rate": 0.0698,
+    "own_ci": [
+     0.0116,
+     0.1512
+    ],
+    "own_wilson": [
+     0.0324,
+     0.144
+    ],
+    "own_writers": 15,
+    "other": [
+     387,
+     2412
+    ],
+    "catch": 0.1604,
+    "catch_ci": [
+     0.126,
+     0.1949
+    ],
+    "other_writers": 67,
+    "auc": 0.755
+   },
+   "impostor|1|no_letters": {
+    "own": [
+     6,
+     86
+    ],
+    "own_rate": 0.0698,
+    "own_ci": [
+     0.0,
+     0.1538
+    ],
+    "own_wilson": [
+     0.0324,
+     0.144
+    ],
+    "own_writers": 15,
+    "other": [
+     554,
+     2412
+    ],
+    "catch": 0.2297,
+    "catch_ci": [
+     0.1886,
+     0.2703
+    ],
+    "other_writers": 67,
+    "auc": 0.78
+   },
+   "impostor|2|funnel": {
+    "own": [
+     5,
+     84
+    ],
+    "own_rate": 0.0595,
+    "own_ci": [
+     0.0,
+     0.1548
+    ],
+    "own_wilson": [
+     0.0257,
+     0.1319
+    ],
+    "own_writers": 14,
+    "other": [
+     563,
+     2412
+    ],
+    "catch": 0.2334,
+    "catch_ci": [
+     0.1849,
+     0.2815
+    ],
+    "other_writers": 67,
+    "auc": 0.765
+   },
+   "impostor|2|no_letters": {
+    "own": [
+     6,
+     84
+    ],
+    "own_rate": 0.0714,
+    "own_ci": [
+     0.0,
+     0.1548
+    ],
+    "own_wilson": [
+     0.0331,
+     0.1472
+    ],
+    "own_writers": 14,
+    "other": [
+     753,
+     2412
+    ],
+    "catch": 0.3122,
+    "catch_ci": [
+     0.2574,
+     0.3644
+    ],
+    "other_writers": 67,
+    "auc": 0.802
+   },
+   "impostor|3|funnel": {
+    "own": [
+     3,
+     28
+    ],
+    "own_rate": 0.1071,
+    "own_ci": [
+     0.0,
+     0.2857
+    ],
+    "own_wilson": [
+     0.0371,
+     0.272
+    ],
+    "own_writers": 14,
+    "other": [
+     306,
+     804
+    ],
+    "catch": 0.3806,
+    "catch_ci": [
+     0.3159,
+     0.4428
+    ],
+    "other_writers": 67,
+    "auc": 0.769
+   },
+   "impostor|3|no_letters": {
+    "own": [
+     2,
+     28
+    ],
+    "own_rate": 0.0714,
+    "own_ci": [
+     0.0,
+     0.1786
+    ],
+    "own_wilson": [
+     0.0198,
+     0.2265
+    ],
+    "own_writers": 14,
+    "other": [
+     340,
+     804
+    ],
+    "catch": 0.4229,
+    "catch_ci": [
+     0.3545,
+     0.4863
+    ],
+    "other_writers": 67,
+    "auc": 0.81
+   }
+  }
+ }
+}
