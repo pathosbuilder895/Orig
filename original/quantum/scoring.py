@@ -69,6 +69,7 @@ from ..constants import (
 from ..features.baseline_scope import NOT_COMPUTED_FOR_BASELINES_MASK
 from ..features.feature_flags import is_text_v3
 from . import pattern_distance as _pd
+from . import writing_mixes as _wm
 from .families_fs3 import apply_families
 from .fs3_thresholds import action_thresholds_for
 from .habit_weights import habit_weight_factor, preserve_sum_of_squares, reference_reading
@@ -593,6 +594,17 @@ def _parse_pattern_distance_mode(raw: str) -> str:
     return value if value in _PATTERN_DISTANCE_MODES else "off"
 
 
+_WRITING_MIXES_MODES = frozenset({"off", "shadow", "on"})
+
+
+def _parse_writing_mixes_mode(raw: str) -> str:
+    """Map WRITING_MIXES to a mode. Same rules as the parsers around it."""
+    value = (raw or "").strip().lower()
+    if value == "1":
+        return "on"
+    return value if value in _WRITING_MIXES_MODES else "off"
+
+
 def _length_match_preview(run) -> tuple[float | None, str | None]:
     """The deviation_score and recommended action ``run()`` produces under
     "on", or (None, None) if it raised. Shadow must never fail a request that
@@ -809,6 +821,16 @@ class ScoringConfig:
     # Abstains to exactly off under another measurement than v1, an applied
     # length match (either direction) or fewer than 3 contributing past papers.
     pattern_distance: str = "off"
+    # Join the balance of small everyday words and of grammar pairs to the
+    # score (original/quantum/writing_mixes.py, writing_mixes_v1.json).
+    #   "off"    : DEFAULT. Byte-identical, whatever the caller passes.
+    #   "shadow" : nothing changes; the two distances and the score and action
+    #              "on" would produce are attached report-only.
+    #   "on"     : CHANGES SCORES. Not validated on real student writing.
+    # Only takes effect when the caller passes score(writing_mixes=...).
+    # Abstains to exactly off under an applied length match (either
+    # direction) or a measurement the reference has no formula for.
+    writing_mixes: str = "off"
     # The measurement this score actually used (original/measurement.py,
     # ``plan.used``), set by the score route; never read from the environment.
     # Under a FEATURE_SET=3 id ("fs3", "fs3+matter", ...) the action is read
@@ -871,6 +893,7 @@ class ScoringConfig:
             pattern_distance=_parse_pattern_distance_mode(
                 os.environ.get("PATTERN_DISTANCE", "off")
             ),
+            writing_mixes=_parse_writing_mixes_mode(os.environ.get("WRITING_MIXES", "off")),
         )
 
 
@@ -1051,6 +1074,18 @@ class Layer7Output:
     # `recommendation`.
     pattern_deviation_preview: float | None = field(default=None)
     pattern_action_preview: str | None = field(default=None)
+    # ── Writing mixes (WRITING_MIXES, audit trail) ────────────────────────────
+    # All stay at their defaults unless config.writing_mixes is "on"/"shadow"
+    # and the reading did not abstain. Staff-only (voice.STAFF_ONLY_KEYS).
+    # True only in "on" mode: deviation_score is the joined distance.
+    writing_mixes_applied: bool = field(default=False)
+    writing_mixes_mode: str | None = field(default=None)
+    small_words_distance: float | None = field(default=None)
+    grammar_pairs_distance: float | None = field(default=None)
+    # Shadow only: what "on" would have produced. Never influence
+    # `recommendation`.
+    writing_mixes_deviation_preview: float | None = field(default=None)
+    writing_mixes_action_preview: str | None = field(default=None)
     # ── Length-matched submission (audit trail) ───────────────────────────────
     # All five stay at their defaults unless config.length_matched_submission
     # is "on"/"shadow" AND the caller supplied a LengthMatchedSubmission (this
@@ -1334,6 +1369,7 @@ def score(
     length_matched_state: StudentState | None = None,
     leave_out: np.ndarray | None = None,
     length_matched_submission: LengthMatchedSubmission | None = None,
+    writing_mixes: _wm.MixDistances | None = None,
 ) -> Layer7Output:
     """
     Score a submission against a student's current quantum state.
@@ -1431,6 +1467,11 @@ def score(
                          this call; None, another type, another student's, or
                          a wrong shape leaves every output exactly as with the
                          flag off.
+    writing_mixes      : optional ``MixDistances`` of this paper from the
+                         student's past papers (quantum/writing_mixes.py).
+                         Only read when ``config.writing_mixes`` is "on" or
+                         "shadow"; None leaves every output exactly as with
+                         the flag off.
     """
     config = scoring_config or ScoringConfig()
 
@@ -1469,6 +1510,8 @@ def score(
                 unmeasured_mask=unmeasured_mask,
                 length_matched_state=length_matched_state,
                 leave_out=leave_out,
+                length_matched_submission=length_matched_submission,
+                writing_mixes=writing_mixes,
             )
         )
 
@@ -1497,6 +1540,36 @@ def score(
                 length_matched_state=length_matched_state,
                 leave_out=leave_out,
                 length_matched_submission=length_matched_submission,
+                writing_mixes=writing_mixes,
+            )
+        )
+
+    # ── Writing mixes shadow preview ─────────────────────────────────────────
+    # Same device again: this function run under "on".
+    _mix_ref: dict | None = None
+    if config.writing_mixes in ("on", "shadow") and isinstance(writing_mixes, _wm.MixDistances):
+        _mix_ref = _wm.load_reference()
+    _mix_preview: float | None = None
+    _mix_action_preview: str | None = None
+    if config.writing_mixes == "shadow" and _mix_ref is not None:
+        _mix_preview, _mix_action_preview = _length_match_preview(
+            lambda: score(
+                state=state,
+                submission_vector=submission_vector,
+                feature_dict=feature_dict,
+                submission_id=submission_id,
+                adaptive_weights=adaptive_weights,
+                manifest=manifest,
+                n_tokens=n_tokens,
+                impostor_stats=impostor_stats,
+                scoring_config=replace(config, writing_mixes="on"),
+                pooled_states=pooled_states,
+                student_id=student_id,
+                unmeasured_mask=unmeasured_mask,
+                length_matched_state=length_matched_state,
+                leave_out=leave_out,
+                length_matched_submission=length_matched_submission,
+                writing_mixes=writing_mixes,
             )
         )
 
@@ -1530,6 +1603,7 @@ def score(
                     unmeasured_mask=unmeasured_mask,
                     length_matched_state=_length_state,
                     leave_out=leave_out,
+                    writing_mixes=writing_mixes,
                     length_matched_submission=length_matched_submission,
                 )
             )
@@ -1582,6 +1656,7 @@ def score(
                     unmeasured_mask=unmeasured_mask,
                     length_matched_state=length_matched_state,
                     leave_out=leave_out,
+                    writing_mixes=writing_mixes,
                     length_matched_submission=_sub_match,
                 )
             )
@@ -1917,6 +1992,19 @@ def score(
             _pattern_d = None
     _pattern_applied = _pattern_d is not None and config.pattern_distance == "on"
 
+    # ── Writing mixes (WRITING_MIXES) ────────────────────────────────────────
+    # Whether they can be joined here: not under an applied length match (the
+    # formula was fitted on whole papers), and only with a formula for the
+    # score they are joined to. The joining itself is at D_adjusted below.
+    _mix_key = _wm.base_key(config.measurement, _pattern_applied)
+    _mix_ready = (
+        _mix_ref is not None
+        and not _length_applied
+        and not _sub_applied
+        and _mix_key in _mix_ref["bases"]
+    )
+    _mix_applied = _mix_ready and config.writing_mixes == "on"
+
     # ── Shadow-mode preview (rms_z stage) ────────────────────────────────────
     # Recompute rms_z against an inflated sigma here, where sub_raw, mu, sigma,
     # weight_vec, active, and n_active are all in scope and sigma is still the
@@ -2005,6 +2093,8 @@ def score(
         and not _habit_applied
         # And PATTERN_DISTANCE=on: the score is no longer an rms_z.
         and not _pattern_applied
+        # Nor under WRITING_MIXES=on.
+        and not _mix_applied
         # Nor from a mean of pieces of a much longer paper, which is
         # smoother than any one paper.
         and not _sub_applied
@@ -2183,6 +2273,16 @@ def score(
     # read the distance as it is (validation/scoring_variants/).
     if _pattern_applied:
         D_adjusted = _pd.to_deviation_scale(_pattern_d, _pattern_ref)
+    # WRITING_MIXES=on: the two balances joined to the score so far.
+    # The three previews below start from other scores, so they are joined too.
+    _d_before_mixes = D_adjusted
+
+    def _with_mixes(d: float) -> float:
+        if not _mix_applied:
+            return d
+        return _wm.combine(d, writing_mixes, _mix_ref["bases"][_mix_key])
+
+    D_adjusted = _with_mixes(D_adjusted)
 
     # ── Shadow-mode preview (opportunity mask, final score) ──────────────────
     # Unlike the two previews below, this one cannot reuse adj_factor: "on"
@@ -2196,8 +2296,10 @@ def score(
             _, _, _opp_adj = _trajectory_adjustment(
                 _unit(_submission_masked), traj.vector, config.identity_axis_enabled
             )
-        opportunity_deviation_preview = float(
-            np.clip(np.tanh(_opp_rms_z_preview / _DEVIATION_TANH_DIVISOR) * _opp_adj, 0.0, 1.0)
+        opportunity_deviation_preview = _with_mixes(
+            float(
+                np.clip(np.tanh(_opp_rms_z_preview / _DEVIATION_TANH_DIVISOR) * _opp_adj, 0.0, 1.0)
+            )
         )
 
     # ── Shadow-mode preview (final score) ────────────────────────────────────
@@ -2213,8 +2315,10 @@ def score(
     # trajectory direction, or shadow is previewing the wrong number.
     deviation_score_inflated: float | None = None
     if _rms_z_inflated is not None:
-        deviation_score_inflated = float(
-            np.clip(np.tanh(_rms_z_inflated / _DEVIATION_TANH_DIVISOR) * adj_factor, 0.0, 1.0)
+        deviation_score_inflated = _with_mixes(
+            float(
+                np.clip(np.tanh(_rms_z_inflated / _DEVIATION_TANH_DIVISOR) * adj_factor, 0.0, 1.0)
+            )
         )
 
     # Characteristic-weighting shadow preview, same coupling and for the same
@@ -2224,8 +2328,12 @@ def score(
     # deviation_score would be for ANY trajectory direction.
     characteristic_deviation_preview: float | None = None
     if _char_rms_z_preview is not None:
-        characteristic_deviation_preview = float(
-            np.clip(np.tanh(_char_rms_z_preview / _DEVIATION_TANH_DIVISOR) * adj_factor, 0.0, 1.0)
+        characteristic_deviation_preview = _with_mixes(
+            float(
+                np.clip(
+                    np.tanh(_char_rms_z_preview / _DEVIATION_TANH_DIVISOR) * adj_factor, 0.0, 1.0
+                )
+            )
         )
 
     # ── Interference decomposition ────────────────────────────────────────────
@@ -2307,7 +2415,7 @@ def score(
         # read against them, ahead of an admin-tuned set (made on rms_z).
         tuned_action_thresholds=(
             _pd.PATTERN_ACTION_THRESHOLDS
-            if _pattern_applied
+            if _pattern_applied or _mix_applied
             else action_thresholds_for(
                 config.measurement,
                 LENGTH_MATCHED_ACTION_THRESHOLDS if _length_applied else None,
@@ -2341,7 +2449,8 @@ def score(
             pooled_states=pooled_states,
             student_id=student_id,
         )
-        writer_line_z = _writer_z(D_adjusted, _writer_ref)
+        # Before the writing mixes: the past papers' own scores have none.
+        writer_line_z = _writer_z(_d_before_mixes, _writer_ref)
         writer_line_tier = _writer_line_action(writer_line_z)
         if config.writer_line == "on" and writer_line_tier is not None:
             recommendation = RecommendedAction(
@@ -2481,6 +2590,12 @@ def score(
         pattern_distance=_pattern_d,
         pattern_deviation_preview=(_pattern_preview if _pattern_d is not None else None),
         pattern_action_preview=(_pattern_action_preview if _pattern_d is not None else None),
+        writing_mixes_applied=_mix_applied,
+        writing_mixes_mode=config.writing_mixes if _mix_ready else None,
+        small_words_distance=writing_mixes.small_words if _mix_ready else None,
+        grammar_pairs_distance=writing_mixes.grammar_pairs if _mix_ready else None,
+        writing_mixes_deviation_preview=_mix_preview if _mix_ready else None,
+        writing_mixes_action_preview=_mix_action_preview if _mix_ready else None,
     )
 
 

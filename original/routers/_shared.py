@@ -700,6 +700,13 @@ def _to_response(r, arc=None, report=None, sources=None, state=None) -> Layer7Ou
         pattern_distance=getattr(r, "pattern_distance", None),
         pattern_deviation_preview=getattr(r, "pattern_deviation_preview", None),
         pattern_action_preview=getattr(r, "pattern_action_preview", None),
+        # Writing mixes (WRITING_MIXES): absent from the JSON unless set.
+        writing_mixes_applied=getattr(r, "writing_mixes_applied", False),
+        writing_mixes_mode=getattr(r, "writing_mixes_mode", None),
+        small_words_distance=getattr(r, "small_words_distance", None),
+        grammar_pairs_distance=getattr(r, "grammar_pairs_distance", None),
+        writing_mixes_deviation_preview=getattr(r, "writing_mixes_deviation_preview", None),
+        writing_mixes_action_preview=getattr(r, "writing_mixes_action_preview", None),
         # Length-matched submission (LENGTH_MATCHED_SUBMISSION): absent from
         # the JSON unless set.
         length_match_submission_applied=getattr(r, "length_match_submission_applied", False),

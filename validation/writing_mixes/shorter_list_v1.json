@@ -1,0 +1,121 @@
+{
+ "lines": {
+  "all": 79,
+  "shorter": 41
+ },
+ "left_out_too_short": 330,
+ "usual": {
+  "shorter list instead of all": {
+   "writers": 64,
+   "auc": {
+    "off": 0.8645,
+    "on": 0.8541,
+    "gain": -0.0104,
+    "gain_95": [
+     -0.022,
+     -0.0002
+    ]
+   }
+  },
+  "all, mixes added": {
+   "writers": 64,
+   "auc": {
+    "off": 0.8645,
+    "on": 0.8994,
+    "gain": 0.035,
+    "gain_95": [
+     0.0163,
+     0.0541
+    ]
+   }
+  },
+  "shorter list, mixes added": {
+   "writers": 64,
+   "auc": {
+    "off": 0.8541,
+    "on": 0.8932,
+    "gain": 0.0392,
+    "gain_95": [
+     0.0195,
+     0.0598
+    ]
+   }
+  }
+ },
+ "short": {
+  "shorter list instead of all": {
+   "writers": 64,
+   "auc": {
+    "off": 0.839,
+    "on": 0.8246,
+    "gain": -0.0144,
+    "gain_95": [
+     -0.0288,
+     -0.0013
+    ]
+   }
+  },
+  "all, mixes added": {
+   "writers": 64,
+   "auc": {
+    "off": 0.839,
+    "on": 0.8893,
+    "gain": 0.0503,
+    "gain_95": [
+     0.03,
+     0.0708
+    ]
+   }
+  },
+  "shorter list, mixes added": {
+   "writers": 64,
+   "auc": {
+    "off": 0.8246,
+    "on": 0.8805,
+    "gain": 0.0559,
+    "gain_95": [
+     0.0346,
+     0.0766
+    ]
+   }
+  }
+ },
+ "one_topic": {
+  "shorter list instead of all": {
+   "writers": 13,
+   "auc": {
+    "off": 0.6724,
+    "on": 0.6622,
+    "gain": -0.0103,
+    "gain_95": [
+     -0.0776,
+     0.0567
+    ]
+   }
+  },
+  "all, mixes added": {
+   "writers": 13,
+   "auc": {
+    "off": 0.6724,
+    "on": 0.7285,
+    "gain": 0.0561,
+    "gain_95": [
+     -0.0379,
+     0.1458
+    ]
+   }
+  },
+  "shorter list, mixes added": {
+   "writers": 13,
+   "auc": {
+    "off": 0.6622,
+    "on": 0.7071,
+    "gain": 0.0449,
+    "gain_95": [
+     -0.043,
+     0.1369
+    ]
+   }
+  }
+ }
+}

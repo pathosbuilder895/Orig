@@ -1,0 +1,1459 @@
+{
+ "papers": 1005,
+ "too_short_after_cleaning": [
+  "validation/adversarial/corpus/riddell_juola/baselines/bc588e/bc588e_06.txt",
+  "validation/adversarial/corpus/riddell_juola/baselines/f0932e/f0932e_08.txt",
+  "validation/corpus/douglass_044.txt",
+  "validation/corpus/paine_063.txt",
+  "validation/corpus/seminary_09_009.txt",
+  "validation/genre_2026-08/corpus/austen/emma_05.txt",
+  "validation/genre_2026-08/corpus/austen/pride_and_prejudice_03.txt",
+  "validation/genre_2026-08/corpus/austen/pride_and_prejudice_05.txt",
+  "validation/genre_2026-08/corpus/twain/the_adventures_of_tom_sawyer_03.txt",
+  "validation/public_authors/corpus/augustine/confessions_part_06.txt",
+  "validation/public_authors/corpus/boethius/the_consolation_of_philosophy_part_01.txt",
+  "validation/public_authors/corpus/boethius/the_consolation_of_philosophy_part_05.txt",
+  "validation/public_authors/corpus/james/the_varieties_of_religious_experience_part_05.txt",
+  "validation/public_authors/corpus/james/the_varieties_of_religious_experience_part_08.txt",
+  "validation/public_authors/corpus/kempis/the_imitation_of_christ_part_05.txt"
+ ],
+ "trials": {
+  "usual": [
+   328,
+   2610
+  ],
+  "short": [
+   313,
+   2488
+  ],
+  "ai": [
+   0,
+   3102
+  ],
+  "one_topic": [
+   260,
+   3120
+  ]
+ },
+ "settings": {
+  "v1": {
+   "usual": {
+    "writers": 66,
+    "auc": {
+     "off": 0.7984,
+     "on": 0.8773,
+     "gain": 0.0788,
+     "gain_95": [
+      0.0525,
+      0.1053
+     ]
+    },
+    "own_flagged": {
+     "off": 0.0803,
+     "on": 0.0672,
+     "gain": -0.0131,
+     "gain_95": [
+      -0.0384,
+      0.0096
+     ]
+    },
+    "other_flagged": {
+     "off": 0.3002,
+     "on": 0.4402,
+     "gain": 0.14,
+     "gain_95": [
+      0.1047,
+      0.1741
+     ]
+    }
+   },
+   "short": {
+    "writers": 66,
+    "auc": {
+     "off": 0.7761,
+     "on": 0.8651,
+     "gain": 0.0889,
+     "gain_95": [
+      0.0595,
+      0.119
+     ]
+    },
+    "own_flagged": {
+     "off": 0.1742,
+     "on": 0.1106,
+     "gain": -0.0636,
+     "gain_95": [
+      -0.1051,
+      -0.0217
+     ]
+    },
+    "other_flagged": {
+     "off": 0.4789,
+     "on": 0.5279,
+     "gain": 0.049,
+     "gain_95": [
+      0.0039,
+      0.0937
+     ]
+    }
+   },
+   "ai": {
+    "writers": 66,
+    "auc": {
+     "off": 0.8659,
+     "on": 0.9168,
+     "gain": 0.0509,
+     "gain_95": [
+      0.0307,
+      0.0732
+     ]
+    },
+    "own_flagged": {
+     "off": 0.0803,
+     "on": 0.0672,
+     "gain": -0.0131,
+     "gain_95": [
+      -0.0384,
+      0.0096
+     ]
+    },
+    "other_flagged": {
+     "off": 0.4591,
+     "on": 0.6067,
+     "gain": 0.1476,
+     "gain_95": [
+      0.1051,
+      0.1934
+     ]
+    }
+   },
+   "one_topic": {
+    "writers": 13,
+    "auc": {
+     "off": 0.6247,
+     "on": 0.7147,
+     "gain": 0.0901,
+     "gain_95": [
+      0.0029,
+      0.1766
+     ]
+    },
+    "own_flagged": {
+     "off": 0.2038,
+     "on": 0.2885,
+     "gain": 0.0846,
+     "gain_95": [
+      0.0308,
+      0.15
+     ]
+    },
+    "other_flagged": {
+     "off": 0.2638,
+     "on": 0.5125,
+     "gain": 0.2487,
+     "gain_95": [
+      0.1468,
+      0.3686
+     ]
+    }
+   },
+   "theology": {
+    "writers": 8,
+    "auc": {
+     "off": 0.9236,
+     "on": 0.9392,
+     "gain": 0.0156,
+     "gain_95": [
+      -0.0417,
+      0.0887
+     ]
+    },
+    "own_flagged": {
+     "off": 0.0,
+     "on": 0.0,
+     "gain": 0.0,
+     "gain_95": [
+      0.0,
+      0.0
+     ]
+    },
+    "other_flagged": {
+     "off": 0.4792,
+     "on": 0.5521,
+     "gain": 0.0729,
+     "gain_95": [
+      0.0,
+      0.1562
+     ]
+    }
+   },
+   "one_topic_same_half": {
+    "writers": 13,
+    "auc": {
+     "off": 0.6352,
+     "on": 0.7341,
+     "gain": 0.0989,
+     "gain_95": [
+      0.0056,
+      0.1912
+     ]
+    },
+    "own_flagged": {
+     "off": 0.2038,
+     "on": 0.2885,
+     "gain": 0.0846,
+     "gain_95": [
+      0.0308,
+      0.15
+     ]
+    },
+    "other_flagged": {
+     "off": 0.2945,
+     "on": 0.543,
+     "gain": 0.2485,
+     "gain_95": [
+      0.1451,
+      0.3587
+     ]
+    }
+   },
+   "crowd": {
+    "writers": 35,
+    "auc": {
+     "off": 0.757,
+     "on": 0.8671,
+     "gain": 0.1101,
+     "gain_95": [
+      0.0729,
+      0.1471
+     ]
+    },
+    "own_flagged": {
+     "off": 0.1038,
+     "on": 0.0933,
+     "gain": -0.0105,
+     "gain_95": [
+      -0.0438,
+      0.019
+     ]
+    },
+    "other_flagged": {
+     "off": 0.2824,
+     "on": 0.4593,
+     "gain": 0.1769,
+     "gain_95": [
+      0.1268,
+      0.2243
+     ]
+    }
+   },
+   "published": {
+    "writers": 23,
+    "auc": {
+     "off": 0.8179,
+     "on": 0.8712,
+     "gain": 0.0533,
+     "gain_95": [
+      0.0171,
+      0.0907
+     ]
+    },
+    "own_flagged": {
+     "off": 0.0725,
+     "on": 0.0507,
+     "gain": -0.0217,
+     "gain_95": [
+      -0.0725,
+      0.0145
+     ]
+    },
+    "other_flagged": {
+     "off": 0.2651,
+     "on": 0.3722,
+     "gain": 0.1071,
+     "gain_95": [
+      0.0572,
+      0.1576
+     ]
+    }
+   },
+   "counts_usual": {
+    "own_off": [
+     28,
+     328,
+     [
+      0.0597,
+      0.1206
+     ]
+    ],
+    "own_on": [
+     25,
+     328,
+     [
+      0.0522,
+      0.1101
+     ]
+    ],
+    "own_on_action": [
+     25,
+     328,
+     [
+      0.0522,
+      0.1101
+     ]
+    ],
+    "other_off": [
+     801,
+     2610,
+     [
+      0.2895,
+      0.3249
+     ]
+    ],
+    "other_on": [
+     1191,
+     2610,
+     [
+      0.4373,
+      0.4755
+     ]
+    ],
+    "other_on_action": [
+     1191,
+     2610,
+     [
+      0.4373,
+      0.4755
+     ]
+    ]
+   },
+   "checks": {
+    "1 usual: AUC gain interval above 0": true,
+    "2 usual: more other writers caught, interval above 0": true,
+    "3 usual: own flagged at most 7% and at most 1 point more": true,
+    "4 300 words not lower, AI lower end above -0.01": true,
+    "5 one topic does not fall by more than 0.02": true
+   },
+   "verdict": "PASS"
+  },
+  "fs3": {
+   "usual": {
+    "writers": 66,
+    "auc": {
+     "off": 0.8106,
+     "on": 0.881,
+     "gain": 0.0703,
+     "gain_95": [
+      0.045,
+      0.097
+     ]
+    },
+    "own_flagged": {
+     "off": 0.0515,
+     "on": 0.0773,
+     "gain": 0.0258,
+     "gain_95": [
+      -0.0051,
+      0.0611
+     ]
+    },
+    "other_flagged": {
+     "off": 0.3694,
+     "on": 0.4603,
+     "gain": 0.0909,
+     "gain_95": [
+      0.0431,
+      0.1429
+     ]
+    }
+   },
+   "short": {
+    "writers": 66,
+    "auc": {
+     "off": 0.7909,
+     "on": 0.8562,
+     "gain": 0.0654,
+     "gain_95": [
+      0.0407,
+      0.0909
+     ]
+    },
+    "own_flagged": {
+     "off": 0.1422,
+     "on": 0.1232,
+     "gain": -0.0189,
+     "gain_95": [
+      -0.0684,
+      0.0341
+     ]
+    },
+    "other_flagged": {
+     "off": 0.4597,
+     "on": 0.5123,
+     "gain": 0.0527,
+     "gain_95": [
+      -0.002,
+      0.1118
+     ]
+    }
+   },
+   "ai": {
+    "writers": 66,
+    "auc": {
+     "off": 0.9001,
+     "on": 0.9231,
+     "gain": 0.023,
+     "gain_95": [
+      0.0021,
+      0.047
+     ]
+    },
+    "own_flagged": {
+     "off": 0.0515,
+     "on": 0.0773,
+     "gain": 0.0258,
+     "gain_95": [
+      -0.0051,
+      0.0611
+     ]
+    },
+    "other_flagged": {
+     "off": 0.5551,
+     "on": 0.6283,
+     "gain": 0.0732,
+     "gain_95": [
+      0.0197,
+      0.1319
+     ]
+    }
+   },
+   "one_topic": {
+    "writers": 13,
+    "auc": {
+     "off": 0.6814,
+     "on": 0.7333,
+     "gain": 0.0519,
+     "gain_95": [
+      -0.0718,
+      0.1773
+     ]
+    },
+    "own_flagged": {
+     "off": 0.2115,
+     "on": 0.2962,
+     "gain": 0.0846,
+     "gain_95": [
+      0.0038,
+      0.1769
+     ]
+    },
+    "other_flagged": {
+     "off": 0.3019,
+     "on": 0.5731,
+     "gain": 0.2712,
+     "gain_95": [
+      0.1375,
+      0.417
+     ]
+    }
+   },
+   "theology": {
+    "writers": 8,
+    "auc": {
+     "off": 0.8872,
+     "on": 0.934,
+     "gain": 0.0469,
+     "gain_95": [
+      0.0104,
+      0.0833
+     ]
+    },
+    "own_flagged": {
+     "off": 0.0,
+     "on": 0.0208,
+     "gain": 0.0208,
+     "gain_95": [
+      0.0,
+      0.0625
+     ]
+    },
+    "other_flagged": {
+     "off": 0.5417,
+     "on": 0.5104,
+     "gain": -0.0313,
+     "gain_95": [
+      -0.0833,
+      0.0208
+     ]
+    }
+   },
+   "one_topic_same_half": {
+    "writers": 13,
+    "auc": {
+     "off": 0.7141,
+     "on": 0.7533,
+     "gain": 0.0391,
+     "gain_95": [
+      -0.1056,
+      0.1857
+     ]
+    },
+    "own_flagged": {
+     "off": 0.2115,
+     "on": 0.2962,
+     "gain": 0.0846,
+     "gain_95": [
+      0.0038,
+      0.1769
+     ]
+    },
+    "other_flagged": {
+     "off": 0.2964,
+     "on": 0.6128,
+     "gain": 0.3163,
+     "gain_95": [
+      0.1809,
+      0.4556
+     ]
+    }
+   },
+   "crowd": {
+    "writers": 35,
+    "auc": {
+     "off": 0.7606,
+     "on": 0.8631,
+     "gain": 0.1026,
+     "gain_95": [
+      0.0636,
+      0.1428
+     ]
+    },
+    "own_flagged": {
+     "off": 0.0629,
+     "on": 0.0933,
+     "gain": 0.0305,
+     "gain_95": [
+      -0.0181,
+      0.0848
+     ]
+    },
+    "other_flagged": {
+     "off": 0.3465,
+     "on": 0.4686,
+     "gain": 0.1222,
+     "gain_95": [
+      0.0674,
+      0.1739
+     ]
+    }
+   },
+   "published": {
+    "writers": 23,
+    "auc": {
+     "off": 0.8602,
+     "on": 0.8896,
+     "gain": 0.0294,
+     "gain_95": [
+      -0.0021,
+      0.0615
+     ]
+    },
+    "own_flagged": {
+     "off": 0.0522,
+     "on": 0.0725,
+     "gain": 0.0203,
+     "gain_95": [
+      -0.0304,
+      0.087
+     ]
+    },
+    "other_flagged": {
+     "off": 0.3443,
+     "on": 0.4302,
+     "gain": 0.0859,
+     "gain_95": [
+      -0.0189,
+      0.2031
+     ]
+    }
+   },
+   "counts_usual": {
+    "own_off": [
+     19,
+     328,
+     [
+      0.0374,
+      0.0887
+     ]
+    ],
+    "own_on": [
+     29,
+     328,
+     [
+      0.0623,
+      0.1241
+     ]
+    ],
+    "own_on_action": [
+     25,
+     328,
+     [
+      0.0522,
+      0.1101
+     ]
+    ],
+    "other_off": [
+     947,
+     2610,
+     [
+      0.3446,
+      0.3815
+     ]
+    ],
+    "other_on": [
+     1240,
+     2610,
+     [
+      0.456,
+      0.4943
+     ]
+    ],
+    "other_on_action": [
+     1207,
+     2610,
+     [
+      0.4434,
+      0.4816
+     ]
+    ]
+   },
+   "checks": {
+    "1 usual: AUC gain interval above 0": true,
+    "2 usual: more other writers caught, interval above 0": true,
+    "3 usual: own flagged at most 7% and at most 1 point more": false,
+    "4 300 words not lower, AI lower end above -0.01": true,
+    "5 one topic does not fall by more than 0.02": true
+   },
+   "verdict": "FAIL"
+  },
+  "v1+pattern": {
+   "usual": {
+    "writers": 66,
+    "auc": {
+     "off": 0.8608,
+     "on": 0.8868,
+     "gain": 0.026,
+     "gain_95": [
+      0.0012,
+      0.0533
+     ]
+    },
+    "own_flagged": {
+     "off": 0.0808,
+     "on": 0.0677,
+     "gain": -0.0131,
+     "gain_95": [
+      -0.0586,
+      0.0227
+     ]
+    },
+    "other_flagged": {
+     "off": 0.401,
+     "on": 0.4524,
+     "gain": 0.0513,
+     "gain_95": [
+      0.0131,
+      0.0893
+     ]
+    }
+   },
+   "short": {
+    "writers": 66,
+    "auc": {
+     "off": 0.8481,
+     "on": 0.8733,
+     "gain": 0.0251,
+     "gain_95": [
+      0.0019,
+      0.0509
+     ]
+    },
+    "own_flagged": {
+     "off": 0.0992,
+     "on": 0.0949,
+     "gain": -0.0043,
+     "gain_95": [
+      -0.0455,
+      0.0404
+     ]
+    },
+    "other_flagged": {
+     "off": 0.3993,
+     "on": 0.4556,
+     "gain": 0.0563,
+     "gain_95": [
+      0.0234,
+      0.0897
+     ]
+    }
+   },
+   "ai": {
+    "writers": 66,
+    "auc": {
+     "off": 0.8741,
+     "on": 0.9167,
+     "gain": 0.0426,
+     "gain_95": [
+      0.0148,
+      0.0751
+     ]
+    },
+    "own_flagged": {
+     "off": 0.0808,
+     "on": 0.0677,
+     "gain": -0.0131,
+     "gain_95": [
+      -0.0586,
+      0.0227
+     ]
+    },
+    "other_flagged": {
+     "off": 0.4504,
+     "on": 0.5793,
+     "gain": 0.1289,
+     "gain_95": [
+      0.0916,
+      0.1692
+     ]
+    }
+   },
+   "one_topic": {
+    "writers": 13,
+    "auc": {
+     "off": 0.7837,
+     "on": 0.7478,
+     "gain": -0.0359,
+     "gain_95": [
+      -0.16,
+      0.0756
+     ]
+    },
+    "own_flagged": {
+     "off": 0.3615,
+     "on": 0.4231,
+     "gain": 0.0615,
+     "gain_95": [
+      -0.0769,
+      0.2077
+     ]
+    },
+    "other_flagged": {
+     "off": 0.5369,
+     "on": 0.6192,
+     "gain": 0.0824,
+     "gain_95": [
+      -0.0705,
+      0.2353
+     ]
+    }
+   },
+   "theology": {
+    "writers": 8,
+    "auc": {
+     "off": 0.8906,
+     "on": 0.9115,
+     "gain": 0.0208,
+     "gain_95": [
+      -0.0417,
+      0.0903
+     ]
+    },
+    "own_flagged": {
+     "off": 0.0,
+     "on": 0.0,
+     "gain": 0.0,
+     "gain_95": [
+      0.0,
+      0.0
+     ]
+    },
+    "other_flagged": {
+     "off": 0.5208,
+     "on": 0.4792,
+     "gain": -0.0417,
+     "gain_95": [
+      -0.1562,
+      0.0521
+     ]
+    }
+   },
+   "one_topic_same_half": {
+    "writers": 13,
+    "auc": {
+     "off": 0.7801,
+     "on": 0.7692,
+     "gain": -0.0109,
+     "gain_95": [
+      -0.117,
+      0.0798
+     ]
+    },
+    "own_flagged": {
+     "off": 0.3615,
+     "on": 0.4231,
+     "gain": 0.0615,
+     "gain_95": [
+      -0.0769,
+      0.2077
+     ]
+    },
+    "other_flagged": {
+     "off": 0.543,
+     "on": 0.6644,
+     "gain": 0.1214,
+     "gain_95": [
+      -0.0368,
+      0.2849
+     ]
+    }
+   },
+   "crowd": {
+    "writers": 35,
+    "auc": {
+     "off": 0.8498,
+     "on": 0.8771,
+     "gain": 0.0273,
+     "gain_95": [
+      -0.0049,
+      0.0665
+     ]
+    },
+    "own_flagged": {
+     "off": 0.1381,
+     "on": 0.1086,
+     "gain": -0.0295,
+     "gain_95": [
+      -0.1105,
+      0.0334
+     ]
+    },
+    "other_flagged": {
+     "off": 0.5578,
+     "on": 0.5539,
+     "gain": -0.0039,
+     "gain_95": [
+      -0.0338,
+      0.0258
+     ]
+    }
+   },
+   "published": {
+    "writers": 23,
+    "auc": {
+     "off": 0.8672,
+     "on": 0.893,
+     "gain": 0.0259,
+     "gain_95": [
+      -0.0165,
+      0.077
+     ]
+    },
+    "own_flagged": {
+     "off": 0.0217,
+     "on": 0.029,
+     "gain": 0.0072,
+     "gain_95": [
+      0.0,
+      0.0217
+     ]
+    },
+    "other_flagged": {
+     "off": 0.1208,
+     "on": 0.2885,
+     "gain": 0.1677,
+     "gain_95": [
+      0.09,
+      0.2436
+     ]
+    }
+   },
+   "counts_usual": {
+    "own_off": [
+     26,
+     328,
+     [
+      0.0547,
+      0.1136
+     ]
+    ],
+    "own_on": [
+     26,
+     328,
+     [
+      0.0547,
+      0.1136
+     ]
+    ],
+    "own_on_action": [
+     26,
+     328,
+     [
+      0.0547,
+      0.1136
+     ]
+    ],
+    "other_off": [
+     1180,
+     2610,
+     [
+      0.4331,
+      0.4713
+     ]
+    ],
+    "other_on": [
+     1299,
+     2610,
+     [
+      0.4785,
+      0.5169
+     ]
+    ],
+    "other_on_action": [
+     1299,
+     2610,
+     [
+      0.4785,
+      0.5169
+     ]
+    ]
+   },
+   "checks": {
+    "1 usual: AUC gain interval above 0": true,
+    "2 usual: more other writers caught, interval above 0": true,
+    "3 usual: own flagged at most 7% and at most 1 point more": true,
+    "4 300 words not lower, AI lower end above -0.01": true,
+    "5 one topic does not fall by more than 0.02": false
+   },
+   "verdict": "FAIL"
+  }
+ },
+ "fits": {
+  "v1 tested on half 0": {
+   "mean": [
+    0.5393274591556954,
+    0.8441772691833296,
+    0.7684287140836337
+   ],
+   "sd": [
+    0.07912239434769638,
+    0.16851127655132725,
+    0.23091857634369978
+   ],
+   "coef": [
+    0.8866319690613077,
+    0.8632781829584119,
+    0.9179406797408173
+   ],
+   "intercept": 0.06335008074184885,
+   "cut_points": {
+    "monitor": 0.45749042122947137,
+    "schedule_conversation": 0.7812349707482762,
+    "escalate": 0.9014776162365892
+   },
+   "off_cut": 0.6044158380334181,
+   "pairs": [
+    "DET>NOUN",
+    "NOUN>PUNCT",
+    "NOUN>ADP",
+    "ADP>DET",
+    "ADJ>NOUN",
+    "VERB>ADP",
+    "PRON>AUX",
+    "DET>ADJ",
+    "AUX>VERB",
+    "ADP>NOUN",
+    "PUNCT>PRON",
+    "ADP>PRON",
+    "PRON>VERB",
+    "NOUN>AUX",
+    "VERB>DET",
+    "PART>VERB",
+    "PUNCT>CC",
+    "PUNCT>DET",
+    "VERB>PRON",
+    "PRON>NOUN",
+    "PROPN>PUNCT",
+    "NOUN>NOUN",
+    "PUNCT>ADP",
+    "PROPN>PROPN",
+    "NOUN>VERB",
+    "NOUN>CC",
+    "VERB>PUNCT",
+    "ADP>PROPN",
+    "ADV>VERB",
+    "ADP>ADJ",
+    "AUX>ADV",
+    "ADV>PUNCT",
+    "ADJ>PUNCT",
+    "VERB>NOUN",
+    "PUNCT>NOUN",
+    "SCONJ>PRON",
+    "PUNCT>ADV",
+    "AUX>DET",
+    "NOUN>PRON",
+    "PUNCT>VERB",
+    "PUNCT>PROPN",
+    "ADV>ADJ",
+    "ADJ>ADP",
+    "PUNCT>SCONJ",
+    "AUX>PART",
+    "AUX>ADJ",
+    "CC>NOUN",
+    "CC>VERB",
+    "AUX>AUX",
+    "NOUN>PART",
+    "DET>PROPN",
+    "PRON>PUNCT",
+    "PUNCT>PUNCT",
+    "ADV>ADP",
+    "VERB>ADV",
+    "VERB>PART",
+    "VERB>ADJ",
+    "PRON>ADJ",
+    "VERB>SCONJ",
+    "SCONJ>DET"
+   ]
+  },
+  "v1 tested on half 1": {
+   "mean": [
+    0.5553155314762035,
+    0.8358432537187441,
+    0.795942784115395
+   ],
+   "sd": [
+    0.07706025270147772,
+    0.18292531772060527,
+    0.2505877251572365
+   ],
+   "coef": [
+    0.4993162430633462,
+    0.7519407938495486,
+    0.5641062246984164
+   ],
+   "intercept": -0.003959167836672015,
+   "cut_points": {
+    "monitor": 0.5351760368234995,
+    "schedule_conversation": 0.8463523970024376,
+    "escalate": 0.9532789261859949
+   },
+   "off_cut": 0.6763289576234461,
+   "pairs": [
+    "DET>NOUN",
+    "NOUN>PUNCT",
+    "NOUN>ADP",
+    "ADP>DET",
+    "ADJ>NOUN",
+    "VERB>ADP",
+    "PRON>AUX",
+    "DET>ADJ",
+    "ADP>NOUN",
+    "AUX>VERB",
+    "VERB>DET",
+    "PART>VERB",
+    "PUNCT>PRON",
+    "PRON>VERB",
+    "NOUN>AUX",
+    "ADP>PRON",
+    "PUNCT>DET",
+    "PUNCT>CC",
+    "VERB>PRON",
+    "PRON>NOUN",
+    "PROPN>PUNCT",
+    "NOUN>NOUN",
+    "NOUN>CC",
+    "PUNCT>ADP",
+    "NOUN>VERB",
+    "PROPN>PROPN",
+    "ADP>PROPN",
+    "VERB>NOUN",
+    "PUNCT>PUNCT",
+    "ADP>ADJ",
+    "VERB>PUNCT",
+    "ADV>VERB",
+    "PUNCT>PROPN",
+    "AUX>ADV",
+    "NOUN>PRON",
+    "ADV>PUNCT",
+    "SCONJ>PRON",
+    "AUX>DET",
+    "DET>PROPN",
+    "PUNCT>ADV",
+    "PUNCT>NOUN",
+    "ADJ>PUNCT",
+    "PUNCT>VERB",
+    "ADJ>ADP",
+    "AUX>PART",
+    "AUX>ADJ",
+    "NOUN>PART",
+    "ADV>ADJ",
+    "CC>NOUN",
+    "PUNCT>SCONJ",
+    "CC>VERB",
+    "AUX>AUX",
+    "VERB>PART",
+    "ADP>VERB",
+    "VERB>SCONJ",
+    "PRON>PUNCT",
+    "VERB>ADJ",
+    "ADV>ADP",
+    "SCONJ>DET",
+    "PUNCT>ADJ"
+   ]
+  },
+  "fs3 tested on half 0": {
+   "mean": [
+    0.6346826226924206,
+    0.8441772691833296,
+    0.7684287140836337
+   ],
+   "sd": [
+    0.07895317717754484,
+    0.16851127655132725,
+    0.23091857634369978
+   ],
+   "coef": [
+    0.5798113610555545,
+    0.85973418697585,
+    0.9271050837286599
+   ],
+   "intercept": 0.036066545757963066,
+   "cut_points": {
+    "monitor": 0.5206590729175593,
+    "schedule_conversation": 0.7489738428387052,
+    "escalate": 0.9042598149152621
+   },
+   "off_cut": 0.7071505058694476,
+   "pairs": [
+    "DET>NOUN",
+    "NOUN>PUNCT",
+    "NOUN>ADP",
+    "ADP>DET",
+    "ADJ>NOUN",
+    "VERB>ADP",
+    "PRON>AUX",
+    "DET>ADJ",
+    "AUX>VERB",
+    "ADP>NOUN",
+    "PUNCT>PRON",
+    "ADP>PRON",
+    "PRON>VERB",
+    "NOUN>AUX",
+    "VERB>DET",
+    "PART>VERB",
+    "PUNCT>CC",
+    "PUNCT>DET",
+    "VERB>PRON",
+    "PRON>NOUN",
+    "PROPN>PUNCT",
+    "NOUN>NOUN",
+    "PUNCT>ADP",
+    "PROPN>PROPN",
+    "NOUN>VERB",
+    "NOUN>CC",
+    "VERB>PUNCT",
+    "ADP>PROPN",
+    "ADV>VERB",
+    "ADP>ADJ",
+    "AUX>ADV",
+    "ADV>PUNCT",
+    "ADJ>PUNCT",
+    "VERB>NOUN",
+    "PUNCT>NOUN",
+    "SCONJ>PRON",
+    "PUNCT>ADV",
+    "AUX>DET",
+    "NOUN>PRON",
+    "PUNCT>VERB",
+    "PUNCT>PROPN",
+    "ADV>ADJ",
+    "ADJ>ADP",
+    "PUNCT>SCONJ",
+    "AUX>PART",
+    "AUX>ADJ",
+    "CC>NOUN",
+    "CC>VERB",
+    "AUX>AUX",
+    "NOUN>PART",
+    "DET>PROPN",
+    "PRON>PUNCT",
+    "PUNCT>PUNCT",
+    "ADV>ADP",
+    "VERB>ADV",
+    "VERB>PART",
+    "VERB>ADJ",
+    "PRON>ADJ",
+    "VERB>SCONJ",
+    "SCONJ>DET"
+   ]
+  },
+  "fs3 tested on half 1": {
+   "mean": [
+    0.6508556674722857,
+    0.8358432537187441,
+    0.795942784115395
+   ],
+   "sd": [
+    0.07900244446105767,
+    0.18292531772060527,
+    0.2505877251572365
+   ],
+   "coef": [
+    0.5405718585117156,
+    0.7374730285436047,
+    0.5599281270269852
+   ],
+   "intercept": -0.0033278917630491416,
+   "cut_points": {
+    "monitor": 0.5522953930335364,
+    "schedule_conversation": 0.8489805951246179,
+    "escalate": 0.9585574185001208
+   },
+   "off_cut": 0.7369841211445609,
+   "pairs": [
+    "DET>NOUN",
+    "NOUN>PUNCT",
+    "NOUN>ADP",
+    "ADP>DET",
+    "ADJ>NOUN",
+    "VERB>ADP",
+    "PRON>AUX",
+    "DET>ADJ",
+    "ADP>NOUN",
+    "AUX>VERB",
+    "VERB>DET",
+    "PART>VERB",
+    "PUNCT>PRON",
+    "PRON>VERB",
+    "NOUN>AUX",
+    "ADP>PRON",
+    "PUNCT>DET",
+    "PUNCT>CC",
+    "VERB>PRON",
+    "PRON>NOUN",
+    "PROPN>PUNCT",
+    "NOUN>NOUN",
+    "NOUN>CC",
+    "PUNCT>ADP",
+    "NOUN>VERB",
+    "PROPN>PROPN",
+    "ADP>PROPN",
+    "VERB>NOUN",
+    "PUNCT>PUNCT",
+    "ADP>ADJ",
+    "VERB>PUNCT",
+    "ADV>VERB",
+    "PUNCT>PROPN",
+    "AUX>ADV",
+    "NOUN>PRON",
+    "ADV>PUNCT",
+    "SCONJ>PRON",
+    "AUX>DET",
+    "DET>PROPN",
+    "PUNCT>ADV",
+    "PUNCT>NOUN",
+    "ADJ>PUNCT",
+    "PUNCT>VERB",
+    "ADJ>ADP",
+    "AUX>PART",
+    "AUX>ADJ",
+    "NOUN>PART",
+    "ADV>ADJ",
+    "CC>NOUN",
+    "PUNCT>SCONJ",
+    "CC>VERB",
+    "AUX>AUX",
+    "VERB>PART",
+    "ADP>VERB",
+    "VERB>SCONJ",
+    "PRON>PUNCT",
+    "VERB>ADJ",
+    "ADV>ADP",
+    "SCONJ>DET",
+    "PUNCT>ADJ"
+   ]
+  },
+  "v1+pattern tested on half 0": {
+   "mean": [
+    0.49604148946316223,
+    0.8441772691833296,
+    0.7684287140836337
+   ],
+   "sd": [
+    0.09742711754446742,
+    0.16851127655132725,
+    0.23091857634369978
+   ],
+   "coef": [
+    0.8930229031039197,
+    0.8032940861732252,
+    0.9028267939971952
+   ],
+   "intercept": 0.10781359502555855,
+   "cut_points": {
+    "monitor": 0.5077817881045568,
+    "schedule_conversation": 0.7358062612065657,
+    "escalate": 0.9147964360831609
+   },
+   "off_cut": 0.5514705658734318,
+   "pairs": [
+    "DET>NOUN",
+    "NOUN>PUNCT",
+    "NOUN>ADP",
+    "ADP>DET",
+    "ADJ>NOUN",
+    "VERB>ADP",
+    "PRON>AUX",
+    "DET>ADJ",
+    "AUX>VERB",
+    "ADP>NOUN",
+    "PUNCT>PRON",
+    "ADP>PRON",
+    "PRON>VERB",
+    "NOUN>AUX",
+    "VERB>DET",
+    "PART>VERB",
+    "PUNCT>CC",
+    "PUNCT>DET",
+    "VERB>PRON",
+    "PRON>NOUN",
+    "PROPN>PUNCT",
+    "NOUN>NOUN",
+    "PUNCT>ADP",
+    "PROPN>PROPN",
+    "NOUN>VERB",
+    "NOUN>CC",
+    "VERB>PUNCT",
+    "ADP>PROPN",
+    "ADV>VERB",
+    "ADP>ADJ",
+    "AUX>ADV",
+    "ADV>PUNCT",
+    "ADJ>PUNCT",
+    "VERB>NOUN",
+    "PUNCT>NOUN",
+    "SCONJ>PRON",
+    "PUNCT>ADV",
+    "AUX>DET",
+    "NOUN>PRON",
+    "PUNCT>VERB",
+    "PUNCT>PROPN",
+    "ADV>ADJ",
+    "ADJ>ADP",
+    "PUNCT>SCONJ",
+    "AUX>PART",
+    "AUX>ADJ",
+    "CC>NOUN",
+    "CC>VERB",
+    "AUX>AUX",
+    "NOUN>PART",
+    "DET>PROPN",
+    "PRON>PUNCT",
+    "PUNCT>PUNCT",
+    "ADV>ADP",
+    "VERB>ADV",
+    "VERB>PART",
+    "VERB>ADJ",
+    "PRON>ADJ",
+    "VERB>SCONJ",
+    "SCONJ>DET"
+   ]
+  },
+  "v1+pattern tested on half 1": {
+   "mean": [
+    0.5084792843614732,
+    0.8358432537187441,
+    0.795942784115395
+   ],
+   "sd": [
+    0.10030783584349717,
+    0.18292531772060527,
+    0.2505877251572365
+   ],
+   "coef": [
+    0.39417904552974775,
+    0.7669197709914208,
+    0.5527004258806042
+   ],
+   "intercept": -0.024419029163306943,
+   "cut_points": {
+    "monitor": 0.5535652793781715,
+    "schedule_conversation": 0.8298167150583867,
+    "escalate": 0.9417291652078541
+   },
+   "off_cut": 0.5926666426958724,
+   "pairs": [
+    "DET>NOUN",
+    "NOUN>PUNCT",
+    "NOUN>ADP",
+    "ADP>DET",
+    "ADJ>NOUN",
+    "VERB>ADP",
+    "PRON>AUX",
+    "DET>ADJ",
+    "ADP>NOUN",
+    "AUX>VERB",
+    "VERB>DET",
+    "PART>VERB",
+    "PUNCT>PRON",
+    "PRON>VERB",
+    "NOUN>AUX",
+    "ADP>PRON",
+    "PUNCT>DET",
+    "PUNCT>CC",
+    "VERB>PRON",
+    "PRON>NOUN",
+    "PROPN>PUNCT",
+    "NOUN>NOUN",
+    "NOUN>CC",
+    "PUNCT>ADP",
+    "NOUN>VERB",
+    "PROPN>PROPN",
+    "ADP>PROPN",
+    "VERB>NOUN",
+    "PUNCT>PUNCT",
+    "ADP>ADJ",
+    "VERB>PUNCT",
+    "ADV>VERB",
+    "PUNCT>PROPN",
+    "AUX>ADV",
+    "NOUN>PRON",
+    "ADV>PUNCT",
+    "SCONJ>PRON",
+    "AUX>DET",
+    "DET>PROPN",
+    "PUNCT>ADV",
+    "PUNCT>NOUN",
+    "ADJ>PUNCT",
+    "PUNCT>VERB",
+    "ADJ>ADP",
+    "AUX>PART",
+    "AUX>ADJ",
+    "NOUN>PART",
+    "ADV>ADJ",
+    "CC>NOUN",
+    "PUNCT>SCONJ",
+    "CC>VERB",
+    "AUX>AUX",
+    "VERB>PART",
+    "ADP>VERB",
+    "VERB>SCONJ",
+    "PRON>PUNCT",
+    "VERB>ADJ",
+    "ADV>ADP",
+    "SCONJ>DET",
+    "PUNCT>ADJ"
+   ]
+  }
+ },
+ "adds_to_pattern_distance": true
+}

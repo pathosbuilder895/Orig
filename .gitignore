@@ -164,3 +164,7 @@ validation/scholarly/cache/
 validation/habit_weights/vectors_*.npz
 validation/steady_habits/*.npz
 validation/scoring_variants/*.npz
+
+# Measured study papers (validation/writing_mixes/extract.py)
+validation/writing_mixes/papers.pkl
+validation/writing_mixes/counts.pkl
