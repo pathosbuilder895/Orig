@@ -5,6 +5,7 @@ from __future__ import annotations
 import copy
 import json
 import subprocess
+import sys
 
 import pytest
 
@@ -173,3 +174,12 @@ def test_the_command_fails_when_worse_and_when_it_cannot_measure(repo, tmp_path,
 
     monkeypatch.setattr(run, "measure", stops)
     assert run.main(args) == 1 and "could not finish measuring" in report.read_text()
+
+
+def test_importing_the_check_does_not_block_a_library_for_other_tests():
+    code = (
+        "import sys; from validation.merge_check import measure; "
+        "print('sentence_transformers' in sys.modules)"
+    )
+    done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)
+    assert done.stdout.strip() == "False"

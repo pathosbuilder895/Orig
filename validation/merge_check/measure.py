@@ -24,9 +24,6 @@ from collections import Counter, defaultdict
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
-# The pilot runs without sentence-transformers; measure with the same fallback.
-sys.modules.setdefault("sentence_transformers", None)
-
 VALIDATION = Path(__file__).resolve().parents[1]
 #: Starts the line for a paper the program could not read.
 STOPPED = "stopped with an error on"
@@ -40,6 +37,15 @@ CITED_LABELS = ("missed", "added", "verbs_missed", "verbs_added")
 NOT_COUNTED = frozenset({"run_on", "comma_list", "sentence_ends", "adjectives", "adverbs"})
 
 Mistakes = list[tuple[str, str]]  # (habit, "missed|wrong paper: words")
+
+
+def _as_on_the_pilot() -> None:
+    """The pilot runs without sentence-transformers; measure with the same fallback.
+
+    Called in the program's own processes, never on import, so a test that
+    imports this file does not lose the library.
+    """
+    sys.modules.setdefault("sentence_transformers", None)
 
 
 def _places(text: str, code: str) -> list[tuple[int, int]] | None:
@@ -326,7 +332,7 @@ def _names() -> dict[str, str]:
 
 def measure(essays: Path | None = None, jobs: int | None = None) -> dict:
     groups = place_jobs(essays)
-    with ProcessPoolExecutor(jobs or os.cpu_count()) as pool:
+    with ProcessPoolExecutor(jobs or os.cpu_count(), initializer=_as_on_the_pilot) as pool:
         whole = pool.submit(agreement)
         running = {g: [pool.submit(_run, j) for j in js] for g, js in groups.items()}
         rows = writers(pool)
@@ -351,6 +357,7 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--essays", type=Path)
     ap.add_argument("--jobs", type=int)
     args = ap.parse_args(argv)
+    _as_on_the_pilot()
     result = measure(args.essays, args.jobs)
     args.out.write_text(json.dumps(result), encoding="utf-8")
 
