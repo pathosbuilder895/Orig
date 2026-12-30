@@ -7,10 +7,10 @@
 <link rel="stylesheet" href="../assets/type.css" />
 <script src="../assets/display-prefs.js"></script>
 <link rel="stylesheet" href="../bluebook/fonts.css" />
-<link rel="stylesheet" href="fonts.css?v=2026-12-25.1" />
-<link rel="stylesheet" href="../assets/tokens.css?v=2026-12-25.1" />
-<link rel="stylesheet" href="suite.css?v=2026-12-25.1" />
-<link rel="stylesheet" href="habit-examples.css?v=2026-12-25.1" />
+<link rel="stylesheet" href="fonts.css?v=2026-12-30.1" />
+<link rel="stylesheet" href="../assets/tokens.css?v=2026-12-30.1" />
+<link rel="stylesheet" href="suite.css?v=2026-12-30.1" />
+<link rel="stylesheet" href="habit-examples.css?v=2026-12-30.1" />
 <style>
   *,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
   /* This page's own colours, on top of ../assets/tokens.css. */
@@ -452,6 +452,34 @@
   .an-read{margin:.35rem 0 0;padding-left:1.1rem;font-size:.86rem;}
   .ct-list .ct-help{display:block;color:var(--cream);}
   .plain-read .hab:hover,.plain-read .hab:focus-visible{text-decoration-style:solid;outline:none;}
+  /* The 30-second check (js/quick-check.js) */
+  .qc{margin:.9rem 0 1.1rem;padding:1rem 1.1rem 1.05rem;border:1px solid rgba(201,160,40,.45);border-radius:14px;background:rgba(10,16,36,.55);}
+  .qc[hidden],.qc-ask[hidden]{display:none;}
+  .qc-t{font-family:var(--display);font-weight:500;font-size:1.2rem;color:var(--cream);}
+  .qc-t span{font-family:var(--body);font-size:.85rem;font-style:italic;color:var(--dim);margin-left:.35rem;}
+  .qc-q{font-size:1.02rem;color:var(--gold-2);margin:.15rem 0 .7rem;}
+  .qc-two{display:grid;gap:.6rem;}
+  .qc-p{background:#faf6ec;color:#26221a;border-radius:9px;padding:.7rem .8rem;border-left:4px solid #a8462f;min-width:0;}
+  .qc-p.past{border-left-color:#2c4a8c;}
+  .qc-p p{font-size:.95rem;line-height:1.55;overflow-wrap:anywhere;}
+  .qc-l{font-size:.8rem;font-weight:600;color:#a8462f;margin-bottom:.25rem;}
+  .qc-p.past .qc-l{color:#2c4a8c;}
+  .qc-src{font-size:.78rem;font-style:italic;color:#5c564a;margin-top:.4rem;}
+  .qc-row{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem;margin-top:.65rem;}
+  .qc-k{flex:0 0 7.6rem;font-size:.88rem;font-weight:600;color:#9fd8b4;}
+  .qc-row.ch .qc-k{color:#f2a08a;}
+  .qc-h{font:inherit;font-size:.86rem;color:var(--cream);background:none;border:1px solid rgba(159,216,180,.45);border-radius:999px;padding:.2rem .7rem;cursor:pointer;}
+  .qc-row.ch .qc-h{border-color:rgba(242,160,138,.5);}
+  .qc-h:hover{background:rgba(255,255,255,.07);}
+  .qc-h:focus-visible{outline:2px solid var(--gold-2);outline-offset:2px;}
+  .qc-none{font-size:.86rem;color:var(--dim);}
+  .qc-class{margin-top:.7rem;font-size:.95rem;color:var(--cream);}
+  .qc-note{margin-top:.6rem;font-size:.86rem;font-style:italic;color:var(--dim);line-height:1.5;}
+  .qc-act{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.8rem;}
+  .qc-ask{margin-top:.8rem;padding-top:.8rem;border-top:1px solid var(--line-soft);font-size:.95rem;color:var(--cream);}
+  .qc-ask blockquote{margin:.5rem 0;padding:.5rem .8rem;border-left:3px solid var(--gold);background:rgba(255,255,255,.04);line-height:1.55;}
+  .qc-ask .tri-btn{margin-top:.7rem;}
+  @media (max-width:600px){.qc{padding:.9rem .8rem;}.qc-k{flex-basis:100%;}}
   .ess-sure{margin-top:.7rem;font-size:.9rem;color:var(--dim);}
   .ess-sure b{color:var(--cream);font-weight:600;}
   .ess-nums{margin-top:.5rem;display:flex;flex-direction:column;gap:.3rem;font-size:.88rem;color:var(--dim);line-height:1.5;}
@@ -618,7 +646,7 @@
 <body>
 <div class="frame">
   <nav class="shell" data-audience="teacher" data-current="writing-state" aria-label="Original"></nav>
-  <script src="shell.js?v=2026-12-25.1"></script>
+  <script src="shell.js?v=2026-12-30.1"></script>
 
   <main class="grid" id="live-main">
     <!-- LEFT RAIL -->
@@ -708,6 +736,8 @@
           <h2 class="ess-answer" id="ess-answer">Loading</h2>
           <div class="ess-sub" id="ess-sub" hidden></div>
           <div id="result-notice" hidden><div data-testing-notice></div></div>
+          <!-- The 30-second check (js/quick-check.js): only on a paper that reads different. -->
+          <section class="qc" id="quick-check" aria-labelledby="qc-t" hidden></section>
           <div class="plain-read" id="plain-read">Loading</div>
           <div class="ess-sure" id="ess-sure" hidden></div>
           <div class="ess-nums" id="ess-nums" hidden></div>
@@ -882,16 +912,17 @@
   </main>
 </div>
 
-<script src="live.js?v=2026-12-25.1"></script>
-<script src="js/feature-data.js?v=2026-12-25.1"></script>
-<script src="js/fingerprint.js?v=2026-12-25.1"></script>
-<script src="js/evidence-view.js?v=2026-12-25.1"></script>
-<script src="js/habit-guide.js?v=2026-12-25.1"></script>
-<script src="js/evidence-cards.js?v=2026-12-25.1"></script>
-<script src="js/paper-profile.js?v=2026-12-25.1"></script>
-<script src="js/paper-reader.js?v=2026-12-25.1"></script>
-<script src="js/habit-families.js?v=2026-12-25.1"></script>
-<script src="js/tier-panel.js?v=2026-12-25.1"></script>
+<script src="live.js?v=2026-12-30.1"></script>
+<script src="js/feature-data.js?v=2026-12-30.1"></script>
+<script src="js/fingerprint.js?v=2026-12-30.1"></script>
+<script src="js/evidence-view.js?v=2026-12-30.1"></script>
+<script src="js/habit-guide.js?v=2026-12-30.1"></script>
+<script src="js/evidence-cards.js?v=2026-12-30.1"></script>
+<script src="js/paper-profile.js?v=2026-12-30.1"></script>
+<script src="js/paper-reader.js?v=2026-12-30.1"></script>
+<script src="js/quick-check.js?v=2026-12-30.1"></script>
+<script src="js/habit-families.js?v=2026-12-30.1"></script>
+<script src="js/tier-panel.js?v=2026-12-30.1"></script>
 <script>
 (function(){
   'use strict';
@@ -2137,7 +2168,27 @@
     el.innerHTML=h;
   }
 
+  // The 30-second check (js/quick-check.js): only when the paper reads
+  // "different", with the evidence and both texts to hand. It reuses the page's
+  // own choices (triage) and habit panel; it changes no reading.
+  function renderQuickCheck(){
+    const box=$('quick-check'), QC=window.QuickCheck, ev=evidenceNow();
+    box.hidden=true; box.innerHTML='';
+    if(!QC||!ev||!S.sentText||!readyNow()||readingOf().verdict!=='different') return;
+    const m=QC.build(ev,{text:S.sentText,pastText:pastTextOf,kindOf:Live.sampleKind});
+    if(!m) return;
+    if(m.waiting){ wantPastText(m.waiting); return; }
+    box.innerHTML=QC.html(m,{esc:esc,who:who(),pastName:EV.pastSource(m.past.paper,ev.baseline_papers)});
+    box.hidden=false;
+  }
+  function quickCheckClick(e){
+    const b=e.target.closest('button'); if(!b) return;
+    if(b.dataset.code){ EVI.open(b.dataset.code,b,'open'); markListed(b.dataset.code); return; }
+    if(b.dataset.qc==='unsure'){ const a=$('qc-ask'); a.hidden=!a.hidden; b.setAttribute('aria-expanded',String(!a.hidden)); return; }
+    if(b.dataset.qc==='fine'||b.dataset.qc==='talk') triage(b.dataset.qc);
+  }
   function renderResultChrome(){
+    renderQuickCheck();
     $('result-notice').hidden=!S.result;
     $('triage').hidden=!S.result;
     renderTextByText();
@@ -2309,7 +2360,7 @@
     PAST.asked.add(key);
     try{
       const r=await Live.api('/students/'+encodeURIComponent(S.id)+'/samples/'+idx+'/text');
-      if(r.ok&&r.data&&typeof r.data.text==='string'){ PAST.text.set(key,r.data.text); EVI.rerender(); enhanceTbt(); }
+      if(r.ok&&r.data&&typeof r.data.text==='string'){ PAST.text.set(key,r.data.text); EVI.rerender(); enhanceTbt(); if($('quick-check').hidden) renderQuickCheck(); }
     }catch(e){ /* the passage alone stays */ }
   }
   // The server's quote a clicked example stands for.
@@ -2927,6 +2978,7 @@
       openDocument(f);
     });
     document.querySelectorAll('.triage button.tri-btn[data-act]').forEach(b=>b.addEventListener('click',()=>triage(b.dataset.act)));
+    $('quick-check').addEventListener('click',quickCheckClick);
     document.querySelectorAll('.triage button.tri-out').forEach(b=>b.addEventListener('click',()=>triageOutcome(b.dataset.out)));
     // A canvas inside a closed section has no size: the radar and the print
     // both listen for resize, so opening a section asks them to measure again.
