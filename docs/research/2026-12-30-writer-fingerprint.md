@@ -65,6 +65,21 @@ So the main gain is fewer own papers doubted and fewer "can't tell" answers.
   74.3 / 57.7 today and 82.8 / 65.7 with the fingerprint; published authors 83.4 / 37.2
   today and 83.4 / 33.9 with it, slightly worse. Two in three on-topic papers by other
   published authors are missed either way. Part of the gain above is topic.
+* **Equal subjects.** People keep to their own subjects, which helps every method; a
+  class writing one assignment does not. Counting own and other papers only where the
+  subject match is equally strong (one best line picked afterwards, own and others about
+  equal, same settings, the two check groups):
+
+  | Group | New papers | Today | With the fingerprint |
+  |---|---|---|---|
+  | Everyday writers | 1 | 80.4 | 88.8 |
+  | | 3 together | 89.9 | 94.8 |
+  | Published authors | 1 | 69.3 | 70.8 |
+  | | 3 together | 76.1 | 81.0 |
+
+  So the published-author figures at the top owe much to subject. Subtracting the
+  subject match from the score was tried and cost 2 to 10 points on ordinary papers for
+  0 to 2 points here. Reading several papers together helped most.
 * **Papers over 500 words** use the 500-word lines. Longer papers were not measured.
 * **More than 3 past papers**: not measured with the 8-bit copy.
 * **When the class shares an assignment**, "less like" is held back by the same rule as
