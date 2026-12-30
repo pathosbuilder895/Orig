@@ -261,6 +261,7 @@ def test_fail_closed_when_the_rebuild_or_count_disagrees(monkeypatch):
     assert ev.NOT_LOCATED_NOTE in ev.render_markdown("s", {"features": [feature], "ordering": "o"}, None)
     monkeypatch.setattr(pp, "preprocess", real)
     ev.engine_view.cache_clear()
+    ev.prepared.cache_clear()
     ev._kept_cached.cache_clear()
 
     # A count that disagrees with the measurement also fails closed.
