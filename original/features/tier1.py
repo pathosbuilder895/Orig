@@ -154,6 +154,10 @@ class TextDoc:
                 parsed = nlp(doc)
             else:
                 parsed = nlp(self.clean)
+            # The model's working numbers for each word (384 bytes a word) are
+            # read by no habit: not kept with the paper.
+            if hasattr(parsed, "tensor"):
+                parsed.tensor = parsed.tensor[:0].copy()
             # Two requests may read one shared paper: the first parse stays, so
             # tokens kept from it never meet tokens of another.
             with _FIRST_PARSE:

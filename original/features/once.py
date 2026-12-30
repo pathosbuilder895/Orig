@@ -38,7 +38,7 @@ F = TypeVar("F", bound=Callable[..., Any])
 #: character budget bounds memory (the pilot has 512 MB): a parsed paper takes
 #: about 400 bytes per character. The newest paper is always kept.
 KEEP_PAPERS = 16
-KEEP_CHARACTERS = 120_000
+KEEP_CHARACTERS = 40_000
 
 _papers: OrderedDict[tuple, tuple[str, CitationData, TextDoc]] = OrderedDict()
 _lock = threading.Lock()
