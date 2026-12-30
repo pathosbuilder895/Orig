@@ -61,6 +61,16 @@ CI also runs them (Postgres 16 service container in
 `.github/workflows/test.yml`), but if you touch the repository/persistence
 layer, run them locally before pushing: a plain local `pytest` green does not
 cover that layer.
+
+**Changed how a habit is counted or scored?** The `Accuracy check` job
+(`validation/merge_check/`) measures main and your pull request on the answer
+key and the saved papers and is red when the results get worse. Do not merge a
+red one: fix it, or show Andrew what got worse and ask. The marked student
+essays cannot go on GitHub, so also run
+`.venv/bin/python -m validation.merge_check.run --essays <project files>/school-papers/study`
+(about 6 minutes) and put its result in the pull request. An edit to
+`validation/merge_check/` or to an answer key needs Andrew's word too.
+
 (Historical note: counts before 2026-06 were inflated ~2× by macOS
 Finder-duplicate test files, since removed.)
 
