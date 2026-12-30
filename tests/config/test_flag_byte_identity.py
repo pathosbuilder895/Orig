@@ -291,6 +291,8 @@ FLAG_OFF_VALUES: dict[str, str] = {
     # The paper set against the class (original/class_reading.py): staff evidence only;
     # never moves a score; on by default since 2026-12-24.
     "CLASS_READING": "off",
+    # A second opinion beside it (original/writer_fingerprint.py): off by default.
+    "WRITER_FINGERPRINT": "off",
     # Measurement versions (features/feature_flags.py): off = the old measurement.
     "FEATURE_SET": "1",
     "MATTER_SPLITTER_ENABLED": "0",

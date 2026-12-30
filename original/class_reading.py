@@ -41,18 +41,24 @@ student writing.
 
 from __future__ import annotations
 
+import logging
 import os
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import lru_cache
 from typing import Any
 
 import numpy as np
 
+from . import writer_fingerprint
+
+log = logging.getLogger(__name__)
+
 FLAG = "CLASS_READING"
 MODES = ("off", "shadow", "on")
 EVIDENCE_KEY = "class_reading"
 VIEWS = ("char", "masked", "habits")
+FINGERPRINT = writer_fingerprint.KEY  # a fourth view, never part of today's reading
 VIEW_NAMES = {
     "char": "Words and spelling",
     "masked": "Sentence shape, with topic words hidden",
@@ -209,6 +215,7 @@ class Paper:
     vector: Any
     same_assignment: bool = False
     words: int = 0  # only used to place the lower line
+    fingerprint: Any = None  # WRITER_FINGERPRINT only (original/writer_fingerprint.py)
 
 
 @dataclass(frozen=True)
@@ -219,6 +226,10 @@ class Reading:
     same_assignment: int  # classmates whose paper on this assignment was used, else 0
     own_totals: tuple[float, ...] = ()  # those classmates' own papers, read the same way
     words: float = LINE_WORDS[0]  # the length the lower line is placed for
+    # The same reading with the writer fingerprint as a fourth view: the paper's, and each
+    # of those classmates' own papers'. Empty unless every paper has one; never in ``total``.
+    fourth: dict[str, float] = field(default_factory=dict)
+    own_fourth: tuple[dict[str, float], ...] = ()
 
     @property
     def total(self) -> float:
@@ -246,7 +257,7 @@ def read(new: Paper, past: Sequence[Paper], mates: Sequence[Sequence[Paper]]) ->
             others = ix[:j] + ix[j + 1 :]
             left = {n for o in others for n in o}
             own.append((task[-1], rest, others, [n for n in same if n in left]))
-    own_totals = [0.0] * len(own)
+    own_values: list[dict[str, float]] = [{} for _ in own]
     values, closer = {}, {}
     for view in VIEWS:
         if view == "habits":
@@ -254,11 +265,22 @@ def read(new: Paper, past: Sequence[Paper], mates: Sequence[Sequence[Paper]]) ->
         else:
             rows = _rows_from_gram(_sparse_gram([getattr(p, view) for p in papers]))
         values[view], closer[view] = read_view(rows, 0, past_ix, ix, same)
-        for k, args in enumerate(own):
-            own_totals[k] += read_view(rows, *args)[0]
+        for mine, args in zip(own_values, own, strict=True):
+            mine[view] = read_view(rows, *args)[0]
+    own_totals = tuple(float(sum(v.values())) for v in own_values)
+    fourth: dict[str, float] = {}
+    if all(p.fingerprint is not None for p in papers):
+        try:
+            rows = np.vstack([np.asarray(p.fingerprint, dtype=float) for p in papers])
+            for mine, args in zip(own_values, own, strict=True):
+                mine[FINGERPRINT] = read_view(rows, *args)[0]
+            fourth = {**values, FINGERPRINT: read_view(rows, 0, past_ix, ix, same)[0]}
+        except Exception:  # an extra opinion must never cost the reading above
+            log.exception("class reading: the second opinion failed; left out")
     # The shorter side sets the length: a long paper against short ones is no easier.
     words = min(new.words, float(np.median([p.words for p in past])))
-    return Reading(values, closer, len(mates), on_task, tuple(own_totals), words)
+    own_fourth = tuple(own_values) if fourth else ()
+    return Reading(values, closer, len(mates), on_task, own_totals, words, fourth, own_fourth)
 
 
 def lines_for(classmates: int, words: float = LINE_WORDS[0]) -> tuple[float, float]:
@@ -281,8 +303,11 @@ def assignment_moved_class(r: Reading) -> tuple[bool, int]:
     When more than ``MOVED_SHARE`` of them do, "less like" says nothing about a student."""
     low, _ = lines_for(r.classmates, r.words)
     unlike = sum(t < low for t in r.own_totals)
-    enough = len(r.own_totals) >= MIN_SAME_ASSIGNMENT
-    return enough and unlike > MOVED_SHARE * len(r.own_totals), unlike
+    return too_many_moved(unlike, len(r.own_totals)), unlike
+
+
+def too_many_moved(unlike: int, of: int) -> bool:
+    return of >= MIN_SAME_ASSIGNMENT and unlike > MOVED_SHARE * of
 
 
 # ── the live-stack glue ──────────────────────────────────────────────────────
@@ -319,10 +344,13 @@ class _Puts:
                 self._repo.delete_rule_d_profiles(sid)
 
 
-def _approved_papers(state, sources, profiles_of, key: str, skip: str) -> list[Paper]:
+def _approved_papers(
+    state, sources, profiles_of, key: str, skip: str, fill: Callable | None = None
+) -> list[Paper]:
     """The newest approved papers of one writer. ``skip``: the paper being analysed,
     when it is already among the student's own (never applied to a classmate, whose
-    identical paper is exactly what a teacher needs to see)."""
+    identical paper is exactly what a teacher needs to see). ``fill(state, profiles)``
+    adds missing fingerprints to the profiles used, under WRITER_FINGERPRINT only."""
     from .classmates import _approved_flags, _sha, assignment_key
     from .rule_d.core import word_count
 
@@ -343,15 +371,18 @@ def _approved_papers(state, sources, profiles_of, key: str, skip: str) -> list[P
     standard = {
         _sha(getattr(s, "text", None)): v for s, v in zip(samples, vectors or [], strict=False)
     }
+    used = [p for p in profiles_of(state) if p["sha"] in keep]
+    if fill is not None:
+        fill(state, used)
     return [
         Paper(
             pack(p["char"]),
             pack(p["masked"]),
             standard.get(p["sha"], p["vector"]),
             *keep[p["sha"]],
+            fingerprint=writer_fingerprint.stored(p) if fill else None,
         )
-        for p in profiles_of(state)
-        if p["sha"] in keep
+        for p in used
     ]
 
 
@@ -367,8 +398,13 @@ def observe_for(
     peer_states: Sequence[Any],
     sources_of: Callable[[str, Sequence[Any]], Sequence[str] | None],
     feature_fn: Callable[[str], np.ndarray],
+    load_fingerprint: Callable[[], Any] | None = None,
 ) -> tuple[dict[str, Any], float | None]:
     """(the block for the staff evidence, the total for the log line).
+
+    ``load_fingerprint``: gives the model under WRITER_FINGERPRINT, else None; called only
+    once the floors are met. With it the block also carries ``fingerprint``, a separate
+    second opinion; nothing else changes.
 
     ``peer_states`` is the same workspace's students; the tenant is checked again
     here and the student is left out, as rule D and classmates.py do."""
@@ -431,8 +467,16 @@ def observe_for(
     def profiles_of(who):
         return sync_profiles(rows, who, feature_fn)
 
-    past = _approved_papers(state, sources, profiles_of, key, skip)
-    mates = [_approved_papers(peer, src, profiles_of, key, "") for peer, src in found]
+    model = load_fingerprint() if load_fingerprint else None
+    left = writer_fingerprint.MAX_NEW
+
+    def fill(who, profiles):
+        nonlocal left
+        left -= writer_fingerprint.ensure(rows, who, profiles, model, left)
+
+    extra = fill if model is not None else None
+    past = _approved_papers(state, sources, profiles_of, key, skip, extra)
+    mates = [_approved_papers(peer, src, profiles_of, key, "", extra) for peer, src in found]
     rows.drop_erased()
     vecs = textprofile.vectorizers()
     if callable(vector):  # counted only once the floors are met
@@ -447,6 +491,7 @@ def observe_for(
         pack(vecs["masked"].profile(text)),
         vector,
         words=word_count(text),
+        fingerprint=writer_fingerprint.of_text(text, model) if model is not None else None,
     )
     r = read(new, past, mates)
     reading = verdict(r.total, r.classmates, r.words)
@@ -454,7 +499,7 @@ def observe_for(
     held = moved and reading == "less_like"
     if held:
         reading = "cant_tell"
-    return {
+    block = {
         "status": "ready",
         "reading": reading,
         "summary": SUMMARIES["held" if held else reading],
@@ -471,4 +516,9 @@ def observe_for(
         "same_assignment_used": r.same_assignment,
         "views": [{"key": v, "name": VIEW_NAMES[v], "closer": r.closer[v]} for v in VIEWS],
         "note": TESTING_NOTE,
-    }, r.total
+    }
+    if r.fourth:
+        block[FINGERPRINT] = writer_fingerprint.block(
+            r.fourth, r.own_fourth, r.classmates, too_many_moved
+        )
+    return block, r.total

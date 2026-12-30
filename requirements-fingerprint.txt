@@ -1,0 +1,5 @@
+# requirements-fingerprint.txt: only for WRITER_FINGERPRINT=shadow|on
+# (original/writer_fingerprint.py), which is off by default. No server installs this
+# today: the model adds about 140 MB of memory, more than the pilot server has spare.
+onnxruntime==1.32.0
+tokenizers==0.22.2

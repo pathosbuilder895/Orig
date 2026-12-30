@@ -174,13 +174,16 @@ def paper_opening(text: str, words: int = 8) -> str:
 def _sync_rule_d(student_id: str) -> None:
     """Rule D (RULE_D_OBSERVATION, report-only, on by default while testing):
     derive a new paper's statistics now so scoring does not have to. CLASS_READING
-    (on by default too) reads the same rows. Both off: nothing is computed or stored. Reads the record as saved, so a paper added
-    at the same moment keeps its row, and leaves no row for a student erased
+    (on by default too) reads the same rows, and WRITER_FINGERPRINT (off by default)
+    keeps its numbers in them. Rule D and the class reading both off: nothing is computed
+    or stored. Reads the record as saved, so a paper added at the same moment keeps its row, and leaves no row for a student erased
     meanwhile."""
+    from .. import writer_fingerprint
     from ..class_reading import mode as _class_reading_mode
     from ..rule_d import mode as _rule_d_mode
 
-    if _rule_d_mode() == "off" and _class_reading_mode() == "off":
+    class_mode = _class_reading_mode()
+    if _rule_d_mode() == "off" and class_mode == "off":
         return
     try:
         from ..rule_d.service import sync_profiles
@@ -188,7 +191,11 @@ def _sync_rule_d(student_id: str) -> None:
         repo = _repo()
         state = repo.get(student_id)
         if state is not None:
-            sync_profiles(repo, state, feature_vector)
+            profiles = sync_profiles(repo, state, feature_vector)
+            if class_mode != "off" and writer_fingerprint.mode() != "off":
+                use = writer_fingerprint.model()
+                if use is not None:
+                    writer_fingerprint.ensure(repo, state, profiles, use)
             if repo.get(student_id) is None:
                 repo.delete_rule_d_profiles(student_id)
     except Exception:  # never let a report-only mechanism fail an approval
