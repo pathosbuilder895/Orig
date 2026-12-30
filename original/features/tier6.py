@@ -15,6 +15,7 @@ from collections import Counter
 
 from . import feature_flags as _ff
 from . import misspelt_v3 as _misspelt
+from .once import once_per_paper
 from .tier1 import TextDoc, one_slip
 from .typed_words import bare_contractions
 
@@ -1036,6 +1037,7 @@ def _that_left_a_preposition(t, sp) -> bool:
     return left.i - clause.i <= 4
 
 
+@once_per_paper
 def _relative_spans(doc: TextDoc) -> tuple[list[Span], list[Span]]:
     sp = doc.spacy_doc
     if sp is None:

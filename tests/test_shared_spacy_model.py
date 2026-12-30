@@ -3,7 +3,9 @@
 Before ``original/features/spacy_model.py`` each spaCy user loaded its own
 ``en_core_web_sm``: Tier 5 and Tier 11 without ``ner``/``lemmatizer``, the
 prosodic tier without ``ner``, and the tension arc with everything. Now one
-pipeline is shared and components are switched off per call. These tests run
+pipeline is shared and components are switched off per call; the tension arc,
+which reads only sentences and the dependency parse, no longer runs ``ner`` or
+``lemmatizer`` (``test_tension_arc_is_identical`` holds it to the full load). These tests run
 the old separate loads and the shared one side by side on several texts and
 require identical token annotations, an identical full feature vector (raw
 and normalised) and an identical tension arc.
@@ -21,7 +23,14 @@ import pytest
 spacy = pytest.importorskip("spacy")
 
 from original import tension_arc  # noqa: E402
-from original.features import prosodic, spacy_model, tier5, tier11  # noqa: E402
+from original.features import (  # noqa: E402
+    lexicon_v2,
+    once,
+    prosodic,
+    spacy_model,
+    tier5,
+    tier11,
+)
 from original.features.pipeline import extract_features, extract_raw_features  # noqa: E402
 
 try:
@@ -105,18 +114,19 @@ def _same(a, b) -> bool:
 
 
 def test_one_model_is_loaded_and_shared(shared):
-    base = shared["tension_arc"]
+    base = spacy_model.shared_nlp()
     assert shared["tier5"]._nlp is base
     assert shared["tier11"]._nlp is base
     assert shared["prosodic"]._nlp is base
     assert shared["tier5"].disabled == ("ner", "lemmatizer")
     assert shared["tier11"].disabled == ("ner", "lemmatizer")
     assert shared["prosodic"].disabled == ("ner",)
-    assert spacy_model.shared_nlp() is base
+    assert shared["tension_arc"]._nlp is base
+    assert shared["tension_arc"].disabled == ("ner", "lemmatizer")
     assert shared["prosodic"].vocab is base.vocab
 
 
-@pytest.mark.parametrize("name", ["tier5", "tier11", "prosodic", "tension_arc"])
+@pytest.mark.parametrize("name", ["tier5", "tier11", "prosodic"])
 def test_every_view_annotates_exactly_like_its_old_load(name, separate, shared):
     for text in TEXTS:
         assert _annotations(shared[name](text)) == _annotations(separate[name](text)), name
@@ -127,6 +137,8 @@ def test_full_feature_vector_is_identical(separate, shared, monkeypatch):
     new_raw = [extract_raw_features(t) for t in TEXTS]
     new_norm = [extract_features(t) for t in TEXTS]
     _install(separate, monkeypatch)
+    once.prepared.cache_clear()  # or the old loads would read the new ones' parses
+    lexicon_v2._PARSES.clear()
     old_raw = [extract_raw_features(t) for t in TEXTS]
     old_norm = [extract_features(t) for t in TEXTS]
     _install(shared_mods, monkeypatch)  # leave the shared views in place

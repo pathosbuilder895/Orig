@@ -220,6 +220,7 @@ Text → 109-feature pipeline (original/features/)
 ```
 
 **Feature pipeline:** `original/features/` — 109 features across 18 tiers
+**One reading per paper:** `original/features/once.py`: use `prepared(text)` instead of `preprocess` + `TextDoc.for_paper`, and put `@once_per_paper` on a slow fs3 function whose answer depends only on the `TextDoc` and the measurement switches
 **Quantum state:** `original/quantum/state.py` — density matrix builder
 **Scoring:** `original/quantum/scoring.py` — Born-rule + amplitude (Phase 6)
 **Professor narrative:** `original/quantum/professor_narrative.py` — plain-English explanation

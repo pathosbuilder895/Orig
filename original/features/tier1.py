@@ -7,6 +7,7 @@ in its natural unit. Normalization to [0,1] happens in pipeline.py.
 """
 
 import re
+import threading
 from bisect import bisect_left
 from functools import cached_property, lru_cache
 
@@ -14,8 +15,12 @@ from ..constants import FUNCTION_WORDS, MODAL_VERBS, PASSIVE_PATTERNS, STOP_WORD
 from . import feature_flags as _ff
 from . import misspelt_v3 as _misspelt
 from . import text_rules as _text_rules
+from .once import once_per_paper
 
 # ── TextDoc: lightweight NLP container ──────────────────────────────────────
+
+
+_FIRST_PARSE = threading.Lock()
 
 
 class TextDoc:
@@ -60,6 +65,8 @@ class TextDoc:
         self.lower_words: list[str] = [w.lower() for w in self.words]
         self.word_count: int = len(self.words)
         self.sentence_count: int = len(self.sentences)
+        # Answers already worked out about this paper (features/once.py).
+        self._answers: dict = {}
         self._spacy_doc = None  # lazy cache — see `spacy_doc` property
 
     @classmethod
@@ -144,9 +151,14 @@ class TextDoc:
                         token.is_sent_start = True
                         if token.i + 1 < len(doc):
                             doc[token.i + 1].is_sent_start = True
-                self._spacy_doc = nlp(doc)
+                parsed = nlp(doc)
             else:
-                self._spacy_doc = nlp(self.clean)
+                parsed = nlp(self.clean)
+            # Two requests may read one shared paper: the first parse stays, so
+            # tokens kept from it never meet tokens of another.
+            with _FIRST_PARSE:
+                if self._spacy_doc is None:
+                    self._spacy_doc = parsed
         return self._spacy_doc
 
 
@@ -734,6 +746,7 @@ def avg_word_length(doc: TextDoc) -> float:
 FUNCTION_POS = frozenset({"DET", "ADP", "PRON", "CCONJ", "SCONJ", "AUX", "PART"})
 
 
+@once_per_paper
 def _function_word_ratio_v3(doc: TextDoc) -> float | None:
     """Share of words that are grammar words, read from the word-class
     tagger rather than a fixed list: the list missed "not", "no", "every",

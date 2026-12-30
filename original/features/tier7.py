@@ -20,6 +20,7 @@ import numpy as np
 from ..constants import FUNCTION_WORDS, HEDGE_WORDS
 from . import feature_flags as _ff
 from . import text_rules as _text_rules
+from .once import once_per_paper
 from .tier1 import STOP_WORDS_V3, TextDoc, _tokenize
 from .word_forms import base_forms
 
@@ -451,6 +452,7 @@ def repetition_gap_entropy(doc: TextDoc) -> float:
     return entropy
 
 
+@once_per_paper
 def _repetition_words(doc: TextDoc) -> tuple[int, list[tuple[int, str]]]:
     """How many words the paper has, and the place and dictionary form of each
     content word of four letters or more. A removed quotation does not end a
@@ -464,6 +466,7 @@ def _repetition_words(doc: TextDoc) -> tuple[int, list[tuple[int, str]]]:
     return len(words), [(i, key) for i, key in keys if key is not None]
 
 
+@once_per_paper
 def _repeated_in_stretches(doc: TextDoc) -> list[tuple[int, list[list[int]]]]:
     """For each stretch: its length, and the places of each content word used
     at least twice in it."""
