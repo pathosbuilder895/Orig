@@ -31,6 +31,8 @@ from __future__ import annotations
 
 import re
 
+from .once import once_per_paper
+
 #: Words that open a clause the writer only imagines.
 _CONDITION_MARKS = frozenset({"if", "unless", "lest"})
 #: Verbs that set up a supposition ("Suppose that Reason maintains").
@@ -870,6 +872,7 @@ def story_evidence(doc) -> dict[str, float]:
     }
 
 
+@once_per_paper
 def reads_as_a_story(doc) -> bool:
     """The paper (a ``TextDoc``) tells a story through its characters' speech."""
     if doc.word_count < STORY_MIN_WORDS:

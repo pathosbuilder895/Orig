@@ -40,7 +40,8 @@ from ..constants import (
 from . import feature_flags as _ff
 from . import prosodic, tier3, tier5, tier6, tier7, tier9, tier10, tier16
 from . import tier2 as tier2_mod
-from .preprocess import CitationData, preprocess
+from .once import once_with, prepared
+from .preprocess import CitationData
 from .prosodic import _polysyndeton_counts, _pronoun_ambiguity_counts
 from .tier1 import TextDoc
 from .tier2 import _find_discourse_markers, paragraph_topic_flags
@@ -412,16 +413,21 @@ _INDEX = {code: i for i, code in enumerate(ALL_FEATURE_CODES)}
 def counts_for(doc: TextDoc, citation_data: CitationData) -> dict[str, int]:
     """{feature code: opportunities} for every registered feature, read from an
     already prepared paper (``preprocess``'s prose as a ``TextDoc`` and its
-    citation data), so a caller that has them does not parse the text again."""
-    return {
-        code: int(spec.count(doc, citation_data)) for code, spec in OPPORTUNITY_FEATURES.items()
-    }
+    citation data), so a caller that has them does not parse the text again.
+    Counted once for a paper prepared by ``once.prepared``."""
+    return once_with(
+        doc,
+        citation_data,
+        lambda: {
+            code: int(spec.count(doc, citation_data)) for code, spec in OPPORTUNITY_FEATURES.items()
+        },
+    )
 
 
 def opportunity_counts(text: str) -> dict[str, int]:
     """{feature code: opportunities in this text} for every registered feature."""
-    prose, citation_data = preprocess(text)
-    return counts_for(TextDoc.for_paper(prose, citation_data), citation_data)
+    _, citation_data, doc = prepared(text)
+    return counts_for(doc, citation_data)
 
 
 def below_floor(counts: Mapping[str, int]) -> frozenset[str]:
