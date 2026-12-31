@@ -26,8 +26,9 @@ from __future__ import annotations
 
 import hashlib
 import statistics
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field
+from itertools import chain
 
 import numpy as np
 
@@ -202,50 +203,55 @@ def inconclusive(reason: str, classmates: int = 0, papers: int = 0) -> Observati
     )
 
 
+def floor_reason(words: int, claimed: list, students: int, papers: int) -> str | None:
+    """Why rule D can't answer here, or None. Needs no profile, so it is asked first."""
+    if not claimed:
+        return "this student has no approved past papers with text."
+    if students < MIN_PEER_STUDENTS or papers < MIN_PEER_PAPERS:
+        return (
+            f"the class needs at least {MIN_PEER_STUDENTS} other students with "
+            f"{MIN_PEER_PAPERS} approved "
+            f"papers between them (it has {students} and {papers})."
+        )
+    if words < MIN_NEW_WORDS:
+        return (
+            f"the new paper has {words} words; rule D was only measured on papers of "
+            f"300 words or more."
+        )
+    return None
+
+
 def observe(
     new_text: str, new_vector: np.ndarray, claimed: list[dict], peers: dict[str, list[dict]]
 ) -> Observation:
     """Rule D for one new paper. ``claimed`` = the claimed student's paper profiles;
     ``peers`` = {other student id: their paper profiles}, same workspace only."""
-    peers = {k: v for k, v in peers.items() if v}
-    n_peer_papers = sum(len(v) for v in peers.values())
+    groups = [v for v in peers.values() if v]
+    return observe_groups(new_text, new_vector, claimed, groups, len(groups), sum(map(len, groups)))
+
+
+def observe_groups(
+    new_text: str,
+    new_vector: np.ndarray | Callable[[], np.ndarray],
+    claimed: list[dict],
+    peers: Iterable[list[dict]],
+    n_peers: int,
+    n_peer_papers: int,
+) -> Observation:
+    """``observe`` with the classmates handed over one at a time. Each student's profiles
+    are reduced to a few numbers and dropped before the next is asked for: a class of 24
+    held at once took over 150 MB, and the pilot server has 512. ``new_vector`` may be a
+    function, called only once the floors are met."""
     words = word_count(new_text)
-    if not claimed:
-        return inconclusive("this student has no approved past papers with text.")
-    if len(peers) < MIN_PEER_STUDENTS or n_peer_papers < MIN_PEER_PAPERS:
-        return inconclusive(
-            f"the class needs at least {MIN_PEER_STUDENTS} other students with "
-            f"{MIN_PEER_PAPERS} approved "
-            f"papers between them (it has {len(peers)} and {n_peer_papers}).",
-            len(peers),
-            n_peer_papers,
-        )
-    if words < MIN_NEW_WORDS:
-        return inconclusive(
-            f"the new paper has {words} words; rule D was only measured on papers of "
-            f"300 words or more.",
-            len(peers),
-            n_peer_papers,
-        )
+    reason = floor_reason(words, claimed, n_peers, n_peer_papers)
+    if reason:
+        # Without past papers of the student's own, the class was never looked at.
+        return inconclusive(reason, *((n_peers, n_peer_papers) if claimed else ()))
 
     vecs = tp.vectorizers()
     new = {k: vecs[k].profile(new_text) for k in ("char", "masked")}
-    groups = [claimed] + list(peers.values())  # index 0 = the claimed student
-    sims = {}
-    char_cents = [tp.centroid(_sparse(p["char"]) for p in g) for g in groups]
-    for k in ("char", "masked"):
-        cent_k = (
-            char_cents if k == "char" else [tp.centroid(_sparse(p[k]) for p in g) for g in groups]
-        )
-        cents = np.array([tp.dot(new[k], c) for c in cent_k])
-        near = np.array([max(tp.dot(new[k], _sparse(p[k])) for p in g) for g in groups])
-        sims[k] = (cents, near)
     cfg = configuration(words, [p["words"] for p in claimed])
-    x = np.asarray(new_vector, dtype=float)
-
-    if needs_pieces(cfg) and any("pieces" not in p for g in groups for p in g):
-        # Never fall back silently to whole papers: that is not the pre-registered baseline.
-        raise ValueError("rule D: past-paper pieces not measured for this length setting")
+    x = np.asarray(new_vector() if callable(new_vector) else new_vector, dtype=float)
 
     def base_vectors(g):
         if not needs_pieces(cfg):
@@ -253,7 +259,27 @@ def observe(
         cut = [v for p in g for v in p["pieces"]]
         return cut or [p["vector"] for p in g]  # a paper shorter than one piece: use it whole
 
-    r = np.array([baseline_rms(x, base_vectors(g)) for g in groups])
+    found: dict[str, tuple[list[float], list[float]]] = {"char": ([], []), "masked": ([], [])}
+    spread: list[float] = []
+    own_centroid: dict[int, float] = {}
+    class_mean: dict[int, float] = {}
+    for i, g in enumerate(chain([claimed], peers)):  # 0 = the claimed student
+        for k, (cents, near) in found.items():
+            papers = [_sparse(p[k]) for p in g]
+            centroid = tp.centroid(papers)
+            cents.append(tp.dot(new[k], centroid))
+            near.append(max(tp.dot(new[k], p) for p in papers))
+            if k == "char" and i == 0:
+                own_centroid = centroid
+            elif k == "char":
+                for gram, v in centroid.items():
+                    class_mean[gram] = class_mean.get(gram, 0.0) + v / n_peers
+        if needs_pieces(cfg) and any("pieces" not in p for p in g):
+            # Never fall back silently to whole papers: that is not the pre-registered baseline.
+            raise ValueError("rule D: past-paper pieces not measured for this length setting")
+        spread.append(baseline_rms(x, base_vectors(g)))
+    sims = {k: (np.array(cents), np.array(near)) for k, (cents, near) in found.items()}
+    r = np.array(spread)
     zB_c, zB_n = (
         rel_z(sims["char"][0][0], sims["char"][0][1:]),
         rel_z(sims["char"][1][0], sims["char"][1][1:]),
@@ -282,13 +308,9 @@ def observe(
             "original_features": round(zO, 3),
         },
         confidence_note=CONFIDENCE[cfg],
-        classmates=len(peers),
+        classmates=n_peers,
         classmate_papers=n_peer_papers,
     )
-    class_mean: dict[int, float] = {}
-    for c in char_cents[1:]:
-        for k2, v in c.items():
-            class_mean[k2] = class_mean.get(k2, 0.0) + v / (len(char_cents) - 1)
     explain(
         obs,
         new_text=new_text,
@@ -296,7 +318,7 @@ def observe(
         claimed=claimed,
         sims=sims,
         words=words,
-        own_centroid=char_cents[0],
+        own_centroid=own_centroid,
         class_mean=class_mean,
     )
     return obs
