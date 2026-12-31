@@ -198,7 +198,7 @@ def _past_link(toks, k: int) -> int:
     joins nothing ("also", "for example"); ``k`` when there is none."""
     for n in (4, 3, 2):
         if tuple(t.lower_ for t in toks[k : k + n]) in _LINK_PHRASES:
-            return k + n
+            return min(k + n, len(toks))  # the slice is short at the end
     return k + (k < len(toks) and toks[k].lower_ in _LINKS)
 
 

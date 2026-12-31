@@ -53,9 +53,11 @@ def load_models() -> None:
     global _nlp, _embedder, _spacy_available, _embedder_available
     if _nlp is None:
         try:
-            from .features.spacy_model import shared_nlp
+            from .features.spacy_model import load_view
 
-            _nlp = shared_nlp()
+            # Only sentences and the dependency parse are read below, never names
+            # or dictionary forms, so those two steps are not run.
+            _nlp = load_view(disable=("ner", "lemmatizer"))
             _spacy_available = True
         except (ImportError, OSError) as exc:
             _spacy_available = False

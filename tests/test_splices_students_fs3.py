@@ -143,3 +143,10 @@ def test_other_measurements_are_unchanged():
     text = "The lunch line is always too long, some of the students never get to eat."
     with ff.measuring("v1"):
         assert prosodic._comma_splice_rate(TextDoc(text)) == 0.0
+
+
+def test_a_linking_phrase_at_the_end_of_a_piece_does_not_stop_the_reading():
+    """A missing full stop leaves "at least" as the last words before a capital.
+    The reading used to look past the end and fail with an IndexError."""
+    text = "This might indicate that the school is very well run, at least That is what I think."
+    assert not spliced(text)
