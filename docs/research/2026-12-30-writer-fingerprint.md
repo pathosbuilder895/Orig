@@ -56,6 +56,30 @@ One new paper, 24 classmates, 8-bit copy, on the same two groups:
 
 So the main gain is fewer own papers doubted and fewer "can't tell" answers.
 
+## Old student writing: much weaker (2026-12-31)
+
+1,189 signed prose pieces by students in three college magazines (Smith, Trinity, Wake
+Forest, printed 1893 to 1930, out of copyright). 82 students, 3 past pieces, the first 500
+words, 24 classmates of the same magazine and years, weights and lines unchanged.
+
+| New papers | Own left alone, today | with fingerprint | Others caught, today | with fingerprint |
+|---|---|---|---|---|
+| 1 (142 own, 410 other) | 56.3 (49 to 64) | 51.4 (43 to 60) | 85.1 | 92.0 |
+| 2 together (40, 200) | 65.0 | 62.5 | 88.0 | 96.5 |
+| 3 together (20, 100) | 65.0 | 70.0 | 90.0 | 97.0 |
+
+Best single line for one paper: 68.4 today, 73.3 with the fingerprint (flattering: chosen on
+the same papers). With three answers, 32% of own papers read "less like" today and 26% with
+the fingerprint; other writers' 72% and 73%. So the 91 to 93 above does not carry over to
+mixed school-magazine work, and the fingerprint does not repair that.
+
+Read with care. Most pieces are stories; when none of the three past pieces had a similar
+amount of dialogue, 25% of own papers were left alone against about 55% otherwise (16
+papers, looked at afterwards). Classmates often had 2 pieces, not 3. The pieces were chosen
+and probably edited, and scanned. Two faults in crediting pieces to students were found and
+fixed after results had been seen (names printed above the piece in later Smith volumes;
+poems running into the next story), so this was not a sealed test. No setting was changed.
+
 ## Limits
 
 * **No student writing.** Adults only. All four groups have now been used for this
