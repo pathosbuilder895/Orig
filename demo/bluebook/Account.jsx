@@ -3,6 +3,7 @@ import { BB, BB_API, BtnPrimary, TextSettingsButton, fontBody } from './componen
 import {
   AuthShell, Badge, Btn, ErrorText, Field, LinkBtn, Notice, Page, Panel, Section, SubmitButton, Table, TextArea, when,
 } from './forms.jsx';
+import { MarkedPages } from './TabletMarking.jsx';
 import { examToConfig, takeSittingToResume } from './Exam.jsx';
 import { clearFormDraft, loadFormDraft, saveFormDraft } from './form-drafts.jsx';
 import { AppBar, MenuIcon, ORIGINAL_NAV_LABEL, avatarInitials } from './AppBar.jsx';
@@ -950,6 +951,11 @@ export function StudentSubmissionScreen({ onNavigate }) {
                     : <p className="bb-meta">No written feedback.</p>}
                 </>
               ) : <p className="bb-meta">Your teacher has not released results for this collection yet.</p>}
+              {sub.marked_pages > 0 && (
+                <MarkedPages count={sub.marked_pages} load={() => BB_API.myMarkedPaper(sub.id)}
+                  filename={`${sub.exam || 'paper'}-marked`} title="Your paper, marked by your teacher"
+                  note="Your teacher’s writing is a picture, so a screen reader can’t read it out. Ask your teacher if you need it typed." />
+              )}
             </Panel>
             <div className="bb-paper">
               {answers ? answers.map((a, i) => (

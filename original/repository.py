@@ -324,6 +324,13 @@ class Repository(Protocol):
     def put_teacher_verdict(self, student_id: str, submission_id: str, fields: dict) -> dict: ...
     def list_teacher_verdicts(self, tenant_id: str | None = None) -> list[dict]: ...
 
+    # ── Hand-marked pages, one PDF per paper (2026-12) ────────────────────
+    def put_marked_papers(self, rows: list[dict]) -> None: ...
+    def get_marked_paper(self, submission_id: str) -> bytes | None: ...
+    def marked_page_counts(self, submission_ids: list[str]) -> dict[str, int]: ...
+    def marked_papers_bytes(self, tenant_id: str | None) -> int: ...
+    def delete_marked_paper(self, submission_id: str) -> bool: ...
+
     # ── A student's own parked phone, per collection (2026-10) ────────────
     def put_phone_park(
         self, exam_id: str, student_key: str, tenant_id: str, fields: dict
@@ -952,6 +959,22 @@ class SqliteRepository:
     def list_teacher_verdicts(self, tenant_id: str | None = None) -> list[dict]:
         return store.list_teacher_verdicts(tenant_id)
 
+    # ── Hand-marked pages, one PDF per paper (2026-12) ────────────────────
+    def put_marked_papers(self, rows: list[dict]) -> None:
+        store.put_marked_papers(rows)
+
+    def get_marked_paper(self, submission_id: str) -> bytes | None:
+        return store.get_marked_paper(submission_id)
+
+    def marked_page_counts(self, submission_ids: list[str]) -> dict[str, int]:
+        return store.marked_page_counts(submission_ids)
+
+    def marked_papers_bytes(self, tenant_id: str | None) -> int:
+        return store.marked_papers_bytes(tenant_id)
+
+    def delete_marked_paper(self, submission_id: str) -> bool:
+        return store.delete_marked_paper(submission_id)
+
     # ── A student's own parked phone, per collection (2026-10) ────────────
     def put_phone_park(self, exam_id: str, student_key: str, tenant_id: str, fields: dict) -> dict:
         return store.put_phone_park(exam_id, student_key, tenant_id, fields)
@@ -1125,6 +1148,8 @@ _WRITE_METHODS = frozenset(
         "put_fused_score",
         "put_correction",
         "put_teacher_verdict",
+        "put_marked_papers",
+        "delete_marked_paper",
         "start_calibration_run",
         "complete_calibration_run",
         "fail_calibration_run",

@@ -55,6 +55,7 @@ from original.db.models.live import (
     UserDisplayPrefs,
     RuleDProfile,
     TeacherVerdict,
+    BluebookMarkedPaper,
     UserLastLocation,
     BluebookPhonePark,
     BluebookCourseJoin,
@@ -96,6 +97,7 @@ EXPECTED_TABLES = {
     "user_display_prefs",  # each account's chosen text font and size (2026-11)
     "rule_d_profiles",  # rule D statistics per approved past paper (2026-11)
     "teacher_verdicts",  # a teacher's own call on one analysis (2026-12)
+    "bluebook_marked_papers",  # a teacher's hand-marked pages for one paper (2026-12)
     "bluebook_phone_parks",  # a student's own parked phone per collection (2026-10)
     "bluebook_join_links",  # forwardable course sign-up links (2026-10)
     "bluebook_course_joins",  # a course's class code and its settings (2026-10)
@@ -480,6 +482,17 @@ REPRESENTATIVE_ROWS = {
         teacher_id="prof-1",
         created_at=NOW,
         updated_at=NOW,
+    ),
+    BluebookMarkedPaper: dict(
+        submission_id="sub-1",
+        exam_id="exam-1",
+        tenant_id=TENANT_ID,
+        student_id=f"{TENANT_ID}:marcus",
+        page_count=2,
+        size_bytes=4,
+        pdf=b"%PDF",
+        uploaded_by="prof-1",
+        created_at=NOW,
     ),
     BluebookPhonePark: dict(
         exam_id="exam-1",

@@ -1417,6 +1417,26 @@ class TestCorrections:
 # ── Calibration runs ──────────────────────────────────────────────────────
 
 
+class TestMarkedPapers:
+    def test_save_replace_count_and_delete(self, repo):
+        row = {
+            "submission_id": "mp-1", "exam_id": "e", "tenant_id": "tm", "student_id": "tm:s",
+            "page_count": 2, "pdf": b"%PDF-one", "uploaded_by": "p",
+        }
+        repo.put_marked_papers([row, {**row, "submission_id": "mp-2", "tenant_id": None}])
+        assert repo.get_marked_paper("mp-1") == b"%PDF-one"
+        assert repo.marked_page_counts(["mp-1", "mp-2", "nope"]) == {"mp-1": 2, "mp-2": 2}
+        assert repo.marked_page_counts([]) == {}
+        repo.put_marked_papers([{**row, "page_count": 3, "pdf": b"two"}])
+        assert repo.get_marked_paper("mp-1") == b"two"
+        assert repo.marked_papers_bytes("tm") == 3
+        assert repo.marked_papers_bytes(None) == 8
+        assert repo.marked_papers_bytes("other") == 0
+        assert repo.delete_marked_paper("mp-1") is True
+        assert repo.delete_marked_paper("mp-1") is False
+        assert repo.get_marked_paper("mp-1") is None
+
+
 class TestTeacherVerdicts:
     """A teacher's own call on one analysis (2026-12), same on both backends."""
 
@@ -2759,6 +2779,10 @@ def _seed_every_student_table(repo, scoped_id: str, tenant_id: str) -> None:
     repo.put_teacher_verdict(                                   # teacher_verdicts
         scoped_id, "sub-t08", {"choice": "looks_fine", "teacher_id": "profT08"}
     )
+    repo.put_marked_papers([                                    # bluebook_marked_papers
+        {"submission_id": "bbsub-t08", "exam_id": "exam-t08", "tenant_id": tenant_id,
+         "student_id": scoped_id, "page_count": 1, "pdf": b"%PDF", "uploaded_by": "profT08"}
+    ])
     # A correction on a submission that has NO manifest, so this row can only
     # be reached through its student_id — the submission_id sweep both
     # backends also run would otherwise mask a student_id gap.

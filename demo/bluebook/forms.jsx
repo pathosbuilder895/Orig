@@ -230,7 +230,16 @@ export function questionsOf(exam) {
 
 // Save text as a file in the browser.
 export function downloadText(filename, text, type = 'text/csv') {
-  const url = URL.createObjectURL(new Blob([text], { type: type + ';charset=utf-8' }));
+  saveAs(filename, new Blob([text], { type: type + ';charset=utf-8' }));
+}
+
+// Save a PDF the server sent. `name` is any title; it is made safe here.
+export function saveBlob(blob, name) {
+  saveAs(`${String(name).replace(/[^\p{L}\p{N}]+/gu, '-').slice(0, 80) || 'pages'}.pdf`, blob);
+}
+
+function saveAs(filename, blob) {
+  const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url; a.download = filename;
   document.body.appendChild(a); a.click(); a.remove();

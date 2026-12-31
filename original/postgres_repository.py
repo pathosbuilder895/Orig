@@ -44,6 +44,7 @@ from .db.models.live import (
     BluebookInvite,
     BluebookJoinLink,
     BluebookJoinRequest,
+    BluebookMarkedPaper,
     BluebookPhonePark,
     BluebookSession,
     BluebookSubmission,
@@ -636,6 +637,12 @@ class PostgresRepository:
                         TeacherVerdict.student_id == student_id,
                     )
                 )
+                # Hand-marked pages of the student's papers (2026-12).
+                session.execute(
+                    BluebookMarkedPaper.__table__.delete().where(
+                        BluebookMarkedPaper.student_id == student_id,
+                    )
+                )
                 session.execute(
                     BluebookInvite.__table__.delete().where(
                         BluebookInvite.user_id == student_id,
@@ -882,6 +889,9 @@ class PostgresRepository:
                 verdict_count = session.execute(
                     select(func.count()).where(TeacherVerdict.student_id == student_id)
                 ).scalar_one()
+                marked_count = session.execute(
+                    select(func.count()).where(BluebookMarkedPaper.student_id == student_id)
+                ).scalar_one()
                 name_row = session.get(StudentName, (tenant_id, local_id))
                 # Captured as plain values before the session closes below —
                 # ORM attribute access on a detached instance raises.
@@ -920,6 +930,7 @@ class PostgresRepository:
                     "fused_scores": {"count": int(fused_count)},
                     "rule_d_profiles": {"count": int(rule_d_count)},
                     "teacher_verdicts": {"count": int(verdict_count)},
+                    "marked_papers": {"count": int(marked_count)},
                     "display_name": {"on_file": has_display_name},
                 },
                 "effective_sample_weight": state.effective_sample_count,
@@ -2364,6 +2375,66 @@ class PostgresRepository:
                     feedback=feedback,
                     graded_at=datetime.now(UTC),
                     graded_by=graded_by,
+                )
+            )
+            return result.rowcount == 1
+
+    # ── Hand-marked pages, one PDF per paper (2026-12) ────────────────────
+
+    def put_marked_papers(self, rows):
+        now = datetime.now(UTC)
+        with session_scope() as session:
+            for r in rows:
+                values = {
+                    "exam_id": r.get("exam_id"),
+                    "tenant_id": r.get("tenant_id"),
+                    "student_id": r.get("student_id") or "",
+                    "page_count": r["page_count"],
+                    "size_bytes": len(r["pdf"]),
+                    "pdf": r["pdf"],
+                    "uploaded_by": r["uploaded_by"],
+                    "created_at": now,
+                }
+                session.execute(
+                    pg_insert(BluebookMarkedPaper)
+                    .values(submission_id=r["submission_id"], **values)
+                    .on_conflict_do_update(index_elements=["submission_id"], set_=values)
+                )
+
+    def get_marked_paper(self, submission_id):
+        with session_scope() as session:
+            pdf = session.execute(
+                select(BluebookMarkedPaper.pdf).where(
+                    BluebookMarkedPaper.submission_id == submission_id
+                )
+            ).scalar_one_or_none()
+            return bytes(pdf) if pdf is not None else None
+
+    def marked_page_counts(self, submission_ids):
+        if not submission_ids:
+            return {}
+        with session_scope() as session:
+            rows = session.execute(
+                select(BluebookMarkedPaper.submission_id, BluebookMarkedPaper.page_count).where(
+                    BluebookMarkedPaper.submission_id.in_(submission_ids)
+                )
+            ).all()
+            return {sid: int(n) for sid, n in rows}
+
+    def marked_papers_bytes(self, tenant_id):
+        with session_scope() as session:
+            n = session.execute(
+                select(func.coalesce(func.sum(BluebookMarkedPaper.size_bytes), 0)).where(
+                    BluebookMarkedPaper.tenant_id.is_not_distinct_from(tenant_id)
+                )
+            ).scalar_one()
+            return int(n)
+
+    def delete_marked_paper(self, submission_id):
+        with session_scope() as session:
+            result = session.execute(
+                BluebookMarkedPaper.__table__.delete().where(
+                    BluebookMarkedPaper.submission_id == submission_id
                 )
             )
             return result.rowcount == 1

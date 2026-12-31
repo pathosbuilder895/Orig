@@ -610,9 +610,30 @@ export const BB_API = {
   async myPapers()       { return this._json('GET', '/bluebook/me/papers'); },
   // multipart: a file and/or pasted text. No Content-Type header, so the
   // browser sets the multipart boundary itself.
-  async sharePaper(form) {
+  sharePaper(form) { return this._upload('/bluebook/me/papers', form); },
+
+  // ── Marking on a tablet ──
+  markingPdf(examId, names) { return this._pdf(`/bluebook/exams/${encodeURIComponent(examId)}/marking-pdf?names=${names ? 1 : 0}`); },
+  checkMarkedPapers(examId, file) {
+    const form = new FormData(); form.append('file', file);
+    return this._upload(`/bluebook/exams/${encodeURIComponent(examId)}/marked-papers/check`, form);
+  },
+  // `pages`: {submission id: [page numbers of the PDF]}
+  saveMarkedPapers(examId, file, pages) {
+    const form = new FormData(); form.append('file', file); form.append('pages', JSON.stringify(pages));
+    return this._upload(`/bluebook/exams/${encodeURIComponent(examId)}/marked-papers`, form);
+  },
+  markedPaper(id)        { return this._pdf(`/bluebook/submissions/${encodeURIComponent(id)}/marked-paper`); },
+  removeMarkedPaper(id)  { return this._json('DELETE', `/bluebook/submissions/${encodeURIComponent(id)}/marked-paper`); },
+  myMarkedPaper(id)      { return this._pdf(`/bluebook/me/submissions/${encodeURIComponent(id)}/marked-paper`); },
+  async _pdf(path) {
+    const r = await fetch(this.base + path, { headers: this._headers() });
+    if (!r.ok) throw new Error(await bbDetail(r, r.status === 401 ? BB_SIGNED_OUT : undefined));
+    return r.blob();
+  },
+  async _upload(path, form) {
     const h = this._headers(); delete h['Content-Type'];
-    const r = await fetch(this.base + '/bluebook/me/papers', { method: 'POST', headers: h, body: form });
+    const r = await fetch(this.base + path, { method: 'POST', headers: h, body: form });
     if (!r.ok) {
       const err = new Error(await bbDetail(r, r.status === 401 ? BB_SIGNED_OUT : undefined));
       err.status = r.status;

@@ -715,6 +715,24 @@ def _init_schema(conn: sqlite3.Connection) -> None:
     conn.execute(
         "CREATE INDEX IF NOT EXISTS ix_teacher_verdicts_student ON teacher_verdicts (student_id)"
     )
+    # A teacher's hand-marked pages for one paper (2026-12): mirrors alembic
+    # revision e6b2d8f4a1c7. One student's pages only; deleted with the student.
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS bluebook_marked_papers (
+            submission_id  TEXT PRIMARY KEY,
+            exam_id        TEXT,
+            tenant_id      TEXT,
+            student_id     TEXT NOT NULL,
+            page_count     INTEGER NOT NULL,
+            size_bytes     INTEGER NOT NULL,
+            pdf            BLOB NOT NULL,
+            uploaded_by    TEXT NOT NULL,
+            created_at     TEXT NOT NULL
+        )
+    """)
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS ix_marked_papers_student ON bluebook_marked_papers (student_id)"
+    )
     # A student's own parked phone per collection (2026-10) — mirrors alembic
     # revision a7e3c5d9f2b4.
     conn.execute("""
@@ -2224,6 +2242,8 @@ def delete_student(student_id: str) -> bool:
             conn.execute("DELETE FROM rule_d_profiles WHERE student_id = ?", (student_id,))
             # Teachers' calls on the student's analyses (2026-12).
             conn.execute("DELETE FROM teacher_verdicts WHERE student_id = ?", (student_id,))
+            # Hand-marked pages of the student's papers (2026-12).
+            conn.execute("DELETE FROM bluebook_marked_papers WHERE student_id = ?", (student_id,))
             # The student's own parked-phone records (2026-10).
             conn.execute("DELETE FROM bluebook_phone_parks WHERE student_key = ?", (student_id,))
             # Requests to join a course still waiting for approval (2026-10).
@@ -3411,6 +3431,77 @@ def set_bluebook_submission_feedback(
     return cur.rowcount == 1
 
 
+# ── Hand-marked pages, one PDF per paper (2026-12) ────────────────────────────
+
+
+def put_marked_papers(rows: list[dict]) -> None:
+    """Save each paper's marked pages, replacing any it had. All or nothing."""
+    now = datetime.now(UTC).isoformat()
+    with _get_conn() as conn:
+        conn.executemany(
+            "INSERT OR REPLACE INTO bluebook_marked_papers (submission_id, exam_id, tenant_id, "
+            "student_id, page_count, size_bytes, pdf, uploaded_by, created_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            [
+                (
+                    r["submission_id"],
+                    r.get("exam_id"),
+                    r.get("tenant_id"),
+                    r.get("student_id") or "",
+                    r["page_count"],
+                    len(r["pdf"]),
+                    r["pdf"],
+                    r["uploaded_by"],
+                    now,
+                )
+                for r in rows
+            ],
+        )
+        conn.commit()
+
+
+def get_marked_paper(submission_id: str) -> bytes | None:
+    with _get_conn() as conn:
+        row = conn.execute(
+            "SELECT pdf FROM bluebook_marked_papers WHERE submission_id = ?", (submission_id,)
+        ).fetchone()
+    return bytes(row[0]) if row else None
+
+
+def marked_page_counts(submission_ids: list[str]) -> dict[str, int]:
+    """{submission id: pages}, only for papers that have marked pages."""
+    out: dict[str, int] = {}
+    with _get_conn() as conn:
+        for i in range(0, len(submission_ids), 500):
+            part = submission_ids[i : i + 500]
+            out.update(
+                conn.execute(
+                    "SELECT submission_id, page_count FROM bluebook_marked_papers "
+                    f"WHERE submission_id IN ({','.join('?' * len(part))})",
+                    part,
+                ).fetchall()
+            )
+    return out
+
+
+def marked_papers_bytes(tenant_id: str | None) -> int:
+    """How much one workspace's marked pages take up."""
+    with _get_conn() as conn:
+        return conn.execute(
+            "SELECT COALESCE(SUM(size_bytes), 0) FROM bluebook_marked_papers WHERE tenant_id IS ?",
+            (tenant_id,),
+        ).fetchone()[0]
+
+
+def delete_marked_paper(submission_id: str) -> bool:
+    with _get_conn() as conn:
+        cur = conn.execute(
+            "DELETE FROM bluebook_marked_papers WHERE submission_id = ?", (submission_id,)
+        )
+        conn.commit()
+    return cur.rowcount == 1
+
+
 def get_bluebook_course(course_id: str) -> dict | None:
     with _get_conn() as conn:
         row = conn.execute(
@@ -4312,6 +4403,11 @@ def student_data_inventory(student_id: str) -> dict | None:
                 (student_id,),
             ).fetchone()[0]
 
+            marked_count = conn.execute(
+                "SELECT COUNT(*) FROM bluebook_marked_papers WHERE student_id = ?",
+                (student_id,),
+            ).fetchone()[0]
+
             name_row = conn.execute(
                 "SELECT display_name FROM student_names WHERE student_id = ?",
                 (student_id,),
@@ -4323,6 +4419,7 @@ def student_data_inventory(student_id: str) -> dict | None:
         fused_count = 0
         rule_d_count = 0
         verdict_count = 0
+        marked_count = 0
         name_row = None
 
     manifests_by_action: dict = {}
@@ -4365,6 +4462,9 @@ def student_data_inventory(student_id: str) -> dict | None:
             },
             "teacher_verdicts": {
                 "count": int(verdict_count),
+            },
+            "marked_papers": {
+                "count": int(marked_count),
             },
             "display_name": {
                 "on_file": bool(name_row and name_row[0]),

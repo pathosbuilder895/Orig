@@ -792,6 +792,7 @@ def my_submission(submission_id: str, request: Request):
     if rec is None or rec.get("student_id") != p.user_id:
         raise HTTPException(status_code=404, detail="submission not found")
     exam = _repo().get_bluebook_exam(rec["exam_id"]) if rec.get("exam_id") else None
+    rec["marked_pages"] = _repo().marked_page_counts([submission_id]).get(submission_id, 0)
     return rules.student_view(rec, released=bool((exam or {}).get("results_released_at")))
 
 

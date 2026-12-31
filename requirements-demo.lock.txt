@@ -41,6 +41,8 @@ cymem==2.0.13
     #   thinc
 fastapi==0.141.1
     # via -r requirements-demo.txt
+fonttools==4.63.0
+    # via -r requirements-demo.txt
 h11==0.16.0
     # via
     #   httpcore
