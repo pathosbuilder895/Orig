@@ -5,6 +5,7 @@ import {
   Badge, Btn, ErrorText, Field, LinkBtn, Notice, Page, Panel, Section, Select, Stat, Table, TextArea,
   absoluteLink, copyText, csvCell, downloadText, fromLocalInput, questionsOf, toLocalInput, when,
 } from './forms.jsx';
+import { MarkedPages, TabletMarkingPanel } from './TabletMarking.jsx';
 import { ProctorScreen } from './ProctorTiles.jsx';
 import { MAX_QUESTIONS, sizeOf } from './collection-options.jsx';
 import { noteView, takeResumed } from './resume-location.jsx';
@@ -351,6 +352,16 @@ export function SubmissionReader({ submissionId, onClose, onSaved }) {
     setBusy(false);
   }
 
+  async function removeMarked() {
+    if (!confirm(`Remove the marked pages of ${sub.student || 'this student'}? The mark and feedback stay.`)) return;
+    setError('');
+    try {
+      await BB_API.removeMarkedPaper(submissionId);
+      setSub(prev => ({ ...prev, marked_pages: 0 }));
+      onSaved && onSaved();
+    } catch (err) { setError(err.message || 'Could not remove the marked pages.'); }
+  }
+
   const answers = (sub && sub.answers && sub.answers.length) ? sub.answers : null;
   const questions = (sub && sub.questions) || [];
 
@@ -393,6 +404,10 @@ export function SubmissionReader({ submissionId, onClose, onSaved }) {
               </div>
             )) : (sub.text || 'The text of this submission was not stored (it was sealed before text storage existed).')}
           </div>
+          {sub.marked_pages > 0 && (
+            <MarkedPages count={sub.marked_pages} load={() => BB_API.markedPaper(submissionId)}
+              filename={`${sub.student || 'paper'}-marked`} onRemove={removeMarked} />
+          )}
           {BB_API.hasOriginal() && <BaselineControl sub={sub} />}
           <form onSubmit={save} style={{ marginTop: '1.2rem' }}>
             <div className="bb-grid cols-3">
@@ -713,6 +728,7 @@ export function ManageExamScreen({ onNavigate, onPreview }) {
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const [bulkBusy, setBulkBusy] = useState(false);
+  const [tablet, setTablet] = useState(false);
 
   async function load() {
     setError('');
@@ -794,6 +810,7 @@ export function ManageExamScreen({ onNavigate, onPreview }) {
         <Btn onClick={() => { window.BB_PROCTOR_EXAM = examId; onNavigate('proctor'); }}>Watch live</Btn>
         <Btn onClick={() => onPreview(exam)}>Preview</Btn>
         <Btn onClick={exportCsv}>Export CSV</Btn>
+        {subList.length > 0 && <Btn onClick={() => setTablet(v => !v)} aria-expanded={tablet}>Mark on a tablet</Btn>}
         {BB_API.hasOriginal() && (
           <Btn onClick={addAllToBaselines} disabled={bulkBusy}>
             {bulkBusy ? 'Adding…' : 'Add all sealed submissions to baselines'}
@@ -803,6 +820,7 @@ export function ManageExamScreen({ onNavigate, onPreview }) {
     >
       <ErrorText>{error}</ErrorText>
       <Notice>{notice}</Notice>
+      {exam && tablet && <TabletMarkingPanel exam={exam} onSaved={load} onClose={() => setTablet(false)} />}
       {exam && exam.conditions && exam.conditions.phonePark === true && <PhoneParkPanel examId={examId} />}
       {exam && (
         <Panel style={{ marginBottom: '1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>

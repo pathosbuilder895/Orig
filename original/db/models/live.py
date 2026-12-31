@@ -979,6 +979,27 @@ class TeacherVerdict(LiveBase):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
 
+class BluebookMarkedPaper(LiveBase):
+    """A teacher's hand-marked pages for one paper (``bluebook_marked_papers``,
+    2026-12): a PDF holding that student's own pages and nobody else's
+    (``original/marking_pdf.py``). One row per submission; uploading again
+    replaces it. Students read it only after results are released. Never read
+    by scoring. Deleted with the student.
+    """
+
+    __tablename__ = "bluebook_marked_papers"
+
+    submission_id: Mapped[str] = mapped_column(Text, primary_key=True)
+    exam_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    tenant_id: Mapped[str | None] = mapped_column(Text, nullable=True, index=True)
+    student_id: Mapped[str] = mapped_column(Text, nullable=False, index=True)
+    page_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    size_bytes: Mapped[int] = mapped_column(Integer, nullable=False)
+    pdf: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    uploaded_by: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
 class BluebookPhonePark(LiveBase):
     """A student's own parked phone for one collection
     (``bluebook_phone_parks``, 2026-10). Only for collections where the
@@ -1002,7 +1023,7 @@ class BluebookPhonePark(LiveBase):
     override_note: Mapped[str] = mapped_column(Text, nullable=False, server_default="")
 
 
-#: All 32 live models in store-DDL order, for tests and the P3 repository.
+#: Every live model in store-DDL order, for tests and the P3 repository.
 LIVE_MODELS = [
     StudentProfile,
     StudentName,
@@ -1033,6 +1054,7 @@ LIVE_MODELS = [
     UserDisplayPrefs,
     RuleDProfile,
     TeacherVerdict,
+    BluebookMarkedPaper,
     BluebookPhonePark,
     BluebookJoinLink,
     BluebookCourseJoin,

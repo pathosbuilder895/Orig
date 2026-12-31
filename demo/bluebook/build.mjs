@@ -23,6 +23,7 @@ await build({
   jsx: 'automatic',
   format: 'iife',
   target: ['es2019'],
+  supported: { 'dynamic-import': true },   // pdf.js is fetched when first needed
   minify: true,
   legalComments: 'none',
   sourcemap: 'linked',
@@ -32,7 +33,18 @@ await build({
 
 console.log('✓ Built bluebook.bundle.js');
 
-await build({ entryPoints: [here('teacher-demo.jsx')], bundle: true, jsx: 'automatic', format: 'iife', target: ['es2019'], minify: true, legalComments: 'none', external: ['../assets/*', '../original/assets/*'], outfile: here('teacher-demo.bundle.js'), plugins: [textBreakpointsPlugin] });
+// pdf.js (Apache-2.0) draws marked pages. It is its own file, loaded only when
+// a page is shown, and served from this site like everything else. The legacy
+// build is the one that runs in older school browsers. The ".bundle." names put
+// both files under CI's stale-bundle check.
+await mkdir(here('vendor/'), { recursive: true });
+const pdfjs = here('node_modules/pdfjs-dist/');
+await copyFile(pdfjs + 'legacy/build/pdf.min.mjs', here('vendor/pdfjs.bundle.mjs'));
+await copyFile(pdfjs + 'legacy/build/pdf.worker.min.mjs', here('vendor/pdfjs-worker.bundle.mjs'));
+await copyFile(pdfjs + 'LICENSE', here('vendor/pdfjs-LICENSE.txt'));
+console.log('✓ Copied pdf.js');
+
+await build({ entryPoints: [here('teacher-demo.jsx')], bundle: true, jsx: 'automatic', format: 'iife', target: ['es2019'], supported: { 'dynamic-import': true }, minify: true, legalComments: 'none', external: ['../assets/*', '../original/assets/*'], outfile: here('teacher-demo.bundle.js'), plugins: [textBreakpointsPlugin] });
 console.log('✓ Built isolated teacher demo');
 
 // Serve the same scholarly typography without contacting Google from class.

@@ -224,7 +224,7 @@ def can_compare(exam: dict | None) -> bool:
     return isinstance(conditions, dict) and conditions.get("aiDetect") is True
 
 
-GRADE_FIELDS = ("mark", "feedback", "graded_at")
+GRADE_FIELDS = ("mark", "feedback", "graded_at", "marked_pages")
 
 
 def student_view(rec: dict, released: bool = False) -> dict:

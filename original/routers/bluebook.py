@@ -138,7 +138,8 @@ def _with_names(recs: list[dict]) -> list[dict]:
     course by id carries no ``course`` text, so rows showed "Candidate" and no
     course. Nothing is written: existing rows display correctly as they are.
     Each row also says whether its exam may be compared with past writing
-    (``can_compare``, bluebook_rules.can_compare).
+    (``can_compare``, bluebook_rules.can_compare), and how many hand-marked
+    pages it has (``marked_pages``, routers/marked_papers.py).
     """
     need_user = {
         r["student_id"] for r in recs if r.get("student_id") and not (r.get("candidate") or "")
@@ -148,7 +149,9 @@ def _with_names(recs: list[dict]) -> list[dict]:
     )
     exams: dict[str, dict | None] = {}
     courses: dict[str, dict | None] = {}
+    marked = _repo().marked_page_counts([r["id"] for r in recs])
     for r in recs:
+        r["marked_pages"] = marked.get(r["id"], 0)
         u = users.get(r.get("student_id"))
         if u:
             r["student"] = u.get("name") or u.get("email") or r.get("student")

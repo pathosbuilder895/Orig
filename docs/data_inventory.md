@@ -444,6 +444,34 @@ Key: scoped student id + submission id; one row per analysis, a change of mind o
 **Retention / deletion:** deleted with the student's data (`delete_student`, both
 backends) and so with a workspace purge. No time-based purge yet (see §10).
 
+### 5.4 Marked pages (marking on a tablet)
+
+**Data Elements:**
+- One PDF per submission: that student's own pages with the teacher's handwriting on them
+- Page count, collection id, scoped student id, workspace (tenant) id, the teacher's account id, when it was saved
+
+**Not stored:** the class PDF the teacher uploads. It is read in memory, split by
+student and dropped. Handwriting is never read or turned into text.
+
+**Storage Location:**
+```
+Database: bluebook_marked_papers table (alembic e6b2d8f4a1c7)
+Key: submission id; bringing back a new version replaces the old one
+```
+
+**Access:**
+- **Read/Write:** staff of the collection's workspace
+- **Student:** their own pages only, and only after results are released
+- **Scoring:** nothing that measures writing reads it
+
+**Leaves the deployment:** the class PDF is a file the teacher downloads. If the
+teacher syncs it to a tablet, a copy goes to the tablet maker's cloud, outside
+this service. The page says so before the download, and names are left off
+unless the teacher asks for them.
+
+**Retention / deletion:** deleted with the student's data (`delete_student`, both
+backends), or by the teacher at any time. No time-based purge yet (see §10).
+
 ---
 
 ## 6. Feature Vectors and ML Artifacts

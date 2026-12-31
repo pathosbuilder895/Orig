@@ -60,6 +60,7 @@ from .routers import (
     health,
     imports,
     lti_routes,
+    marked_papers,
     me,
     past_papers,
     phone_park,
@@ -679,6 +680,8 @@ app.router.routes.extend(lti_routes.router.routes)
 app.router.routes.extend(bluebook.router.routes)
 app.router.routes.extend(bluebook_accounts.router.routes)
 app.router.routes.extend(bluebook_baselines.router.routes)
+# Marking by hand on a tablet (2026-12).
+app.router.routes.extend(marked_papers.router.routes)
 # Course join links (2026-10). Off for every course until its teacher turns
 # joining on.
 app.router.routes.extend(course_join.router.routes)

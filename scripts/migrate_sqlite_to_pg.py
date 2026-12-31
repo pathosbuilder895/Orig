@@ -85,6 +85,7 @@ from original.db.models.live import (
     UserDisplayPrefs,
     RuleDProfile,
     TeacherVerdict,
+    BluebookMarkedPaper,
     UserLastLocation,
     BluebookPhonePark,
     BluebookCourseJoin,
@@ -1708,6 +1709,44 @@ class _TeacherVerdictMigrator(_Migrator):
         return out
 
 
+class _BluebookMarkedPaperMigrator(_Migrator):
+    """A teacher's hand-marked pages for one paper (2026-12), PDF bytes and all."""
+
+    name = "bluebook_marked_papers"
+    model = BluebookMarkedPaper
+    pk = "submission_id"
+    _COLS = (
+        "submission_id",
+        "exam_id",
+        "tenant_id",
+        "student_id",
+        "page_count",
+        "size_bytes",
+        "pdf",
+        "uploaded_by",
+        "created_at",
+    )
+
+    def _row(self, values):
+        row = dict(zip(self._COLS, values, strict=True))
+        row["pdf"] = bytes(row["pdf"])
+        row["created_at"] = _canon_ts(row["created_at"])
+        return row
+
+    def read_sqlite(self, conn):
+        cols = ", ".join(self._COLS)
+        return [self._row(r) for r in conn.execute(f"SELECT {cols} FROM bluebook_marked_papers")]
+
+    def to_model(self, row):
+        return BluebookMarkedPaper(**{**row, "created_at": _parse_ts(row["created_at"])})
+
+    def read_pg(self, session):
+        return [
+            self._row([getattr(m, k) for k in self._COLS])
+            for m in session.query(BluebookMarkedPaper).all()
+        ]
+
+
 class _BluebookPhoneParkMigrator(_Migrator):
     """A student's own parked phone per collection (2026-10). Composite key,
     like bluebook_exam_drafts."""
@@ -1841,6 +1880,7 @@ MIGRATORS: list[_Migrator] = [
     _UserDisplayPrefsMigrator(),
     _RuleDProfileMigrator(),
     _TeacherVerdictMigrator(),
+    _BluebookMarkedPaperMigrator(),
     _BluebookPhoneParkMigrator(),
     _BluebookCourseJoinMigrator(),
     _BluebookJoinRequestMigrator(),
