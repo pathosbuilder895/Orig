@@ -1086,6 +1086,10 @@ class RecommendedActionOut(BaseModel):
     action: str
     confidence: float
     rationale: str
+    # CLASS_READING_ACTION=on only: {"rule", "from", "to", "applied"}; absent otherwise.
+    class_reading_action: dict[str, Any] | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
 
 
 class SentenceTensionOut(BaseModel):

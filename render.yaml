@@ -128,6 +128,11 @@ services:
       # CLASS_READING=off ("1" also means off).
       - key: CLASS_READING
         value: "on"
+      # Lets the class reading move the recommended action (schedule_conversation
+      # up, monitor down; never escalate). Off by default and here; the owner turns
+      # it on once validation/real_writers/ has its numbers. Only exactly "on" is on.
+      - key: CLASS_READING_ACTION
+        value: "off"
       # The repaired habit counting (owner decision 2026-12-25). A student is
       # read this way only when every past paper carries it, otherwise with the
       # first counting, so nothing breaks before the recount. Papers already on

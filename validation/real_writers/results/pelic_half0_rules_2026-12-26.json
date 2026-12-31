@@ -1,0 +1,567 @@
+{
+ "source": "validation/real_writers/results/pelic_half0_teacher_adds_2026-12-26.json",
+ "rules": {
+  "a": {
+   "ready": {
+    "own": {
+     "n": 82,
+     "n_refused": 0,
+     "rate": 0.8536585365853658,
+     "interval": [
+      0.7721252096995578,
+      0.9259259259259259
+     ]
+    },
+    "other": {
+     "n": 80,
+     "n_refused": 0,
+     "rate": 0.8625,
+     "interval": [
+      0.7804878048780488,
+      0.9367088607594937
+     ]
+    },
+    "meets_goal": false
+   },
+   "all": {
+    "own": {
+     "n": 93,
+     "n_refused": 0,
+     "rate": 0.8387096774193549,
+     "interval": [
+      0.7634408602150538,
+      0.9101123595505618
+     ]
+    },
+    "other": {
+     "n": 93,
+     "n_refused": 0,
+     "rate": 0.7634408602150538,
+     "interval": [
+      0.6733908948194662,
+      0.8478260869565217
+     ]
+    },
+    "meets_goal": false
+   }
+  },
+  "b": {
+   "ready": {
+    "own": {
+     "n": 82,
+     "n_refused": 0,
+     "rate": 0.8414634146341463,
+     "interval": [
+      0.7564102564102564,
+      0.9156626506024096
+     ]
+    },
+    "other": {
+     "n": 80,
+     "n_refused": 0,
+     "rate": 0.85,
+     "interval": [
+      0.7682926829268293,
+      0.925
+     ]
+    },
+    "meets_goal": false
+   },
+   "all": {
+    "own": {
+     "n": 93,
+     "n_refused": 0,
+     "rate": 0.8279569892473119,
+     "interval": [
+      0.7553191489361702,
+      0.898989898989899
+     ]
+    },
+    "other": {
+     "n": 93,
+     "n_refused": 0,
+     "rate": 0.7526881720430108,
+     "interval": [
+      0.6595744680851063,
+      0.8367402395740905
+     ]
+    },
+    "meets_goal": false
+   }
+  },
+  "c_k0.0": {
+   "ready": {
+    "own": {
+     "n": 82,
+     "n_refused": 0,
+     "rate": 0.8170731707317073,
+     "interval": [
+      0.7317073170731707,
+      0.8974358974358975
+     ]
+    },
+    "other": {
+     "n": 80,
+     "n_refused": 0,
+     "rate": 0.85,
+     "interval": [
+      0.7692307692307693,
+      0.925
+     ]
+    },
+    "meets_goal": false
+   },
+   "all": {
+    "own": {
+     "n": 93,
+     "n_refused": 0,
+     "rate": 0.8064516129032258,
+     "interval": [
+      0.731939363706906,
+      0.8791208791208791
+     ]
+    },
+    "other": {
+     "n": 93,
+     "n_refused": 0,
+     "rate": 0.7526881720430108,
+     "interval": [
+      0.6631578947368421,
+      0.8370003506311359
+     ]
+    },
+    "meets_goal": false
+   }
+  },
+  "c_k0.25": {
+   "ready": {
+    "own": {
+     "n": 82,
+     "n_refused": 0,
+     "rate": 0.8292682926829268,
+     "interval": [
+      0.743894621638524,
+      0.9058823529411765
+     ]
+    },
+    "other": {
+     "n": 80,
+     "n_refused": 0,
+     "rate": 0.8375,
+     "interval": [
+      0.7560262907823884,
+      0.9125
+     ]
+    },
+    "meets_goal": false
+   },
+   "all": {
+    "own": {
+     "n": 93,
+     "n_refused": 0,
+     "rate": 0.8172043010752689,
+     "interval": [
+      0.7419354838709677,
+      0.8888888888888888
+     ]
+    },
+    "other": {
+     "n": 93,
+     "n_refused": 0,
+     "rate": 0.7419354838709677,
+     "interval": [
+      0.6526315789473685,
+      0.8298290700454217
+     ]
+    },
+    "meets_goal": false
+   }
+  },
+  "c_k0.5": {
+   "ready": {
+    "own": {
+     "n": 82,
+     "n_refused": 0,
+     "rate": 0.8292682926829268,
+     "interval": [
+      0.743894621638524,
+      0.9058823529411765
+     ]
+    },
+    "other": {
+     "n": 80,
+     "n_refused": 0,
+     "rate": 0.8375,
+     "interval": [
+      0.75,
+      0.9125270061728393
+     ]
+    },
+    "meets_goal": false
+   },
+   "all": {
+    "own": {
+     "n": 93,
+     "n_refused": 0,
+     "rate": 0.8172043010752689,
+     "interval": [
+      0.7419354838709677,
+      0.8888888888888888
+     ]
+    },
+    "other": {
+     "n": 93,
+     "n_refused": 0,
+     "rate": 0.7419354838709677,
+     "interval": [
+      0.6483516483516484,
+      0.8297872340425532
+     ]
+    },
+    "meets_goal": false
+   }
+  },
+  "c_k1.0": {
+   "ready": {
+    "own": {
+     "n": 82,
+     "n_refused": 0,
+     "rate": 0.8170731707317073,
+     "interval": [
+      0.7341772151898734,
+      0.8928571428571429
+     ]
+    },
+    "other": {
+     "n": 80,
+     "n_refused": 0,
+     "rate": 0.8375,
+     "interval": [
+      0.75,
+      0.9125
+     ]
+    },
+    "meets_goal": false
+   },
+   "all": {
+    "own": {
+     "n": 93,
+     "n_refused": 0,
+     "rate": 0.8064516129032258,
+     "interval": [
+      0.7272488038277513,
+      0.8817204301075269
+     ]
+    },
+    "other": {
+     "n": 93,
+     "n_refused": 0,
+     "rate": 0.7419354838709677,
+     "interval": [
+      0.651685393258427,
+      0.8260869565217391
+     ]
+    },
+    "meets_goal": false
+   }
+  },
+  "auc_ready": {
+   "class_total": 0.8929878048780487,
+   "today_deviation": 0.6929878048780488,
+   "c_k0.0": 0.8929878048780487,
+   "c_k0.25": 0.8917682926829268,
+   "c_k0.5": 0.8916158536585366,
+   "c_k1.0": 0.8841463414634146
+  },
+  "d_on_a": {
+   "answered_own": 49,
+   "answered_other": 70,
+   "ready_own": 82,
+   "ready_other": 80,
+   "own": {
+    "n": 49,
+    "n_refused": 0,
+    "rate": 0.7551020408163265,
+    "interval": [
+     0.625,
+     0.8775510204081632
+    ]
+   },
+   "other": {
+    "n": 70,
+    "n_refused": 0,
+    "rate": 0.9857142857142858,
+    "interval": [
+     0.9558823529411765,
+     1.0
+    ]
+   }
+  },
+  "d_on_b": {
+   "answered_own": 49,
+   "answered_other": 70,
+   "own": {
+    "n": 49,
+    "n_refused": 0,
+    "rate": 0.7346938775510204,
+    "interval": [
+     0.6041666666666666,
+     0.854241071428571
+    ]
+   },
+   "other": {
+    "n": 70,
+    "n_refused": 0,
+    "rate": 0.9714285714285714,
+    "interval": [
+     0.9264705882352942,
+     1.0
+    ]
+   },
+   "shifts_chosen": {
+    "-0.1": 120,
+    "0.2": 28,
+    "-0.2": 14
+   }
+  }
+ },
+ "why_own_less_like": {
+  "less_like": {
+   "n": 12,
+   "days_median": 33.0,
+   "days_over_60_share": 0.0,
+   "same_question_type_share": 1.0,
+   "prompt_or_shared_runs_median": 0.025,
+   "prompt_or_shared_runs_over_10pct_share": 0.0,
+   "length_ratio_median": 1.14,
+   "new_shorter_by_half_share": 0.16666666666666666,
+   "new_longer_by_half_share": 0.3333333333333333,
+   "any_past_near_copied_share": 0.5833333333333334,
+   "past_near_copied_mean": 1.17
+  },
+  "rest": {
+   "n": 70,
+   "days_median": 24.0,
+   "days_over_60_share": 0.0,
+   "same_question_type_share": 0.9428571428571428,
+   "prompt_or_shared_runs_median": 0.025,
+   "prompt_or_shared_runs_over_10pct_share": 0.0,
+   "length_ratio_median": 1.09,
+   "new_shorter_by_half_share": 0.15714285714285714,
+   "new_longer_by_half_share": 0.2857142857142857,
+   "any_past_near_copied_share": 0.42857142857142855,
+   "past_near_copied_mean": 0.87
+  },
+  "course_level": "always the same: a class section has one level"
+ },
+ "more_past_papers": {
+  "pelic_half0_teacher_adds_past4_2026-12-26.json": {
+   "past3": {
+    "today": {
+     "own": {
+      "n": 58,
+      "n_refused": 0,
+      "rate": 0.7758620689655172,
+      "interval": [
+       0.6724137931034483,
+       0.8771929824561403
+      ]
+     },
+     "other": {
+      "n": 58,
+      "n_refused": 0,
+      "rate": 0.27586206896551724,
+      "interval": [
+       0.15789473684210525,
+       0.38596491228070173
+      ]
+     }
+    },
+    "rule_a_ready": {
+     "own": {
+      "n": 55,
+      "n_refused": 0,
+      "rate": 0.8181818181818182,
+      "interval": [
+       0.7192324561403509,
+       0.9090909090909091
+      ]
+     },
+     "other": {
+      "n": 55,
+      "n_refused": 0,
+      "rate": 0.8545454545454545,
+      "interval": [
+       0.7592592592592593,
+       0.9454545454545454
+      ]
+     }
+    },
+    "class_reading": {
+     "own:inconclusive": 3,
+     "other:inconclusive": 3,
+     "own:like": 23,
+     "other:less_like": 47,
+     "own:cant_tell": 22,
+     "other:cant_tell": 7,
+     "own:less_like": 10,
+     "other:like": 1
+    }
+   },
+   "more": {
+    "today": {
+     "own": {
+      "n": 58,
+      "n_refused": 0,
+      "rate": 0.9482758620689655,
+      "interval": [
+       0.8793103448275862,
+       1.0
+      ]
+     },
+     "other": {
+      "n": 58,
+      "n_refused": 0,
+      "rate": 0.2413793103448276,
+      "interval": [
+       0.13559322033898305,
+       0.3508771929824561
+      ]
+     }
+    },
+    "rule_a_ready": {
+     "own": {
+      "n": 55,
+      "n_refused": 0,
+      "rate": 0.9090909090909091,
+      "interval": [
+       0.8245614035087719,
+       0.9814814814814815
+      ]
+     },
+     "other": {
+      "n": 55,
+      "n_refused": 0,
+      "rate": 0.7636363636363637,
+      "interval": [
+       0.6440375302663438,
+       0.8704292929292926
+      ]
+     }
+    },
+    "class_reading": {
+     "own:inconclusive": 3,
+     "other:inconclusive": 3,
+     "own:like": 36,
+     "other:less_like": 42,
+     "other:cant_tell": 11,
+     "own:cant_tell": 14,
+     "own:less_like": 5,
+     "other:like": 2
+    }
+   }
+  },
+  "pelic_half0_teacher_adds_past5_2026-12-26.json": {
+   "past3": {
+    "today": {
+     "own": {
+      "n": 33,
+      "n_refused": 0,
+      "rate": 0.8484848484848485,
+      "interval": [
+       0.7272727272727273,
+       0.9696969696969697
+      ]
+     },
+     "other": {
+      "n": 33,
+      "n_refused": 0,
+      "rate": 0.24242424242424243,
+      "interval": [
+       0.12121212121212122,
+       0.3939393939393939
+      ]
+     }
+    },
+    "rule_a_ready": {
+     "own": {
+      "n": 33,
+      "n_refused": 0,
+      "rate": 0.8181818181818182,
+      "interval": [
+       0.696969696969697,
+       0.9393939393939394
+      ]
+     },
+     "other": {
+      "n": 33,
+      "n_refused": 0,
+      "rate": 0.8787878787878788,
+      "interval": [
+       0.7575757575757576,
+       0.9696969696969697
+      ]
+     }
+    },
+    "class_reading": {
+     "own:like": 15,
+     "other:less_like": 29,
+     "own:cant_tell": 12,
+     "other:cant_tell": 3,
+     "own:less_like": 6,
+     "other:like": 1
+    }
+   },
+   "more": {
+    "today": {
+     "own": {
+      "n": 33,
+      "n_refused": 0,
+      "rate": 1.0,
+      "interval": [
+       1.0,
+       1.0
+      ]
+     },
+     "other": {
+      "n": 33,
+      "n_refused": 0,
+      "rate": 0.15151515151515152,
+      "interval": [
+       0.030303030303030304,
+       0.2727272727272727
+      ]
+     }
+    },
+    "rule_a_ready": {
+     "own": {
+      "n": 33,
+      "n_refused": 0,
+      "rate": 0.9090909090909091,
+      "interval": [
+       0.7878787878787878,
+       1.0
+      ]
+     },
+     "other": {
+      "n": 33,
+      "n_refused": 0,
+      "rate": 0.696969696969697,
+      "interval": [
+       0.5454545454545454,
+       0.8484848484848485
+      ]
+     }
+    },
+    "class_reading": {
+     "own:like": 24,
+     "other:cant_tell": 8,
+     "other:less_like": 23,
+     "own:less_like": 3,
+     "own:cant_tell": 6,
+     "other:like": 2
+    }
+   }
+  }
+ }
+}

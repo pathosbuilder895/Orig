@@ -102,6 +102,10 @@ jobs:
   # little over half of that by local CPU time, are now `rest3`. Expect about
   # 10-12 min for each of the two.
   #
+  # 2026-12-26: `rest` was cancelled at its cap on PR #428 at 95% done. The
+  # real-writer, class-reading and length-match tests (about 4 minutes) moved
+  # to `core`, the lightest shard (~6 min).
+  #
   # Coverage: each shard runs --cov=original --cov-branch with
   # --cov-report= (no report) and a distinct COVERAGE_FILE, then uploads its
   # data file. --cov-fail-under is NOT set on any shard — a single shard's

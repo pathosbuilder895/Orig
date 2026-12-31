@@ -4361,6 +4361,18 @@
             "title": "Action",
             "type": "string"
           },
+          "class_reading_action": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Class Reading Action"
+          },
           "confidence": {
             "title": "Confidence",
             "type": "number"

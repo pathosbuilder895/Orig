@@ -72,6 +72,13 @@ SHARDS: dict[str, list[str] | str] = {
         "tests/fusion",
         "tests/validation",
         "validation/test_tier10_optional.py",
+        # 2026-12-26: `rest` was cancelled at its 20-minute cap on PR #428 at 95%
+        # done (about 18 minutes on main already), so these move here, the
+        # lightest shard (~6 min): about 4 minutes of scorer, class-reading and
+        # length-match tests.
+        "tests/test_real_writers*.py",
+        "tests/test_class_reading*.py",
+        "tests/test_length_match*.py",
     ],
     # HTTP surface, persistence, and the suites that need a real Postgres
     # (tests/test_repository_contract.py parametrizes over a "postgres"
