@@ -105,3 +105,37 @@ test('its words pass the teacher-page wording check, never settle who wrote it, 
   assert.match(h, /Other writers can share these habits too/);
   assert.doesNotMatch(h, /\d+ ?%/);
 });
+
+// The five signs (original/flag_signs.py), shown when the class was large enough.
+const sign = (key, on, examples = [], changed = []) => ({ key, name: `Name of ${key}`, on, examples, changed });
+const signs = (o = {}) => ({
+  lit: 3, of: 5, needed: 3, pattern: 'false_flag', summary: '3 of 5 signs point to a false flag.',
+  signs: [sign('typing', true, ['comma before “but”', 'brackets']), sign('phrases', true, ['a bit of']), sign('habits', false, [], ['longer sentences']), sign('words', false), sign('class', true)], ...o,
+});
+const withSigns = (s) => ev({ class_reading: { status: 'ready', reading: 'like', classmates: 20, signs: s } });
+
+test('the five signs replace the side-by-side passages, each lit or not with what it saw', () => {
+  const h = QC.html(QC.build(withSigns(signs()), opts()), show);
+  assert.match(h, /Is this a false flag\?/);
+  assert.match(h, /3 of 5 signs point to a false flag\./);
+  assert.equal((h.match(/<li class="on"/g) || []).length, 3);
+  assert.match(h, /comma before “but”, brackets/);
+  assert.match(h, /“a bit of”/);
+  assert.match(h, /gone: longer sentences/);
+  assert.match(h, /no clear match/);
+  assert.match(h, /closer to this student than to classmates/);
+  assert.match(h, /not proof/);
+  assert.doesNotMatch(h, /qc-two|%/);
+});
+
+test('the signs stay inside 30 seconds of reading at their longest', () => {
+  const long = ['no comma after an opening word', 'sentences that start with “But” or “And”', 'writes words out, no contractions'];
+  const s = signs({ signs: ['typing', 'phrases', 'habits', 'words', 'class'].map((k) => sign(k, true, k === 'phrases' ? ['at the end of', 'one of the most', 'a lot of the'] : k === 'words' ? ['one', 'two', 'three'] : long)) });
+  assert.ok(QC.wordsShown(QC.html(QC.build(withSigns(s), opts()), show)) <= QC.MAX_WORDS);
+});
+
+test('without signs it falls back to the passages, and sign text is escaped', () => {
+  for (const s of [null, undefined, {}, signs({ signs: [] }), signs({ lit: null })]) assert.ok(QC.build(withSigns(s), opts()).here);
+  const h = QC.html(QC.build(withSigns(signs({ signs: [sign('words', true, ['<img>'])] })), opts()), { ...show, esc: (x) => String(x).replace(/</g, '&lt;') });
+  assert.doesNotMatch(h, /<img>/);
+});

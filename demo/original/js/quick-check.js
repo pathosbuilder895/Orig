@@ -1,5 +1,13 @@
 /* quick-check.js: the 30-second check on Writing State, shown when a paper
-   reads "Different from their past writing". It puts the start of this paper
+   reads "Different from their past writing".
+
+   With a class to compare against, it shows the server's five signs of a false
+   flag (original/flag_signs.py): lit or not, each with what it saw, and whether
+   together they make the pattern a false flag usually shows. The server decides;
+   this file only shows it. Study: docs/research/2026-12-30-signs-of-a-false-flag.md.
+
+   Without enough classmates the signs can't be read, so it falls back to the
+   side-by-side version below. That one puts the start of this paper
    beside the start of one of the student's own past papers (writing done in
    class first), names the few easy-to-see habits that stayed and that changed,
    and says what the class shows, so a teacher can decide what to do next.
@@ -35,6 +43,7 @@
     ['semicolon_colon_rate', 'Colons, semicolons', 'more', 'fewer']
   ];
   var NOTE = 'Other writers can share these habits too.';
+  var SIGNS_NOTE = 'A pattern, not proof. Tested on adult writers, not on students yet.';
   var NOT_IN_CLASS = NOTE + ' No past paper here was written in class.';
 
   function isObj(o) { return !!o && typeof o === 'object' && !Array.isArray(o); }
@@ -111,10 +120,37 @@
     return beside + 'Original can\u2019t tell.';
   }
 
+  // The server's five signs, when the class was large enough to read them.
+  function signsOf(ev) {
+    var b = ev.class_reading, s = isObj(b) && b.status === 'ready' ? b.signs : null;
+    if (!isObj(s) || !Array.isArray(s.signs) || !s.signs.length || num(s.lit) == null || typeof s.summary !== 'string') return null;
+    return s;
+  }
+  var CLASS_ON = 'closer to this student than to classmates';
+  var CLASS_OFF = 'not clearly closer to this student';
+  function signLine(s) {
+    if (s.key === 'class') return s.on ? CLASS_ON : CLASS_OFF;
+    var saw = (Array.isArray(s.examples) ? s.examples : []).slice(0, PER_SIDE);
+    if (s.key === 'phrases' || s.key === 'words') saw = saw.map(function (x) { return '\u201c' + x + '\u201d'; });
+    if (s.on) return saw.length ? saw.join(', ') : 'match their past papers';
+    var gone = (Array.isArray(s.changed) ? s.changed : []).slice(0, 2);
+    return gone.length ? 'gone: ' + gone.join(', ') : 'no clear match';
+  }
+  function signsHtml(s, esc) {
+    return '<p class="qc-q">Is this a false flag?</p>' +
+      '<p class="qc-sum ' + esc(s.pattern) + '">' + esc(s.summary) + '</p>' +
+      '<ul class="qc-signs">' + s.signs.map(function (x) {
+        return '<li class="' + (x.on ? 'on' : 'off') + '" data-sign="' + esc(x.key) + '"><span class="qc-mark" role="img" aria-label="' + (x.on ? 'Yes' : 'No') + '">' + (x.on ? '\u2713' : '\u2013') + '</span>' +
+          '<span><b>' + esc(x.name) + '</b> ' + esc(signLine(x)) + '</span></li>';
+      }).join('') + '</ul>';
+  }
+
   /* opts: { text: this paper, pastText: fn(label) -> string, kindOf: Live.sampleKind }
      Returns null when there is nothing fair to show side by side. */
   function build(ev, opts) {
     if (!isObj(ev) || !isObj(opts)) return null;
+    var signs = signsOf(ev);
+    if (signs) return { signs: signs, note: SIGNS_NOTE, ask: askSentence(opts.text) };
     var past = pickPast(ev, opts.kindOf), here = opening(opts.text);
     if (!past || !here) return null;
     var there = opening(opts.pastText(past.p.paper));
@@ -128,6 +164,19 @@
     };
   }
 
+  function passagesHtml(m, o, chips) {
+    var esc = o.esc;
+    return '<p class="qc-q">Do these sound like the same person?</p>' +
+      '<div class="qc-two">' +
+        '<div class="qc-p"><div class="qc-l">This paper</div><p>' + esc(m.here) + '</p></div>' +
+        '<div class="qc-p past"><div class="qc-l">' + (m.inClass ? 'Written in class' : 'Past paper') + '</div><p>' + esc(m.there) + '</p>' +
+          '<div class="qc-src">' + esc(o.pastName) + '</div></div>' +
+      '</div>' +
+      '<div class="qc-row"><span class="qc-k">Same as before</span>' + chips(m.same, 'None') + '</div>' +
+      '<div class="qc-row ch"><span class="qc-k">Changed</span>' + chips(m.changed, 'None') + '</div>' +
+      (m.classLine ? '<p class="qc-class">' + esc(m.classLine) + '</p>' : '');
+  }
+
   // opts: { esc, who, pastName }
   function html(m, o) {
     var esc = o.esc;
@@ -137,15 +186,7 @@
       }).join('') : '<span class="qc-none">' + none + '</span>';
     };
     return '<h3 class="qc-t" id="qc-t">Quick check <span>about 30 seconds</span></h3>' +
-      '<p class="qc-q">Do these sound like the same person?</p>' +
-      '<div class="qc-two">' +
-        '<div class="qc-p"><div class="qc-l">This paper</div><p>' + esc(m.here) + '</p></div>' +
-        '<div class="qc-p past"><div class="qc-l">' + (m.inClass ? 'Written in class' : 'Past paper') + '</div><p>' + esc(m.there) + '</p>' +
-          '<div class="qc-src">' + esc(o.pastName) + '</div></div>' +
-      '</div>' +
-      '<div class="qc-row"><span class="qc-k">Same as before</span>' + chips(m.same, 'None') + '</div>' +
-      '<div class="qc-row ch"><span class="qc-k">Changed</span>' + chips(m.changed, 'None') + '</div>' +
-      (m.classLine ? '<p class="qc-class">' + esc(m.classLine) + '</p>' : '') +
+      (m.signs ? signsHtml(m.signs, esc) : passagesHtml(m, o, chips)) +
       '<p class="qc-note">' + esc(m.note) + '</p>' +
       '<div class="qc-act"><button type="button" class="tri-btn ok" data-qc="fine">Looks fine</button>' +
         '<button type="button" class="tri-btn" data-qc="unsure" aria-expanded="false" aria-controls="qc-ask">Still not sure</button></div>' +
