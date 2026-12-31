@@ -524,6 +524,7 @@ export const BB_API = {
   updateCourse(id, f)    { return this._json('PATCH', `/bluebook/courses/${encodeURIComponent(id)}`, f); },
   deleteCourse(id)       { return this._json('DELETE', `/bluebook/courses/${encodeURIComponent(id)}`); },
   getSubmission(id)      { return this._json('GET', `/bluebook/submissions/${encodeURIComponent(id)}`); },
+  getEarlierWork(id)     { return this._json('GET', `/bluebook/submissions/${encodeURIComponent(id)}/earlier`); },
   async rosterList(courseId) {
     return (await this._json('GET', `/bluebook/courses/${encodeURIComponent(courseId)}/students`)).students || [];
   },

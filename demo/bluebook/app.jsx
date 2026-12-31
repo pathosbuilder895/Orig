@@ -168,6 +168,7 @@ function App() {
     if (!deepLink || !teacherHome) return undefined;
     if (deepLink.kind === 'screen') {
       setDeepLink(null);
+      window.BB_FOLLOW_UP = deepLink.followUp === true;
       setTweak('currentScreen', deepLink.screen);
       return undefined;
     }

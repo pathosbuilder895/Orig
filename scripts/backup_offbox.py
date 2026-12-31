@@ -54,12 +54,14 @@ from __future__ import annotations
 import datetime
 import hashlib
 import hmac
+import io
 import logging
 import os
 import sys
 import urllib.error
 import urllib.request
 from pathlib import Path
+from typing import BinaryIO
 from urllib.parse import quote
 
 log = logging.getLogger("backup_offbox")
@@ -133,12 +135,13 @@ def _signing_key(secret_key: str, date_stamp: str, region: str, service: str) ->
 
 
 def build_put_request(
-    cfg: OffboxConfig, key: str, body: bytes, now: datetime.datetime | None = None
+    cfg: OffboxConfig, key: str, body: bytes | BinaryIO, now: datetime.datetime | None = None
 ) -> tuple:
     """Build (url, headers) for a SigV4-signed PUT of ``body`` to ``key``.
 
-    Pure function (no I/O) so it can be exercised in tests without hitting a
-    network. ``now`` is injectable for deterministic tests.
+    ``body`` may be an open file, which is hashed from disk and rewound.
+
+    No network, so it can be exercised in tests. ``now`` is injectable for deterministic tests.
     """
     now = now or datetime.datetime.now(datetime.timezone.utc)
     amz_date = now.strftime("%Y%m%dT%H%M%SZ")
@@ -154,7 +157,11 @@ def build_put_request(
         host = endpoint_no_scheme
         canonical_uri = "/" + quote(f"{cfg.bucket}/{key}", safe="/")
 
-    payload_hash = _sha256_hex(body)
+    if isinstance(body, bytes):
+        body = io.BytesIO(body)
+    payload_hash = hashlib.file_digest(body, "sha256").hexdigest()
+    size = body.tell()
+    body.seek(0)
     canonical_headers = (
         f"host:{host}\n"
         f"x-amz-content-sha256:{payload_hash}\n"
@@ -188,7 +195,7 @@ def build_put_request(
         "x-amz-content-sha256": payload_hash,
         "x-amz-date": amz_date,
         "Authorization": authorization,
-        "Content-Length": str(len(body)),
+        "Content-Length": str(size),
     }
     return url, headers
 
@@ -314,13 +321,13 @@ def list_keys(cfg: OffboxConfig) -> list:
 
 def upload(cfg: OffboxConfig, file_path: Path) -> None:
     """Upload ``file_path`` to the configured bucket. Raises on failure."""
-    body = file_path.read_bytes()
     key = f"{cfg.prefix}{file_path.name}"
-    url, headers = build_put_request(cfg, key, body)
-    req = urllib.request.Request(url, data=body, headers=headers, method="PUT")
-    with urllib.request.urlopen(req, timeout=60) as resp:  # noqa: S310 (internal, config-gated)
-        if resp.status not in (200, 201):
-            raise RuntimeError(f"off-box upload failed: HTTP {resp.status}")
+    with open(file_path, "rb") as fh:  # sent from disk: a backup can outgrow the memory
+        url, headers = build_put_request(cfg, key, fh)
+        req = urllib.request.Request(url, data=fh, headers=headers, method="PUT")
+        with urllib.request.urlopen(req, timeout=60) as resp:  # noqa: S310 (internal, config-gated)
+            if resp.status not in (200, 201):
+                raise RuntimeError(f"off-box upload failed: HTTP {resp.status}")
     log.info("off-box: uploaded %s -> %s/%s", file_path.name, cfg.bucket, key)
 
 

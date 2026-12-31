@@ -233,6 +233,15 @@
   // BASELINE_INTERVALS: the server marks a habit's usual range as a 90%
   // prediction interval (engine_scale.usual_range): where 9 in 10 of the
   // writer's papers would fall. Without that key every line reads as before.
+  // Beside every answer that a paper reads like the student's past work. AI given a
+  // student's own past papers can match them, and no check of the paper alone was fair
+  // enough to show (docs/research/2026-12-31-ai-copying-a-students-voice.md).
+  var COPY_LIMIT = 'What this can\u2019t rule out: AI that has been shown a student\u2019s past papers can write like them. ' +
+    'That can be true of any paper; it is not a sign about this one.';
+  var FOLLOW_UP_HREF = '/bluebook/#followup';
+  function copyLimitHtml() {
+    return COPY_LIMIT + ' <a class="to-collections" href="' + FOLLOW_UP_HREF + '">Set up a short follow-up in class</a>';
+  }
   var INTERVAL_WORDS = 'where 9 in 10 of their papers would fall';
   function isInterval(f) { return !!(f && f.engine_scale && Array.isArray(f.engine_scale.usual_range)); }
 
@@ -957,6 +966,7 @@
     differenceLine: differenceLine, unmarkedLead: unmarkedLead, PHRASES: PHRASES,
     displayOf: displayOf, isHidden: isHidden, HIDDEN_CODES: HIDDEN_CODES, readable: readable, pct: pct, unitNum: unitNum,
     isInterval: isInterval, INTERVAL_WORDS: INTERVAL_WORDS,
+    COPY_LIMIT: COPY_LIMIT, FOLLOW_UP_HREF: FOLLOW_UP_HREF, copyLimitHtml: copyLimitHtml,
     rangeText: rangeText, rangeWords: rangeWords, compareWords: compareWords, positionDetail: positionDetail,
     valueWords: valueWords, breakdownOf: breakdownOf, tooShort: tooShort,
     glance: glance, alikeLine: alikeLine, strip: strip, steadinessAt: steadinessAt,

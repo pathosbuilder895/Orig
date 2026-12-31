@@ -129,6 +129,9 @@ of it:
   `--require-upload`, a missing bucket setting is a failed run in the
   dashboard rather than a silent no-op; a missing or malformed key fails the
   run before the database is read, so the job never uploads a readable dump.
+  The file is encrypted in pieces of 8 MB, one per line, so memory stays flat as
+  the school grows; restoring one over 8 MB needs the code from this change or
+  later, and older single-piece backups still restore.
   Check it: Render → `original-pg-backup` → the last run succeeded, and the
   bucket gains one object a day. The bucket's lifecycle rule (the launch
   checklist suggests deleting objects after 35 days) decides how far back you

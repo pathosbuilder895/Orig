@@ -7,10 +7,10 @@
 <link rel="stylesheet" href="../assets/type.css" />
 <script src="../assets/display-prefs.js"></script>
 <link rel="stylesheet" href="../bluebook/fonts.css" />
-<link rel="stylesheet" href="fonts.css?v=2026-12-30.1" />
-<link rel="stylesheet" href="../assets/tokens.css?v=2026-12-30.1" />
-<link rel="stylesheet" href="suite.css?v=2026-12-30.1" />
-<link rel="stylesheet" href="habit-examples.css?v=2026-12-30.1" />
+<link rel="stylesheet" href="fonts.css?v=2026-12-31.2" />
+<link rel="stylesheet" href="../assets/tokens.css?v=2026-12-31.2" />
+<link rel="stylesheet" href="suite.css?v=2026-12-31.2" />
+<link rel="stylesheet" href="habit-examples.css?v=2026-12-31.2" />
 <style>
   *,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
   /* This page's own colours, on top of ../assets/tokens.css. */
@@ -184,6 +184,7 @@
   .plain-read b{color:var(--cream);font-weight:600;}
   .triage{display:flex;gap:.5rem;margin-top:.85rem;align-items:center;flex-wrap:wrap;}
   .tri-btn{border-radius:999px;padding:.42rem .95rem;font-family:var(--body);font-size:.85rem;font-weight:600;cursor:pointer;border:1px solid var(--line-soft);background:rgba(10,16,36,0.55);backdrop-filter:blur(8px);color:var(--cream);transition:all .18s;white-space:nowrap;}
+  a.tri-btn.to-collections{display:inline-block;text-decoration:none;}
   .tri-btn.ok:hover{border-color:var(--ok);color:var(--ok);}
   .tri-btn.packet{background:linear-gradient(160deg,var(--gold-2),var(--gold));color:#0d1530;border-color:transparent;display:inline-flex;align-items:center;}
   .tri-btn.packet:hover{filter:brightness(1.07);color:#0d1530;}
@@ -490,6 +491,7 @@
   .qc-ask .tri-btn{margin-top:.7rem;}
   @media (max-width:600px){.qc{padding:.9rem .8rem;}.qc-k{flex-basis:100%;}}
   .ess-sure{margin-top:.7rem;font-size:.9rem;color:var(--dim);}
+  .ess-sure a{color:var(--gold-2);}
   .ess-sure b{color:var(--cream);font-weight:600;}
   .ess-nums{margin-top:.5rem;display:flex;flex-direction:column;gap:.3rem;font-size:.88rem;color:var(--dim);line-height:1.5;}
   .ess-nums b{color:var(--cream);font-family:var(--mono);font-weight:600;}
@@ -655,7 +657,7 @@
 <body>
 <div class="frame">
   <nav class="shell" data-audience="teacher" data-current="writing-state" aria-label="Original"></nav>
-  <script src="shell.js?v=2026-12-30.1"></script>
+  <script src="shell.js?v=2026-12-31.2"></script>
 
   <main class="grid" id="live-main">
     <!-- LEFT RAIL -->
@@ -749,6 +751,7 @@
           <section class="qc" id="quick-check" aria-labelledby="qc-t" hidden></section>
           <div class="plain-read" id="plain-read">Loading</div>
           <div class="ess-sure" id="ess-sure" hidden></div>
+          <div class="ess-sure" id="ess-limit" hidden></div>
           <div class="ess-nums" id="ess-nums" hidden></div>
           <div class="triage" id="triage" hidden>
             <a class="tri-btn packet" id="tri-packet" href="packet.html" style="text-decoration:none;">Prepare conversation packet</a>
@@ -921,17 +924,17 @@
   </main>
 </div>
 
-<script src="live.js?v=2026-12-30.1"></script>
-<script src="js/feature-data.js?v=2026-12-30.1"></script>
-<script src="js/fingerprint.js?v=2026-12-30.1"></script>
-<script src="js/evidence-view.js?v=2026-12-30.1"></script>
-<script src="js/habit-guide.js?v=2026-12-30.1"></script>
-<script src="js/evidence-cards.js?v=2026-12-30.1"></script>
-<script src="js/paper-profile.js?v=2026-12-30.1"></script>
-<script src="js/paper-reader.js?v=2026-12-30.1"></script>
-<script src="js/quick-check.js?v=2026-12-30.1"></script>
-<script src="js/habit-families.js?v=2026-12-30.1"></script>
-<script src="js/tier-panel.js?v=2026-12-30.1"></script>
+<script src="live.js?v=2026-12-31.2"></script>
+<script src="js/feature-data.js?v=2026-12-31.2"></script>
+<script src="js/fingerprint.js?v=2026-12-31.2"></script>
+<script src="js/evidence-view.js?v=2026-12-31.2"></script>
+<script src="js/habit-guide.js?v=2026-12-31.2"></script>
+<script src="js/evidence-cards.js?v=2026-12-31.2"></script>
+<script src="js/paper-profile.js?v=2026-12-31.2"></script>
+<script src="js/paper-reader.js?v=2026-12-31.2"></script>
+<script src="js/quick-check.js?v=2026-12-31.2"></script>
+<script src="js/habit-families.js?v=2026-12-31.2"></script>
+<script src="js/tier-panel.js?v=2026-12-31.2"></script>
 <script>
 (function(){
   'use strict';
@@ -2067,8 +2070,8 @@
     el.querySelectorAll('button.hab').forEach(b=>b.addEventListener('click',()=>{ if(S.base&&b.dataset.code) EVI.open(b.dataset.code,b); }));
   }
   function renderEssentials(){
-    const pr=$('plain-read'), sub=$('ess-sub'), sure=$('ess-sure');
-    sub.hidden=true; sub.textContent=''; sure.hidden=true; sure.innerHTML='';
+    const pr=$('plain-read'), sub=$('ess-sub'), sure=$('ess-sure'), limit=$('ess-limit');
+    limit.hidden=true; limit.innerHTML=''; sub.hidden=true; sub.textContent=''; sure.hidden=true; sure.innerHTML='';
     if(!S.id){ setAnswer('Choose a student','inc'); pr.textContent='Choose a student on the left. Their baseline appears here, and you can analyse a paper against it.'; renderNumbers(); return; }
     if(S.stErr){ setAnswer('Not available','inc',who()); pr.textContent=S.stErr; renderNumbers(); return; }
     if(!S.loaded){ setAnswer('Loading','inc',who()); pr.textContent='Loading'; renderNumbers(); return; }
@@ -2104,6 +2107,8 @@
     const ap=teacherApproved(), uploadsOnly=!!(ap&&ap.counted&&!ap.byYou&&ap.uploads===ap.counted);
     sure.innerHTML='Based on <b>'+esc(plural(n,'counted sample'))+'</b>'+(w?' ('+esc(w)+')':'')+(readyNow()?(uploadsOnly?' · rated '+rated('ready')+' by count, but none of it is writing you approved':' · baseline rated '+rated('ready')):'')+'.'+esc(lowerWeightNote());
     sure.hidden=false;
+    // "Reads like them" is not proof of who wrote it: say so, with something to do.
+    if(readyNow()&&readingOf().verdict==='consistent'){ limit.innerHTML=EV.copyLimitHtml(); limit.hidden=false; }
     renderNumbers();
   }
 

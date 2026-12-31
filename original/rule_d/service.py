@@ -123,14 +123,19 @@ def observe_for(
             n_papers,
         )
     claimed = sync_profiles(repo, state, feature_fn)
-    peer_profiles: dict[str, list[dict]] = {
-        p.student_id: sync_profiles(repo, p, feature_fn) for p in with_text
-    }
     cfg = core.configuration(core.word_count(text), [p["words"] for p in claimed])
-    if claimed and core.needs_pieces(cfg) and core.word_count(text) >= core.MIN_NEW_WORDS:
-        ensure_pieces(repo, state, claimed, feature_fn)
-        for p in with_text:
-            ensure_pieces(repo, p, peer_profiles[p.student_id], feature_fn)
-    if callable(vector):  # counted only once the floors are met
-        vector = vector()
-    return core.observe(text, vector, claimed, peer_profiles)
+    cut = bool(claimed) and core.needs_pieces(cfg) and core.word_count(text) >= core.MIN_NEW_WORDS
+
+    def ready(who, profiles):
+        if cut:
+            ensure_pieces(repo, who, profiles, feature_fn)
+        return profiles
+
+    return core.observe_groups(
+        text,
+        vector,
+        ready(state, claimed),
+        (ready(p, sync_profiles(repo, p, feature_fn)) for p in with_text),
+        len(with_text),
+        sum(len(current_shas(p)) for p in with_text),
+    )

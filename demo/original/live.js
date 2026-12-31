@@ -167,6 +167,8 @@
   // own head link are hidden. Best-effort DOM work.
   function hideCollectionsLinks(products) {
     if (products.indexOf('bluebook') >= 0) return;
+    // Links a page draws later (class to-collections) are hidden by suite.css.
+    try { document.documentElement.classList.add('no-collections'); } catch (e) { /* no document */ }
     var run = function () {
       try {
         if (typeof document === 'undefined' || typeof document.querySelectorAll !== 'function') return;

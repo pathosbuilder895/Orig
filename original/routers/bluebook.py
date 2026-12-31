@@ -21,8 +21,8 @@ from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 from .. import bluebook_rules as rules
+from .. import last_comment, student_auth
 from .. import principal as principal_mod
-from .. import student_auth
 from ..core.logging import get_logger
 from ..schemas import (
     BluebookCreateCourseRequest,
@@ -769,6 +769,36 @@ def bluebook_get_submission(submission_id: str, request: Request):
     exam = _repo().get_bluebook_exam(rec["exam_id"]) if rec.get("exam_id") else None
     rec["questions"] = (exam or {}).get("questions") or []
     return _shape(_with_names([rec])[0])
+
+
+@router.get("/bluebook/submissions/{submission_id}/earlier")
+def bluebook_earlier_work(submission_id: str, request: Request):
+    """The last comment this student was given before this paper, and their
+    other papers from the same school year (staff, own tenant, read only)."""
+    staff = _require_staff(request)
+    rec = _repo().get_bluebook_submission(submission_id)
+    if rec is None or not _can_touch(request, rec.get("tenant_id")):
+        raise HTTPException(status_code=404, detail="submission not found")
+    sid = rec.get("student_id")
+    past = last_comment.earlier_papers(
+        rec, _repo().list_bluebook_submissions_for_student(sid) if sid else []
+    )
+    last = next((s for s in past if (s.get("feedback") or "").strip()), None)
+    handed_in = rules.parse_instant(rec["created_at"])
+    since = last_comment.school_year_start(handed_in)
+    others = [s for s in past if s is not last and rules.parse_instant(s["created_at"]) >= since]
+    _with_names(([last] if last else []) + others)
+    out = {"last_comment": None, "papers": [last_comment.row(s, staff.user_id) for s in others]}
+    if last:
+        exam_id = rec.get("exam_id")
+        sitting = _repo().get_bluebook_session(exam_id, sid[:128]) if exam_id else None
+        started = rules.parse_instant((sitting or {}).get("started_at"))
+        exam = _repo().get_bluebook_exam(last["exam_id"]) if last.get("exam_id") else None
+        out["last_comment"] = {
+            **last_comment.row(last, staff.user_id),
+            "seen": last_comment.seen(last, exam, started, handed_in),
+        }
+    return out
 
 
 @router.patch("/bluebook/submissions/{submission_id}/feedback")
