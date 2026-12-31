@@ -33,6 +33,7 @@ from ..schemas import (
     MeasurementOut,
     OnFilePaperOut,
     PastPaperExamplesResponse,
+    ReadTogetherRequest,
     ScoreSubmissionRequest,
     WindowScoreOut,
 )
@@ -1183,9 +1184,90 @@ def _attach_class_reading(response, request, req, state, sources, vector, copies
             block.get("reading", "-"),
         )
         if mode == "on":
+            if class_reading.together_on():
+                block = class_reading.with_short_rule(block, req.text)
             response.evidence[class_reading.EVIDENCE_KEY] = block
     except Exception:
         logging.getLogger(__name__).exception("class reading failed; omitted")
+
+
+@router.post("/students/{student_id}/read-together")
+def read_together(student_id: str, req: ReadTogetherRequest, request: Request):
+    """Two or three of a student's new papers read as one against their past papers and
+    the class (READ_TOGETHER, staff only). Stores no paper, score or reading. The page
+    puts each paper's title where a refusal says "Paper 2"."""
+    from .. import class_reading
+    from ..near_copies import SAME_PAPER, shared_share, word_runs
+    from ..rule_d.core import word_count
+
+    require_language_model()
+    _require_staff(request)
+    if not class_reading.together_on():
+        raise HTTPException(
+            status_code=409, detail="Reading papers together is turned off on this deployment."
+        )
+    _throttle_score(request)
+    for i, text in enumerate(req.texts, 1):
+        if (
+            len(text) > class_reading.MAX_TOGETHER_CHARS
+            or word_count(text) > class_reading.MAX_TOGETHER_WORDS
+        ):
+            raise HTTPException(
+                status_code=422,
+                detail=f"Paper {i} is too long to read this way. This is for short papers, up "
+                f"to {class_reading.MAX_TOGETHER_WORDS} words each. Analyze it by itself.",
+            )
+    bodies = [class_reading.paper_body(t) for t in req.texts]
+    for i, text in enumerate(bodies, 1):
+        have = word_count(text)
+        if have < class_reading.MIN_TOGETHER_WORDS:
+            raise HTTPException(
+                status_code=422,
+                detail=f"Paper {i} has {have} words, not counting its list of sources. Each "
+                f"paper needs at least {class_reading.MIN_TOGETHER_WORDS}.",
+            )
+    runs = [word_runs(t) for t in bodies]
+    for j in range(1, len(runs)):
+        for i in range(j):
+            if shared_share(runs[i], runs[j]) >= SAME_PAPER:
+                raise HTTPException(
+                    status_code=422,
+                    detail=f"Papers {i + 1} and {j + 1} are almost the same, so they count as "
+                    "one. Add a different paper.",
+                )
+    state = _repo().get(student_id)
+    for i, text in enumerate(req.texts, 1):
+        # The student's own past paper would pull the whole answer toward "like".
+        if state is not None and _on_file.leave_out_copies(state, None, text).copies:
+            raise HTTPException(
+                status_code=422,
+                detail=f"Paper {i} is already one of this student’s past papers. Add only new papers.",
+            )
+    _, others, _ = _state_to_compare(student_id, req.texts[0])
+    state = others.state
+    with _ff.measuring(_measurement.DEFAULT):
+        joined = "\n\n".join(bodies)
+        block, total = class_reading.observe_together(
+            bodies,
+            repo=_on_file.KeepProfiles(_repo(), student_id),
+            state=_measurement.standard_view(state),
+            sources=others.sources,
+            vector=lambda: feature_vector(joined),
+            measurement=_measurement.DEFAULT,
+            peer_states=_repo().all_states(tenant_id=tenant_of(student_id)),
+            sources_of=gate_sources,
+            feature_fn=feature_vector,
+        )
+    logging.getLogger(__name__).info(
+        "read_together status=%s papers=%d words=%d classmates=%d total=%s reading=%s",
+        block["status"],
+        block["papers"],
+        block["words"],
+        block["classmates"],
+        "-" if total is None else round(total, 3),
+        block.get("reading", "-"),
+    )
+    return block
 
 
 def _attach_classmates(response, request, req, student_id, state, sources, vector, all_states):

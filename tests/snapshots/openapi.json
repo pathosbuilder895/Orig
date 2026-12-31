@@ -4251,6 +4251,27 @@
         "title": "PreliminaryScoreOut",
         "type": "object"
       },
+      "ReadTogetherRequest": {
+        "description": "Two or three of one student's new papers, to be read as one.",
+        "properties": {
+          "texts": {
+            "description": "The papers' text, one entry per paper",
+            "items": {
+              "maxLength": 200000,
+              "type": "string"
+            },
+            "maxItems": 3,
+            "minItems": 2,
+            "title": "Texts",
+            "type": "array"
+          }
+        },
+        "required": [
+          "texts"
+        ],
+        "title": "ReadTogetherRequest",
+        "type": "object"
+      },
       "ReadinessResponse": {
         "description": "Pilot-facing baseline-readiness check (GET /students/{id}/readiness).\n\nverdict: \"ready\" (>= MIN_BASELINE_SAMPLES approved papers, 3 by default),\n\"developing\" (1 or more papers on file), else \"insufficient\". An approved\npaper is a proctored, verified or canvas sample, or a shared paper or\ntake-home sitting a teacher approved; a student's own self-upload is\ncounted in authenticated_count but not in approved_count. Pure read:\ncomputed from the same StudentState the score endpoint uses.",
         "properties": {
@@ -10923,6 +10944,54 @@
           }
         },
         "summary": "Past Paper Examples"
+      }
+    },
+    "/students/{student_id}/read-together": {
+      "post": {
+        "description": "Two or three of a student's new papers read as one against their past papers and\nthe class (READ_TOGETHER, staff only). Stores no paper, score or reading. The page\nputs each paper's title where a refusal says \"Paper 2\".",
+        "operationId": "read_together_students__student_id__read_together_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "student_id",
+            "required": true,
+            "schema": {
+              "title": "Student Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReadTogetherRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Together"
       }
     },
     "/students/{student_id}/readiness": {

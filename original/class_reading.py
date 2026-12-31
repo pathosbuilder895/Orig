@@ -86,12 +86,36 @@ LINES = ((8, 2.98, 5.10), (12, 2.40, 4.46), (24, 1.90, 3.68))
 LINE_RISE = 0.36
 LINE_WORDS = (500, 4000)
 
+# READ_TOGETHER (off by default, exactly ``on`` turns it on). The lines were set on
+# 500-word papers, so one shorter paper never answers "less like" by itself: it says
+# "can't tell", and staff may read two or three of the student's new papers as one text
+# (``observe_together``). No number here was fitted: papers read together use the lines above.
+TOGETHER_FLAG = "READ_TOGETHER"
+SHORT_WORDS = LINE_WORDS[0]
+TOGETHER_PAPERS = (2, 3)
+MIN_TOGETHER_WORDS = 200  # each paper
+MAX_TOGETHER_WORDS = 2000  # each paper: this is for short ones, and memory grows with length
+MAX_TOGETHER_CHARS = 20000
+
 SUMMARIES = {
     "like": "Set against the class, this paper reads like this student’s past papers.",
     "cant_tell": "Set against the class, this paper sits in between, so Original can’t tell.",
     "less_like": "Set against the class, this paper reads less like this student’s past papers "
     "than their own work usually does.",
     "held": "This assignment changed how much of the class writes, so Original can’t tell.",
+}
+
+SHORT_SUMMARY = (
+    "This paper sits further from this student’s past papers than their own work usually does, "
+    "but it is short, and one short paper isn’t enough to say. Original can’t tell from it alone."
+)
+TOGETHER_SUMMARIES = {
+    "like": "Read together, these papers read like this student’s past papers. "
+    "This is about the papers as a group, not each one.",
+    "cant_tell": "Read together, these papers still sit in between, so Original can’t tell. "
+    "That is not a sign the student wrote them.",
+    "less_like": "Read together, these papers read less like this student’s past papers "
+    "than their own work usually does. This is about the papers as a group, not each one.",
 }
 
 TESTING_NOTE = (
@@ -105,6 +129,11 @@ def mode() -> str:
     someone typed is never read as on: anything but a known word is ``off``."""
     raw = os.environ.get(FLAG, "on").strip().lower()
     return raw if raw in MODES else "off"
+
+
+def together_on() -> bool:
+    """``READ_TOGETHER``: only exactly ``on``, and only while the class reading is shown."""
+    return os.environ.get(TOGETHER_FLAG) == "on" and mode() == "on"
 
 
 # ── the pure core ────────────────────────────────────────────────────────────
@@ -404,8 +433,12 @@ def observe_for(
     from .rule_d.core import word_count
     from .rule_d.service import sync_profiles
 
-    if word_count(text) < MIN_NEW_WORDS:
-        return inconclusive(f"The paper needs at least {MIN_NEW_WORDS} words."), None
+    words = word_count(text)
+    too_short = f"The paper needs at least {MIN_NEW_WORDS} words."
+    # Under READ_TOGETHER a short paper goes on to the other floors first, so the
+    # offer to add more papers is made only where more papers would help.
+    if words < MIN_NEW_WORDS and not (together_on() and words >= MIN_TOGETHER_WORDS):
+        return inconclusive(too_short), None
     key, skip = assignment_key(assignment), _sha(text)
     tenant = tenant_of(state.student_id)
 
@@ -449,6 +482,8 @@ def observe_for(
             f"{MIN_CLASSMATE_PAPERS} approved papers each (found {len(found)}).",
             len(found),
         ), None
+    if words < MIN_NEW_WORDS:
+        return inconclusive(too_short, len(found)), None
 
     rows = _Puts(repo)
 
@@ -470,7 +505,7 @@ def observe_for(
         pack(vecs["char"].profile(text)),
         pack(vecs["masked"].profile(text)),
         vector,
-        words=word_count(text),
+        words=words,
         text=text,
     )
     r = read(new, past, mates)
@@ -498,3 +533,54 @@ def observe_for(
         "signs": _signs(new, past, mates, r),
         "note": TESTING_NOTE,
     }, r.total
+
+
+def with_short_rule(block: dict[str, Any], text: str) -> dict[str, Any]:
+    """The staff block for one paper under ``READ_TOGETHER``. A paper of ``SHORT_WORDS``
+    or more comes back untouched. A shorter one never says "less like" by itself, and
+    carries the offer to read it with the student's other new papers, but only where
+    more papers would help: not when the class or the past papers are what is missing,
+    and not when the assignment changed how the whole class writes (a joined reading
+    names no assignment, so it could not hold that back)."""
+    from .rule_d.core import word_count
+
+    words = word_count(text)
+    if words >= SHORT_WORDS:
+        return block
+    out = dict(block)
+    if out.get("reading") == "less_like":
+        out.update(reading="cant_tell", summary=SHORT_SUMMARY, leans="less_like")
+    ready = block["status"] == "ready"
+    waits = not ready and words < MIN_NEW_WORDS and block["classmates"] >= MIN_CLASSMATES
+    moved = (block.get("assignment_check") or {}).get("moved_class")
+    if words < MIN_TOGETHER_WORDS or moved or not (ready or waits):
+        return out
+    out["together"] = {
+        "words": words,
+        "short_under": SHORT_WORDS,
+        "max_papers": TOGETHER_PAPERS[1],
+        "min_words_each": MIN_TOGETHER_WORDS,
+        "max_words_each": MAX_TOGETHER_WORDS,
+    }
+    return out
+
+
+def paper_body(text: str) -> str:
+    """One paper without its list of sources. Measuring stops at the first such heading,
+    so it is cut from each paper before joining, or paper 1's list would hide the rest."""
+    from .features.preprocess import _strip_backmatter
+
+    return _strip_backmatter(text).strip()
+
+
+def observe_together(texts: Sequence[str], **kwargs: Any) -> tuple[dict[str, Any], float | None]:
+    """Two or three new papers by one student (each a ``paper_body``), read as one text. No
+    assignment is named: the papers may answer different ones. ``kwargs`` go to ``observe_for``."""
+    from .rule_d.core import word_count
+
+    joined = "\n\n".join(texts)
+    block, total = observe_for(text=joined, assignment="", **kwargs)
+    block = {**block, "papers": len(texts), "words": word_count(joined)}
+    if block["status"] == "ready":
+        block["summary"] = TOGETHER_SUMMARIES[block["reading"]]
+    return block, total

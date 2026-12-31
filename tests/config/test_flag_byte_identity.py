@@ -291,6 +291,8 @@ FLAG_OFF_VALUES: dict[str, str] = {
     # The paper set against the class (original/class_reading.py): staff evidence only;
     # never moves a score; on by default since 2026-12-24.
     "CLASS_READING": "off",
+    # Short papers read as one (original/class_reading.py): staff only, never moves a score.
+    "READ_TOGETHER": "off",
     # Measurement versions (features/feature_flags.py): off = the old measurement.
     "FEATURE_SET": "1",
     "MATTER_SPLITTER_ENABLED": "0",
@@ -1650,6 +1652,15 @@ def test_api_class_reading_only_adds_its_own_staff_field(api_call):
     assert all(p.startswith("evidence.class_reading") for p in changed), sorted(changed)
     assert changed_paths(reference, api_call({**evidence_on, "CLASS_READING": "shadow"})) == set()
     assert changed_paths(api_call({}), api_call({"CLASS_READING": "on"})) == set()
+
+
+def test_api_read_together_moves_only_the_class_reading_block(api_call):
+    """READ_TOGETHER=on is report-only: it can touch only ``evidence.class_reading``, and
+    does nothing while the class reading is off."""
+    reading = {"EVIDENCE_PASSAGES_ENABLED": "1", "CLASS_READING": "on"}
+    changed = changed_paths(api_call(reading), api_call({**reading, "READ_TOGETHER": "on"}))
+    assert all(p.startswith("evidence.class_reading") for p in changed), sorted(changed)
+    assert changed_paths(api_call({}), api_call({"READ_TOGETHER": "on"})) == set()
 
 
 def test_api_classmates_only_adds_its_own_staff_field(api_call):
