@@ -20,6 +20,19 @@ export function combinePrompts(prompts) {
 // ════════════════════════════════════════════════════════════════
 const { useState: useNEState } = React;
 export const NEW_COLLECTION_DRAFT = 'new-collection';
+// A short in-class follow-up on the last paper (/bluebook/#followup, linked from
+// Original). Everything can be edited. It keeps its own draft, so opening it never
+// replaces a collection the teacher had started.
+export const FOLLOW_UP_DRAFT = 'follow-up';
+export const FOLLOW_UP = {
+  title: 'Follow-up on your last paper',
+  duration: 15,
+  prompts: [
+    'In your own words, what is the main point of your last paper? Write two or three sentences.',
+    'Choose one example or source from your paper. What does it show, and why did you choose it?',
+    'If you had one more day to work on your paper, what would you change or add, and why?',
+  ],
+};
 
 // Demo fallback only. An unauthenticated visitor walking the demo still sees a
 // populated picker; a signed-in professor never does — they get their own
@@ -170,8 +183,12 @@ function ToggleRow({ label, desc, value, onChange }) {
 export function NewExamScreen({ onNavigate }) {
   // An unsent form is kept on this browser for this teacher (form-drafts.jsx),
   // so closing the tab or a lapsed sign-in never loses what was typed.
-  const [draft0] = useNEState(() => loadFormDraft(NEW_COLLECTION_DRAFT) || {});
-  const pick = (k, dflt) => (draft0[k] !== undefined ? draft0[k] : dflt);
+  const [followUp] = useNEState(() => window.BB_FOLLOW_UP === true);
+  React.useEffect(() => () => { window.BB_FOLLOW_UP = false; }, []);
+  const draftName = followUp ? FOLLOW_UP_DRAFT : NEW_COLLECTION_DRAFT;
+  const [draft0] = useNEState(() => loadFormDraft(draftName) || {});
+  const start = followUp ? FOLLOW_UP : {};
+  const pick = (k, dflt) => (draft0[k] !== undefined ? draft0[k] : start[k] !== undefined ? start[k] : dflt);
   const [title,     setTitle]     = useNEState(pick('title', ''));
   const [course,    setCourse]    = useNEState(pick('course', ''));
   const [duration,  setDuration]  = useNEState(pick('duration', 90));
@@ -229,7 +246,9 @@ export function NewExamScreen({ onNavigate }) {
   React.useEffect(() => {
     if (saved) return;
     const empty = !title.trim() && !prompts.some(p => p.trim()) && !String(minWords).trim() && !String(maxWords).trim() && !opensAt && !closesAt;
-    saveFormDraft(NEW_COLLECTION_DRAFT, draftValues, empty);
+    const untouched = followUp && title === FOLLOW_UP.title && duration === FOLLOW_UP.duration
+      && JSON.stringify(prompts) === JSON.stringify(FOLLOW_UP.prompts) && !opensAt && !closesAt;
+    saveFormDraft(draftName, draftValues, empty || untouched);
   }, [JSON.stringify(draftValues), saved]);
 
   const loadingCourses = serverCourses === null;
@@ -325,7 +344,7 @@ export function NewExamScreen({ onNavigate }) {
       }
       console.warn('Collections exam persistence failed:', e && e.message);
     }
-    clearFormDraft(NEW_COLLECTION_DRAFT);
+    clearFormDraft(draftName);
     setSaving(false);
     setSaved(true);
     setTimeout(() => onNavigate('sessions'), 900);
@@ -372,10 +391,22 @@ export function NewExamScreen({ onNavigate }) {
           fontFamily: fontDisplay, fontSize: '2rem', fontWeight: 400,
           color: 'var(--cream)', letterSpacing: '0.01em',
           margin: '0 0 4px',
-        }}>New Collection</h1>
+        }}>{followUp ? 'New Follow-up' : 'New Collection'}</h1>
         <p style={{ fontFamily: fontBody, fontStyle: 'italic', fontSize: '1.0625rem', color: 'var(--dim)', margin: '0 0 36px' }}>
-          Every assignment is a collection. Fill in the basics; open More options for timing windows, lockdown and other settings. Students see a published collection in their course.
+          {followUp
+            ? 'A short piece of writing in class about the paper your students just handed in. Change anything you like.'
+            : 'Every assignment is a collection. Fill in the basics; open More options for timing windows, lockdown and other settings. Students see a published collection in their course.'}
         </p>
+        {followUp && (
+          <div data-testid="follow-up-tips" style={{ fontFamily: fontBody, fontSize: '1rem', lineHeight: 1.6, color: 'var(--cream)', margin: '0 0 24px' }}>
+            <p style={{ margin: '0 0 6px' }}>To keep it fair:</p>
+            <ul style={{ margin: 0, paddingLeft: '1.2rem' }}>
+              <li>Set it for the whole class, and tell them it is coming.</li>
+              <li>Give each student a printed copy of their paper to look at.</li>
+              <li>Read the answers beside the paper. Honest students forget things too, so a weak answer is a reason to talk, never proof.</li>
+            </ul>
+          </div>
+        )}
         {restoredDraft && (
           <p role="status" data-testid="draft-restored" style={{ fontFamily: fontBody, fontStyle: 'italic', fontSize: '.9375rem', color: 'var(--dim)', margin: '0 0 16px' }}>
             Your unsaved form was kept on this computer and has been restored.

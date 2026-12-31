@@ -45,6 +45,11 @@ test('#students and #courses are links to a whole screen, with no id', () => {
   }
 });
 
+test('#followup opens New collection as a follow-up', () => {
+  assert.deepEqual(parseDeepLink('#followup'), { kind: 'screen', screen: 'new-exam', followUp: true });
+  assert.equal(parseDeepLink('#followup/x'), null);
+});
+
 test('anything else is not a deep link', () => {
   for (const hash of [
     '', '#', '#exam', '#exam/', '#live/', '#results/abc', '#EXAM/abc', 'exam/abc',

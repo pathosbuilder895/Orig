@@ -5,7 +5,7 @@
  * Counts classmates, never names them, and shows no percentage (NORTH_STAR rule 2).
  *
  *   window.ClassReading.has(ev)        -> true when the block was sent
- *   window.ClassReading.html(ev, opts) -> the section's inner HTML (opts: {esc})
+ *   window.ClassReading.html(ev, opts) -> the section's inner HTML (opts: {esc, limitHtml})
  */
 (function () {
   'use strict';
@@ -39,6 +39,7 @@
         return '<li data-view="' + esc(v.key) + '"><b>' + esc(v.name) + ':</b> ' + esc(closerLine(v.closer, of)) + '</li>';
       }).join('') + '</ul>';
     }
+    if (b.reading === 'like' && typeof o.limitHtml === 'string') out += '<p class="rd-sum" id="cr-limit">' + o.limitHtml + '</p>';
     var c = b.assignment_check;
     if (isObj(c) && n(c.classmates) && n(c.unlike_themselves) != null) {
       out += '<p class="rd-sum" id="cr-assignment">Same check on the class: ' + c.unlike_themselves + ' of ' + c.classmates +
