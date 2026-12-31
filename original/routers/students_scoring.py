@@ -1147,7 +1147,7 @@ def _attach_class_reading(response, request, req, state, sources, vector, copies
     Off: nothing is read and nothing is added. ``shadow`` computes and logs only.
     Never for a student session or an in-process caller; a failure leaves it out.
     ``state``, ``vector`` (called once needed) and ``all_states()`` are the v1 counts, whatever the score used."""
-    from .. import class_reading
+    from .. import class_reading, writer_fingerprint
 
     mode = class_reading.mode()
     if mode == "off" or request is None:
@@ -1160,6 +1160,7 @@ def _attach_class_reading(response, request, req, state, sources, vector, copies
     try:
         from ..approved_papers import gate_sources
 
+        second = writer_fingerprint.mode()
         repo = _on_file.KeepProfiles(_repo(), state.student_id) if copies else _repo()
         block, total = class_reading.observe_for(
             repo=repo,
@@ -1172,7 +1173,21 @@ def _attach_class_reading(response, request, req, state, sources, vector, copies
             peer_states=all_states(),
             sources_of=gate_sources,
             feature_fn=feature_vector,
+            load_fingerprint=writer_fingerprint.model if second != "off" else None,
         )
+        opinion = block.get(writer_fingerprint.KEY)
+        if second != "off":
+            logging.getLogger(__name__).info(
+                "writer_fingerprint mode=%s reading=%s total=%s class_reading=%s",
+                second,
+                opinion["reading"] if opinion else "-",
+                round(opinion["total"], 3) if opinion else "-",
+                block.get("reading", "-"),
+            )
+            if opinion:
+                del opinion["total"]
+                if second != "on":
+                    del block[writer_fingerprint.KEY]
         logging.getLogger(__name__).info(
             "class_reading mode=%s status=%s classmates=%d same_assignment=%s total=%s reading=%s",
             mode,

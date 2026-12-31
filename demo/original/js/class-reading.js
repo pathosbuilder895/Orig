@@ -48,6 +48,12 @@
     out += '<p class="prov-note" id="cr-class">' + (same
       ? 'What the class shares was taken from ' + same + ' classmates’ papers on this same assignment.'
       : 'What the class shares was taken from their past papers. When five or more classmates have a paper on this same assignment on file, those are used instead.') + '</p>';
+    // A second opinion (WRITER_FINGERPRINT), sent only when it is switched on.
+    var f = b.fingerprint;
+    if (isObj(f) && typeof f.summary === 'string') {
+      out += '<p class="rd-sum" id="cr-fingerprint">' + esc(f.summary) + '</p>' +
+        (typeof f.note === 'string' ? '<p class="prov-note" id="cr-fingerprint-note">' + esc(f.note) + '</p>' : '');
+    }
     return out + note;
   }
 
