@@ -84,6 +84,29 @@ select.bb-input option{color:#111}
 .bb-paper h3{font:600 .8rem var(--mono);letter-spacing:.08em;text-transform:uppercase;color:#4d5468;margin:0 0 .4rem}
 .bb-paper .bb-answer+h3{margin-top:1.4rem}
 
+/* The last comment to this student, beside the paper that follows it. */
+.bb-marking{margin-top:1.2rem}
+.bb-with-last{display:grid;grid-template:'paper last' auto 'paper marking' 1fr / minmax(0,1.45fr) minmax(0,1fr);gap:1.4rem 1.6rem;align-items:start}
+.bb-with-last>.bb-last{grid-area:last}
+.bb-with-last>.bb-paper{grid-area:paper;max-height:85vh}
+.bb-with-last>.bb-marking{grid-area:marking;margin-top:0}
+.bb-with-last .bb-grid.cols-3{grid-template-columns:minmax(0,14rem)}
+.bb-last{border-left:3px solid var(--gold);padding-left:1.1rem;min-width:0}
+.bb-last blockquote{margin:.2rem 0 .7rem;font-size:1.1rem;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.bb-last .bb-meta{margin:0 0 .3rem}
+.bb-last .bb-link,.bb-year .bb-link{padding-left:0}
+.bb-earlier{margin-top:.5rem}
+.bb-year{margin-top:1.8rem;padding-top:1.2rem;border-top:1px solid var(--line-soft)}
+.bb-year ul{list-style:none;margin:0;padding:0}
+.bb-year li{padding:.7rem 0;border-top:1px solid var(--line-soft)}
+.bb-year li:first-child{border-top:0}
+.bb-year p{margin:0}
+.bb-year .said{white-space:pre-wrap;overflow-wrap:anywhere;max-width:44rem}
+@media(max-width:900px){
+  .bb-with-last{grid-template:'last' 'paper' 'marking' / minmax(0,1fr)}
+  .bb-with-last>.bb-paper{max-height:60vh}
+}
+
 /* Results: sealed submissions as expandable rows */
 .bb-label{display:block;font:.75rem var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim-2);margin-bottom:.6rem}
 .bb-filter{display:inline-flex;flex-wrap:wrap;gap:.3rem;margin-bottom:1rem}
