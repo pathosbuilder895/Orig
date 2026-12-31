@@ -34,6 +34,8 @@ from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
+from .pdf_text import Font, TextPdf
+
 _FONTS = Path(__file__).parent / "data" / "fonts"
 
 # Points. 3:4, the shape of a reMarkable's screen, about its real size.
@@ -73,16 +75,9 @@ def paper_code(submission_id: str) -> str:
 
 
 @lru_cache(maxsize=1)
-def _fonts() -> dict:
-    from reportlab.pdfbase import pdfmetrics
-    from reportlab.pdfbase.ttfonts import TTFont
-
-    out = {}
-    for name in ("DejaVuSerif", "DejaVuSerif-Italic", "DejaVuSans"):
-        font = TTFont(name, str(_FONTS / f"{name}.ttf"))
-        pdfmetrics.registerFont(font)
-        out[name] = font
-    return out
+def _fonts() -> dict[str, Font]:
+    names = ("DejaVuSerif", "DejaVuSerif-Italic", "DejaVuSans")
+    return {name: Font(name, _FONTS / f"{name}.ttf") for name in names}
 
 
 # Letters that need joining or stacking the writer below does not do. Printing
@@ -98,7 +93,7 @@ def _face(ch: str, preferred: str) -> str | None:
     if _UNSHAPED.match(ch):
         return None
     for name in (preferred, "DejaVuSerif", "DejaVuSans"):
-        if ord(ch) in _fonts()[name].face.charToGlyph:
+        if ord(ch) in _fonts()[name].glyphs:
             return name
     return None
 
@@ -140,7 +135,7 @@ class _Setter:
         return out
 
     def width(self, text: str, face: str) -> float:
-        return sum(_fonts()[f].stringWidth(t, SIZE) for f, t in self.runs(text, face))
+        return sum(_fonts()[f].width(t, SIZE) for f, t in self.runs(text, face))
 
     def _pieces(self, word: str, face: str) -> list[str]:
         """A word, cut where it is wider than the column (a long web address)."""
@@ -173,7 +168,7 @@ class _Setter:
                 out[-1].gap_after = gap
         return out
 
-    def draw(self, canvas, line: _Line, x: float, y: float) -> None:
+    def draw(self, pdf: TextPdf, line: _Line, x: float, y: float) -> None:
         words = list(line.words)
         i = 0
         while i < len(words):  # a run of right-to-left words reads right to left
@@ -184,9 +179,8 @@ class _Setter:
                 words[i:j] = [_visual(w) for w in reversed(words[i:j])]
             i = max(j, i + 1)
         for face, text in self.runs(" ".join(words), line.face):
-            canvas.setFont(face, SIZE)
-            canvas.drawString(x, y, text)
-            x += _fonts()[face].stringWidth(text, SIZE)
+            pdf.text(_fonts()[face], SIZE, x, y, text)
+            x += _fonts()[face].width(text, SIZE)
 
 
 # Anything the page cannot print and nobody typed: page and formatting marks.
@@ -233,13 +227,8 @@ def _pages(lines: list[_Line]) -> list[list[tuple[_Line, float]]]:
 
 def build(title: str, subs: list[dict], questions: list[str], names: bool = False) -> bytes:
     """One PDF of every paper in ``subs``, in the order given."""
-    from reportlab.pdfgen.canvas import Canvas
-
-    _fonts()
-    buf = io.BytesIO()
-    canvas = Canvas(buf, pagesize=(PAGE_W, PAGE_H), pageCompression=1)
-    canvas.setTitle(title)
-    canvas.setAuthor("Collections")
+    pdf = TextPdf(PAGE_W, PAGE_H, title)
+    sans = _fonts()["DejaVuSans"]
     for number, sub in enumerate(subs, 1):
         setter = _Setter()
         pages = _pages(_paper_lines(sub, questions, setter))
@@ -250,40 +239,38 @@ def build(title: str, subs: list[dict], questions: list[str], names: bool = Fals
                 head += f", page {i} of {len(pages)}"
             if names and sub.get("student"):
                 head += f"  \u00b7  {str(sub['student'])[:60]}"
-            canvas.setFillGray(0.35)
-            _small(canvas, setter, LEFT, PAGE_H - TOP, title, head)
-            canvas.setFillGray(0)
+            pdf.gray(0.35)
+            _heading(pdf, LEFT, PAGE_H - TOP, title, head)
+            pdf.gray(0)
             for line, y in placed:
-                setter.draw(canvas, line, LEFT, y)
+                setter.draw(pdf, line, LEFT, y)
             if not placed:
-                canvas.setFillGray(0.35)
-                canvas.setFont("DejaVuSerif-Italic", 8)
-                canvas.drawString(LEFT, PAGE_H - TOP - 26, "Room for your comments")
-            canvas.setFillGray(0.35)
-            canvas.setFont("DejaVuSans", 7.5)
-            canvas.drawString(LEFT, 22, f"Page code {code}-{i}")
+                pdf.gray(0.35)
+                note = "Room for your comments"
+                pdf.text(_fonts()["DejaVuSerif-Italic"], 8, LEFT, PAGE_H - TOP - 26, note)
+            pdf.gray(0.35)
+            pdf.text(sans, 7.5, LEFT, 22, f"Page code {code}-{i}")
             if setter.missing:
-                canvas.drawRightString(
-                    PAGE_W - 20, 22, f"{_MISSING} = a letter not printed here; see Collections"
-                )
-            canvas.showPage()
-    canvas.save()
-    return buf.getvalue()
+                note = f"{_MISSING} = a letter not printed here; see Collections"
+                pdf.text_right(sans, 7.5, PAGE_W - 20, 22, note)
+            pdf.end_page()
+    return pdf.save()
 
 
-def _small(canvas, setter: _Setter, x: float, y: float, title: str, head: str) -> None:
+def _heading(pdf: TextPdf, x: float, y: float, title: str, head: str) -> None:
     """The heading: the collection's title, cut to fit, then which paper it is."""
-    face, size = "DejaVuSans", 7.5
-    font = _fonts()[face]
-    room = PAGE_W - x - 20 - font.stringWidth(head, size) - 14
-    title = " ".join(title.split())
-    if font.stringWidth(title, size) > room:
-        while title and font.stringWidth(title + "\u2026", size) > room:
+    font, size = _fonts()["DejaVuSans"], 7.5
+    title, head = (
+        "".join(c if ord(c) in font.glyphs else _MISSING for c in t)
+        for t in (" ".join(title.split()), head)
+    )
+    room = PAGE_W - x - 20 - font.width(head, size) - 14
+    if font.width(title, size) > room:
+        while title and font.width(title + "\u2026", size) > room:
             title = title[:-1]
         title += "\u2026"
-    canvas.setFont(face, size)
-    canvas.drawString(x, y, title)
-    canvas.drawRightString(PAGE_W - 20, y, head)
+    pdf.text(font, size, x, y, title)
+    pdf.text_right(font, size, PAGE_W - 20, y, head)
 
 
 def page_owners(subs: list[dict], questions: list[str]) -> list[str]:

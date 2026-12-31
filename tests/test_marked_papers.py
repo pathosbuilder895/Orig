@@ -16,6 +16,7 @@ import json
 import pytest
 
 from original import marking_pdf as mp
+from original.pdf_text import TextPdf
 from original.repository import get_repository, reset_repository
 from original.routers import marked_papers as routes
 
@@ -29,7 +30,6 @@ from pypdf.generic import (  # noqa: E402
     NameObject,
     TextStringObject,
 )
-from reportlab.pdfgen.canvas import Canvas  # noqa: E402
 
 QUESTIONS = ["Who is to blame?"]
 
@@ -49,13 +49,11 @@ def _text(raw: bytes) -> str:
 def _marked(raw: bytes, note: str = "Good point") -> bytes:
     """The class PDF as a tablet hands it back: the same pages, ink on top."""
     w = PdfWriter(clone_from=io.BytesIO(raw))
-    ink = io.BytesIO()
-    c = Canvas(ink, pagesize=(mp.PAGE_W, mp.PAGE_H))
-    c.line(350, 500, 420, 510)
-    c.drawString(350, 480, note)
-    c.save()
+    ink = TextPdf(mp.PAGE_W, mp.PAGE_H, "ink")
+    ink.text(mp._fonts()["DejaVuSans"], 12, 350, 480, note)
+    ink.end_page()
     for page in w.pages:
-        page.merge_page(PdfReader(io.BytesIO(ink.getvalue())).pages[0])
+        page.merge_page(PdfReader(io.BytesIO(ink.save())).pages[0])
     out = io.BytesIO()
     w.write(out)
     return out.getvalue()
@@ -63,12 +61,11 @@ def _marked(raw: bytes, note: str = "Good point") -> bytes:
 
 def _pictures_only(raw: bytes) -> bytes:
     """An export that kept no text: the right number of pages, no codes."""
-    out = io.BytesIO()
-    c = Canvas(out, pagesize=(mp.PAGE_W, mp.PAGE_H))
+    w = PdfWriter()
     for _ in PdfReader(io.BytesIO(raw)).pages:
-        c.line(1, 1, 9, 9)
-        c.showPage()
-    c.save()
+        w.add_blank_page(mp.PAGE_W, mp.PAGE_H)
+    out = io.BytesIO()
+    w.write(out)
     return out.getvalue()
 
 
@@ -409,7 +406,8 @@ def test_nothing_that_scores_reads_marked_pages():
 
     root = Path(__file__).resolve().parents[1] / "original"
     allowed = {
-        "marking_pdf.py", "api.py", "store.py", "repository.py", "postgres_repository.py",
+        "marking_pdf.py", "pdf_text.py",
+        "api.py", "store.py", "repository.py", "postgres_repository.py",
         "routers/marked_papers.py", "routers/bluebook.py", "routers/bluebook_accounts.py",
         "bluebook_rules.py", "db/models/live.py",
     }  # fmt: skip

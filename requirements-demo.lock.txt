@@ -24,9 +24,7 @@ certifi==2026.10.19
     #   httpx
     #   requests
 charset-normalizer==3.4.9
-    # via
-    #   reportlab
-    #   requests
+    # via requests
 click==8.4.2
     # via uvicorn
 cloudpathlib==0.26.0
@@ -42,6 +40,8 @@ cymem==2.0.13
     #   spacy
     #   thinc
 fastapi==0.141.1
+    # via -r requirements-demo.txt
+fonttools==4.63.0
     # via -r requirements-demo.txt
 h11==0.16.0
     # via
@@ -92,8 +92,6 @@ packaging==26.3
     #   spacy
     #   thinc
     #   weasel
-pillow==13.0.0
-    # via reportlab
 preshed==3.0.13
     # via
     #   -r requirements-demo.txt
@@ -120,8 +118,6 @@ python-multipart==0.0.32
     # via -r requirements-demo.txt
 pyyaml==6.0.3
     # via uvicorn
-reportlab==5.2.0
-    # via -r requirements-demo.txt
 requests==2.34.2
     # via spacy
 rich==15.0.0
