@@ -270,10 +270,9 @@ def _score_submission(student_id: str, req: ScoreSubmissionRequest, force: bool,
     if _ff.is_text_v3(plan.used):
         # Match the denominator used by the FS3 extractors, including a
         # teacher's local exclusions. A long quotation cannot supply support.
-        from ..features.preprocess import preprocess
-        from ..features.tier1 import TextDoc
+        from ..features.once import prepared
 
-        body = TextDoc(preprocess(_text)[0])
+        body = prepared(_text)[2]
         _n_tokens = body.word_count
         if not _n_tokens or not body.sentence_count:
             raise HTTPException(

@@ -35,6 +35,7 @@ from ..constants import (
 from . import feature_flags as _ff
 from .baseline_scope import NOT_COMPUTED_FOR_BASELINES
 from .norm_v3 import bounds as _bounds
+from .once import prepared
 from .opportunity import below_floor as _below_floor
 from .opportunity import counts_for as _counts_for
 from .preprocess import preprocess  # backmatter strip + citation data
@@ -249,10 +250,9 @@ def extract_raw_and_unmeasured(
     counts are read from the same ``preprocess`` output and ``TextDoc`` as the
     extraction, so the text is not prepared or parsed twice."""
     # ── Preprocessing: strip back-matter + clean citations from prose ─────────
-    prose, citation_data = preprocess(text)
-
-    # Build TextDoc from clean prose (not raw text)
-    doc = TextDoc.for_paper(prose, citation_data)
+    # and build the TextDoc from the clean prose, not the raw text (shared with
+    # the opportunity counts and the evidence page: features/once.py)
+    _, citation_data, doc = prepared(text)
 
     raw: dict[str, float] = {}
     raw.update(extract_tier1(doc))

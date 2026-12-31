@@ -41,6 +41,7 @@ student writing.
 
 from __future__ import annotations
 
+import logging
 import os
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
@@ -238,6 +239,7 @@ class Paper:
     vector: Any
     same_assignment: bool = False
     words: int = 0  # only used to place the lower line
+    text: str = ""  # only read by flag_signs.py
 
 
 @dataclass(frozen=True)
@@ -356,13 +358,13 @@ def _approved_papers(state, sources, profiles_of, key: str, skip: str) -> list[P
     from .rule_d.core import word_count
 
     samples = list(getattr(state, "samples", []) or [])
-    want: dict[str, tuple[bool, int]] = {}
+    want: dict[str, tuple[bool, int, str]] = {}
     for s, ok in zip(samples, _approved_flags(samples, sources), strict=True):
         sha = _sha(getattr(s, "text", None))
         if ok and sha and sha != skip and s.text.strip():
             want.pop(sha, None)
             on_task = bool(key) and assignment_key(getattr(s, "assignment", "")) == key
-            want[sha] = (on_task, word_count(s.text))
+            want[sha] = (on_task, word_count(s.text), s.text)
     if not want:
         return []
     keep = dict(list(want.items())[-MAX_PAPERS:])
@@ -382,6 +384,28 @@ def _approved_papers(state, sources, profiles_of, key: str, skip: str) -> list[P
         for p in profiles_of(state)
         if p["sha"] in keep
     ]
+
+
+def _signs(new: Paper, past: list[Paper], mates: list[list[Paper]], r: Reading) -> dict | None:
+    """The five signs of a false flag (flag_signs.py); None if they can't be read, so a
+    fault there never costs the class reading."""
+    from . import flag_signs
+
+    try:
+
+        def marked(papers: Sequence[Paper]) -> list[flag_signs.Marks]:
+            return [flag_signs.marks(p.text, p.vector) for p in papers[-flag_signs.PAPERS :]]
+
+        return flag_signs.read(
+            marked([new])[0],
+            marked(past),
+            [marked(m) for m in mates],
+            r.total,
+            lines_for(r.classmates, r.words),
+        )
+    except Exception:
+        logging.getLogger(__name__).exception("signs of a false flag failed; omitted")
+        return None
 
 
 def observe_for(
@@ -482,6 +506,7 @@ def observe_for(
         pack(vecs["masked"].profile(text)),
         vector,
         words=words,
+        text=text,
     )
     r = read(new, past, mates)
     reading = verdict(r.total, r.classmates, r.words)
@@ -505,6 +530,7 @@ def observe_for(
         "past_papers": len(past),
         "same_assignment_used": r.same_assignment,
         "views": [{"key": v, "name": VIEW_NAMES[v], "closer": r.closer[v]} for v in VIEWS],
+        "signs": _signs(new, past, mates, r),
         "note": TESTING_NOTE,
     }, r.total
 

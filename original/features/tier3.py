@@ -30,6 +30,7 @@ from . import sources_v3 as _src3
 from . import stance_v3 as _stance3
 from . import text_rules as _text_rules
 from . import text_sources_v3 as _text3
+from .once import once_per_paper
 from .tier1 import TextDoc, _tokenize
 
 # ── Helpers ──────────────────────────────────────────────────────────────────
@@ -68,6 +69,7 @@ def epistemic_certainty_ratio(doc: TextDoc) -> float:
     return asserts / total
 
 
+@once_per_paper
 def _epistemic_counts(doc: TextDoc) -> tuple[int, int]:
     """(hedge markers, assertion markers). Shared with features/opportunity.py,
     so the mask counts what the extractor divides by under either word-list
@@ -829,6 +831,7 @@ _PREPOSITIONS = frozenset(
 )  # fmt: skip
 
 
+@once_per_paper
 def _tokens_by_offset(doc) -> dict | None:
     """{character offset in doc.clean: spaCy token}, or None without spaCy."""
     sp = doc.spacy_doc
@@ -957,6 +960,7 @@ _EPISTEMIC_ADJECTIVES = frozenset(
 _DROPPED_HEDGES = frozenset({"quite", "indicate", "indicates", "indicated"})
 
 
+@once_per_paper
 def hedge_spans(doc) -> list[tuple[int, int]]:
     """Softening words hedging_density counts. FEATURE_SET=3: the
     FEATURE_SET=2 spans less the uses above; otherwise lexicon_v2's spans."""
@@ -1263,6 +1267,7 @@ def _hedge_here(text: str, a: int, b: int, toks) -> bool:
 # writer is.
 
 
+@once_per_paper
 def assertion_spans(doc) -> list[tuple[int, int]]:
     """Confident-statement words assertion_density counts. FEATURE_SET=3: the
     rules above; otherwise lexicon_v2's spans."""
@@ -1293,6 +1298,7 @@ def _epistemic_counts_v3(doc) -> tuple[int, int]:
 _THUS_DEGREE = frozenset({"far", "much", "early", "long", "little", "soon", "late", "low"})
 
 
+@once_per_paper
 def claim_spans(doc) -> list[tuple[int, int]]:
     """Claim markers claim_density counts under FEATURE_SET=3."""
     spelled = _spell.respell(doc.clean)
@@ -1488,6 +1494,7 @@ def authority_opportunities(doc) -> int:
     return 0 if _src3.reads_as_a_story(doc) else doc.word_count
 
 
+@once_per_paper
 def authority_spans(doc) -> list[tuple[int, int]]:
     """Appeals to an outside source appeal_to_authority_density counts under
     FEATURE_SET=3. A paper that reads as a story has none: its "X says" are
@@ -1605,6 +1612,7 @@ def _dialogue_tag(text: str, b: int, verb, subj) -> bool:
     return bool(_QUOTE_AFTER.match(text[b : b + 60]) or _QUOTE_BEFORE.search(text[: subj.idx]))
 
 
+@once_per_paper
 def _told_in_first_person(doc) -> bool:
     """The paper tells a story in the first person: "I" + a past-tense verb,
     outside quotation marks, at least 10 times per 1,000 words."""
@@ -1682,6 +1690,7 @@ def _somebody_in_the_work(subj) -> bool:
 _PRONOUN_FIRST = re.compile(r"(?:it|he|she|they)\b", re.IGNORECASE)
 
 
+@once_per_paper
 def _authority_places(doc) -> list[tuple[int, int, bool]]:
     """(start, end, named) for every appeal; ``named`` is True when the
     source is a named one (a person, a named work, a quoted page), which is
@@ -2106,6 +2115,7 @@ _LINE_FROM = re.compile(
 )
 
 
+@once_per_paper
 def _citing_sentences_v3(doc) -> list[int]:
     """Sentences that bring in a source. Under FEATURE_SET=3 the source must be
     named or quoted (the definition shown to teachers): a named appeal
@@ -2427,6 +2437,7 @@ def quotes_and_cites_share_v3(doc) -> float:
     return len(_source_integration_parts_v3(doc)[0]) / len(sents)
 
 
+@once_per_paper
 def _source_integration_parts_v3(doc) -> tuple[list[int], list[int]]:
     """_source_integration_parts under FEATURE_SET=3: citing sentences by the
     rule above, and of those the ones the writer then comments on (see
@@ -2768,6 +2779,7 @@ def _comment_after_concession(doc, where, toks) -> bool:
 _QUOTATION_RUNS_ON_MAX = 8
 
 
+@once_per_paper
 def source_integration_places_v3(doc) -> list[tuple[int, int]]:
     """(citing sentence, last sentence of its comment) for each source the
     writer comments on, as sentence indices. The source runs on to the
@@ -2981,6 +2993,13 @@ _LET_CONDITION = re.compile(
 )
 
 
+@lru_cache(maxsize=1)
+def _sentence_parse(nlp, sentence: str):
+    """One parse for ``_opening_verb`` and ``_fronted_command``, which are
+    asked about the same sentence one after the other."""
+    return nlp(sentence)
+
+
 @lru_cache(maxsize=4096)
 def _opening_verb(sentence: str) -> tuple[bool, str]:
     """(the sentence opens with a command verb, the tag of its first word),
@@ -2992,7 +3011,7 @@ def _opening_verb(sentence: str) -> tuple[bool, str]:
     nlp = _get_nlp()
     if nlp == "unavailable":
         return False, ""
-    toks = list(nlp(sentence))
+    toks = list(_sentence_parse(nlp, sentence))
     i = 0
     first = toks[0].lower_
     if first in {"please", "never"}:
@@ -3087,7 +3106,7 @@ def _fronted_command(sentence: str) -> bool:
     nlp = _get_nlp()
     if nlp == "unavailable":
         return False
-    parsed = nlp(sentence)
+    parsed = _sentence_parse(nlp, sentence)
     roots = [t for t in parsed if t.dep_ == "ROOT"]
     if len(roots) != 1:
         return False

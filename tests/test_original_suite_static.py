@@ -293,6 +293,7 @@ VERSIONED = (
     "js/paper-profile.js",
     "js/paper-reader.js",
     "js/read-together.js",
+    "js/quick-check.js",
     "js/tier-panel.js",
     "js/habit-families.js",
     "suite.css",
