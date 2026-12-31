@@ -53,6 +53,7 @@ from . import feature_flags as _ff
 from . import misspelt_v3 as _misspelt
 from . import splices_v3 as _splices_v3
 from . import text_rules as _text_rules
+from .once import once_per_paper
 from .tier1 import FUNCTION_POS, TextDoc, _tokenize
 
 log = logging.getLogger(__name__)
@@ -686,9 +687,9 @@ def _chiasmus_rate(doc: TextDoc) -> float:
             return []
 
     chiasmus_count = 0
+    tags_b = _pos_tags(sents[0])
     for i in range(len(sents) - 1):
-        tags_a = _pos_tags(sents[i])
-        tags_b = _pos_tags(sents[i + 1])
+        tags_a, tags_b = tags_b, _pos_tags(sents[i + 1])  # each sentence read once
         if len(tags_a) < 3 or len(tags_b) < 3:
             continue
         tail_a = tags_a[-3:]
@@ -813,6 +814,7 @@ def _engine_sentence_spans(doc: TextDoc) -> list[Span]:
     return [span for _, span in _located_sentences(doc)]
 
 
+@once_per_paper
 def _parsed_sentences(doc: TextDoc):
     """[(sentence index, span, spaCy tokens inside it)] or None without spaCy."""
     sp = doc.spacy_doc
@@ -2748,6 +2750,7 @@ def _run_together(toks) -> int | None:
     return None
 
 
+@once_per_paper
 def comma_splice_spans(doc: TextDoc) -> list[Span]:
     """fs3: spans (in ``doc.clean``) of the sentences holding a comma splice.
 
@@ -3366,6 +3369,7 @@ def _bare_lists(toks) -> list[Span]:
     return out
 
 
+@once_per_paper
 def _series_spans(doc: TextDoc) -> tuple[list[Span], list[Span]]:
     parsed = _parsed_sentences(doc)
     if parsed is None:
@@ -4649,6 +4653,7 @@ def _word_stress_v3(word: str, pos: str | None = None) -> list[int]:
 _CLITIC = re.compile(r"(n['’]t|['’](s|d|ll|re|ve|m))$", re.I)
 
 
+@once_per_paper
 def rhythm_sentences(doc: TextDoc) -> list[list[tuple[str, str | None]]]:
     """fs3: each of the engine's sentences as (word, spaCy coarse tag) pairs,
     words only. The tag is None without spaCy (no word-class rules then).

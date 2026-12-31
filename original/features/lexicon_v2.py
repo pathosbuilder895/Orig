@@ -44,6 +44,7 @@ from __future__ import annotations
 
 import re
 import threading
+from collections import OrderedDict
 from collections.abc import Iterable
 
 from ..constants import ASSERTION_WORDS, DISCOURSE_MARKERS, MODAL_VERBS, TRANSITION_PHRASES
@@ -51,6 +52,7 @@ from . import feature_flags as _ff
 from . import link_spellings as _spell
 from . import misspelt_v3 as _misspelt
 from . import text_rules as _text_rules
+from .once import KEEP_PAPERS, once_per_paper, trim_oldest
 from .typed_words import bare_contractions
 
 _OLD_TOKEN = re.compile(r"\b\w+(?:'\w+)?\b")
@@ -205,6 +207,7 @@ def _next_is_number(text: str, b: int) -> bool:
     return word in _NUMBER_WORDS
 
 
+@once_per_paper
 def _tags(doc) -> dict[int, tuple[str, str]] | None:
     """{character offset in doc.clean: (tag, coarse class)} from the paper's
     own spaCy parse, or None without spaCy."""
@@ -238,6 +241,7 @@ _MEASURES = (
 )
 
 
+@once_per_paper
 def hedge_spans(doc) -> list[Span]:
     text = doc.clean
     tags = _tags(doc)
@@ -306,6 +310,7 @@ def assertion_spans(doc) -> list[Span]:
 # ── Modal verbs ──────────────────────────────────────────────────────────────
 
 
+@once_per_paper
 def modal_spans(doc) -> list[Span]:
     """Modal verbs among the paper's words (the old count's ``lower_words``),
     counted only when spaCy tags them as modals; without spaCy, the old count
@@ -644,8 +649,8 @@ _AS_CLAUSE_BEFORE = re.compile(
 # thread's write would otherwise change underneath it). spaCy itself runs
 # outside the lock: two threads parsing the same text both get an identical
 # parse, and the later one is kept.
-_PARSES: dict[str, object] = {}
-_PARSE_KEEP = 4
+_PARSES: OrderedDict[str, object] = OrderedDict()
+_PARSE_KEEP = KEEP_PAPERS  # 4 are always kept, the rest while they fit once.py's budget
 _PARSES_LOCK = threading.Lock()
 
 
@@ -656,8 +661,7 @@ def remember_parse(text: str, parsed) -> None:
     with _PARSES_LOCK:
         _PARSES.pop(text, None)
         _PARSES[text] = parsed
-        while len(_PARSES) > _PARSE_KEEP:
-            _PARSES.pop(next(iter(_PARSES)))
+        trim_oldest(_PARSES, len, at_least=4)
 
 
 def _cached_parse(text: str):
@@ -1928,9 +1932,26 @@ def _occurrences_v3(
 ) -> list[tuple[int, int, str, str | None]]:
     """Whole-word matches, longest phrase first. A match that overlaps one
     already seen is skipped, whether or not that one linked, so a word inside
-    a longer phrase ("well" in "as well as") is never counted on its own."""
+    a longer phrase ("well" in "as well as") is never counted on its own.
+
+    The answer is kept on the parse it was read from, so asking again about
+    the same parse (the habits, their counts, their quotes) costs nothing."""
+    parsed = _parse(text)
+    kept = getattr(parsed, "user_data", None)
+    key = ("lexicon_v2.occurrences", text, purpose, tuple(phrases))
+    if kept is not None and key in kept:
+        return list(kept[key])
+    found = _find_occurrences_v3(text, parsed, phrases, purpose)
+    if kept is not None:
+        kept[key] = found
+    return list(found)
+
+
+def _find_occurrences_v3(
+    text: str, parsed, phrases: Iterable[str], purpose: str
+) -> list[tuple[int, int, str, str | None]]:
     spelled = _spell.respell(text)
-    toks = spelled.tokens(_tokens_at(_parse(text)))
+    toks = spelled.tokens(_tokens_at(parsed))
     text = spelled.text  # "becuase" reads as "because"; places go back to the paper's own
     seen = bytearray(len(text))
     taken: list[tuple[int, int, str]] = []

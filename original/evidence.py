@@ -101,6 +101,7 @@ from .features import prosodic, tier1, tier2, tier3, tier4, tier6, tier7
 from .features import text_rules as _text_rules
 from .features import typed_words as _typed_words
 from .features.baseline_scope import NOT_COMPARED_WORDS
+from .features.once import prepared
 from .features.tier1 import TextDoc, _tokenize
 
 #: The one label every preliminary score carries (ADR-013). Wording rules:
@@ -1225,10 +1226,9 @@ def engine_view(text: str) -> EngineView | None:
         m_p, re.compile(r"\s+([.,;:!?])"), lambda mt: (mt.group(1), (m_p.origin[mt.start(1)],))
     )
     prose = _strip(m)
-    expected_prose, citation_data = _pp.preprocess(text)
+    expected_prose, _, doc = prepared(text)
     if prose.text != expected_prose:
         return None
-    doc = TextDoc.for_paper(expected_prose, citation_data)
     c = _collapse(prose, re.compile(r"\s+"))
     c = _collapse(c, re.compile(r"\n{3,}"))
     clean = _strip(c)
@@ -2814,8 +2814,7 @@ def _light_raw(text: str) -> tuple[dict[str, float], frozenset[str]]:
     from .features.tier7 import extract_tier7
     from .features.tier16 import extract_tier16
 
-    prose, citation_data = _pp.preprocess(text)
-    doc = TextDoc.for_paper(prose, citation_data)
+    _, citation_data, doc = prepared(text)
     raw: dict[str, float] = {}
     for extract in (
         tier1.extract_tier1,
@@ -2917,8 +2916,7 @@ BREAKDOWN_CLOSING = 3
 
 
 def _unmapped_doc(text: str) -> TextDoc:
-    prose, citation_data = _pp.preprocess(text)
-    return TextDoc.for_paper(prose, citation_data)
+    return prepared(text)[2]
 
 
 def _doc_of(text: str) -> TextDoc:

@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import sys
+from dataclasses import replace
 from types import SimpleNamespace
 
 import numpy as np
@@ -151,9 +152,7 @@ def test_page_marks_do_not_change_a_fingerprint():
 
 
 def _with(paper, v):
-    return cr.Paper(
-        paper.char, paper.masked, paper.vector, paper.same_assignment, paper.words, list(v)
-    )
+    return replace(paper, fingerprint=list(v))
 
 
 @pytest.mark.parametrize("topic", [False, True])
