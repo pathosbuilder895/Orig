@@ -192,8 +192,8 @@
     if(!counted||!sid||r.id==null||r.id==='') return '';
     // Removed from every roster and unknown to Original: no baseline page to open.
     if(!r.named&&!counted.has(sid)) return '<div class="q-act"><span class="q-gone">No longer on your roster</span></div>';
-    // The collection's writing check was off, so its students were not told.
-    if(!r.can_compare) return '<div class="q-act"><span class="q-gone">Writing check was off for this collection</span></div>';
+    // The collection's writing consistency switch was off, so its students were not told.
+    if(!r.can_compare) return '<div class="q-act"><span class="q-gone">Writing consistency was off for this collection</span></div>';
     if((counted.get(sid)||0)>0){
       const href='writing-state.html?student='+encodeURIComponent(sid)+'&submission='+encodeURIComponent(String(r.id));
       return '<div class="q-act"><a class="q-analyse" href="'+esc(href)+'">Analyse against baseline</a></div>';
