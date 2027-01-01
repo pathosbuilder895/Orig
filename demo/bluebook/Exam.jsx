@@ -543,7 +543,7 @@ function PhoneParkPanel({ examId, onCleared }) {
       )}
       {err && <p role="alert" className="bk-conditions-note">{err}</p>}
       <p className="bk-conditions-note bk-phone-park-foot">
-        The phone page reports only whether it is open, for your account on this exam. Nothing else about your phone is kept.
+        The phone page reports only whether it is open, for your account on this collection. Nothing else about your phone is kept.
       </p>
     </div>
   );

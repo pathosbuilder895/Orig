@@ -44,7 +44,7 @@ const sealed = {
   words: 847, timeMin: 72, status: 'SUBMITTED', aiScore: null, student_id: 'school:abc', can_compare: true,
 };
 const HREF = '/original/writing-state.html?student=school%3Aabc&amp;submission=sub%201';
-const OLD = /An older version of Original may have marked this exam\. We no longer use that mark\./;
+const OLD = /An older version of Original may have marked this booklet\. We no longer use that mark\./;
 
 for (const [name, old] of [
   ['FLAGGED', { status: 'FLAGGED', aiScore: 43 }],

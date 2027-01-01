@@ -607,7 +607,7 @@ export function NewExamScreen({ onNavigate }) {
             <GoldRule faint />
             {BB_API.hasOriginal() && (
               <>
-                <ToggleRow label="Writing consistency (in testing)" desc="Lets you compare each exam with the student's past writing after it is sealed. Exams under 300 words will read Can't tell." value={aiDetect} onChange={setAiDetect} />
+                <ToggleRow label="Writing consistency (in testing)" desc="Lets you compare each booklet with the student's past writing after it is sealed. Booklets under 300 words will read Can't tell." value={aiDetect} onChange={setAiDetect} />
                 <GoldRule faint />
               </>
             )}

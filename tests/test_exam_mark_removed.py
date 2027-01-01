@@ -95,11 +95,11 @@ def test_the_seal_stores_submitted_and_no_reading():
 def test_teachers_and_students_read_the_agreed_words():
     text = "\n".join(p.read_text(encoding="utf-8") for p in SOURCES)
     for said in (
-        "Lets you compare each exam with the student's past writing after it is sealed. "
-        "Exams under 300 words will read Can't tell.",
+        "Lets you compare each booklet with the student's past writing after it is sealed. "
+        "Booklets under 300 words will read Can't tell.",
         "After you submit, your teacher may compare this writing with your past work. "
         "The result is a reason to talk, never proof of anything.",
-        "An older version of Original may have marked this exam. We no longer use that mark.",
+        "An older version of Original may have marked this booklet. We no longer use that mark.",
         "Choose Compare with past writing for a new reading.",
     ):
         assert text.count(said) == 1, said

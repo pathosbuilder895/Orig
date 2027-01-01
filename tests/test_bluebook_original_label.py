@@ -22,7 +22,7 @@ NOTICE = (
     "Treat any result as a reason for a conversation, never as evidence."
 )
 COMPARE_NOTE = (
-    "Original does not mark exams for you. Open an exam and choose Compare with past writing. "
+    "Original does not mark booklets for you. Open a booklet and choose Compare with past writing. "
     "You will see one of three readings: consistent, can't tell, or different."
 )
 
