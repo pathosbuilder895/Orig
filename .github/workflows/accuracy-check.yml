@@ -1,0 +1,54 @@
+name: Accuracy check
+
+# Andrew's rule (2026-12-30): a change to how habits are counted is run against
+# the answer key and the saved papers first, and is not merged if the results
+# get worse. This job measures main and the pull request on the same papers and
+# is red when anything got worse (validation/merge_check/README.md).
+on:
+  pull_request:
+    paths:
+      - "original/**"
+      - "requirements*.txt"
+      - "validation/merge_check/**"
+      - ".github/workflows/accuracy-check.yml"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  accuracy:
+    name: answer key and saved papers
+    runs-on: ubuntu-latest
+    # About 3 minutes for each of the two versions, plus the install.
+    timeout-minutes: 30
+    steps:
+      # The merge of the pull request into main; its first parent is main.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt -r requirements-dev.txt
+
+      - name: Install spaCy model
+        # Pinned like test.yml: another model counts differently.
+        run: pip install https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl
+
+      # main's own copy of the check decides, so a pull request cannot pass by
+      # loosening it. Only the pull request that first adds it uses its own.
+      - name: Compare main with this pull request
+        run: |
+          check=validation/merge_check/run.py
+          git show "HEAD^1:$check" > "$RUNNER_TEMP/run.py" 2>/dev/null || cp "$check" "$RUNNER_TEMP/run.py"
+          cp "$RUNNER_TEMP/run.py" "$check"
+          python "$check" --base HEAD^1 --new HEAD --report "$GITHUB_STEP_SUMMARY"

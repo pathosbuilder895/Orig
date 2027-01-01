@@ -52,6 +52,19 @@ def live_app():
     return run.load_legacy_demo_app()
 
 
+@pytest.fixture(autouse=True)
+def _no_paper_kept_between_tests():
+    """features/once.py keeps the last papers read; a test that swaps in another
+    language model or counting rule must not be handed an earlier test's paper."""
+    import sys
+
+    for name in ("original.features.once", "original.features.lexicon_v2"):
+        mod = sys.modules.get(name)
+        if mod is not None:
+            (mod.prepared.cache_clear if hasattr(mod, "prepared") else mod._PARSES.clear)()
+    yield
+
+
 @pytest.fixture
 def live_client(live_app):
     return TestClient(live_app)

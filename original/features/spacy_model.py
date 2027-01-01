@@ -72,6 +72,9 @@ _KEPT_ANSWERS = (
     ("original.features.word_forms", "word_tables"),
     ("original.features.word_forms", "base_forms"),
     ("original.features.nothing_to_measure", "unmeasured_codes"),
+    ("original.features.once", "prepared"),
+    ("original.evidence", "engine_view"),
+    ("original.habit_examples", "_paper"),
     ("original.evidence", "_paper_values"),
     ("original.evidence", "_light_raw"),
 )

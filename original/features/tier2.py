@@ -16,6 +16,7 @@ from collections import Counter
 
 from ..constants import DISCOURSE_MARKERS, FUNCTION_WORDS, STOP_WORDS, TRANSITION_PHRASES
 from . import feature_flags as _ff
+from .once import once_per_paper
 from .rarefaction import expected_different_share
 from .tier1 import TextDoc, _tokenize
 
@@ -577,6 +578,7 @@ def _not_a_statement_opening(sentence: str, doc: TextDoc | None) -> bool:
     return False
 
 
+@once_per_paper
 def paragraph_topic_flags(doc: TextDoc) -> list[bool | None]:
     """FEATURE_SET=3, one entry per ``doc.paragraphs``: True when the paragraph
     opens with its topic sentence, False when not, None when it is left out
@@ -1489,6 +1491,7 @@ def _cohesion_device_ratio_v3(doc: TextDoc) -> float:
     return min(len(cohesion_ties_v3(doc)) / doc.word_count, 1.0)
 
 
+@once_per_paper
 def cohesion_ties_v3(doc: TextDoc) -> list[tuple[int, int]]:
     """Where the cohesive ties are in ``doc.clean`` (Halliday & Hasan 1976): reference words
     (``reference_tokens``), linking words where they link, each use
