@@ -524,6 +524,7 @@ export const BB_API = {
   updateCourse(id, f)    { return this._json('PATCH', `/bluebook/courses/${encodeURIComponent(id)}`, f); },
   deleteCourse(id)       { return this._json('DELETE', `/bluebook/courses/${encodeURIComponent(id)}`); },
   getSubmission(id)      { return this._json('GET', `/bluebook/submissions/${encodeURIComponent(id)}`); },
+  answerGoal(id, answer) { return this._json('PUT', `/bluebook/submissions/${encodeURIComponent(id)}/goal-answer`, { answer }); },
   getEarlierWork(id)     { return this._json('GET', `/bluebook/submissions/${encodeURIComponent(id)}/earlier`); },
   async rosterList(courseId) {
     return (await this._json('GET', `/bluebook/courses/${encodeURIComponent(courseId)}/students`)).students || [];
@@ -556,8 +557,8 @@ export const BB_API = {
   },
   async listStudents()  { return (await this._json('GET', '/bluebook/students')).students || []; },
   examLive(id)          { return this._json('GET', `/bluebook/exams/${encodeURIComponent(id)}/live`); },
-  saveFeedback(id, { mark, feedback }) {
-    return this._json('PATCH', `/bluebook/submissions/${encodeURIComponent(id)}/feedback`, { mark, feedback });
+  saveFeedback(id, { mark, feedback, nextGoal }) {
+    return this._json('PATCH', `/bluebook/submissions/${encodeURIComponent(id)}/feedback`, { mark, feedback, next_goal: nextGoal });
   },
   releaseResults(id)    { return this._json('POST', `/bluebook/exams/${encodeURIComponent(id)}/release`); },
   unreleaseResults(id)  { return this._json('POST', `/bluebook/exams/${encodeURIComponent(id)}/unrelease`); },
@@ -605,7 +606,10 @@ export const BB_API = {
   overridePhonePark(id, studentId, note) {
     return this._json('POST', `/bluebook/exams/${encodeURIComponent(id)}/phone-park/${encodeURIComponent(studentId)}/override`, { note: note || '' });
   },
-  async mySubmissions()  { return (await this._json('GET', '/bluebook/me/submissions')).submissions || []; },
+  // { submissions, goals }: their papers, and what teachers asked them to try this school year.
+  myWork()               { return this._json('GET', '/bluebook/me/submissions'); },
+  // Where the student tried their goal; nulls take it back.
+  saveTried(id, { part = 0, start = null, end = null }) { return this._json('PUT', `/bluebook/me/submissions/${encodeURIComponent(id)}/tried`, { part, start, end }); },
   // Past papers the student shares for their teacher to review (titles and
   // review status only; nothing here is ever scored).
   async myPapers()       { return this._json('GET', '/bluebook/me/papers'); },

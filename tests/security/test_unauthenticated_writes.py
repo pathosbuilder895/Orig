@@ -193,6 +193,8 @@ GENERIC_ROUTES: list[tuple[str, str]] = [
     ("PUT", "/bluebook/exams/{exam_id}/draft"),
     ("PUT", "/bluebook/me/location"),
     ("PUT", "/bluebook/me/display"),
+    ("PUT", "/bluebook/me/submissions/{submission_id}/tried"),
+    ("PUT", "/bluebook/submissions/{submission_id}/goal-answer"),
     ("POST", "/bluebook/me/join"),
     ("POST", "/bluebook/exams/{exam_id}/phone-park/{student_id}/override"),
     ("POST", "/bluebook/me/papers"),
@@ -243,6 +245,7 @@ JSON_BODIES: dict[str, dict] = {
     "/bluebook/courses/{course_id}/students": {"students": [{"email": "s@x.edu"}]},
     "/tenants/{tenant_id}": {"products": ["bluebook"]},
     "/bluebook/me/join": {"token": "x"},
+    "/bluebook/submissions/{submission_id}/goal-answer": {"answer": "yes"},
 }
 
 # UploadFile-based routes: (form field name, is-list).

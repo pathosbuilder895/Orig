@@ -62,6 +62,7 @@ export function examToConfig(detail, extra = {}) {
     state:       d.state,
     closesAt:    d.closes_at || null,
     inProgress:  !!d.session && !d.submitted,
+    goal:        d.goal || null,
     loaded:      true,
     ...extra,
   };
@@ -661,6 +662,15 @@ export function BriefingScreen({ onNavigate }) {
               <p className="bk-closes">Closes {new Date(cfg.closesAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}</p>
             )}
 
+            {/* The teacher's own words from an earlier paper, read before the clock starts. */}
+            {cfg.goal && !cannotBegin && (
+              <div className="bk-conditions bk-goal">
+                <h2>Try this one thing today</h2>
+                <p>{cfg.goal.text}</p>
+                <p className="bk-conditions-note">{cfg.goal.exam ? `Your teacher asked for this on “${cfg.goal.exam}”.` : 'Your teacher asked for this last time.'}</p>
+              </div>
+            )}
+
             <div className="bk-conditions">
               <h2>How this collection works</h2>
               <p className="bk-conditions-note">A collection is writing you do on this page in one sitting. When you finish, it is sealed and sent to your teacher.</p>
@@ -936,7 +946,7 @@ export function ExamScreen({ onNavigate, writingSize = 17, parchmentColor = PARC
         // student's baseline (a professor approves those).
         // Throws on failure, so a lost submission row retries like any other
         // step instead of reporting "sealed" and deleting the draft.
-        await BB_API.recordSubmission({
+        const saved = await BB_API.recordSubmission({
           exam_id:     cfg.id || null,
           student_id:  studentId,
           candidate:   cfg.candidateEmail || cfg.candidate,
@@ -952,7 +962,7 @@ export function ExamScreen({ onNavigate, writingSize = 17, parchmentColor = PARC
           answers:     finalAnswers,
           warnings:    warnEventsRef.current,
         });
-        result = { ok: true, studentId };
+        result = { ok: true, studentId, id: saved && saved.id };
         break;
       } catch (e) {
         lastError = e;
@@ -977,6 +987,8 @@ export function ExamScreen({ onNavigate, writingSize = 17, parchmentColor = PARC
       courseTitle: cfg.courseTitle,
       candidate: candidateLabel,
       studentId: (result && result.studentId) || studentId,
+      // Only with a goal: the sealed screen then offers to show where it was tried.
+      goalFor: cfg.goal && result && result.ok ? result.id : null,
       ok: !!(result && result.ok),
       error: (result && result.ok) ? null : String((lastError && lastError.message) || lastError || 'seal failed'),
       withOriginal,
@@ -1594,10 +1606,17 @@ export function SubmittedScreen({ onNavigate, wordsFinal = 847 }) {
               {!isStudent && (
                 <button type="button" className="back" onClick={() => onNavigate('dashboard')}>Return to Dashboard</button>
               )}
+              {studentAccount && sub.goalFor && (
+                <button type="button" className="go" onClick={() => { window.BB_VIEW_SUBMISSION = sub.goalFor; onNavigate('student-submission'); }}>Show where you tried it</button>
+              )}
               {studentAccount && (
                 <button type="button" className="back" onClick={() => onNavigate('student-home')}>Back to my collections</button>
               )}
             </div>
+
+            {studentAccount && sub.goalFor && (
+              <p>Your teacher asked you to try one thing. Showing where is optional and doesn’t change your paper or your mark.</p>
+            )}
 
             {isStudent && !transmitFailed && (
               <p>

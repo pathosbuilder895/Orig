@@ -2659,6 +2659,61 @@
         "title": "FusedScoreOut",
         "type": "object"
       },
+      "GoalAnswerRequest": {
+        "description": "PUT /bluebook/submissions/{id}/goal-answer. Empty takes it back.",
+        "properties": {
+          "answer": {
+            "enum": [
+              "yes",
+              "partly",
+              "not_yet",
+              ""
+            ],
+            "title": "Answer",
+            "type": "string"
+          }
+        },
+        "required": [
+          "answer"
+        ],
+        "title": "GoalAnswerRequest",
+        "type": "object"
+      },
+      "GoalTriedRequest": {
+        "description": "PUT /bluebook/me/submissions/{id}/tried: where the student tried it.\nBoth positions null takes it back.",
+        "properties": {
+          "end": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End"
+          },
+          "part": {
+            "default": 0,
+            "description": "Which answer, from 0",
+            "title": "Part",
+            "type": "integer"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start"
+          }
+        },
+        "title": "GoalTriedRequest",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -5150,6 +5205,18 @@
             ],
             "description": "Free-text mark, e.g. '18/20' or 'B+' (max 20)",
             "title": "Mark"
+          },
+          "next_goal": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "One goal for the student's next paper (max 200); omit to keep it",
+            "title": "Next Goal"
           }
         },
         "title": "SubmissionFeedbackRequest",
@@ -9249,6 +9316,54 @@
         "summary": "My Submission"
       }
     },
+    "/bluebook/me/submissions/{submission_id}/tried": {
+      "put": {
+        "description": "The student points at the sentence where they tried the goal, or takes\nit back. Optional. Only the position is kept: the sealed writing is not\ntouched. Closed once the teacher has answered.",
+        "operationId": "my_goal_tried_bluebook_me_submissions__submission_id__tried_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "submission_id",
+            "required": true,
+            "schema": {
+              "title": "Submission Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoalTriedRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "My Goal Tried"
+      }
+    },
     "/bluebook/past-papers": {
       "get": {
         "description": "Every paper students in this workspace have shared, newest first.",
@@ -9822,7 +9937,7 @@
     },
     "/bluebook/submissions/{submission_id}/earlier": {
       "get": {
-        "description": "The last comment this student was given before this paper, and their\nother papers from the same school year (staff, own tenant, read only).",
+        "description": "The last comment this student was given before this paper, the goal\nthey were asked to try in it, and their other papers from the same school year (staff, own tenant, read only).",
         "operationId": "bluebook_earlier_work_bluebook_submissions__submission_id__earlier_get",
         "parameters": [
           {
@@ -9904,6 +10019,54 @@
           }
         },
         "summary": "Bluebook Submission Feedback"
+      }
+    },
+    "/bluebook/submissions/{submission_id}/goal-answer": {
+      "put": {
+        "description": "The teacher's yes, partly or not yet to the goal this paper was\nwritten with. The student sees it once results are released.",
+        "operationId": "bluebook_goal_answer_bluebook_submissions__submission_id__goal_answer_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "submission_id",
+            "required": true,
+            "schema": {
+              "title": "Submission Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoalAnswerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Bluebook Goal Answer"
       }
     },
     "/canvas/baseline/{student_id}/fetch-submission-text": {

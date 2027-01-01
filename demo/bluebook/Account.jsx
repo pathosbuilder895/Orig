@@ -849,15 +849,16 @@ export function StudentHomeScreen({ onNavigate }) {
   const [me, setMe] = useState(null);
   const [exams, setExams] = useState(null);
   const [subs, setSubs] = useState([]);
+  const [goals, setGoals] = useState([]);
   const [error, setError] = useState('');
   const [opening, setOpening] = useState('');
 
   useEffect(() => {
     let live = true;
-    Promise.all([BB_API.me(), BB_API.myExams(), BB_API.mySubmissions()])
+    Promise.all([BB_API.me(), BB_API.myExams(), BB_API.myWork()])
       .then(([m, e, s]) => {
         if (!live) return;
-        setMe(m); setExams(e); setSubs(s);
+        setMe(m); setExams(e); setSubs(s.submissions || []); setGoals(s.goals || []);
         const resume = takeSittingToResume(e);
         if (resume) open(resume);
       })
@@ -916,9 +917,88 @@ export function StudentHomeScreen({ onNavigate }) {
         <Section title="My submissions">
           <Table columns={subColumns} rows={subs} rowKey={s => s.id} caption="Your submissions" empty="Nothing submitted yet." />
         </Section>
+        {goals.length > 0 && <Section title="What you’ve worked on this year">
+          <ul className="bb-goals">
+            {goals.map((g, i) => (
+              <li key={i}>
+                <p>{g.text}</p>
+                <p className="bb-meta">{g.exam || 'Collection'}, {when(g.created_at)}. {g.answer ? `Your teacher said: ${GOAL_SAID[g.answer]}.` : 'Try it in your next collection.'}</p>
+              </li>
+            ))}
+          </ul>
+        </Section>}
         {!waitingOnly && <SharePastPaper />}
       </Page>
     </StudentShell>
+  );
+}
+
+const GOAL_SAID = { yes: 'yes, it’s there', partly: 'partly', not_yet: 'not yet' };
+
+// Each sentence with its place in the text, in the browser's own counting.
+// Line breaks end a sentence too, so a heading or a poem's line is its own.
+export function sentencesOf(text) {
+  const out = [];
+  const splitter = typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter('en', { granularity: 'sentence' }) : null;
+  for (const line of text.matchAll(/[^\n]+/g)) {
+    const pieces = splitter ? [...splitter.segment(line[0])].map(s => [s.index, s.segment]) : [[0, line[0]]];
+    for (const [at, piece] of pieces) {
+      const words = piece.trim();
+      if (!words) continue;
+      const start = line.index + at + piece.indexOf(words);
+      out.push({ start, end: start + words.length, text: words });
+    }
+  }
+  return out;
+}
+
+// "Next time", after handing in: the student points at the sentence where
+// they tried the one thing they were asked for. Optional; changes nothing sealed.
+export function GoalTried({ sub, onSaved }) {
+  const { goal } = sub;
+  const [choosing, setChoosing] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const parts = sub.answers && sub.answers.length ? sub.answers : [sub.text || ''];
+  const chosen = goal.tried && (parts[goal.tried.part] || '').slice(goal.tried.start, goal.tried.end);
+  async function save(where) {
+    setBusy(true); setError('');
+    try { onSaved(await BB_API.saveTried(sub.id, where)); setChoosing(false); }
+    catch (err) { setError(bbStudentError(err, 'We could not save that just now. Please try again.')); }
+    setBusy(false);
+  }
+  return (
+    <Panel style={{ marginBottom: '1.5rem' }}>
+      <h2>Your one thing to try</h2>
+      <blockquote className="bb-goal">{goal.text}</blockquote>
+      <p className="bb-meta">{goal.exam ? `Your teacher asked for this on “${goal.exam}”.` : 'Your teacher asked for this.'}</p>
+      {chosen && <><p className="bb-goal-label">Where you tried it</p><p className="bb-chosen">{chosen}</p></>}
+      {goal.answer && <p className="bb-goal-said">Your teacher said: {GOAL_SAID[goal.answer]}.</p>}
+      <ErrorText>{error}</ErrorText>
+      {goal.open && !choosing && (
+        <div className="bb-goal-answer">
+          <Btn primary={!chosen} onClick={() => setChoosing(true)}>{chosen ? 'Choose another sentence' : 'Show where you tried it'}</Btn>
+          {chosen && <LinkBtn disabled={busy} onClick={() => save({})}>Take it back</LinkBtn>}
+        </div>
+      )}
+      {goal.open && !chosen && !choosing && <p className="bb-hint" style={{ marginTop: '.7rem' }}>You can skip this. It doesn’t change your paper or your mark.</p>}
+      {choosing && (
+        <>
+          <p id="bb-choose" className="bb-goal-label">Tap the sentence where you tried it.</p>
+          <div className="bb-paper bb-sentences" role="group" aria-labelledby="bb-choose">
+            {parts.map((text, part) => (
+              <React.Fragment key={part}>
+                {parts.length > 1 && <h3>Question {part + 1}</h3>}
+                {sentencesOf(text).map(s => (
+                  <button type="button" key={s.start} disabled={busy} onClick={() => save({ part, start: s.start, end: s.end })}>{s.text}</button>
+                ))}
+              </React.Fragment>
+            ))}
+          </div>
+          <LinkBtn onClick={() => setChoosing(false)}>Not now</LinkBtn>
+        </>
+      )}
+    </Panel>
   );
 }
 
@@ -950,8 +1030,10 @@ export function StudentSubmissionScreen({ onNavigate }) {
                     : <p className="bb-meta">No written feedback.</p>}
                 </>
               ) : <p className="bb-meta">Your teacher has not released results for this collection yet.</p>}
+              {sub.next_goal && <><p className="bb-goal-label">One thing for next time</p><blockquote className="bb-goal">{sub.next_goal}</blockquote></>}
             </Panel>
-            <div className="bb-paper">
+            {sub.goal && <GoalTried sub={sub} onSaved={setSub} />}
+            <div className="bb-paper" role="region" aria-label="Your paper" tabIndex={0}>
               {answers ? answers.map((a, i) => (
                 <div key={i} className="bb-answer">
                   <h3>Question {i + 1}</h3>

@@ -568,6 +568,13 @@ class BluebookSubmission(LiveBase):
     feedback: Mapped[str | None] = mapped_column(Text, nullable=True)
     graded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     graded_by: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # "Next time" (original/next_time.py), each a small JSON object: the goal
+    # set with this paper's comment, the sentence its student chose for the
+    # goal they met, and the teacher's answer. Positions point into the sealed
+    # text, which is never written.
+    next_goal: Mapped[str | None] = mapped_column(Text, nullable=True)
+    goal_tried: Mapped[str | None] = mapped_column(Text, nullable=True)
+    goal_answer: Mapped[str | None] = mapped_column(Text, nullable=True)
 
 
 class BluebookSession(LiveBase):

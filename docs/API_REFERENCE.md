@@ -190,11 +190,27 @@ student text.
 
 | Method | Path | Returns | Errors |
 |---|---|---|---|
-| GET | `/bluebook/submissions/{submission_id}/earlier` | The student's work before this submission, read only: `last_comment` (the newest earlier submission with written feedback, or null; `yours` = the caller last saved it; `seen` ∈ `in_time` \| `before_hand_in` (no start on record) \| `after` \| `saved_since` \| `hidden`, judged from the latest release and save times) and `papers` (the other earlier submissions of the same school year, from 1 August). Never a score. | 404 `submission not found` (missing or another workspace's) |
+| GET | `/bluebook/submissions/{submission_id}/earlier` | The student's work before this submission, read only: `last_comment` (the newest earlier submission with written feedback, or null; `yours` = the caller last saved it; `seen` ∈ `in_time` \| `before_hand_in` (no start on record) \| `after` \| `saved_since` \| `hidden`, judged from the latest release and save times) and `papers` (the other earlier submissions of the same school year, from 1 August), and `goal` (the one thing this student was asked to try before this paper, with their chosen sentence and the teacher's answer, or null; see "Next time" below). Never a score. | 404 `submission not found` (missing or another workspace's) |
 | POST | `/bluebook/submissions/{submission_id}/baseline` | Add one sealed exam. `{submission_id, student, status, detail}`, `status` ∈ `added` \| `already_in_baseline` \| `held` (the drift gate did not admit it; `detail` is "Not added: this exam differs strongly from the student's existing samples. Approval does not override this check."). Audit `baseline_approve` with `result` = the status. | 404 `submission not found` (missing, another workspace's, or its student is not in the submission's workspace); 403 `This workspace's plan does not include Original.`; 422 `Nothing written to add.` (no answer text or no student id); 422 `This exam is too long to add as a baseline sample.` (the joined answers exceed the baseline sample's 200,000-character cap). |
 | DELETE | `/bluebook/submissions/{submission_id}/baseline` | Take the exam out of the baseline. Removes every sample carrying either fingerprint (duplicates included) and recomputes the profile from the remaining samples. `{submission_id, student, status, detail}`, `status` ∈ `removed` \| `not_in_baseline`. Audit `baseline_remove` with `samples_removed`, `sample_count_after`. | 404, 403 as above; 503 if the profile could not be saved. |
 | POST | `/bluebook/exams/{exam_id}/baseline` | Add every sealed submission of the examination. `{added, already_in_baseline, held, needs_review, nothing_written, errors, results: [{submission_id, student, status, detail}]}`; a sitting that was sealed late or carries any recorded lockdown warning is not added: it counts in `needs_review` and its row is `status: "needs_review"` with `detail` giving the reason (`late`, `2 lockdown warnings`, or `late, 1 lockdown warning`), to be added one at a time from the reader (the single-submission route is unchanged; a sitting already in the baseline still reads `already_in_baseline`); a row that fails is `status: "error"` (with a short `detail`) and does not stop the batch. Each row is checked against its own workspace: on an exam with no workspace (a legacy row), a row from a workspace without Original is an `error` row and is not added. Audit `baseline_approve_bulk` with the counts and the submission ids per status (`added_ids`, `already_in_baseline_ids`, `held_ids`, `needs_review_ids`, `nothing_written_ids`, `error_ids`). | 404 `exam not found`; 403 `This workspace's plan does not include Original.` |
 | GET | `/bluebook/exams/{exam_id}/baseline` | `{submissions: [{submission_id, student, in_baseline, has_text}]}` for each submission of the examination. A row whose student is not in its workspace reads `in_baseline: false`. | 404 `exam not found`; 403 `This workspace's plan does not include Original.` |
+
+### Next time: one goal carried to the next paper (`original/next_time.py`)
+
+A teacher saves one short goal (at most 200 characters) with a marked paper.
+The student sees it before their next paper in the same class and school year,
+once results are released, and may choose the sentence where they tried it. The
+teacher answers. Nothing here reads or changes a score, and the sealed text is
+never written. `goal` is null when there is nothing to carry.
+
+| Method | Path | What it does | Errors |
+|---|---|---|---|
+| PATCH | `/bluebook/submissions/{submission_id}/feedback` | Also takes `next_goal`. Left out, the saved goal stays; an empty string clears it. | 422 over 200 characters |
+| PUT | `/bluebook/submissions/{submission_id}/goal-answer` | Staff of the workspace. Body `{answer}`: `yes`, `partly`, `not_yet`, or an empty string to take it back. | 404 `submission not found`; 409 when no goal was carried to this paper; 403 students |
+| PUT | `/bluebook/me/submissions/{submission_id}/tried` | The signed-in student, own paper only. Body `{part, start, end}`: which answer (from 0) and positions in it, counted in UTF-16 units as browsers do; null positions take the choice back. | 404 not theirs; 409 when there is no goal, or once the teacher has answered; 422 positions outside the text |
+| GET | `/bluebook/me/exams/{exam_id}` and its start | Carry `goal` for the page before writing. | |
+| GET | `/bluebook/me/submissions`, `/bluebook/me/submissions/{submission_id}` | The list adds `goals`, this school year's; one paper carries the `goal` it was written with. The teacher's answer appears only after that paper's results are released. | |
 
 ## Proctor phone-park (`original/routers/proctor.py`; client is `demo/bluebook/parked.html`)
 

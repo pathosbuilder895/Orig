@@ -81,13 +81,14 @@ select.bb-input option{color:#111}
 /* Reading surface for submitted prose */
 .bb-paper{background:#fbf8f0;color:#232b3e;border-radius:10px;padding:1.6rem 1.8rem;font:1.125rem/1.75 var(--bb-font-body);white-space:pre-wrap;
   max-height:60vh;overflow:auto}
+.bb-page .bb-paper:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 .bb-paper h3{font:600 .8rem var(--mono);letter-spacing:.08em;text-transform:uppercase;color:#4d5468;margin:0 0 .4rem}
 .bb-paper .bb-answer+h3{margin-top:1.4rem}
 
 /* The last comment to this student, beside the paper that follows it. */
 .bb-marking{margin-top:1.2rem}
 .bb-with-last{display:grid;grid-template:'paper last' auto 'paper marking' 1fr / minmax(0,1.45fr) minmax(0,1fr);gap:1.4rem 1.6rem;align-items:start}
-.bb-with-last>.bb-last{grid-area:last}
+.bb-with-last>.bb-beside{grid-area:last;display:grid;gap:1.6rem;min-width:0}
 .bb-with-last>.bb-paper{grid-area:paper;max-height:85vh}
 .bb-with-last>.bb-marking{grid-area:marking;margin-top:0}
 .bb-with-last .bb-grid.cols-3{grid-template-columns:minmax(0,14rem)}
@@ -96,6 +97,24 @@ select.bb-input option{color:#111}
 .bb-last .bb-meta{margin:0 0 .3rem}
 .bb-last .bb-link,.bb-year .bb-link{padding-left:0}
 .bb-earlier{margin-top:.5rem}
+
+/* "Next time": one goal, where it was tried, and the teacher's answer. */
+.bb-paper mark{background:#ffd98a;color:inherit;border-bottom:2px solid #232b3e;padding:.1em 0}
+.bb-goal-answer{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.7rem 0}
+.bb-goal-answer .bb-btn[aria-pressed=true]{background:var(--cream);border-color:var(--cream);color:#1a1a1a}
+.bb-goal-answer .bb-btn[aria-pressed=true]::before{content:'✓ '}
+.bb-goal{margin:.2rem 0 .5rem;padding-left:.9rem;border-left:3px solid var(--gold);font-size:1.15rem;line-height:1.5;overflow-wrap:anywhere}
+.bb-goal-label{margin:1rem 0 .3rem;font-size:.95rem;color:var(--dim)}
+.bb-goal-said{margin:.9rem 0 0;font-size:1.1rem}
+.bb-chosen{margin:0;padding:.7rem .9rem;background:#fbf8f0;color:#232b3e;border-radius:10px;line-height:1.6;overflow-wrap:anywhere}
+.bb-sentences{margin-bottom:.6rem}
+.bb-sentences button{display:block;width:100%;min-height:44px;padding:.5rem .6rem;border:0;border-bottom:1px solid #232b3e26;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.bb-sentences button:hover{background:#ffd98a}
+.bb-page .bb-sentences button:focus-visible{outline:3px solid #232b3e;outline-offset:-3px}
+.bb-goals{list-style:none;margin:0;padding:0}
+.bb-goals li{padding:.7rem 0;border-top:1px solid var(--line-soft)}
+.bb-goals li:first-child{border-top:0}
+.bb-goals p{margin:0;overflow-wrap:anywhere}
 .bb-year{margin-top:1.8rem;padding-top:1.2rem;border-top:1px solid var(--line-soft)}
 .bb-year ul{list-style:none;margin:0;padding:0}
 .bb-year li{padding:.7rem 0;border-top:1px solid var(--line-soft)}

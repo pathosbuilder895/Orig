@@ -758,7 +758,10 @@ def _init_schema(conn: sqlite3.Connection) -> None:
         conn.execute(
             "ALTER TABLE bluebook_submissions ADD COLUMN answers_json TEXT NOT NULL DEFAULT '[]'"
         )
-    for _col in ("mark", "feedback", "graded_at", "graded_by"):
+    # The last three mirror alembic revision b6e4d2a8c1f7 ("Next time").
+    for _col in (
+        "mark", "feedback", "graded_at", "graded_by", "next_goal", "goal_tried", "goal_answer"
+    ):  # fmt: skip
         if _col not in _sub_cols:
             conn.execute(f"ALTER TABLE bluebook_submissions ADD COLUMN {_col} TEXT")
     if "text" not in _sub_cols:
@@ -2980,6 +2983,11 @@ def list_bluebook_exams(tenant_id: str | None) -> list[dict]:
         return []
 
 
+# "Next time" (original/next_time.py), one writer each: the goal set with this
+# paper's comment, the sentence its student chose, the teacher's answer.
+NEXT_TIME_FIELDS = ("next_goal", "goal_tried", "goal_answer")
+
+
 def _bluebook_sub_to_dict(row) -> dict:
     sid = row[3] or ""
     return {
@@ -3005,6 +3013,7 @@ def _bluebook_sub_to_dict(row) -> dict:
         "feedback": row[17],
         "graded_at": row[18],
         "graded_by": row[19],
+        **{k: json.loads(row[20 + i] or "null") for i, k in enumerate(NEXT_TIME_FIELDS)},
     }
 
 
@@ -3050,7 +3059,8 @@ def list_bluebook_submissions(tenant_id: str | None) -> list[dict]:
     cols = (
         "submission_id, exam_id, tenant_id, student_id, candidate, exam_title, "
         "course, word_count, time_min, stylometric, ai_score, status, created_at, "
-        "submission_uuid, late, warnings_json, mark, feedback, graded_at, graded_by"
+        "submission_uuid, late, warnings_json, mark, feedback, graded_at, graded_by, "
+        "next_goal, goal_tried, goal_answer"
     )
     try:
         with _get_conn() as conn:
@@ -3076,7 +3086,8 @@ def get_bluebook_submission_by_uuid(submission_uuid: str) -> dict | None:
     cols = (
         "submission_id, exam_id, tenant_id, student_id, candidate, exam_title, "
         "course, word_count, time_min, stylometric, ai_score, status, created_at, "
-        "submission_uuid, late, warnings_json, mark, feedback, graded_at, graded_by"
+        "submission_uuid, late, warnings_json, mark, feedback, graded_at, graded_by, "
+        "next_goal, goal_tried, goal_answer"
     )
     try:
         with _get_conn() as conn:
@@ -3221,7 +3232,8 @@ def list_bluebook_courses(tenant_id: str | None) -> list[dict]:
 _SUB_COLS = (
     "submission_id, exam_id, tenant_id, student_id, candidate, exam_title, "
     "course, word_count, time_min, stylometric, ai_score, status, created_at, "
-    "submission_uuid, late, warnings_json, mark, feedback, graded_at, graded_by"
+    "submission_uuid, late, warnings_json, mark, feedback, graded_at, graded_by, "
+    "next_goal, goal_tried, goal_answer"
 )
 
 
@@ -3345,8 +3357,8 @@ def get_bluebook_submission(submission_id: str) -> dict | None:
     if not row:
         return None
     out = _bluebook_sub_to_dict(row)
-    out["text"] = row[20]
-    out["answers"] = json.loads(row[21] or "[]")
+    out["text"] = row[23]
+    out["answers"] = json.loads(row[24] or "[]")
     return out
 
 
@@ -3374,8 +3386,8 @@ def list_bluebook_submission_texts_for_student(student_id: str) -> list[dict]:
     out = []
     for r in rows:
         d = _bluebook_sub_to_dict(r)
-        d["text"] = r[20]
-        d["answers"] = json.loads(r[21] or "[]")
+        d["text"] = r[23]
+        d["answers"] = json.loads(r[24] or "[]")
         out.append(d)
     return out
 
@@ -3391,8 +3403,8 @@ def list_bluebook_submissions_for_exam(exam_id: str) -> list[dict]:
     out = []
     for r in rows:
         d = _bluebook_sub_to_dict(r)
-        d["text"] = r[20]
-        d["answers"] = json.loads(r[21] or "[]")
+        d["text"] = r[23]
+        d["answers"] = json.loads(r[24] or "[]")
         out.append(d)
     return out
 
@@ -3406,6 +3418,19 @@ def set_bluebook_submission_feedback(
             "UPDATE bluebook_submissions SET mark = ?, feedback = ?, graded_at = ?, graded_by = ? "
             "WHERE submission_id = ?",
             (mark, feedback, datetime.now(UTC).isoformat(), graded_by, submission_id),
+        )
+        conn.commit()
+    return cur.rowcount == 1
+
+
+def set_bluebook_next_time(submission_id: str, field: str, value: dict | None) -> bool:
+    """Write one of NEXT_TIME_FIELDS. The sealed text is never touched."""
+    if field not in NEXT_TIME_FIELDS:
+        raise ValueError(field)
+    with _get_conn() as conn:
+        cur = conn.execute(
+            f"UPDATE bluebook_submissions SET {field} = ? WHERE submission_id = ?",
+            (json.dumps(value) if value else None, submission_id),
         )
         conn.commit()
     return cur.rowcount == 1

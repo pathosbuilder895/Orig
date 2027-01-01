@@ -21,13 +21,18 @@ from pydantic import BaseModel, Field, ValidationError
 from .. import bluebook_rules as rules
 from .. import invites as invites_mod
 from .. import join_links as join_links_mod
-from .. import mailer, student_auth
+from .. import mailer, next_time, student_auth
 from .. import principal as principal_mod
 from .. import users as users_mod
-from ..schemas import JoinLinkInfoRequest, RosterAddRequest, SendEmailRequest
+from ..schemas import (
+    GoalTriedRequest,
+    JoinLinkInfoRequest,
+    RosterAddRequest,
+    SendEmailRequest,
+)
 from . import phone_park
 from ._shared import _bluebook_tenant, _exam_submissions, _repo, _require_staff
-from .bluebook import _owned_course, _owned_exam, only_waiting
+from .bluebook import _owned_course, _owned_exam, goal_for, only_waiting
 
 router = APIRouter()
 
@@ -709,11 +714,31 @@ def my_exam(exam_id: str, request: Request):
     p = _require_student(request)
     exam, state = _visible_exam(p, exam_id, rules.now_utc())
     session = _repo().get_bluebook_session(exam_id, p.user_id)
-    submitted = any(
-        s.get("exam_id") == exam_id
-        for s in _repo().list_bluebook_submissions_for_student(p.user_id)
-    )
-    return _exam_detail(exam, state, session, submitted)
+    mine = _repo().list_bluebook_submissions_for_student(p.user_id)
+    submitted = any(s.get("exam_id") == exam_id for s in mine)
+    out = _exam_detail(exam, state, session, submitted)
+    out["goal"] = None if submitted else _goal_before(p, exam, session, mine)
+    return out
+
+
+def _goal_before(p, exam: dict, session: dict | None, mine: list[dict]) -> dict | None:
+    """The one thing this student's teacher asked them to try next, for the
+    page before a paper they have not handed in (original/next_time.py)."""
+    now = rules.now_utc()
+    paper = {
+        "id": "",
+        "exam_id": exam["id"],
+        "tenant_id": p.tenant_id,
+        "student_id": p.user_id,
+        "created_at": now.isoformat(),
+    }
+    started = rules.parse_instant((session or {}).get("started_at")) or now
+    goal = next_time.carried(paper, mine, _repo().get_bluebook_exam, started)
+    return goal and {"text": goal["text"], "exam": _title(goal, mine)}
+
+
+def _title(goal: dict, mine: list[dict]) -> str:
+    return next((s.get("exam") or "" for s in mine if s["id"] == goal["from"]), "")
 
 
 @router.post("/bluebook/me/exams/{exam_id}/start")
@@ -727,10 +752,8 @@ def my_exam_start(exam_id: str, request: Request):
     p = _require_student(request)
     now = rules.now_utc()
     exam, state = _visible_exam(p, exam_id, now)
-    if any(
-        s.get("exam_id") == exam_id
-        for s in _repo().list_bluebook_submissions_for_student(p.user_id)
-    ):
+    mine = _repo().list_bluebook_submissions_for_student(p.user_id)
+    if any(s.get("exam_id") == exam_id for s in mine):
         raise HTTPException(status_code=409, detail="You have already submitted this collection.")
     existing = _repo().get_bluebook_session(exam_id, p.user_id)
     if existing is None and state != rules.OPEN:
@@ -756,8 +779,10 @@ def my_exam_start(exam_id: str, request: Request):
         student_id=p.user_id,
         details={"exam_id": exam_id, "resumed": not s.get("created", True)},
     )
+    detail = _exam_detail(exam, rules.OPEN, s if s.get("deadline_at") else existing, False)
+    detail["goal"] = _goal_before(p, exam, s, mine)
     return {
-        "exam": _exam_detail(exam, rules.OPEN, s if s.get("deadline_at") else existing, False),
+        "exam": detail,
         "started_at": s["started_at"],
         "deadline_at": s["deadline_at"],
         "server_now": datetime.now(UTC).isoformat(),
@@ -773,11 +798,11 @@ def my_exam_start(exam_id: str, request: Request):
 def my_submissions(request: Request):
     p = _require_student(request)
     released = _released_exams(p.tenant_id)
+    mine = _repo().list_bluebook_submissions_for_student(p.user_id)
     return {
-        "submissions": [
-            rules.student_view(s, released=s.get("exam_id") in released)
-            for s in _repo().list_bluebook_submissions_for_student(p.user_id)
-        ]
+        "submissions": [rules.student_view(s, released=s.get("exam_id") in released) for s in mine],
+        # What their teachers asked them to work on this school year.
+        "goals": next_time.year(mine, released, rules.now_utc()),
     }
 
 
@@ -788,11 +813,54 @@ def _released_exams(tenant: str) -> set:
 @router.get("/bluebook/me/submissions/{submission_id}")
 def my_submission(submission_id: str, request: Request):
     p = _require_student(request)
+    return _my_view(_my_paper(p, submission_id), p)
+
+
+def _my_paper(p, submission_id: str) -> dict:
     rec = _repo().get_bluebook_submission(submission_id)
     if rec is None or rec.get("student_id") != p.user_id:
         raise HTTPException(status_code=404, detail="submission not found")
+    return rec
+
+
+def _my_view(rec: dict, p) -> dict:
     exam = _repo().get_bluebook_exam(rec["exam_id"]) if rec.get("exam_id") else None
-    return rules.student_view(rec, released=bool((exam or {}).get("results_released_at")))
+    released = bool((exam or {}).get("results_released_at"))
+    out = rules.student_view(rec, released=released)
+    mine = _repo().list_bluebook_submissions_for_student(p.user_id)
+    goal = goal_for(rec, mine)
+    tried, answer = rec.get("goal_tried"), rec.get("goal_answer")
+    out["goal"] = goal and {
+        "text": goal["text"],
+        "exam": _title(goal, mine),
+        "tried": {k: tried[k] for k in ("part", "start", "end")} if tried else None,
+        "answer": answer["answer"] if answer and released else None,
+        "open": not answer,
+    }
+    return out
+
+
+@router.put("/bluebook/me/submissions/{submission_id}/tried")
+def my_goal_tried(submission_id: str, body: GoalTriedRequest, request: Request):
+    """The student points at the sentence where they tried the goal, or takes
+    it back. Optional. Only the position is kept: the sealed writing is not
+    touched. Closed once the teacher has answered."""
+    p = _require_student(request)
+    rec = _my_paper(p, submission_id)
+    goal = goal_for(rec, _repo().list_bluebook_submissions_for_student(p.user_id))
+    if goal is None:
+        raise HTTPException(status_code=409, detail="There is no goal for this collection.")
+    if rec.get("goal_answer"):
+        raise HTTPException(status_code=409, detail="Your teacher has already answered this.")
+    value = None
+    if (body.start, body.end) != (None, None):
+        if None in (body.start, body.end) or not next_time.chosen(
+            rec, body.part, body.start, body.end
+        ):
+            raise HTTPException(status_code=422, detail="Please choose a sentence you wrote.")
+        value = {**goal, "part": body.part, "start": body.start, "end": body.end}
+    _repo().set_bluebook_next_time(submission_id, "goal_tried", value)
+    return _my_view({**rec, "goal_tried": value}, p)
 
 
 # ── Resume where you left off, across devices (2026-10) ───────────────────────

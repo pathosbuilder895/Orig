@@ -3421,6 +3421,31 @@ class TestBluebookRound2Contract:
         assert "answers" not in listed  # list views stay light
         assert repo.set_bluebook_submission_feedback("missing", "A", None, "p") is False
 
+    def test_next_time_is_kept_apart_from_the_sealed_text(self, repo):
+        repo.put_tenant("nt-s", "NT", environment="pilot")
+        repo.put_bluebook_submission(
+            {"id": "nt-sub", "exam_id": "nt-exam", "tenant_id": "nt-s", "student_id": "nt-s:ann",
+             "text": "sealed"}
+        )
+        fields = ("next_goal", "goal_tried", "goal_answer")
+        got = repo.get_bluebook_submission("nt-sub")
+        assert [got[f] for f in fields] == [None, None, None]
+        for f in fields:
+            assert repo.set_bluebook_next_time("nt-sub", f, {"text": f"“{f}”"}) is True
+        assert repo.set_bluebook_next_time("nt-sub", "goal_tried", None) is True
+        want = [{"text": "“next_goal”"}, None, {"text": "“goal_answer”"}]
+        for got in (
+            repo.get_bluebook_submission("nt-sub"),
+            repo.list_bluebook_submissions("nt-s")[0],
+            repo.list_bluebook_submissions_for_student("nt-s:ann")[0],
+            repo.list_bluebook_submissions_for_exam("nt-exam")[0],
+        ):
+            assert [got[f] for f in fields] == want
+        assert repo.get_bluebook_submission("nt-sub")["text"] == "sealed"
+        assert repo.set_bluebook_next_time("missing", "next_goal", None) is False
+        with pytest.raises(ValueError):
+            repo.set_bluebook_next_time("nt-sub", "text", {"text": "no"})
+
 
 class TestExamDrafts:
     """Unsealed exam drafts (2026-10): upsert per (exam, student), read back,

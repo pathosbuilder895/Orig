@@ -201,7 +201,7 @@ and a picture if a screen changed.
 
 ## Decisions for Andrew
 
-- [ ] Is "Next time" the next thing to build? Suggested: yes, after the first teacher is invited.
+- [x] Is "Next time" the next thing to build? Andrew said yes on 1 January 2027. Inviting the first teacher stays the top job.
 - [ ] Does the sharper look of the 1 January prototype become the one look? Suggested: yes.
 - [ ] Can the eight pictures without recorded rights be replaced? Suggested: yes, before any school sees the product.
 - [ ] Will a trademark lawyer check the names Original and Collections? Suggested: yes, before spending on marketing.
@@ -215,11 +215,11 @@ Every outside claim links to the page it came from, read on 1 January 2027. Fact
 
 A suggested starting shape. Check it against the code before building.
 
-- **One new table, `writing_goals`:** `id`, `tenant_id`, `student_id`, `source_submission_id`, `goal_text`, `set_by`, `set_at`, `habit_code` (empty unless the teacher links one), `answered_submission_id`, `quote_start`, `quote_end`, `teacher_answer` (`yes`, `partly`, `not_yet`, empty), `answered_at`.
+- **Built for N1 to N3:** three columns on the submission row, each with one writer, instead of a new table: `next_goal` (teacher), `goal_tried` (student), `goal_answer` (teacher). Erasure and the off-box backup cover the row already. The carry rule is in `original/next_time.py`. N4 would add the habit to `next_goal`.
 - **Both backends:** SQLite (`original/store.py`) and Postgres (`original/postgres_repository.py`), with an Alembic migration applied before the code is deployed.
 - **Offsets point into the sealed text.** They are stored beside it. Nothing writes to the sealed submission.
 - **The student sees a goal only after** the source exam's `results_released_at`. During a locked session it is hidden unless the teacher allows it.
-- **Erasure, export, backup:** add the table to `delete_student` in both backends, `docs/data_inventory.md`, the export and the off-box backup, in the same pull request.
+- **Erasure, export, backup:** the columns follow the submission row; the CSV export gains `next_goal` and `goal_answer`.
 - **Isolation tests:** another workspace, another student and a signed-out visitor each get nothing.
 - **N4 is display only.** It reads `habit_code`. A test must show `deviation_score` and the action are identical with and without a goal. Wording is "You asked for this change", never "this explains it": a goal does not rule out borrowed text.
 - **NORTH_STAR limits:** "My Voice" longitudinal graphics are deferred, so the year is a list of words, with no chart or score.
