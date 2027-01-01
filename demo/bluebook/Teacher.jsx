@@ -209,7 +209,7 @@ export function OldMarkNote({ sub }) {
   if (!hadOldMark(sub)) return null;
   return (
     <p className="bb-hint" style={{ margin: '.8rem 0' }}>
-      An older version of Original may have marked this exam. We no longer use that mark.{compareHref(sub) ? ' Choose Compare with past writing for a new reading.' : ''}
+      An older version of Original may have marked this booklet. We no longer use that mark.{compareHref(sub) ? ' Choose Compare with past writing for a new reading.' : ''}
     </p>
   );
 }

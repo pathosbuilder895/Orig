@@ -337,7 +337,7 @@ test.describe('Professor journey — sealed evidence review @smoke', () => {
       'href',
       `/original/writing-state.html?student=${encodeURIComponent(journey.submission.student_id)}&submission=${encodeURIComponent(journey.submission.id)}`,
     )
-    await expect(staffPage.getByText('Original does not mark exams for you.')).toHaveCount(1)
+    await expect(staffPage.getByText('Original does not mark booklets for you.')).toHaveCount(1)
     await expect(staffPage.getByText(
       'Testing phase: Original is not yet validated on real student writing. '
       + 'Treat any result as a reason for a conversation, never as evidence.',

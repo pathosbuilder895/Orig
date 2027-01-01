@@ -226,7 +226,7 @@ const STATUS_MAP = {
 // the two together.
 export const ORIGINAL_TESTING_NOTICE = 'Testing phase: Original is not yet validated on real student writing. Treat any result as a reason for a conversation, never as evidence.';
 // Said once under a list of submissions that offers the compare link.
-export const COMPARE_NOTE = "Original does not mark exams for you. Open an exam and choose Compare with past writing. You will see one of three readings: consistent, can't tell, or different.";
+export const COMPARE_NOTE = "Original does not mark booklets for you. Open a booklet and choose Compare with past writing. You will see one of three readings: consistent, can't tell, or different.";
 
 export function StatusBadge({ status, pulse = false }) {
   const s = STATUS_MAP[(status || '').toUpperCase()] || STATUS_MAP.DRAFT;
