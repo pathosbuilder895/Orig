@@ -121,6 +121,7 @@ Relationship: Many-to-many (student_enrollments join table)
 - Submission timestamp
 - Course context
 - Submission status (pending, scoring, scored, failed)
+- Collections only, on `bluebook_submissions`: the teacher's one goal for next time (`next_goal`), where the student says they tried it (`goal_tried`: the goal's words and a position in the text), and the teacher's answer (`goal_answer`). Deleted with the submission
 
 **Collection Source:**
 - Direct student upload via Canvas LTI submission

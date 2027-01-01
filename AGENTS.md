@@ -16,7 +16,9 @@ This is the shared entry point for ChatGPT Codex, Claude Code, Claude Design, an
 
 4. **ADRs for your area** — `docs/adr/` contains architecture decision records. Read the ones relevant to your task. If an ADR contradicts NORTH_STAR, NORTH_STAR wins.
 
-5. **`CLAUDE.md`** (Claude Code only) — Tool-specific mechanics: venv, server management, test commands, environment flags. Other tools don't need this.
+5. **`docs/plan/SHARED_PLAN.md`** and **`docs/design/BRAND.md`**: the proposed job list and the look. Take one job at a time. Both are proposals until Andrew approves them, and NORTH_STAR wins over both.
+
+6. **`CLAUDE.md`** (Claude Code only) — Tool-specific mechanics: venv, server management, test commands, environment flags. Other tools don't need this.
 
 ---
 

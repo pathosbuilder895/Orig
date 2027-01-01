@@ -240,6 +240,13 @@ def student_view(rec: dict, released: bool = False) -> dict:
     out.pop("tenant_id", None)
     out.pop("graded_by", None)
     out.pop("status", None)
+    # "Next time": the goal left with this paper, in the teacher's words only.
+    # The one it was written with is added by the route (my_submission).
+    goal = out.pop("next_goal", None)
+    out.pop("goal_tried", None)
+    out.pop("goal_answer", None)
+    if released and goal:
+        out["next_goal"] = goal["text"]
     out["results_released"] = bool(released)
     if not released:
         for k in GRADE_FIELDS:
@@ -333,6 +340,8 @@ CSV_COLUMNS = (
     "status",
     "mark",
     "feedback",
+    "next_goal",
+    "goal_answer",
     "text",
 )
 
@@ -370,6 +379,8 @@ def submissions_csv(submissions: list[dict], people: dict[str, dict]) -> str:
                 _csv_safe(sub.get("status")),
                 _csv_safe(sub.get("mark")),
                 _csv_safe(sub.get("feedback")),
+                _csv_safe((sub.get("next_goal") or {}).get("text")),
+                _csv_safe((sub.get("goal_answer") or {}).get("answer")),
                 _csv_safe(sub.get("text")),
             ]
             + [_csv_safe(a) for a in answers]

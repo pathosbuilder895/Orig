@@ -73,7 +73,7 @@ def test_the_newest_earlier_comment_comes_with_the_years_other_papers(class_):
     assert [p["id"] for p in body["papers"]] == [uncommented, first]
     assert set(body["papers"][0]) == {"id", "exam", "created_at", "mark", "feedback", "yours"}
     # A comment is never carried backwards, and a first paper has nothing before it.
-    assert _earlier(class_, first).json() == {"last_comment": None, "papers": []}
+    assert _earlier(class_, first).json() == {"last_comment": None, "goal": None, "papers": []}
 
 
 def test_a_comment_not_released_says_so(class_):
@@ -95,7 +95,7 @@ def test_only_staff_of_the_same_workspace_may_read_it(class_):
 def test_a_paper_without_a_student_has_no_history(class_):
     client, t, *_ = class_
     sub = _seal(client, t["token"], None, "", candidate="Guest", text="Mine")["id"]
-    assert _earlier(class_, sub).json() == {"last_comment": None, "papers": []}
+    assert _earlier(class_, sub).json() == {"last_comment": None, "goal": None, "papers": []}
 
 
 def test_the_same_student_id_in_another_workspace_is_never_shown():

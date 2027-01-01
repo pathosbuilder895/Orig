@@ -283,6 +283,9 @@ class Repository(Protocol):
     def set_bluebook_submission_feedback(
         self, submission_id: str, mark: str | None, feedback: str | None, graded_by: str
     ) -> bool: ...
+    def set_bluebook_next_time(
+        self, submission_id: str, field: str, value: dict | None
+    ) -> bool: ...
 
     # ── Student-shared past papers (2026-10 alpha) ────────────────────────
     def put_past_paper(self, rec: dict) -> None: ...
@@ -879,6 +882,9 @@ class SqliteRepository:
     ) -> bool:
         return store.set_bluebook_submission_feedback(submission_id, mark, feedback, graded_by)
 
+    def set_bluebook_next_time(self, submission_id: str, field: str, value: dict | None) -> bool:
+        return store.set_bluebook_next_time(submission_id, field, value)
+
     # ── Student-shared past papers (2026-10 alpha) ────────────────────────
     def put_past_paper(self, rec: dict) -> None:
         store.put_past_paper(rec)
@@ -1133,6 +1139,7 @@ _WRITE_METHODS = frozenset(
         "put_user",
         "put_bluebook_exam",
         "put_bluebook_submission",
+        "set_bluebook_next_time",
         "get_or_create_bluebook_session",
         "put_bluebook_course",
         "log_audit",

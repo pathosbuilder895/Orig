@@ -21,7 +21,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 from .. import bluebook_rules as rules
-from .. import last_comment, student_auth
+from .. import last_comment, next_time, student_auth
 from .. import principal as principal_mod
 from ..core.logging import get_logger
 from ..schemas import (
@@ -32,6 +32,7 @@ from ..schemas import (
     BluebookStartSessionRequest,
     BluebookUpdateCourseRequest,
     BluebookUpdateExamRequest,
+    GoalAnswerRequest,
     SubmissionFeedbackRequest,
 )
 from . import phone_park
@@ -771,24 +772,56 @@ def bluebook_get_submission(submission_id: str, request: Request):
     return _shape(_with_names([rec])[0])
 
 
+def began(rec: dict) -> datetime:
+    """When this paper's student started it, or handed it in when no start is
+    on record (an untimed collection keeps none)."""
+    sid, exam_id = rec.get("student_id"), rec.get("exam_id")
+    sitting = _repo().get_bluebook_session(exam_id, sid[:128]) if sid and exam_id else None
+    return rules.parse_instant((sitting or {}).get("started_at") or rec["created_at"])
+
+
+def goal_for(rec: dict, mine: list[dict]) -> dict | None:
+    """The goal this paper was written with (original/next_time.py)."""
+    return next_time.carried(rec, mine, _repo().get_bluebook_exam, began(rec))
+
+
+def _goal_out(rec: dict, mine: list[dict]) -> dict | None:
+    """The same, as the teacher sees it beside the paper."""
+    goal = goal_for(rec, mine)
+    if goal is None:
+        return None
+    source = next((s for s in mine if s["id"] == goal["from"]), {})
+    tried = rec.get("goal_tried")
+    return {
+        **goal,
+        "exam": source.get("exam") or "",
+        "created_at": source.get("created_at"),
+        "tried": {k: tried[k] for k in ("part", "start", "end")} if tried else None,
+        "answer": (rec.get("goal_answer") or {}).get("answer"),
+    }
+
+
 @router.get("/bluebook/submissions/{submission_id}/earlier")
 def bluebook_earlier_work(submission_id: str, request: Request):
-    """The last comment this student was given before this paper, and their
-    other papers from the same school year (staff, own tenant, read only)."""
+    """The last comment this student was given before this paper, the goal
+    they were asked to try in it, and their other papers from the same school year (staff, own tenant, read only)."""
     staff = _require_staff(request)
     rec = _repo().get_bluebook_submission(submission_id)
     if rec is None or not _can_touch(request, rec.get("tenant_id")):
         raise HTTPException(status_code=404, detail="submission not found")
     sid = rec.get("student_id")
-    past = last_comment.earlier_papers(
-        rec, _repo().list_bluebook_submissions_for_student(sid) if sid else []
-    )
+    mine = _repo().list_bluebook_submissions_for_student(sid) if sid else []
+    past = last_comment.earlier_papers(rec, mine)
     last = next((s for s in past if (s.get("feedback") or "").strip()), None)
     handed_in = rules.parse_instant(rec["created_at"])
     since = last_comment.school_year_start(handed_in)
     others = [s for s in past if s is not last and rules.parse_instant(s["created_at"]) >= since]
     _with_names(([last] if last else []) + others)
-    out = {"last_comment": None, "papers": [last_comment.row(s, staff.user_id) for s in others]}
+    out = {
+        "last_comment": None,
+        "goal": _goal_out(rec, mine),
+        "papers": [last_comment.row(s, staff.user_id) for s in others],
+    }
     if last:
         exam_id = rec.get("exam_id")
         sitting = _repo().get_bluebook_session(exam_id, sid[:128]) if exam_id else None
@@ -799,6 +832,35 @@ def bluebook_earlier_work(submission_id: str, request: Request):
             "seen": last_comment.seen(last, exam, started, handed_in),
         }
     return out
+
+
+@router.put("/bluebook/submissions/{submission_id}/goal-answer")
+def bluebook_goal_answer(submission_id: str, body: GoalAnswerRequest, request: Request):
+    """The teacher's yes, partly or not yet to the goal this paper was
+    written with. The student sees it once results are released."""
+    staff = _require_staff(request)
+    rec = _repo().get_bluebook_submission(submission_id)
+    if rec is None or not _can_touch(request, rec.get("tenant_id")):
+        raise HTTPException(status_code=404, detail="submission not found")
+    sid = rec.get("student_id")
+    mine = _repo().list_bluebook_submissions_for_student(sid) if sid else []
+    goal = goal_for(rec, mine)
+    if goal is None:
+        raise HTTPException(status_code=409, detail="This paper was not written with a goal.")
+    value = (
+        {**goal, "answer": body.answer, "by": staff.user_id, "at": rules.now_utc().isoformat()}
+        if body.answer
+        else None
+    )
+    _repo().set_bluebook_next_time(submission_id, "goal_answer", value)
+    _repo().log_audit(
+        action="bluebook_goal_answer",
+        tenant_id=rec.get("tenant_id"),
+        student_id=sid,
+        actor=staff.user_id,
+        details={"submission_id": submission_id, "answer": body.answer},
+    )
+    return {"goal": _goal_out({**rec, "goal_answer": value}, mine)}
 
 
 @router.patch("/bluebook/submissions/{submission_id}/feedback")
@@ -819,9 +881,21 @@ def bluebook_submission_feedback(
         )
     if len(feedback) > rules.MAX_FEEDBACK_CHARS:
         raise HTTPException(status_code=422, detail="feedback is too long")
+    goal = None if body.next_goal is None else body.next_goal.strip()
+    if goal and len(goal) > next_time.MAX_GOAL_CHARS:
+        raise HTTPException(
+            status_code=422, detail=f"a goal must be at most {next_time.MAX_GOAL_CHARS} characters"
+        )
     _repo().set_bluebook_submission_feedback(
         submission_id, mark or None, feedback or None, staff.user_id
     )
+    # Only a change of words is a new goal: marking again keeps its date.
+    if goal is not None and goal != (rec.get("next_goal") or {}).get("text", ""):
+        _repo().set_bluebook_next_time(
+            submission_id,
+            "next_goal",
+            {"text": goal, "at": rules.now_utc().isoformat()} if goal else None,
+        )
     _repo().log_audit(
         action="bluebook_feedback",
         tenant_id=rec.get("tenant_id"),

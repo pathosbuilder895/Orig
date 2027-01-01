@@ -317,17 +317,20 @@ function usePrinting() {
 }
 
 // The student's sealed writing, question by question when it was asked that way.
-function SealedText({ sub }) {
+// `tried` marks the sentence the student chose for the goal they were given.
+function SealedText({ sub, tried }) {
+  const shown = (text, part) => (tried && tried.part === part
+    ? <>{text.slice(0, tried.start)}<mark>{text.slice(tried.start, tried.end)}</mark>{text.slice(tried.end)}</> : text);
   const answers = (sub.answers && sub.answers.length) ? sub.answers : null;
   const questions = sub.questions || [];
   return (
-    <div className="bb-paper">
+    <div className="bb-paper" role="region" aria-label="The paper" tabIndex={0}>
       {answers ? answers.map((a, i) => (
         <div key={i} className="bb-answer">
           <h3>Question {i + 1}{questions[i] ? ` — ${questions[i].slice(0, 120)}${questions[i].length > 120 ? '…' : ''}` : ''}</h3>
-          <div>{a || <em>No answer.</em>}</div>
+          <div>{a ? shown(a, i) : <em>No answer.</em>}</div>
         </div>
-      )) : (sub.text || 'The text of this submission was not stored (it was sealed before text storage existed).')}
+      )) : (sub.text ? shown(sub.text, 0) : 'The text of this submission was not stored (it was sealed before text storage existed).')}
     </div>
   );
 }
@@ -376,6 +379,37 @@ function LastComment({ last }) {
   );
 }
 
+// "Next time": what this student was asked to try in this paper, where they
+// say they tried it, and the teacher's own answer. Never a score.
+const GOAL_ANSWERS = [['yes', 'Yes, it’s there'], ['partly', 'Partly'], ['not_yet', 'Not yet']];
+
+function GoalCheck({ sub, goal, onAnswer, onAgain }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  async function choose(value) {
+    setBusy(true); setError('');
+    try { onAnswer((await BB_API.answerGoal(sub.id, goal.answer === value ? '' : value)).goal); }
+    catch (err) { setError(err.message || 'Could not save your answer.'); }
+    setBusy(false);
+  }
+  return (
+    <aside className="bb-last" aria-labelledby={`goal-${sub.id}`}>
+      <h3 id={`goal-${sub.id}`} className="bb-label">What you asked for last time</h3>
+      <blockquote>{goal.text}</blockquote>
+      <p className="bb-meta">From “{goal.exam || 'Collection'}”, {when(goal.created_at)}. {goal.tried
+        ? 'The marked sentence is the one the student chose.' : 'The student has not marked a sentence. That is optional.'}</p>
+      <div className="bb-goal-answer" role="group" aria-label="Did the student do it in this paper?">
+        {GOAL_ANSWERS.map(([value, label]) => (
+          <Btn key={value} aria-pressed={goal.answer === value} disabled={busy} onClick={() => choose(value)}>{label}</Btn>
+        ))}
+      </div>
+      <ErrorText>{error}</ErrorText>
+      <p role="status" className="bb-meta">{goal.answer ? 'Saved. The student sees this when you release results.' : ''}</p>
+      {(goal.answer === 'partly' || goal.answer === 'not_yet') && <LinkBtn onClick={onAgain}>Ask for the same thing next time</LinkBtn>}
+    </aside>
+  );
+}
+
 function EarlierPapers({ papers, besideComment }) {
   if (!papers.length) return null;
   return (
@@ -403,6 +437,7 @@ export function SubmissionReader({ submissionId, onClose, onSaved }) {
   const [attempt, setAttempt] = useState(0);
   const [mark, setMark] = useState('');
   const [feedback, setFeedback] = useState('');
+  const [nextGoal, setNextGoal] = useState('');
   const [saved, setSaved] = useState('');
   const [busy, setBusy] = useState(false);
   const headingRef = useRef(null);
@@ -422,6 +457,7 @@ export function SubmissionReader({ submissionId, onClose, onSaved }) {
     ]).then(([s, e]) => {
       if (!live) return;
       setEarlier(e); setSub(s); setMark(s.mark || ''); setFeedback(s.feedback || '');
+      setNextGoal((s.next_goal && s.next_goal.text) || '');
       setTimeout(() => headingRef.current && headingRef.current.focus(), 0);
     }).catch(err => { if (live) setLoadError((err && err.message) || ''); });
     return () => { live = false; };
@@ -431,7 +467,7 @@ export function SubmissionReader({ submissionId, onClose, onSaved }) {
     e.preventDefault();
     setBusy(true); setError(''); setSaved('');
     try {
-      const s = await BB_API.saveFeedback(submissionId, { mark, feedback });
+      const s = await BB_API.saveFeedback(submissionId, { mark, feedback, nextGoal });
       setSub(prev => ({ ...prev, ...s }));
       setSaved('Saved. Students see it once you release results for this collection.');
       onSaved && onSaved();
@@ -440,6 +476,7 @@ export function SubmissionReader({ submissionId, onClose, onSaved }) {
   }
 
   const last = earlier.last_comment;
+  const goal = earlier.goal;
 
   return (
     <Panel className="bb-reader">
@@ -472,9 +509,13 @@ export function SubmissionReader({ submissionId, onClose, onSaved }) {
             {(sub.warnings || []).length === 0 ? 'none.' : notesSummary(sub.warnings)}
           </p>
           <p className="bb-hint" style={{ marginBottom: '1rem' }}>Notes are context, not evidence. A student may leave full screen by accident.</p>
-          <div className={last ? 'bb-with-last' : undefined}>
-            {last && <LastComment last={last} />}
-            <SealedText sub={sub} />
+          <div className={last || goal ? 'bb-with-last' : undefined}>
+            {(last || goal) && <div className="bb-beside">
+              {goal && <GoalCheck sub={sub} goal={goal} onAnswer={g => setEarlier({ ...earlier, goal: g })}
+                onAgain={() => { setNextGoal(goal.text); const box = document.getElementById(`goal-next-${submissionId}`); if (box) box.focus(); }} />}
+              {last && <LastComment last={last} />}
+            </div>}
+            <SealedText sub={sub} tried={goal && goal.tried} />
             <div className="bb-marking">
               {BB_API.hasOriginal() && <BaselineControl sub={sub} />}
               <form onSubmit={save}>
@@ -484,6 +525,9 @@ export function SubmissionReader({ submissionId, onClose, onSaved }) {
                 </div>
                 <TextArea id={`feedback-${submissionId}`} label="Feedback for the student (optional)" value={feedback}
                   onChange={setFeedback} rows={4} maxLength={5000} />
+                {sub.student_id && <TextArea id={`goal-next-${submissionId}`} label="One thing for next time (optional)" value={nextGoal}
+                  onChange={setNextGoal} rows={2} maxLength={200} placeholder="e.g. Put a line from the text after each claim."
+                  hint="The student sees this before their next collection in this class, once you release results." />}
                 <Notice>{saved}</Notice>
                 <Btn primary type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save mark and feedback'}</Btn>
               </form>

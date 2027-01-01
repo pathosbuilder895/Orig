@@ -78,6 +78,7 @@ from .quantum.state import BaselineSample, StudentState
 # can apply them differently. store.py carries no sqlalchemy
 # import, so this costs nothing.
 from .store import (
+    NEXT_TIME_FIELDS,
     PARK_MAX_TRANSITIONS,
     StudentRemovedError,
     _extra_unmeasured_from_doc,
@@ -2061,6 +2062,7 @@ class PostgresRepository:
             "feedback": row.feedback,
             "graded_at": _iso_or_none(row.graded_at),
             "graded_by": row.graded_by,
+            **{k: json.loads(getattr(row, k) or "null") for k in NEXT_TIME_FIELDS},
         }
 
     def put_bluebook_submission(self, rec):
@@ -2365,6 +2367,17 @@ class PostgresRepository:
                     graded_at=datetime.now(UTC),
                     graded_by=graded_by,
                 )
+            )
+            return result.rowcount == 1
+
+    def set_bluebook_next_time(self, submission_id, field, value):
+        if field not in NEXT_TIME_FIELDS:
+            raise ValueError(field)
+        with session_scope() as session:
+            result = session.execute(
+                update(BluebookSubmission)
+                .where(BluebookSubmission.submission_id == submission_id)
+                .values({field: json.dumps(value) if value else None})
             )
             return result.rowcount == 1
 

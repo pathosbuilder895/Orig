@@ -301,6 +301,24 @@ class SubmissionFeedbackRequest(BaseModel):
 
     mark: str | None = Field(None, description="Free-text mark, e.g. '18/20' or 'B+' (max 20)")
     feedback: str | None = Field(None, description="Comment for the student (max 5,000)")
+    next_goal: str | None = Field(
+        None, description="One goal for the student's next paper (max 200); omit to keep it"
+    )
+
+
+class GoalAnswerRequest(BaseModel):
+    """PUT /bluebook/submissions/{id}/goal-answer. Empty takes it back."""
+
+    answer: Literal["yes", "partly", "not_yet", ""]
+
+
+class GoalTriedRequest(BaseModel):
+    """PUT /bluebook/me/submissions/{id}/tried: where the student tried it.
+    Both positions null takes it back."""
+
+    part: int = Field(0, description="Which answer, from 0")
+    start: int | None = None
+    end: int | None = None
 
 
 class SendEmailRequest(BaseModel):

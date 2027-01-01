@@ -51,6 +51,8 @@
 .bk-closes{margin-top:.4rem;font-size:.88rem;font-style:italic;color:#f2f5fc}
 .bk-conditions{width:min(540px,100%);margin-top:.95rem;padding:1.05rem 1.4rem;text-align:left;border:1px solid rgba(233,238,251,.3);border-radius:10px;background:rgba(255,255,255,.07)}
 .bk-conditions h2{font:500 .75rem var(--mono);letter-spacing:.18em;text-transform:uppercase;color:#fff;margin:0 0 .55rem}
+.bk-goal{border-color:#e0be55;border-left-width:4px}
+.bk-goal p:not(.bk-conditions-note){margin:0;font-size:1.15rem;line-height:1.45;color:#fff;overflow-wrap:anywhere}
 .bk-conditions ul{list-style:none;margin:0;padding:0}
 .bk-conditions li{position:relative;padding-left:.95rem;margin-bottom:.25rem;font-size:.88rem;line-height:1.4;color:#fff}
 .bk-conditions-note{margin:.55rem 0 0;font-size:.85rem;font-style:italic;line-height:1.4;color:#fff}

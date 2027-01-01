@@ -820,7 +820,8 @@ class _BluebookSubmissionMigrator(_Migrator):
             "SELECT submission_id, exam_id, tenant_id, student_id, candidate, exam_title, "
             "course, word_count, time_min, stylometric, ai_score, status, created_at, "
             "submission_uuid, late, text, warnings_json, answers_json, mark, feedback, "
-            "graded_at, graded_by FROM bluebook_submissions"
+            "graded_at, graded_by, next_goal, goal_tried, goal_answer "
+            "FROM bluebook_submissions"
         ).fetchall()
         return [
             {
@@ -846,6 +847,9 @@ class _BluebookSubmissionMigrator(_Migrator):
                 "feedback": r[19],
                 "graded_at": _canon_ts(r[20]),
                 "graded_by": r[21],
+                "next_goal": r[22],
+                "goal_tried": r[23],
+                "goal_answer": r[24],
             }
             for r in rows
         ]
@@ -879,6 +883,9 @@ class _BluebookSubmissionMigrator(_Migrator):
             feedback=row["feedback"],
             graded_at=_parse_ts(row["graded_at"]),
             graded_by=row["graded_by"],
+            next_goal=row["next_goal"],
+            goal_tried=row["goal_tried"],
+            goal_answer=row["goal_answer"],
         )
 
     def read_pg(self, session):
@@ -909,6 +916,9 @@ class _BluebookSubmissionMigrator(_Migrator):
                     "feedback": s.feedback,
                     "graded_at": _canon_ts(s.graded_at),
                     "graded_by": s.graded_by,
+                    "next_goal": s.next_goal,
+                    "goal_tried": s.goal_tried,
+                    "goal_answer": s.goal_answer,
                 }
             )
         return out
