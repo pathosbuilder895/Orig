@@ -316,9 +316,88 @@ function usePrinting() {
   return [printing, print];
 }
 
+// The student's sealed writing, question by question when it was asked that way.
+function SealedText({ sub }) {
+  const answers = (sub.answers && sub.answers.length) ? sub.answers : null;
+  const questions = sub.questions || [];
+  return (
+    <div className="bb-paper">
+      {answers ? answers.map((a, i) => (
+        <div key={i} className="bb-answer">
+          <h3>Question {i + 1}{questions[i] ? ` — ${questions[i].slice(0, 120)}${questions[i].length > 120 ? '…' : ''}` : ''}</h3>
+          <div>{a || <em>No answer.</em>}</div>
+        </div>
+      )) : (sub.text || 'The text of this submission was not stored (it was sealed before text storage existed).')}
+    </div>
+  );
+}
+
+// An earlier paper opened on the spot: the mark and feedback being written
+// for the new paper stay as they are.
+function ReadEarlier({ id, title }) {
+  const [open, setOpen] = useState(false);
+  const [sub, setSub] = useState(null);
+  const [error, setError] = useState('');
+  function toggle() {
+    setOpen(!open); setError('');
+    if (!open && !sub) {
+      BB_API.getSubmission(id).then(setSub).catch(err => setError(err.message || 'Could not load that paper.'));
+    }
+  }
+  return (
+    <>
+      <LinkBtn onClick={toggle} aria-expanded={open} aria-label={`${open ? 'Hide' : 'Read'} that paper: ${title}`}>{open ? 'Hide that paper' : 'Read that paper'}</LinkBtn>
+      {open && <div className="bb-earlier">
+        <ErrorText>{error}</ErrorText>
+        {sub ? <SealedText sub={sub} /> : !error && <p role="status" className="bb-meta">Loading that paper…</p>}
+      </div>}
+    </>
+  );
+}
+
+// Only what the record shows: a release does not prove the student read it.
+const SEEN = {
+  in_time: 'Released to the student before they started this paper.',
+  before_hand_in: 'Released to the student before they handed in this paper.',
+  after: 'Released to the student after they started this paper.',
+  saved_since: 'You or a colleague last saved this comment after they started this paper.',
+  hidden: 'Not released to the student at the moment.',
+};
+
+function LastComment({ last }) {
+  const title = last.exam || 'Collection';
+  return (
+    <aside className="bb-last" aria-labelledby={`last-${last.id}`}>
+      <h3 id={`last-${last.id}`} className="bb-label">{last.yours ? 'Your last comment to this student' : 'Last comment to this student'}</h3>
+      <blockquote>{last.feedback}</blockquote>
+      <p className="bb-meta">On “{title}”, {when(last.created_at)}{last.mark ? `, marked ${last.mark}` : ''}. {SEEN[last.seen]}</p>
+      <ReadEarlier id={last.id} title={title} />
+    </aside>
+  );
+}
+
+function EarlierPapers({ papers, besideComment }) {
+  if (!papers.length) return null;
+  return (
+    <div className="bb-year">
+      <h3>{besideComment ? 'Other earlier papers, same school year' : 'Earlier papers, same school year'}</h3>
+      <ul>
+        {papers.map(p => (
+          <li key={p.id}>
+            <p><strong>{p.exam || 'Collection'}</strong> <span className="bb-meta">{when(p.created_at)}{p.mark ? ` · marked ${p.mark}` : ''}</span></p>
+            <p className={p.feedback ? 'said' : 'bb-meta'}>{p.feedback || 'No written feedback.'}</p>
+            <ReadEarlier id={p.id} title={p.exam || 'Collection'} />
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export function SubmissionReader({ submissionId, onClose, onSaved }) {
   const [printing, print] = usePrinting();
   const [sub, setSub] = useState(null);
+  const [earlier, setEarlier] = useState({});
   const [error, setError] = useState('');
   const [loadError, setLoadError] = useState(null);   // null: no failure
   const [attempt, setAttempt] = useState(0);
@@ -331,9 +410,18 @@ export function SubmissionReader({ submissionId, onClose, onSaved }) {
   useEffect(() => {
     let live = true;
     setSub(null); setError(''); setLoadError(null); setSaved('');
-    BB_API.getSubmission(submissionId).then(s => {
+    // Together, so the page does not move once the teacher has begun reading.
+    // Marking never depends on the earlier work: after four seconds it opens without.
+    const failed = { failed: true };
+    Promise.all([
+      BB_API.getSubmission(submissionId),
+      Promise.race([
+        BB_API.getEarlierWork(submissionId).catch(() => failed),
+        new Promise(done => setTimeout(() => done(failed), 4000)),
+      ]),
+    ]).then(([s, e]) => {
       if (!live) return;
-      setSub(s); setMark(s.mark || ''); setFeedback(s.feedback || '');
+      setEarlier(e); setSub(s); setMark(s.mark || ''); setFeedback(s.feedback || '');
       setTimeout(() => headingRef.current && headingRef.current.focus(), 0);
     }).catch(err => { if (live) setLoadError((err && err.message) || ''); });
     return () => { live = false; };
@@ -351,8 +439,7 @@ export function SubmissionReader({ submissionId, onClose, onSaved }) {
     setBusy(false);
   }
 
-  const answers = (sub && sub.answers && sub.answers.length) ? sub.answers : null;
-  const questions = (sub && sub.questions) || [];
+  const last = earlier.last_comment;
 
   return (
     <Panel className="bb-reader">
@@ -385,25 +472,25 @@ export function SubmissionReader({ submissionId, onClose, onSaved }) {
             {(sub.warnings || []).length === 0 ? 'none.' : notesSummary(sub.warnings)}
           </p>
           <p className="bb-hint" style={{ marginBottom: '1rem' }}>Notes are context, not evidence. A student may leave full screen by accident.</p>
-          <div className="bb-paper">
-            {answers ? answers.map((a, i) => (
-              <div key={i} className="bb-answer">
-                <h3>Question {i + 1}{questions[i] ? ` — ${questions[i].slice(0, 120)}${questions[i].length > 120 ? '…' : ''}` : ''}</h3>
-                <div>{a || <em>No answer.</em>}</div>
-              </div>
-            )) : (sub.text || 'The text of this submission was not stored (it was sealed before text storage existed).')}
-          </div>
-          {BB_API.hasOriginal() && <BaselineControl sub={sub} />}
-          <form onSubmit={save} style={{ marginTop: '1.2rem' }}>
-            <div className="bb-grid cols-3">
-              <Field id={`mark-${submissionId}`} label="Mark (optional)" value={mark} onChange={setMark}
-                required={false} maxLength={20} placeholder="e.g. 18/20 or B+" />
+          <div className={last ? 'bb-with-last' : undefined}>
+            {last && <LastComment last={last} />}
+            <SealedText sub={sub} />
+            <div className="bb-marking">
+              {BB_API.hasOriginal() && <BaselineControl sub={sub} />}
+              <form onSubmit={save}>
+                <div className="bb-grid cols-3">
+                  <Field id={`mark-${submissionId}`} label="Mark (optional)" value={mark} onChange={setMark}
+                    required={false} maxLength={20} placeholder="e.g. 18/20 or B+" />
+                </div>
+                <TextArea id={`feedback-${submissionId}`} label="Feedback for the student (optional)" value={feedback}
+                  onChange={setFeedback} rows={4} maxLength={5000} />
+                <Notice>{saved}</Notice>
+                <Btn primary type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save mark and feedback'}</Btn>
+              </form>
             </div>
-            <TextArea id={`feedback-${submissionId}`} label="Feedback for the student (optional)" value={feedback}
-              onChange={setFeedback} rows={4} maxLength={5000} />
-            <Notice>{saved}</Notice>
-            <Btn primary type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save mark and feedback'}</Btn>
-          </form>
+          </div>
+          {earlier.failed && <p className="bb-hint">This student’s earlier comments could not be loaded.</p>}
+          <EarlierPapers papers={earlier.papers || []} besideComment={!!last} />
         </>
       )}
     </Panel>

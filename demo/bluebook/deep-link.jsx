@@ -8,6 +8,8 @@
 //   /bluebook/#live/<id>   the live (proctor) view of that exam
 //   /bluebook/#students    the teacher's Students screen (the roster)
 //   /bluebook/#courses     the teacher's Courses screen
+//   /bluebook/#followup    New collection, filled in with a short in-class
+//                          follow-up on the last paper (NewExam.jsx FOLLOW_UP)
 //   /bluebook/#collection/<id>      same as #exam/<id>
 //   /bluebook/#collections, #exams, #sessions   the Collections list
 //   /bluebook/#dashboard   the Collections dashboard (a teacher whose
@@ -29,6 +31,8 @@
 // original/routers/bluebook.py); seeded demo ids use letters, digits and
 // dashes. Anything else is not a deep link and is ignored.
 const DEEP_LINK = /^#(exam|collection|live)\/([A-Za-z0-9_-]{1,64})$/;
+// The follow-up starter: the New collection screen reads window.BB_FOLLOW_UP once.
+export const FOLLOW_UP_HASH = '#followup';
 // A link to a whole screen: no id, nothing to check on the server.
 const SCREEN_LINK = /^#(students|courses|results|collections|exams|sessions|dashboard)$/;
 // The old Examinations and Sessions links open the one Collections list
@@ -46,6 +50,7 @@ export function parseDeepLink(hash) {
   const h = typeof hash === 'string' ? hash : '';
   const m = DEEP_LINK.exec(h);
   if (m) return { kind: m[1], id: m[2] };
+  if (h === FOLLOW_UP_HASH) return { kind: 'screen', screen: 'new-exam', followUp: true };
   const s = SCREEN_LINK.exec(h);
   return s ? { kind: 'screen', screen: SCREEN_ALIAS[s[1]] || s[1] } : null;
 }

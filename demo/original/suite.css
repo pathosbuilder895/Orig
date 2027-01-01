@@ -203,3 +203,6 @@ details.deep > summary:focus-visible { outline: 2px solid var(--gold-2, #e0be55)
 }
 /* A fold over a photograph (Students, Submissions) reads on a dark wash of its own. */
 details.deep.on-photo { background: rgba(10,16,38,0.82); }
+
+/* A workspace without Collections: links drawn after sign-in was read (live.js). */
+.no-collections a.to-collections{display:none!important;}

@@ -194,7 +194,8 @@
         (m.ask ? '\u201cWhat did you mean here?\u201d Read this out:</p><blockquote>' + esc(m.ask) + '</blockquote>'
           : '\u201cTell me how you wrote this paper.\u201d</p>') +
         '<p class="qc-note">Students get nervous, so one weak answer proves nothing.</p>' +
-        '<button type="button" class="tri-btn talk" data-qc="talk">Have a conversation</button></div>';
+        '<button type="button" class="tri-btn talk" data-qc="talk">Have a conversation</button> ' +
+        '<a class="tri-btn to-collections" href="/bluebook/#followup">Set up a short follow-up in class</a></div>';
   }
   // The words a teacher reads before pressing anything.
   function wordsShown(markup) {

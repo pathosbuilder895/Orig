@@ -18,12 +18,12 @@ from datetime import UTC, date, datetime
 from decimal import Decimal
 
 import pytest
+from alembic.script import ScriptDirectory
 from cryptography.fernet import Fernet
 from sqlalchemy import create_engine, text
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
-from alembic.script import ScriptDirectory
 from original.db.models.live import LiveBase
 from scripts import pg_backup_offbox as pgb
 from scripts import restore_drill
@@ -81,6 +81,36 @@ def test_write_then_read_dump_round_trips(tmp_path):
     assert got_header == header
     assert got_rows["tenants"] == rows["tenants"]
     assert got_rows["audit_log"] == rows["audit_log"]
+
+
+def test_a_dump_written_row_by_row_keeps_the_one_piece_checksum(tmp_path):
+    """Backups made before 2027 were checksummed whole: the same rows, handed over one
+    at a time and out of key order, must give the same checksum."""
+    from scripts.migrate_sqlite_to_pg import _checksum
+
+    tenants = [{"tenant_id": t, "name": "Zoë", "at": NOW} for t in ("b", "a", "ç", "B")]
+    rows = {**_empty_rows(), "tenants": iter(tenants)}
+    header = pgb.write_dump(rows, tmp_path / "d.jsonl.gz", NOW)
+    assert header["tables"]["tenants"] == {"rows": 4, "checksum": _checksum(tenants, "tenant_id")}
+    assert header["tables"]["users"] == {"rows": 0, "checksum": _checksum([], "user_id")}
+    got_header, got = pgb.read_dump(tmp_path / "d.jsonl.gz")
+    assert got_header == header and got["tenants"] == tenants
+
+
+def test_a_long_backup_is_encrypted_in_pieces_and_old_ones_still_open(tmp_path, monkeypatch):
+    key = Fernet.generate_key().decode()
+    plain = tmp_path / "x.jsonl.gz"
+    plain.write_bytes(bytes(range(256)) * 10)
+    old = tmp_path / "old.fernet"
+    old.write_bytes(Fernet(key.encode()).encrypt(plain.read_bytes()))
+    monkeypatch.setattr(pgb, "ENC_CHUNK", 1000)
+    enc = pgb.encrypt_file(plain, key)
+    assert len(enc.read_bytes().split(b"\n")) == 3
+    for made in (enc, old):
+        assert pgb.decrypt_file(made, key, tmp_path / "back").read_bytes() == plain.read_bytes()
+    enc.write_bytes(b"")
+    with pytest.raises(ValueError, match="could not be decrypted"):
+        pgb.decrypt_file(enc, key, tmp_path / "back")
 
 
 def test_read_dump_rejects_a_file_that_is_not_a_backup(tmp_path):
@@ -156,7 +186,7 @@ def cli_env(monkeypatch):
     monkeypatch.setattr(ps, "session_scope", _fake_scope())
     rows = _empty_rows()
     rows["tenants"] = [{"tenant_id": "t1"}]
-    monkeypatch.setattr(pgb, "read_all", lambda session: rows)
+    monkeypatch.setattr(pgb, "stream_all", lambda session: rows)
     return monkeypatch
 
 
@@ -257,7 +287,7 @@ def test_main_restore_with_an_empty_path_fails_instead_of_backing_up(cli_env, ca
     must fail, never fall through to dumping (and uploading) the database."""
     for k, v in _OFFBOX.items():
         cli_env.setenv(k, v)
-    cli_env.setattr(pgb, "read_all", lambda session: pytest.fail("must not read the database"))
+    cli_env.setattr(pgb, "stream_all", lambda session: pytest.fail("must not read the database"))
     cli_env.setattr(pgb, "upload", lambda cfg, path: pytest.fail("must not upload"))
     assert pgb.main(["--restore", ""]) == 1
     assert "empty --restore argument" in caplog.text
@@ -296,7 +326,7 @@ def test_upload_is_refused_without_a_key_even_when_not_required(cli_env):
         cli_env.setenv(k, v)
     cli_env.delenv("BACKUP_ENCRYPTION_KEY")
     reads = []
-    cli_env.setattr(pgb, "read_all", lambda session: reads.append(session) or _empty_rows())
+    cli_env.setattr(pgb, "stream_all", lambda session: reads.append(session) or _empty_rows())
     cli_env.setattr(pgb, "upload", lambda cfg, path: pytest.fail("must not upload plaintext"))
     assert pgb.main([]) == 1
     assert pgb.main(["--out", "unused.jsonl.gz"]) == 1
@@ -327,7 +357,7 @@ def test_a_malformed_encryption_key_fails_fast_before_any_dump(cli_env, tmp_path
     cli_env.setenv("BACKUP_ENCRYPTION_KEY", "not-a-fernet-key")
     cli_env.setattr(tempfile, "tempdir", str(tmp_path))
     cli_env.setattr(
-        pgb, "read_all", lambda session: pytest.fail("must not read the database first")
+        pgb, "stream_all", lambda session: pytest.fail("must not read the database first")
     )
     cli_env.setattr(pgb, "upload", lambda cfg, path: pytest.fail("must not upload"))
     assert pgb.main(["--require-upload"]) == 1
@@ -416,7 +446,7 @@ def test_upload_collapses_a_repeated_bucket_prefix_for_s3(monkeypatch, tmp_path)
     def fake_urlopen(request, timeout):
         parsed = urllib.parse.urlsplit(request.full_url)
         bucket_path, key = parsed.path.lstrip("/").split("/", 1)
-        captured.append((bucket_path, key, request.data, timeout))
+        captured.append((bucket_path, key, request.data.read(), timeout))
         return Response()
 
     monkeypatch.setattr(offbox.urllib.request, "urlopen", fake_urlopen)

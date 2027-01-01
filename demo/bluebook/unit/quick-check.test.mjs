@@ -139,3 +139,16 @@ test('without signs it falls back to the passages, and sign text is escaped', ()
   const h = QC.html(QC.build(withSigns(signs({ signs: [sign('words', true, ['<img>'])] })), opts()), { ...show, esc: (x) => String(x).replace(/</g, '&lt;') });
   assert.doesNotMatch(h, /<img>/);
 });
+
+test('"Still not sure" offers a follow-up in class, outside the words a teacher reads first', () => {
+  const h = QC.html(QC.build(ev(), opts()), show);
+  assert.match(h, /<div class="qc-ask"[\s\S]*href="\/bluebook\/#followup"/);
+  assert.ok(QC.wordsShown(h) <= QC.MAX_WORDS);
+});
+
+test('the limit beside "reads like them" says what it cannot rule out and accuses nobody', () => {
+  const h = EV.copyLimitHtml();
+  assert.match(h, /can write like them/);
+  assert.match(h, /not a sign about this one/);
+  assert.match(h, /href="\/bluebook\/#followup"/);
+});

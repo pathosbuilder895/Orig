@@ -11,6 +11,7 @@ import contextvars
 import dataclasses
 import logging
 import os
+import threading
 import time
 from typing import Any
 
@@ -48,6 +49,22 @@ from ._shared import (
 from .language_guard import require_language_model
 
 router = APIRouter()
+
+
+# ── One analysis at a time ────────────────────────────────────────────────────
+# An analysis holds over 100 MB while it runs and keeps the processor busy
+# throughout, so several at once finish later than the same ones in turn, and
+# together they can pass the pilot server's 512 MB. Marking and saving do not
+# wait here. One lock is enough because the app is a single worker (T-18).
+_ONE_ANALYSIS = threading.Lock()
+
+
+def _in_turn(analyse, *args):
+    """Run one analysis when it is its turn, in a copy of the current context so
+    the measurement chosen for it (original/measurement.py, a ContextVar) ends
+    with it."""
+    with _ONE_ANALYSIS:
+        return contextvars.copy_context().run(analyse, *args)
 
 
 # ── Score rate limit (T-19) ───────────────────────────────────────────────────
@@ -207,11 +224,8 @@ def score_submission(
     force: bool = False,
     request: Request = None,  # injected by FastAPI; None for in-process callers
 ):
-    """Score one paper against the student's past papers.
-
-    Runs in a copy of the current context so the measurement chosen for this
-    score (original/measurement.py, a ContextVar) ends with it."""
-    return contextvars.copy_context().run(_score_submission, student_id, req, force, request)
+    """Score one paper against the student's past papers."""
+    return _in_turn(_score_submission, student_id, req, force, request)
 
 
 def _part_choice(req: ScoreSubmissionRequest, request: Request | None):
@@ -1577,7 +1591,7 @@ def score_blend(student_id: str, req: BlendDetectionRequest, request: Request = 
     Cost is N× the regular `/score` endpoint (one full feature extraction
     per window) — kept on a separate route so callers opt in explicitly.
     """
-    return contextvars.copy_context().run(_score_blend, student_id, req, request)
+    return _in_turn(_score_blend, student_id, req, request)
 
 
 def _score_blend(student_id: str, req: BlendDetectionRequest, request):

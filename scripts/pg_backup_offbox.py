@@ -17,7 +17,8 @@ independent copy somewhere else:
    only the .fernet file is uploaded; --restore decrypts a .fernet file with the same
    key. With upload configured and no key the run fails before it reads the
    database, so a plaintext dump is never uploaded. A file written with
-   ``--out`` is an unencrypted local copy.
+   ``--out`` is an unencrypted local copy. Dumping, encrypting and uploading
+   all work a piece at a time, so memory stays flat as the database grows.
 3. **Restore** (``--restore FILE``) loads a dump into an EMPTY database that
    ``alembic upgrade head`` has provisioned, through each migrator's
    ``to_model`` in ``MIGRATORS`` order (tenants first, flushing per table for
@@ -62,20 +63,22 @@ from __future__ import annotations
 import argparse
 import base64
 import gzip
+import hashlib
 import json
 import logging
 import os
 import re
+import shutil
 import sys
 import tempfile
 import urllib.error
+from collections.abc import Callable, Iterable, Iterator
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from pathlib import Path
 
-from sqlalchemy import inspect, text
-
 from alembic.script import ScriptDirectory
+from sqlalchemy import inspect, select, text
 
 if __package__ in (None, ""):  # run as a file: make `scripts` and `original` importable
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -93,6 +96,7 @@ log = logging.getLogger("pg_backup_offbox")
 FORMAT = "original-pg-logical-backup"
 FORMAT_VERSION = 1
 FILE_PREFIX = "original-pg-"
+READ_BATCH = 10  # rows of a table in memory at once; a student profile can be 1 MB
 MIGRATIONS_DIR = Path(__file__).resolve().parents[1] / "alembic"
 
 
@@ -153,9 +157,30 @@ def tables_awaiting_migration(session) -> set[str]:
     return missing if len(current) == 1 and current[0] in older else set()
 
 
-def read_all(session) -> dict[str, list[dict]]:
-    """Every live table's canonical rows, keyed by migrator name. A table a
-    pending migration has yet to create reads as empty."""
+class _Batch:
+    """Stands in for a session in ``Migrator.read_pg``, whose only call is
+    ``session.query(Model).all()``, so a table can be converted a few rows at a time."""
+
+    def __init__(self, found: list) -> None:
+        self._found = found
+
+    def query(self, _model) -> _Batch:
+        return self
+
+    def all(self) -> list:
+        return self._found
+
+
+def _table_rows(session, migrator) -> Iterator[dict]:
+    query = select(migrator.model).execution_options(yield_per=READ_BATCH)
+    for found in session.execute(query).scalars().partitions():
+        yield from migrator.read_pg(_Batch(found))
+
+
+def stream_all(session) -> dict[str, Iterable[dict]]:
+    """Every live table's canonical rows, keyed by migrator name, read from the
+    database only as they are asked for. A table a pending migration has yet to
+    create reads as empty."""
     pending = tables_awaiting_migration(session)
     if pending:
         log.warning(
@@ -164,33 +189,64 @@ def read_all(session) -> dict[str, list[dict]]:
             ", ".join(sorted(pending)),
         )
     return {
-        m.name: [] if m.model.__tablename__ in pending else m.read_pg(session) for m in MIGRATORS
+        m.name: [] if m.model.__tablename__ in pending else _table_rows(session, m)
+        for m in MIGRATORS
     }
 
 
-def write_dump(rows: dict[str, list[dict]], path: Path, now: datetime | None = None) -> dict:
-    """Write ``rows`` as gzipped JSON lines. Returns the header (with per-table
-    counts and checksums)."""
+def read_all(session) -> dict[str, list[dict]]:
+    """``stream_all`` with every table held in memory, for a restore's checks."""
+    return {name: list(rows) for name, rows in stream_all(session).items()}
+
+
+def _stream_checksum(rows: Iterable[dict], pk: str, each: Callable[[dict], None]) -> dict:
+    """{"rows", "checksum"} of a table, the checksum exactly ``_checksum``'s, calling
+    ``each(row)`` on the way. The rows' text waits in an unnamed temp file, because
+    ``_checksum`` reads them in key order and the database does not hand them over so."""
+    index: list[tuple[object, int, int]] = []
+    with tempfile.TemporaryFile() as spool:
+        at = 0
+        for row in rows:
+            each(row)
+            line = json.dumps(row, sort_keys=True, ensure_ascii=False, default=str).encode()
+            spool.write(line)
+            index.append((row[pk], at, len(line)))
+            at += len(line)
+        index.sort(key=lambda entry: (entry[0] is None, entry[0]))
+        digest = hashlib.sha256(b"[")
+        for n, (_, start, size) in enumerate(index):
+            spool.seek(start)
+            digest.update((b", " if n else b"") + spool.read(size))
+        digest.update(b"]")
+    return {"rows": len(index), "checksum": digest.hexdigest()}
+
+
+def write_dump(rows: dict[str, Iterable[dict]], path: Path, now: datetime | None = None) -> dict:
+    """Write ``rows`` as gzipped JSON lines, one row in memory at a time. Returns the
+    header (with per-table counts and checksums)."""
     now = now or datetime.now(UTC)
-    header = {
-        "format": FORMAT,
-        "version": FORMAT_VERSION,
-        "created_at": now.isoformat(),
-        "tables": {
-            m.name: {"rows": len(rows[m.name]), "checksum": _checksum(rows[m.name], m.pk)}
-            for m in MIGRATORS
-        },
-    }
-    with gzip.open(path, "wt", encoding="utf-8") as fh:
-        fh.write(json.dumps(header, sort_keys=True) + "\n")
-        for m in MIGRATORS:
-            for row in rows[m.name]:
-                fh.write(
-                    json.dumps(
-                        {"table": m.name, "row": _encode(row)}, sort_keys=True, ensure_ascii=False
-                    )
-                    + "\n"
-                )
+    tables = {}
+    # The header comes first in the file but is known last, so the rows wait beside
+    # it; two gzip members one after the other read back as one file.
+    with tempfile.TemporaryFile() as body:
+        with gzip.open(body, "wt", encoding="utf-8") as fh:
+            for m in MIGRATORS:
+
+                def write(row: dict, name: str = m.name) -> None:
+                    item = {"table": name, "row": _encode(row)}
+                    fh.write(json.dumps(item, sort_keys=True, ensure_ascii=False) + "\n")
+
+                tables[m.name] = _stream_checksum(rows[m.name], m.pk, write)
+        header = {
+            "format": FORMAT,
+            "version": FORMAT_VERSION,
+            "created_at": now.isoformat(),
+            "tables": tables,
+        }
+        body.seek(0)
+        with open(path, "wb") as out:
+            out.write(gzip.compress((json.dumps(header, sort_keys=True) + "\n").encode()))
+            shutil.copyfileobj(body, out)
     return header
 
 
@@ -243,22 +299,38 @@ def offbox_config(env: dict) -> OffboxConfig:
 # manager, so the bucket provider never holds readable student text.
 
 ENC_SUFFIX = ".fernet"
+ENC_CHUNK = 8 * 1024 * 1024  # bytes of the dump in each token
 
 
 def encrypt_file(src: Path, key: str) -> Path:
+    """Encrypt ``src`` a chunk at a time, one Fernet token per line. A file of one
+    chunk is exactly the single token that every backup used to be."""
     from cryptography.fernet import Fernet
 
+    box = Fernet(key.encode())
     dst = src.with_name(src.name + ENC_SUFFIX)
-    dst.write_bytes(Fernet(key.encode()).encrypt(src.read_bytes()))
+    with open(src, "rb") as fh, open(dst, "wb") as out:
+        out.write(box.encrypt(fh.read(ENC_CHUNK)))
+        while chunk := fh.read(ENC_CHUNK):
+            out.write(b"\n" + box.encrypt(chunk))
     return dst
 
 
 def decrypt_file(src: Path, key: str, dst: Path) -> Path:
+    """Undo ``encrypt_file``, for old single-token files too. Each token is checked
+    on its own; a missing or moved one breaks the gzip stream inside, and a restore
+    checks every table's checksum."""
     from cryptography.fernet import Fernet, InvalidToken
 
+    box = Fernet(key.encode())
     try:
-        dst.write_bytes(Fernet(key.encode()).decrypt(src.read_bytes()))
+        with open(src, "rb") as fh, open(dst, "wb") as out:
+            for token in fh:
+                out.write(box.decrypt(token.rstrip(b"\n")))
+            if not src.stat().st_size:
+                raise InvalidToken
     except InvalidToken as exc:
+        dst.unlink(missing_ok=True)  # never leave a half-decrypted dump behind
         raise ValueError(f"{src} could not be decrypted with BACKUP_ENCRYPTION_KEY") from exc
     return dst
 
@@ -481,8 +553,7 @@ def main(argv: list[str] | None = None) -> int:
         path, keep = Path(tempfile.gettempdir()) / dump_filename(now), False
     try:
         with session_scope() as session:
-            rows = read_all(session)
-        header = write_dump(rows, path, now)
+            header = write_dump(stream_all(session), path, now)
         total = sum(t["rows"] for t in header["tables"].values())
         log.info(
             "pg backup: wrote %d rows across %d tables to %s", total, len(header["tables"]), path
